@@ -10,9 +10,7 @@ Give the most prominence to Findings with the greatest consequences, the stronge
 
 ### Keep the environment calm
 
-Let content carry the interface. Use neutral surfaces, generous space and one restrained accent. Reserve color for meaning: status, Improvements and Regressions, and the distinctions that affect what someone does next.
-
-Remove anything that doesn’t help someone understand or act. When a screen has nothing worthwhile to say, keep it quiet.
+Let content carry the interface. Use neutral surfaces, generous space and one restrained accent. Reserve color for meaning, such as status, Improvements and Regressions. When a screen has nothing worthwhile to say, keep it quiet.
 
 ### Be precise
 
@@ -20,7 +18,7 @@ Align related values on a common edge and use tabular numerals for anything comp
 
 ### Separate observation from interpretation
 
-Present Records verbatim in monospace, faithful to what happened. Write Findings, Hypotheses and Recommendations in readable prose. A developer should always be able to tell what Friction observed from what it concluded.
+Present Records verbatim, set apart from Friction’s own writing. A developer should always be able to tell what Friction observed from what it concluded.
 
 ### Keep Evidence within reach
 
@@ -28,27 +26,25 @@ Open Evidence in context, beside or within the Finding it supports. Preserve scr
 
 ### Show strength and differences honestly
 
-Convey the strength of Evidence and how widespread a Finding is without reducing them to a single score. Make inconclusive results look inconclusive. Show how a Change affected different Actors rather than only the overall result.
+Convey the strength of Evidence and how widespread a Finding is without reducing them to a single score. Make inconclusive results look inconclusive. Show how a Change affected different Actors, not only the overall result.
 
-Pair every use of color with text, shape or an icon, so meaning never depends on color alone.
+Pair every use of color with text, shape or an icon.
 
 ### Let density follow the level of detail
 
-Use spacious, readable layouts for Findings and their explanations. Use compact layouts for timelines, interactions and comparisons across Runs. Keep the same concepts recognizable at every level, so zooming in and out feels continuous.
+Use spacious layouts for Findings and their explanations and compact layouts for timelines, interactions and comparisons across Runs. Keep concepts recognizable at every level, so zooming in and out feels continuous.
 
 ### Write clearly, with personality
 
-Use plain language and the terms in the [glossary](glossary.md). Name actions by what they do and explain consequences where someone decides. Let personality come through in the writing, small interactions and moments of delight. Keep decoration out of the way of the work.
+Use plain language and the terms in the [glossary](glossary.md). Name actions by what they do and explain consequences where someone decides. Let personality come through in the writing, small interactions and moments of delight, never in decoration.
 
 ## Presenting the domain
-
-Present domain concepts consistently across the web application.
 
 **Records** appear in monospace with a quoted treatment. Each shows its origin and leads to the surrounding interactions.
 
 **Observations** state plainly what happened and link to the Records that show it.
 
-**Findings** stand on their own: what happened, why it matters and what might help. They cite the Evidence that supports them.
+**Findings** stand on their own: what happened, why it matters and what might help. They cite their supporting Evidence.
 
 **Hypotheses** are marked as tentative and show the Evidence that would confirm or refute them.
 
@@ -64,79 +60,56 @@ Present domain concepts consistently across the web application.
 
 Define primitive color scales in OKLCH so steps are perceptually consistent. Give each step a fixed role: backgrounds, borders, solid fills, then text. Define dark scales independently rather than reversing light ones.
 
-Build semantic roles on top of the scales: canvas, surfaces, text, borders, accent, status, Improvements and Regressions, and data visualization. Components and features use semantic roles only.
+Build semantic roles on top of the scales. Components and features use semantic roles only. Design and verify light and dark themes together, following the system setting unless the developer overrides it.
 
-Design and verify light and dark themes together. Follow the system setting and let developers override it.
-
-Provide a categorical palette, applied in a fixed order, to distinguish Runs and Actors, and a diverging palette for Comparisons. Add other palettes when visualizations need them.
+Apply a categorical palette in a fixed order to distinguish Runs and Actors, and a diverging palette for Comparisons.
 
 ### Typography
 
-Use a sans-serif and a monospace designed to work together. Name text styles by role and size. Provide three roles:
+Use a sans-serif and a monospace designed to work together. Name text styles by role and size, using weight and size for hierarchy:
 
 - **Interface** for labels, controls and compact information.
 - **Reading** for Findings, explanations and other prose.
-- **Record** for verbatim Records, identifiers and code.
+- **Record** for Records, identifiers and code.
 
-Use weight and size for hierarchy. Give interface styles monospace counterparts for identifiers and values.
+### Space and surfaces
 
-### Space, size and density
+Use a 4px spacing scale, a comfortable reading measure for prose and targets that meet the WCAG 2.2 minimum size.
 
-Use a 4px spacing scale. Size controls consistently and meet the WCAG 2.2 target size minimum, including in compact layouts. Keep a comfortable reading measure for prose.
-
-### Surfaces
-
-Define a small set of named materials, each combining fill, border, radius and shadow: the page, a panel, a raised menu or popover, and a modal. Components choose a material rather than composing these values.
-
-Avoid nesting surfaces. Separate content within a surface with space and borders, and set Records apart with the quoted treatment.
+Define a few named materials, each combining fill, border, radius and shadow: the page, a panel, a popover and a modal. Avoid nesting them. Separate content within a surface with space and borders.
 
 ### Motion
 
-Use motion to show where something came from and where it went. Prefer short, quiet transitions and reserve more expressive motion for rare moments. Keep animations interruptible and respect reduced-motion preferences.
+Use short, quiet transitions to show where something came from and where it went. Keep animations interruptible and respect reduced-motion preferences.
 
 ## Structure
 
-### Tokens
-
-Organize tokens in three tiers:
-
-1. **Primitives** define the available values, such as color scales, the spacing scale and type sizes.
-2. **Semantic tokens** assign meaning to primitives, varying by theme.
-3. **Component values** stay in each component’s recipe, beside the component.
-
-Describe the purpose of every semantic token where it is defined.
-
-### Layers
+Organize tokens in three tiers. **Primitives** define the available values. **Semantic tokens** give them meaning for each theme, with their purpose described. **Component values** stay in each component’s recipe.
 
 The design system is a [foundation package](development-environment.md#workspace-organization) with three layers. Place each piece by what would make it change.
 
 - **Tokens and themes** define shared values, text styles and document defaults.
-- **Components** are building blocks built on Base UI. Each owns its presentation, states, keyboard and pointer behavior, and accessibility.
-- **Patterns** are recurring interactions and presentations, including how Friction presents Findings, Evidence and Comparisons.
+- **Components** build on Base UI and own their presentation, states, interaction and accessibility.
+- **Patterns** are recurring interactions and presentations, including Findings, Evidence and Comparisons.
 
-Patterns accept presentation props rather than domain types, so the design system never depends on a capability. Capabilities map their domain data onto patterns and compose them into features. A composition used by a single capability stays with it.
+Patterns accept presentation props rather than domain types, so the design system never depends on a capability. Compositions used by a single capability stay with it.
 
-### Feature code
-
-Public components accept no `className` or `style`. Features arrange content with layout components and choose from each component’s supported variations. Write feature styles only for arrangements the layout components can’t express. When several features need a new presentation, add it to the design system.
+Public components accept no `className` or `style`. Features arrange them with layout components and write styles only for arrangements those can’t express. When several features need a new presentation, add it to the design system.
 
 ## Safeguards
 
 Extend the [quality safeguards](development-environment.md#quality-safeguards) with checks specific to the design system:
 
-- Restrict styles to tokens with Panda’s strict token and property value checks. Reject raw CSS variables, which [escape those checks](technical-findings.md#web-application).
+- Restrict styles to tokens with Panda’s strict checks. Reject raw CSS variables, which [escape them](technical-findings.md#web-application).
 - Disallow style props in feature code and limit feature styles to layout properties.
 - Prevent the design system from importing capabilities.
-- Check that every public export honors the component contract.
-- Check that every semantic token is defined in both themes.
+- Check that public exports honor the component contract and that every semantic token is defined in both themes.
 - Check the contrast of declared text and background pairs in both themes against WCAG 2.2 AA.
 - Check stories for accessibility, interactions and visual regressions in both themes.
 
 ## Documentation
 
-Use Storybook as the reference for the design system. Explain when to choose a component or pattern and show its states with realistic synthetic data. Make the guidance readable as text so coding agents can consult it.
-
-Mark components whose interface or appearance is still settling as drafts.
+Use Storybook as the reference for the design system. Explain when to choose a component or pattern, show its states with realistic synthetic data and keep the guidance readable as text for coding agents. Mark components that are still settling as drafts.
 
 ## Open decisions
 
