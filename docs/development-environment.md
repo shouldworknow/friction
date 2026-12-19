@@ -14,6 +14,8 @@ Fetch browsers and service binaries on demand locally. Provide a setup option th
 
 Prefer native tool commands for everyday work. Add project commands when several tools need to work together.
 
+Use GitHub Actions to coordinate steps, conditions and dependencies. Prefer one command per `run:` step. Keep inline shell code limited to short CI-specific tasks such as updating the runner’s path. Put more involved logic in project commands that can be run and tested locally.
+
 ## Configuration and credentials
 
 Derive defaults automatically. Use configuration files for persistent preferences and environment variables for overrides. Deterministic verification should require no credentials.
