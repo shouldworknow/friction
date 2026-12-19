@@ -33,4 +33,6 @@ if ! current=$(vp env current --json 2>/dev/null) || [[ $current == *'"system_fi
 fi
 
 vp install --frozen-lockfile
+# Story tests run in Chromium. Playwright skips the download once it is installed.
+vp exec playwright install chromium
 vp exec node tools/verify-setup.ts

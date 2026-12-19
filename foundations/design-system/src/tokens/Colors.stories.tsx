@@ -2,12 +2,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { css } from "../../styled-system/css";
 import { toCssVar } from "../../styled-system/helpers";
+import { type Definition, type Theme, definitions, valueIn } from "./definitions.ts";
 import { semanticColors } from "./semantic-colors.ts";
 
-interface Role {
-  description: string;
-  value: { base: string; _dark: string };
-}
+const roles = Map.groupBy(definitions(semanticColors), ({ path }) => path.split(".", 1).join());
 
 const page = css({ layerStyle: "page", padding: "8", display: "grid", gap: "8" });
 const group = css({ display: "grid", gap: "3" });
@@ -39,23 +37,17 @@ const reference = css({ textStyle: "record.sm", color: "text.muted" });
 // A primitive's name without the braces and prefix, such as gray.dark.2.
 const short = (value: string) => value.replace(/^\{colors\.(.*)\}$/u, "$1");
 
-interface SwatchProps {
-  role: string;
-  mode: "light" | "dark";
-  value: string;
-}
-
-function Swatch({ role, mode, value }: SwatchProps) {
+function Swatch({ role, mode }: { role: Definition; mode: Theme }) {
   return (
     <div className={theme}>
       {/* The role's CSS variable under its own theme, so both themes show at once. */}
       <span
         data-theme={mode}
         className={swatch}
-        style={{ background: toCssVar(`colors.${role}`) }}
+        style={{ background: toCssVar(`colors.${role.path}`) }}
       />
       <span className={reference}>
-        {mode === "light" ? "Light" : "Dark"} · {short(value)}
+        {mode === "light" ? "Light" : "Dark"} · {short(valueIn(role, mode))}
       </span>
     </div>
   );
@@ -64,32 +56,22 @@ function Swatch({ role, mode, value }: SwatchProps) {
 function ColorRoles() {
   return (
     <div className={page}>
-      {Object.entries(semanticColors).map(([groupName, roles]) => (
+      {[...roles].map(([groupName, members]) => (
         <section key={groupName} className={group}>
           <h2 className={heading}>{groupName}</h2>
           <ul className={list}>
-            {Object.entries<Role>(roles).map(
-              ([
-                roleName,
-                {
-                  description: text,
-                  value: { base, _dark: dark },
-                },
-              ]) => (
-                <li key={roleName} className={item}>
-                  <div>
-                    <p className={name}>
-                      {groupName}.{roleName}
-                    </p>
-                    <p className={description}>{text}</p>
-                  </div>
-                  <div className={themes}>
-                    <Swatch role={`${groupName}.${roleName}`} mode="light" value={base} />
-                    <Swatch role={`${groupName}.${roleName}`} mode="dark" value={dark} />
-                  </div>
-                </li>
-              ),
-            )}
+            {members.map((role) => (
+              <li key={role.path} className={item}>
+                <div>
+                  <p className={name}>{role.path}</p>
+                  <p className={description}>{role.description}</p>
+                </div>
+                <div className={themes}>
+                  <Swatch role={role} mode="light" />
+                  <Swatch role={role} mode="dark" />
+                </div>
+              </li>
+            ))}
           </ul>
         </section>
       ))}

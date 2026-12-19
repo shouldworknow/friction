@@ -1,25 +1,38 @@
 import { describe, expect, test } from "vite-plus/test";
 import { contrast, inGamut, luminance, palette, resolve } from "./contrast.ts";
+import { type Definition, definitions, valueIn } from "./definitions.ts";
 import { semanticColors } from "./semantic-colors.ts";
 
-interface Role {
-  value: { base: string; _dark: string };
-}
+/**
+ * The contrast each role needs against others, from WCAG 2.2 AA. A name
+ * covers a role or a group of roles, such as `surface`.
+ */
+const requirements = [
+  {
+    foreground: ["text", "link.text", "outcome"],
+    background: ["surface", "selection"],
+    minimum: 4.5,
+  },
+  { foreground: ["accent.onSolid"], background: ["accent.solid", "accent.hover"], minimum: 4.5 },
+  { foreground: ["border.control", "focus.ring"], background: ["surface"], minimum: 3 },
+];
+// Roles that only separate or decorate, so need no minimum contrast.
+const decorative = ["border.subtle", "border.default", "border.strong", "link.underline"];
 
-const { surface, border, text, link, outcome, accent, focus, selection } = semanticColors;
-const surfaces = Object.entries<Role>(surface);
-const backgrounds = Object.entries<Role>({ ...surface, selection: selection.background });
-const textRoles = Object.entries<Role>({ ...text, link: link.text, ...outcome });
-const roles = Object.entries(semanticColors).flatMap(([group, members]) =>
-  Object.entries<Role>(members).map(([name, role]): [string, Role] => [`${group}.${name}`, role]),
+const roles = definitions(semanticColors);
+const named = (names: readonly string[]) =>
+  roles.filter(({ path }) => names.some((name) => path === name || path.startsWith(`${name}.`)));
+const pairs = requirements.flatMap(({ foreground, background, minimum }) =>
+  named(foreground).flatMap((text) =>
+    named(background).map((surface): [string, string, number, Definition, Definition] => [
+      text.path,
+      surface.path,
+      minimum,
+      text,
+      surface,
+    ]),
+  ),
 );
-// Panda names the dark value `_dark`, after its condition.
-const light = ({ value: { base } }: Role) => base;
-const dark = ({ value: { _dark: value } }: Role) => value;
-const themes = [
-  ["light", light],
-  ["dark", dark],
-] as const;
 
 describe("conversion", () => {
   test("matches the luminance of white, black and an sRGB primary", () => {
@@ -55,29 +68,29 @@ test("every primitive color is within the sRGB gamut", () => {
   expect(values.filter((value) => !inGamut(value))).toEqual([]);
 });
 
-describe.each(themes)("%s theme", (_theme, value) => {
-  const ratio = (foreground: Role, background: Role) =>
-    contrast(resolve(value(foreground)), resolve(value(background)));
+test("every role has a contrast requirement or is decorative", () => {
+  const covered = new Set([...pairs.flatMap(([text, surface]) => [text, surface]), ...decorative]);
+  expect(roles.map(({ path }) => path).filter((path) => !covered.has(path))).toEqual([]);
+});
 
-  test.each(roles)("%s is a primitive color", (_, role) => {
-    expect(resolve(value(role))).toMatch(/^oklch\(/u);
-  });
+test("every name in a requirement matches a role", () => {
+  const names = requirements.flatMap(({ foreground, background }) => [
+    ...foreground,
+    ...background,
+  ]);
+  expect(names.filter((name) => named([name]).length === 0)).toEqual([]);
+});
 
-  test.each(textRoles)("%s text meets WCAG AA on every background", (_, role) => {
-    for (const [, background] of backgrounds)
-      expect(ratio(role, background)).toBeGreaterThanOrEqual(4.5);
-  });
+describe.each(["light", "dark"] as const)("%s theme", (theme) => {
+  test.each(roles.map((role) => [role.path, role] as const))(
+    "%s is a primitive color",
+    (_, role) => {
+      expect(resolve(valueIn(role, theme))).toMatch(/^oklch\(/u);
+    },
+  );
 
-  test("text on ink meets WCAG AA, at rest and under the pointer", () => {
-    expect(ratio(accent.onSolid, accent.solid)).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(accent.onSolid, accent.hover)).toBeGreaterThanOrEqual(4.5);
-  });
-
-  test.each(surfaces)("control edges stand out from the %s surface", (_, background) => {
-    expect(ratio(border.control, background)).toBeGreaterThanOrEqual(3);
-  });
-
-  test.each(surfaces)("the focus ring stands out from the %s surface", (_, background) => {
-    expect(ratio(focus.ring, background)).toBeGreaterThanOrEqual(3);
+  test.each(pairs)("%s on %s reaches %d:1", (_text, _surface, minimum, text, surface) => {
+    const ratio = contrast(resolve(valueIn(text, theme)), resolve(valueIn(surface, theme)));
+    expect(ratio).toBeGreaterThanOrEqual(minimum);
   });
 });

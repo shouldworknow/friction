@@ -17,9 +17,11 @@
     "@fontsource/ibm-plex-sans": "catalog:"
   },
   "devDependencies": {
+    "@oxlint/plugins": "catalog:",
     "@pandacss/dev": "catalog:",
     "@pandacss/preset-base": "catalog:",
     "@storybook/addon-a11y": "catalog:",
+    "@storybook/addon-vitest": "catalog:",
     "@storybook/react-vite": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

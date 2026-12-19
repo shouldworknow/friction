@@ -1,7 +1,9 @@
-import { definePreset } from "@pandacss/dev";
+import { type Config, definePreset } from "@pandacss/dev";
+import base from "@pandacss/preset-base";
 
 import { colors } from "./tokens/colors.ts";
 import { semanticColors } from "./tokens/semantic-colors.ts";
+import { shadows } from "./tokens/shadows.ts";
 
 // A 4px scale shared by spacing and sizes.
 const space = {
@@ -29,23 +31,40 @@ const material = {
 } as const;
 
 /**
- * Where the light theme's CSS variables are defined. Includes
- * `[data-theme=light]`, so a light section inside a dark page works the same
- * way as a dark section inside a light page. Use it as `cssVarRoot` wherever
- * the preset is used.
+ * Settings a preset can't hold. Spread them into every Panda config that uses
+ * the preset.
  */
-export const cssVarRoot = ":where(:root, :host, [data-theme=light])";
+export const settings = {
+  // Define the light theme's variables on [data-theme=light] too, so a light
+  // section inside a dark page works like a dark section inside a light page.
+  cssVarRoot: ":where(:root, :host, [data-theme=light])",
+  strictTokens: true,
+  strictPropertyValues: true,
+  validation: "error",
+} as const satisfies Config;
 
 /**
- * Friction's design tokens, themes and materials. Use it with
- * `@pandacss/preset-base` and without Panda's default palette, so only these
- * tokens are available.
+ * Leaves out the base preset's layout patterns, such as stack and linkOverlay:
+ * Friction's own layout components take their place.
+ */
+export function withoutBasePatterns({ name, preset }: { name: string; preset: Config }): Config {
+  return name === base.name ? { ...preset, patterns: {} } : preset;
+}
+
+/**
+ * Friction's design tokens, themes and materials, on top of Panda's base
+ * preset. Panda's default palette and layout patterns are left out, so only
+ * Friction's tokens are available.
  */
 export const friction = definePreset({
   name: "@friction/design-system",
+  presets: [base],
+  plugins: [{ name: "without-base-patterns", hooks: { "preset:resolved": withoutBasePatterns } }],
   conditions: {
     extend: {
       // Follow the system setting unless a data-theme attribute overrides it.
+      // These match any themed ancestor, not the nearest, so only semantic
+      // tokens use them: their variables follow the nearest theme.
       light: {
         "[data-theme=light] &": "@slot",
         "@media (prefers-color-scheme: light)": { ":root:not([data-theme=dark]) &": "@slot" },
@@ -57,6 +76,8 @@ export const friction = definePreset({
     },
   },
   theme: {
+    // Palettes would re-expose the primitive colors to components.
+    colorPalette: { enabled: false },
     tokens: {
       colors,
       fonts: {
@@ -74,7 +95,6 @@ export const friction = definePreset({
       fontWeights: {
         regular: { value: "400" },
         medium: { value: "500" },
-        semibold: { value: "600" },
       },
       lineHeights: {
         tight: { value: "1.25" },
@@ -110,23 +130,7 @@ export const friction = definePreset({
         standard: { value: "cubic-bezier(0.2, 0, 0, 1)" },
       },
     },
-    semanticTokens: {
-      colors: semanticColors,
-      shadows: {
-        popover: {
-          value: {
-            base: "0 4px 12px oklch(0.2 0 0 / 0.12), 0 1px 2px oklch(0.2 0 0 / 0.08)",
-            _dark: "0 4px 12px oklch(0 0 0 / 0.5), 0 1px 2px oklch(0 0 0 / 0.4)",
-          },
-        },
-        modal: {
-          value: {
-            base: "0 16px 48px oklch(0.2 0 0 / 0.18), 0 2px 6px oklch(0.2 0 0 / 0.1)",
-            _dark: "0 16px 48px oklch(0 0 0 / 0.6), 0 2px 6px oklch(0 0 0 / 0.5)",
-          },
-        },
-      },
-    },
+    semanticTokens: { colors: semanticColors, shadows },
     textStyles: {
       interface: {
         xs: {
@@ -212,7 +216,6 @@ export const friction = definePreset({
     // Native controls and scrollbars follow the same theme as the tokens.
     ":root": {
       colorScheme: "light dark",
-      WebkitTextSizeAdjust: "100%",
       // Panda's preflight reads these for code, selections and default borders.
       "--global-font-body": "{fonts.sans}",
       "--global-font-mono": "{fonts.mono}",
@@ -222,12 +225,7 @@ export const friction = definePreset({
     // On the page or a section, so its native controls and scrollbars follow.
     "[data-theme=light]": { colorScheme: "light" },
     "[data-theme=dark]": { colorScheme: "dark" },
-    body: {
-      layerStyle: "page",
-      fontFamily: "sans",
-      textStyle: "interface.md",
-      WebkitFontSmoothing: "antialiased",
-    },
+    body: { layerStyle: "page", textStyle: "interface.md" },
     "a:where(:any-link)": {
       color: "link.text",
       textDecorationLine: "underline",

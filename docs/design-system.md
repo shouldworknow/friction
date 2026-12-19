@@ -102,7 +102,7 @@ Public components accept no `className` or `style`. Features arrange them with l
 
 Extend the [quality safeguards](development-environment.md#quality-safeguards) with checks specific to the design system:
 
-- Restrict styles to tokens with Panda’s strict checks. Reject raw CSS variables, which [escape them](technical-findings.md#web-application).
+- Restrict styles to tokens with Panda’s strict checks. Outside token definitions, reject raw CSS variables, which [escape them](technical-findings.md#web-application), Panda’s escape hatch, primitive colors and theme conditions.
 - Disallow style props in feature code and limit feature styles to layout properties.
 - Prevent the design system from importing capabilities.
 - Check that public exports honor the component contract and that every semantic token is defined in both themes.
@@ -113,6 +113,6 @@ Extend the [quality safeguards](development-environment.md#quality-safeguards) w
 
 Use Storybook as the reference for the design system. Explain when to choose a component or pattern, show its states with realistic synthetic data and keep the guidance readable as text for coding agents. Mark components that are still settling as drafts.
 
-The design system lives in `foundations/design-system`. Run its Storybook with `vp run --filter @friction/design-system storybook`.
+The design system lives in `foundations/design-system`. Run its Storybook with `vp run --filter @friction/design-system storybook`. `vp test` runs every story as a test, with accessibility checks, under the light and dark system settings.
 
 [Product vision](product.md) · [Strategy](strategy.md) · [Experience principles](experience.md) · [Engineering principles](engineering.md) · [Technology stack](technology-stack.md) · [Development environment](development-environment.md)

@@ -3,9 +3,9 @@ import { defineTokens } from "@pandacss/dev";
 /**
  * Primitive colors in OKLCH. Each scale has 12 steps with fixed roles:
  * 1–2 backgrounds, 3–5 component fills, 6–8 borders, 9–10 solid fills and
- * 11–12 text. Dark scales are designed separately rather than reversed, and
- * gray is neutral, without hue. Components and features use the semantic
- * roles instead.
+ * edges that need 3:1 contrast, and 11–12 text. Dark scales are designed
+ * separately rather than reversed, and gray is neutral, without hue.
+ * Components and features use the semantic roles instead.
  */
 export const colors = defineTokens.colors({
   white: { value: "oklch(1 0 0)" },

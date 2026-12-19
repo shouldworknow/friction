@@ -9,5 +9,12 @@
     "types": []
   },
   // TypeScript skips dot directories unless a pattern names them.
-  "include": ["src", ".storybook/*.ts", ".storybook/*.tsx", "styled-system", "panda.config.ts"]
+  "include": [
+    "src",
+    ".storybook/*.ts",
+    ".storybook/*.tsx",
+    "panda.config.ts",
+    "postcss.config.ts",
+    "vite.config.ts"
+  ]
 }

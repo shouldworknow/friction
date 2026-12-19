@@ -5,6 +5,7 @@ export default defineConfig({
   lint: {
     options: { typeAware: true, typeCheck: true },
     plugins: ["typescript", "unicorn", "oxc", "vitest"],
+    jsPlugins: ["./foundations/design-system/src/lint/plugin.ts"],
     categories: { correctness: "error", suspicious: "error" },
     rules: {
       "typescript/no-explicit-any": "error",
@@ -19,6 +20,7 @@ export default defineConfig({
       complexity: ["error", 10],
       "max-depth": ["error", 3],
       "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],
+      "design-system/semantic-tokens": "error",
     },
     overrides: [
       {
@@ -26,10 +28,16 @@ export default defineConfig({
         // Vitest needs DOM declarations, but these tools run in Node.js.
         rules: { "no-restricted-globals": ["error", "document", "window"] },
       },
+      {
+        // Token definitions are where primitives and themes belong.
+        files: ["foundations/design-system/src/tokens/**"],
+        rules: { "design-system/semantic-tokens": "off" },
+      },
     ],
   },
   test: {
     allowOnly: false,
+    projects: [{ extends: true, test: { name: "unit" } }, "foundations/design-system"],
     coverage: {
       include: ["tools/**/*.ts", "capabilities/*/src/**/*.ts", "foundations/*/src/**/*.ts"],
       reporter: ["text"],

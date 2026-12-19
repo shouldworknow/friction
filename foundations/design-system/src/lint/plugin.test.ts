@@ -1,0 +1,48 @@
+import { expect, test } from "vite-plus/test";
+import { check, visitor } from "./plugin.ts";
+
+const identifier = (name: string) => ({ type: "Identifier", name });
+const literal = (value: unknown) => ({ type: "Literal", value });
+const property = (key: string, value: unknown) => check({ key: identifier(key), value });
+
+test.each(["_dark", "_light", "_osDark", "_osLight"])("rejects the %s condition", (name) => {
+  expect(check({ key: identifier(name), value: {} })).toMatch(`instead of ${name}`);
+  expect(check({ key: literal(name), value: {} })).toMatch(`instead of ${name}`);
+});
+
+test.each([
+  ["the escape hatch", "[#bada55]", "escape hatch [#bada55]"],
+  ["a CSS variable", "var(--colors-gray-light-5)", "CSS variable"],
+  ["a primitive color", "gray.light.5", "primitive color gray.light.5"],
+  ["a primitive reference", "{colors.slate.dark.11}", "primitive color slate.dark.11"],
+  ["white", "white", "primitive color white"],
+])("rejects %s", (_, value, message) => {
+  expect(property("color", literal(value))).toMatch(message);
+});
+
+test.each([
+  ["a semantic role", literal("text.muted")],
+  ["a semantic reference", literal("{colors.border.default}")],
+  ["transparent", literal("transparent")],
+  ["currentColor", literal("currentColor")],
+  ["a number", literal(4)],
+  ["a variable", identifier("gray")],
+  ["a computed value", { type: "CallExpression" }],
+  ["a missing value", null],
+])("allows %s", (_, value) => {
+  expect(property("color", value)).toBeUndefined();
+});
+
+test("allows selectors as keys", () => {
+  expect(check({ key: literal("[data-theme=dark]"), value: {} })).toBeUndefined();
+  expect(check({ key: { type: "PrivateIdentifier" }, value: {} })).toBeUndefined();
+  expect(check({ key: null, value: {} })).toBeUndefined();
+});
+
+test("reports only the properties that bypass the semantic tokens", () => {
+  const reports: string[] = [];
+  const rule = visitor((_, message) => reports.push(message));
+  rule.Property({ key: identifier("color"), value: literal("text.muted") });
+  rule.Property({ key: identifier("color"), value: literal("gray.light.5") });
+  expect(reports).toEqual(["Use a semantic role instead of the primitive color gray.light.5."]);
+});

@@ -1,14 +1,13 @@
 import { colors } from "./colors.ts";
+import { definitions } from "./definitions.ts";
 
 /** Every primitive color by its token path, such as `colors.gray.dark.12`. */
-export const palette: ReadonlyMap<string, string> = flatten(colors, "colors", new Map());
-
-function flatten(node: unknown, path: string, into: Map<string, string>): Map<string, string> {
-  if (typeof node !== "object" || node === null) return into;
-  if ("value" in node && typeof node.value === "string") return into.set(path, node.value);
-  for (const [key, child] of Object.entries(node)) flatten(child, `${path}.${key}`, into);
-  return into;
-}
+export const palette: ReadonlyMap<string, string> = new Map(
+  definitions(colors, "colors").flatMap(({ path, values }): [string, string][] => {
+    const value = values.get("base");
+    return value === undefined ? [] : [[path, value]];
+  }),
+);
 
 /** The OKLCH value of a token reference, such as `{colors.gray.dark.12}`. */
 export function resolve(reference: string): string {
