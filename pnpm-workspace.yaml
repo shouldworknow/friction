@@ -29,7 +29,7 @@ trustPolicy: no-downgrade
 allowBuilds:
   "@parcel/watcher": false
   esbuild: false
-# Friction maintains its own agent skills, so dependencies don't link theirs.
+# Bundled agent skills need approval. Panda's are pinned with its version and teach its v2 API.
 permissions:
   "@pandacss/dev":
-    skills: false
+    skills: true
