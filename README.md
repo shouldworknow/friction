@@ -22,7 +22,11 @@ The first setup needs network access. The local installer supports macOS and gli
 
 ## Git hooks
 
-Run `./setup` in each checkout. It installs [Vite+ hooks](.vite-hooks/) unless Git already uses other hooks. Use `VP_GIT_HOOKS=0 ./setup` to skip installation. After setup, `vp hooks status` shows what is active, `vp hooks disable` records a preference for this clone and `vp hooks enable` installs or repairs the hooks. Linked worktrees share Git settings.
+Run `./setup` in each checkout. It installs [Vite+ hooks](.vite-hooks/) unless Git already uses other hooks. Use `VP_GIT_HOOKS=0 ./setup` to skip installation for that run.
+
+- `vp hooks status` shows which hooks are active.
+- `vp hooks disable` disables the hooks for this clone, including linked worktrees.
+- `vp hooks enable` installs or repairs the hooks.
 
 Before a commit, `vp staged` formats staged files and reports lint violations. Fix violations and stage the changes yourself. The commit message hook checks [Conventional Commits](docs/development-workflow.md#managing-changes).
 
@@ -31,7 +35,7 @@ Before a commit, `vp staged` formats staged files and reports lint violations. F
 Run `vp run verify` before opening a PR. It checks formatting, lint and types, then runs the tests with coverage. It leaves source files unchanged.
 
 - `vp check` runs the static checks. Use `vp fmt <path>` to format a file.
-- `vp test` runs the tests without coverage. Pass a test file to narrow the run.
+- `vp test` runs the tests without coverage. Use `vp test run tools/commit-message.test.ts` to check the commit and PR title rules.
 - `./tools/test-setup.sh` tests setup and Git hooks from a clean checkout of the committed revision. It needs network access.
 
 The [`verify` job](.github/workflows/verify.yml) runs the same command on pull requests, merge groups and pushes to `main`. Pull requests also run GitHub Dependency Review and check the title, including on drafts and title edits. Test a title locally with `printf '%s\n' 'ci: verify pull requests' | vp exec commitlint`.

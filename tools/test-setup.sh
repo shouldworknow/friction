@@ -1,5 +1,5 @@
 #!/bin/sh
-# Test the committed revision without developer tools, settings or credentials.
+# Exercise the committed revision without developer tools, settings or credentials.
 set -eu
 cd "$(dirname "$0")/.."
 tmp=$(mktemp -d)
@@ -9,78 +9,75 @@ git archive HEAD | tar -xf - -C "$tmp/clean checkout"
 cd "$tmp/clean checkout"
 
 env -i HOME="$tmp/home" PATH=/usr/bin:/bin sh -eu <<'CHECK'
-git init -q
-mkdir -p .git/hooks
-VP_GIT_HOOKS=0 ./setup
-test -z "$(git config core.hooksPath || true)"
+check_installation() {
+  VP_GIT_HOOKS=0 ./setup
+  test -z "$(git config core.hooksPath || true)"
 
-# Existing executable hooks must stay active.
-printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-commit
-chmod +x .git/hooks/pre-commit
-./setup
-test -z "$(git config core.hooksPath || true)"
-chmod -x .git/hooks/pre-commit
+  # Preserve executable hooks in Git's default directory.
+  mkdir -p .git/hooks
+  printf '#!/bin/sh\nexit 1\n' > .git/hooks/pre-commit
+  chmod +x .git/hooks/pre-commit
+  ./setup
+  test -z "$(git config core.hooksPath || true)"
 
-# Repeating setup before activation must reuse the local installation.
-mkdir "$HOME/bin"
-printf '#!/bin/sh\nexit 1\n' > "$HOME/bin/curl"
-chmod +x "$HOME/bin/curl"
-PATH="$HOME/bin:$PATH" ./setup
+  # Reuse the local CLI without downloading it again.
+  chmod -x .git/hooks/pre-commit
+  mkdir "$HOME/bin"
+  printf '#!/bin/sh\nexit 1\n' > "$HOME/bin/curl"
+  chmod +x "$HOME/bin/curl"
+  PATH="$HOME/bin:$PATH" ./setup
+  for profile in .profile .zshenv .zshrc .bash_profile .bashrc; do
+    test ! -e "$HOME/$profile" || { echo "Setup modified $profile" >&2; exit 1; }
+  done
+}
 
-(
+# Limit activation to a subshell so Git sees a fresh shell.
+check_workspace() (
   . ./.vite-plus/env
   vp exec tsc
   vp run verify
   vp install --frozen-lockfile --offline
 )
 
-# Hooks must work even before the shell activates the checkout-local CLI.
-git config user.name "Setup test"
-git config user.email "setup@example.invalid"
-git commit -qm 'test: initialize checkout' --allow-empty
-
-# Only the staged portion should be formatted and committed.
-file=tools/example.ts
-printf 'export const staged=1\n\n// end\n' > "$file"
-git add "$file"
-printf 'export const unstaged=2\n' >> "$file"
-git commit -qm 'wip: save progress'
-git show "HEAD:$file" > "$HOME/committed"
-printf 'export const staged = 1;\n\n// end\n' | cmp - "$HOME/committed"
-test "$(tail -1 "$file")" = 'export const unstaged=2'
-
-. ./.vite-plus/env
-expect_rejection() {
-  rule=$1
-  shift
-  if "$@" > "$HOME/diagnostic" 2>&1 || ! grep -q "$rule" "$HOME/diagnostic"; then
-    cat "$HOME/diagnostic" >&2
-    echo "Expected $rule from $*" >&2
+check_commit_message() {
+  git commit -qm 'test: initialize checkout' --allow-empty
+  if git commit -qm 'missing type' --allow-empty > "$HOME/log" 2>&1; then
+    echo "Expected commit-msg to reject an untyped commit" >&2
     exit 1
   fi
+  grep -q type-empty "$HOME/log"
 }
 
-# A lint error must block the commit and preserve the original index.
-printf 'export const unsafe:any=1\n' > "$file"
-git add "$file"
-before=$(git write-tree)
-expect_rejection no-explicit-any git hook run pre-commit
-test "$before" = "$(git write-tree)"
-git diff --exit-code
+check_partial_commit() {
+  printf 'export const staged=1\n\n// end\n' > "$file"
+  git add "$file"
+  printf 'export const unstaged=2\n' >> "$file"
+  git commit -qm 'wip: save progress'
+  git show "HEAD:$file" > "$HOME/committed"
+  printf 'export const staged = 1;\n\n// end\n' | cmp - "$HOME/committed"
+  test "$(tail -1 "$file")" = 'export const unstaged=2'
+}
 
-for message in 'fixup! feat: add hooks' 'squash! fix: test' 'wip: save progress'; do
-  printf '%s\n' "$message" > "$HOME/message"
-  git hook run commit-msg -- "$HOME/message"
-  expect_rejection 'type-' vp exec commitlint < "$HOME/message"
-done
-printf 'chore(deps): update GitHub Actions\n' | vp exec commitlint
-printf 'missing type\n' > "$HOME/message"
-expect_rejection type-empty git hook run commit-msg -- "$HOME/message"
-
-for profile in .profile .zshenv .zshrc .bash_profile .bashrc; do
-  if [ -e "$HOME/$profile" ]; then
-    echo "Setup modified $HOME/$profile" >&2
+check_lint_rollback() {
+  printf 'export const unsafe:any=1\n' > "$file"
+  git add "$file"
+  before=$(git write-tree)
+  if git hook run pre-commit > "$HOME/log" 2>&1; then
+    echo "Expected pre-commit to reject explicit any" >&2
     exit 1
   fi
-done
+  grep -q no-explicit-any "$HOME/log"
+  test "$before" = "$(git write-tree)"
+  git diff --exit-code
+}
+
+git init -q
+git config user.name "Setup test"
+git config user.email "setup@example.invalid"
+file=tools/example.ts
+check_installation
+check_workspace
+check_commit_message
+check_partial_commit
+check_lint_rollback
 CHECK
