@@ -32,4 +32,4 @@ Friction should be a pleasure to use, even when there’s no particular question
 
 Keep interactions fluid, language clear, and the working environment calm. Let personality come through in the writing and the little details. Leave room for moments of delight.
 
-[Product vision](product.md) · [Strategy](strategy.md)
+[Product vision](product.md) · [Strategy](strategy.md) · [Design system](design-system.md)

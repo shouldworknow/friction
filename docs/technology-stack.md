@@ -24,7 +24,7 @@ Build the web application with TanStack Start and server-side rendering enabled 
 
 Use [TanStack Query](technical-findings.md#web-application) for fetching, caching and updating server data.
 
-Build the shared design system with Base UI for behavior and Panda CSS for styling. Design components so that most feature development requires no CSS.
+Build the shared [design system](design-system.md) with Base UI for behavior and Panda CSS for styling. Design components so that most feature development requires no CSS.
 
 ## Identity and access
 
