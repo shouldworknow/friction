@@ -28,7 +28,7 @@ Prefer a proxy that attaches credentials only to permitted requests. Verify with
 
 Developers and coding agents should be able to work on Friction concurrently without interfering with each other.
 
-Use lightweight Worktrunk hooks to install dependencies and generate essential files. Keep setup available independently of those hooks. Start services only when needed.
+Run `./setup` in each checkout, either directly or through the agent’s setup script. Keep setup independent of the tool that created the checkout. Start services only when needed.
 
 Share a PostgreSQL cluster and Temporal Server across compatible worktrees. Give each worktree separate development and test databases and its own Temporal namespace. Keep development and test workloads isolated.
 

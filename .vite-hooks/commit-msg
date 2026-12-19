@@ -1,0 +1,2 @@
+if [ -f .vite-plus/env ]; then . ./.vite-plus/env; fi
+FRICTION_LOCAL_COMMIT=1 commitlint --edit "$1"

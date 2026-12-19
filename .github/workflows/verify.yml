@@ -33,10 +33,16 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
 
-      - name: Set up and verify the workspace
+      - name: Set up and verify the workspace and PR title
+        env:
+          VP_GIT_HOOKS: "0"
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
           ./setup
           if [[ -f .vite-plus/env ]]; then
             source .vite-plus/env
+          fi
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            printf '%s\n' "$PR_TITLE" | vp exec commitlint
           fi
           vp run verify

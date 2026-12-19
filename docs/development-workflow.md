@@ -20,7 +20,11 @@ Every change to `main` goes through a pull request. Give each pull request one i
 
 Prefer independent pull requests. For dependent changes, use GitHub’s native stacks. Give each stack one owner and prefer `gh stack` for managing it.
 
-Keep the primary checkout on `main`. Prefer Worktrunk to manage one worktree per independent local task. Keep a stack in one worktree by default.
+Keep the primary checkout on `main`. Use the agent’s native worktree support or Git for concurrent local tasks. Keep a stack in one worktree by default. In the cloud, use the checkout provided by the platform.
+
+Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for commits and PR titles, including drafts. Choose a type from the [conventional preset](../commitlint.config.ts) and an optional scope, as in `feat(investigations): support cancellation`. Preserve the capitalization of names such as GitHub. The PR title becomes the default squash commit title.
+
+Local checkpoints may use `wip: save progress`, `fixup! …` or `squash! …`. Keep those prefixes out of PR titles.
 
 Commit incrementally, using temporary checkpoints as needed. Push meaningful progress and open draft pull requests early when useful for review or handoff.
 

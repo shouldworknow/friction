@@ -34,3 +34,16 @@ fi
 
 vp install --frozen-lockfile
 vp exec node tools/verify-setup.ts
+
+# Avoid redirecting Git away from hooks installed by the developer.
+if [[ -e .git && ${VP_GIT_HOOKS:-1} != 0 ]]; then
+  if ! git config --get core.hooksPath >/dev/null; then
+    for hook in "$(git rev-parse --git-common-dir)"/hooks/*; do
+      if [[ -f $hook && -x $hook && $hook != *.sample ]]; then
+        echo "Keeping existing Git hooks ($hook). Skipping Vite+ hook setup."
+        exit 0
+      fi
+    done
+  fi
+  vp config --no-agent
+fi

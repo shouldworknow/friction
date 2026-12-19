@@ -2,6 +2,12 @@ import { defineConfig } from "vite-plus";
 
 export default defineConfig({
   fmt: {},
+  staged: {
+    "*": [
+      "vp fmt --no-error-on-unmatched-pattern",
+      "vp lint --deny-warnings --no-error-on-unmatched-pattern",
+    ],
+  },
   lint: {
     options: { typeAware: true, typeCheck: true },
     plugins: ["typescript", "unicorn", "oxc", "vitest"],
