@@ -4,8 +4,19 @@ packages:
   - tools/*
 
 catalog:
+  "@fontsource/dm-mono": 5.3.1
+  "@fontsource/dm-sans": 5.3.1
+  "@pandacss/dev": 2.7.0
+  "@pandacss/preset-base": 2.7.0
+  "@storybook/addon-a11y": 11.0.7
+  "@storybook/react-vite": 11.0.7
   "@types/node": 26.6.12
+  "@types/react": 19.3.4
+  "@types/react-dom": 19.3.0
   "@vitest/coverage-v8": 5.1.2
+  react: 19.3.1
+  react-dom: 19.3.1
+  storybook: 11.0.7
   typescript: 7.1.2
   vite-plus: 1.11.1
 
@@ -14,4 +25,11 @@ saveExact: true
 minimumReleaseAge: 1440
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
-allowBuilds: {}
+# Both ship prebuilt binaries, so their install scripts are unnecessary.
+allowBuilds:
+  "@parcel/watcher": false
+  esbuild: false
+# Friction maintains its own agent skills, so dependencies don't link theirs.
+permissions:
+  "@pandacss/dev":
+    skills: false

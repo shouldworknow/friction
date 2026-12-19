@@ -15,18 +15,23 @@ export default defineConfig({
       "typescript/no-unsafe-member-access": "error",
       "typescript/no-unsafe-return": "error",
       "typescript/switch-exhaustiveness-check": "error",
-      // Vitest needs DOM declarations, but these tools run in Node.js.
-      "no-restricted-globals": ["error", "document", "window"],
       "vitest/no-conditional-in-test": "error",
       complexity: ["error", 10],
       "max-depth": ["error", 3],
       "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],
     },
+    overrides: [
+      {
+        files: ["tools/**"],
+        // Vitest needs DOM declarations, but these tools run in Node.js.
+        rules: { "no-restricted-globals": ["error", "document", "window"] },
+      },
+    ],
   },
   test: {
     allowOnly: false,
     coverage: {
-      include: ["tools/**/*.ts"],
+      include: ["tools/**/*.ts", "packages/*/src/**/*.ts"],
       reporter: ["text"],
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },

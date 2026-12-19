@@ -1,0 +1,85 @@
+import type { Scale, Step } from "./scales.ts";
+
+/** A step of a primitive scale, such as `gray.12`, or pure white. */
+export type ColorReference = `${Scale}.${Step}` | "white";
+
+/** A semantic role resolves to its own step in each theme. */
+export interface ColorRole {
+  light: ColorReference;
+  dark: ColorReference;
+  description: string;
+}
+
+/**
+ * Semantic color roles. Components and features use these, never the scales.
+ * Keys become Panda tokens, such as `colors.text.muted`.
+ */
+export const colorRoles = {
+  surface: {
+    page: { light: "gray.2", dark: "gray.1", description: "The page behind everything else." },
+    panel: { light: "white", dark: "gray.2", description: "A panel raised from the page." },
+    sunken: {
+      light: "gray.3",
+      dark: "gray.3",
+      description: "A Record or other verbatim content set into a panel.",
+    },
+    selected: {
+      light: "gray.4",
+      dark: "gray.4",
+      description: "The item a person has selected, such as a row or a step.",
+    },
+    emphasis: {
+      light: "slate.3",
+      dark: "slate.3",
+      description: "Content Friction highlights for attention. Distinct from selection.",
+    },
+  },
+  border: {
+    subtle: { light: "gray.5", dark: "gray.5", description: "Dividers within a surface." },
+    default: { light: "gray.6", dark: "gray.6", description: "The edge of a panel." },
+    strong: {
+      light: "gray.7",
+      dark: "gray.7",
+      description: "Edges that must stand out, such as a secondary button.",
+    },
+  },
+  text: {
+    default: { light: "gray.12", dark: "gray.12", description: "Body text and headings." },
+    muted: {
+      light: "gray.11",
+      dark: "gray.11",
+      description: "Supporting text, labels and metadata.",
+    },
+  },
+  link: {
+    text: { light: "slate.11", dark: "slate.11", description: "A link: quiet, low in chroma." },
+    underline: {
+      light: "slate.8",
+      dark: "slate.8",
+      description: "The subtle underline of a link.",
+    },
+  },
+  accent: {
+    solid: {
+      light: "gray.12",
+      dark: "gray.12",
+      description: "Ink for the primary action and the current tab.",
+    },
+    hover: { light: "gray.11", dark: "gray.11", description: "Ink under the pointer." },
+    onSolid: { light: "white", dark: "gray.1", description: "Text on ink." },
+  },
+  focus: {
+    ring: { light: "slate.9", dark: "slate.10", description: "The keyboard focus indicator." },
+  },
+  outcome: {
+    improvement: { light: "teal.11", dark: "teal.11", description: "A change for the better." },
+    regression: { light: "orange.11", dark: "orange.11", description: "A change for the worse." },
+    inconclusive: {
+      light: "gray.11",
+      dark: "gray.11",
+      description: "A difference the evidence cannot settle.",
+    },
+  },
+} satisfies Record<string, Record<string, ColorRole>>;
+
+export type ColorRoleGroup = keyof typeof colorRoles;
