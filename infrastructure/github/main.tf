@@ -11,8 +11,7 @@ import {
   id       = "friction:${each.value}"
 }
 
-# The core rules have no bypass. Administrators may bypass only review
-# thread resolution, and only through a pull request.
+# Only main-review allows an administrator bypass, and only through a PR.
 resource "github_repository_ruleset" "main" {
   for_each    = local.main_rulesets
   repository  = github_repository.friction.name
@@ -40,6 +39,18 @@ resource "github_repository_ruleset" "main" {
     deletion                = each.key == "main-core"
     non_fast_forward        = each.key == "main-core"
     required_linear_history = each.key == "main-core"
+
+    dynamic "required_status_checks" {
+      for_each = each.key == "main-review" ? [true] : []
+      content {
+        strict_required_status_checks_policy = true
+
+        required_check {
+          context        = "verify"
+          integration_id = 15368 # GitHub Actions
+        }
+      }
+    }
 
     pull_request {
       allowed_merge_methods             = ["squash"]

@@ -1,6 +1,12 @@
 # Friction on GitHub
 
-This OpenTofu root manages repository settings, GitHub Actions permissions and two rulesets for `main`. Core protections apply to everyone. Repository admins can bypass review thread resolution through a PR. Zero required approvals lets a solo maintainer merge their own work. Human authorization remains a separate step.
+This OpenTofu root manages repository settings, GitHub Actions permissions and two rulesets for `main`. Core protections apply to everyone. The review rules require resolved conversations and a passing `verify` check from GitHub Actions against the latest `main`. Repository admins can bypass these two requirements only through a PR. Zero required approvals lets a solo maintainer merge their own work. Human authorization remains a separate step.
+
+Before requiring a new check, confirm it passes on the PR and comes from the expected GitHub App. The ruleset identifies the app and job name. Review workflow changes separately because another workflow can use the same job name.
+
+## Dependency updates
+
+Install [Renovate](https://github.com/apps/renovate/installations/new) for `shouldworknow/friction` once [its configuration](../../.github/renovate.json) is on `main`. Keep Dependabot alerts enabled and grant Renovate read access to them. Routine updates share a weekly PR on Monday mornings (UTC). Major upgrades get separate PRs. Renovate’s default security updates bypass the weekly schedule and grouping.
 
 ## Validate a change
 

@@ -28,4 +28,6 @@ Run `vp run verify` before opening a PR. It checks formatting, lint and types, t
 - `vp test` runs the tests without coverage. Pass a test file to narrow the run.
 - `./tools/test-setup.sh` tests the committed revision from a clean checkout. It needs network access.
 
+The [`verify` job](.github/workflows/verify.yml) runs the same command on pull requests, merge groups and pushes to `main`. Pull requests also run GitHub Dependency Review.
+
 Tooling requires at least 90% coverage of lines, branches, functions and statements. Keep `@vitest/coverage-v8` aligned with the Vitest version shown by `vp --version`.
