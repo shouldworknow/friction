@@ -14,7 +14,7 @@ Fetch browsers and service binaries on demand locally. Provide a setup option th
 
 Prefer native tool commands for everyday work. Add project commands when several tools need to work together.
 
-Use GitHub Actions to coordinate steps, conditions and dependencies. Prefer one command per `run:` step. Keep inline shell code limited to short CI-specific tasks such as updating the runner’s path. Put more involved logic in project commands that can be run and tested locally.
+Use GitHub Actions to coordinate work. Prefer one command per step and keep implementation logic in locally testable project commands.
 
 ## Configuration and credentials
 
@@ -30,7 +30,7 @@ Prefer a proxy that attaches credentials only to permitted requests. Verify with
 
 Developers and coding agents should be able to work on Friction concurrently without interfering with each other.
 
-Run `./setup` in each checkout, either directly or through the agent’s setup script. Keep setup independent of the tool that created the checkout. Start services only when needed.
+Run [setup](development.md#set-up-a-checkout) in each checkout, independently of the tool that created it. Start services only when needed.
 
 Share a PostgreSQL cluster and Temporal Server across compatible worktrees. Give each worktree separate development and test databases and its own Temporal namespace. Keep development and test workloads isolated.
 
