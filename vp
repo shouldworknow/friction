@@ -1,0 +1,50 @@
+#!/bin/sh
+# Use the project's Vite+ without changing shell profiles or global defaults.
+set -eu
+root=$(CDPATH= cd -- "$(dirname "$0")" && pwd)
+version=$(awk '$1 == "vite-plus:" {print $2; exit}' "$root/pnpm-workspace.yaml")
+export VP_HOME="$root/.vite-plus"
+export VP_SELF_SETUP_NO_MODIFY_PATH=1
+unset VP_BIN_DIR VP_DATA_DIR VP_CACHE_DIR VP_NODE_VERSION VP_PACKAGE_MANAGER VP_PNPM_VERSION
+unset VP_BYPASS VP_PNPM_MANAGER
+export VP_NODE_MANAGER=yes VP_PM_MANAGER=yes
+
+# Reuse an installed CLI only if it matches the workspace.
+for cli in "$VP_HOME/bin/vp" "$(command -v vp || true)"; do
+  [ -x "$cli" ] && ! [ "$cli" -ef "$0" ] || continue
+  # The npm CLI shares the version string but cannot provision Node.js.
+  [ "$(VP_SELF_SETUP_SUPPORT_CHECK=1 "$cli" --help 2>/dev/null)" = "vite-plus-self-setup-v1" ] || continue
+  if [ "$("$cli" --version | sed -n '1p')" = "vp v$version" ]; then
+    exec "$cli" "$@"
+  fi
+done
+
+case "$(uname -s)-$(uname -m)" in
+  Darwin-arm64)  target=aarch64-apple-darwin ;;
+  Darwin-x86_64) target=x86_64-apple-darwin ;;
+  Linux-aarch64) target=aarch64-unknown-linux-gnu ;;
+  Linux-x86_64)  target=x86_64-unknown-linux-gnu ;;
+  *) echo "Unsupported platform. Install Vite+ $version and retry." >&2; exit 1 ;;
+esac
+
+archive="vp-$target.tar.gz"
+expected=$(awk -v archive="$archive" '$2 == archive {print $1}' "$root/tools/vp.sha256")
+if [ -z "$expected" ]; then
+  echo "Missing checksum for $archive in tools/vp.sha256" >&2
+  exit 1
+fi
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+curl -fsSL --retry 3 "https://github.com/voidzero-dev/vite-plus/releases/download/v$version/$archive" -o "$tmp/$archive"
+if command -v sha256sum >/dev/null; then
+  actual=$(sha256sum "$tmp/$archive")
+else
+  actual=$(shasum -a 256 "$tmp/$archive")
+fi
+if [ "${actual%% *}" != "$expected" ]; then
+  echo "Checksum mismatch for Vite+ $version ($archive)" >&2
+  exit 1
+fi
+tar -xzf "$tmp/$archive" -C "$tmp"
+"$tmp/vp" "$@"
