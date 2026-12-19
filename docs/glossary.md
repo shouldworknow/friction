@@ -72,9 +72,13 @@ A single execution of a **Scenario** as part of an **Investigation**.
 
 ### Making sense of evidence
 
+**Record**
+
+A verbatim capture of part of an **Experience**, such as an **Action**, the **Feedback** it received or a screenshot. A record preserves what happened without interpretation.
+
 **Observation**
 
-Something directly observable in an **Experience** or a record of it. This can include the absence of an expected **Action** when there is sufficient evidence to establish it.
+Something directly observable in an **Experience** or a **Record** of it. This can include the absence of an expected **Action** when there is sufficient evidence to establish it.
 
 **Evidence**
 
