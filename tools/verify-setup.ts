@@ -1,10 +1,12 @@
-import { strictEqual } from "node:assert";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import manifest from "../package.json" with { type: "json" };
+import { verifyToolchain } from "./toolchain.ts";
 
-const read = (file: string) => readFileSync(file, "utf8").trim();
-const { packageManager } = JSON.parse(read("package.json")) as { packageManager: string };
-const pnpm = execFileSync("pnpm", ["--version"], { encoding: "utf8" }).trim();
-
-strictEqual(process.versions.node, read(".node-version"), "Unexpected Node.js version");
-strictEqual(`pnpm@${pnpm}`, packageManager, "Unexpected pnpm version");
+verifyToolchain(
+  { node: readFileSync(".node-version", "utf8").trim(), packageManager: manifest.packageManager },
+  {
+    node: process.versions.node,
+    pnpm: execFileSync("pnpm", ["--version"], { encoding: "utf8" }).trim(),
+  },
+);

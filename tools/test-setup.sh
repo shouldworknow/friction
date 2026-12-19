@@ -18,6 +18,7 @@ PATH="$HOME/bin:$PATH" ./setup
 
 . ./.vite-plus/env
 vp exec tsc
+vp run verify
 vp install --frozen-lockfile --offline
 
 for profile in .profile .zshenv .zshrc .bash_profile .bashrc; do
