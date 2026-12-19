@@ -18,6 +18,8 @@ jobs:
   verify:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
+    env:
+      VP_HOME: ${{ github.workspace }}/.vite-plus
     steps:
       - name: Require a branch in this repository
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
@@ -33,10 +35,18 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
 
-      - name: Set up and verify the workspace
+      - name: Set up workspace
+        env:
+          VP_GIT_HOOKS: "0"
         run: |
           ./setup
-          if [[ -f .vite-plus/env ]]; then
-            source .vite-plus/env
-          fi
-          vp run verify
+          echo "$VP_HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Check PR title
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: printf '%s\n' "$PR_TITLE" | vp exec commitlint
+
+      - name: Verify workspace
+        run: vp run verify

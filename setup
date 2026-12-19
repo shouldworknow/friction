@@ -22,15 +22,36 @@ install_vite_plus() {
   bash "$installer"
 }
 
-export VP_SELF_SETUP_NO_MODIFY_PATH=1
-unset VP_NODE_VERSION VP_PACKAGE_MANAGER VP_PNPM_VERSION VP_PNPM_MANAGER VP_BYPASS
-# A system-first CLI may ignore the workspace pins. Preserve the user's defaults.
-if ! current=$(vp env current --json 2>/dev/null) || [[ $current == *'"system_first"'* ]]; then
-  export VP_HOME="$PWD/.vite-plus"
-  [[ -x "$VP_HOME/bin/vp" ]] || install_vite_plus
-  source "$VP_HOME/env"
-  echo 'Run `source .vite-plus/env` in each shell to use the local vp.'
-fi
+activate_vite_plus() {
+  export VP_SELF_SETUP_NO_MODIFY_PATH=1
+  unset VP_NODE_VERSION VP_PACKAGE_MANAGER VP_PNPM_VERSION VP_PNPM_MANAGER VP_BYPASS
 
+  # Fall back to the local CLI if the installed one prefers system versions.
+  local current
+  if ! current=$(vp env current --json 2>/dev/null) || [[ $current == *'"system_first"'* ]]; then
+    export VP_HOME="$PWD/.vite-plus"
+    [[ -x "$VP_HOME/bin/vp" ]] || install_vite_plus
+    source "$VP_HOME/env"
+    echo 'Run `source .vite-plus/env` in each shell to use the local vp.'
+  fi
+}
+
+configure_hooks() {
+  [[ -e .git && ${VP_GIT_HOOKS:-1} != 0 ]] || return 0
+
+  # Vite+ respects custom hook paths but overlooks executable hooks in .git/hooks.
+  local hook
+  if ! git config --get core.hooksPath >/dev/null; then
+    for hook in "$(git rev-parse --git-common-dir)"/hooks/*; do
+      [[ -f $hook && -x $hook && $hook != *.sample ]] || continue
+      echo "Keeping existing Git hook $hook. Skipping Vite+ hook setup."
+      return 0
+    done
+  fi
+  vp config --no-agent
+}
+
+activate_vite_plus
 vp install --frozen-lockfile
 vp exec node tools/verify-setup.ts
+configure_hooks
