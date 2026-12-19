@@ -219,8 +219,9 @@ export const friction = definePreset({
       "--global-color-border": "{colors.border.default}",
       "--global-color-selection": "{colors.selection.background}",
     },
-    ":root[data-theme=light]": { colorScheme: "light" },
-    ":root[data-theme=dark]": { colorScheme: "dark" },
+    // On the page or a section, so its native controls and scrollbars follow.
+    "[data-theme=light]": { colorScheme: "light" },
+    "[data-theme=dark]": { colorScheme: "dark" },
     body: {
       layerStyle: "page",
       fontFamily: "sans",

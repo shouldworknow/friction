@@ -14,7 +14,6 @@ const row = css({
   borderBlockEndColor: "border.subtle",
 });
 const label = css({ textStyle: "record.sm", color: "text.muted" });
-const measure = css({ maxWidth: "measure", margin: "0" });
 
 const samples = [
   {
@@ -32,7 +31,7 @@ const samples = [
   {
     style: "reading.md",
     sample: (
-      <p className={`${css({ textStyle: "reading.md" })} ${measure}`}>
+      <p className={css({ textStyle: "reading.md", maxWidth: "measure", margin: "0" })}>
         In four of five Runs, the agent asked <code>create_cycle</code> for a three-week cycle. The
         server replied <code>ok</code> but stored a cycle ending a week earlier. No agent noticed,
         so each of those plans assigned a week more work than the cycle can hold.
