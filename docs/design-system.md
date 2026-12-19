@@ -60,13 +60,15 @@ Use plain language and the terms in the [glossary](glossary.md). Name actions by
 
 Define primitive color scales in OKLCH so steps are perceptually consistent. Give each step a fixed role: backgrounds, borders, solid fills, then text. Define dark scales independently rather than reversing light ones.
 
+Use cool neutrals with a near-black dark theme. Keep links quiet: a low-chroma color with a subtle underline.
+
 Build semantic roles on top of the scales. Components and features use semantic roles only. Design and verify light and dark themes together, following the system setting unless the developer overrides it.
 
 Apply a categorical palette in a fixed order to distinguish Runs and Actors, and a diverging palette for Comparisons.
 
 ### Typography
 
-Use a sans-serif and a monospace designed to work together. Name text styles by role and size, using weight and size for hierarchy:
+Use DM Sans for interface and reading text and DM Mono for Records. Set identifiers in DM Mono, which distinguishes characters that DM Sans draws alike, such as I and l. Name text styles by role and size, using weight and size for hierarchy:
 
 - **Interface** for labels, controls and compact information.
 - **Reading** for Findings, explanations and other prose.
@@ -76,7 +78,7 @@ Use a sans-serif and a monospace designed to work together. Name text styles by 
 
 Use a 4px spacing scale, a comfortable reading measure for prose and targets that meet the WCAG 2.2 minimum size.
 
-Define a few named materials, each combining fill, border, radius and shadow: the page, a panel, a popover and a modal. Avoid nesting them. Separate content within a surface with space and borders.
+Define a few named materials, each combining fill, border, radius and shadow: the page, a panel, a popover and a modal. Keep corners small and shapes blocky. Avoid nesting them. Separate content within a surface with space and borders.
 
 ### Motion
 
@@ -110,9 +112,5 @@ Extend the [quality safeguards](development-environment.md#quality-safeguards) w
 ## Documentation
 
 Use Storybook as the reference for the design system. Explain when to choose a component or pattern, show its states with realistic synthetic data and keep the guidance readable as text for coding agents. Mark components that are still settling as drafts.
-
-## Open decisions
-
-- **Typefaces.** Choose a sans-serif and monospace pair through visual exploration.
 
 [Product vision](product.md) · [Strategy](strategy.md) · [Experience principles](experience.md) · [Engineering principles](engineering.md) · [Technology stack](technology-stack.md) · [Development environment](development-environment.md)
