@@ -10,13 +10,15 @@ The [first prototype](docs/prototype.md) will explore how AI agents experience M
 
 ## Development
 
-From the repository root on macOS or Linux with glibc (ARM64 or x64), run the setup command.
+Use macOS or glibc-based Linux on ARM64 or x64. The first run needs network access, curl, tar and either sha256sum or shasum. On minimal Debian or Ubuntu images, install `ca-certificates`, `curl` and `libatomic1` for Node.js.
+
+Run setup from the repository root.
 
 ```sh
 ./vp install --frozen-lockfile
 ```
 
-The launcher reuses a matching Vite+ CLI or verifies and installs a copy in `.vite-plus/`. Vite+ manages the pinned Node.js and pnpm versions. The first run needs network access, curl, tar and either sha256sum or shasum. No global installation or shell activation is needed.
+The launcher reuses a matching Vite+ CLI or verifies and installs a copy in `.vite-plus/`. Vite+ manages the pinned Node.js and pnpm versions. No global installation or shell activation is needed. After an online install, the same user can repeat the command with `--offline` while the local tools and package cache are available.
 
 Verify the toolchain and type-check the workspace tooling with the following commands.
 
