@@ -9,10 +9,18 @@ export default defineConfig({
   include: ["./src/**/*.{ts,tsx}", "./.storybook/**/*.{ts,tsx}"],
   exclude: ["./src/**/*.test.ts"],
   outdir: "styled-system",
-  jsxFramework: "react",
-  // Style through recipes and css(), not through props on components.
-  jsxStyleProps: "none",
   strictTokens: true,
   strictPropertyValues: true,
   validation: "error",
+  plugins: [
+    {
+      // Leave out the base preset's layout patterns, such as stack and
+      // linkOverlay: Friction's own layout components take their place.
+      name: "without-base-patterns",
+      hooks: {
+        "preset:resolved": ({ name, preset }) =>
+          name === "@pandacss/preset-base" ? { ...preset, patterns: {} } : preset,
+      },
+    },
+  ],
 });
