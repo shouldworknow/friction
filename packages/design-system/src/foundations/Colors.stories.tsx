@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { css } from "../../styled-system/css";
-import { resolve } from "../tokens/contrast.ts";
+import { toCssVar } from "../../styled-system/helpers";
 import { semanticColors } from "../tokens/semantic-colors.ts";
 
 interface Role {
@@ -39,13 +39,23 @@ const reference = css({ textStyle: "record.sm", color: "text.muted" });
 // A primitive's name without the braces and prefix, such as gray.dark.2.
 const short = (value: string) => value.replace(/^\{colors\.(.*)\}$/u, "$1");
 
-function Swatch({ label, value }: { label: string; value: string }) {
+interface SwatchProps {
+  role: string;
+  mode: "light" | "dark";
+  value: string;
+}
+
+function Swatch({ role, mode, value }: SwatchProps) {
   return (
     <div className={theme}>
-      {/* The primitive's own value, so both themes show at once. */}
-      <span className={swatch} style={{ background: resolve(value) }} />
+      {/* The role's CSS variable under its own theme, so both themes show at once. */}
+      <span
+        data-theme={mode}
+        className={swatch}
+        style={{ background: toCssVar(`colors.${role}`) }}
+      />
       <span className={reference}>
-        {label} · {short(value)}
+        {mode === "light" ? "Light" : "Dark"} · {short(value)}
       </span>
     </div>
   );
@@ -74,8 +84,8 @@ function ColorRoles() {
                     <p className={description}>{text}</p>
                   </div>
                   <div className={themes}>
-                    <Swatch label="Light" value={base} />
-                    <Swatch label="Dark" value={dark} />
+                    <Swatch role={`${groupName}.${roleName}`} mode="light" value={base} />
+                    <Swatch role={`${groupName}.${roleName}`} mode="dark" value={dark} />
                   </div>
                 </li>
               ),

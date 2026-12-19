@@ -8,7 +8,7 @@
     "./styles.css": "./src/styles.css"
   },
   "scripts": {
-    "prepare": "panda codegen",
+    "prepare": "panda codegen --spec",
     "storybook": "storybook dev --port 6006",
     "build-storybook": "storybook build"
   },

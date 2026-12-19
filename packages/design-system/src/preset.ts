@@ -29,6 +29,14 @@ const material = {
 } as const;
 
 /**
+ * Where the light theme's CSS variables are defined. Includes
+ * `[data-theme=light]`, so a light section inside a dark page works the same
+ * way as a dark section inside a light page. Use it as `cssVarRoot` wherever
+ * the preset is used.
+ */
+export const cssVarRoot = ":where(:root, :host, [data-theme=light])";
+
+/**
  * Friction's design tokens, themes and materials. Use it with
  * `@pandacss/preset-base` and without Panda's default palette, so only these
  * tokens are available.
@@ -75,7 +83,6 @@ export const friction = definePreset({
       },
       letterSpacings: {
         tight: { value: "-0.01em" },
-        normal: { value: "0" },
       },
       spacing: space,
       sizes: {
@@ -108,13 +115,13 @@ export const friction = definePreset({
       shadows: {
         popover: {
           value: {
-            base: "0 4px 12px oklch(0.2 0.02 263 / 0.12), 0 1px 2px oklch(0.2 0.02 263 / 0.08)",
+            base: "0 4px 12px oklch(0.2 0 0 / 0.12), 0 1px 2px oklch(0.2 0 0 / 0.08)",
             _dark: "0 4px 12px oklch(0 0 0 / 0.5), 0 1px 2px oklch(0 0 0 / 0.4)",
           },
         },
         modal: {
           value: {
-            base: "0 16px 48px oklch(0.2 0.02 263 / 0.18), 0 2px 6px oklch(0.2 0.02 263 / 0.1)",
+            base: "0 16px 48px oklch(0.2 0 0 / 0.18), 0 2px 6px oklch(0.2 0 0 / 0.1)",
             _dark: "0 16px 48px oklch(0 0 0 / 0.6), 0 2px 6px oklch(0 0 0 / 0.5)",
           },
         },

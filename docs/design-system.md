@@ -62,7 +62,7 @@ Define primitive color scales in OKLCH so steps are perceptually consistent. Giv
 
 Use neutral grays, without hue, and a near-black dark theme. Use ink, near-black in light and near-white in dark, as the accent for primary actions. Keep links quiet: a low-chroma color with a subtle underline.
 
-Build semantic roles on top of the scales, keeping selection distinct from emphasis. Components and features use semantic roles only. Design and verify light and dark themes together, following the system setting unless the developer overrides it.
+Build semantic roles on top of the scales, keeping selection distinct from emphasis. Components and features use semantic roles only. Design and verify light and dark themes together, following the system setting unless the developer overrides it for the page or a section.
 
 Apply a categorical palette in a fixed order to distinguish Runs and Actors, and a diverging palette for Comparisons. Size charts to their surface rather than to fixed dimensions.
 

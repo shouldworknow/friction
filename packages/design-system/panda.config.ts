@@ -1,11 +1,12 @@
 import { defineConfig } from "@pandacss/dev";
 
-import { friction } from "./src/preset.ts";
+import { cssVarRoot, friction } from "./src/preset.ts";
 
 export default defineConfig({
   // Leave out Panda's default palette so only Friction's tokens exist.
   presets: ["@pandacss/preset-base", friction],
   preflight: true,
+  cssVarRoot,
   include: ["./src/**/*.{ts,tsx}", "./.storybook/**/*.{ts,tsx}"],
   exclude: ["./src/**/*.test.ts"],
   outdir: "styled-system",
