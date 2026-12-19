@@ -60,11 +60,11 @@ Use plain language and the terms in the [glossary](glossary.md). Name actions by
 
 Define primitive color scales in OKLCH so steps are perceptually consistent. Give each step a fixed role: backgrounds, borders, solid fills, then text. Define dark scales independently rather than reversing light ones.
 
-Use cool neutrals with a near-black dark theme. Keep links quiet: a low-chroma color with a subtle underline.
+Use cool neutrals with a near-black dark theme. Use ink, near-black in light and near-white in dark, as the accent for primary actions. Keep links quiet: a low-chroma color with a subtle underline.
 
-Build semantic roles on top of the scales. Components and features use semantic roles only. Design and verify light and dark themes together, following the system setting unless the developer overrides it.
+Build semantic roles on top of the scales, keeping selection distinct from emphasis. Components and features use semantic roles only. Design and verify light and dark themes together, following the system setting unless the developer overrides it.
 
-Apply a categorical palette in a fixed order to distinguish Runs and Actors, and a diverging palette for Comparisons.
+Apply a categorical palette in a fixed order to distinguish Runs and Actors, and a diverging palette for Comparisons. Size charts to their surface rather than to fixed dimensions.
 
 ### Typography
 
@@ -78,7 +78,7 @@ Use DM Sans for interface and reading text and DM Mono for Records. Set identifi
 
 Use a 4px spacing scale, a comfortable reading measure for prose and targets that meet the WCAG 2.2 minimum size.
 
-Define a few named materials, each combining fill, border, radius and shadow: the page, a panel, a popover and a modal. Keep corners small and shapes blocky. Avoid nesting them. Separate content within a surface with space and borders.
+Define a few named materials, each combining fill, border, radius and shadow: the page, a panel, a popover and a modal. Keep corners small and shapes blocky. Avoid nesting them. Separate content within a surface with space and borders. In dense views, prefer space and plain separators to bordered chips.
 
 ### Motion
 
