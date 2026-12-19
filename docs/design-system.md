@@ -60,7 +60,7 @@ Use plain language and the terms in the [glossary](glossary.md). Name actions by
 
 Define primitive color scales in OKLCH so steps are perceptually consistent. Give each step a fixed role: backgrounds, borders, solid fills, then text. Define dark scales independently rather than reversing light ones.
 
-Use cool neutrals with a near-black dark theme. Use ink, near-black in light and near-white in dark, as the accent for primary actions. Keep links quiet: a low-chroma color with a subtle underline.
+Use neutral grays, without hue, and a near-black dark theme. Use ink, near-black in light and near-white in dark, as the accent for primary actions. Keep links quiet: a low-chroma color with a subtle underline.
 
 Build semantic roles on top of the scales, keeping selection distinct from emphasis. Components and features use semantic roles only. Design and verify light and dark themes together, following the system setting unless the developer overrides it.
 
@@ -68,7 +68,7 @@ Apply a categorical palette in a fixed order to distinguish Runs and Actors, and
 
 ### Typography
 
-Use DM Sans for interface and reading text and DM Mono for Records. Set identifiers in DM Mono, which distinguishes characters that DM Sans draws alike, such as I and l. Name text styles by role and size, using weight and size for hierarchy:
+Use IBM Plex Sans for interface and reading text and IBM Plex Mono for Records. Set identifiers in IBM Plex Mono, which keeps characters such as 0 and O, or I and l, distinct. Name text styles by role and size, using weight and size for hierarchy:
 
 - **Interface** for labels, controls and compact information.
 - **Reading** for Findings, explanations and other prose.
@@ -78,7 +78,7 @@ Use DM Sans for interface and reading text and DM Mono for Records. Set identifi
 
 Use a 4px spacing scale, a comfortable reading measure for prose and targets that meet the WCAG 2.2 minimum size.
 
-Define a few named materials, each combining fill, border, radius and shadow: the page, a panel, a popover and a modal. Keep corners small and shapes blocky. Avoid nesting them. Separate content within a surface with space and borders. In dense views, prefer space and plain separators to bordered chips.
+Define a few named materials, each combining fill, border, radius and shadow: the page, a panel, a popover and a modal. Keep surfaces flat: panels share the page’s fill and stand apart by their borders. Lift popovers and modals with a shadow, and with a lighter fill in dark, where shadows barely show. Keep corners small and shapes blocky. Avoid nesting materials. Separate content within a surface with space and borders. In dense views, prefer space and plain separators to bordered chips.
 
 ### Motion
 

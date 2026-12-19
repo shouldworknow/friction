@@ -18,7 +18,7 @@ const sample = {
 };
 
 const materials = [
-  { key: "panel", text: "Content raised from the page, such as Evidence beside a Finding." },
+  { key: "panel", text: "Content set apart on the page by its border, such as Evidence beside a Finding." },
   { key: "popover", text: "Floats over content: menus, tooltips and previews." },
   { key: "modal", text: "Takes focus from the page until it is dismissed." },
 ] as const;

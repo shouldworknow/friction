@@ -13,8 +13,8 @@
     "build-storybook": "storybook build"
   },
   "dependencies": {
-    "@fontsource/dm-mono": "catalog:",
-    "@fontsource/dm-sans": "catalog:"
+    "@fontsource/ibm-plex-mono": "catalog:",
+    "@fontsource/ibm-plex-sans": "catalog:"
   },
   "devDependencies": {
     "@pandacss/dev": "catalog:",

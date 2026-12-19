@@ -4,8 +4,8 @@ packages:
   - tools/*
 
 catalog:
-  "@fontsource/dm-mono": 5.3.1
-  "@fontsource/dm-sans": 5.3.1
+  "@fontsource/ibm-plex-mono": 5.3.2
+  "@fontsource/ibm-plex-sans": 5.3.1
   "@pandacss/dev": 2.7.0
   "@pandacss/preset-base": 2.7.0
   "@storybook/addon-a11y": 11.0.7

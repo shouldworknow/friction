@@ -27,8 +27,8 @@ function roleTokens(roles: Record<string, ColorRole>) {
   );
 }
 
-const sans = "'DM Sans', ui-sans-serif, system-ui, sans-serif";
-const mono = "'DM Mono', ui-monospace, monospace";
+const sans = "'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif";
+const mono = "'IBM Plex Mono', ui-monospace, monospace";
 
 // A 4px scale shared by spacing and sizes.
 const space = {
@@ -96,9 +96,9 @@ export const friction = definePreset({
         xs: { value: "0.75rem" },
         sm: { value: "0.8125rem" },
         md: { value: "0.875rem" },
-        lg: { value: "1.03125rem" },
+        lg: { value: "1rem" },
         xl: { value: "1.25rem" },
-        "2xl": { value: "1.625rem" },
+        "2xl": { value: "1.5625rem" },
       },
       fontWeights: {
         regular: { value: "400" },
@@ -178,8 +178,8 @@ export const friction = definePreset({
     layerStyles: {
       page: { value: { background: "surface.page", color: "text.default" } },
       panel: { value: material },
-      popover: { value: { ...material, boxShadow: "popover" } },
-      modal: { value: { ...material, boxShadow: "modal" } },
+      popover: { value: { ...material, background: "surface.raised", boxShadow: "popover" } },
+      modal: { value: { ...material, background: "surface.raised", boxShadow: "modal" } },
     },
   },
   globalCss: {

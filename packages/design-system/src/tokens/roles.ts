@@ -16,15 +16,25 @@ export interface ColorRole {
  */
 export const colorRoles = {
   surface: {
-    page: { light: "gray.2", dark: "gray.1", description: "The page behind everything else." },
-    panel: { light: "white", dark: "gray.2", description: "A panel raised from the page." },
+    page: { light: "white", dark: "gray.2", description: "The page behind everything else." },
+    panel: {
+      light: "white",
+      dark: "gray.2",
+      description: "A panel on the page, set apart by its border rather than its fill.",
+    },
     sunken: {
-      light: "gray.3",
+      light: "gray.2",
       dark: "gray.1",
       description: "A Record or other verbatim content set into a panel.",
     },
+    raised: {
+      light: "white",
+      dark: "gray.4",
+      description:
+        "A popover or dialog above the page. Lighter in dark, where shadows barely show.",
+    },
     selected: {
-      light: "gray.4",
+      light: "gray.3",
       dark: "gray.4",
       description: "The item a person has selected, such as a row or a step.",
     },
