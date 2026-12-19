@@ -11,27 +11,27 @@ const row = css({
   paddingBlockEnd: "6",
   borderBlockEndWidth: "thin",
   borderBlockEndStyle: "solid",
-  borderBlockEndColor: "border.subtle",
+  borderBlockEndColor: "border.default",
 });
-const label = css({ textStyle: "record.sm", color: "text.muted" });
+const label = css({ textStyle: "record.12", color: "text.muted" });
 
 const samples = [
   {
-    style: "reading.xl",
+    style: "reading.25",
     sample: (
-      <h1 className={css({ textStyle: "reading.xl", margin: "0" })}>
+      <h1 className={css({ textStyle: "reading.25", margin: "0" })}>
         Agents believe the cycle ends on the date they asked for, but the server quietly moves it
       </h1>
     ),
   },
   {
-    style: "reading.lg",
-    sample: <h2 className={css({ textStyle: "reading.lg", margin: "0" })}>Why it matters</h2>,
+    style: "reading.20",
+    sample: <h2 className={css({ textStyle: "reading.20", margin: "0" })}>Why it matters</h2>,
   },
   {
-    style: "reading.md",
+    style: "reading.16",
     sample: (
-      <p className={css({ textStyle: "reading.md", maxWidth: "measure", margin: "0" })}>
+      <p className={css({ textStyle: "reading.16", maxWidth: "measure", margin: "0" })}>
         In four of five Runs, the agent asked <code>create_cycle</code> for a three-week cycle. The
         server replied <code>ok</code> but stored a cycle ending a week earlier. No agent noticed,
         so each of those plans assigned a week more work than the cycle can hold.
@@ -39,41 +39,41 @@ const samples = [
     ),
   },
   {
-    style: "interface.md",
+    style: "interface.14",
     sample: (
-      <p className={css({ textStyle: "interface.md", margin: "0" })}>
+      <p className={css({ textStyle: "interface.14", margin: "0" })}>
         No agent read the cycle back after creating it. <a href="#run-2">Run 2, step 7</a>
       </p>
     ),
   },
   {
-    style: "interface.sm",
+    style: "interface.13",
     sample: (
-      <p className={css({ textStyle: "interface.sm", color: "text.muted", margin: "0" })}>
+      <p className={css({ textStyle: "interface.13", color: "text.muted", margin: "0" })}>
         5 Runs · AI agent · planner configuration 3 · Completed 18 Dec, 14:32
       </p>
     ),
   },
   {
-    style: "interface.xs",
+    style: "interface.12",
     sample: (
-      <p className={css({ textStyle: "interface.xs", color: "text.muted", margin: "0" })}>
+      <p className={css({ textStyle: "interface.12", color: "text.muted", margin: "0" })}>
         Observations
       </p>
     ),
   },
   {
-    style: "record.md",
+    style: "record.13",
     sample: (
-      <pre className={css({ textStyle: "record.md", margin: "0" })}>
+      <pre className={css({ textStyle: "record.13", margin: "0" })}>
         {'{ "status": "ok", "id": "cyc_48" }'}
       </pre>
     ),
   },
   {
-    style: "record.sm",
+    style: "record.12",
     sample: (
-      <p className={css({ textStyle: "record.sm", margin: "0" })}>
+      <p className={css({ textStyle: "record.12", margin: "0" })}>
         Il1| O0o · cyc_48 · 2026-11-14 · 14:21:07
       </p>
     ),

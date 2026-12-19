@@ -9,7 +9,7 @@ const roles = Map.groupBy(definitions(semanticColors), ({ path }) => path.split(
 
 const page = css({ layerStyle: "page", padding: "8", display: "grid", gap: "8" });
 const group = css({ display: "grid", gap: "3" });
-const heading = css({ textStyle: "reading.lg", margin: "0" });
+const heading = css({ textStyle: "reading.20", margin: "0" });
 const list = css({
   display: "grid",
   gridTemplateColumns: "repeat(auto-fill, minmax(20rem, 1fr))",
@@ -19,8 +19,8 @@ const list = css({
   listStyle: "none",
 });
 const item = css({ layerStyle: "panel", display: "grid", gap: "3", padding: "3" });
-const name = css({ textStyle: "record.md", margin: "0" });
-const description = css({ textStyle: "interface.sm", color: "text.muted", margin: "0" });
+const name = css({ textStyle: "record.13", margin: "0" });
+const description = css({ textStyle: "interface.13", color: "text.muted", margin: "0" });
 const themes = css({ display: "flex", gap: "3" });
 const theme = css({ display: "flex", alignItems: "center", gap: "2", flex: "1" });
 const swatch = css({
@@ -32,7 +32,7 @@ const swatch = css({
   borderStyle: "solid",
   borderColor: "border.default",
 });
-const reference = css({ textStyle: "record.sm", color: "text.muted" });
+const reference = css({ textStyle: "record.12", color: "text.muted" });
 
 // A primitive's name without the braces and prefix, such as gray.dark.2.
 const short = (value: string) => value.replace(/^\{colors\.(.*)\}$/u, "$1");

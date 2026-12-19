@@ -68,7 +68,7 @@ Apply a categorical palette in a fixed order to distinguish Runs and Actors, and
 
 ### Typography
 
-Use IBM Plex Sans for interface and reading text and IBM Plex Mono for Records. Set identifiers in IBM Plex Mono, which keeps characters such as 0 and O, or I and l, distinct. Name text styles by role and size, using weight and size for hierarchy:
+Use IBM Plex Sans for interface and reading text and IBM Plex Mono for Records. Set identifiers in IBM Plex Mono, which keeps characters such as 0 and O, or I and l, distinct. Name text styles by role and size in pixels, such as `interface.14`, using weight and size for hierarchy:
 
 - **Interface** for labels, controls and compact information.
 - **Reading** for Findings, explanations and other prose.

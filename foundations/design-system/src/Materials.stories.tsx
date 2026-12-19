@@ -9,8 +9,8 @@ const page = css({
   gridTemplateColumns: "repeat(auto-fill, minmax(14rem, 1fr))",
   gap: "8",
 });
-const name = css({ textStyle: "interface.md", fontWeight: "medium", margin: "0" });
-const description = css({ textStyle: "interface.sm", color: "text.muted", margin: "0" });
+const name = css({ textStyle: "interface.14", fontWeight: "medium", margin: "0" });
+const description = css({ textStyle: "interface.13", color: "text.muted", margin: "0" });
 const sample = {
   panel: css({ layerStyle: "panel", padding: "4", display: "grid", gap: "1" }),
   popover: css({ layerStyle: "popover", padding: "4", display: "grid", gap: "1" }),

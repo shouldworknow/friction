@@ -17,7 +17,7 @@ const requirements = [
   { foreground: ["border.control", "focus.ring"], background: ["surface"], minimum: 3 },
 ];
 // Roles that only separate or decorate, so need no minimum contrast.
-const decorative = ["border.subtle", "border.default", "border.strong", "link.underline"];
+const decorative = ["border.default", "border.strong", "link.underline"];
 
 const roles = definitions(semanticColors);
 const named = (names: readonly string[]) =>

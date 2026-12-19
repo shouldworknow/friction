@@ -34,12 +34,8 @@ export const semanticColors = defineSemanticTokens.colors({
     },
   },
   border: {
-    subtle: {
-      description: "Dividers within a surface.",
-      value: { base: "{colors.gray.light.5}", _dark: "{colors.gray.dark.5}" },
-    },
     default: {
-      description: "The edge of a panel.",
+      description: "The edge of a panel, and dividers within it.",
       value: { base: "{colors.gray.light.6}", _dark: "{colors.gray.dark.6}" },
     },
     strong: {

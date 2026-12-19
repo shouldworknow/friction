@@ -84,13 +84,14 @@ export const friction = definePreset({
         sans: { value: "'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif" },
         mono: { value: "'IBM Plex Mono', ui-monospace, monospace" },
       },
+      // Named by their size in pixels, like the text styles that use them.
       fontSizes: {
-        xs: { value: "0.75rem" },
-        sm: { value: "0.8125rem" },
-        md: { value: "0.875rem" },
-        lg: { value: "1rem" },
-        xl: { value: "1.25rem" },
-        "2xl": { value: "1.5625rem" },
+        12: { value: "0.75rem" },
+        13: { value: "0.8125rem" },
+        14: { value: "0.875rem" },
+        16: { value: "1rem" },
+        20: { value: "1.25rem" },
+        25: { value: "1.5625rem" },
       },
       fontWeights: {
         regular: { value: "400" },
@@ -131,55 +132,56 @@ export const friction = definePreset({
       },
     },
     semanticTokens: { colors: semanticColors, shadows },
+    // Named by role and size in pixels, such as interface.14.
     textStyles: {
       interface: {
-        xs: {
+        12: {
           value: {
             fontFamily: "sans",
-            fontSize: "xs",
+            fontSize: "12",
             fontWeight: "medium",
             lineHeight: "interface",
           },
         },
-        sm: {
+        13: {
           value: {
             fontFamily: "sans",
-            fontSize: "sm",
+            fontSize: "13",
             fontWeight: "regular",
             lineHeight: "interface",
           },
         },
-        md: {
+        14: {
           value: {
             fontFamily: "sans",
-            fontSize: "md",
+            fontSize: "14",
             fontWeight: "regular",
             lineHeight: "interface",
           },
         },
       },
       reading: {
-        md: {
+        16: {
           value: {
             fontFamily: "sans",
-            fontSize: "lg",
+            fontSize: "16",
             fontWeight: "regular",
             lineHeight: "reading",
           },
         },
-        lg: {
+        20: {
           value: {
             fontFamily: "sans",
-            fontSize: "xl",
+            fontSize: "20",
             fontWeight: "medium",
             lineHeight: "tight",
             letterSpacing: "tight",
           },
         },
-        xl: {
+        25: {
           value: {
             fontFamily: "sans",
-            fontSize: "2xl",
+            fontSize: "25",
             fontWeight: "medium",
             lineHeight: "tight",
             letterSpacing: "tight",
@@ -187,18 +189,18 @@ export const friction = definePreset({
         },
       },
       record: {
-        sm: {
+        12: {
           value: {
             fontFamily: "mono",
-            fontSize: "xs",
+            fontSize: "12",
             fontWeight: "regular",
             lineHeight: "interface",
           },
         },
-        md: {
+        13: {
           value: {
             fontFamily: "mono",
-            fontSize: "sm",
+            fontSize: "13",
             fontWeight: "regular",
             lineHeight: "interface",
           },
@@ -225,7 +227,7 @@ export const friction = definePreset({
     // On the page or a section, so its native controls and scrollbars follow.
     "[data-theme=light]": { colorScheme: "light" },
     "[data-theme=dark]": { colorScheme: "dark" },
-    body: { layerStyle: "page", textStyle: "interface.md" },
+    body: { layerStyle: "page", textStyle: "interface.14" },
     "a:where(:any-link)": {
       color: "link.text",
       textDecorationLine: "underline",
