@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+install_vite_plus() {
+  # Pin the official installer independently of the workspace's vite-plus package.
+  export VP_VERSION=1.11.1
+  export VP_SETUP_NODE_VERSION="$(cat .node-version)"
+  export VP_NODE_MANAGER=yes VP_PM_MANAGER=yes
+  installer=$(mktemp)
+  trap 'rm -f "$installer"' EXIT
+  curl -fsSL --retry 3 "https://raw.githubusercontent.com/voidzero-dev/vite-plus/v$VP_VERSION/packages/cli/install.sh" -o "$installer"
+
+  checksum=f201b225fbbecca99e351d92b75f1c1c42d94783c86f7616dcee576fcd6b7dc1
+  if command -v shasum >/dev/null; then
+    echo "$checksum  $installer" | shasum -a 256 -c -
+  else
+    # The installer also needs SHA-512 to verify the platform package.
+    command -v sha512sum >/dev/null || { echo "Install coreutils or shasum" >&2; exit 1; }
+    echo "$checksum  $installer" | sha256sum -c -
+  fi
+  bash "$installer"
+}
+
+export VP_SELF_SETUP_NO_MODIFY_PATH=1
+unset VP_NODE_VERSION VP_PACKAGE_MANAGER VP_PNPM_VERSION VP_PNPM_MANAGER VP_BYPASS
+# A system-first CLI may ignore the workspace pins. Preserve the user's defaults.
+if ! current=$(vp env current --json 2>/dev/null) || [[ $current == *'"system_first"'* ]]; then
+  export VP_HOME="$PWD/.vite-plus"
+  [[ -x "$VP_HOME/bin/vp" ]] || install_vite_plus
+  source "$VP_HOME/env"
+  echo 'Run `source .vite-plus/env` in each shell to use the local vp.'
+fi
+
+vp install --frozen-lockfile
+vp exec node tools/verify-setup.ts

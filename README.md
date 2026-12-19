@@ -10,21 +10,14 @@ The [first prototype](docs/prototype.md) will explore how AI agents experience M
 
 ## Development
 
-Use macOS or glibc-based Linux on ARM64 or x64. The first run needs network access, curl, tar and either sha256sum or shasum. On minimal Debian or Ubuntu images, install `ca-certificates`, `curl` and `libatomic1` for Node.js.
+From the repository root, run `./setup`. Setup reuses Vite+ when it manages both Node.js and pnpm. It installs the workspace from the frozen lockfile and verifies both runtime and package manager versions.
 
-Run setup from the repository root.
-
-```sh
-./vp install --frozen-lockfile
-```
-
-The launcher reuses a matching Vite+ CLI or verifies and installs a copy in `.vite-plus/`. Vite+ manages the pinned Node.js and pnpm versions. No global installation or shell activation is needed. After an online install, the same user can repeat the command with `--offline` while the local tools and package cache are available.
-
-Verify the toolchain and type-check the workspace tooling with the following commands.
+If setup installs Vite+ in `.vite-plus/`, activate it in each new shell before using `vp`. Setup leaves your shell profiles unchanged.
 
 ```sh
-./vp exec node tools/verify-setup.ts
-./vp exec tsc
+source .vite-plus/env
 ```
 
-Run `./tools/test-setup.sh` to test the committed revision from a clean checkout with an empty home. When updating Vite+, refresh `tools/vp.sha256` from the matching [release](https://github.com/voidzero-dev/vite-plus/releases).
+Use `vp exec tsc` to type-check the tooling. Run `./tools/test-setup.sh` to test the committed revision in a clean checkout, including a repeat install from the local cache.
+
+The first setup needs network access. The local installer supports macOS and glibc-based Linux on ARM64 and x64. It uses Bash, curl, tar and either shasum or GNU coreutils. On minimal Debian or Ubuntu images, install `ca-certificates`, `curl` and `libatomic1`.
