@@ -1,34 +1,7 @@
 import { definePreset } from "@pandacss/dev";
 
-import { colorRoles, type ColorReference, type ColorRole } from "./tokens/roles.ts";
-import { scales } from "./tokens/scales.ts";
-
-type Tokens<T> = Record<string, { value: T; description?: string }>;
-
-function scaleTokens(steps: readonly string[]): Tokens<string> {
-  return Object.fromEntries(steps.map((value, index) => [String(index + 1), { value }]));
-}
-
-function reference(color: ColorReference, theme: "light" | "dark"): string {
-  if (color === "white") return "{colors.white}";
-  const [scale, step] = color.split(".");
-  return `{colors.${scale}.${theme}.${step}}`;
-}
-
-function roleTokens(roles: Record<string, ColorRole>) {
-  return Object.fromEntries(
-    Object.entries(roles).map(([name, role]) => [
-      name,
-      {
-        value: { base: reference(role.light, "light"), _dark: reference(role.dark, "dark") },
-        description: role.description,
-      },
-    ]),
-  );
-}
-
-const sans = "'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif";
-const mono = "'IBM Plex Mono', ui-monospace, monospace";
+import { colors } from "./tokens/colors.ts";
+import { semanticColors } from "./tokens/semantic-colors.ts";
 
 // A 4px scale shared by spacing and sizes.
 const space = {
@@ -45,7 +18,7 @@ const space = {
   16: { value: "4rem" },
 };
 
-/** A named material: fill, border and radius, with a shadow where it floats. */
+// The material every panel, popover and modal shares.
 const material = {
   background: "surface.panel",
   color: "text.default",
@@ -77,20 +50,10 @@ export const friction = definePreset({
   },
   theme: {
     tokens: {
-      colors: {
-        white: { value: "oklch(1 0 0)" },
-        transparent: { value: "transparent" },
-        currentColor: { value: "currentColor" },
-        ...Object.fromEntries(
-          Object.entries(scales).map(([name, scale]) => [
-            name,
-            { light: scaleTokens(scale.light), dark: scaleTokens(scale.dark) },
-          ]),
-        ),
-      },
+      colors,
       fonts: {
-        sans: { value: sans },
-        mono: { value: mono },
+        sans: { value: "'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif" },
+        mono: { value: "'IBM Plex Mono', ui-monospace, monospace" },
       },
       fontSizes: {
         xs: { value: "0.75rem" },
@@ -141,9 +104,7 @@ export const friction = definePreset({
       },
     },
     semanticTokens: {
-      colors: Object.fromEntries(
-        Object.entries(colorRoles).map(([group, roles]) => [group, roleTokens(roles)]),
-      ),
+      colors: semanticColors,
       shadows: {
         popover: {
           value: {
@@ -161,18 +122,76 @@ export const friction = definePreset({
     },
     textStyles: {
       interface: {
-        xs: { value: textStyle("sans", "xs", "medium", "interface") },
-        sm: { value: textStyle("sans", "sm", "regular", "interface") },
-        md: { value: textStyle("sans", "md", "regular", "interface") },
+        xs: {
+          value: {
+            fontFamily: "sans",
+            fontSize: "xs",
+            fontWeight: "medium",
+            lineHeight: "interface",
+          },
+        },
+        sm: {
+          value: {
+            fontFamily: "sans",
+            fontSize: "sm",
+            fontWeight: "regular",
+            lineHeight: "interface",
+          },
+        },
+        md: {
+          value: {
+            fontFamily: "sans",
+            fontSize: "md",
+            fontWeight: "regular",
+            lineHeight: "interface",
+          },
+        },
       },
       reading: {
-        md: { value: textStyle("sans", "lg", "regular", "reading") },
-        lg: { value: { ...textStyle("sans", "xl", "medium", "tight"), letterSpacing: "tight" } },
-        xl: { value: { ...textStyle("sans", "2xl", "medium", "tight"), letterSpacing: "tight" } },
+        md: {
+          value: {
+            fontFamily: "sans",
+            fontSize: "lg",
+            fontWeight: "regular",
+            lineHeight: "reading",
+          },
+        },
+        lg: {
+          value: {
+            fontFamily: "sans",
+            fontSize: "xl",
+            fontWeight: "medium",
+            lineHeight: "tight",
+            letterSpacing: "tight",
+          },
+        },
+        xl: {
+          value: {
+            fontFamily: "sans",
+            fontSize: "2xl",
+            fontWeight: "medium",
+            lineHeight: "tight",
+            letterSpacing: "tight",
+          },
+        },
       },
       record: {
-        sm: { value: textStyle("mono", "xs", "regular", "interface") },
-        md: { value: textStyle("mono", "sm", "regular", "interface") },
+        sm: {
+          value: {
+            fontFamily: "mono",
+            fontSize: "xs",
+            fontWeight: "regular",
+            lineHeight: "interface",
+          },
+        },
+        md: {
+          value: {
+            fontFamily: "mono",
+            fontSize: "sm",
+            fontWeight: "regular",
+            lineHeight: "interface",
+          },
+        },
       },
     },
     layerStyles: {
@@ -222,7 +241,3 @@ export const friction = definePreset({
     },
   },
 });
-
-function textStyle(family: "sans" | "mono", size: string, weight: string, leading: string) {
-  return { fontFamily: family, fontSize: size, fontWeight: weight, lineHeight: leading };
-}

@@ -1,0 +1,115 @@
+import { defineSemanticTokens } from "@pandacss/dev";
+
+/**
+ * Semantic color roles, each with a value for the light and dark themes.
+ * Components and features use these, never the primitive scales. Keys become
+ * tokens such as `colors.text.muted`.
+ */
+export const semanticColors = defineSemanticTokens.colors({
+  surface: {
+    page: {
+      description: "The page behind everything else.",
+      value: { base: "{colors.white}", _dark: "{colors.gray.dark.2}" },
+    },
+    panel: {
+      description: "A panel on the page, set apart by its border rather than its fill.",
+      value: { base: "{colors.white}", _dark: "{colors.gray.dark.2}" },
+    },
+    sunken: {
+      description: "A Record or other verbatim content set into a panel.",
+      value: { base: "{colors.gray.light.2}", _dark: "{colors.gray.dark.1}" },
+    },
+    raised: {
+      description:
+        "A popover or dialog above the page. Lighter in dark, where shadows barely show.",
+      value: { base: "{colors.white}", _dark: "{colors.gray.dark.4}" },
+    },
+    selected: {
+      description: "The item a person has selected, such as a row or a step.",
+      value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.4}" },
+    },
+    emphasis: {
+      description: "Content Friction highlights for attention. Distinct from selection.",
+      value: { base: "{colors.slate.light.3}", _dark: "{colors.slate.dark.3}" },
+    },
+  },
+  border: {
+    subtle: {
+      description: "Dividers within a surface.",
+      value: { base: "{colors.gray.light.5}", _dark: "{colors.gray.dark.5}" },
+    },
+    default: {
+      description: "The edge of a panel.",
+      value: { base: "{colors.gray.light.6}", _dark: "{colors.gray.dark.6}" },
+    },
+    strong: {
+      description: "Edges that need more weight than a panel's, such as a table header.",
+      value: { base: "{colors.gray.light.7}", _dark: "{colors.gray.dark.7}" },
+    },
+    control: {
+      description:
+        "The edge of a control, such as a field, checkbox or button. 3:1 on every surface.",
+      value: { base: "{colors.gray.light.9}", _dark: "{colors.gray.dark.9}" },
+    },
+  },
+  text: {
+    default: {
+      description: "Body text and headings.",
+      value: { base: "{colors.gray.light.12}", _dark: "{colors.gray.dark.12}" },
+    },
+    muted: {
+      description: "Supporting text, labels and metadata.",
+      value: { base: "{colors.gray.light.11}", _dark: "{colors.gray.dark.11}" },
+    },
+  },
+  link: {
+    text: {
+      description: "A link: quiet, low in chroma.",
+      value: { base: "{colors.slate.light.11}", _dark: "{colors.slate.dark.11}" },
+    },
+    underline: {
+      description: "The subtle underline of a link.",
+      value: { base: "{colors.slate.light.8}", _dark: "{colors.slate.dark.8}" },
+    },
+  },
+  accent: {
+    solid: {
+      description: "Ink for the primary action and the current tab.",
+      value: { base: "{colors.gray.light.12}", _dark: "{colors.gray.dark.12}" },
+    },
+    hover: {
+      description: "Ink under the pointer.",
+      value: { base: "{colors.gray.light.11}", _dark: "{colors.gray.dark.11}" },
+    },
+    onSolid: {
+      description: "Text on ink.",
+      value: { base: "{colors.white}", _dark: "{colors.gray.dark.1}" },
+    },
+  },
+  focus: {
+    ring: {
+      description: "The keyboard focus indicator.",
+      value: { base: "{colors.slate.light.9}", _dark: "{colors.slate.dark.10}" },
+    },
+  },
+  selection: {
+    background: {
+      description: "Text a person has selected.",
+      value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" },
+    },
+  },
+  outcome: {
+    improvement: {
+      description: "A change for the better.",
+      value: { base: "{colors.teal.light.11}", _dark: "{colors.teal.dark.11}" },
+    },
+    regression: {
+      description: "A change for the worse.",
+      value: { base: "{colors.orange.light.11}", _dark: "{colors.orange.dark.11}" },
+    },
+    inconclusive: {
+      description: "A difference the evidence cannot settle.",
+      value: { base: "{colors.gray.light.11}", _dark: "{colors.gray.dark.11}" },
+    },
+  },
+});

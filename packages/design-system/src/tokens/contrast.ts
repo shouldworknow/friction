@@ -1,21 +1,19 @@
-import type { ColorReference } from "./roles.ts";
-import { scales, type Theme } from "./scales.ts";
+import { colors } from "./colors.ts";
 
-// Every color reference, such as "dark gray.12", with its OKLCH value.
-const palette = new Map<string, string>();
-for (const theme of ["light", "dark"] as const) {
-  palette.set(`${theme} white`, "oklch(1 0 0)");
-  for (const [scale, steps] of Object.entries(scales)) {
-    for (const [index, value] of steps[theme].entries()) {
-      palette.set(`${theme} ${scale}.${index + 1}`, value);
-    }
-  }
+/** Every primitive color by its token path, such as `colors.gray.dark.12`. */
+export const palette: ReadonlyMap<string, string> = flatten(colors, "colors", new Map());
+
+function flatten(node: unknown, path: string, into: Map<string, string>): Map<string, string> {
+  if (typeof node !== "object" || node === null) return into;
+  if ("value" in node && typeof node.value === "string") return into.set(path, node.value);
+  for (const [key, child] of Object.entries(node)) flatten(child, `${path}.${key}`, into);
+  return into;
 }
 
-/** The OKLCH value a color reference resolves to in a theme. */
-export function resolve(color: ColorReference, theme: Theme): string {
-  const value = palette.get(`${theme} ${color}`);
-  if (value === undefined) throw new Error(`No ${color} in the ${theme} scales`);
+/** The OKLCH value of a token reference, such as `{colors.gray.dark.12}`. */
+export function resolve(reference: string): string {
+  const value = palette.get(reference.replace(/^\{(.*)\}$/u, "$1"));
+  if (value === undefined) throw new Error(`No primitive color ${reference}`);
   return value;
 }
 

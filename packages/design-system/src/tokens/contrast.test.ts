@@ -1,17 +1,25 @@
 import { describe, expect, test } from "vite-plus/test";
-import { contrast, inGamut, luminance, resolve } from "./contrast.ts";
-import { colorRoles, type ColorRole } from "./roles.ts";
-import { scales, type Theme } from "./scales.ts";
+import { contrast, inGamut, luminance, palette, resolve } from "./contrast.ts";
+import { semanticColors } from "./semantic-colors.ts";
 
-const themes: Theme[] = ["light", "dark"];
-const { surface, border, text, link, outcome, accent, focus, selection } = colorRoles;
-const surfaces = Object.entries<ColorRole>(surface);
-const backgrounds = Object.entries<ColorRole>({ ...surface, selection: selection.background });
-const textRoles = Object.entries<ColorRole>({ ...text, link: link.text, ...outcome });
-
-function ratio(foreground: ColorRole, background: ColorRole, theme: Theme): number {
-  return contrast(resolve(foreground[theme], theme), resolve(background[theme], theme));
+interface Role {
+  value: { base: string; _dark: string };
 }
+
+const { surface, border, text, link, outcome, accent, focus, selection } = semanticColors;
+const surfaces = Object.entries<Role>(surface);
+const backgrounds = Object.entries<Role>({ ...surface, selection: selection.background });
+const textRoles = Object.entries<Role>({ ...text, link: link.text, ...outcome });
+const roles = Object.entries(semanticColors).flatMap(([group, members]) =>
+  Object.entries<Role>(members).map(([name, role]): [string, Role] => [`${group}.${name}`, role]),
+);
+// Panda names the dark value `_dark`, after its condition.
+const light = ({ value: { base } }: Role) => base;
+const dark = ({ value: { _dark: value } }: Role) => value;
+const themes = [
+  ["light", light],
+  ["dark", dark],
+] as const;
 
 describe("conversion", () => {
   test("matches the luminance of white, black and an sRGB primary", () => {
@@ -34,28 +42,42 @@ describe("conversion", () => {
   test("rejects colors in other notations", () => {
     expect(() => luminance("#ffffff")).toThrow("Expected oklch(L C H), found #ffffff");
   });
+
+  test("rejects references to colors that don't exist", () => {
+    expect(() => resolve("{colors.gray.dark.13}")).toThrow(
+      "No primitive color {colors.gray.dark.13}",
+    );
+  });
 });
 
-describe.each(themes)("%s theme", (theme) => {
-  test.each(Object.entries(scales))("every %s step is within the sRGB gamut", (_, scale) => {
-    expect(scale[theme].filter((step) => !inGamut(step))).toEqual([]);
+test("every primitive color is within the sRGB gamut", () => {
+  const values = [...palette.values()].filter((value) => value.startsWith("oklch"));
+  expect(values.filter((value) => !inGamut(value))).toEqual([]);
+});
+
+describe.each(themes)("%s theme", (_theme, value) => {
+  const ratio = (foreground: Role, background: Role) =>
+    contrast(resolve(value(foreground)), resolve(value(background)));
+
+  test.each(roles)("%s is a primitive color", (_, role) => {
+    expect(resolve(value(role))).toMatch(/^oklch\(/u);
   });
 
   test.each(textRoles)("%s text meets WCAG AA on every background", (_, role) => {
     for (const [, background] of backgrounds)
-      expect(ratio(role, background, theme)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(role, background)).toBeGreaterThanOrEqual(4.5);
   });
 
   test("text on ink meets WCAG AA, at rest and under the pointer", () => {
-    expect(ratio(accent.onSolid, accent.solid, theme)).toBeGreaterThanOrEqual(4.5);
-    expect(ratio(accent.onSolid, accent.hover, theme)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(accent.onSolid, accent.solid)).toBeGreaterThanOrEqual(4.5);
+    expect(ratio(accent.onSolid, accent.hover)).toBeGreaterThanOrEqual(4.5);
   });
 
   test.each(surfaces)("control edges stand out from the %s surface", (_, background) => {
-    expect(ratio(border.control, background, theme)).toBeGreaterThanOrEqual(3);
+    expect(ratio(border.control, background)).toBeGreaterThanOrEqual(3);
   });
 
   test.each(surfaces)("the focus ring stands out from the %s surface", (_, background) => {
-    expect(ratio(focus.ring, background, theme)).toBeGreaterThanOrEqual(3);
+    expect(ratio(focus.ring, background)).toBeGreaterThanOrEqual(3);
   });
 });
