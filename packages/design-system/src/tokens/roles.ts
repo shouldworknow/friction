@@ -52,6 +52,12 @@ export const colorRoles = {
       dark: "gray.7",
       description: "Edges that need more weight than a panel's, such as a table header.",
     },
+    control: {
+      light: "gray.9",
+      dark: "gray.9",
+      description:
+        "The edge of a control, such as a field, checkbox or button. 3:1 on every surface.",
+    },
   },
   text: {
     default: { light: "gray.12", dark: "gray.12", description: "Body text and headings." },

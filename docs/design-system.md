@@ -78,7 +78,7 @@ Use IBM Plex Sans for interface and reading text and IBM Plex Mono for Records. 
 
 Use a 4px spacing scale, a comfortable reading measure for prose and targets that meet the WCAG 2.2 minimum size.
 
-Define a few named materials, each combining fill, border, radius and shadow: the page, a panel, a popover and a modal. Keep surfaces flat: panels share the page’s fill and stand apart by their borders. Lift popovers and modals with a shadow, and with a lighter fill in dark, where shadows barely show. Keep corners small and shapes blocky. Avoid nesting materials. Separate content within a surface with space and borders. In dense views, prefer space and plain separators to bordered chips.
+Define a few named materials, each combining fill, border, radius and shadow: the page, a panel, a popover and a modal. Keep surfaces flat: panels share the page’s fill and stand apart by their borders. Lift popovers and modals with a shadow, and with a lighter fill in dark, where shadows barely show. Keep corners small and shapes blocky. Avoid nesting materials. Give every control, buttons included, the same edge with 3:1 contrast against its surface, and keep the edges that organize content quiet. Separate content within a surface with space and borders. In dense views, prefer space and plain separators to bordered chips.
 
 ### Motion
 
@@ -106,7 +106,7 @@ Extend the [quality safeguards](development-environment.md#quality-safeguards) w
 - Disallow style props in feature code and limit feature styles to layout properties.
 - Prevent the design system from importing capabilities.
 - Check that public exports honor the component contract and that every semantic token is defined in both themes.
-- Check the contrast of declared text and background pairs in both themes against WCAG 2.2 AA.
+- Check the contrast of declared text and background pairs, control edges and the focus ring in both themes against WCAG 2.2 AA.
 - Check stories for accessibility, interactions and visual regressions in both themes.
 
 ## Documentation
