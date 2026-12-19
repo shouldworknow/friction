@@ -41,11 +41,12 @@ check_workspace() (
 
 check_commit_message() {
   git commit -qm 'test: initialize checkout' --allow-empty
-  if git commit -qm 'missing type' --allow-empty > "$HOME/log" 2>&1; then
+  if git commit -qm 'missing type' --allow-empty > "$HOME/log" 2>&1 ||
+     ! grep -q type-empty "$HOME/log"; then
+    cat "$HOME/log" >&2
     echo "Expected commit-msg to reject an untyped commit" >&2
     exit 1
   fi
-  grep -q type-empty "$HOME/log"
 }
 
 check_partial_commit() {
@@ -62,11 +63,12 @@ check_lint_rollback() {
   printf 'export const unsafe:any=1\n' > "$file"
   git add "$file"
   before=$(git write-tree)
-  if git hook run pre-commit > "$HOME/log" 2>&1; then
+  if git hook run pre-commit > "$HOME/log" 2>&1 ||
+     ! grep -q no-explicit-any "$HOME/log"; then
+    cat "$HOME/log" >&2
     echo "Expected pre-commit to reject explicit any" >&2
     exit 1
   fi
-  grep -q no-explicit-any "$HOME/log"
   test "$before" = "$(git write-tree)"
   git diff --exit-code
 }

@@ -2,10 +2,14 @@ import { spawnSync } from "node:child_process";
 import { expect, test } from "vite-plus/test";
 
 function lint(message: string, context: "commit" | "title") {
+  const env = { ...process.env };
+  if (context === "commit") env["FRICTION_LOCAL_COMMIT"] = "1";
+  else delete env["FRICTION_LOCAL_COMMIT"];
+
   const result = spawnSync("./node_modules/.bin/commitlint", {
     input: message,
     encoding: "utf8",
-    env: { ...process.env, FRICTION_LOCAL_COMMIT: context === "commit" ? "1" : "0" },
+    env,
   });
   if (result.error) throw result.error;
   return { status: result.status, output: result.stdout + result.stderr };
