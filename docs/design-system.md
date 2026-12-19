@@ -113,6 +113,6 @@ Extend the [quality safeguards](development-environment.md#quality-safeguards) w
 
 Use Storybook as the reference for the design system. Explain when to choose a component or pattern, show its states with realistic synthetic data and keep the guidance readable as text for coding agents. Mark components that are still settling as drafts.
 
-The design system lives in `packages/design-system`. Run its Storybook with `vp run --filter @friction/design-system storybook`.
+The design system lives in `foundations/design-system`. Run its Storybook with `vp run --filter @friction/design-system storybook`.
 
 [Product vision](product.md) · [Strategy](strategy.md) · [Experience principles](experience.md) · [Engineering principles](engineering.md) · [Technology stack](technology-stack.md) · [Development environment](development-environment.md)

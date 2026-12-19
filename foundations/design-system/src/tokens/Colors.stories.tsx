@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { css } from "../../styled-system/css";
 import { toCssVar } from "../../styled-system/helpers";
-import { semanticColors } from "../tokens/semantic-colors.ts";
+import { semanticColors } from "./semantic-colors.ts";
 
 interface Role {
   description: string;

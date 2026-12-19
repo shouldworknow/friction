@@ -31,7 +31,7 @@ export default defineConfig({
   test: {
     allowOnly: false,
     coverage: {
-      include: ["tools/**/*.ts", "packages/*/src/**/*.ts"],
+      include: ["tools/**/*.ts", "capabilities/*/src/**/*.ts", "foundations/*/src/**/*.ts"],
       reporter: ["text"],
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },

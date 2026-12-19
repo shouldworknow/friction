@@ -42,7 +42,7 @@ Organize the monorepo around [domain capabilities](architecture.md#share-one-app
 
 Start with one package per capability. Split it when dependencies, runtime constraints or build performance justify separate packages.
 
-Put shared technical code in dedicated foundation packages and repository tooling in `tools/`.
+Put applications in `apps/`, capabilities in `capabilities/`, foundation packages with shared technical code in `foundations/` and repository tooling in `tools/`.
 
 By default, one capability owns each domain concept. Introduce a shared kernel only when multiple capabilities must agree on its meaning and rules.
 

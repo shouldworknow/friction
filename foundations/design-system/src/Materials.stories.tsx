@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
-import { css } from "../../styled-system/css";
+import { css } from "../styled-system/css";
 
 const page = css({
   layerStyle: "page",
