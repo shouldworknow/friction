@@ -65,6 +65,10 @@ export const friction = definePreset({
   conditions: {
     extend: {
       // Follow the system setting unless a data-theme attribute overrides it.
+      light: {
+        "[data-theme=light] &": "@slot",
+        "@media (prefers-color-scheme: light)": { ":root:not([data-theme=dark]) &": "@slot" },
+      },
       dark: {
         "[data-theme=dark] &": "@slot",
         "@media (prefers-color-scheme: dark)": { ":root:not([data-theme=light]) &": "@slot" },
@@ -137,15 +141,9 @@ export const friction = definePreset({
       },
     },
     semanticTokens: {
-      colors: {
-        surface: roleTokens(colorRoles.surface),
-        border: roleTokens(colorRoles.border),
-        text: roleTokens(colorRoles.text),
-        link: roleTokens(colorRoles.link),
-        accent: roleTokens(colorRoles.accent),
-        focus: roleTokens(colorRoles.focus),
-        outcome: roleTokens(colorRoles.outcome),
-      },
+      colors: Object.fromEntries(
+        Object.entries(colorRoles).map(([group, roles]) => [group, roleTokens(roles)]),
+      ),
       shadows: {
         popover: {
           value: {
@@ -186,7 +184,15 @@ export const friction = definePreset({
   },
   globalCss: {
     // Native controls and scrollbars follow the same theme as the tokens.
-    ":root": { colorScheme: "light dark", WebkitTextSizeAdjust: "100%" },
+    ":root": {
+      colorScheme: "light dark",
+      WebkitTextSizeAdjust: "100%",
+      // Panda's preflight reads these for code, selections and default borders.
+      "--global-font-body": "{fonts.sans}",
+      "--global-font-mono": "{fonts.mono}",
+      "--global-color-border": "{colors.border.default}",
+      "--global-color-selection": "{colors.selection.background}",
+    },
     ":root[data-theme=light]": { colorScheme: "light" },
     ":root[data-theme=dark]": { colorScheme: "dark" },
     body: {

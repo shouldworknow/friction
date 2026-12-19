@@ -20,7 +20,7 @@ export const colorRoles = {
     panel: { light: "white", dark: "gray.2", description: "A panel raised from the page." },
     sunken: {
       light: "gray.3",
-      dark: "gray.3",
+      dark: "gray.1",
       description: "A Record or other verbatim content set into a panel.",
     },
     selected: {
@@ -40,7 +40,7 @@ export const colorRoles = {
     strong: {
       light: "gray.7",
       dark: "gray.7",
-      description: "Edges that must stand out, such as a secondary button.",
+      description: "Edges that need more weight than a panel's, such as a table header.",
     },
   },
   text: {
@@ -70,6 +70,9 @@ export const colorRoles = {
   },
   focus: {
     ring: { light: "slate.9", dark: "slate.10", description: "The keyboard focus indicator." },
+  },
+  selection: {
+    background: { light: "slate.5", dark: "slate.6", description: "Text a person has selected." },
   },
   outcome: {
     improvement: { light: "teal.11", dark: "teal.11", description: "A change for the better." },

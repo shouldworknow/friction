@@ -31,6 +31,11 @@ export function luminance(color: string): number {
   return 0.2126 * clamp(red) + 0.7152 * clamp(green) + 0.0722 * clamp(blue);
 }
 
+/** Whether an `oklch(L C H)` color is within the sRGB gamut, which luminance assumes. */
+export function inGamut(color: string): boolean {
+  return linearSrgb(color).every((channel) => channel >= -0.0001 && channel <= 1.0001);
+}
+
 function clamp(channel: number): number {
   return Math.min(Math.max(channel, 0), 1);
 }

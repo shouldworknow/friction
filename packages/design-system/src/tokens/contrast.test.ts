@@ -1,11 +1,12 @@
 import { describe, expect, test } from "vite-plus/test";
-import { contrast, luminance, resolve } from "./contrast.ts";
+import { contrast, inGamut, luminance, resolve } from "./contrast.ts";
 import { colorRoles, type ColorRole } from "./roles.ts";
-import type { Theme } from "./scales.ts";
+import { scales, type Theme } from "./scales.ts";
 
 const themes: Theme[] = ["light", "dark"];
-const { surface, text, link, outcome, accent, focus } = colorRoles;
+const { surface, text, link, outcome, accent, focus, selection } = colorRoles;
 const surfaces = Object.entries<ColorRole>(surface);
+const backgrounds = Object.entries<ColorRole>({ ...surface, selection: selection.background });
 const textRoles = Object.entries<ColorRole>({ ...text, link: link.text, ...outcome });
 
 function ratio(foreground: ColorRole, background: ColorRole, theme: Theme): number {
@@ -25,14 +26,23 @@ describe("conversion", () => {
     expect(contrast("oklch(1 0 0)", "oklch(0 0 0)")).toBeCloseTo(21, 2);
   });
 
+  test("tells colors within the sRGB gamut from those outside it", () => {
+    expect(inGamut("oklch(0.627955 0.257683 29.2339)")).toBe(true);
+    expect(inGamut("oklch(0.7 0.3 145)")).toBe(false);
+  });
+
   test("rejects colors in other notations", () => {
     expect(() => luminance("#ffffff")).toThrow("Expected oklch(L C H), found #ffffff");
   });
 });
 
 describe.each(themes)("%s theme", (theme) => {
-  test.each(textRoles)("%s text meets WCAG AA on every surface", (_, role) => {
-    for (const [, background] of surfaces)
+  test.each(Object.entries(scales))("every %s step is within the sRGB gamut", (_, scale) => {
+    expect(scale[theme].filter((step) => !inGamut(step))).toEqual([]);
+  });
+
+  test.each(textRoles)("%s text meets WCAG AA on every background", (_, role) => {
+    for (const [, background] of backgrounds)
       expect(ratio(role, background, theme)).toBeGreaterThanOrEqual(4.5);
   });
 

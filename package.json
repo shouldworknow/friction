@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "verify": "vp check --continue-on-error --deny-warnings && vp test run --coverage"
+    "verify": "vp run -r prepare && vp check --continue-on-error --deny-warnings && vp test run --coverage"
   },
   "devDependencies": {
     "@types/node": "catalog:",
