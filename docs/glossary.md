@@ -60,7 +60,7 @@ What a **System** communicates to an **Actor** about an **Action**. Feedback can
 
 **Investigation**
 
-An effort to understand one or more **Experiences**. It can draw on direct observation, existing **Records**, new **Runs** or a combination of these. The investigator’s **Goal** guides what deserves attention and may differ from the actor’s.
+An effort to understand one or more **Experiences**, guided by a question or **Goal**. It can draw on direct observation, existing **Records**, new **Runs** or a combination of these.
 
 **Scenario**
 
@@ -84,7 +84,7 @@ Something directly observable in an **Experience** or verifiable from one or mor
 
 **Evidence**
 
-Information that supports or challenges a **Finding** or **Hypothesis**. The same **Observation** or account of an experience can support one finding and challenge another.
+Information that supports or challenges a **Finding** or **Hypothesis**. What counts as evidence depends on the claim being examined. The same **Observation** can support one claim and challenge another.
 
 **Analysis**
 
