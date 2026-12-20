@@ -1,14 +1,18 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
+import { focusEdge, focusTint, focusUnderline } from "../../focus.ts";
+
 export const tabs = defineSlotRecipe({
   className: "tabs",
   description: "Views of related content, one at a time.",
-  slots: ["root", "list", "tab"],
+  slots: ["root", "list", "tab", "panel"],
   base: {
     root: { display: "flex", flexDirection: "column", gap: "4" },
     list: {
       display: "flex",
-      gap: "4",
+      gap: "2",
+      // Tabs keep their labels on one line and scroll when they don't fit.
+      overflowX: "auto",
       borderBlockEndWidth: "thin",
       borderBlockEndStyle: "solid",
       borderBlockEndColor: "border.default",
@@ -16,22 +20,38 @@ export const tabs = defineSlotRecipe({
     tab: {
       display: "inline-flex",
       alignItems: "center",
-      height: "10",
+      // Keeps each label on one line.
+      flexShrink: "0",
+      minHeight: "10",
+      paddingInline: "2",
       textStyle: "interface.14",
       fontWeight: "medium",
       color: "text.muted",
       background: "transparent",
-      // The active tab's underline sits on the list's border.
+      // The selected tab's underline sits just above the list's border.
       borderBlockEndWidth: "focus",
       borderBlockEndStyle: "solid",
       borderBlockEndColor: "transparent",
       cursor: "pointer",
-      transitionProperty: "color, border-color",
+      transitionProperty: "color, background-color, border-color",
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
-      "&:hover:not([data-disabled])": { color: "text.default" },
+      _hoverEnabled: { color: "text.default" },
+      _focusVisible: { ...focusUnderline, ...focusTint },
       _selected: { color: "text.default", borderBlockEndColor: "accent.solid" },
-      _disabled: { cursor: "not-allowed", color: "text.muted" },
+      _disabled: { cursor: "not-allowed", opacity: "disabled" },
+      // Forced colors paint every border, so only the selected tab keeps one.
+      // The focus ring sits inside the tab, where the scrolling list can't clip it.
+      _highContrast: {
+        borderBlockEndStyle: "hidden",
+        _selected: { borderBlockEndStyle: "solid" },
+        _focusVisible: { outlineOffset: "-2px" },
+      },
+    },
+    panel: {
+      // Inset like the tab labels, clear of the focus edge.
+      paddingInline: "2",
+      _focusVisible: focusEdge,
     },
   },
   staticCss: ["*"],

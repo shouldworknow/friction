@@ -28,6 +28,10 @@ export const semanticColors = defineSemanticTokens.colors({
       description: "The item a person has selected, such as a row or a step.",
       value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.4}" },
     },
+    hover: {
+      description: "A control under the pointer.",
+      value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.4}" },
+    },
     emphasis: {
       description: "Content Friction highlights for attention. Distinct from selection.",
       value: { base: "{colors.slate.light.3}", _dark: "{colors.slate.dark.3}" },
@@ -84,8 +88,16 @@ export const semanticColors = defineSemanticTokens.colors({
   },
   focus: {
     ring: {
-      description: "The keyboard focus indicator.",
+      description: "The keyboard focus ring, and the focus edge of a region such as a tab panel.",
       value: { base: "{colors.slate.light.9}", _dark: "{colors.slate.dark.10}" },
+    },
+    background: {
+      description: "The tint behind a focused control, such as a tab. Distinct from hover.",
+      value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" },
+    },
+    text: {
+      description: "The label of a focused control on its tint.",
+      value: { base: "{colors.slate.light.11}", _dark: "{colors.slate.dark.11}" },
     },
   },
   selection: {

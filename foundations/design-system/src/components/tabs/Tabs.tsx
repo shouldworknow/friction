@@ -6,7 +6,8 @@ import type { Contract } from "../contract.ts";
 
 const styles = tabs();
 
-function Root(props: Contract<ComponentProps<typeof BaseTabs.Root>>) {
+// Tabs are styled for a horizontal list only.
+function Root(props: Omit<Contract<ComponentProps<typeof BaseTabs.Root>>, "orientation">) {
   return <BaseTabs.Root {...props} className={styles.root} />;
 }
 
@@ -19,7 +20,7 @@ function Tab(props: Contract<ComponentProps<typeof BaseTabs.Tab>>) {
 }
 
 function Panel(props: Contract<ComponentProps<typeof BaseTabs.Panel>>) {
-  return <BaseTabs.Panel {...props} />;
+  return <BaseTabs.Panel {...props} className={styles.panel} />;
 }
 
 /**

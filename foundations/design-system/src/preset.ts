@@ -3,6 +3,7 @@ import base from "@pandacss/preset-base";
 
 import { button } from "./components/button/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
+import { focusLink } from "./focus.ts";
 import { colors } from "./tokens/colors.ts";
 import { semanticColors } from "./tokens/semantic-colors.ts";
 import { shadows } from "./tokens/shadows.ts";
@@ -34,7 +35,8 @@ const material = {
 
 /**
  * Settings a preset can't hold. Spread them into every Panda config that uses
- * the preset.
+ * the preset. Components render Panda's default class names, so such a config
+ * must not set a prefix or hash either.
  */
 export const settings = {
   // Define the light theme's variables on [data-theme=light] too, so a light
@@ -75,6 +77,8 @@ export const friction = definePreset({
         "[data-theme=dark] &": "@slot",
         "@media (prefers-color-scheme: dark)": { ":root:not([data-theme=light]) &": "@slot" },
       },
+      // Hover on a control that is available.
+      hoverEnabled: "&:hover:not([data-disabled])",
     },
   },
   theme: {
@@ -120,6 +124,14 @@ export const friction = definePreset({
         none: { value: "0" },
         sm: { value: "3px" },
         md: { value: "4px" },
+      },
+      opacity: {
+        // Fades a control that isn't available, in forced colors too.
+        disabled: { value: "0.5" },
+      },
+      shadows: {
+        // A bar on the leading edge of a focused region, such as a tab panel.
+        focusEdge: { value: "inset 2px 0 {colors.focus.ring}" },
       },
       borderWidths: {
         thin: { value: "1px" },
@@ -238,7 +250,9 @@ export const friction = definePreset({
       textDecorationColor: "link.underline",
       textUnderlineOffset: "3px",
       _hover: { textDecorationColor: "currentColor" },
+      _focusVisible: focusLink,
     },
+    // The ring for anything without its own focus style. See focus.ts.
     ":focus-visible": {
       outlineWidth: "focus",
       outlineStyle: "solid",

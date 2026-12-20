@@ -1,12 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 
-import { resolvedColor } from "../testing.ts";
+import { computedStyle, resolvedColor, settled } from "../testing.ts";
 import { Button } from "./Button.tsx";
 
 const meta = {
   title: "Components/Button",
   component: Button,
+  tags: ["draft"],
   args: { children: "Start Investigation", onClick: fn() },
 } satisfies Meta<typeof Button>;
 
@@ -26,12 +27,21 @@ export const Primary: Story = {
   },
 };
 
-/** Every other action. The default. */
+/** Every other action. The default. Focus tints it and underlines its label. */
 export const Secondary: Story = {
   args: { children: "Compare" },
-  play: async ({ args, canvas, userEvent }) => {
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Compare" });
-    button.focus();
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await settled();
+    await expect(
+      computedStyle(button, "background-color", "text-decoration-line", "outline-style"),
+    ).toEqual({
+      "background-color": resolvedColor("focus.background", canvasElement),
+      "text-decoration-line": "underline",
+      "outline-style": "none",
+    });
     await userEvent.keyboard("{Enter}");
     await expect(args.onClick).toHaveBeenCalledOnce();
   },

@@ -1,5 +1,7 @@
 import { defineRecipe } from "@pandacss/dev";
 
+import { focusTint, focusUnderline } from "../../focus.ts";
+
 // Variants come after the base in the cascade, so each tone repeats these.
 const disabled = {
   cursor: "not-allowed",
@@ -8,7 +10,6 @@ const disabled = {
   borderColor: "border.default",
 } as const;
 
-// Hover only while enabled, so a disabled button stays still.
 export const button = defineRecipe({
   className: "button",
   description: "An action a person can take.",
@@ -27,9 +28,10 @@ export const button = defineRecipe({
     borderRadius: "sm",
     cursor: "pointer",
     userSelect: "none",
-    transitionProperty: "background-color, border-color",
+    transitionProperty: "background-color, border-color, color",
     transitionDuration: "fast",
     transitionTimingFunction: "standard",
+    _focusVisible: focusUnderline,
   },
   variants: {
     tone: {
@@ -37,14 +39,15 @@ export const button = defineRecipe({
         color: "accent.onSolid",
         background: "accent.solid",
         borderColor: "accent.solid",
-        "&:hover:not([data-disabled])": { background: "accent.hover", borderColor: "accent.hover" },
+        _hoverEnabled: { background: "accent.hover", borderColor: "accent.hover" },
         _disabled: disabled,
       },
       secondary: {
         color: "text.default",
         background: "surface.panel",
         borderColor: "border.control",
-        "&:hover:not([data-disabled])": { background: "surface.selected" },
+        _hoverEnabled: { background: "surface.hover" },
+        _focusVisible: focusTint,
         _disabled: disabled,
       },
     },

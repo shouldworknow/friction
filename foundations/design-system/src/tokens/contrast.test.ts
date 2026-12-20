@@ -9,8 +9,8 @@ import { semanticColors } from "./semantic-colors.ts";
  */
 const requirements = [
   {
-    foreground: ["text", "link.text", "outcome"],
-    background: ["surface", "selection"],
+    foreground: ["text", "link.text", "outcome", "focus.text"],
+    background: ["surface", "selection", "focus.background"],
     minimum: 4.5,
   },
   { foreground: ["accent.onSolid"], background: ["accent.solid", "accent.hover"], minimum: 4.5 },
