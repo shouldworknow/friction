@@ -23,18 +23,27 @@ afterEach(async ({ expect, task }) => {
   if (canvas === null) throw new Error("The story's canvas is missing.");
   await document.fonts.ready;
   if (!popupOpen(canvas)) {
-    await expect(page.elementLocator(canvas)).toMatchScreenshot(task.name);
+    // Stories render in a frame the window's size, and the browser paints
+    // nothing beyond it, so a taller story needs a taller frame.
+    const { innerWidth: width, innerHeight: height } = window;
+    const tall = canvas.scrollHeight > height;
+    if (tall) await page.viewport(width, canvas.scrollHeight);
+    try {
+      await expect(page.elementLocator(canvas)).toMatchScreenshot(task.name);
+    } finally {
+      if (tall) await page.viewport(width, height);
+    }
     return;
   }
   // A popup, such as a dialog or tooltip, renders outside the canvas, so
   // capture the whole window through an element that covers it.
-  const window = document.createElement("div");
-  window.style.cssText = "position: fixed; inset: 0; pointer-events: none";
-  document.body.append(window);
+  const whole = document.createElement("div");
+  whole.style.cssText = "position: fixed; inset: 0; pointer-events: none";
+  document.body.append(whole);
   try {
-    await expect(page.elementLocator(window)).toMatchScreenshot(task.name);
+    await expect(page.elementLocator(whole)).toMatchScreenshot(task.name);
   } finally {
-    window.remove();
+    whole.remove();
   }
 });
 
