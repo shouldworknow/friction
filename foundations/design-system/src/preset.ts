@@ -1,6 +1,8 @@
 import { type Config, definePreset } from "@pandacss/dev";
 import base from "@pandacss/preset-base";
 
+import { button } from "./components/button/recipe.ts";
+import { tabs } from "./components/tabs/recipe.ts";
 import { colors } from "./tokens/colors.ts";
 import { semanticColors } from "./tokens/semantic-colors.ts";
 import { shadows } from "./tokens/shadows.ts";
@@ -207,6 +209,8 @@ export const friction = definePreset({
         },
       },
     },
+    recipes: { button },
+    slotRecipes: { tabs },
     layerStyles: {
       page: { value: { background: "surface.page", color: "text.default" } },
       panel: { value: material },

@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    ".": "./src/index.ts",
     "./preset": "./src/preset.ts",
     "./fonts": "./src/fonts.ts",
     "./styles.css": "./src/styles.css"
@@ -13,6 +14,7 @@
     "build-storybook": "storybook build"
   },
   "dependencies": {
+    "@base-ui/react": "catalog:",
     "@fontsource/ibm-plex-mono": "catalog:",
     "@fontsource/ibm-plex-sans": "catalog:"
   },
@@ -28,5 +30,9 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "storybook": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:",
+    "react-dom": "catalog:"
   }
 }

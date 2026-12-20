@@ -86,7 +86,7 @@ Use short, quiet transitions to show where something came from and where it went
 
 ## Structure
 
-Organize tokens in three tiers. **Primitives** define the available values. **Semantic tokens** give them meaning for each theme, with their purpose described. **Component values** stay in each component’s recipe.
+Organize tokens in three tiers. **Primitives** define the available values. **Semantic tokens** give them meaning for each theme, with their purpose described. **Component values** stay in each component’s recipe. Keep each recipe beside its component and register it in the preset with every variant generated, so the preset alone gives an application the component styles.
 
 The design system is a [foundation package](development-environment.md#workspace-organization) with three layers. Place each piece by what would make it change.
 

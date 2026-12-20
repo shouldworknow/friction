@@ -14,7 +14,12 @@ const requirements = [
     minimum: 4.5,
   },
   { foreground: ["accent.onSolid"], background: ["accent.solid", "accent.hover"], minimum: 4.5 },
-  { foreground: ["border.control", "focus.ring"], background: ["surface"], minimum: 3 },
+  // Edges and fills that identify a control or its state.
+  {
+    foreground: ["border.control", "focus.ring", "accent.solid", "accent.hover"],
+    background: ["surface"],
+    minimum: 3,
+  },
 ];
 // Roles that only separate or decorate, so need no minimum contrast.
 const decorative = ["border.default", "border.strong", "link.underline"];
