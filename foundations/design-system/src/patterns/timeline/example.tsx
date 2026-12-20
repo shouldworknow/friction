@@ -24,7 +24,7 @@ export const exampleSteps: Omit<TimelineStepProps, "number">[] = [
   { time: "14:02:58", summary: 'list_cycles(team: "web")' },
   { time: "14:03:01", summary: 'list_issues(team: "web", state: "backlog")' },
   { time: "14:03:09", summary: 'get_team(id: "web")' },
-  { time: "14:03:12", summary: 'create_cycle(team: "web", name: "Cycle 31")' },
+  { time: "14:03:12", summary: 'create_cycle(team: "web", name: "Cycle 31", …)' },
   {
     time: "14:03:20",
     format: "quote",

@@ -40,10 +40,10 @@ export const MostPressing: Story = {
     happened: (
       <p>
         Agents asked <code>create_cycle</code> for a cycle from 4 to 15 January{" "}
-        <Citation label="2·14" name="Run 2, step 14" href="#run-2-step-14" current />. The server
+        <Citation label="2·14" name="Run 2, Step 14" href="#run-2-step-14" current />. The server
         stored 22 January to fit the team’s three-week cadence, but its reply only confirmed the
         cycle exists. Agents then assigned two weeks of work{" "}
-        <Citation label="2·15" name="Run 2, step 15" href="#run-2-step-15" />, and the last week
+        <Citation label="2·15" name="Run 2, Step 15" href="#run-2-step-15" />, and the last week
         stayed empty.
       </p>
     ),
@@ -104,7 +104,7 @@ export const MostPressing: Story = {
 
     await step("cites the Evidence for what happened", async () => {
       const citations = canvas.getAllByRole("link").map((link) => link.getAttribute("aria-label"));
-      await expect(citations).toEqual(["2·14, Run 2, step 14", "2·15, Run 2, step 15"]);
+      await expect(citations).toEqual(["2·14, Run 2, Step 14", "2·15, Run 2, Step 15"]);
     });
   },
 };

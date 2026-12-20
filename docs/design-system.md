@@ -42,7 +42,7 @@ Use plain language and the terms in the [glossary](glossary.md). Name actions by
 
 ## Presenting the domain
 
-**Records** appear in monospace with a quoted treatment. Each shows its origin and leads to the surrounding interactions.
+**Records** appear in monospace with a quoted treatment. Each shows its origin, or sits within the Step it came from, and leads to the surrounding interactions. A Step's summary is Friction's shortening, with what it leaves out marked; its Records stay verbatim.
 
 **Observations** state plainly what happened and link to the Records that show it.
 

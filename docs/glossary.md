@@ -70,6 +70,10 @@ A description of a situation we want to explore. It can specify a **Goal**, **In
 
 A single execution of a **Scenario** as part of an **Investigation**.
 
+**Step**
+
+One **Action** of an **Actor** in a **Run**, with the **Feedback** it received. Steps are numbered in the order they happened.
+
 ### Making sense of evidence
 
 **Record**

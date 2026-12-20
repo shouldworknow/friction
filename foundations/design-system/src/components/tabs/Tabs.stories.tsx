@@ -35,7 +35,7 @@ function FindingTabs() {
       <Tabs.Panel value="summary">
         Agents believe the cycle ends on the date they asked for.
       </Tabs.Panel>
-      <Tabs.Panel value="evidence">Run 2, step 7: the server replied ok.</Tabs.Panel>
+      <Tabs.Panel value="evidence">Run 2, Step 7: the server replied ok.</Tabs.Panel>
       <Tabs.Panel value="runs">Five Runs.</Tabs.Panel>
     </Tabs.Root>
   );
@@ -62,7 +62,7 @@ export const Finding: Story = {
       await expect(evidence).toHaveAttribute("aria-selected", "true");
       // The previous panel stays until its exit transition ends.
       await settled();
-      await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Run 2, step 7");
+      await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Run 2, Step 7");
     });
 
     await step("moves with arrow keys, and can't select a faded, disabled tab", async () => {

@@ -2,9 +2,9 @@ import { citation } from "../../../styled-system/recipes";
 import { Tooltip } from "../../components/tooltip/Tooltip.tsx";
 
 export interface CitationProps {
-  /** The Evidence briefly, as shown, such as "2·14" for step 14 of Run 2. */
+  /** The Evidence briefly, as shown, such as "2·14" for Step 14 of Run 2. */
   label: string;
-  /** The Evidence in full, such as "Run 2, step 14", shown while it's hovered or focused. */
+  /** The Evidence in full, such as "Run 2, Step 14", shown while it's hovered or focused. */
   name: string;
   /** Where the Evidence is, such as the Evidence pane opened at it. */
   href: string;

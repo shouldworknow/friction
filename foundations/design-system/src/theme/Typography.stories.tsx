@@ -42,7 +42,7 @@ const samples = [
     style: "interface.14",
     sample: (
       <p className={css({ textStyle: "interface.14", margin: "0" })}>
-        No agent read the cycle back after creating it. <a href="#run-2">Run 2, step 7</a>
+        No agent read the cycle back after creating it. <a href="#run-2">Run 2, Step 7</a>
       </p>
     ),
   },

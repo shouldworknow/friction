@@ -54,7 +54,7 @@ export const Roles: StoryObj = {
           Seen in 4 of 5 Runs.
         </Text>
         <Text as="p" variant="caption">
-          Evidence from Run 2, step 7.
+          Evidence from Run 2, Step 7.
         </Text>
       </Stack>
     </Reading>
@@ -66,7 +66,7 @@ export const Roles: StoryObj = {
       whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
     );
     await expect(style("Seen in 4 of 5 Runs.").fontVariantNumeric).toBe("tabular-nums");
-    await expect(style("Evidence from Run 2, step 7.").fontSize).toBe(
+    await expect(style("Evidence from Run 2, Step 7.").fontSize).toBe(
       resolvedLength("fontSizes.13", canvasElement),
     );
     await expect(style("create_cycle").fontFamily).toMatch(/^"?IBM Plex Mono/u);

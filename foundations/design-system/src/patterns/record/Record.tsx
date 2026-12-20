@@ -6,7 +6,7 @@ export interface RecordProps {
   /** What the Record captures, such as "Request" or "Message". */
   label: string;
   /**
-   * Where it came from, such as "Run 2, step 14". A link can lead to the
+   * Where it came from, such as "Run 2, Step 14". A link can lead to the
    * surrounding interactions. Leave it out where the surroundings say, as
    * within a step of a Run.
    */
