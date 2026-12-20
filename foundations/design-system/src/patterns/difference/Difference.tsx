@@ -8,6 +8,8 @@ export type DifferenceKind = "improvement" | "regression" | "inconclusive";
 
 export interface DifferenceProps {
   kind: DifferenceKind;
+  /** Drops the frame, for dense views such as a table of Comparisons. */
+  plain?: boolean;
 }
 
 const kinds = {
@@ -22,10 +24,10 @@ const kinds = {
  * its kind, which only a Difference uses, so its color never goes without
  * its shape.
  */
-export function Difference({ kind }: DifferenceProps) {
+export function Difference({ kind, plain = false }: DifferenceProps) {
   const { label, icon } = kinds[kind];
   return (
-    <span className={badge({ tone: kind })}>
+    <span className={badge({ tone: kind, plain })}>
       <Icon icon={icon} size={12} />
       {label}
     </span>

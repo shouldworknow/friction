@@ -33,6 +33,8 @@ export const badge = defineRecipe({
     },
     // Something not yet settled, such as a Hypothesis, has a dashed edge.
     tentative: { true: { borderStyle: "dashed" } },
+    // Without a frame, for dense views such as a table, where frames pile up.
+    plain: { true: { borderStyle: "none", paddingInline: "0" } },
   },
   staticCss: ["*"],
 } satisfies StrictRecipe);

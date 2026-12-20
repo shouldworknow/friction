@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
 import { Inline } from "../../components/layout/Layout.tsx";
+import { Table } from "../../components/table/Table.tsx";
 import { resolvedColor, systemColor, whenForced } from "../../components/testing.ts";
 import { Difference } from "./Difference.tsx";
 
@@ -43,6 +44,54 @@ export const InAComparison: Story = {
       await expect(getComputedStyle(badges[index]!).color).toBe(
         whenForced(systemColor("CanvasText"), resolvedColor(`difference.${kind}`, canvasElement)),
       );
+    }
+  },
+};
+
+const actors = [
+  { actor: "Person", planned: "3 of 3", kind: "improvement" },
+  { actor: "Planning agent", planned: "3 of 3", kind: "improvement" },
+  { actor: "Coding agent", planned: "2 of 3", kind: "inconclusive" },
+] as const;
+
+/**
+ * In a dense view, such as a table of how each Actor fared, a Difference drops
+ * its frame. Its label, shape and color still tell kinds apart.
+ */
+export const InATable: Story = {
+  args: { kind: "improvement" },
+  render: () => (
+    <Table.Root caption="After the Change">
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>Actor</Table.Header>
+          <Table.Header align="end">Planned weeks</Table.Header>
+          <Table.Header>Difference</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        {actors.map(({ actor, planned, kind }) => (
+          <Table.Row key={actor}>
+            <Table.RowHeader>{actor}</Table.RowHeader>
+            <Table.Cell numeric align="end">
+              {planned}
+            </Table.Cell>
+            <Table.Cell>
+              <Difference kind={kind} plain />
+            </Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table.Root>
+  ),
+  play: async ({ canvas }) => {
+    const differences = canvas.getAllByText(/^(Improvement|Inconclusive)$/u);
+    await expect(differences).toHaveLength(3);
+    for (const difference of differences) {
+      const style = getComputedStyle(difference);
+      await expect(style.borderTopStyle).toBe("none");
+      await expect(style.paddingLeft).toBe("0px");
+      await expect(difference.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
     }
   },
 };
