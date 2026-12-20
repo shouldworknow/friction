@@ -10,12 +10,14 @@ export interface DifferenceProps {
   kind: DifferenceKind;
   /** Drops the frame, for dense views such as a table of Comparisons. */
   plain?: boolean;
+  /** How many differences of this kind there are, such as in a Comparison's summary. */
+  count?: number;
 }
 
 const kinds = {
-  improvement: { label: "Improvement", icon: TrendingUp },
-  regression: { label: "Regression", icon: TrendingDown },
-  inconclusive: { label: "Inconclusive", icon: TrendingUpDown },
+  improvement: { label: "Improvement", many: "Improvements", icon: TrendingUp },
+  regression: { label: "Regression", many: "Regressions", icon: TrendingDown },
+  inconclusive: { label: "Inconclusive", many: "inconclusive", icon: TrendingUpDown },
 } as const;
 
 /**
@@ -24,12 +26,14 @@ const kinds = {
  * its kind, which only a Difference uses, so its color never goes without
  * its shape.
  */
-export function Difference({ kind, plain = false }: DifferenceProps) {
-  const { label, icon } = kinds[kind];
+export function Difference({ kind, plain = false, count }: DifferenceProps) {
+  const { label, many, icon } = kinds[kind];
   return (
     <span className={badge({ tone: kind, plain })}>
       <Icon icon={icon} size={12} />
-      {label}
+      {count === undefined
+        ? label
+        : `${count} ${count === 1 && kind !== "inconclusive" ? label : many}`}
     </span>
   );
 }

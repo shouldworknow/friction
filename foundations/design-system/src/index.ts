@@ -106,3 +106,8 @@ export {
   Recommendation,
   type RecommendationProps,
 } from "./patterns/recommendation/Recommendation.tsx";
+export {
+  ComparisonList,
+  type ComparisonListItemProps,
+  type ComparisonListRootProps,
+} from "./patterns/comparison/ComparisonList.tsx";

@@ -17,6 +17,7 @@ import { notice } from "./components/notice/recipe.ts";
 import { heading, text } from "./components/text/recipe.ts";
 import { actor } from "./patterns/actor/recipe.ts";
 import { citation } from "./patterns/citation/recipe.ts";
+import { comparisonList } from "./patterns/comparison/recipe.ts";
 import { finding, findingFacts, findingList, recurrence } from "./patterns/finding/recipe.ts";
 import { hypothesis, interpretation } from "./patterns/interpretation/recipe.ts";
 import { observationList } from "./patterns/observation/recipe.ts";
@@ -100,6 +101,7 @@ export const friction = definePreset({
       actor,
       breadcrumbs,
       choice,
+      comparisonList,
       dialog,
       field,
       finding,
