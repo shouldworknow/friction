@@ -1,0 +1,228 @@
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { ChevronLeft, ChevronRight, GitCompareArrows } from "lucide-react";
+import { expect, screen, waitFor } from "storybook/test";
+
+import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
+import { Button } from "../button/Button.tsx";
+import { Reading, Stack } from "../layout/Layout.tsx";
+import { Navigation } from "../navigation/Navigation.tsx";
+import { Table } from "../table/Table.tsx";
+import { Tabs } from "../tabs/Tabs.tsx";
+import { Heading, Text } from "../text/Text.tsx";
+import { Shell } from "./Shell.tsx";
+
+const meta = {
+  title: "Components/Shell",
+  component: Shell.Root,
+  tags: ["draft"],
+} satisfies Meta<typeof Shell.Root>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const finding = "Agents plan against an end date the server quietly changed";
+
+const sidebar = (
+  <Navigation.Root aria-label="Investigation">
+    <Navigation.List>
+      <Navigation.Item href="#findings" concept="Finding" count={8}>
+        Findings
+      </Navigation.Item>
+      <Navigation.Item href="#runs" concept="Run" count={5}>
+        Runs
+      </Navigation.Item>
+      <Navigation.Item href="#scenario" concept="Scenario">
+        Scenario
+      </Navigation.Item>
+      <Navigation.Item href="#comparisons" concept="Comparison">
+        Comparisons
+      </Navigation.Item>
+    </Navigation.List>
+  </Navigation.Root>
+);
+
+const runs = ["1", "2", "3", "4", "5"];
+
+const actions = (
+  <>
+    <Button size="small" icon={ChevronLeft} label="Previous Finding" />
+    <Button size="small" icon={ChevronRight} label="Next Finding" />
+    <Button size="small" icon={GitCompareArrows}>
+      Compare after a Change
+    </Button>
+  </>
+);
+
+const breadcrumbs = (
+  <Breadcrumbs
+    trail={[
+      { label: "Plan the next cycle", href: "#investigation" },
+      { label: "Findings", href: "#findings" },
+    ]}
+    current={finding}
+  />
+);
+
+const summary = (
+  <Reading>
+    <Stack gap={6}>
+      <Heading level={1}>{finding}</Heading>
+      <Text as="p" variant="supporting">
+        The server stored a later end date than the agents asked for, and its reply didn’t say so.
+        The agents planned two weeks of a three-week cycle.
+      </Text>
+      <Table.Root caption="In each Run">
+        <Table.Head>
+          <Table.Row>
+            <Table.Header>Run</Table.Header>
+            <Table.Header>Stored</Table.Header>
+            <Table.Header align="end">Planned weeks</Table.Header>
+          </Table.Row>
+        </Table.Head>
+        <Table.Body>
+          {runs.map((run) => (
+            <Table.Row key={run} current={run === "2"}>
+              <Table.RowHeader>Run {run}</Table.RowHeader>
+              <Table.Cell numeric>4–22 Jan</Table.Cell>
+              <Table.Cell numeric align="end">
+                2 of 3
+              </Table.Cell>
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </Table.Root>
+    </Stack>
+  </Reading>
+);
+
+const evidence = (
+  <Tabs.Root defaultValue="2" appearance="segmented">
+    <Tabs.List aria-label="Run">
+      {runs.map((run) => (
+        <Tabs.Tab key={run} value={run} aria-label={`Run ${run}`}>
+          {run}
+        </Tabs.Tab>
+      ))}
+    </Tabs.List>
+    {runs.map((run) => (
+      <Tabs.Panel key={run} value={run}>
+        Run {run}: create_cycle stored 22 January.
+      </Tabs.Panel>
+    ))}
+  </Tabs.Root>
+);
+
+function FindingScreen() {
+  return (
+    <Shell.Root sidebar={sidebar}>
+      <Shell.Header actions={actions}>{breadcrumbs}</Shell.Header>
+      <Shell.Content>
+        <Shell.Main>{summary}</Shell.Main>
+        <Shell.Pane aria-label="Evidence">{evidence}</Shell.Pane>
+      </Shell.Content>
+    </Shell.Root>
+  );
+}
+
+// Following a link would leave the test's page.
+const stay = (event: MouseEvent) => event.preventDefault();
+
+const width =
+  (pixels: number): Decorator =>
+  (Story) => (
+    <div style={{ width: pixels }}>
+      <Story />
+    </div>
+  );
+
+/**
+ * A Finding in a wide window: the sidebar, the Finding and its Evidence side
+ * by side, each scrolling on its own. A skip link, the first stop for the
+ * keyboard, passes the sidebar.
+ */
+export const Wide: Story = {
+  args: { sidebar, children: null },
+  render: () => <FindingScreen />,
+  play: async ({ canvas, userEvent, step }) => {
+    const nav = canvas.getByRole("navigation", { name: "Investigation" });
+    const main = canvas.getByRole("main");
+    const pane = canvas.getByRole("complementary", { name: "Evidence" });
+
+    await step("sets the sidebar, the main content and the pane side by side", async () => {
+      const [n, m, p] = [nav, main, pane].map((region) => region.getBoundingClientRect());
+      await expect(n!.right).toBeLessThanOrEqual(m!.left);
+      await expect(m!.right).toBeLessThanOrEqual(p!.left);
+      await expect(canvas.queryByRole("button", { name: "Open navigation" })).toBeNull();
+    });
+
+    await step("skips to the content", async () => {
+      await userEvent.tab();
+      const skip = canvas.getByRole("link", { name: "Skip to content" });
+      await expect(skip).toHaveFocus();
+      await expect(skip.getBoundingClientRect().width).toBeGreaterThan(1);
+      await expect(skip).toHaveAttribute("href", `#${main.id}`);
+      await expect(main).toHaveAttribute("tabindex", "-1");
+    });
+  },
+};
+
+/** With less room, the Evidence follows the Finding in one scrolling column. */
+export const Medium: Story = {
+  args: { sidebar, children: null },
+  decorators: [width(960)],
+  render: () => <FindingScreen />,
+  play: async ({ canvas }) => {
+    const main = canvas.getByRole("main").getBoundingClientRect();
+    const pane = canvas.getByRole("complementary", { name: "Evidence" }).getBoundingClientRect();
+    await expect(pane.top).toBeGreaterThanOrEqual(main.bottom);
+    // Where the page sits shortens to leave the actions beside it.
+    const trail = canvas.getByRole("navigation", { name: "Breadcrumb" }).getBoundingClientRect();
+    const compare = canvas.getByRole("button", { name: "Compare after a Change" });
+    await expect(compare.getBoundingClientRect().top).toBeLessThan(trail.bottom);
+    await expect(canvas.getByRole("navigation", { name: "Investigation" })).toBeVisible();
+  },
+};
+
+/**
+ * In a narrow window, such as a phone's, the sidebar opens in a drawer from
+ * the header, and closes when a person follows one of its links.
+ */
+export const Narrow: Story = {
+  args: { sidebar, children: null },
+  decorators: [width(375)],
+  render: () => <FindingScreen />,
+  play: async ({ canvas, userEvent }) => {
+    document.addEventListener("click", stay);
+    await expect(canvas.queryByRole("navigation", { name: "Investigation" })).toBeNull();
+    // Where the page sits shortens, and the actions move beneath it.
+    const trail = canvas.getByRole("navigation", { name: "Breadcrumb" });
+    await expect(trail.scrollWidth).toBe(trail.clientWidth);
+    const compare = canvas.getByRole("button", { name: "Compare after a Change" });
+    await expect(compare.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      trail.getBoundingClientRect().bottom,
+    );
+    const menu = canvas.getByRole("button", { name: "Open navigation" });
+    await userEvent.click(menu);
+    const drawer = await screen.findByRole("dialog", { name: "Navigation" });
+    await waitFor(() => expect(drawer).toBeVisible());
+    await userEvent.click(screen.getByRole("link", { name: "Runs 5" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await expect(menu).toHaveFocus();
+    document.removeEventListener("click", stay);
+  },
+};
+
+/** The drawer, open over the page, with the sidebar's navigation. */
+export const Drawer: Story = {
+  args: { sidebar, children: null },
+  decorators: [width(375)],
+  render: () => <FindingScreen />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Open navigation" }));
+    const drawer = await screen.findByRole("dialog", { name: "Navigation" });
+    await waitFor(() => expect(drawer).toBeVisible());
+    await expect(
+      screen.getByRole("navigation", { name: "Investigation" }).closest("[role=dialog]"),
+    ).toBe(drawer);
+  },
+};

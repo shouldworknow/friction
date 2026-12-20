@@ -34,6 +34,8 @@ Pair every use of color with text, shape or an icon.
 
 Use spacious layouts for Findings and their explanations and compact layouts for timelines, interactions and comparisons across Runs. Keep concepts recognizable at every level, so zooming in and out feels continuous.
 
+Frame every screen the same way: a sidebar, a header saying where the page sits with its actions, and the content, with supporting material such as Evidence in a pane beside it. As space runs out, move the pane beneath the content, then the sidebar into a drawer.
+
 ### Write clearly, with personality
 
 Use plain language and the terms in the [glossary](glossary.md). Name actions by what they do and explain consequences where someone decides. Let personality come through in the writing, small interactions and moments of delight, never in decoration.

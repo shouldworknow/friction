@@ -16,6 +16,11 @@ export const scales = defineTokens({
     control: { value: "2rem" },
     // For dense headers and toolbars.
     controlSmall: { value: "1.75rem" },
+    // The window's height, as the shell fills it.
+    viewport: { value: "100dvh" },
+    // The shell's sidebar, and the pane beside its main content.
+    sidebar: { value: "16.5rem" },
+    pane: { value: "24rem" },
     // A dialog's width, enough for a short form and its explanation.
     dialog: { value: "30rem" },
     // The least a shortened name shows before the names around it give way.

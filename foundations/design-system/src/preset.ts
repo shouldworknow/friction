@@ -5,6 +5,7 @@ import { badge } from "./components/badge/recipe.ts";
 import { breadcrumbs } from "./components/breadcrumbs/recipe.ts";
 import { button } from "./components/button/recipe.ts";
 import { dialog } from "./components/dialog/recipe.ts";
+import { shell } from "./components/shell/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
 import { table, tableCell } from "./components/table/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
@@ -64,6 +65,10 @@ export const friction = definePreset({
         "@media (prefers-color-scheme: dark)": { ":root:not([data-theme=light]) &": "@slot" },
       },
       hoverEnabled: "&:hover:not([data-disabled])",
+      // The shell's layout follows the space it has, not the window's, so it
+      // also adapts inside a narrower frame.
+      sidebarBeside: "@container shell (min-width: 48rem)",
+      paneBeside: "@container shell (min-width: 70rem)",
     },
   },
   theme: {
@@ -80,7 +85,16 @@ export const friction = definePreset({
     textStyles,
     layerStyles: materials,
     recipes: { badge, button, heading, icon, inline, reading, stack, tableCell, text },
-    slotRecipes: { breadcrumbs, dialog, interpretation, navigation, record, table, tabs },
+    slotRecipes: {
+      breadcrumbs,
+      dialog,
+      interpretation,
+      navigation,
+      record,
+      shell,
+      table,
+      tabs,
+    },
   },
   globalCss: documentStyles,
 });

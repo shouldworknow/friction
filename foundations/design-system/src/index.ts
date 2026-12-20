@@ -7,6 +7,14 @@ export {
   type DialogTriggerProps,
 } from "./components/dialog/Dialog.tsx";
 export {
+  Shell,
+  type ShellContentProps,
+  type ShellHeaderProps,
+  type ShellMainProps,
+  type ShellPaneProps,
+  type ShellRootProps,
+} from "./components/shell/Shell.tsx";
+export {
   type Breadcrumb,
   Breadcrumbs,
   type BreadcrumbsProps,
