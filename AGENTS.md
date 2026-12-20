@@ -48,7 +48,7 @@ Assign clear ownership, isolate conflicting changes and integrate frequently. Ev
 
 Keep changes focused and remove temporary scaffolding.
 
-Keep documentation accurate, concise and coherent. Prefer revising existing guidance over adding new guidance. Document decisions at the appropriate level of abstraction and avoid repeating what the code or configuration already expresses clearly.
+Write documentation for a specific reader and purpose. Keep it accurate, concise and coherent. Prefer revising existing guidance. Give each decision or instruction one authoritative home and link to it where useful. Avoid repeating information the code, configuration or generated references already express clearly.
 
 Use [code-review](.agents/skills/code-review/SKILL.md) and seek independent review for substantial or consequential changes.
 

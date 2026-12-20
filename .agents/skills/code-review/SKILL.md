@@ -20,7 +20,7 @@ Form an independent understanding of the problem before evaluating the proposed 
 - **Design.** Does it reflect the domain model, respect architectural decisions and follow our engineering principles? Could it be simpler?
 - **Verification.** Would the tests and evaluations detect meaningful regressions?
 - **Experience.** What is it like to use? Where might someone encounter unnecessary friction?
-- **Documentation.** Does the change keep documentation accurate and cohesive? Could anything be removed, simplified or expressed more directly elsewhere?
+- **Documentation.** Who needs this information, and when? Is it accurate? Is it where readers would look for it? Does it repeat information maintained elsewhere? What could be removed without making the system harder to understand or use?
 
 Adjust the depth of review to the complexity, uncertainty and risk of the change. Use independent reviewers, specialized perspectives and adversarial investigation where they would improve the assessment.
 
