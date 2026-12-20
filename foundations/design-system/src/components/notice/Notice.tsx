@@ -21,20 +21,27 @@ export interface NoticeProps {
   action?: ReactNode;
 }
 
-const icons = { neutral: Info, success: CircleCheck, warning: TriangleAlert, error: CircleX };
+const tones = {
+  neutral: { label: "Note", icon: Info },
+  success: { label: "Success", icon: CircleCheck },
+  warning: { label: "Warning", icon: TriangleAlert },
+  error: { label: "Error", icon: CircleX },
+} as const;
 
 /**
  * Tells a person something about the page or what they did, such as a Run
- * that was interrupted, and what they can do about it. Its shape and words
- * say what kind of notice it is; its color repeats them. An error interrupts
- * assistive technologies when it appears; other notices wait their turn.
+ * that was interrupted, and what they can do about it. Its icon, named for
+ * assistive technologies, says what kind of notice it is; its color repeats
+ * it. An error that appears interrupts assistive technologies. Other notices
+ * stay quiet: announcing them is up to the page.
  */
 export function Notice({ tone = "neutral", title, children, action }: NoticeProps) {
   const styles = notice({ tone });
+  const { label, icon } = tones[tone];
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={styles.root}>
+    <div role={tone === "error" ? "alert" : undefined} className={styles.root}>
       <span className={styles.icon}>
-        <Icon icon={icons[tone]} />
+        <Icon icon={icon} label={label} />
       </span>
       <div className={styles.content}>
         <p className={styles.title}>{title}</p>

@@ -18,13 +18,13 @@ export const runStatus = defineSlotRecipe({
       whiteSpace: "nowrap",
     },
     icon: { display: "inline-flex" },
-    detail: { color: "text.muted" },
+    detail: { color: "text.muted", fontVariantNumeric: "tabular-nums" },
   },
   variants: {
     status: {
       waiting: { root: { color: "text.muted" } },
-      // Turns slowly while the Run is under way, and stays still for anyone
-      // who prefers less motion.
+      // Turns once with each Step, and stays still for anyone who prefers
+      // less motion.
       running: { icon: { animation: "spin" } },
       // Neutral: finishing says nothing about whether the Actor reached its Goal.
       finished: {},

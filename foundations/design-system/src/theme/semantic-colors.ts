@@ -126,6 +126,8 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.white}", _dark: "{colors.gray.dark.1}" },
     },
   },
+  // An edge identifies something, such as an invalid field, with 3:1
+  // contrast. A border only sets a notice apart, so needs none.
   error: {
     text: {
       description: "An error a person can fix, such as why a field is invalid.",
@@ -137,11 +139,11 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     surface: {
       description: "Behind a notice of an error.",
-      value: { base: "{colors.red.light.3}", _dark: "{colors.red.dark.3}" },
+      value: { base: "{colors.red.light.2}", _dark: "{colors.red.dark.3}" },
     },
     border: {
       description: "The edge of a notice of an error.",
-      value: { base: "{colors.red.light.7}", _dark: "{colors.red.dark.7}" },
+      value: { base: "{colors.red.light.6}", _dark: "{colors.red.dark.7}" },
     },
   },
   // Always alongside an icon and words, which say the same.
@@ -152,11 +154,11 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     surface: {
       description: "Behind a notice of a warning.",
-      value: { base: "{colors.amber.light.3}", _dark: "{colors.amber.dark.3}" },
+      value: { base: "{colors.amber.light.2}", _dark: "{colors.amber.dark.3}" },
     },
     border: {
       description: "The edge of a notice of a warning.",
-      value: { base: "{colors.amber.light.7}", _dark: "{colors.amber.dark.7}" },
+      value: { base: "{colors.amber.light.6}", _dark: "{colors.amber.dark.7}" },
     },
   },
   success: {
@@ -167,11 +169,11 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     surface: {
       description: "Behind a notice of success.",
-      value: { base: "{colors.green.light.3}", _dark: "{colors.green.dark.3}" },
+      value: { base: "{colors.green.light.2}", _dark: "{colors.green.dark.3}" },
     },
     border: {
       description: "The edge of a notice of success.",
-      value: { base: "{colors.green.light.7}", _dark: "{colors.green.dark.7}" },
+      value: { base: "{colors.green.light.6}", _dark: "{colors.green.dark.7}" },
     },
   },
   // Not a surface: text never sits on it. Its opacity sets how much it dims.

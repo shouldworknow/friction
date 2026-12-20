@@ -58,8 +58,9 @@ export const scales = defineTokens({
     standard: { value: "cubic-bezier(0.2, 0, 0, 1)" },
   },
   animations: {
-    // Something under way, such as a running Run: slow, so it stays quiet.
-    spin: { value: "spin 1.6s linear infinite" },
+    // One turn as something advances, such as a Run taking a Step. It ends,
+    // so nothing moves for long beside what a person is reading.
+    spin: { value: "spin 0.8s {easings.standard}" },
   },
 });
 

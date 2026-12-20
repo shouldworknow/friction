@@ -35,8 +35,7 @@ const icons = {
 } as const;
 
 /** Its fill, edge and icon carry its tone, and forced colors keep its edge. */
-async function toned(root: HTMLElement, tone: NoticeTone) {
-  const within = root.ownerDocument.body;
+async function toned(root: HTMLElement, tone: NoticeTone, within: HTMLElement) {
   await expect(computedStyle(root, "background-color", "border-top-color")).toEqual(
     whenForced(
       { "background-color": systemColor("Canvas"), "border-top-color": systemColor("CanvasText") },
@@ -62,7 +61,7 @@ export const Tones: Story = {
   render: () => (
     <Stack gap={3}>
       <Notice title="Runs keep their Evidence when they’re interrupted.">
-        An interrupted Run can be resumed or left as it is.
+        Start a new Run to try again, or leave the interrupted one as it is.
       </Notice>
       <Notice tone="success" title="The Investigation started.">
         Its five Runs are waiting to start.
@@ -70,7 +69,7 @@ export const Tones: Story = {
       <Notice
         tone="warning"
         title="Run 3 was interrupted after Step 9."
-        action={<Button size="small">Resume Run 3</Button>}
+        action={<Button size="small">Start a new Run</Button>}
       >
         The connection to the server closed. The Evidence up to Step 9 is kept.
       </Notice>
@@ -83,21 +82,24 @@ export const Tones: Story = {
       </Notice>
     </Stack>
   ),
-  play: async ({ canvas }) => {
-    // An error interrupts assistive technologies; the rest wait their turn.
-    const [neutral, success, warning] = canvas.getAllByRole("status");
-    const error = canvas.getByRole("alert");
-    await expect(canvas.getAllByRole("status")).toHaveLength(3);
-    await expect(warning).toHaveTextContent(
+  play: async ({ canvas, canvasElement }) => {
+    // Each says its tone in words too, in the name of its icon.
+    const notice = (tone: string) => canvas.getByRole("img", { name: tone }).closest("div")!;
+    const notices = {
+      neutral: notice("Note"),
+      success: notice("Success"),
+      warning: notice("Warning"),
+      error: notice("Error"),
+    };
+    // An error interrupts assistive technologies; the page announces the rest.
+    await expect(canvas.getByRole("alert")).toBe(notices.error);
+    await expect(canvas.queryByRole("status")).toBeNull();
+    await expect(notices.warning).toHaveTextContent(
       "Run 3 was interrupted after Step 9.The connection to the server closed.",
     );
-    await expect(error).toContainElement(canvas.getByRole("button", { name: "Try again" }));
-    const notices: [HTMLElement | undefined, NoticeTone][] = [
-      [neutral, "neutral"],
-      [success, "success"],
-      [warning, "warning"],
-      [error, "error"],
-    ];
-    for (const [notice, tone] of notices) await toned(notice!, tone);
+    await expect(notices.error).toContainElement(canvas.getByRole("button", { name: "Try again" }));
+    for (const tone of ["neutral", "success", "warning", "error"] as const) {
+      await toned(notices[tone], tone, canvasElement);
+    }
   },
 };
