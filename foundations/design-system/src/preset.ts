@@ -13,18 +13,20 @@ import { tabs } from "./components/tabs/recipe.ts";
 import { icon } from "./components/icon/recipe.ts";
 import { tooltip } from "./components/tooltip/recipe.ts";
 import { navigation } from "./components/navigation/recipe.ts";
+import { notice } from "./components/notice/recipe.ts";
 import { heading, text } from "./components/text/recipe.ts";
 import { actor } from "./patterns/actor/recipe.ts";
 import { citation } from "./patterns/citation/recipe.ts";
 import { finding, findingFacts, findingList, recurrence } from "./patterns/finding/recipe.ts";
 import { hypothesis, interpretation } from "./patterns/interpretation/recipe.ts";
 import { record } from "./patterns/record/recipe.ts";
+import { runStatus } from "./patterns/run/recipe.ts";
 import { timeline } from "./patterns/timeline/recipe.ts";
 import { colors } from "./theme/colors.ts";
 import { documentStyles } from "./theme/document.ts";
 import { focusShadows, focusSpacing } from "./theme/focus.ts";
 import { materials, opacities, shadows } from "./theme/materials.ts";
-import { scales } from "./theme/scales.ts";
+import { keyframes, scales } from "./theme/scales.ts";
 import { semanticColors } from "./theme/semantic-colors.ts";
 import { textStyles, typography } from "./theme/typography.ts";
 
@@ -89,6 +91,7 @@ export const friction = definePreset({
     },
     semanticTokens: { colors: semanticColors, opacity: opacities, shadows },
     textStyles,
+    keyframes,
     layerStyles: materials,
     recipes: { badge, button, citation, heading, icon, inline, reading, stack, tableCell, text },
     slotRecipes: {
@@ -103,8 +106,10 @@ export const friction = definePreset({
       hypothesis,
       interpretation,
       navigation,
+      notice,
       record,
       recurrence,
+      runStatus,
       shell,
       table,
       tabs,

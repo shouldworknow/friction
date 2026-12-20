@@ -60,6 +60,7 @@ export {
   type TabsTabProps,
 } from "./components/tabs/Tabs.tsx";
 export { Heading, type HeadingProps, Text, type TextProps } from "./components/text/Text.tsx";
+export { Notice, type NoticeProps, type NoticeTone } from "./components/notice/Notice.tsx";
 export {
   Interpretation,
   type InterpretationProps,
@@ -95,3 +96,4 @@ export {
   type TimelineRootProps,
   type TimelineStepProps,
 } from "./patterns/timeline/Timeline.tsx";
+export { RunStatus, type RunStatusKind, type RunStatusProps } from "./patterns/run/RunStatus.tsx";

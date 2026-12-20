@@ -68,7 +68,7 @@ A description of a situation we want to explore. It can specify a **Goal**, **In
 
 **Run**
 
-A single execution of a **Scenario** as part of an **Investigation**.
+A single execution of a **Scenario** as part of an **Investigation**. A run waits to start, runs, then finishes or is interrupted before it finishes, keeping its **Evidence** either way. Whether its **Actor** accomplished the **Goal** is a separate matter.
 
 **Step**
 

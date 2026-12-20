@@ -135,6 +135,44 @@ export const semanticColors = defineSemanticTokens.colors({
       description: "The edge of an invalid field.",
       value: { base: "{colors.red.light.9}", _dark: "{colors.red.dark.9}" },
     },
+    surface: {
+      description: "Behind a notice of an error.",
+      value: { base: "{colors.red.light.3}", _dark: "{colors.red.dark.3}" },
+    },
+    border: {
+      description: "The edge of a notice of an error.",
+      value: { base: "{colors.red.light.7}", _dark: "{colors.red.dark.7}" },
+    },
+  },
+  // Always alongside an icon and words, which say the same.
+  warning: {
+    text: {
+      description: "Something that needs attention but isn't an error, such as an interrupted Run.",
+      value: { base: "{colors.amber.light.11}", _dark: "{colors.amber.dark.11}" },
+    },
+    surface: {
+      description: "Behind a notice of a warning.",
+      value: { base: "{colors.amber.light.3}", _dark: "{colors.amber.dark.3}" },
+    },
+    border: {
+      description: "The edge of a notice of a warning.",
+      value: { base: "{colors.amber.light.7}", _dark: "{colors.amber.dark.7}" },
+    },
+  },
+  success: {
+    text: {
+      description:
+        "Something that went as a person intended, such as an Investigation that started.",
+      value: { base: "{colors.green.light.11}", _dark: "{colors.green.dark.11}" },
+    },
+    surface: {
+      description: "Behind a notice of success.",
+      value: { base: "{colors.green.light.3}", _dark: "{colors.green.dark.3}" },
+    },
+    border: {
+      description: "The edge of a notice of success.",
+      value: { base: "{colors.green.light.7}", _dark: "{colors.green.dark.7}" },
+    },
   },
   // Not a surface: text never sits on it. Its opacity sets how much it dims.
   backdrop: {

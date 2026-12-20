@@ -41,10 +41,12 @@ const defaults = {
 export const documentStyles = defineGlobalStyles({
   ...defaults,
   // Overrides every element's motion, which no token expresses: Panda doesn't
-  // resolve a token marked important here. Transitions still end and fire events.
+  // resolve a token marked important here. Transitions still end and fire
+  // events, and an endless animation, such as a spin, plays once and stops.
   "@media (prefers-reduced-motion: reduce)": {
     "*, *::before, *::after": {
       animationDuration: "0.01ms !important",
+      animationIterationCount: "1 !important",
       transitionDuration: "0.01ms !important",
     },
   },

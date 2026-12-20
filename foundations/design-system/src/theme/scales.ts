@@ -57,4 +57,12 @@ export const scales = defineTokens({
   easings: {
     standard: { value: "cubic-bezier(0.2, 0, 0, 1)" },
   },
+  animations: {
+    // Something under way, such as a running Run: slow, so it stays quiet.
+    spin: { value: "spin 1.6s linear infinite" },
+  },
 });
+
+export const keyframes = {
+  spin: { to: { transform: "rotate(360deg)" } },
+};

@@ -17,9 +17,22 @@ const requirements = [
       "focus.text",
       "interpretation.text",
       "error.text",
+      "warning.text",
+      "success.text",
     ],
     background: ["surface", "selection", "focus.background", "interpretation.surface"],
     minimum: 4.5,
+  },
+  // A notice's words, and a control within it.
+  {
+    foreground: ["text", "link.text", "error.text", "warning.text", "success.text"],
+    background: ["error.surface", "warning.surface", "success.surface"],
+    minimum: 4.5,
+  },
+  {
+    foreground: ["border.control", "focus.ring"],
+    background: ["error.surface", "warning.surface", "success.surface"],
+    minimum: 3,
   },
   { foreground: ["accent.onSolid"], background: ["accent.solid", "accent.hover"], minimum: 4.5 },
   { foreground: ["choice.onChecked"], background: ["choice.checked"], minimum: 3 },
@@ -40,7 +53,15 @@ const requirements = [
   },
 ];
 // Roles that only separate or decorate, so need no minimum contrast.
-const decorative = ["backdrop", "border.default", "border.strong", "link.underline"];
+const decorative = [
+  "backdrop",
+  "border.default",
+  "border.strong",
+  "link.underline",
+  "error.border",
+  "warning.border",
+  "success.border",
+];
 
 const roles = definitions(semanticColors);
 const named = (names: readonly string[]) =>
