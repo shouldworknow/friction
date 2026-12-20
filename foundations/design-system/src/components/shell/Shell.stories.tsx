@@ -8,6 +8,7 @@ import { Reading, Stack } from "../layout/Layout.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
 import { Table } from "../table/Table.tsx";
 import { Heading, Text } from "../text/Text.tsx";
+import { Citation } from "../../patterns/citation/Citation.tsx";
 import { ExampleEvidence } from "../../patterns/timeline/example.tsx";
 import { Shell } from "./Shell.tsx";
 
@@ -68,8 +69,9 @@ const summary = (
     <Stack gap={6}>
       <Heading level={1}>{finding}</Heading>
       <Text as="p" variant="supporting">
-        The server stored a later end date than the agents asked for, and its reply didn’t say so.
-        The agents planned two weeks of a three-week cycle.
+        The server stored a later end date than the agents asked for{" "}
+        <Citation label="2·14" name="Run 2, Step 14" href="#run-2-step-14" current />, and its reply
+        didn’t say so. The agents planned two weeks of a three-week cycle.
       </Text>
       <Table.Root caption="In each Run">
         <Table.Head>
@@ -140,6 +142,15 @@ export const Wide: Story = {
       await expect(n!.right).toBeLessThanOrEqual(m!.left);
       await expect(m!.right).toBeLessThanOrEqual(p!.left);
       await expect(canvas.queryByRole("button", { name: "Open navigation" })).toBeNull();
+    });
+
+    await step("shows the cited Step open in the pane", async () => {
+      const citation = canvas.getByRole("link", { name: "2·14, Run 2, Step 14" });
+      const cited = pane.querySelector(citation.getAttribute("href")!)!;
+      await expect(cited.querySelector("[aria-current=true]")).toBeInTheDocument();
+      const [box, view] = [cited, pane].map((element) => element.getBoundingClientRect());
+      await expect(box!.top).toBeGreaterThanOrEqual(view!.top);
+      await expect(box!.top).toBeLessThan(view!.bottom);
     });
 
     await step("scrolls the pane from the keyboard", async () => {
