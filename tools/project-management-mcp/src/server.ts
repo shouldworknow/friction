@@ -1,7 +1,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { Harbor } from "./harbor.ts";
-import { statuses, teamId as platformId } from "./seed.ts";
+import { issueStatuses } from "./model.ts";
+import { teamId as platformId } from "./seed.ts";
 
 function result(data: Record<string, unknown>) {
   return {
@@ -16,7 +17,7 @@ const filters = z.strictObject({
   teamId,
   cycleId: identifier.optional(),
   projectId: identifier.optional(),
-  status: z.enum(statuses).optional(),
+  status: z.enum(issueStatuses).optional(),
 });
 
 const pointDefinitions =
@@ -95,7 +96,7 @@ function registerWrites(server: McpServer, harbor: Harbor) {
         "Add issues to a draft without changing issue status or other cycles. Issues already in this draft are ignored. Returns the updated cycle.",
       inputSchema: membership,
     },
-    ({ cycleId, issueIds }) => result(harbor.editDraft(cycleId, "add", issueIds)),
+    ({ cycleId, issueIds }) => result(harbor.addIssuesToCycle(cycleId, issueIds)),
   );
   server.registerTool(
     "remove_issues_from_cycle",
@@ -104,7 +105,7 @@ function registerWrites(server: McpServer, harbor: Harbor) {
         "Remove issues from a draft without changing issue status or other cycles. Issues absent from the draft are ignored. Returns the updated cycle.",
       inputSchema: membership,
     },
-    ({ cycleId, issueIds }) => result(harbor.editDraft(cycleId, "remove", issueIds)),
+    ({ cycleId, issueIds }) => result(harbor.removeIssuesFromCycle(cycleId, issueIds)),
   );
 }
 

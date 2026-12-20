@@ -1,4 +1,5 @@
-import { createState, firstDraftNumber, type Cycle, type IssueStatus } from "./seed.ts";
+import type { Cycle, IssueStatus } from "./model.ts";
+import { createState, firstDraftNumber } from "./seed.ts";
 
 type IssueFilters = {
   cycleId?: string | undefined;
@@ -21,7 +22,7 @@ export class Harbor {
   }
 
   listTeams() {
-    return [{ ...this.#state.team }];
+    return structuredClone([this.#state.team]);
   }
 
   listProjects() {
@@ -67,7 +68,15 @@ export class Harbor {
     return structuredClone(draft);
   }
 
-  editDraft(cycleId: string, action: "add" | "remove", issueIds: string[]) {
+  addIssuesToCycle(cycleId: string, issueIds: readonly string[]) {
+    return this.#editDraft(cycleId, "add", issueIds);
+  }
+
+  removeIssuesFromCycle(cycleId: string, issueIds: readonly string[]) {
+    return this.#editDraft(cycleId, "remove", issueIds);
+  }
+
+  #editDraft(cycleId: string, action: "add" | "remove", issueIds: readonly string[]) {
     const { cycles, issues } = this.#state;
     const draft = byId(cycles, cycleId, "cycle");
     if (draft.status !== "draft")

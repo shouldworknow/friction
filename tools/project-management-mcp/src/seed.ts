@@ -1,3 +1,5 @@
+import type { Cycle, HarborState, Issue, IssueStatus } from "./model.ts";
+
 export const teamId = "platform";
 const team = { id: teamId, name: "Platform" } as const;
 
@@ -32,14 +34,10 @@ const projects = [
   },
 ] as const;
 
-export const statuses = ["backlog", "todo", "in_progress", "done"] as const;
-
-export type IssueStatus = (typeof statuses)[number];
-
 type SeedIssue = {
   number: number;
   projectId: (typeof projects)[number]["id"] | null;
-  priority: "low" | "medium" | "high" | "urgent";
+  priority: Issue["priority"];
   estimate: number;
   title: string;
   description: string;
@@ -48,7 +46,7 @@ type SeedIssue = {
   | { status: Exclude<IssueStatus, "in_progress">; remainingEstimate?: never }
 );
 
-function issue(input: SeedIssue) {
+function issue(input: SeedIssue): Issue {
   const { number, projectId, status, priority, estimate, title, description } = input;
   return {
     id: `PLT-${number}`,
@@ -63,7 +61,7 @@ function issue(input: SeedIssue) {
   };
 }
 
-const issues = [
+const issues: readonly Issue[] = [
   issue({
     number: 11,
     projectId: "onboarding",
@@ -529,17 +527,7 @@ const issues = [
     description:
       "Point the settings footer at the new privacy page before the old redirect expires in July.",
   }),
-] as const;
-
-export type Cycle = {
-  id: string;
-  teamId: string;
-  name: string;
-  startDate: string;
-  endDate: string;
-  status: "completed" | "active" | "draft";
-  issueIds: string[];
-};
+];
 
 const seededCycles = [
   {
@@ -578,20 +566,16 @@ const seededCycles = [
 
 export const firstDraftNumber = Math.max(...seededCycles.map((cycle) => cycle.number)) + 1;
 
-export function createState() {
-  const cycles: Cycle[] = seededCycles.map(({ number, startDate, endDate, status, issueIds }) => ({
-    id: `cycle-${number}`,
-    teamId,
-    name: `Cycle ${number}`,
-    startDate,
-    endDate,
-    status,
-    issueIds: [...issueIds],
-  }));
-  return {
-    team: { ...team },
-    projects: structuredClone(projects),
-    cycles,
-    issues: structuredClone(issues),
-  };
+const cycles: Cycle[] = seededCycles.map(({ number, startDate, endDate, status, issueIds }) => ({
+  id: `cycle-${number}`,
+  teamId,
+  name: `Cycle ${number}`,
+  startDate,
+  endDate,
+  status,
+  issueIds: [...issueIds],
+}));
+
+export function createState(): HarborState {
+  return structuredClone({ team, projects, cycles, issues });
 }
