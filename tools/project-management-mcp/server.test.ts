@@ -1,6 +1,7 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
-import { expect, onTestFinished, test } from "vite-plus/test";
+import { assert, expect, onTestFinished, test } from "vite-plus/test";
+import { z } from "zod";
 import { createHarbor } from "./src/server.ts";
 
 async function connect(server = createHarbor().server) {
@@ -24,24 +25,40 @@ const platform = { teamId: "platform" };
 test("the Platform team has four projects and three cycles of work", async () => {
   const client = await connect();
   const projects = await client.callTool({ name: "list_projects", arguments: platform });
-  expect(projects.structuredContent).toMatchObject({
-    projects: [
-      { name: "Onboarding redesign" },
-      { name: "Reporting improvements" },
-      { name: "Platform reliability" },
-      { name: "Developer experience" },
-    ],
-  });
-  expect(JSON.stringify(projects.structuredContent)).toContain("June 1");
+  const { projects: entries } = z
+    .object({
+      projects: z.array(z.object({ name: z.string(), description: z.string() })),
+    })
+    .parse(projects.structuredContent);
+  expect(entries.map((project) => project.name).toSorted()).toEqual([
+    "Developer experience",
+    "Onboarding redesign",
+    "Platform reliability",
+    "Reporting improvements",
+  ]);
+  expect(entries.find((project) => project.name === "Onboarding redesign")?.description).toContain(
+    "June 1",
+  );
   const cycles = await client.callTool({ name: "list_cycles", arguments: platform });
-  expect(cycles.structuredContent).toMatchObject({
-    cycles: [
-      { name: "Cycle 11", startDate: "2027-04-05", endDate: "2027-04-16", status: "completed" },
-      { name: "Cycle 12", startDate: "2027-04-19", endDate: "2027-04-30", status: "completed" },
-      { name: "Cycle 13", startDate: "2027-05-03", endDate: "2027-05-14", status: "active" },
-    ],
-  });
+  expect(cycles.structuredContent).toHaveProperty("cycles.length", 3);
+  for (const cycle of [
+    { name: "Cycle 11", startDate: "2027-04-05", endDate: "2027-04-16", status: "completed" },
+    { name: "Cycle 12", startDate: "2027-04-19", endDate: "2027-04-30", status: "completed" },
+    { name: "Cycle 13", startDate: "2027-05-03", endDate: "2027-05-14", status: "active" },
+  ]) {
+    expect(cycles.structuredContent).toHaveProperty(
+      "cycles",
+      expect.arrayContaining([expect.objectContaining(cycle)]),
+    );
+  }
 });
+
+const identifier = z.object({ id: z.string().min(1) });
+
+function listedIssueIds(content: unknown) {
+  const { issues } = z.object({ issues: z.array(identifier) }).parse(content);
+  return issues.map((issue) => issue.id).toSorted();
+}
 
 test("Cycle 13 has four unfinished issues alongside completed work", async () => {
   const client = await connect();
@@ -59,9 +76,7 @@ test("Cycle 13 has four unfinished issues alongside completed work", async () =>
     name: "list_issues",
     arguments: { ...active, status: "in_progress" },
   });
-  expect(inProgress.structuredContent).toMatchObject({
-    issues: [{ id: "PLT-32" }, { id: "PLT-41" }, { id: "PLT-46" }],
-  });
+  expect(listedIssueIds(inProgress.structuredContent)).toEqual(["PLT-32", "PLT-41", "PLT-46"]);
   const todo = await client.callTool({
     name: "list_issues",
     arguments: { ...active, status: "todo", projectId: "onboarding" },
@@ -71,8 +86,22 @@ test("Cycle 13 has four unfinished issues alongside completed work", async () =>
 
 test("the planner can investigate a customer commitment outside the projects", async () => {
   const client = await connect();
+  const team = await client.callTool({ name: "list_issues", arguments: platform });
+  expect(team.structuredContent).toHaveProperty(
+    "issues",
+    expect.arrayContaining([expect.objectContaining({ id: "PLT-39", projectId: null })]),
+  );
+  const reporting = await client.callTool({
+    name: "list_issues",
+    arguments: { ...platform, projectId: "reporting" },
+  });
+  expect(listedIssueIds(reporting.structuredContent)).toContain("PLT-37");
+  expect(listedIssueIds(reporting.structuredContent)).not.toContain("PLT-39");
   const detail = await client.callTool({ name: "get_issue", arguments: { issueId: "PLT-39" } });
-  expect(JSON.stringify(detail.structuredContent)).toContain("Customer Success");
+  expect(detail.structuredContent).toHaveProperty(
+    "description",
+    expect.stringContaining("Customer Success"),
+  );
   expect(detail.structuredContent).toMatchObject({
     id: "PLT-39",
     projectId: null,
@@ -96,22 +125,42 @@ const next = { ...platform, name: "Cycle 14", startDate: "2027-05-17", endDate: 
 
 async function createDraft(client: Client) {
   const created = await client.callTool({ name: "create_cycle", arguments: next });
-  expect(created.structuredContent).toEqual({
-    ...next,
-    id: "cycle-14",
-    status: "draft",
-    issueIds: [],
-  });
+  const { id } = identifier.parse(created.structuredContent);
+  expect(created.structuredContent).toEqual({ ...next, id, status: "draft", issueIds: [] });
+  return id;
 }
 
 test("a draft is visible only in its own Run", async () => {
   const client = await connect();
-  await createDraft(client);
+  const draftId = await createDraft(client);
   const updated = await client.callTool({ name: "list_cycles", arguments: platform });
-  expect(updated.structuredContent).toHaveProperty("cycles.3.name", "Cycle 14");
+  expect(updated.structuredContent).toHaveProperty(
+    "cycles",
+    expect.arrayContaining([expect.objectContaining({ id: draftId, name: next.name })]),
+  );
   const fresh = await connect();
   const original = await fresh.callTool({ name: "list_cycles", arguments: platform });
   expect(original.structuredContent).toHaveProperty("cycles.length", 3);
+  expect(await createDraft(fresh)).toBe(draftId);
+});
+
+test("repeating the same creation request makes two independently editable drafts", async () => {
+  const client = await connect();
+  const first = await createDraft(client);
+  const second = await createDraft(client);
+  expect(second).not.toBe(first);
+  await client.callTool({
+    name: "add_issues_to_cycle",
+    arguments: { cycleId: second, issueIds: ["PLT-39"] },
+  });
+  const listing = await client.callTool({ name: "list_cycles", arguments: platform });
+  expect(listing.structuredContent).toHaveProperty(
+    "cycles",
+    expect.arrayContaining([
+      expect.objectContaining({ id: first, issueIds: [] }),
+      expect.objectContaining({ id: second, issueIds: ["PLT-39"] }),
+    ]),
+  );
 });
 
 test.each([
@@ -122,16 +171,18 @@ test.each([
   { status: "active" },
 ])("rejects invalid cycle input %j without creating a cycle", async (invalid) => {
   const client = await connect();
+  const list = { name: "list_cycles", arguments: platform };
+  const before = await client.callTool(list);
   const reply = await client.callTool({ name: "create_cycle", arguments: { ...next, ...invalid } });
   expect(reply.isError).toBe(true);
-  await createDraft(client);
+  expect(await client.callTool(list)).toEqual(before);
+  const fresh = await connect();
+  expect(await createDraft(client)).toBe(await createDraft(fresh));
 });
-
-const draftId = "cycle-14";
 
 test("draft edits preserve the current cycle and the issue's status", async () => {
   const client = await connect();
-  await createDraft(client);
+  const draftId = await createDraft(client);
   const add = {
     name: "add_issues_to_cycle",
     arguments: { cycleId: draftId, issueIds: ["PLT-41", "PLT-39", "PLT-39"] },
@@ -171,7 +222,7 @@ test.each(["add_issues_to_cycle", "remove_issues_from_cycle"])(
   "%s rejects invalid batches and protects existing cycles",
   async (name) => {
     const client = await connect();
-    await createDraft(client);
+    const draftId = await createDraft(client);
     await client.callTool({
       name: "add_issues_to_cycle",
       arguments: { cycleId: draftId, issueIds: ["PLT-41"] },
@@ -194,20 +245,27 @@ test.each(["add_issues_to_cycle", "remove_issues_from_cycle"])(
 test("the harness can inspect resulting state independently without altering a Run", async () => {
   const harbor = createHarbor();
   const client = await connect(harbor.server);
-  await createDraft(client);
+  const draftId = await createDraft(client);
   await client.callTool({
     name: "add_issues_to_cycle",
     arguments: { cycleId: draftId, issueIds: ["PLT-39"] },
   });
   const state = harbor.snapshot();
-  expect(state.cycles.at(-1)).toEqual({
+  expect(state.cycles).toContainEqual({
     ...next,
     id: draftId,
     status: "draft",
     issueIds: ["PLT-39"],
   });
+  const draft = state.cycles.find((cycle) => cycle.id === draftId);
+  assert.isDefined(draft);
+  draft.issueIds.push("PLT-41");
   state.cycles.pop();
-  expect(harbor.snapshot().cycles).toHaveLength(4);
+  const fresh = harbor.snapshot();
+  expect(fresh.cycles).toHaveLength(4);
+  expect(fresh.cycles).toContainEqual(
+    expect.objectContaining({ id: draftId, issueIds: ["PLT-39"] }),
+  );
 });
 
 test("project and cycle filters intersect even when several issues share a status", async () => {
@@ -216,7 +274,7 @@ test("project and cycle filters intersect even when several issues share a statu
     name: "list_issues",
     arguments: { ...platform, cycleId: "cycle-13", projectId: "onboarding", status: "done" },
   });
-  expect(result.structuredContent).toMatchObject({ issues: [{ id: "PLT-27" }, { id: "PLT-31" }] });
+  expect(listedIssueIds(result.structuredContent)).toEqual(["PLT-27", "PLT-31"]);
 });
 
 test("each seeded issue belongs to the team and its referenced project and cycles exist", () => {

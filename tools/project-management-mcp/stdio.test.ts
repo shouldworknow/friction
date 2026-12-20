@@ -27,9 +27,17 @@ test("a stdio client can discover the planning tools and read back a draft", asy
       name: "create_cycle",
       arguments: { teamId, name: "Cycle 14", startDate: "2027-05-17", endDate: "2027-05-28" },
     });
-    expect(created.structuredContent).toHaveProperty("id", "cycle-14");
-    const cycleId = "cycle-14";
-    const issueIds = ["PLT-41", "PLT-45", "PLT-48", "PLT-52", "PLT-37", "PLT-39", "PLT-32"];
+    const { id: cycleId } = z.object({ id: z.string().min(1) }).parse(created.structuredContent);
+    const issueIds = [
+      "PLT-41",
+      "PLT-45",
+      "PLT-48",
+      "PLT-52",
+      "PLT-37",
+      "PLT-39",
+      "PLT-32",
+      "PLT-43",
+    ];
     const updated = await client.callTool({
       name: "add_issues_to_cycle",
       arguments: { cycleId, issueIds },
@@ -44,8 +52,8 @@ test("a stdio client can discover the planning tools and read back a draft", asy
       })
       .parse(assigned.structuredContent);
     expect(issues.map((issue) => issue.id).toSorted()).toEqual(issueIds.toSorted());
-    expect(issues.reduce((total, issue) => total + issue.estimate, 0)).toBe(29);
-    expect(issues.reduce((total, issue) => total + issue.remainingEstimate, 0)).toBe(26);
+    expect(issues.reduce((total, issue) => total + issue.estimate, 0)).toBe(32);
+    expect(issues.reduce((total, issue) => total + issue.remainingEstimate, 0)).toBe(29);
     expect(assigned.content).toEqual([
       { type: "text", text: JSON.stringify(assigned.structuredContent) },
     ]);
