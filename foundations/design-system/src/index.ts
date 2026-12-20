@@ -1,5 +1,12 @@
 export { Badge, type BadgeProps } from "./components/badge/Badge.tsx";
 export {
+  Dialog,
+  type DialogPopupProps,
+  type DialogRootProps,
+  type DialogSectionProps,
+  type DialogTriggerProps,
+} from "./components/dialog/Dialog.tsx";
+export {
   type Breadcrumb,
   Breadcrumbs,
   type BreadcrumbsProps,

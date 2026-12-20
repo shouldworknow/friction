@@ -16,6 +16,8 @@ export const scales = defineTokens({
     control: { value: "2rem" },
     // For dense headers and toolbars.
     controlSmall: { value: "1.75rem" },
+    // A dialog's width, enough for a short form and its explanation.
+    dialog: { value: "30rem" },
     // The least a shortened name shows before the names around it give way.
     shortened: { value: "8rem" },
   },
@@ -36,6 +38,8 @@ export const scales = defineTokens({
   opacity: {
     // Fades a control that isn't available, in forced colors too.
     disabled: { value: "0.5" },
+    // Before something fades in, and after it fades out.
+    hidden: { value: "0" },
   },
   durations: {
     fast: { value: "100ms" },

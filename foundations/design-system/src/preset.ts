@@ -4,6 +4,7 @@ import base from "@pandacss/preset-base";
 import { badge } from "./components/badge/recipe.ts";
 import { breadcrumbs } from "./components/breadcrumbs/recipe.ts";
 import { button } from "./components/button/recipe.ts";
+import { dialog } from "./components/dialog/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
 import { table, tableCell } from "./components/table/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
@@ -15,7 +16,7 @@ import { record } from "./patterns/record/recipe.ts";
 import { colors } from "./theme/colors.ts";
 import { documentStyles } from "./theme/document.ts";
 import { focusShadows, focusSpacing } from "./theme/focus.ts";
-import { materials, shadows } from "./theme/materials.ts";
+import { materials, opacities, shadows } from "./theme/materials.ts";
 import { scales } from "./theme/scales.ts";
 import { semanticColors } from "./theme/semantic-colors.ts";
 import { textStyles, typography } from "./theme/typography.ts";
@@ -75,11 +76,11 @@ export const friction = definePreset({
       spacing: { ...scales.spacing, ...focusSpacing },
       shadows: focusShadows,
     },
-    semanticTokens: { colors: semanticColors, shadows },
+    semanticTokens: { colors: semanticColors, opacity: opacities, shadows },
     textStyles,
     layerStyles: materials,
     recipes: { badge, button, heading, icon, inline, reading, stack, tableCell, text },
-    slotRecipes: { breadcrumbs, interpretation, navigation, record, table, tabs },
+    slotRecipes: { breadcrumbs, dialog, interpretation, navigation, record, table, tabs },
   },
   globalCss: documentStyles,
 });

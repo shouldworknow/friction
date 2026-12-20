@@ -110,6 +110,11 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.aubergine.light.9}", _dark: "{colors.aubergine.dark.9}" },
     },
   },
+  // Not a surface: text never sits on it. Its opacity sets how much it dims.
+  backdrop: {
+    description: "Dims the page behind a dialog.",
+    value: { base: "{colors.black}", _dark: "{colors.black}" },
+  },
   focus: {
     ring: {
       description: "The keyboard focus ring, and the focus edge of a region such as a tab panel.",

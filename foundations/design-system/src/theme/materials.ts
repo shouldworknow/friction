@@ -18,6 +18,11 @@ export const shadows = defineSemanticTokens.shadows({
   },
 });
 
+/** How much a backdrop dims the page. More in dark, where dimming shows less. */
+export const opacities = defineSemanticTokens.opacity({
+  backdrop: { value: { base: "0.2", _dark: "0.6" } },
+});
+
 // The material every panel, popover and modal shares.
 const material = {
   background: "surface.panel",

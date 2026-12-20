@@ -11,6 +11,7 @@ import { defineTokens } from "@pandacss/dev";
  */
 export const colors = defineTokens.colors({
   white: { value: "oklch(1 0 0)" },
+  black: { value: "oklch(0 0 0)" },
   transparent: { value: "transparent" },
   currentColor: { value: "currentColor" },
   gray: {
