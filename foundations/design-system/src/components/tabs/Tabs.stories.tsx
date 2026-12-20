@@ -53,7 +53,7 @@ export const Finding: Story = {
       await expect(summary).toHaveAttribute("aria-selected", "true");
       await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Agents believe");
       await expect(getComputedStyle(summary).borderBottomColor).toBe(
-        whenForced(systemColor("ButtonText"), resolvedColor("accent.solid", canvasElement)),
+        whenForced(systemColor("ButtonText"), resolvedColor("border.selected", canvasElement)),
       );
     });
 

@@ -33,8 +33,8 @@ export const button = defineRecipe({
       primary: {
         color: "accent.onSolid",
         background: "accent.solid",
-        borderColor: "accent.solid",
-        _hoverEnabled: { background: "accent.hover", borderColor: "accent.hover" },
+        borderColor: "accent.edge",
+        _hoverEnabled: { background: "accent.hover" },
       },
       secondary: {
         color: "text.default",

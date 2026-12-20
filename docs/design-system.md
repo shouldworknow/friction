@@ -10,7 +10,7 @@ Give the most prominence to Findings with the greatest consequences, the stronge
 
 ### Keep the environment calm
 
-Let content carry the interface. Use neutral surfaces, generous space and one restrained accent. Reserve color for meaning, such as status, Improvements and Regressions. When a screen has nothing worthwhile to say, keep it quiet.
+Let content carry the interface. Use neutral surfaces, generous space and one accent, used sparingly. Reserve other colors for meaning, such as status, Improvements and Regressions. Keep actions quiet: a view offers secondary actions, and a filled primary action completes a dialog or form. When a screen has nothing worthwhile to say, keep it quiet.
 
 ### Be precise
 
@@ -18,7 +18,7 @@ Align related values on a common edge and use tabular numerals for anything comp
 
 ### Separate observation from interpretation
 
-Present Records verbatim, set apart from Friction’s own writing. A developer should always be able to tell what Friction observed from what it concluded.
+Present Records verbatim, set apart from Friction’s own writing. Mark Friction’s interpretation, including its Hypotheses, with the accent. A developer should always be able to tell what Friction observed from what it concluded.
 
 ### Keep Evidence within reach
 
@@ -60,11 +60,11 @@ Use plain language and the terms in the [glossary](glossary.md). Name actions by
 
 Define primitive color scales in OKLCH so steps are perceptually consistent. Give each step a fixed role: backgrounds, borders, solid fills, then text. Define dark scales independently rather than reversing light ones.
 
-Use neutral grays, without hue, and a near-black dark theme. Use ink, near-black in light and near-white in dark, as the accent for primary actions. Keep links quiet: a low-chroma color with a subtle underline.
+Use neutral grays, without hue, and a near-black dark theme. Use aubergine as the accent, for Friction’s mark, its interpretation and the primary action of a dialog or form. In dark, make the primary action tonal, a deep fill with light text and a 3:1 edge, so it doesn’t glare. Keep selection, the current item and links neutral or quiet: links use a low-chroma color with a subtle underline.
 
 Build semantic roles on top of the scales, keeping selection distinct from emphasis. Components and features use semantic roles only. Design and verify light and dark themes together, following the system setting unless the developer overrides it for the page or a section.
 
-Apply a categorical palette in a fixed order to distinguish Runs and Actors, and a diverging palette for Comparisons. Size charts to their surface rather than to fixed dimensions.
+Identify Runs by number rather than color: they repeat a Scenario, so a color would carry no meaning. Apply a categorical palette in a fixed order to distinguish Actors, and a diverging palette for Comparisons. Size charts to their surface rather than to fixed dimensions.
 
 ### Typography
 

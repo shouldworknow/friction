@@ -40,7 +40,7 @@ export const tabs = defineSlotRecipe({
       transitionTimingFunction: "standard",
       _hoverEnabled: { color: "text.default" },
       _focusVisible: { ...focusUnderline, ...focusTint },
-      _selected: { color: "text.default", borderBlockEndColor: "accent.solid" },
+      _selected: { color: "text.default", borderBlockEndColor: "border.selected" },
       _disabled: { cursor: "not-allowed", opacity: "disabled" },
       // Forced colors paint every border, so only the selected tab keeps one.
       _highContrast: {

@@ -22,7 +22,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The main action in a view. Use one at most. */
+/** The one action that completes a dialog or form. Views use secondary actions. */
 export const Primary: Story = {
   args: { tone: "primary" },
   play: async ({ args, canvas, canvasElement, userEvent }) => {

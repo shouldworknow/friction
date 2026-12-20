@@ -51,6 +51,10 @@ export const semanticColors = defineSemanticTokens.colors({
         "The edge of a control, such as a field, checkbox or button. 3:1 on every surface.",
       value: { base: "{colors.gray.light.9}", _dark: "{colors.gray.dark.9}" },
     },
+    selected: {
+      description: "Marks the current item among others, such as the selected tab's underline.",
+      value: { base: "{colors.gray.light.12}", _dark: "{colors.gray.dark.12}" },
+    },
   },
   text: {
     default: {
@@ -74,16 +78,35 @@ export const semanticColors = defineSemanticTokens.colors({
   },
   accent: {
     solid: {
-      description: "Ink for the primary action and the current tab.",
-      value: { base: "{colors.gray.light.12}", _dark: "{colors.gray.dark.12}" },
+      description:
+        "Aubergine for the one primary action in a dialog or form. Tonal in dark, so it doesn't glare.",
+      value: { base: "{colors.aubergine.light.9}", _dark: "{colors.aubergine.dark.6}" },
     },
     hover: {
-      description: "Ink under the pointer.",
-      value: { base: "{colors.gray.light.11}", _dark: "{colors.gray.dark.11}" },
+      description: "The primary action under the pointer.",
+      value: { base: "{colors.aubergine.light.10}", _dark: "{colors.aubergine.dark.7}" },
     },
     onSolid: {
-      description: "Text on ink.",
-      value: { base: "{colors.white}", _dark: "{colors.gray.dark.1}" },
+      description: "Text on the primary action.",
+      value: { base: "{colors.white}", _dark: "{colors.aubergine.dark.12}" },
+    },
+    edge: {
+      description: "The edge of the primary action, which carries its contrast in dark.",
+      value: { base: "{colors.aubergine.light.9}", _dark: "{colors.aubergine.dark.9}" },
+    },
+  },
+  interpretation: {
+    text: {
+      description: "Friction's voice, such as the label of its interpretation or a Hypothesis.",
+      value: { base: "{colors.aubergine.light.11}", _dark: "{colors.aubergine.dark.11}" },
+    },
+    surface: {
+      description: "Sets Friction's interpretation apart from what it observed.",
+      value: { base: "{colors.aubergine.light.3}", _dark: "{colors.aubergine.dark.3}" },
+    },
+    edge: {
+      description: "The bar on the leading edge of Friction's interpretation.",
+      value: { base: "{colors.aubergine.light.9}", _dark: "{colors.aubergine.dark.9}" },
     },
   },
   focus: {
