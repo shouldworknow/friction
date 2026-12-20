@@ -14,6 +14,6 @@ export interface ButtonProps extends Omit<
 }
 
 /** An action a person can take. Use one primary button per view at most. */
-export function Button({ tone, ...props }: ButtonProps) {
+export function Button({ tone = "secondary", ...props }: ButtonProps) {
   return <BaseButton {...props} className={button({ tone })} />;
 }

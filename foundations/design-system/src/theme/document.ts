@@ -1,9 +1,10 @@
 import { defineGlobalStyles } from "@pandacss/dev";
 
+import type { StrictGlobalStyles } from "./strict.ts";
+
 import { focusLink } from "./focus.ts";
 
-/** Defaults for the whole document: its theme, text, links, focus and motion. */
-export const documentStyles = defineGlobalStyles({
+const defaults = {
   // Native controls and scrollbars follow the same theme as the tokens.
   ":root": {
     colorScheme: "light dark",
@@ -32,8 +33,15 @@ export const documentStyles = defineGlobalStyles({
     outlineWidth: "focus",
     outlineStyle: "solid",
     outlineColor: "focus.ring",
-    outlineOffset: "2px",
+    outlineOffset: "focus.offset",
   },
+} satisfies StrictGlobalStyles;
+
+/** Defaults for the whole document: its theme, text, links, focus and motion. */
+export const documentStyles = defineGlobalStyles({
+  ...defaults,
+  // Overrides every element's motion, which no token expresses: Panda doesn't
+  // resolve a token marked important here. Transitions still end and fire events.
   "@media (prefers-reduced-motion: reduce)": {
     "*, *::before, *::after": {
       animationDuration: "0.01ms !important",

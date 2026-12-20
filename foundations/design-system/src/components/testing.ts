@@ -1,22 +1,55 @@
 import { toCssVar } from "../../styled-system/helpers";
+import type { ColorToken, Token } from "../../styled-system/types";
 
 /** The color a semantic role resolves to inside an element, for comparing computed styles. */
-export function resolvedColor(role: string, within: HTMLElement): string {
-  return resolved("color", `colors.${role}`, within);
+export function resolvedColor(role: ColorToken, within: HTMLElement): string {
+  return resolved("color", toCssVar(`colors.${role}`), within);
 }
 
 /** The length a token, such as `spacing.4`, resolves to inside an element. */
-export function resolvedLength(token: string, within: HTMLElement): string {
-  return resolved("width", token, within);
+export function resolvedLength(token: Token, within: HTMLElement): string {
+  return resolved("width", toCssVar(token), within);
 }
 
-function resolved(property: "color" | "width", token: string, within: HTMLElement): string {
+/** The color a system color, such as `ButtonFace`, resolves to in forced colors. */
+export function systemColor(name: "ButtonFace" | "ButtonText" | "CanvasText"): string {
+  return resolved("color", name, document.body);
+}
+
+/** Whether forced colors replace the theme's colors with the person's contrast theme. */
+export function forcedColors(): boolean {
+  return matchMedia("(forced-colors: active)").matches;
+}
+
+/** The expectation that applies, with or without forced colors. */
+export function whenForced<Expected>(forced: Expected, otherwise: Expected): Expected {
+  return forcedColors() ? forced : otherwise;
+}
+
+/**
+ * How a control without a fill of its own shows keyboard focus: tinted, with
+ * its label underlined, or with a ring in forced colors, which drop tints.
+ */
+export function focusedControlStyle(within: HTMLElement): Record<string, string> {
+  return {
+    "background-color": whenForced(
+      systemColor("ButtonFace"),
+      resolvedColor("focus.background", within),
+    ),
+    "text-decoration-line": "underline",
+    "outline-style": whenForced("solid", "none"),
+  };
+}
+
+function resolved(property: "color" | "width", value: string, within: HTMLElement): string {
   const probe = document.createElement("div");
-  probe.style[property] = toCssVar(token);
+  probe.style[property] = value;
+  // Keeps the probe's color as set, rather than forced.
+  probe.style.forcedColorAdjust = "none";
   within.append(probe);
-  const value = getComputedStyle(probe)[property];
+  const computed = getComputedStyle(probe)[property];
   probe.remove();
-  return value;
+  return computed;
 }
 
 /** Some of an element's computed style, as plain strings that compare and print cheaply. */

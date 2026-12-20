@@ -1,21 +1,9 @@
 import { defineTokens } from "@pandacss/dev";
 
-// A 4px scale shared by spacing and sizes.
-const space = {
-  0: { value: "0" },
-  1: { value: "0.25rem" },
-  2: { value: "0.5rem" },
-  3: { value: "0.75rem" },
-  4: { value: "1rem" },
-  5: { value: "1.25rem" },
-  6: { value: "1.5rem" },
-  8: { value: "2rem" },
-  10: { value: "2.5rem" },
-  12: { value: "3rem" },
-  16: { value: "4rem" },
-};
+/** Steps of the 4px scale that spacing and sizes share. */
+export const spacingSteps = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16] as const;
+const space = Object.fromEntries(spacingSteps.map((step) => [step, { value: `${step / 4}rem` }]));
 
-/** Space, sizes, shapes and motion. */
 export const scales = defineTokens({
   spacing: space,
   sizes: {

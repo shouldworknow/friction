@@ -1,5 +1,7 @@
 import { defineRecipe } from "@pandacss/dev";
 
+import type { StrictRecipe } from "../../theme/strict.ts";
+
 export const heading = defineRecipe({
   className: "heading",
   description: "A heading, sized independently of its level.",
@@ -14,7 +16,7 @@ export const heading = defineRecipe({
     },
   },
   staticCss: ["*"],
-});
+} satisfies StrictRecipe);
 
 export const text = defineRecipe({
   className: "text",
@@ -31,4 +33,4 @@ export const text = defineRecipe({
     numeric: { true: { fontVariantNumeric: "tabular-nums" } },
   },
   staticCss: ["*"],
-});
+} satisfies StrictRecipe);

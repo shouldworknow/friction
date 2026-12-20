@@ -1,5 +1,6 @@
 import type { Decorator, Preview } from "@storybook/react-vite";
 
+import { forcedColors } from "../src/components/testing.ts";
 import "../src/fonts.ts";
 import "../src/styles.css";
 
@@ -14,6 +15,11 @@ const withTheme: Decorator = (Story, context) => {
   else delete root.dataset["theme"];
   return <Story />;
 };
+
+// In forced colors the person's contrast theme sets the colors. axe would
+// still read Chromium's unforced text fill color and report contrast that
+// isn't painted, so the light and dark runs check contrast instead.
+const a11yConfig = forcedColors() ? { rules: [{ id: "color-contrast", enabled: false }] } : {};
 
 const preview: Preview = {
   decorators: [withTheme],
@@ -35,7 +41,7 @@ const preview: Preview = {
   initialGlobals: { theme: "system" },
   parameters: {
     layout: "fullscreen",
-    a11y: { test: "error" },
+    a11y: { test: "error", config: a11yConfig },
   },
 };
 

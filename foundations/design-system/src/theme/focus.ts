@@ -4,7 +4,6 @@ import { defineTokens } from "@pandacss/dev";
 // restore the ring, since they drop tints and colored edges.
 const withoutRing = { outlineStyle: "none", _highContrast: { outlineStyle: "solid" } } as const;
 
-/** Underlines a focused label. */
 export const focusUnderline = {
   ...withoutRing,
   textDecorationLine: "underline",
@@ -15,17 +14,37 @@ export const focusUnderline = {
 /** Tints a focused control without a fill of its own, distinct from hover. */
 export const focusTint = { color: "focus.text", background: "focus.background" } as const;
 
-/** Marks the leading edge of a focused region, such as a tab panel. */
-export const focusEdge = { ...withoutRing, boxShadow: "focusEdge" } as const;
+/**
+ * A ring drawn inside an element, where the edges of a scrolling or clipping
+ * container can't cut it off.
+ */
+export const insetRing = {
+  outlineStyle: "solid",
+  outlineWidth: "focus",
+  outlineOffset: "focus.inset",
+} as const;
 
-/** Thickens a focused link's underline. */
+/** Marks the leading edge of a focused region, such as a tab panel. */
+export const focusEdge = {
+  outlineStyle: "none",
+  boxShadow: "focusEdge",
+  _highContrast: insetRing,
+} as const;
+
 export const focusLink = {
   ...withoutRing,
   textDecorationColor: "currentColor",
   textDecorationThickness: "{borderWidths.focus}",
 } as const;
 
-/** The shadow that draws the focus edge. */
 export const focusShadows = defineTokens.shadows({
-  focusEdge: { value: "inset 2px 0 {colors.focus.ring}" },
+  focusEdge: { value: "inset {borderWidths.focus} 0 {colors.focus.ring}" },
+});
+
+/** Where a focus ring sits: outside a control, or inside a region. */
+export const focusSpacing = defineTokens.spacing({
+  focus: {
+    offset: { value: "{borderWidths.focus}" },
+    inset: { value: "calc({borderWidths.focus} * -1)" },
+  },
 });

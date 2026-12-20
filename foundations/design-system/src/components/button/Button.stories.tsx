@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 
 import { token } from "../../../styled-system/tokens";
-import { computedStyle, resolvedColor, settled } from "../testing.ts";
+import {
+  computedStyle,
+  focusedControlStyle,
+  resolvedColor,
+  settled,
+  systemColor,
+  whenForced,
+} from "../testing.ts";
 import { Button } from "./Button.tsx";
 
 const meta = {
@@ -21,7 +28,7 @@ export const Primary: Story = {
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Start Investigation" });
     await expect(getComputedStyle(button).backgroundColor).toBe(
-      resolvedColor("accent.solid", canvasElement),
+      whenForced(systemColor("ButtonFace"), resolvedColor("accent.solid", canvasElement)),
     );
     await userEvent.click(button);
     await expect(args.onClick).toHaveBeenCalledOnce();
@@ -36,13 +43,8 @@ export const Secondary: Story = {
     await userEvent.tab();
     await expect(button).toHaveFocus();
     await settled();
-    await expect(
-      computedStyle(button, "background-color", "text-decoration-line", "outline-style"),
-    ).toEqual({
-      "background-color": resolvedColor("focus.background", canvasElement),
-      "text-decoration-line": "underline",
-      "outline-style": "none",
-    });
+    const focused = focusedControlStyle(canvasElement);
+    await expect(computedStyle(button, ...Object.keys(focused))).toEqual(focused);
     await userEvent.keyboard("{Enter}");
     await expect(args.onClick).toHaveBeenCalledOnce();
   },

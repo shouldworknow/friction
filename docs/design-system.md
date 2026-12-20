@@ -106,17 +106,17 @@ Public components accept no `className` or `style`. Features arrange them with l
 
 Extend the [quality safeguards](development-environment.md#quality-safeguards) with checks specific to the design system:
 
-- Restrict styles to tokens with Panda’s strict checks. Outside token definitions, reject raw CSS variables, which [escape them](technical-findings.md#web-application), Panda’s escape hatch, primitive colors and theme conditions.
+- Restrict styles to tokens with Panda’s strict checks, which recipes and global styles opt into with `satisfies`. Outside token definitions, reject raw CSS variables, which [escape them](technical-findings.md#web-application), Panda’s escape hatch, primitive colors and theme conditions.
 - Disallow style props in feature code and limit feature styles to layout properties.
 - Prevent the design system from importing capabilities.
 - Check that public exports honor the component contract and that every semantic token is defined in both themes.
 - Check the contrast of declared text and background pairs, control edges and focus indicators in both themes against WCAG 2.2 AA.
-- Check stories for accessibility, interactions and visual regressions in both themes.
+- Check stories for accessibility, interactions and visual regressions in both themes and with forced colors.
 
 ## Documentation
 
 Use Storybook as the reference for the design system. Explain when to choose a component or pattern, show its states with realistic synthetic data and keep the guidance readable as text for coding agents. Mark components that are still settling as drafts.
 
-The design system lives in `foundations/design-system`. Run its Storybook with `vp run --filter @friction/design-system storybook`. `vp test` runs every story as a test, with accessibility checks, under the light and dark system settings.
+The design system lives in `foundations/design-system`. Run its Storybook with `vp run --filter @friction/design-system storybook`. `vp test` runs every story as a test, with accessibility checks, under the light and dark system settings and with forced colors. It compares each story's final state with a reference screenshot in `screenshots/`. References come from Linux, as in CI, and other systems skip the comparison. After an intended visual change, run `vp test run --update` on Linux and review the changed images. When a comparison fails in CI, the run's `screenshot-diffs` artifact holds the actual and diff images, or the new reference for a story that has none.
 
 [Product vision](product.md) · [Strategy](strategy.md) · [Experience principles](experience.md) · [Engineering principles](engineering.md) · [Technology stack](technology-stack.md) · [Development environment](development-environment.md)

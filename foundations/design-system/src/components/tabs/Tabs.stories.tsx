@@ -2,7 +2,15 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
 import { token } from "../../../styled-system/tokens";
-import { computedStyle, resolvedColor, settled } from "../testing.ts";
+import {
+  computedStyle,
+  focusedControlStyle,
+  resolvedColor,
+  resolvedLength,
+  settled,
+  systemColor,
+  whenForced,
+} from "../testing.ts";
 import { Tabs } from "./Tabs.tsx";
 
 const meta = {
@@ -45,7 +53,7 @@ export const Finding: Story = {
       await expect(summary).toHaveAttribute("aria-selected", "true");
       await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Agents believe");
       await expect(getComputedStyle(summary).borderBottomColor).toBe(
-        resolvedColor("accent.solid", canvasElement),
+        whenForced(systemColor("ButtonText"), resolvedColor("accent.solid", canvasElement)),
       );
     });
 
@@ -73,16 +81,12 @@ export const Finding: Story = {
 export const KeyboardFocus: Story = {
   render: FindingTabs,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
-    const color = (role: string) => resolvedColor(role, canvasElement);
-
     await step("tints the focused tab", async () => {
       await userEvent.tab();
       await settled();
       const tab = canvas.getByRole("tab", { name: "Summary" });
-      await expect(computedStyle(tab, "background-color", "text-decoration-line")).toEqual({
-        "background-color": color("focus.background"),
-        "text-decoration-line": "underline",
-      });
+      const focused = focusedControlStyle(canvasElement);
+      await expect(computedStyle(tab, ...Object.keys(focused))).toEqual(focused);
     });
 
     await step("marks the focused panel's edge", async () => {
@@ -90,7 +94,18 @@ export const KeyboardFocus: Story = {
       await settled();
       const panel = canvas.getByRole("tabpanel");
       await expect(panel).toHaveFocus();
-      await expect(computedStyle(panel, "box-shadow")["box-shadow"]).toContain(color("focus.ring"));
+      const width = resolvedLength("borderWidths.focus", canvasElement);
+      const ring = resolvedColor("focus.ring", canvasElement);
+      await expect(computedStyle(panel, "box-shadow", "outline-style", "outline-offset")).toEqual(
+        whenForced(
+          { "box-shadow": "none", "outline-style": "solid", "outline-offset": `-${width}` },
+          {
+            "box-shadow": `${ring} ${width} 0px 0px 0px inset`,
+            "outline-style": "none",
+            "outline-offset": width,
+          },
+        ),
+      );
     });
   },
 };

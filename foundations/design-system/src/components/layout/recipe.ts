@@ -1,10 +1,12 @@
 import { defineRecipe } from "@pandacss/dev";
 
-/** Steps of the spacing scale a flow can put between its children. */
-export const gaps = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16] as const;
-export type Gap = (typeof gaps)[number];
+import { spacingSteps } from "../../theme/scales.ts";
+import type { StrictRecipe } from "../../theme/strict.ts";
 
-const gap = Object.fromEntries(gaps.map((step) => [step, { gap: String(step) }]));
+/** A step of the spacing scale between a flow's children. */
+export type Gap = (typeof spacingSteps)[number];
+
+const gap = Object.fromEntries(spacingSteps.map((step) => [step, { gap: `${step}` as const }]));
 
 export const stack = defineRecipe({
   className: "stack",
@@ -20,7 +22,7 @@ export const stack = defineRecipe({
     },
   },
   staticCss: ["*"],
-});
+} satisfies StrictRecipe);
 
 export const inline = defineRecipe({
   className: "inline",
@@ -41,11 +43,11 @@ export const inline = defineRecipe({
     },
   },
   staticCss: ["*"],
-});
+} satisfies StrictRecipe);
 
 export const reading = defineRecipe({
   className: "reading",
   description: "Constrains prose to a comfortable measure.",
   base: { maxWidth: "measure", textStyle: "reading.16", overflowWrap: "break-word" },
   staticCss: ["*"],
-});
+} satisfies StrictRecipe);

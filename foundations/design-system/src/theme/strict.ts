@@ -1,0 +1,25 @@
+import type { SystemStyleObject } from "../../styled-system/types";
+
+// Panda's define* helpers accept any CSS value. Checking their styles with
+// `satisfies` against these types holds them to Friction's tokens, as css() is.
+
+/** A recipe's styles. */
+export interface StrictRecipe {
+  className: string;
+  description: string;
+  base: SystemStyleObject;
+  variants?: Record<string, Record<string, SystemStyleObject>>;
+  staticCss: ["*"];
+}
+
+/** A slot recipe's styles. */
+export interface StrictSlotRecipe<Slot extends string> {
+  className: string;
+  description: string;
+  slots: Slot[];
+  base: Record<Slot, SystemStyleObject>;
+  staticCss: ["*"];
+}
+
+/** Global styles, by selector. */
+export type StrictGlobalStyles = Record<string, SystemStyleObject>;

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
 import { Reading, Stack } from "../layout/Layout.tsx";
-import { resolvedColor, resolvedLength } from "../testing.ts";
+import { resolvedColor, resolvedLength, systemColor, whenForced } from "../testing.ts";
 import { Heading, Text } from "./Text.tsx";
 
 const meta = {
@@ -29,7 +29,8 @@ export const Headings: StoryObj = {
   play: async ({ canvas, canvasElement }) => {
     const size = (level: number, name: string) =>
       getComputedStyle(canvas.getByRole("heading", { level, name })).fontSize;
-    const token = (pixels: number) => resolvedLength(`fontSizes.${pixels}`, canvasElement);
+    const token = (pixels: 25 | 20 | 16 | 14) =>
+      resolvedLength(`fontSizes.${pixels}`, canvasElement);
     await expect([
       size(1, "Cycle planning Investigation"),
       size(2, "Findings"),
@@ -60,8 +61,9 @@ export const Roles: StoryObj = {
   ),
   play: async ({ canvas, canvasElement }) => {
     const style = (text: string) => getComputedStyle(canvas.getByText(text));
+    // Forced colors set all text alike, so supporting text relies on its wording.
     await expect(style("Seen in 4 of 5 Runs.").color).toBe(
-      resolvedColor("text.muted", canvasElement),
+      whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
     );
     await expect(style("Seen in 4 of 5 Runs.").fontVariantNumeric).toBe("tabular-nums");
     await expect(style("Evidence from Run 2, step 7.").fontSize).toBe(

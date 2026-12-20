@@ -7,7 +7,7 @@ import { tabs } from "./components/tabs/recipe.ts";
 import { heading, text } from "./components/text/recipe.ts";
 import { colors } from "./theme/colors.ts";
 import { documentStyles } from "./theme/document.ts";
-import { focusShadows } from "./theme/focus.ts";
+import { focusShadows, focusSpacing } from "./theme/focus.ts";
 import { materials, shadows } from "./theme/materials.ts";
 import { scales } from "./theme/scales.ts";
 import { semanticColors } from "./theme/semantic-colors.ts";
@@ -37,11 +37,7 @@ export function withoutBasePatterns({ name, preset }: { name: string; preset: Co
   return name === base.name ? { ...preset, patterns: {} } : preset;
 }
 
-/**
- * Friction's design tokens, themes and materials, on top of Panda's base
- * preset. Panda's default palette and layout patterns are left out, so only
- * Friction's tokens are available.
- */
+/** Friction's design tokens, themes, materials and components, on Panda's base preset. */
 export const friction = definePreset({
   name: "@friction/design-system",
   presets: [base],
@@ -59,14 +55,19 @@ export const friction = definePreset({
         "[data-theme=dark] &": "@slot",
         "@media (prefers-color-scheme: dark)": { ":root:not([data-theme=light]) &": "@slot" },
       },
-      // Hover on a control that is available.
       hoverEnabled: "&:hover:not([data-disabled])",
     },
   },
   theme: {
     // Palettes would re-expose the primitive colors to components.
     colorPalette: { enabled: false },
-    tokens: { colors, ...typography, ...scales, shadows: focusShadows },
+    tokens: {
+      colors,
+      ...typography,
+      ...scales,
+      spacing: { ...scales.spacing, ...focusSpacing },
+      shadows: focusShadows,
+    },
     semanticTokens: { colors: semanticColors, shadows },
     textStyles,
     layerStyles: materials,

@@ -1,5 +1,7 @@
 import { defineRecipe } from "@pandacss/dev";
 
+import type { StrictRecipe } from "../../theme/strict.ts";
+
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
 
 export const button = defineRecipe({
@@ -43,6 +45,5 @@ export const button = defineRecipe({
       },
     },
   },
-  defaultVariants: { tone: "secondary" },
   staticCss: ["*"],
-});
+} satisfies StrictRecipe);

@@ -1,6 +1,8 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
-import { focusEdge, focusTint, focusUnderline } from "../../theme/focus.ts";
+import type { StrictSlotRecipe } from "../../theme/strict.ts";
+
+import { focusEdge, focusTint, focusUnderline, insetRing } from "../../theme/focus.ts";
 
 export const tabs = defineSlotRecipe({
   className: "tabs",
@@ -41,11 +43,10 @@ export const tabs = defineSlotRecipe({
       _selected: { color: "text.default", borderBlockEndColor: "accent.solid" },
       _disabled: { cursor: "not-allowed", opacity: "disabled" },
       // Forced colors paint every border, so only the selected tab keeps one.
-      // The focus ring sits inside the tab, where the scrolling list can't clip it.
       _highContrast: {
         borderBlockEndStyle: "hidden",
         _selected: { borderBlockEndStyle: "solid" },
-        _focusVisible: { outlineOffset: "-2px" },
+        _focusVisible: insetRing,
       },
     },
     panel: {
@@ -55,4 +56,4 @@ export const tabs = defineSlotRecipe({
     },
   },
   staticCss: ["*"],
-});
+} satisfies StrictSlotRecipe<"root" | "list" | "tab" | "panel">);
