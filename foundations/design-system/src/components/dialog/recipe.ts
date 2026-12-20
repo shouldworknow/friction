@@ -46,7 +46,12 @@ export const dialog = defineSlotRecipe({
       padding: "5",
       ...fade,
     },
-    description: { textStyle: "interface.14", color: "text.muted" },
+    description: {
+      textStyle: "interface.14",
+      color: "text.muted",
+      // What the dialog asks for stands apart from what it explains, as its actions do.
+      "& + *": { marginBlockStart: "3" },
+    },
     // The completing action comes last, where the eye ends.
     actions: {
       display: "flex",

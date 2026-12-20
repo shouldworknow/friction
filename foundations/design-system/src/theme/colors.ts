@@ -134,6 +134,37 @@ export const colors = defineTokens.colors({
       12: { value: "oklch(0.949 0.072 183)" },
     },
   },
+  // For errors a person can fix, such as an invalid field.
+  red: {
+    light: {
+      1: { value: "oklch(0.993 0.003 25)" },
+      2: { value: "oklch(0.976 0.010 25)" },
+      3: { value: "oklch(0.963 0.017 25)" },
+      4: { value: "oklch(0.947 0.025 25)" },
+      5: { value: "oklch(0.932 0.032 25)" },
+      6: { value: "oklch(0.918 0.039 25)" },
+      7: { value: "oklch(0.850 0.078 25)" },
+      8: { value: "oklch(0.770 0.130 25)" },
+      9: { value: "oklch(0.560 0.180 25)" },
+      10: { value: "oklch(0.510 0.170 25)" },
+      11: { value: "oklch(0.480 0.160 25)" },
+      12: { value: "oklch(0.217 0.059 25)" },
+    },
+    dark: {
+      1: { value: "oklch(0.145 0.013 25)" },
+      2: { value: "oklch(0.182 0.024 25)" },
+      3: { value: "oklch(0.209 0.040 25)" },
+      4: { value: "oklch(0.235 0.056 25)" },
+      5: { value: "oklch(0.252 0.060 25)" },
+      6: { value: "oklch(0.269 0.064 25)" },
+      7: { value: "oklch(0.360 0.090 25)" },
+      8: { value: "oklch(0.450 0.115 25)" },
+      9: { value: "oklch(0.600 0.160 25)" },
+      10: { value: "oklch(0.650 0.160 25)" },
+      11: { value: "oklch(0.740 0.140 25)" },
+      12: { value: "oklch(0.949 0.024 25)" },
+    },
+  },
   orange: {
     light: {
       1: { value: "oklch(0.993 0.003 48)" },

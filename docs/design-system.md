@@ -62,7 +62,7 @@ Use plain language and the terms in the [glossary](glossary.md). Name actions by
 
 Define primitive color scales in OKLCH so steps are perceptually consistent. Give each step a fixed role: backgrounds, borders, solid fills, then text. Define dark scales independently rather than reversing light ones.
 
-Use neutral grays, without hue, and a near-black dark theme. Use aubergine as the accent, for Friction’s mark, its interpretation and the primary action of a dialog or form. In dark, make the primary action tonal, a deep fill with light text and a 3:1 edge, so it doesn’t glare. Keep selection, the current item and links neutral or quiet: links use a low-chroma color with a subtle underline.
+Use neutral grays, without hue, and a near-black dark theme. Use aubergine as the accent, for Friction’s mark, its interpretation and the primary action of a dialog or form. In dark, make the primary action tonal, a deep fill with light text and a 3:1 edge, so it doesn’t glare. Keep selection, the current item and links neutral or quiet: links use a low-chroma color with a subtle underline. Fill a checked checkbox or radio button in the strongest neutral. Use red only for errors a person can fix, alongside an icon and words.
 
 Build semantic roles on top of the scales, keeping selection distinct from emphasis. Components and features use semantic roles only. Design and verify light and dark themes together, following the system setting unless the developer overrides it for the page or a section.
 
@@ -88,7 +88,7 @@ Define a few named materials, each combining fill, border, radius and shadow: th
 
 ### Focus
 
-Show keyboard focus on the control itself rather than with a ring around it. Underline a focused control's label, and tint controls without a fill of their own in slate, the link color, so focus stays distinct from hover. Mark a focused region, such as a tab panel, with a bar on its leading edge, and thicken a focused link's underline. Keep the system outline in forced colors.
+Show keyboard focus on the control itself rather than with a ring around it. Underline a focused control's label, and tint controls without a fill of their own in slate, the link color, so focus stays distinct from hover. Thicken a focused field's edge in slate, inside the field. Mark a focused region, such as a tab panel, with a bar on its leading edge, and thicken a focused link's underline. Keep the system outline in forced colors.
 
 ### Motion
 

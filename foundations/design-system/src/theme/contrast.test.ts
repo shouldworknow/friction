@@ -10,11 +10,19 @@ import { semanticColors } from "./semantic-colors.ts";
  */
 const requirements = [
   {
-    foreground: ["text", "link.text", "difference", "focus.text", "interpretation.text"],
+    foreground: [
+      "text",
+      "link.text",
+      "difference",
+      "focus.text",
+      "interpretation.text",
+      "error.text",
+    ],
     background: ["surface", "selection", "focus.background", "interpretation.surface"],
     minimum: 4.5,
   },
   { foreground: ["accent.onSolid"], background: ["accent.solid", "accent.hover"], minimum: 4.5 },
+  { foreground: ["choice.onChecked"], background: ["choice.checked"], minimum: 3 },
   // Edges and fills that identify a control or its state.
   {
     foreground: [
@@ -23,6 +31,8 @@ const requirements = [
       "focus.ring",
       "accent.edge",
       "interpretation.edge",
+      "error.edge",
+      "choice.checked",
     ],
     background: ["surface"],
     minimum: 3,

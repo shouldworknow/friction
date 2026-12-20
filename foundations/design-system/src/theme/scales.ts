@@ -30,6 +30,8 @@ export const scales = defineTokens({
     none: { value: "0" },
     sm: { value: "3px" },
     md: { value: "4px" },
+    // A circle, such as a radio button.
+    full: { value: "9999px" },
   },
   aspectRatios: {
     square: { value: "1 / 1" },

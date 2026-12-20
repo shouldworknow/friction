@@ -31,6 +31,13 @@ export const focusEdge = {
   _highContrast: insetRing,
 } as const;
 
+/** Thickens a focused field's edge in slate, inside it, so the field doesn't move. */
+export const focusField = {
+  ...withoutRing,
+  borderColor: "focus.ring",
+  boxShadow: "focusField",
+} as const;
+
 export const focusLink = {
   ...withoutRing,
   textDecorationColor: "currentColor",
@@ -39,6 +46,7 @@ export const focusLink = {
 
 export const focusShadows = defineTokens.shadows({
   focusEdge: { value: "inset {borderWidths.focus} 0 {colors.focus.ring}" },
+  focusField: { value: "inset 0 0 0 {borderWidths.thin} {colors.focus.ring}" },
 });
 
 /** Where a focus ring sits: outside a control, or inside a region. */

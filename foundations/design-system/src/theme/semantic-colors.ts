@@ -110,6 +110,27 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.aubergine.light.9}", _dark: "{colors.aubergine.dark.9}" },
     },
   },
+  // A checkbox or radio button a person has chosen. Neutral, like selection.
+  choice: {
+    checked: {
+      description: "The fill of a checked checkbox or radio button.",
+      value: { base: "{colors.gray.light.12}", _dark: "{colors.gray.dark.12}" },
+    },
+    onChecked: {
+      description: "The check or dot on a checked checkbox or radio button.",
+      value: { base: "{colors.white}", _dark: "{colors.gray.dark.1}" },
+    },
+  },
+  error: {
+    text: {
+      description: "An error a person can fix, such as why a field is invalid.",
+      value: { base: "{colors.red.light.11}", _dark: "{colors.red.dark.11}" },
+    },
+    edge: {
+      description: "The edge of an invalid field.",
+      value: { base: "{colors.red.light.9}", _dark: "{colors.red.dark.9}" },
+    },
+  },
   // Not a surface: text never sits on it. Its opacity sets how much it dims.
   backdrop: {
     description: "Dims the page behind a dialog.",

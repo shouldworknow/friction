@@ -1,9 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { GitCompareArrows } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { expect, fn, screen, waitFor } from "storybook/test";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
+import { RadioGroup } from "../field/RadioGroup.tsx";
+import { TextField } from "../field/TextField.tsx";
+import { Stack } from "../layout/Layout.tsx";
 import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Dialog, type DialogRootProps } from "./Dialog.tsx";
 
@@ -111,6 +114,39 @@ export const Open: Story = {
   play: async () => {
     await screen.findByRole("dialog", { name: "Compare after a Change" });
     await settled();
+  },
+};
+
+/** Asks only for what the task needs, such as which Runs to repeat and what changed. */
+export const WithFields: Story = {
+  render: () => (
+    <Compare defaultOpen>
+      <Stack gap={5}>
+        <RadioGroup
+          label="Runs to repeat"
+          defaultValue="all"
+          options={[
+            {
+              value: "all",
+              label: "All 5 Runs",
+              description: "Shows whether the Change helped everywhere.",
+            },
+            { value: "affected", label: "The 4 Runs with this Finding" },
+          ]}
+        />
+        <TextField
+          label="What changed"
+          description="Friction uses it to explain differences between the Runs."
+          multiline
+        />
+      </Stack>
+    </Compare>
+  ),
+  play: async () => {
+    const dialog = await screen.findByRole("dialog", { name: "Compare after a Change" });
+    await settled();
+    await expect(within(dialog).getByRole("radiogroup", { name: "Runs to repeat" })).toBeVisible();
+    await expect(within(dialog).getByRole("textbox", { name: "What changed" })).toBeVisible();
   },
 };
 
