@@ -8,6 +8,7 @@ export const scales = defineTokens({
   spacing: space,
   sizes: {
     ...space,
+    full: { value: "100%" },
     // A comfortable measure for Reading text.
     measure: { value: "38rem" },
     // WCAG 2.2 minimum target size, and the size most controls use.
@@ -22,6 +23,8 @@ export const scales = defineTokens({
   borderWidths: {
     thin: { value: "1px" },
     focus: { value: "2px" },
+    // Marks a region along its leading edge, such as Friction's interpretation.
+    bar: { value: "2px" },
   },
   opacity: {
     // Fades a control that isn't available, in forced colors too.

@@ -1,0 +1,48 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
+
+import { Reading } from "../../components/layout/Layout.tsx";
+import { resolvedColor, systemColor, whenForced } from "../../components/testing.ts";
+import { Interpretation } from "./Interpretation.tsx";
+
+const meta = {
+  title: "Patterns/Interpretation",
+  component: Interpretation,
+  tags: ["draft"],
+} satisfies Meta<typeof Interpretation>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/**
+ * What Friction concluded, set apart from what it observed. The heading says
+ * what the interpretation is about, and every interpretation names Friction as
+ * its author.
+ */
+export const WhyItMatters: Story = {
+  args: {
+    heading: "Why it matters",
+    level: 3,
+    children: (
+      <p>
+        Nothing in the reply gave the agents a reason to check. Someone reviewing the draft sees a
+        full cycle with an idle last week, and is more likely to blame the agent than the server.
+      </p>
+    ),
+  },
+  render: (args) => (
+    <Reading>
+      <Interpretation {...args} />
+    </Reading>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const region = canvas.getByRole("region", {
+      name: "Why it matters · Friction’s interpretation",
+    });
+    await expect(canvas.getByRole("heading", { level: 3 })).toHaveTextContent("Why it matters");
+    await expect(region).toHaveTextContent("Nothing in the reply");
+    await expect(getComputedStyle(region).borderInlineStartColor).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("interpretation.edge", canvasElement)),
+    );
+  },
+};

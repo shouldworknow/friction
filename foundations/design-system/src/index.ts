@@ -1,3 +1,8 @@
+export {
+  type Breadcrumb,
+  Breadcrumbs,
+  type BreadcrumbsProps,
+} from "./components/breadcrumbs/Breadcrumbs.tsx";
 export { Button, type ButtonProps } from "./components/button/Button.tsx";
 export {
   type Gap,
@@ -9,6 +14,14 @@ export {
   type StackProps,
 } from "./components/layout/Layout.tsx";
 export {
+  Table,
+  type TableCellProps,
+  type TableDataProps,
+  type TableRootProps,
+  type TableRowProps,
+  type TableSectionProps,
+} from "./components/table/Table.tsx";
+export {
   Tabs,
   type TabsListProps,
   type TabsPanelProps,
@@ -16,3 +29,8 @@ export {
   type TabsTabProps,
 } from "./components/tabs/Tabs.tsx";
 export { Heading, type HeadingProps, Text, type TextProps } from "./components/text/Text.tsx";
+export {
+  Interpretation,
+  type InterpretationProps,
+} from "./patterns/interpretation/Interpretation.tsx";
+export { Record, type RecordProps } from "./patterns/record/Record.tsx";

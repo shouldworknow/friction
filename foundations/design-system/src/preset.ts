@@ -1,10 +1,14 @@
 import { type Config, definePreset } from "@pandacss/dev";
 import base from "@pandacss/preset-base";
 
+import { breadcrumbs } from "./components/breadcrumbs/recipe.ts";
 import { button } from "./components/button/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
+import { table, tableCell } from "./components/table/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
 import { heading, text } from "./components/text/recipe.ts";
+import { interpretation } from "./patterns/interpretation/recipe.ts";
+import { record } from "./patterns/record/recipe.ts";
 import { colors } from "./theme/colors.ts";
 import { documentStyles } from "./theme/document.ts";
 import { focusShadows, focusSpacing } from "./theme/focus.ts";
@@ -71,8 +75,8 @@ export const friction = definePreset({
     semanticTokens: { colors: semanticColors, shadows },
     textStyles,
     layerStyles: materials,
-    recipes: { button, heading, inline, reading, stack, text },
-    slotRecipes: { tabs },
+    recipes: { button, heading, inline, reading, stack, tableCell, text },
+    slotRecipes: { breadcrumbs, interpretation, record, table, tabs },
   },
   globalCss: documentStyles,
 });

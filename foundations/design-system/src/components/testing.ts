@@ -12,7 +12,7 @@ export function resolvedLength(token: Token, within: HTMLElement): string {
 }
 
 /** The color a system color, such as `ButtonFace`, resolves to in forced colors. */
-export function systemColor(name: "ButtonFace" | "ButtonText" | "CanvasText"): string {
+export function systemColor(name: "ButtonFace" | "ButtonText" | "Canvas" | "CanvasText"): string {
   return resolved("color", name, document.body);
 }
 
