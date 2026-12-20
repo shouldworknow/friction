@@ -1,6 +1,7 @@
 import { type Config, definePreset } from "@pandacss/dev";
 import base from "@pandacss/preset-base";
 
+import { badge } from "./components/badge/recipe.ts";
 import { breadcrumbs } from "./components/breadcrumbs/recipe.ts";
 import { button } from "./components/button/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
@@ -77,7 +78,7 @@ export const friction = definePreset({
     semanticTokens: { colors: semanticColors, shadows },
     textStyles,
     layerStyles: materials,
-    recipes: { button, heading, icon, inline, reading, stack, tableCell, text },
+    recipes: { badge, button, heading, icon, inline, reading, stack, tableCell, text },
     slotRecipes: { breadcrumbs, interpretation, navigation, record, table, tabs },
   },
   globalCss: documentStyles,

@@ -1,3 +1,4 @@
+export { Badge, type BadgeProps } from "./components/badge/Badge.tsx";
 export {
   type Breadcrumb,
   Breadcrumbs,
@@ -41,4 +42,5 @@ export {
   Interpretation,
   type InterpretationProps,
 } from "./patterns/interpretation/Interpretation.tsx";
+export { Outcome, type OutcomeKind, type OutcomeProps } from "./patterns/outcome/Outcome.tsx";
 export { Record, type RecordProps } from "./patterns/record/Record.tsx";
