@@ -4,6 +4,8 @@ import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 import { focusEdge, focusTint, focusUnderline, insetRing } from "../../theme/focus.ts";
 
+type Slot = "root" | "list" | "tab" | "panel";
+
 export const tabs = defineSlotRecipe({
   className: "tabs",
   description: "Views of related content, one at a time.",
@@ -12,42 +14,26 @@ export const tabs = defineSlotRecipe({
     root: { display: "flex", flexDirection: "column", gap: "4" },
     list: {
       display: "flex",
-      gap: "2",
       // Tabs keep their labels on one line and scroll when they don't fit.
       overflowX: "auto",
-      borderBlockEndWidth: "thin",
-      borderBlockEndStyle: "solid",
-      borderBlockEndColor: "border.default",
     },
     tab: {
       display: "inline-flex",
       alignItems: "center",
+      justifyContent: "center",
       // Keeps each label on one line.
       flexShrink: "0",
-      minHeight: "10",
       paddingInline: "2",
-      textStyle: "interface.14",
-      fontWeight: "medium",
       color: "text.muted",
       background: "transparent",
-      // The selected tab's underline sits just above the list's border.
-      borderBlockEndWidth: "focus",
-      borderBlockEndStyle: "solid",
-      borderBlockEndColor: "transparent",
       cursor: "pointer",
       transitionProperty: "color, background-color, border-color",
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
       _hoverEnabled: { color: "text.default" },
       _focusVisible: { ...focusUnderline, ...focusTint },
-      _selected: { color: "text.default", borderBlockEndColor: "border.selected" },
+      _selected: { color: "text.default" },
       _disabled: { cursor: "not-allowed", opacity: "disabled" },
-      // Forced colors paint every border, so only the selected tab keeps one.
-      _highContrast: {
-        borderBlockEndStyle: "hidden",
-        _selected: { borderBlockEndStyle: "solid" },
-        _focusVisible: insetRing,
-      },
     },
     panel: {
       // Inset like the tab labels, clear of the focus edge.
@@ -55,5 +41,66 @@ export const tabs = defineSlotRecipe({
       _focusVisible: focusEdge,
     },
   },
+  variants: {
+    appearance: {
+      // Views of one thing, such as a Finding's summary and Evidence.
+      underline: {
+        list: {
+          gap: "2",
+          borderBlockEndWidth: "thin",
+          borderBlockEndStyle: "solid",
+          borderBlockEndColor: "border.default",
+        },
+        tab: {
+          minHeight: "10",
+          textStyle: "interface.14",
+          // After the text style, whose weight it overrides.
+          fontWeight: "medium",
+          // The selected tab's underline sits just above the list's border.
+          borderBlockEndWidth: "focus",
+          borderBlockEndStyle: "solid",
+          borderBlockEndColor: "transparent",
+          _selected: { borderBlockEndColor: "border.selected" },
+          // Forced colors paint every border, so only the selected tab keeps one.
+          _highContrast: {
+            borderBlockEndStyle: "hidden",
+            _selected: { borderBlockEndStyle: "solid" },
+            _focusVisible: insetRing,
+          },
+        },
+      },
+      // Parallel things of one kind, such as Runs, in a compact space.
+      segmented: {
+        list: {
+          alignSelf: "flex-start",
+          maxWidth: "full",
+          gap: "1",
+          padding: "1",
+          background: "surface.sunken",
+          borderWidth: "thin",
+          borderStyle: "solid",
+          borderColor: "border.default",
+          borderRadius: "md",
+        },
+        tab: {
+          minHeight: "6",
+          minWidth: "8",
+          textStyle: "interface.13",
+          fontWeight: "medium",
+          borderWidth: "thin",
+          borderStyle: "solid",
+          borderColor: "transparent",
+          borderRadius: "sm",
+          _selected: { background: "surface.panel", borderColor: "border.control" },
+          _highContrast: {
+            borderStyle: "hidden",
+            _selected: { borderStyle: "solid" },
+            _focusVisible: insetRing,
+          },
+        },
+      },
+    },
+  },
+  defaultVariants: { appearance: "underline" as const },
   staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "list" | "tab" | "panel">);
+} satisfies StrictSlotRecipe<Slot>);

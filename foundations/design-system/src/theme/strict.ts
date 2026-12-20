@@ -18,6 +18,8 @@ export interface StrictSlotRecipe<Slot extends string> {
   description: string;
   slots: Slot[];
   base: Record<Slot, SystemStyleObject>;
+  variants?: Record<string, Record<string, Partial<Record<Slot, SystemStyleObject>>>>;
+  defaultVariants?: Record<string, string>;
   staticCss: ["*"];
 }
 

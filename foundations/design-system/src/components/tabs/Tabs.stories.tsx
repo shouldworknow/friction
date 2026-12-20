@@ -141,3 +141,45 @@ export const Narrow: Story = {
     await expect(list.scrollLeft).toBeGreaterThan(0);
   },
 };
+
+/**
+ * Segmented tabs switch between parallel things of the same kind, such as the
+ * Runs of an Investigation, in a compact space like the Evidence pane.
+ */
+export const Segmented: Story = {
+  render: () => (
+    <Tabs.Root defaultValue="2" appearance="segmented">
+      <Tabs.List aria-label="Run">
+        {["1", "2", "3", "4", "5"].map((run) => (
+          <Tabs.Tab key={run} value={run}>
+            {run}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
+      <Tabs.Panel value="2">Run 2: create_cycle stored 22 January.</Tabs.Panel>
+      <Tabs.Panel value="3">Run 3: create_cycle stored 22 January.</Tabs.Panel>
+    </Tabs.Root>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const list = canvas.getByRole("tablist", { name: "Run" });
+    const selected = canvas.getByRole("tab", { name: "2" });
+    await expect(selected).toHaveAttribute("aria-selected", "true");
+    // A frame around the whole list, rather than a line beneath it.
+    await expect(getComputedStyle(list).borderTopStyle).toBe("solid");
+    await expect(computedStyle(selected, "background-color", "border-top-color")).toEqual(
+      whenForced(
+        {
+          "background-color": systemColor("ButtonFace"),
+          "border-top-color": systemColor("ButtonText"),
+        },
+        {
+          "background-color": resolvedColor("surface.panel", canvasElement),
+          "border-top-color": resolvedColor("border.control", canvasElement),
+        },
+      ),
+    );
+    await userEvent.click(canvas.getByRole("tab", { name: "3" }));
+    await settled();
+    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Run 3");
+  },
+};
