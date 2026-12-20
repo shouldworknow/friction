@@ -6,6 +6,8 @@
     "verify": "vp run -r prepare && vp check --continue-on-error --deny-warnings && vp test run --coverage"
   },
   "devDependencies": {
+    "@commitlint/cli": "catalog:",
+    "@commitlint/config-conventional": "catalog:",
     "@types/node": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",

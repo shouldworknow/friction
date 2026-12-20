@@ -1,0 +1,18 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["helpers:pinGitHubActionDigests"],
+  "semanticCommits": "enabled",
+  "packageRules": [
+    {
+      "matchManagers": ["terraform"],
+      "matchDepTypes": ["required_version"],
+      "overridePackageName": "opentofu/opentofu",
+      "overrideDepName": "opentofu/opentofu"
+    },
+    {
+      "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
+      "groupName": "routine dependencies",
+      "schedule": ["* 0-5 * * 1"]
+    }
+  ]
+}

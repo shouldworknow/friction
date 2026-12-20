@@ -46,7 +46,11 @@ Assign clear ownership, isolate conflicting changes and integrate frequently. Ev
 
 ## Complete the work
 
-When making changes, keep them focused. Update affected documentation and remove temporary scaffolding. Use [code-review](.agents/skills/code-review/SKILL.md) and seek independent review for substantial or consequential changes.
+Keep changes focused and remove temporary scaffolding.
+
+Keep documentation accurate, concise and coherent. Prefer revising existing guidance over adding new guidance. Document decisions at the appropriate level of abstraction and avoid repeating what the code or configuration already expresses clearly.
+
+Use [code-review](.agents/skills/code-review/SKILL.md) and seek independent review for substantial or consequential changes.
 
 [Verify](.agents/skills/verification/SKILL.md) the outcome with reproducible evidence. Lead with the result, the evidence supporting it and any remaining uncertainty.
 
