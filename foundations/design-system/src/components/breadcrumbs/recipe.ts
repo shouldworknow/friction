@@ -2,7 +2,7 @@ import { defineSlotRecipe } from "@pandacss/dev";
 
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-import { focusUnderline } from "../../theme/focus.ts";
+import { focusTint, focusUnderline } from "../../theme/focus.ts";
 
 export const breadcrumbs = defineSlotRecipe({
   className: "breadcrumbs",
@@ -21,15 +21,21 @@ export const breadcrumbs = defineSlotRecipe({
       color: "text.muted",
       whiteSpace: "nowrap",
     },
-    // Earlier steps keep their full names; the current page shortens.
-    item: { display: "flex", alignItems: "center", gap: "2", flexShrink: "0", minWidth: "0" },
-    last: { display: "flex", minWidth: "0" },
-    separator: { color: "text.muted" },
+    // When space runs out the current page shortens first, down to a
+    // readable length, and then the steps above it. Its shrink weight is large
+    // enough that the steps above don't lose even a fraction of a pixel, which
+    // would show an ellipsis, until it reaches that length.
+    item: { display: "flex", alignItems: "center", gap: "2", flexShrink: "1", minWidth: "0" },
+    last: { display: "flex", flexShrink: "1000000", minWidth: "shortened" },
+    separator: { flexShrink: "0", color: "text.muted" },
     link: {
+      minWidth: "0",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
       color: "text.muted",
       textDecorationLine: "none",
       _hover: { color: "text.default" },
-      _focusVisible: { ...focusUnderline, color: "text.default" },
+      _focusVisible: { ...focusUnderline, ...focusTint },
     },
     current: {
       minWidth: "0",

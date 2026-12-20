@@ -8,28 +8,31 @@ import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 // Without `render`, a button is always a native button.
 type BaseProps = Omit<Contract<ComponentProps<typeof BaseButton>>, "nativeButton" | "children">;
 
-interface Shared extends BaseProps {
-  /**
-   * Primary for the one action that completes a dialog or form, secondary for
-   * every other action.
-   */
-  tone?: "primary" | "secondary";
+interface Shared extends Omit<BaseProps, "aria-label"> {
   /** Small fits a dense header or toolbar. */
   size?: "default" | "small";
 }
 
 interface Labelled extends Shared {
+  /**
+   * Primary for the one action that completes a dialog or form, secondary for
+   * every other action.
+   */
+  tone?: "primary" | "secondary";
   children: ReactNode;
   /** Leads the label, when it helps recognize the action at a glance. */
   icon?: LucideIcon;
+  label?: never;
 }
 
+// A primary action always has a visible label, which also shows its focus.
 interface IconOnly extends Shared {
+  tone?: "secondary";
   children?: never;
-  /** Stands alone, for familiar actions such as moving to the next Finding. */
+  /** Stands alone, for familiar actions in a toolbar, such as moving to the next Finding. */
   icon: LucideIcon;
-  /** Names the action, since it has no visible label. */
-  "aria-label": string;
+  /** Names the action for assistive technologies, since it has no visible label. */
+  label: string;
 }
 
 export type ButtonProps = Labelled | IconOnly;
@@ -39,12 +42,13 @@ export function Button({
   tone = "secondary",
   size = "default",
   icon,
+  label,
   children,
   ...props
 }: ButtonProps) {
-  const iconOnly = children === undefined;
+  const iconOnly = label !== undefined;
   return (
-    <BaseButton {...props} className={button({ tone, size, iconOnly })}>
+    <BaseButton {...props} aria-label={label} className={button({ tone, size, iconOnly })}>
       {icon && <Icon icon={icon} />}
       {children}
     </BaseButton>

@@ -53,9 +53,12 @@ export const LongLine: Story = {
     </Reading>
   ),
   play: async ({ canvas }) => {
-    const pre = canvas.getByRole("figure").querySelector("pre");
-    // Taller than one line and its padding, with nothing scrolled out of view.
-    await expect(pre?.clientHeight).toBeGreaterThan(40);
+    const code = canvas.getByRole("figure").querySelector("code");
+    const pre = code?.parentElement;
+    // More than one line, with nothing scrolled out of view.
+    const lineHeight = Number.parseFloat(getComputedStyle(pre!).lineHeight);
+    await expect(code!.getClientRects().length).toBeGreaterThan(1);
+    await expect(code!.getBoundingClientRect().height).toBeGreaterThan(lineHeight);
     await expect(pre?.scrollWidth).toBe(pre?.clientWidth);
   },
 };

@@ -16,7 +16,8 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.white}", _dark: "{colors.gray.dark.2}" },
     },
     sunken: {
-      description: "A Record or other verbatim content set into a panel.",
+      description:
+        "Content set into its surroundings, such as a Record or the track of segmented tabs.",
       value: { base: "{colors.gray.light.2}", _dark: "{colors.gray.dark.1}" },
     },
     raised: {

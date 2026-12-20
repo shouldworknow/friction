@@ -1,9 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { Stack } from "../layout/Layout.tsx";
 import { computedStyle, resolvedColor, systemColor, whenForced } from "../testing.ts";
-import { Heading } from "../text/Text.tsx";
 import { Table } from "./Table.tsx";
 
 const meta = {
@@ -28,37 +26,34 @@ const runs = [
  */
 export const FindingInEachRun: StoryObj = {
   render: () => (
-    <Stack gap={2}>
-      <Heading level={2} size={14}>
-        In each Run
-      </Heading>
-      <Table.Root caption="The Finding in each Run">
-        <Table.Head>
-          <Table.Row>
-            <Table.Header>Run</Table.Header>
-            <Table.Header>Asked for</Table.Header>
-            <Table.Header>Stored</Table.Header>
-            <Table.Header align="end">Planned weeks</Table.Header>
+    <Table.Root caption="In each Run">
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>Run</Table.Header>
+          <Table.Header>Asked for</Table.Header>
+          <Table.Header>Stored</Table.Header>
+          <Table.Header align="end">Planned weeks</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        {runs.map(({ run, asked, stored, planned }) => (
+          <Table.Row key={run} current={run === 2}>
+            <Table.RowHeader>Run {run}</Table.RowHeader>
+            <Table.Cell numeric>{asked}</Table.Cell>
+            <Table.Cell numeric>{stored}</Table.Cell>
+            <Table.Cell numeric align="end">
+              {planned}
+            </Table.Cell>
           </Table.Row>
-        </Table.Head>
-        <Table.Body>
-          {runs.map(({ run, asked, stored, planned }) => (
-            <Table.Row key={run} current={run === 2}>
-              <Table.Cell>Run {run}</Table.Cell>
-              <Table.Cell numeric>{asked}</Table.Cell>
-              <Table.Cell numeric>{stored}</Table.Cell>
-              <Table.Cell numeric align="end">
-                {planned}
-              </Table.Cell>
-            </Table.Row>
-          ))}
-        </Table.Body>
-      </Table.Root>
-    </Stack>
+        ))}
+      </Table.Body>
+    </Table.Root>
   ),
   play: async ({ canvas, canvasElement }) => {
-    const table = canvas.getByRole("table", { name: "The Finding in each Run" });
+    const table = canvas.getByRole("table", { name: "In each Run" });
     await expect(table).toBeVisible();
+    await expect(canvas.getByText("In each Run")).toBeVisible();
+    await expect(canvas.getByRole("rowheader", { name: "Run 2" })).toBeVisible();
     const rows = canvas.getAllByRole("row");
     await expect(rows).toHaveLength(6);
     const current = rows[2];

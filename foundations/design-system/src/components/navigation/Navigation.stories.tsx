@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { House } from "lucide-react";
 import { expect } from "storybook/test";
 
 import {
@@ -36,6 +37,9 @@ export const Investigation: StoryObj = {
     <div style={{ width: 264 }}>
       <Navigation.Root aria-label="Investigation">
         <Navigation.List>
+          <Navigation.Item href="#overview" icon={House}>
+            Overview
+          </Navigation.Item>
           <Navigation.Item
             href="#findings"
             concept="Finding"
@@ -61,6 +65,7 @@ export const Investigation: StoryObj = {
           <Navigation.Item href="#comparisons" concept="Comparison">
             Comparisons
           </Navigation.Item>
+          <Navigation.Item href="#settings">Settings</Navigation.Item>
         </Navigation.List>
       </Navigation.Root>
     </div>
@@ -84,11 +89,21 @@ export const Investigation: StoryObj = {
       await expect(lists[1]?.closest("li")).toHaveTextContent("Findings");
     });
 
+    await step("lines up the views' names, with or without an icon", async () => {
+      const names = ["Overview", "Findings", "Runs", "Settings"].map(
+        (name) => canvas.getByText(name).getBoundingClientRect().left,
+      );
+      await expect(new Set(names).size).toBe(1);
+      const nested = canvas.getByRole("link", { name: current });
+      await expect(nested.querySelector("svg")).toBeNull();
+    });
+
     await step("shows counts beside their views", async () => {
       await expect(canvas.getByRole("link", { name: "Runs 5" })).toHaveAttribute("href", "#runs");
     });
 
     await step("tints and underlines a focused link", async () => {
+      await userEvent.tab();
       await userEvent.tab();
       await settled();
       const findingsLink = canvas.getByRole("link", { name: "Findings 8" });

@@ -16,6 +16,8 @@ export const scales = defineTokens({
     control: { value: "2rem" },
     // For dense headers and toolbars.
     controlSmall: { value: "1.75rem" },
+    // The least a shortened name shows before the names around it give way.
+    shortened: { value: "8rem" },
   },
   radii: {
     none: { value: "0" },

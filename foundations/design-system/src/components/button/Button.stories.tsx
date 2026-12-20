@@ -81,12 +81,18 @@ export const WithIcon: Story = {
  * next Finding. Its label names it for assistive technologies.
  */
 export const IconOnly: Story = {
-  args: { children: undefined, icon: ChevronRight, "aria-label": "Next Finding" },
-  play: async ({ canvas, canvasElement }) => {
+  render: () => <Button icon={ChevronRight} label="Next Finding" />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Next Finding" });
     const { width, height } = button.getBoundingClientRect();
     await expect(width).toBe(height);
     await expect(`${height}px`).toBe(resolvedLength("sizes.control", canvasElement));
+    // Without a label to underline, the tint shows focus.
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await settled();
+    const focused = focusedControlStyle(canvasElement);
+    await expect(computedStyle(button, ...Object.keys(focused))).toEqual(focused);
   },
 };
 
@@ -94,8 +100,8 @@ export const IconOnly: Story = {
 export const Small: Story = {
   render: () => (
     <Inline gap={2} align="center">
-      <Button size="small" icon={ChevronLeft} aria-label="Previous Finding" />
-      <Button size="small" icon={ChevronRight} aria-label="Next Finding" />
+      <Button size="small" icon={ChevronLeft} label="Previous Finding" />
+      <Button size="small" icon={ChevronRight} label="Next Finding" />
       <Button size="small" icon={GitCompareArrows}>
         Compare after a Change
       </Button>

@@ -1,21 +1,14 @@
-import {
-  Braces,
-  FileText,
-  Flag,
-  GitCompareArrows,
-  Lightbulb,
-  Play,
-  ScanSearch,
-} from "lucide-react";
+import { Flag, FileText, GitCompareArrows, Route } from "lucide-react";
 
-/** One icon for each of Friction's concepts, so a concept looks the same wherever it appears. */
+/**
+ * One icon for each of Friction's concepts that a person navigates to, so a
+ * concept looks the same wherever it appears. Components use it, so it lives
+ * among them rather than with the patterns that build on them.
+ */
 export const conceptIcons = {
-  Investigation: ScanSearch,
   Scenario: FileText,
-  Run: Play,
-  Record: Braces,
+  Run: Route,
   Finding: Flag,
-  Recommendation: Lightbulb,
   Comparison: GitCompareArrows,
 } as const;
 

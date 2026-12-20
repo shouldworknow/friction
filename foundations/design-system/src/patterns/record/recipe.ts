@@ -7,27 +7,22 @@ export const record = defineSlotRecipe({
   description: "Part of an Experience, exactly as captured.",
   slots: ["root", "caption", "label", "content"],
   base: {
+    // Set into its surroundings rather than framed. Forced colors drop the
+    // fill and show the transparent border instead.
     root: {
       margin: "0",
       overflow: "hidden",
-      background: "surface.panel",
+      background: "surface.sunken",
       borderWidth: "thin",
       borderStyle: "solid",
-      borderColor: "border.default",
+      borderColor: "transparent",
       borderRadius: "md",
     },
     caption: {
-      display: "flex",
-      flexWrap: "wrap",
-      gap: "2",
-      paddingBlock: "1",
+      paddingBlockStart: "2",
       paddingInline: "3",
       textStyle: "interface.12",
       color: "text.muted",
-      background: "surface.sunken",
-      borderBlockEndWidth: "thin",
-      borderBlockEndStyle: "solid",
-      borderBlockEndColor: "border.default",
     },
     label: { color: "text.default" },
     content: {

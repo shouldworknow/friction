@@ -19,7 +19,7 @@ export type TabsListProps = Contract<ComponentProps<typeof BaseTabs.List>>;
 export type TabsTabProps = Contract<ComponentProps<typeof BaseTabs.Tab>>;
 export type TabsPanelProps = Contract<ComponentProps<typeof BaseTabs.Panel>>;
 
-function Root({ appearance = "underline", ...props }: TabsRootProps) {
+function Root({ appearance, ...props }: TabsRootProps) {
   const styles = tabs({ appearance });
   return (
     <Styles.Provider value={styles}>

@@ -5,7 +5,7 @@ import { table, tableCell } from "../../../styled-system/recipes";
 const styles = table();
 
 export interface TableRootProps {
-  /** Names the table for assistive technologies. Show a heading above it for everyone else. */
+  /** Names the table, above it. */
   caption: string;
   children: ReactNode;
 }
@@ -66,13 +66,22 @@ function Header({ align = "start", children }: TableCellProps) {
   );
 }
 
+/** Names its row, such as the Run the row describes. */
+function RowHeader({ children }: { children: ReactNode }) {
+  return (
+    <th scope="row" className={tableCell({ kind: "rowHeader" })}>
+      {children}
+    </th>
+  );
+}
+
 function Cell({ align = "start", numeric, children }: TableDataProps) {
   return <td className={tableCell({ kind: "data", align, numeric })}>{children}</td>;
 }
 
 /**
  * Values to compare across rows, such as a Finding in each Run. Its caption
- * names it for assistive technologies; figures can line up and the current
- * row stands out.
+ * names it, a row header can name each row, figures can line up and the
+ * current row stands out.
  */
-export const Table = { Root, Head, Body, Row, Header, Cell };
+export const Table = { Root, Head, Body, Row, Header, RowHeader, Cell };

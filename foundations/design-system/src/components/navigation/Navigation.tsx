@@ -1,7 +1,7 @@
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, use } from "react";
 
 import { navigation } from "../../../styled-system/recipes";
-import { Icon } from "../icon/Icon.tsx";
+import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { type Concept, conceptIcons } from "../icon/concepts.ts";
 
 const styles = navigation();
@@ -16,10 +16,8 @@ export interface NavigationListProps {
   children: ReactNode;
 }
 
-export interface NavigationItemProps {
+interface ItemShared {
   href: string;
-  /** The concept the view shows, which gives it its icon. Nested items go without. */
-  concept?: Concept;
   /** How many things the view holds, such as Findings. */
   count?: number;
   /** Whether the link leads to the page a person is on. */
@@ -28,6 +26,23 @@ export interface NavigationItemProps {
   sublist?: ReactNode;
   children: ReactNode;
 }
+
+interface ConceptItem extends ItemShared {
+  /** The concept the view shows, which gives it its icon. Nested items go without. */
+  concept?: Concept;
+  icon?: never;
+}
+
+interface IconItem extends ItemShared {
+  concept?: never;
+  /** An icon for a view that isn't one of Friction's concepts. */
+  icon: LucideIcon;
+}
+
+export type NavigationItemProps = ConceptItem | IconItem;
+
+// Whether items sit in an open view's sublist, where they go without icons.
+const Nested = createContext(false);
 
 function Root({ children, ...props }: NavigationRootProps) {
   return (
@@ -41,15 +56,22 @@ function List({ children }: NavigationListProps) {
   return <ul className={styles.list}>{children}</ul>;
 }
 
-function Item({ href, concept, count, current, sublist, children }: NavigationItemProps) {
+function Item({ href, concept, icon, count, current, sublist, children }: NavigationItemProps) {
+  const nested = use(Nested);
+  const glyph = concept ? conceptIcons[concept] : icon;
   return (
     <li className={styles.item}>
       <a href={href} aria-current={current ? "page" : undefined} className={styles.link}>
-        {concept && <Icon icon={conceptIcons[concept]} />}
+        {/* Top-level labels line up whether or not their view has an icon. */}
+        {!nested && <span className={styles.glyph}>{glyph && <Icon icon={glyph} />}</span>}
         <span className={styles.label}>{children}</span>
         {count !== undefined && <span className={styles.count}>{count}</span>}
       </a>
-      {sublist && <div className={styles.sublist}>{sublist}</div>}
+      {sublist && (
+        <div className={styles.sublist}>
+          <Nested value={true}>{sublist}</Nested>
+        </div>
+      )}
     </li>
   );
 }

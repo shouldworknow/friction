@@ -8,15 +8,20 @@ export const table = defineSlotRecipe({
   slots: ["root", "table", "caption", "row"],
   base: {
     // Scrolls sideways rather than squeezing columns when space runs out.
-    root: {
-      overflowX: "auto",
-      borderWidth: "thin",
-      borderStyle: "solid",
-      borderColor: "border.default",
-      borderRadius: "md",
-    },
+    root: { overflowX: "auto" },
     table: { width: "full", borderCollapse: "collapse", textStyle: "interface.13" },
-    caption: { srOnly: true },
+    caption: {
+      captionSide: "top",
+      paddingBlockEnd: "2",
+      // Lines up with the cells beneath it.
+      paddingInline: "3",
+      textAlign: "start",
+      textStyle: "interface.14",
+      // After the text style, whose weight it overrides.
+      fontWeight: "medium",
+      color: "text.default",
+    },
+    // Rows are separated by lines alone, without a frame.
     row: {
       "& + &": {
         borderBlockStartWidth: "thin",
@@ -45,13 +50,16 @@ export const tableCell = defineRecipe({
     kind: {
       header: {
         textStyle: "interface.12",
+        // After the text style, whose weight it overrides.
+        fontWeight: "regular",
         color: "text.muted",
-        background: "surface.sunken",
         borderBlockEndWidth: "thin",
         borderBlockEndStyle: "solid",
         borderBlockEndColor: "border.default",
         whiteSpace: "nowrap",
       },
+      // Names its row, in the same type as the values beside it.
+      rowHeader: { fontWeight: "regular" },
       data: {},
     },
     align: { start: {}, end: { textAlign: "end" } },
