@@ -1,17 +1,8 @@
-import { colors } from "./colors.ts";
-import { definitions } from "./definitions.ts";
-
-/** Every primitive color by its token path, such as `colors.gray.dark.12`. */
-export const palette: ReadonlyMap<string, string> = new Map(
-  definitions(colors, "colors").flatMap(({ path, values }): [string, string][] => {
-    const value = values.get("base");
-    return value === undefined ? [] : [[path, value]];
-  }),
-);
+import { palette, referencedColor } from "./palette.ts";
 
 /** The OKLCH value of a token reference, such as `{colors.gray.dark.12}`. */
 export function resolve(reference: string): string {
-  const value = palette.get(reference.replace(/^\{(.*)\}$/u, "$1"));
+  const value = palette.get(referencedColor(reference) ?? "");
   if (value === undefined) throw new Error(`No primitive color ${reference}`);
   return value;
 }

@@ -7,19 +7,24 @@ import type { Contract } from "../contract.ts";
 const styles = tabs();
 
 // Tabs are styled for a horizontal list only.
-function Root(props: Omit<Contract<ComponentProps<typeof BaseTabs.Root>>, "orientation">) {
+export type TabsRootProps = Omit<Contract<ComponentProps<typeof BaseTabs.Root>>, "orientation">;
+export type TabsListProps = Contract<ComponentProps<typeof BaseTabs.List>>;
+export type TabsTabProps = Contract<ComponentProps<typeof BaseTabs.Tab>>;
+export type TabsPanelProps = Contract<ComponentProps<typeof BaseTabs.Panel>>;
+
+function Root(props: TabsRootProps) {
   return <BaseTabs.Root {...props} className={styles.root} />;
 }
 
-function List(props: Contract<ComponentProps<typeof BaseTabs.List>>) {
+function List(props: TabsListProps) {
   return <BaseTabs.List {...props} className={styles.list} />;
 }
 
-function Tab(props: Contract<ComponentProps<typeof BaseTabs.Tab>>) {
+function Tab(props: TabsTabProps) {
   return <BaseTabs.Tab {...props} className={styles.tab} />;
 }
 
-function Panel(props: Contract<ComponentProps<typeof BaseTabs.Panel>>) {
+function Panel(props: TabsPanelProps) {
   return <BaseTabs.Panel {...props} className={styles.panel} />;
 }
 

@@ -1,6 +1,6 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
-import { focusEdge, focusTint, focusUnderline } from "../../focus.ts";
+import { focusEdge, focusTint, focusUnderline } from "../../theme/focus.ts";
 
 export const tabs = defineSlotRecipe({
   className: "tabs",

@@ -17,7 +17,8 @@ export function definitions(tree: object, prefix = ""): Definition[] {
   });
 }
 
-const themes = { light: "base", dark: "_dark" } as const;
+/** The condition each theme's value sits under in a semantic token. */
+export const themes = { light: "base", dark: "_dark" } as const;
 export type Theme = keyof typeof themes;
 
 /** The value a semantic token defines for a theme. */

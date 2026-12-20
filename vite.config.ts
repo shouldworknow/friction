@@ -28,11 +28,6 @@ export default defineConfig({
         // Vitest needs DOM declarations, but these tools run in Node.js.
         rules: { "no-restricted-globals": ["error", "document", "window"] },
       },
-      {
-        // Token definitions are where primitives and themes belong.
-        files: ["foundations/design-system/src/tokens/**"],
-        rules: { "design-system/semantic-tokens": "off" },
-      },
     ],
   },
   test: {

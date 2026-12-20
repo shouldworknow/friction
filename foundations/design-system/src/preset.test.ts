@@ -1,7 +1,7 @@
 import { expect, test } from "vite-plus/test";
 import base from "@pandacss/preset-base";
 import { friction, withoutBasePatterns } from "./preset.ts";
-import { definitions } from "./tokens/definitions.ts";
+import { definitions, themes } from "./theme/definitions.ts";
 
 const tokens = Object.entries(friction.theme?.semanticTokens ?? {}).flatMap(
   ([category, tree]: [string, object]) => definitions(tree, category),
@@ -14,7 +14,7 @@ test("defines semantic tokens", () => {
 test.each(tokens.map(({ path, values }) => [path, [...values.keys()].toSorted()] as const))(
   "%s is defined in both themes",
   (_, conditions) => {
-    expect(conditions).toEqual(["_dark", "base"]);
+    expect(conditions).toEqual(Object.values(themes).toSorted());
   },
 );
 

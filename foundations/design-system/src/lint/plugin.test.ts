@@ -46,3 +46,25 @@ test("reports only the properties that bypass the semantic tokens", () => {
   rule.Property({ key: identifier("color"), value: literal("gray.light.5") });
   expect(reports).toEqual(["Use a semantic role instead of the primitive color gray.light.5."]);
 });
+
+// A property's parents, from the nearest: an object within a property named `key`.
+const within = (key: string, parent: unknown = null) => ({
+  type: "ObjectExpression",
+  parent: { type: "Property", key: identifier(key), parent },
+});
+
+test("allows primitives and themes within a token's value", () => {
+  const value = within("value", within("muted"));
+  expect(check({ key: identifier("_dark"), value: {}, parent: value })).toBeUndefined();
+  expect(
+    check({ key: identifier("base"), value: literal("{colors.gray.light.11}"), parent: value }),
+  ).toBeUndefined();
+});
+
+test("checks properties nested within styles", () => {
+  const style = within("_hover", within("tab"));
+  expect(check({ key: identifier("_dark"), value: {}, parent: style })).toMatch("instead of _dark");
+  expect(check({ key: identifier("color"), value: literal("white"), parent: style })).toMatch(
+    "primitive color white",
+  );
+});

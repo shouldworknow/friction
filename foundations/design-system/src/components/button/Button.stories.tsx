@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 
+import { token } from "../../../styled-system/tokens";
 import { computedStyle, resolvedColor, settled } from "../testing.ts";
 import { Button } from "./Button.tsx";
 
@@ -47,16 +48,13 @@ export const Secondary: Story = {
   },
 };
 
-/** An action that isn't available yet. It ignores clicks. */
+/** An action that isn't available yet. It fades and ignores clicks. */
 export const Disabled: Story = {
   args: { tone: "primary", disabled: true },
-  play: async ({ args, canvas, canvasElement, userEvent }) => {
+  play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Start Investigation" });
     await expect(button).toBeDisabled();
-    // Disabled styles must win over the tone's, which come later in the cascade.
-    await expect(getComputedStyle(button).backgroundColor).toBe(
-      resolvedColor("surface.sunken", canvasElement),
-    );
+    await expect(getComputedStyle(button).opacity).toBe(token("opacity.disabled"));
     await userEvent.click(button);
     await expect(args.onClick).not.toHaveBeenCalled();
   },

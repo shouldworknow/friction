@@ -14,9 +14,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Views of a Finding. Arrow keys move between tabs; disabled tabs can be focused but not selected. */
-export const Finding: Story = {
-  render: () => (
+function FindingTabs() {
+  return (
     <Tabs.Root defaultValue="summary">
       <Tabs.List>
         <Tabs.Tab value="summary">Summary</Tabs.Tab>
@@ -31,17 +30,23 @@ export const Finding: Story = {
       <Tabs.Panel value="evidence">Run 2, step 7: the server replied ok.</Tabs.Panel>
       <Tabs.Panel value="runs">Five Runs.</Tabs.Panel>
     </Tabs.Root>
-  ),
+  );
+}
+
+/** Views of a Finding. Arrow keys move between tabs; disabled tabs can be focused but not selected. */
+export const Finding: Story = {
+  render: FindingTabs,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     const summary = canvas.getByRole("tab", { name: "Summary" });
     const evidence = canvas.getByRole("tab", { name: "Evidence" });
     const runs = canvas.getByRole("tab", { name: "Runs" });
-    const color = (role: string) => resolvedColor(role, canvasElement);
 
     await step("shows the default tab, underlined", async () => {
       await expect(summary).toHaveAttribute("aria-selected", "true");
       await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Agents believe");
-      await expect(getComputedStyle(summary).borderBottomColor).toBe(color("accent.solid"));
+      await expect(getComputedStyle(summary).borderBottomColor).toBe(
+        resolvedColor("accent.solid", canvasElement),
+      );
     });
 
     await step("selects a tab on click", async () => {
@@ -61,20 +66,31 @@ export const Finding: Story = {
       await userEvent.keyboard("{ArrowRight}{Enter}");
       await expect(summary).toHaveAttribute("aria-selected", "true");
     });
+  },
+};
 
-    await step("tints the focused tab and marks the focused panel's edge", async () => {
-      await settled();
-      await expect(computedStyle(summary, "background-color")["background-color"]).toBe(
-        color("focus.background"),
-      );
+/** Keyboard focus tints a tab and underlines its label, and marks a panel's leading edge. */
+export const KeyboardFocus: Story = {
+  render: FindingTabs,
+  play: async ({ canvas, canvasElement, userEvent, step }) => {
+    const color = (role: string) => resolvedColor(role, canvasElement);
+
+    await step("tints the focused tab", async () => {
       await userEvent.tab();
       await settled();
-      const focused = document.activeElement;
-      await expect(focused?.getAttribute("role")).toBe("tabpanel");
-      await expect(focused?.textContent).toContain("Agents believe");
-      await expect(focused && computedStyle(focused, "box-shadow")["box-shadow"]).toContain(
-        color("focus.ring"),
-      );
+      const tab = canvas.getByRole("tab", { name: "Summary" });
+      await expect(computedStyle(tab, "background-color", "text-decoration-line")).toEqual({
+        "background-color": color("focus.background"),
+        "text-decoration-line": "underline",
+      });
+    });
+
+    await step("marks the focused panel's edge", async () => {
+      await userEvent.tab();
+      await settled();
+      const panel = canvas.getByRole("tabpanel");
+      await expect(panel).toHaveFocus();
+      await expect(computedStyle(panel, "box-shadow")["box-shadow"]).toContain(color("focus.ring"));
     });
   },
 };

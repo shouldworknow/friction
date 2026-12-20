@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
-import { contrast, inGamut, luminance, palette, resolve } from "./contrast.ts";
-import { type Definition, definitions, valueIn } from "./definitions.ts";
+import { contrast, inGamut, luminance, resolve } from "./contrast.ts";
+import { definitions, valueIn } from "./definitions.ts";
+import { palette } from "./palette.ts";
 import { semanticColors } from "./semantic-colors.ts";
 
 /**
@@ -29,13 +30,7 @@ const named = (names: readonly string[]) =>
   roles.filter(({ path }) => names.some((name) => path === name || path.startsWith(`${name}.`)));
 const pairs = requirements.flatMap(({ foreground, background, minimum }) =>
   named(foreground).flatMap((text) =>
-    named(background).map((surface): [string, string, number, Definition, Definition] => [
-      text.path,
-      surface.path,
-      minimum,
-      text,
-      surface,
-    ]),
+    named(background).map((surface) => ({ text, surface, minimum })),
   ),
 );
 
@@ -74,7 +69,10 @@ test("every primitive color is within the sRGB gamut", () => {
 });
 
 test("every role has a contrast requirement or is decorative", () => {
-  const covered = new Set([...pairs.flatMap(([text, surface]) => [text, surface]), ...decorative]);
+  const covered = new Set([
+    ...pairs.flatMap(({ text, surface }) => [text.path, surface.path]),
+    ...decorative,
+  ]);
   expect(roles.map(({ path }) => path).filter((path) => !covered.has(path))).toEqual([]);
 });
 
@@ -94,8 +92,11 @@ describe.each(["light", "dark"] as const)("%s theme", (theme) => {
     },
   );
 
-  test.each(pairs)("%s on %s reaches %d:1", (_text, _surface, minimum, text, surface) => {
-    const ratio = contrast(resolve(valueIn(text, theme)), resolve(valueIn(surface, theme)));
-    expect(ratio).toBeGreaterThanOrEqual(minimum);
-  });
+  test.each(pairs)(
+    "$text.path on $surface.path reaches $minimum:1",
+    ({ text, surface, minimum }) => {
+      const ratio = contrast(resolve(valueIn(text, theme)), resolve(valueIn(surface, theme)));
+      expect(ratio).toBeGreaterThanOrEqual(minimum);
+    },
+  );
 });
