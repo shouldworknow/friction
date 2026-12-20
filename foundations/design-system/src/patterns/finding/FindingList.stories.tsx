@@ -34,6 +34,11 @@ const findings = [
     runs: [true, true, true, true, true],
     strength: "weak",
   },
+  {
+    title: "Agents retry a rejected assignment without changing it",
+    runs: Array.from({ length: 40 }, (_, run) => run % 3 !== 0),
+    strength: "weak",
+  },
 ] as const;
 
 /**
@@ -61,11 +66,16 @@ export const MostPressingFirst: Story = {
     const list = canvas.getAllByRole("list")[0]!;
     await expect(list.tagName).toBe("OL");
     const links = canvas.getAllByRole("link");
-    await expect(links).toHaveLength(4);
+    await expect(links).toHaveLength(5);
     await expect(links[0]).toHaveAttribute("aria-current", "page");
+    // Named by its title alone, and described by its facts.
     await expect(links[0]).toHaveAccessibleName(
-      /^Agents plan against an end date the server quietly changed.*4 of 5 Runs.*Strong evidence$/,
+      "Agents plan against an end date the server quietly changed",
     );
+    await expect(links[0]).toHaveAccessibleDescription("4 of 5 Runs Strong evidence");
+    // A Finding from many Runs still fits the list.
+    await expect(links[4]).toHaveAccessibleDescription("26 of 40 Runs Weak evidence");
+    await expect(links[4]!.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
     // Forced colors drop the fill, so an outline marks the open Finding.
     await expect(computedStyle(links[0]!, "background-color", "outline-style")).toEqual(
       whenForced(

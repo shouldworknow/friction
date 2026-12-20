@@ -26,8 +26,9 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.white}", _dark: "{colors.gray.dark.4}" },
     },
     selected: {
-      description: "The item a person has selected, such as a row or a step.",
-      value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.4}" },
+      description:
+        "The item a person has selected or is on, such as a row or the current page. A step past hover.",
+      value: { base: "{colors.gray.light.5}", _dark: "{colors.gray.dark.6}" },
     },
     hover: {
       description: "A control under the pointer.",

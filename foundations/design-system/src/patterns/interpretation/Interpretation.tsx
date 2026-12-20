@@ -7,7 +7,7 @@ export interface InterpretationProps {
   heading: string;
   /** The heading's level, which keeps the outline meaningful. */
   level: 2 | 3 | 4;
-  /** Marks it as not yet settled, such as a Hypothesis. */
+  /** Marks it as not yet settled: a Hypothesis, which its heading names. */
   tentative?: boolean;
   children: ReactNode;
 }
@@ -32,7 +32,9 @@ export function Interpretation({
         { id, className: styles.heading },
         heading,
         " · ",
-        <span className={styles.author}>Friction’s interpretation</span>,
+        <span className={styles.author}>
+          {tentative ? "Friction’s hypothesis" : "Friction’s interpretation"}
+        </span>,
       )}
       {children}
     </section>

@@ -15,11 +15,12 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * A possible explanation, marked as Friction's tentative interpretation by its
- * heading and dashed edge. It says what would confirm or refute it.
+ * A possible explanation, named in brief and marked as Friction's hypothesis
+ * by its heading and dashed edge. It says what would confirm or refute it.
  */
 export const PossibleExplanation: Story = {
   args: {
+    heading: "Agents trust a successful reply",
     level: 3,
     children: (
       <p>
@@ -36,8 +37,12 @@ export const PossibleExplanation: Story = {
     </Reading>
   ),
   play: async ({ canvas, canvasElement }) => {
-    const region = canvas.getByRole("region", { name: "Hypothesis · Friction’s interpretation" });
-    await expect(canvas.getByRole("heading", { level: 3 })).toHaveTextContent("Hypothesis");
+    const region = canvas.getByRole("region", {
+      name: "Agents trust a successful reply · Friction’s hypothesis",
+    });
+    await expect(canvas.getByRole("heading", { level: 3 })).toHaveTextContent(
+      "Agents trust a successful reply",
+    );
     await expect(region).toHaveTextContent("trust a successful reply");
     const terms = canvas.getAllByRole("term").map((term) => term.textContent);
     await expect(terms).toEqual(["Would confirm it", "Would refute it"]);

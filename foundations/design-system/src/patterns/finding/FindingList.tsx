@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 
 import { findingList } from "../../../styled-system/recipes";
 import { FindingFacts, type FindingFactsProps } from "./FindingFacts.tsx";
@@ -23,11 +23,20 @@ function Root({ children }: FindingListRootProps) {
 }
 
 function Item({ title, href, current, ...facts }: FindingListItemProps) {
+  const id = useId();
+  // Named by its title, so the name stays short, and described by its facts.
   return (
     <li className={styles.item}>
-      <a href={href} aria-current={current ? "page" : undefined} className={styles.link}>
+      <a
+        href={href}
+        aria-current={current ? "page" : undefined}
+        aria-describedby={id}
+        className={styles.link}
+      >
         <span className={styles.title}>{title}</span>
-        <FindingFacts {...facts} size="compact" />
+        <span id={id} aria-hidden="true">
+          <FindingFacts {...facts} size="compact" />
+        </span>
       </a>
     </li>
   );

@@ -17,7 +17,8 @@ type Story = StoryObj<typeof meta>;
 /**
  * How widespread something is across Runs: a square for each Run, filled
  * where it appeared and outlined where it didn't, with the count in words.
- * The squares tell assistive technologies which Runs showed it.
+ * The squares tell assistive technologies which Runs showed it. Past ten
+ * Runs, the count stands alone.
  */
 export const AcrossRuns: Story = {
   args: { runs: [true, true, true, false, true] },
@@ -28,6 +29,10 @@ export const AcrossRuns: Story = {
       <Recurrence runs={[false, false, true, false, false]} />
       <Recurrence runs={[false, false, false]} />
       <Recurrence runs={[true]} />
+      <Recurrence runs={Array.from({ length: 40 }, (_, run) => run % 3 !== 0)} />
+      <div data-testid="without-runs">
+        <Recurrence runs={[]} />
+      </div>
     </Stack>
   ),
   play: async ({ canvas, canvasElement }) => {
@@ -46,6 +51,11 @@ export const AcrossRuns: Story = {
       "0 of 3 Runs",
       "1 of 1 Run",
     ]);
+    // Past ten Runs, the count stands alone, and without Runs there's nothing to say.
+    await expect(
+      canvas.getByText("26 of 40").parentElement!.parentElement!.querySelector("svg"),
+    ).toBeNull();
+    await expect(canvas.getByTestId("without-runs")).toBeEmptyDOMElement();
     // Drawn in the text color, so forced colors keep the squares.
     await expect(getComputedStyle(canvas.getAllByRole("img")[0]!).color).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),

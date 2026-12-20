@@ -1,9 +1,8 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
 import { currentItem } from "../../theme/current.ts";
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
+import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 type Slot = "root" | "list" | "item" | "link" | "glyph" | "label" | "count" | "sublist";
 

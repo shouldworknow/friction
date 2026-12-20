@@ -51,7 +51,7 @@ export function Finding({
           <Heading level={1} id={id}>
             {title}
           </Heading>
-          <FindingFacts runs={runs} strength={strength} observations={observations} />
+          <FindingFacts {...(runs && { runs })} strength={strength} observations={observations} />
         </header>
         <FindingSection heading="What happened">{happened}</FindingSection>
         <Interpretation heading="Why it matters" level={2}>
@@ -70,14 +70,14 @@ export interface FindingSectionProps {
   children: ReactNode;
 }
 
-/** A part of a Finding beyond its explanation, such as its possible explanations. */
+/**
+ * A part of a Finding beyond its explanation, such as its possible
+ * explanations. Its heading leads to it, without a landmark of its own.
+ */
 export function FindingSection({ heading, children }: FindingSectionProps) {
-  const id = useId();
   return (
-    <section aria-labelledby={id} className={styles.section}>
-      <h2 id={id} className={styles.label}>
-        {heading}
-      </h2>
+    <section className={styles.section}>
+      <h2 className={styles.label}>{heading}</h2>
       {children}
     </section>
   );

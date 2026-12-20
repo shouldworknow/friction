@@ -4,6 +4,8 @@ import { hypothesis } from "../../../styled-system/recipes";
 import { Interpretation } from "./Interpretation.tsx";
 
 export interface HypothesisProps {
+  /** The explanation in brief, which tells it apart from others, such as "Agents trust a successful reply". */
+  heading: string;
   /** The heading's level, which keeps the outline meaningful. */
   level: 2 | 3 | 4;
   /** The possible explanation. */
@@ -17,13 +19,13 @@ export interface HypothesisProps {
 const styles = hypothesis();
 
 /**
- * A possible explanation for a Finding, marked as Friction's tentative
- * interpretation by its heading and dashed edge. It says what Evidence would
- * confirm or refute it, so it can be investigated.
+ * A possible explanation for a Finding, marked as Friction's hypothesis by
+ * its heading and dashed edge. It says what Evidence would confirm or refute
+ * it, so it can be investigated.
  */
-export function Hypothesis({ level, children, confirm, refute }: HypothesisProps) {
+export function Hypothesis({ heading, level, children, confirm, refute }: HypothesisProps) {
   return (
-    <Interpretation heading="Hypothesis" level={level} tentative>
+    <Interpretation heading={heading} level={level} tentative>
       {children}
       <dl className={styles.tests}>
         <div className={styles.test}>

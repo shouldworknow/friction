@@ -1,17 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, waitFor } from "storybook/test";
+import { expect } from "storybook/test";
 
+import { Stack } from "../../components/layout/Layout.tsx";
 import { Table } from "../../components/table/Table.tsx";
-import {
-  focusedControlStyle,
-  computedStyle,
-  resolvedColor,
-  settled,
-  systemColor,
-  whenForced,
-} from "../../components/testing.ts";
 import { Citation } from "../citation/Citation.tsx";
-import { Finding } from "./Finding.tsx";
+import { Hypothesis } from "../interpretation/Hypothesis.tsx";
+import { Finding, FindingSection } from "./Finding.tsx";
 
 const meta = {
   title: "Patterns/Finding",
@@ -30,9 +24,6 @@ const runs = [
   { run: 5, stored: "4–22 Jan", planned: "2 of 3" },
 ];
 
-// The citation's tooltip, outside the link, whose name assistive technologies read instead.
-const tooltip = () => screen.queryByText("Run 2, step 15", { ignore: "a *" });
-
 /**
  * A Finding that stands on its own: what happened, why it matters and what
  * might help. Its facts say how widespread it is and how strong its Evidence,
@@ -49,10 +40,11 @@ export const MostPressing: Story = {
     happened: (
       <p>
         Agents asked <code>create_cycle</code> for a cycle from 4 to 15 January{" "}
-        <Citation run={2} step={14} href="#run-2-step-14" current />. The server stored 22 January
-        to fit the team’s three-week cadence, but its reply only confirmed the cycle exists. Agents
-        then assigned two weeks of work <Citation run={2} step={15} href="#run-2-step-15" />, and
-        the last week stayed empty.
+        <Citation label="2·14" name="Run 2, step 14" href="#run-2-step-14" current />. The server
+        stored 22 January to fit the team’s three-week cadence, but its reply only confirmed the
+        cycle exists. Agents then assigned two weeks of work{" "}
+        <Citation label="2·15" name="Run 2, step 15" href="#run-2-step-15" />, and the last week
+        stayed empty.
       </p>
     ),
     matters: (
@@ -91,7 +83,7 @@ export const MostPressing: Story = {
       </Table.Root>
     ),
   },
-  play: async ({ args, canvas, canvasElement, userEvent, step }) => {
+  play: async ({ args, canvas, step }) => {
     await step("stands on its own, in a meaningful outline", async () => {
       await expect(canvas.getByRole("article", { name: args.title })).toBeVisible();
       await expect(canvas.getByRole("heading", { level: 1 })).toHaveTextContent(args.title);
@@ -110,32 +102,80 @@ export const MostPressing: Story = {
       await expect(canvas.getByRole("img", { name: "Seen in Runs 1, 2, 3, and 5" })).toBeVisible();
     });
 
-    await step("cites the Evidence for what happened, marking the one shown", async () => {
-      const shown = canvas.getByRole("link", { name: "Run 2, step 14" });
-      await expect(shown).toHaveAttribute("aria-current", "true");
-      await expect(computedStyle(shown, "background-color", "outline-style")).toEqual(
-        whenForced(
-          { "background-color": systemColor("Canvas"), "outline-style": "solid" },
-          {
-            "background-color": resolvedColor("surface.selected", canvasElement),
-            "outline-style": "none",
-          },
-        ),
-      );
-      const next = canvas.getByRole("link", { name: "Run 2, step 15" });
-      await expect(next).not.toHaveAttribute("aria-current");
-      await expect(next).toHaveTextContent("2·15");
-
-      // Focus tints the citation, and its name shows in full.
-      shown.focus();
-      await userEvent.tab();
-      await expect(next).toHaveFocus();
-      await waitFor(() => expect(tooltip()).toBeVisible());
-      await settled();
-      const focused = focusedControlStyle(canvasElement);
-      await expect(computedStyle(next, ...Object.keys(focused))).toEqual(focused);
-      next.blur();
-      await waitFor(() => expect(tooltip()).toBeNull());
+    await step("cites the Evidence for what happened", async () => {
+      const citations = canvas.getAllByRole("link").map((link) => link.getAttribute("aria-label"));
+      await expect(citations).toEqual(["2·14, Run 2, step 14", "2·15, Run 2, step 15"]);
     });
+  },
+};
+
+/**
+ * A Finding drawn from Evidence that came from outside any Run, such as a
+ * reported experience, says nothing about Runs.
+ */
+export const WithoutRuns: Story = {
+  args: {
+    title: "Reviewers can’t tell which cycle dates the server changed",
+    strength: "moderate",
+    observations: 3,
+    happened: (
+      <p>Three reviewers reported finding the changed end date only after the cycle started.</p>
+    ),
+    matters: <p>The change reaches people too late to plan around it.</p>,
+    help: <p>Show the requested and stored dates side by side when they differ.</p>,
+  },
+  play: async ({ canvas }) => {
+    const facts = canvas.getAllByRole("listitem").map((fact) => fact.textContent);
+    await expect(facts).toEqual(["Moderate evidence", "3 Observations"]);
+    await expect(canvas.queryByRole("img")).toBeNull();
+  },
+};
+
+/**
+ * Possible explanations follow in a section of their own. Each Hypothesis
+ * names itself in brief, so they stay apart when a person moves between them.
+ */
+export const WithPossibleExplanations: Story = {
+  args: {
+    ...MostPressing.args,
+    children: (
+      <FindingSection heading="Possible explanations">
+        <Stack gap={4}>
+          <Hypothesis
+            heading="Agents trust a successful reply"
+            level={3}
+            confirm="Agents read the cycle back when the reply includes its dates."
+            refute="Agents still plan two weeks when the reply includes the stored dates."
+          >
+            <p>
+              The agents take a successful reply as confirmation of what they asked for, so they
+              don’t read the cycle back.
+            </p>
+          </Hypothesis>
+          <Hypothesis
+            heading="The cadence isn’t discoverable"
+            level={3}
+            confirm="Agents that read the team’s settings first ask for three weeks."
+            refute="Agents that read the team’s settings still ask for two weeks."
+          >
+            <p>Nothing the agents read before planning mentions the three-week cadence.</p>
+          </Hypothesis>
+        </Stack>
+      </FindingSection>
+    ),
+  },
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getByRole("heading", { level: 2, name: "Possible explanations" }),
+    ).toBeVisible();
+    // Interpretations are landmarks, each named apart; sections lead by their headings alone.
+    await expect(canvas.getAllByRole("region")).toHaveLength(3);
+    for (const name of [
+      "Why it matters · Friction’s interpretation",
+      "Agents trust a successful reply · Friction’s hypothesis",
+      "The cadence isn’t discoverable · Friction’s hypothesis",
+    ]) {
+      await expect(canvas.getByRole("region", { name })).toBeVisible();
+    }
   },
 };

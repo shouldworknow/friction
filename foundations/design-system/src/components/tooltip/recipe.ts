@@ -4,7 +4,8 @@ import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 export const tooltip = defineSlotRecipe({
   className: "tooltip",
-  description: "The name of an icon-only control, shown while it's hovered or focused.",
+  description:
+    "A control's full name, such as an icon-only button's, shown while it's hovered or focused.",
   slots: ["popup"],
   base: {
     popup: {

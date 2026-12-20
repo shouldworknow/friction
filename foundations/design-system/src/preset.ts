@@ -89,12 +89,11 @@ export const friction = definePreset({
     semanticTokens: { colors: semanticColors, opacity: opacities, shadows },
     textStyles,
     layerStyles: materials,
-    recipes: { badge, button, heading, icon, inline, reading, stack, tableCell, text },
+    recipes: { badge, button, citation, heading, icon, inline, reading, stack, tableCell, text },
     slotRecipes: {
       actor,
       breadcrumbs,
       choice,
-      citation,
       dialog,
       field,
       finding,

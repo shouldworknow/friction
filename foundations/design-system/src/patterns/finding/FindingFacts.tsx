@@ -5,8 +5,8 @@ import { Recurrence } from "./Recurrence.tsx";
 export type EvidenceStrength = "strong" | "moderate" | "weak";
 
 export interface FindingFactsProps {
-  /** For each Run, in order, whether it showed the Finding. */
-  runs: boolean[];
+  /** For each Run, in order, whether it showed the Finding, when it comes from Runs. */
+  runs?: boolean[];
   strength: EvidenceStrength;
   /** How many Observations support the Finding, where there's room to say. */
   observations?: number;
@@ -30,9 +30,12 @@ export function FindingFacts({
   const styles = findingFacts({ size });
   return (
     <ul className={styles.root}>
-      <li className={styles.fact}>
-        <Recurrence runs={runs} />
-      </li>
+      {runs && runs.length > 0 && (
+        <li className={styles.fact}>
+          {/* A list repeats facts for each Finding, so the count says enough there. */}
+          <Recurrence runs={runs} brief={size === "compact"} />
+        </li>
+      )}
       <li className={styles.fact}>
         <span>
           <span className={styles.figure}>{strengths[strength]}</span> evidence
