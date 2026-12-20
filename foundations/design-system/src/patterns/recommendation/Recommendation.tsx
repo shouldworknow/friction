@@ -10,8 +10,8 @@ export interface RecommendationProps {
   level: 2 | 3 | 4;
   /** Why it would help, and what it would change. */
   children: ReactNode;
-  /** The Findings it's based on, most important first. */
-  basis: FindingListItemProps[];
+  /** The Findings it's based on, most important first. At least one. */
+  basis: [FindingListItemProps, ...FindingListItemProps[]];
   /** What a person can do next, such as compare the Experience after making the Change. */
   action?: ReactNode;
 }
@@ -27,12 +27,20 @@ export function Recommendation({ heading, level, children, basis, action }: Reco
   const id = useId();
   return (
     <article aria-labelledby={id} className={styles.root}>
-      <p className={styles.author}>Friction’s recommendation</p>
-      {createElement(`h${level}`, { id, className: styles.heading }, heading)}
+      {/* The author leads the heading, so moving by heading tells conclusion from observation. */}
+      {createElement(
+        `h${level}`,
+        { id, className: styles.heading },
+        <span className={styles.author}>Friction’s recommendation</span>,
+        heading,
+      )}
       <div className={styles.explanation}>{children}</div>
       <div className={styles.basis}>
-        <p className={styles.label}>Based on</p>
-        <FindingList.Root>
+        {/* Names the list for sight; the list names itself for assistive technologies. */}
+        <p aria-hidden="true" className={styles.label}>
+          Based on
+        </p>
+        <FindingList.Root label="Based on">
           {basis.map((finding) => (
             <FindingList.Item key={finding.href} {...finding} />
           ))}

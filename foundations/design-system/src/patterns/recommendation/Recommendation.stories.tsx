@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { GitCompareArrows } from "lucide-react";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 
 import { Button } from "../../components/button/Button.tsx";
 import { Reading, Stack } from "../../components/layout/Layout.tsx";
@@ -38,7 +38,7 @@ const byHand: FindingListItemProps = {
  * Experience after making the Change it suggests.
  */
 export const Recommendations: Story = {
-  args: { heading: "", level: 2, children: null, basis: [] },
+  args: { heading: "", level: 2, children: null, basis: [quietlyChanged] },
   render: () => (
     <Reading>
       <Stack gap={6}>
@@ -72,23 +72,32 @@ export const Recommendations: Story = {
     </Reading>
   ),
   play: async ({ canvas, canvasElement }) => {
+    // Its heading, and so its name, says it's Friction's.
     const first = canvas.getByRole("article", {
-      name: "Say when the server changes a requested date",
+      name: "Friction’s recommendation Say when the server changes a requested date",
     });
     const second = canvas.getByRole("article", {
-      name: "Let agents ask for a cycle by its length",
+      name: "Friction’s recommendation Let agents ask for a cycle by its length",
     });
-    await expect(canvas.getAllByRole("heading", { level: 2 })).toHaveLength(2);
-    await expect(first).toHaveTextContent(/^Friction’s recommendation/);
+    await expect(
+      canvas.getAllByRole("heading", { level: 2, name: /^Friction’s recommendation/ }),
+    ).toHaveLength(2);
 
     // Each leads to the Findings it's based on, most important first.
+    const based = within(second).getByRole("list", { name: "Based on" });
     await expect(
-      [...second.querySelectorAll("a")].map((link) => link.textContent?.split("·")[0]),
+      within(based)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
     ).toEqual([
-      expect.stringContaining(byHand.title),
-      expect.stringContaining(quietlyChanged.title),
+      expect.stringMatching(/^Agents work out end dates by hand/),
+      expect.stringMatching(/^Agents plan against/),
     ]);
     await expect(canvas.getAllByRole("link", { name: quietlyChanged.title })).toHaveLength(2);
+    // Their titles line up with the label above them.
+    const label = based.previousElementSibling!.getBoundingClientRect().left;
+    const title = based.querySelector("a > span")!.getBoundingClientRect().left;
+    await expect(Math.round(title)).toBe(Math.round(label));
     await expect(first).toContainElement(
       canvas.getByRole("button", { name: "Compare after a Change" }),
     );

@@ -6,6 +6,8 @@ import { FindingFacts, type FindingFactsProps } from "./FindingFacts.tsx";
 const styles = findingList();
 
 export interface FindingListRootProps {
+  /** What the Findings are, such as those a Recommendation is based on, where nothing around them says. */
+  label?: string;
   /** The Findings, most important first. */
   children: ReactNode;
 }
@@ -18,8 +20,13 @@ export interface FindingListItemProps extends Pick<FindingFactsProps, "runs" | "
   current?: boolean;
 }
 
-function Root({ children }: FindingListRootProps) {
-  return <ol className={styles.root}>{children}</ol>;
+function Root({ label, children }: FindingListRootProps) {
+  // A list for WebKit too, which stops announcing lists without markers.
+  return (
+    <ol role="list" aria-label={label} className={styles.root}>
+      {children}
+    </ol>
+  );
 }
 
 function Item({ title, href, current, ...facts }: FindingListItemProps) {

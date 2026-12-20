@@ -44,7 +44,7 @@ Use plain language and the terms in the [glossary](glossary.md). Name actions by
 
 **Records** appear in monospace with a quoted treatment. Each shows its origin, or sits within the Step it came from, and leads to the surrounding interactions. A Step's summary is Friction's shortening, with what it leaves out marked; its Records stay verbatim.
 
-**Observations** state plainly what happened, without the accent, and cite the Steps whose Records show it.
+**Observations** state plainly what happened, without the accent, in a compact list, and cite the Records that show it.
 
 **Findings** stand on their own: what happened, why it matters and what might help. They cite their supporting Evidence.
 

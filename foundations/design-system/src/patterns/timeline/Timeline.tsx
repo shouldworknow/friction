@@ -37,7 +37,8 @@ export interface TimelineStepProps {
 
 function Root({ label, children }: TimelineRootProps) {
   return (
-    <ol aria-label={label} className={timeline().root}>
+    // A list for WebKit too, which stops announcing lists without markers.
+    <ol role="list" aria-label={label} className={timeline().root}>
       {children}
     </ol>
   );

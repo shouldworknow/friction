@@ -31,7 +31,7 @@ const requirements = [
   },
   {
     foreground: ["border.control", "focus.ring"],
-    background: ["error.surface", "warning.surface", "success.surface"],
+    background: ["error.surface", "warning.surface", "success.surface", "interpretation.surface"],
     minimum: 3,
   },
   { foreground: ["accent.onSolid"], background: ["accent.solid", "accent.hover"], minimum: 4.5 },
