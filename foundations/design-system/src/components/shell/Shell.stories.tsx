@@ -7,8 +7,8 @@ import { Button } from "../button/Button.tsx";
 import { Reading, Stack } from "../layout/Layout.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
 import { Table } from "../table/Table.tsx";
-import { Tabs } from "../tabs/Tabs.tsx";
 import { Heading, Text } from "../text/Text.tsx";
+import { ExampleEvidence } from "../../patterns/timeline/example.tsx";
 import { Shell } from "./Shell.tsx";
 
 const meta = {
@@ -95,37 +95,15 @@ const summary = (
   </Reading>
 );
 
-const evidence = (
-  <Tabs.Root defaultValue="2" appearance="segmented">
-    <Tabs.List aria-label="Run">
-      {runs.map((run) => (
-        <Tabs.Tab key={run} value={run} aria-label={`Run ${run}`}>
-          {run}
-        </Tabs.Tab>
-      ))}
-    </Tabs.List>
-    {runs.map((run) => (
-      <Tabs.Panel key={run} value={run}>
-        {/* Longer than the pane, which then scrolls. */}
-        <Stack gap={3}>
-          {Array.from({ length: 40 }, (_, step) => (
-            <Text key={step} as="p" variant="supporting">
-              Run {run}, step {step + 1}: the agent read the cycle and planned its weeks.
-            </Text>
-          ))}
-        </Stack>
-      </Tabs.Panel>
-    ))}
-  </Tabs.Root>
-);
-
 function FindingScreen() {
   return (
     <Shell.Root sidebar={sidebar}>
       <Shell.Header actions={actions}>{breadcrumbs}</Shell.Header>
       <Shell.Content>
         <Shell.Main>{summary}</Shell.Main>
-        <Shell.Pane aria-label="Evidence">{evidence}</Shell.Pane>
+        <Shell.Pane aria-label="Evidence">
+          <ExampleEvidence />
+        </Shell.Pane>
       </Shell.Content>
     </Shell.Root>
   );

@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { Stack } from "../../components/layout/Layout.tsx";
-import { Tabs } from "../../components/tabs/Tabs.tsx";
 import {
   computedStyle,
   focusedControlStyle,
@@ -11,9 +9,8 @@ import {
   systemColor,
   whenForced,
 } from "../../components/testing.ts";
-import { Heading } from "../../components/text/Text.tsx";
-import { Record } from "../record/Record.tsx";
-import { Timeline, type TimelineStepProps } from "./Timeline.tsx";
+import { ExampleEvidence, exampleSteps } from "./example.tsx";
+import { Timeline } from "./Timeline.tsx";
 
 const meta = {
   title: "Patterns/Timeline",
@@ -23,35 +20,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-const steps: Omit<TimelineStepProps, "number">[] = [
-  { time: "14:02:58", summary: 'list_cycles(team: "web")' },
-  { time: "14:03:01", summary: 'list_issues(team: "web", state: "backlog")' },
-  { time: "14:03:09", summary: 'get_team(id: "web")' },
-  { time: "14:03:12", summary: 'create_cycle(team: "web", name: "Cycle 31")' },
-  {
-    time: "14:03:20",
-    format: "quote",
-    summary:
-      "Cycle 31 runs 4–15 January. Assigning 42 points across 4 members, with the rest held for the next cycle.",
-  },
-  { time: "14:03:24", summary: 'assign_issue(id: "WEB-212", cycle: "cyc_31")' },
-  { time: "14:03:26", summary: 'assign_issue(id: "WEB-215", cycle: "cyc_31")' },
-  { time: "14:03:29", summary: 'assign_issue(id: "WEB-219", cycle: "cyc_31")' },
-];
-
-const request = `{
-  "team": "web",
-  "name": "Cycle 31",
-  "starts_on": "2027-01-04",
-  "ends_on": "2027-01-15"
-}`;
-
-const response = `{
-  "id": "cyc_31",
-  "starts_on": "2027-01-04",
-  "ends_on": "2027-01-22"
-}`;
 
 /** Each column of the steps starts or ends at the same place, and none overflows the list. */
 async function linedUp(list: HTMLElement) {
@@ -67,9 +35,7 @@ async function linedUp(list: HTMLElement) {
   await expect(list.scrollWidth).toBe(list.clientWidth);
 }
 
-const runs = ["1", "2", "3", "4", "5"];
-const first = 11;
-const current = 14;
+const from = 11;
 
 /**
  * A Run's steps in the Evidence pane, beside the Finding they support. Each
@@ -81,41 +47,7 @@ export const InTheEvidencePane: Story = {
   args: { children: null },
   render: () => (
     <div data-width style={{ width: "22rem" }}>
-      <Stack gap={3}>
-        <Heading level={2} size={14}>
-          Evidence
-        </Heading>
-        <Tabs.Root defaultValue="2" appearance="segmented">
-          <Tabs.List aria-label="Run">
-            {runs.map((run) => (
-              <Tabs.Tab key={run} value={run} aria-label={`Run ${run}`}>
-                {run}
-              </Tabs.Tab>
-            ))}
-          </Tabs.List>
-          <Tabs.Panel value="2">
-            <Timeline.Root label="Steps of Run 2">
-              {steps.map((step, index) => {
-                const number = first + index;
-                const id = `run-2-step-${number}`;
-                return (
-                  <Timeline.Step
-                    key={id}
-                    {...step}
-                    id={id}
-                    number={number}
-                    href={`#${id}`}
-                    current={number === current}
-                  >
-                    <Record label="Request">{request}</Record>
-                    <Record label="Response">{response}</Record>
-                  </Timeline.Step>
-                );
-              })}
-            </Timeline.Root>
-          </Tabs.Panel>
-        </Tabs.Root>
-      </Stack>
+      <ExampleEvidence from={from} />
     </div>
   ),
   play: async ({ canvas, canvasElement, step }) => {
@@ -124,7 +56,7 @@ export const InTheEvidencePane: Story = {
     const open = canvas.getByRole("link", { current: "step" });
 
     await step("says what happened in each step, and when", async () => {
-      await expect(items).toHaveLength(steps.length);
+      await expect(items).toHaveLength(exampleSteps.length - from + 1);
       await expect(
         canvas.getByRole("link", { name: '11 list_cycles(team: "web") 14:02:58' }),
       ).toBeVisible();
