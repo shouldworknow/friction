@@ -97,3 +97,12 @@ export {
   type TimelineStepProps,
 } from "./patterns/timeline/Timeline.tsx";
 export { RunStatus, type RunStatusKind, type RunStatusProps } from "./patterns/run/RunStatus.tsx";
+export {
+  ObservationList,
+  type ObservationListItemProps,
+  type ObservationListRootProps,
+} from "./patterns/observation/ObservationList.tsx";
+export {
+  Recommendation,
+  type RecommendationProps,
+} from "./patterns/recommendation/Recommendation.tsx";

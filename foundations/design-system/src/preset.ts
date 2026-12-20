@@ -19,6 +19,8 @@ import { actor } from "./patterns/actor/recipe.ts";
 import { citation } from "./patterns/citation/recipe.ts";
 import { finding, findingFacts, findingList, recurrence } from "./patterns/finding/recipe.ts";
 import { hypothesis, interpretation } from "./patterns/interpretation/recipe.ts";
+import { observationList } from "./patterns/observation/recipe.ts";
+import { recommendation } from "./patterns/recommendation/recipe.ts";
 import { record } from "./patterns/record/recipe.ts";
 import { runStatus } from "./patterns/run/recipe.ts";
 import { timeline } from "./patterns/timeline/recipe.ts";
@@ -107,6 +109,8 @@ export const friction = definePreset({
       interpretation,
       navigation,
       notice,
+      observationList,
+      recommendation,
       record,
       recurrence,
       runStatus,
