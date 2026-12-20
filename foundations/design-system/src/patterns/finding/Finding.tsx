@@ -17,7 +17,7 @@ export interface FindingProps extends Omit<FindingFactsProps, "size" | "observat
   happened: ReactNode;
   /** Why it matters, which is Friction's interpretation. */
   matters: ReactNode;
-  /** What might help, such as a Change to the System. */
+  /** What might help, such as a Change to the System, which is Friction's interpretation too. */
   help: ReactNode;
   /** What follows, such as a table of the Finding in each Run or a `FindingSection`. */
   children?: ReactNode;
@@ -28,8 +28,8 @@ const styles = finding();
 /**
  * A Finding that stands on its own, as the main content of its page: its
  * title and how widespread and well supported it is, then what happened, why
- * it matters and what might help. Only why it matters is Friction's
- * interpretation; what happened cites its Evidence.
+ * it matters and what might help. What happened is observed, citing its
+ * Evidence; why it matters and what might help are Friction's interpretation.
  */
 export function Finding({
   title,
@@ -57,7 +57,9 @@ export function Finding({
         <Interpretation heading="Why it matters" level={2}>
           {matters}
         </Interpretation>
-        <FindingSection heading="What might help">{help}</FindingSection>
+        <Interpretation heading="What might help" level={2}>
+          {help}
+        </Interpretation>
         {children}
       </div>
     </Reading>

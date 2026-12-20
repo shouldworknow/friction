@@ -18,7 +18,7 @@ Align related values on a common edge and use tabular numerals for anything comp
 
 ### Separate observation from interpretation
 
-Present Records verbatim, set apart from Friction’s own writing. Mark Friction’s interpretation, including its Hypotheses, with the accent. A developer should always be able to tell what Friction observed from what it concluded.
+Present Records verbatim, set apart from Friction’s own writing. Mark Friction’s interpretation, including its Hypotheses and what might help, with the accent. A developer should always be able to tell what Friction observed from what it concluded.
 
 ### Keep Evidence within reach
 

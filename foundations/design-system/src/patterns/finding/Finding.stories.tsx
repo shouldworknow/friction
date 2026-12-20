@@ -28,7 +28,7 @@ const runs = [
  * A Finding that stands on its own: what happened, why it matters and what
  * might help. Its facts say how widespread it is and how strong its Evidence,
  * and each statement of what happened cites the step of a Run that shows it.
- * Only why it matters is Friction's interpretation.
+ * Why it matters and what might help are Friction's interpretation.
  */
 export const MostPressing: Story = {
   args: {
@@ -91,7 +91,7 @@ export const MostPressing: Story = {
       await expect(sections).toEqual([
         "What happened",
         "Why it matters · Friction’s interpretation",
-        "What might help",
+        "What might help · Friction’s interpretation",
       ]);
       await expect(canvas.getByRole("table", { name: "In each Run" })).toBeVisible();
     });
@@ -169,9 +169,10 @@ export const WithPossibleExplanations: Story = {
       canvas.getByRole("heading", { level: 2, name: "Possible explanations" }),
     ).toBeVisible();
     // Interpretations are landmarks, each named apart; sections lead by their headings alone.
-    await expect(canvas.getAllByRole("region")).toHaveLength(3);
+    await expect(canvas.getAllByRole("region")).toHaveLength(4);
     for (const name of [
       "Why it matters · Friction’s interpretation",
+      "What might help · Friction’s interpretation",
       "Agents trust a successful reply · Friction’s hypothesis",
       "The cadence isn’t discoverable · Friction’s hypothesis",
     ]) {
