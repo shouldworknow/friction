@@ -1,0 +1,38 @@
+import { Bot, UserRound } from "lucide-react";
+
+import { actor } from "../../../styled-system/recipes";
+import { Badge } from "../../components/badge/Badge.tsx";
+
+/** Whether an Actor is a person or an AI agent. */
+export type ActorKind = "person" | "agent";
+
+export interface ActorProps {
+  kind: ActorKind;
+  /** What the Actor is called, such as "Planner" or a participant's name. */
+  name: string;
+  /** How an AI agent is set up where it matters, such as its model and tools. */
+  configuration?: string;
+}
+
+const kinds = {
+  person: { label: "Person", icon: UserRound },
+  agent: { label: "AI agent", icon: Bot },
+} as const;
+
+const styles = actor();
+
+/**
+ * Someone interacting with a System: their name, whether they're a person or
+ * an AI agent, in words and by shape, and an agent's configuration where it
+ * matters.
+ */
+export function Actor({ kind, name, configuration }: ActorProps) {
+  const { label, icon } = kinds[kind];
+  return (
+    <span className={styles.root}>
+      {/* Spaces keep the words apart for assistive technologies; the gap does visually. */}
+      <span className={styles.name}>{name}</span> <Badge icon={icon}>{label}</Badge>
+      {configuration && <span className={styles.configuration}> {configuration}</span>}
+    </span>
+  );
+}

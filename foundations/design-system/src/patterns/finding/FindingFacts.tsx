@@ -1,0 +1,51 @@
+import { findingFacts } from "../../../styled-system/recipes";
+import { Recurrence } from "./Recurrence.tsx";
+
+/** How strongly the Evidence supports a Finding, in words rather than a score. */
+export type EvidenceStrength = "strong" | "moderate" | "weak";
+
+export interface FindingFactsProps {
+  /** For each Run, in order, whether it showed the Finding. */
+  runs: boolean[];
+  strength: EvidenceStrength;
+  /** How many Observations support the Finding, where there's room to say. */
+  observations?: number;
+  /** `compact` for a list of Findings. */
+  size?: "regular" | "compact";
+}
+
+const strengths = { strong: "Strong", moderate: "Moderate", weak: "Weak" } as const;
+
+/**
+ * How widespread a Finding is and how strong its Evidence, side by side:
+ * the Runs that showed it, the strength of its Evidence and how many
+ * Observations support it. No single score stands in for them.
+ */
+export function FindingFacts({
+  runs,
+  strength,
+  observations,
+  size = "regular",
+}: FindingFactsProps) {
+  const styles = findingFacts({ size });
+  return (
+    <ul className={styles.root}>
+      <li className={styles.fact}>
+        <Recurrence runs={runs} />
+      </li>
+      <li className={styles.fact}>
+        <span>
+          <span className={styles.figure}>{strengths[strength]}</span> evidence
+        </span>
+      </li>
+      {observations !== undefined && (
+        <li className={styles.fact}>
+          <span>
+            <span className={styles.figure}>{observations}</span>{" "}
+            {observations === 1 ? "Observation" : "Observations"}
+          </span>
+        </li>
+      )}
+    </ul>
+  );
+}

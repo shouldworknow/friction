@@ -1,5 +1,6 @@
 import { defineRecipe, defineSlotRecipe } from "@pandacss/dev";
 
+import { currentItem } from "../../theme/current.ts";
 import type { StrictRecipe, StrictSlotRecipe } from "../../theme/strict.ts";
 
 export const table = defineSlotRecipe({
@@ -28,15 +29,7 @@ export const table = defineSlotRecipe({
         borderBlockStartStyle: "solid",
         borderBlockStartColor: "border.default",
       },
-      "&[aria-current=true]": {
-        background: "surface.selected",
-        // Forced colors drop the fill, so an outline marks the row instead.
-        _highContrast: {
-          outlineWidth: "focus",
-          outlineStyle: "solid",
-          outlineOffset: "focus.inset",
-        },
-      },
+      "&[aria-current=true]": currentItem,
     },
   },
   staticCss: ["*"],

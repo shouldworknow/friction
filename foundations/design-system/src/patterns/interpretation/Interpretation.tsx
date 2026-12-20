@@ -7,18 +7,24 @@ export interface InterpretationProps {
   heading: string;
   /** The heading's level, which keeps the outline meaningful. */
   level: 2 | 3 | 4;
+  /** Marks it as not yet settled, such as a Hypothesis. */
+  tentative?: boolean;
   children: ReactNode;
 }
-
-const styles = interpretation();
 
 /**
  * What Friction concluded, set apart from what it observed, such as why a
  * Finding matters. Its heading names Friction as the author, so a developer
  * can always tell interpretation from Evidence.
  */
-export function Interpretation({ heading, level, children }: InterpretationProps) {
+export function Interpretation({
+  heading,
+  level,
+  tentative = false,
+  children,
+}: InterpretationProps) {
   const id = useId();
+  const styles = interpretation({ tentative });
   return (
     <section aria-labelledby={id} className={styles.root}>
       {createElement(

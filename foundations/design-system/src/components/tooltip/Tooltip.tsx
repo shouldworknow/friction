@@ -16,8 +16,9 @@ export interface TooltipProps {
 }
 
 /**
- * Shows an icon-only control's name while it's hovered or focused. Only Button
- * uses it, so the name never lives in a tooltip alone.
+ * Shows a control's full name while it's hovered or focused, such as an
+ * icon-only button's or a citation's. Only components use it, and they carry
+ * the name themselves too, so it never lives in a tooltip alone.
  */
 export function Tooltip({ label, children }: TooltipProps) {
   return (

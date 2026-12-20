@@ -23,5 +23,24 @@ export const interpretation = defineSlotRecipe({
     heading: { margin: "0", textStyle: "interface.12", color: "interpretation.text" },
     author: { fontWeight: "regular" },
   },
+  variants: {
+    // Not yet settled, such as a Hypothesis, with a dashed edge like a tentative badge's.
+    tentative: { true: { root: { borderInlineStartStyle: "dashed" } } },
+  },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<"root" | "heading" | "author">);
+
+type HypothesisSlot = "tests" | "test" | "term" | "detail";
+
+export const hypothesis = defineSlotRecipe({
+  className: "hypothesis",
+  description: "A possible explanation, with the Evidence that would confirm or refute it.",
+  slots: ["tests", "test", "term", "detail"],
+  base: {
+    tests: { display: "flex", flexDirection: "column", gap: "2", margin: "0" },
+    test: { display: "flex", flexDirection: "column" },
+    term: { textStyle: "interface.12", fontWeight: "medium", color: "interpretation.text" },
+    detail: { margin: "0" },
+  },
+  staticCss: ["*"],
+} satisfies StrictSlotRecipe<HypothesisSlot>);

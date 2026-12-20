@@ -14,7 +14,10 @@ import { icon } from "./components/icon/recipe.ts";
 import { tooltip } from "./components/tooltip/recipe.ts";
 import { navigation } from "./components/navigation/recipe.ts";
 import { heading, text } from "./components/text/recipe.ts";
-import { interpretation } from "./patterns/interpretation/recipe.ts";
+import { actor } from "./patterns/actor/recipe.ts";
+import { citation } from "./patterns/citation/recipe.ts";
+import { finding, findingFacts, findingList, recurrence } from "./patterns/finding/recipe.ts";
+import { hypothesis, interpretation } from "./patterns/interpretation/recipe.ts";
 import { record } from "./patterns/record/recipe.ts";
 import { colors } from "./theme/colors.ts";
 import { documentStyles } from "./theme/document.ts";
@@ -88,13 +91,20 @@ export const friction = definePreset({
     layerStyles: materials,
     recipes: { badge, button, heading, icon, inline, reading, stack, tableCell, text },
     slotRecipes: {
+      actor,
       breadcrumbs,
       choice,
+      citation,
       dialog,
       field,
+      finding,
+      findingFacts,
+      findingList,
+      hypothesis,
       interpretation,
       navigation,
       record,
+      recurrence,
       shell,
       table,
       tabs,

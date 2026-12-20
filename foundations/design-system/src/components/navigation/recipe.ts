@@ -2,6 +2,7 @@ import { defineSlotRecipe } from "@pandacss/dev";
 
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
+import { currentItem } from "../../theme/current.ts";
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
 
 type Slot = "root" | "list" | "item" | "link" | "glyph" | "label" | "count" | "sublist";
@@ -38,16 +39,7 @@ export const navigation = defineSlotRecipe({
       transitionTimingFunction: "standard",
       _hover: { color: "text.default", background: "surface.hover" },
       _focusVisible: { ...focusUnderline, ...focusTint },
-      "&[aria-current=page]": {
-        color: "text.default",
-        background: "surface.selected",
-        // Forced colors drop the fill, so an outline marks the page instead.
-        _highContrast: {
-          outlineWidth: "focus",
-          outlineStyle: "solid",
-          outlineOffset: "focus.inset",
-        },
-      },
+      "&[aria-current=page]": { ...currentItem, color: "text.default" },
     },
     glyph: { display: "flex", flexShrink: "0", width: "4" },
     label: { flex: "1", minWidth: "0" },
