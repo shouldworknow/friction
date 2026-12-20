@@ -10,6 +10,7 @@ import { inline, reading, stack } from "./components/layout/recipe.ts";
 import { table, tableCell } from "./components/table/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
 import { icon } from "./components/icon/recipe.ts";
+import { tooltip } from "./components/tooltip/recipe.ts";
 import { navigation } from "./components/navigation/recipe.ts";
 import { heading, text } from "./components/text/recipe.ts";
 import { interpretation } from "./patterns/interpretation/recipe.ts";
@@ -94,6 +95,7 @@ export const friction = definePreset({
       shell,
       table,
       tabs,
+      tooltip,
     },
   },
   globalCss: documentStyles,

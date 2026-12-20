@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChevronLeft, ChevronRight, GitCompareArrows } from "lucide-react";
-import { expect, fn } from "storybook/test";
+import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { token } from "../../../styled-system/tokens";
 import { Inline } from "../layout/Layout.tsx";
@@ -87,12 +87,35 @@ export const IconOnly: Story = {
     const { width, height } = button.getBoundingClientRect();
     await expect(width).toBe(height);
     await expect(`${height}px`).toBe(resolvedLength("sizes.control", canvasElement));
-    // Without a label to underline, the tint shows focus.
+    // Without a label to underline, the tint shows focus, and a tooltip
+    // shows the name.
     await userEvent.tab();
     await expect(button).toHaveFocus();
+    const tooltip = await screen.findByText("Next Finding");
+    await waitFor(() => expect(tooltip).toBeVisible());
     await settled();
     const focused = focusedControlStyle(canvasElement);
     await expect(computedStyle(button, ...Object.keys(focused))).toEqual(focused);
+    await expect(tooltip.getBoundingClientRect().top).toBeGreaterThan(
+      button.getBoundingClientRect().bottom,
+    );
+    // Its name stays on the button, so it's announced once.
+    await expect(tooltip.closest("[aria-hidden=true]")).not.toBeNull();
+  },
+};
+
+/** Hovering an icon-only button shows its name after a moment, and leaving hides it. */
+export const IconOnlyHovered: Story = {
+  render: () => <Button icon={ChevronRight} label="Next Finding" />,
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Next Finding" });
+    await userEvent.hover(button);
+    const tooltip = await screen.findByText("Next Finding");
+    await waitFor(() => expect(tooltip).toBeVisible());
+    await userEvent.unhover(button);
+    await waitFor(() => expect(screen.queryByText("Next Finding")).toBeNull());
+    await userEvent.hover(button);
+    await waitFor(() => expect(screen.getByText("Next Finding")).toBeVisible());
   },
 };
 

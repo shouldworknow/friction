@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from "react";
 import { button } from "../../../styled-system/recipes";
 import type { Contract } from "../contract.ts";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
+import { Tooltip } from "../tooltip/Tooltip.tsx";
 
 // Without `render`, a button is always a native button.
 type BaseProps = Omit<Contract<ComponentProps<typeof BaseButton>>, "nativeButton" | "children">;
@@ -31,7 +32,10 @@ interface IconOnly extends Shared {
   children?: never;
   /** Stands alone, for familiar actions in a toolbar, such as moving to the next Finding. */
   icon: LucideIcon;
-  /** Names the action for assistive technologies, since it has no visible label. */
+  /**
+   * Names the action, since it has no visible label: for assistive
+   * technologies, and in a tooltip while it's hovered or focused.
+   */
   label: string;
 }
 
@@ -47,10 +51,11 @@ export function Button({
   ...props
 }: ButtonProps) {
   const iconOnly = label !== undefined;
-  return (
+  const element = (
     <BaseButton {...props} aria-label={label} className={button({ tone, size, iconOnly })}>
       {icon && <Icon icon={icon} />}
       {children}
     </BaseButton>
   );
+  return iconOnly ? <Tooltip label={label}>{element}</Tooltip> : element;
 }
