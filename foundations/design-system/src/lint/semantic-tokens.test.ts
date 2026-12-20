@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { check, visitor } from "./plugin.ts";
+import { check, semanticTokens } from "./semantic-tokens.ts";
 
 const identifier = (name: string) => ({ type: "Identifier", name });
 const literal = (value: unknown) => ({ type: "Literal", value });
@@ -39,9 +39,14 @@ test("allows selectors as keys", () => {
   expect(check({ key: null, value: {} })).toBeUndefined();
 });
 
+test("reads a computed key by its value, not its variable's name", () => {
+  expect(check({ key: identifier("_dark"), computed: true, value: {} })).toBeUndefined();
+  expect(check({ key: literal("_dark"), computed: true, value: {} })).toMatch("instead of _dark");
+});
+
 test("reports only the properties that bypass the semantic tokens", () => {
   const reports: string[] = [];
-  const rule = visitor((_, message) => reports.push(message));
+  const rule = semanticTokens((_, message) => reports.push(message));
   rule.Property({ key: identifier("color"), value: literal("text.muted") });
   rule.Property({ key: identifier("color"), value: literal("gray.light.5") });
   expect(reports).toEqual(["Use a semantic role instead of the primitive color gray.light.5."]);

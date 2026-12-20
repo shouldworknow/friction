@@ -17,6 +17,8 @@ export const documentStyles = defineGlobalStyles({
   "[data-theme=light]": { colorScheme: "light" },
   "[data-theme=dark]": { colorScheme: "dark" },
   body: { layerStyle: "page", textStyle: "interface.14" },
+  // Only regular and medium are loaded, so bold would be synthesized.
+  "b, strong": { fontWeight: "medium" },
   "a:where(:any-link)": {
     color: "link.text",
     textDecorationLine: "underline",

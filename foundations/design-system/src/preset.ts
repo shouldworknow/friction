@@ -2,7 +2,9 @@ import { type Config, definePreset } from "@pandacss/dev";
 import base from "@pandacss/preset-base";
 
 import { button } from "./components/button/recipe.ts";
+import { inline, reading, stack } from "./components/layout/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
+import { heading, text } from "./components/text/recipe.ts";
 import { colors } from "./theme/colors.ts";
 import { documentStyles } from "./theme/document.ts";
 import { focusShadows } from "./theme/focus.ts";
@@ -20,6 +22,8 @@ export const settings = {
   // Define the light theme's variables on [data-theme=light] too, so a light
   // section inside a dark page works like a dark section inside a light page.
   cssVarRoot: ":where(:root, :host, [data-theme=light])",
+  // Components and css() are the only ways to style, so no style props.
+  jsxStyleProps: "none",
   strictTokens: true,
   strictPropertyValues: true,
   validation: "error",
@@ -66,7 +70,7 @@ export const friction = definePreset({
     semanticTokens: { colors: semanticColors, shadows },
     textStyles,
     layerStyles: materials,
-    recipes: { button },
+    recipes: { button, heading, inline, reading, stack, text },
     slotRecipes: { tabs },
   },
   globalCss: documentStyles,

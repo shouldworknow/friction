@@ -34,6 +34,27 @@ export default defineConfig({
         // Vitest needs DOM declarations, but these tools run in Node.js.
         rules: { "no-restricted-globals": ["error", "document", "window"] },
       },
+      {
+        // Features arrange design system components rather than styling them.
+        files: ["apps/**", "capabilities/**"],
+        rules: {
+          "design-system/feature-styles": "error",
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: [
+                    "**/styled-system/{jsx,patterns,recipes}",
+                    "**/styled-system/{jsx,patterns,recipes}/*",
+                  ],
+                  message: "Use the design system's components, and css() for layout.",
+                },
+              ],
+            },
+          ],
+        },
+      },
     ],
   },
   test: {
