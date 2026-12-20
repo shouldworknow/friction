@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 
+import { token } from "../../../styled-system/tokens";
 import { Stack } from "../layout/Layout.tsx";
 import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Checkbox } from "./Checkbox.tsx";
@@ -17,7 +18,8 @@ type Story = StoryObj<typeof meta>;
 
 /**
  * A choice turned on or off, by clicking it or its label, or with Space.
- * Focus underlines the label, as on other controls.
+ * Its edge strengthens under the pointer, and focus underlines the label, as
+ * on other controls. The space beside the label doesn't respond.
  */
 export const Toggle: Story = {
   args: { description: "4 of the 5 Runs. The others didn’t show it." },
@@ -25,8 +27,12 @@ export const Toggle: Story = {
     const checkbox = canvas.getByRole("checkbox", { name: args.label });
     await expect(checkbox).toHaveAccessibleDescription(args.description!);
     await expect(checkbox).not.toBeChecked();
+    const text = canvas.getByText(args.label);
+    await expect(checkbox.closest("label")!.getBoundingClientRect().right).toBe(
+      text.getBoundingClientRect().right,
+    );
 
-    await userEvent.click(canvas.getByText(args.label));
+    await userEvent.click(text);
     await expect(checkbox).toBeChecked();
     await expect(args.onCheckedChange).toHaveBeenLastCalledWith(true, expect.anything());
     await settled();
@@ -46,7 +52,7 @@ export const Toggle: Story = {
   },
 };
 
-/** Related choices, each on its own line. */
+/** Related choices, each on its own line. One that isn't available fades. */
 export const Several: Story = {
   render: () => (
     <Stack gap={3}>
@@ -55,10 +61,14 @@ export const Several: Story = {
       <Checkbox label="Keep the earlier Runs’ Records" disabled defaultChecked />
     </Stack>
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     await expect(canvas.getAllByRole("checkbox")).toHaveLength(3);
-    await expect(
-      canvas.getByRole("checkbox", { name: "Keep the earlier Runs’ Records" }),
-    ).toHaveAttribute("aria-disabled", "true");
+    const disabled = canvas.getByRole("checkbox", { name: "Keep the earlier Runs’ Records" });
+    await expect(disabled).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(canvas.getByText("Keep the earlier Runs’ Records"));
+    await expect(disabled).toBeChecked();
+    await expect(getComputedStyle(disabled.closest("label")!.parentElement!).opacity).toBe(
+      token("opacity.disabled"),
+    );
   },
 };

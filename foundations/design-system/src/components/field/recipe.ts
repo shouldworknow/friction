@@ -3,7 +3,7 @@ import { defineSlotRecipe } from "@pandacss/dev";
 import { focusField, focusUnderline } from "../../theme/focus.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type FieldSlot = "root" | "label" | "description" | "error" | "input";
+type FieldSlot = "root" | "label" | "description" | "error" | "errorIcon" | "input";
 
 // What a field says about itself, beneath its label or control.
 const note = { textStyle: "interface.13", color: "text.muted" } as const;
@@ -11,12 +11,14 @@ const note = { textStyle: "interface.13", color: "text.muted" } as const;
 export const field = defineSlotRecipe({
   className: "field",
   description: "A labelled control a person fills in, with a hint and an error when needed.",
-  slots: ["root", "label", "description", "error", "input"],
+  slots: ["root", "label", "description", "error", "errorIcon", "input"],
   base: {
     root: { display: "flex", flexDirection: "column", gap: "1" },
     label: { textStyle: "interface.14", fontWeight: "medium", color: "text.default" },
     description: note,
-    error: { ...note, display: "flex", alignItems: "center", gap: "1", color: "error.text" },
+    error: { ...note, display: "flex", alignItems: "flex-start", gap: "1", color: "error.text" },
+    // Keeps the icon on the first line of a message that wraps.
+    errorIcon: { display: "flex", alignItems: "center", height: "line" },
     input: {
       width: "full",
       minHeight: "control",
@@ -33,6 +35,7 @@ export const field = defineSlotRecipe({
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
       _placeholder: { color: "text.muted" },
+      "&:hover:not(:focus, :disabled, [data-invalid])": { borderColor: "border.hover" },
       "&[data-invalid]": { borderColor: "error.edge" },
       _focusVisible: focusField,
       _disabled: { cursor: "not-allowed", opacity: "disabled" },
@@ -43,26 +46,44 @@ export const field = defineSlotRecipe({
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<FieldSlot>);
 
-type ChoiceSlot = "group" | "legend" | "item" | "label" | "control" | "indicator" | "text";
+type ChoiceSlot =
+  | "group"
+  | "legend"
+  | "item"
+  | "label"
+  | "control"
+  | "indicator"
+  | "labelText"
+  | "hint";
 
 export const choice = defineSlotRecipe({
   className: "choice",
   description: "A checkbox or radio button, with its label beside it.",
-  slots: ["group", "legend", "item", "label", "control", "indicator", "text"],
+  slots: ["group", "legend", "item", "label", "control", "indicator", "labelText", "hint"],
   base: {
     group: { display: "flex", flexDirection: "column", gap: "2", margin: "0", padding: "0" },
-    legend: { padding: "0", textStyle: "interface.14", fontWeight: "medium" },
-    item: { display: "flex", flexDirection: "column", gap: "1" },
+    legend: {
+      padding: "0",
+      textStyle: "interface.14",
+      fontWeight: "medium",
+      "[data-disabled] > &": { opacity: "disabled" },
+    },
+    item: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "1",
+      _disabled: { opacity: "disabled" },
+    },
     label: {
       display: "flex",
       alignItems: "center",
       gap: "2",
+      // Only the control and its words respond to the pointer, not the space beside them.
+      alignSelf: "flex-start",
       textStyle: "interface.14",
       color: "text.default",
       cursor: "pointer",
-      // Focus shows on the label, as on other controls.
-      "&:has(:focus-visible) > span:last-child": focusUnderline,
-      "&:has([data-disabled])": { cursor: "not-allowed", opacity: "disabled" },
+      _disabled: { cursor: "not-allowed" },
     },
     control: {
       display: "inline-flex",
@@ -79,11 +100,16 @@ export const choice = defineSlotRecipe({
       borderColor: "border.control",
       // The label shows focus instead, outlined with forced colors.
       _focusVisible: { outlineStyle: "none" },
+      "label:hover > &": {
+        "&:not([data-checked], [data-disabled])": { borderColor: "border.hover" },
+      },
       "&[data-checked]": { background: "choice.checked", borderColor: "choice.checked" },
     },
     indicator: { display: "flex" },
+    // Focus shows on the label, as on other controls.
+    labelText: { "label:has(:focus-visible) > &": focusUnderline },
     // Hints sit beneath the label, past the control.
-    text: { ...note, paddingInlineStart: "6" },
+    hint: { ...note, paddingInlineStart: "6" },
   },
   variants: {
     kind: {

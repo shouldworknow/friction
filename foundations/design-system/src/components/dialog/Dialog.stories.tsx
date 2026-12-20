@@ -147,6 +147,11 @@ export const WithFields: Story = {
     await settled();
     await expect(within(dialog).getByRole("radiogroup", { name: "Runs to repeat" })).toBeVisible();
     await expect(within(dialog).getByRole("textbox", { name: "What changed" })).toBeVisible();
+    // The fields stand as far from the explanation as from the actions.
+    const [header, fields, actions] = [...dialog.children].map((part) =>
+      part.getBoundingClientRect(),
+    );
+    await expect(fields!.top - header!.bottom).toBe(actions!.top - fields!.bottom);
   },
 };
 
@@ -157,12 +162,14 @@ export const WithFields: Story = {
 export const Tall: Story = {
   render: () => (
     <Compare defaultOpen>
-      {Array.from({ length: 30 }, (_, run) => (
-        <p key={run}>
-          Run {run + 1} repeats the Scenario with the same Actors, so its Experience can be compared
-          with the same Run before the Change.
-        </p>
-      ))}
+      <Stack gap={2}>
+        {Array.from({ length: 30 }, (_, run) => (
+          <p key={run}>
+            Run {run + 1} repeats the Scenario with the same Actors, so its Experience can be
+            compared with the same Run before the Change.
+          </p>
+        ))}
+      </Stack>
     </Compare>
   ),
   play: async () => {

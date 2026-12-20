@@ -27,6 +27,7 @@ const requirements = [
   {
     foreground: [
       "border.control",
+      "border.hover",
       "border.selected",
       "focus.ring",
       "accent.edge",

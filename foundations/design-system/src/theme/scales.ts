@@ -9,6 +9,8 @@ export const scales = defineTokens({
   sizes: {
     ...space,
     full: { value: "100%" },
+    // One line of the text an element sits in.
+    line: { value: "1lh" },
     // A comfortable measure for Reading text.
     measure: { value: "38rem" },
     // WCAG 2.2 minimum target size, and the size most controls use.

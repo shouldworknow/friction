@@ -45,10 +45,10 @@ export function RadioGroup({ label, options, name, disabled, ...state }: RadioGr
                   </svg>
                 </Radio.Indicator>
               </Radio.Root>
-              <span>{option.label}</span>
+              <span className={styles.labelText}>{option.label}</span>
             </Field.Label>
             {option.description && (
-              <Field.Description className={styles.text}>{option.description}</Field.Description>
+              <Field.Description className={styles.hint}>{option.description}</Field.Description>
             )}
           </Field.Item>
         ))}

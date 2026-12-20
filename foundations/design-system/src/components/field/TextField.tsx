@@ -16,6 +16,7 @@ export interface TextFieldProps {
   /** For a longer answer, such as a description of a Change. */
   multiline?: boolean;
   name?: string;
+  /** What a single line holds. Browsers don't mark spelling in addresses. */
   type?: "text" | "url" | "email" | "search";
   value?: string;
   defaultValue?: string;
@@ -34,6 +35,7 @@ export function TextField({
   description,
   error,
   multiline = false,
+  type,
   name,
   disabled,
   ...control
@@ -46,12 +48,15 @@ export function TextField({
       )}
       <Field.Control
         {...control}
+        type={multiline ? undefined : type}
         render={multiline ? <textarea /> : undefined}
         className={styles.input}
       />
       {error && (
         <Field.Error match className={styles.error}>
-          <Icon icon={CircleAlert} />
+          <span className={styles.errorIcon}>
+            <Icon icon={CircleAlert} />
+          </span>
           {error}
         </Field.Error>
       )}

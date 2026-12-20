@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 
-import { settled } from "../testing.ts";
+import { token } from "../../../styled-system/tokens";
+import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { RadioGroup } from "./RadioGroup.tsx";
 
 const meta = {
@@ -31,7 +32,7 @@ type Story = StoryObj<typeof meta>;
  * and focus underlines the option's label.
  */
 export const RunsToRepeat: Story = {
-  play: async ({ args, canvas, userEvent }) => {
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
     const group = canvas.getByRole("radiogroup", { name: "Runs to repeat" });
     await expect(group).toBeVisible();
     const all = canvas.getByRole("radio", { name: "All 5 Runs" });
@@ -43,6 +44,10 @@ export const RunsToRepeat: Story = {
     await expect(affected).toBeChecked();
     await expect(args.onValueChange).toHaveBeenLastCalledWith("affected", expect.anything());
     await expect(affected.querySelector("svg")).toBeVisible();
+    await settled();
+    await expect(getComputedStyle(affected).backgroundColor).toBe(
+      whenForced(systemColor("Canvas"), resolvedColor("choice.checked", canvasElement)),
+    );
 
     await userEvent.keyboard("{ArrowUp}");
     await expect(all).toBeChecked();
@@ -51,5 +56,20 @@ export const RunsToRepeat: Story = {
     await expect(getComputedStyle(canvas.getByText("All 5 Runs")).textDecorationLine).toBe(
       "underline",
     );
+  },
+};
+
+/** A choice that isn't available fades as a whole, its name and hints included. */
+export const Disabled: Story = {
+  args: { disabled: true },
+  play: async ({ canvas, userEvent }) => {
+    const affected = canvas.getByRole("radio", { name: "The 4 Runs with this Finding" });
+    await userEvent.click(canvas.getByText("The 4 Runs with this Finding"));
+    await expect(affected).not.toBeChecked();
+    const faded = token("opacity.disabled");
+    await expect(getComputedStyle(canvas.getByText("Runs to repeat")).opacity).toBe(faded);
+    for (const radio of canvas.getAllByRole("radio")) {
+      await expect(getComputedStyle(radio.closest("label")!.parentElement!).opacity).toBe(faded);
+    }
   },
 };

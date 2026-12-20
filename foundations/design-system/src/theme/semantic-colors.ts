@@ -52,6 +52,10 @@ export const semanticColors = defineSemanticTokens.colors({
         "The edge of a control, such as a field, checkbox or button. 3:1 on every surface.",
       value: { base: "{colors.gray.light.9}", _dark: "{colors.gray.dark.9}" },
     },
+    hover: {
+      description: "The edge of a field, checkbox or radio button under the pointer.",
+      value: { base: "{colors.gray.light.11}", _dark: "{colors.gray.dark.11}" },
+    },
     selected: {
       description: "Marks the current item among others, such as the selected tab's underline.",
       value: { base: "{colors.gray.light.12}", _dark: "{colors.gray.dark.12}" },

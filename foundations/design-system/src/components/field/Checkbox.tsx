@@ -29,9 +29,9 @@ export function Checkbox({ label, description, name, disabled, ...state }: Check
             <Icon icon={Check} size={12} />
           </BaseCheckbox.Indicator>
         </BaseCheckbox.Root>
-        <span>{label}</span>
+        <span className={styles.labelText}>{label}</span>
       </Field.Label>
-      {description && <Field.Description className={styles.text}>{description}</Field.Description>}
+      {description && <Field.Description className={styles.hint}>{description}</Field.Description>}
     </Field.Root>
   );
 }

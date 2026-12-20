@@ -27,8 +27,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * A labelled field with a hint. Focus thickens its edge in slate, inside the
- * field, so nothing around it moves.
+ * A labelled field with a hint. Its edge strengthens under the pointer, and
+ * focus thickens it in slate, inside the field, so nothing around it moves.
  */
 export const WithHint: Story = {
   play: async ({ args, canvas, canvasElement, userEvent }) => {
@@ -73,6 +73,7 @@ export const Multiline: Story = {
 export const Invalid: Story = {
   args: {
     label: "System’s address",
+    type: "url",
     description: "Where the Actors reach the System.",
     defaultValue: "tracker.internal",
     error: "Enter the address with its scheme, such as https://tracker.example.com.",

@@ -46,12 +46,14 @@ function Popup({ title, description, children }: DialogPopupProps) {
       <BaseDialog.Backdrop className={styles.backdrop} />
       <BaseDialog.Viewport className={styles.viewport}>
         <BaseDialog.Popup className={styles.popup}>
-          <BaseDialog.Title className={heading({ size: "16" })}>{title}</BaseDialog.Title>
-          {description && (
-            <BaseDialog.Description className={styles.description}>
-              {description}
-            </BaseDialog.Description>
-          )}
+          <div className={styles.header}>
+            <BaseDialog.Title className={heading({ size: "16" })}>{title}</BaseDialog.Title>
+            {description && (
+              <BaseDialog.Description className={styles.description}>
+                {description}
+              </BaseDialog.Description>
+            )}
+          </div>
           {children}
         </BaseDialog.Popup>
       </BaseDialog.Viewport>

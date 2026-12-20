@@ -2,7 +2,7 @@ import { defineSlotRecipe } from "@pandacss/dev";
 
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "backdrop" | "viewport" | "popup" | "description" | "actions";
+type Slot = "backdrop" | "viewport" | "popup" | "header" | "description" | "actions";
 
 // Fades in and out, which suits reduced motion too.
 const fade = {
@@ -16,7 +16,7 @@ const fade = {
 export const dialog = defineSlotRecipe({
   className: "dialog",
   description: "A task that needs a person's attention before they return to the page.",
-  slots: ["backdrop", "viewport", "popup", "description", "actions"],
+  slots: ["backdrop", "viewport", "popup", "header", "description", "actions"],
   base: {
     backdrop: {
       position: "fixed",
@@ -38,7 +38,8 @@ export const dialog = defineSlotRecipe({
       layerStyle: "modal",
       display: "flex",
       flexDirection: "column",
-      gap: "2",
+      // What the dialog asks for stands apart from what it explains, and from its actions.
+      gap: "5",
       width: "full",
       maxWidth: "dialog",
       // Centered while it fits, and from the top once it doesn't.
@@ -46,19 +47,14 @@ export const dialog = defineSlotRecipe({
       padding: "5",
       ...fade,
     },
-    description: {
-      textStyle: "interface.14",
-      color: "text.muted",
-      // What the dialog asks for stands apart from what it explains, as its actions do.
-      "& + *": { marginBlockStart: "3" },
-    },
+    header: { display: "flex", flexDirection: "column", gap: "2" },
+    description: { textStyle: "interface.14", color: "text.muted" },
     // The completing action comes last, where the eye ends.
     actions: {
       display: "flex",
       flexWrap: "wrap",
       justifyContent: "flex-end",
       gap: "2",
-      marginBlockStart: "3",
     },
   },
   staticCss: ["*"],
