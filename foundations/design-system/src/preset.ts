@@ -69,7 +69,7 @@ export const friction = definePreset({
       // The shell's layout follows the space it has, not the window's, so it
       // also adapts inside a narrower frame.
       sidebarBeside: "@container shell (min-width: 48rem)",
-      paneBeside: "@container shell (min-width: 70rem)",
+      paneBeside: "@container shell (min-width: 75rem)",
     },
   },
   theme: {

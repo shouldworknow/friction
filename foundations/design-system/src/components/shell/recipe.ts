@@ -1,6 +1,6 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
-import { focusUnderline } from "../../theme/focus.ts";
+import { focusEdge, focusUnderline } from "../../theme/focus.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 type Slot =
@@ -15,7 +15,8 @@ type Slot =
   | "content"
   | "main"
   | "pane"
-  | "drawer";
+  | "drawer"
+  | "drawerHeader";
 
 // Lines between regions are quiet, like other edges that organize content.
 
@@ -35,16 +36,17 @@ export const shell = defineSlotRecipe({
     "main",
     "pane",
     "drawer",
+    "drawerHeader",
   ],
   base: {
     root: {
       containerType: "inline-size",
       containerName: "shell",
+      layerStyle: "page",
       position: "relative",
       display: "flex",
+      // The window's height, which an app's shell fills.
       height: "viewport",
-      background: "surface.page",
-      color: "text.default",
     },
     // Lets keyboard users pass the sidebar. Hidden until focused.
     skip: {
@@ -90,7 +92,9 @@ export const shell = defineSlotRecipe({
       borderBlockEndWidth: "thin",
       borderBlockEndStyle: "solid",
       borderBlockEndColor: "border.default",
-      _sidebarBeside: { paddingInlineStart: "5" },
+      // Lined up with the main content beneath it.
+      _sidebarBeside: { paddingInlineStart: "10" },
+      _paneBeside: { paddingInlineStart: "8" },
     },
     menu: { display: "flex", _sidebarBeside: { display: "none" } },
     // Shortens before the actions wrap beneath it.
@@ -110,7 +114,9 @@ export const shell = defineSlotRecipe({
       paddingBlock: "8",
       paddingInline: "4",
       _sidebarBeside: { paddingInline: "10" },
-      _paneBeside: { overflowY: "auto" },
+      // Tighter beside the pane, so the Finding keeps a comfortable measure.
+      _paneBeside: { overflowY: "auto", paddingInline: "8" },
+      _focusVisible: focusEdge,
     },
     // Lined up with the main content above it, until it moves beside it.
     pane: {
@@ -130,7 +136,10 @@ export const shell = defineSlotRecipe({
         borderInlineStartStyle: "solid",
         borderInlineStartColor: "border.default",
       },
+      _focusVisible: focusEdge,
     },
+    drawerHeader: { display: "flex", justifyContent: "flex-end", paddingBlockEnd: "2" },
+    // Flush with the window's edge, so it has no border there.
     drawer: {
       layerStyle: "modal",
       position: "fixed",
@@ -143,6 +152,8 @@ export const shell = defineSlotRecipe({
       padding: "2",
       overflowY: "auto",
       borderRadius: "none",
+      borderBlockStyle: "none",
+      borderInlineStartStyle: "none",
       transitionProperty: "opacity",
       transitionDuration: "normal",
       transitionTimingFunction: "standard",

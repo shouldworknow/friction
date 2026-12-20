@@ -106,7 +106,14 @@ const evidence = (
     </Tabs.List>
     {runs.map((run) => (
       <Tabs.Panel key={run} value={run}>
-        Run {run}: create_cycle stored 22 January.
+        {/* Longer than the pane, which then scrolls. */}
+        <Stack gap={3}>
+          {Array.from({ length: 40 }, (_, step) => (
+            <Text key={step} as="p" variant="supporting">
+              Run {run}, step {step + 1}: the agent read the cycle and planned its weeks.
+            </Text>
+          ))}
+        </Stack>
       </Tabs.Panel>
     ))}
   </Tabs.Root>
@@ -124,13 +131,15 @@ function FindingScreen() {
   );
 }
 
+const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
 // Following a link would leave the test's page.
 const stay = (event: MouseEvent) => event.preventDefault();
 
 const width =
   (pixels: number): Decorator =>
   (Story) => (
-    <div style={{ width: pixels }}>
+    <div data-width style={{ width: pixels }}>
       <Story />
     </div>
   );
@@ -155,13 +164,27 @@ export const Wide: Story = {
       await expect(canvas.queryByRole("button", { name: "Open navigation" })).toBeNull();
     });
 
+    await step("scrolls the pane from the keyboard", async () => {
+      await expect(pane.scrollHeight).toBeGreaterThan(pane.clientHeight);
+      await expect(pane).toHaveAttribute("tabindex", "0");
+    });
+
     await step("skips to the content", async () => {
       await userEvent.tab();
       const skip = canvas.getByRole("link", { name: "Skip to content" });
       await expect(skip).toHaveFocus();
       await expect(skip.getBoundingClientRect().width).toBeGreaterThan(1);
-      await expect(skip).toHaveAttribute("href", `#${main.id}`);
-      await expect(main).toHaveAttribute("tabindex", "-1");
+      // The test page's base element would send links to its parent.
+      const base = document.querySelector("base");
+      const target = base?.getAttribute("target");
+      base?.removeAttribute("target");
+      try {
+        await userEvent.keyboard("{Enter}");
+        await waitFor(() => expect(main).toHaveFocus());
+        await expect(main.matches(":focus-visible")).toBe(true);
+      } finally {
+        if (target) base?.setAttribute("target", target);
+      }
     });
   },
 };
@@ -184,15 +207,15 @@ export const Medium: Story = {
 };
 
 /**
- * In a narrow window, such as a phone's, the sidebar opens in a drawer from
- * the header, and closes when a person follows one of its links.
+ * In a narrow window, the sidebar opens in a drawer from the header. It closes
+ * when a person follows one of its links, leaving focus to the new page, or
+ * with its close button, returning focus to the menu.
  */
 export const Narrow: Story = {
   args: { sidebar, children: null },
   decorators: [width(375)],
   render: () => <FindingScreen />,
   play: async ({ canvas, userEvent }) => {
-    document.addEventListener("click", stay);
     await expect(canvas.queryByRole("navigation", { name: "Investigation" })).toBeNull();
     // Where the page sits shortens, and the actions move beneath it.
     const trail = canvas.getByRole("navigation", { name: "Breadcrumb" });
@@ -203,12 +226,21 @@ export const Narrow: Story = {
     );
     const menu = canvas.getByRole("button", { name: "Open navigation" });
     await userEvent.click(menu);
+    await userEvent.click(await screen.findByRole("button", { name: "Close navigation" }));
+    await closed();
+    await expect(menu).toHaveFocus();
+
+    await userEvent.click(menu);
     const drawer = await screen.findByRole("dialog", { name: "Navigation" });
     await waitFor(() => expect(drawer).toBeVisible());
-    await userEvent.click(screen.getByRole("link", { name: "Runs 5" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    await expect(menu).toHaveFocus();
-    document.removeEventListener("click", stay);
+    document.addEventListener("click", stay);
+    try {
+      await userEvent.click(screen.getByRole("link", { name: "Runs 5" }));
+      await closed();
+    } finally {
+      document.removeEventListener("click", stay);
+    }
+    await expect(menu).not.toHaveFocus();
   },
 };
 
@@ -224,5 +256,20 @@ export const Drawer: Story = {
     await expect(
       screen.getByRole("navigation", { name: "Investigation" }).closest("[role=dialog]"),
     ).toBe(drawer);
+  },
+};
+
+/** The drawer closes once the shell widens enough for the sidebar, such as when a tablet turns. */
+export const Widened: Story = {
+  args: { sidebar, children: null },
+  decorators: [width(375)],
+  render: () => <FindingScreen />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Open navigation" }));
+    await screen.findByRole("dialog", { name: "Navigation" });
+    const frame = canvasElement.querySelector<HTMLElement>("[data-width]")!;
+    frame.style.width = "1000px";
+    await closed();
+    await expect(canvas.getAllByRole("navigation", { name: "Investigation" })).toHaveLength(1);
   },
 };

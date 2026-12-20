@@ -24,6 +24,8 @@ Present Records verbatim, set apart from Friction’s own writing. Mark Friction
 
 Open Evidence in context, beside or within the Finding it supports. Preserve scroll position, selection and unfinished work when someone returns.
 
+Frame every screen the same way: a sidebar, a header saying where the page sits with its actions, and the content, with supporting material such as Evidence in a pane beside it. Design for desktop screens, keeping Evidence beside a Finding on a typical laptop. As space runs out, move the pane beneath the content, then the sidebar into a drawer, keeping narrower screens usable rather than optimizing for them.
+
 ### Show strength and differences honestly
 
 Convey the strength of Evidence and how widespread a Finding is without reducing them to a single score. Make inconclusive results look inconclusive. Show how a Change affected different Actors, not only the overall result.
@@ -33,8 +35,6 @@ Pair every use of color with text, shape or an icon.
 ### Let density follow the level of detail
 
 Use spacious layouts for Findings and their explanations and compact layouts for timelines, interactions and comparisons across Runs. Keep concepts recognizable at every level, so zooming in and out feels continuous.
-
-Frame every screen the same way: a sidebar, a header saying where the page sits with its actions, and the content, with supporting material such as Evidence in a pane beside it. As space runs out, move the pane beneath the content, then the sidebar into a drawer.
 
 ### Write clearly, with personality
 

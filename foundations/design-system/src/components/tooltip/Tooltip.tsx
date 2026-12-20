@@ -1,9 +1,12 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { tooltip } from "../../../styled-system/recipes";
 
 const styles = tooltip();
+
+// How long the pointer rests on a control before its tooltip opens.
+const delay = 400;
 
 export interface TooltipProps {
   /** The control's name, which it also carries for assistive technologies. */
@@ -19,7 +22,7 @@ export interface TooltipProps {
 export function Tooltip({ label, children }: TooltipProps) {
   return (
     <BaseTooltip.Root>
-      <BaseTooltip.Trigger delay={400} render={children} />
+      <BaseTooltip.Trigger delay={delay} render={children} />
       <BaseTooltip.Portal>
         <BaseTooltip.Positioner side="bottom" sideOffset={6}>
           {/* Assistive technologies read the label on the control itself. */}
@@ -30,4 +33,12 @@ export function Tooltip({ label, children }: TooltipProps) {
       </BaseTooltip.Portal>
     </BaseTooltip.Root>
   );
+}
+
+/**
+ * Groups the tooltips of a screen, so moving from one control to the next,
+ * such as Previous and Next Finding, shows its tooltip without waiting again.
+ */
+export function TooltipGroup({ children }: { children: ReactNode }) {
+  return <BaseTooltip.Provider delay={delay}>{children}</BaseTooltip.Provider>;
 }

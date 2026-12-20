@@ -7,7 +7,10 @@ import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { Tooltip } from "../tooltip/Tooltip.tsx";
 
 // Without `render`, a button is always a native button.
-type BaseProps = Omit<Contract<ComponentProps<typeof BaseButton>>, "nativeButton" | "children">;
+type BaseProps = Omit<
+  Contract<ComponentProps<typeof BaseButton>>,
+  "nativeButton" | "focusableWhenDisabled" | "children"
+>;
 
 interface Shared extends Omit<BaseProps, "aria-label"> {
   /** Small fits a dense header or toolbar. */
@@ -52,7 +55,13 @@ export function Button({
 }: ButtonProps) {
   const iconOnly = label !== undefined;
   const element = (
-    <BaseButton {...props} aria-label={label} className={button({ tone, size, iconOnly })}>
+    <BaseButton
+      {...props}
+      aria-label={label}
+      // A disabled icon-only button still shows its name on hover and focus.
+      focusableWhenDisabled={iconOnly}
+      className={button({ tone, size, iconOnly })}
+    >
       {icon && <Icon icon={icon} />}
       {children}
     </BaseButton>

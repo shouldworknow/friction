@@ -21,10 +21,30 @@ afterEach(async ({ expect, task }) => {
   // Stories render into a container beside Storybook's own wrappers.
   const canvas = document.body.querySelector(":scope > div:not(.sb-wrapper)");
   if (canvas === null) throw new Error("The story's canvas is missing.");
-  // A dialog renders outside the canvas, so capture the viewport it fills,
-  // with the dimmed page behind it, or the drawer the shell opens. Their
-  // recipes name them.
-  const dialog = document.querySelector(".dialog__viewport, .shell__drawer");
   await document.fonts.ready;
-  await expect(page.elementLocator(dialog ?? canvas)).toMatchScreenshot(task.name);
+  if (!popupOpen(canvas)) {
+    await expect(page.elementLocator(canvas)).toMatchScreenshot(task.name);
+    return;
+  }
+  // A popup, such as a dialog or tooltip, renders outside the canvas, so
+  // capture the whole window through an element that covers it.
+  const window = document.createElement("div");
+  window.style.cssText = "position: fixed; inset: 0; pointer-events: none";
+  document.body.append(window);
+  try {
+    await expect(page.elementLocator(window)).toMatchScreenshot(task.name);
+  } finally {
+    window.remove();
+  }
 });
+
+// Whether a popup is open in a container beside the canvas.
+function popupOpen(canvas: Element): boolean {
+  return [...document.body.children].some(
+    (child) =>
+      child !== canvas &&
+      child instanceof HTMLDivElement &&
+      !child.classList.contains("sb-wrapper") &&
+      child.childElementCount > 0,
+  );
+}

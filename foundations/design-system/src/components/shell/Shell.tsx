@@ -1,9 +1,19 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { Menu } from "lucide-react";
-import { createContext, type MouseEvent, type ReactNode, use, useId, useState } from "react";
+import { Menu, X } from "lucide-react";
+import {
+  createContext,
+  type MouseEvent,
+  type ReactNode,
+  use,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 
 import { dialog, shell } from "../../../styled-system/recipes";
 import { Button } from "../button/Button.tsx";
+import { TooltipGroup } from "../tooltip/Tooltip.tsx";
 
 const styles = shell();
 const { backdrop } = dialog();
@@ -40,30 +50,79 @@ export interface ShellPaneProps {
 // Where the skip link leads.
 const MainId = createContext("");
 
+// A click that follows a link in this page, rather than opening a new tab.
+const followsLink = (event: MouseEvent) =>
+  event.button === 0 &&
+  !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) &&
+  event.target instanceof Element &&
+  event.target.closest("a") !== null;
+
+/** Closes the drawer once the sidebar fits beside the content again. */
+function useCloseWhenSidebarFits(
+  sidebar: HTMLElement | null,
+  open: boolean,
+  setOpen: (open: boolean) => void,
+) {
+  useEffect(() => {
+    if (!open || sidebar === null) return undefined;
+    const observer = new ResizeObserver(() => {
+      if (getComputedStyle(sidebar).display !== "none") setOpen(false);
+    });
+    observer.observe(sidebar.parentElement ?? sidebar);
+    return () => observer.disconnect();
+  }, [sidebar, open, setOpen]);
+}
+
 function Root({ sidebar, children }: ShellRootProps) {
   const mainId = useId();
   const [open, setOpen] = useState(false);
-  // Following a link in the drawer leaves it, as the page changes.
+  const [sidebarElement, setSidebarElement] = useState<HTMLElement | null>(null);
+  const followed = useRef(false);
+  useCloseWhenSidebarFits(sidebarElement, open, setOpen);
   const closeOnLink = (event: MouseEvent) => {
-    if (event.target instanceof Element && event.target.closest("a")) setOpen(false);
+    if (!followsLink(event)) return;
+    followed.current = true;
+    setOpen(false);
+  };
+  // The page changes when a link is followed, so focus is left to it rather
+  // than returned to the menu button.
+  const finalFocus = () => {
+    const returnFocus = !followed.current;
+    followed.current = false;
+    return returnFocus;
   };
   return (
     <MainId value={mainId}>
-      <BaseDialog.Root open={open} onOpenChange={setOpen}>
-        <div className={styles.root}>
-          <a href={`#${mainId}`} className={styles.skip}>
-            Skip to content
-          </a>
-          <div className={styles.sidebar}>{sidebar}</div>
-          <div className={styles.column}>{children}</div>
-        </div>
-        <BaseDialog.Portal>
-          <BaseDialog.Backdrop className={backdrop} />
-          <BaseDialog.Popup aria-label="Navigation" className={styles.drawer} onClick={closeOnLink}>
-            {sidebar}
-          </BaseDialog.Popup>
-        </BaseDialog.Portal>
-      </BaseDialog.Root>
+      <TooltipGroup>
+        <BaseDialog.Root open={open} onOpenChange={setOpen}>
+          <div className={styles.root}>
+            <a href={`#${mainId}`} className={styles.skip}>
+              Skip to content
+            </a>
+            {/* The sidebar renders here and, when it doesn't fit, in the drawer. */}
+            <div ref={setSidebarElement} className={styles.sidebar}>
+              {sidebar}
+            </div>
+            <div className={styles.column}>{children}</div>
+          </div>
+          <BaseDialog.Portal>
+            <BaseDialog.Backdrop className={backdrop} />
+            <BaseDialog.Popup
+              aria-label="Navigation"
+              className={styles.drawer}
+              finalFocus={finalFocus}
+              onClick={closeOnLink}
+            >
+              <div className={styles.drawerHeader}>
+                <BaseDialog.Close
+                  render={<Button size="small" icon={X} label="Close navigation" />}
+                />
+              </div>
+              {sidebar}
+            </BaseDialog.Popup>
+          </BaseDialog.Portal>
+        </BaseDialog.Root>
+      </TooltipGroup>
     </MainId>
   );
 }
@@ -76,7 +135,7 @@ function Header({ children, actions }: ShellHeaderProps) {
   return (
     <header className={styles.header}>
       <span className={styles.menu}>
-        <BaseDialog.Trigger render={<Button icon={Menu} label="Open navigation" />} />
+        <BaseDialog.Trigger render={<Button size="small" icon={Menu} label="Open navigation" />} />
       </span>
       <div className={styles.start}>{children}</div>
       {actions && <div className={styles.end}>{actions}</div>}
@@ -100,7 +159,8 @@ function Main({ children }: ShellMainProps) {
 /** Supports the main content, such as a Finding's Evidence. */
 function Pane({ children, ...props }: ShellPaneProps) {
   return (
-    <aside {...props} className={styles.pane}>
+    // Focusable, so a keyboard can scroll it even when it holds only text.
+    <aside {...props} tabIndex={0} className={styles.pane}>
       {children}
     </aside>
   );
