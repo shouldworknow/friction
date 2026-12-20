@@ -74,6 +74,10 @@ Use IBM Plex Sans for interface and reading text and IBM Plex Mono for Records. 
 - **Reading** for Findings, explanations and other prose.
 - **Record** for Records, identifiers and code.
 
+### Icons
+
+Use Lucide icons at the size of the text beside them, with a light stroke. Let an icon support a label rather than replace it. Show an icon alone only for familiar actions in a toolbar, and name the action for assistive technologies.
+
 ### Space and surfaces
 
 Use a 4px spacing scale, a comfortable reading measure for prose and targets that meet the WCAG 2.2 minimum size.

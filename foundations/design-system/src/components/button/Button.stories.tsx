@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { ChevronLeft, ChevronRight, GitCompareArrows } from "lucide-react";
 import { expect, fn } from "storybook/test";
 
 import { token } from "../../../styled-system/tokens";
+import { Inline } from "../layout/Layout.tsx";
 import {
   computedStyle,
   focusedControlStyle,
   resolvedColor,
+  resolvedLength,
   settled,
   systemColor,
   whenForced,
@@ -59,5 +62,48 @@ export const Disabled: Story = {
     await expect(getComputedStyle(button).opacity).toBe(token("opacity.disabled"));
     await userEvent.click(button);
     await expect(args.onClick).not.toHaveBeenCalled();
+  },
+};
+
+/** An icon leads the label when it helps recognize the action at a glance. */
+export const WithIcon: Story = {
+  args: { children: "Compare after a Change", icon: GitCompareArrows },
+  play: async ({ canvas }) => {
+    const button = canvas.getByRole("button", { name: "Compare after a Change" });
+    const icon = button.querySelector("svg");
+    await expect(icon).toHaveAttribute("aria-hidden", "true");
+    await expect(button.firstElementChild).toBe(icon);
+  },
+};
+
+/**
+ * An icon alone, for familiar actions in a toolbar, such as moving to the
+ * next Finding. Its label names it for assistive technologies.
+ */
+export const IconOnly: Story = {
+  args: { children: undefined, icon: ChevronRight, "aria-label": "Next Finding" },
+  play: async ({ canvas, canvasElement }) => {
+    const button = canvas.getByRole("button", { name: "Next Finding" });
+    const { width, height } = button.getBoundingClientRect();
+    await expect(width).toBe(height);
+    await expect(`${height}px`).toBe(resolvedLength("sizes.control", canvasElement));
+  },
+};
+
+/** A small button fits a dense header or toolbar. */
+export const Small: Story = {
+  render: () => (
+    <Inline gap={2} align="center">
+      <Button size="small" icon={ChevronLeft} aria-label="Previous Finding" />
+      <Button size="small" icon={ChevronRight} aria-label="Next Finding" />
+      <Button size="small" icon={GitCompareArrows}>
+        Compare after a Change
+      </Button>
+    </Inline>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const heights = canvas.getAllByRole("button").map((button) => getComputedStyle(button).height);
+    const small = resolvedLength("sizes.controlSmall", canvasElement);
+    await expect(heights).toEqual([small, small, small]);
   },
 };

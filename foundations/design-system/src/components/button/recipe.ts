@@ -12,10 +12,6 @@ export const button = defineRecipe({
     alignItems: "center",
     justifyContent: "center",
     gap: "2",
-    height: "control",
-    paddingInline: "3",
-    textStyle: "interface.14",
-    fontWeight: "medium",
     whiteSpace: "nowrap",
     borderWidth: "thin",
     borderStyle: "solid",
@@ -29,6 +25,23 @@ export const button = defineRecipe({
     _disabled: { cursor: "not-allowed", opacity: "disabled" },
   },
   variants: {
+    size: {
+      // Weight after the text style, whose weight it overrides.
+      default: {
+        height: "control",
+        paddingInline: "3",
+        textStyle: "interface.14",
+        fontWeight: "medium",
+      },
+      small: {
+        height: "controlSmall",
+        paddingInline: "2",
+        textStyle: "interface.13",
+        fontWeight: "medium",
+      },
+    },
+    // A square holding just an icon.
+    iconOnly: { true: { paddingInline: "0", aspectRatio: "square" } },
     tone: {
       primary: {
         color: "accent.onSolid",

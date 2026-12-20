@@ -14,11 +14,16 @@ export const scales = defineTokens({
     // WCAG 2.2 minimum target size, and the size most controls use.
     targetMin: { value: "1.5rem" },
     control: { value: "2rem" },
+    // For dense headers and toolbars.
+    controlSmall: { value: "1.75rem" },
   },
   radii: {
     none: { value: "0" },
     sm: { value: "3px" },
     md: { value: "4px" },
+  },
+  aspectRatios: {
+    square: { value: "1 / 1" },
   },
   borderWidths: {
     thin: { value: "1px" },

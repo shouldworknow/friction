@@ -6,6 +6,7 @@ import { button } from "./components/button/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
 import { table, tableCell } from "./components/table/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
+import { icon } from "./components/icon/recipe.ts";
 import { heading, text } from "./components/text/recipe.ts";
 import { interpretation } from "./patterns/interpretation/recipe.ts";
 import { record } from "./patterns/record/recipe.ts";
@@ -75,7 +76,7 @@ export const friction = definePreset({
     semanticTokens: { colors: semanticColors, shadows },
     textStyles,
     layerStyles: materials,
-    recipes: { button, heading, inline, reading, stack, tableCell, text },
+    recipes: { button, heading, icon, inline, reading, stack, tableCell, text },
     slotRecipes: { breadcrumbs, interpretation, record, table, tabs },
   },
   globalCss: documentStyles,

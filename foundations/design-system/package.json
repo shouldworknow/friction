@@ -16,7 +16,8 @@
   "dependencies": {
     "@base-ui/react": "catalog:",
     "@fontsource/ibm-plex-mono": "catalog:",
-    "@fontsource/ibm-plex-sans": "catalog:"
+    "@fontsource/ibm-plex-sans": "catalog:",
+    "lucide-react": "catalog:"
   },
   "devDependencies": {
     "@oxlint/plugins": "catalog:",
