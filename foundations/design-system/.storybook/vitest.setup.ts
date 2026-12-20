@@ -22,8 +22,8 @@ afterEach(async ({ expect, task }) => {
   const canvas = document.body.querySelector(":scope > div:not(.sb-wrapper)");
   if (canvas === null) throw new Error("The story's canvas is missing.");
   // A dialog renders outside the canvas, so capture the viewport it fills,
-  // with the dimmed page behind it.
-  const dialog = document.querySelector("[role=dialog]")?.parentElement;
+  // with the dimmed page behind it. Its recipe names that viewport.
+  const dialog = document.querySelector(".dialog__viewport");
   await document.fonts.ready;
   await expect(page.elementLocator(dialog ?? canvas)).toMatchScreenshot(task.name);
 });

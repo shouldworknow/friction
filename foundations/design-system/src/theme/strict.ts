@@ -9,6 +9,7 @@ export interface StrictRecipe {
   description: string;
   base: SystemStyleObject;
   variants?: Record<string, Record<string, SystemStyleObject>>;
+  defaultVariants?: Record<string, string>;
   staticCss: ["*"];
 }
 

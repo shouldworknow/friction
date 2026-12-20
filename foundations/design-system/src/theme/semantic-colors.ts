@@ -135,7 +135,8 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" },
     },
   },
-  outcome: {
+  // Differences a Comparison finds.
+  difference: {
     improvement: {
       description: "A change for the better.",
       value: { base: "{colors.teal.light.11}", _dark: "{colors.teal.dark.11}" },

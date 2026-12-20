@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { GitCompareArrows } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
@@ -10,7 +11,6 @@ const meta = {
   title: "Components/Dialog",
   component: Dialog.Root,
   tags: ["draft"],
-  args: { onOpenChange: fn() },
 } satisfies Meta<typeof Dialog.Root>;
 
 export default meta;
@@ -18,17 +18,31 @@ type Story = StoryObj<typeof meta>;
 
 const start = fn();
 
-function Compare(props: DialogRootProps) {
+interface CompareProps extends Pick<DialogRootProps, "defaultOpen"> {
+  children?: ReactNode;
+}
+
+// The primary action starts the Comparison, then closes the dialog by
+// controlling whether it's open.
+function Compare({ defaultOpen = false, children }: CompareProps) {
+  const [open, setOpen] = useState(defaultOpen);
   return (
-    <Dialog.Root {...props}>
+    <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger icon={GitCompareArrows}>Compare after a Change</Dialog.Trigger>
       <Dialog.Popup
         title="Compare after a Change"
         description="Friction runs the Scenario again against the changed System, and compares each Experience with this Investigation as the Baseline."
       >
+        {children}
         <Dialog.Actions>
           <Dialog.Close>Cancel</Dialog.Close>
-          <Button tone="primary" onClick={start}>
+          <Button
+            tone="primary"
+            onClick={() => {
+              start();
+              setOpen(false);
+            }}
+          >
             Start Comparison
           </Button>
         </Dialog.Actions>
@@ -37,13 +51,15 @@ function Compare(props: DialogRootProps) {
   );
 }
 
+const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
 /**
  * A task that needs a person's attention, such as starting a Comparison. The
  * dialog explains what will happen, and its one filled primary action
- * completes it.
+ * completes it and closes the dialog.
  */
 export const CompareAfterAChange: Story = {
-  render: (args) => <Compare {...args} />,
+  render: () => <Compare />,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     const trigger = canvas.getByRole("button", { name: "Compare after a Change" });
 
@@ -58,35 +74,73 @@ export const CompareAfterAChange: Story = {
       );
     });
 
-    await step("completes with its one primary action", async () => {
+    await step("completes with its one primary action, then closes", async () => {
       const primary = screen.getByRole("button", { name: "Start Comparison" });
       await expect(getComputedStyle(primary).backgroundColor).toBe(
         whenForced(systemColor("ButtonFace"), resolvedColor("accent.solid", canvasElement)),
       );
       await userEvent.click(primary);
       await expect(start).toHaveBeenCalledOnce();
-    });
-
-    await step("closes with Escape and returns focus", async () => {
-      await userEvent.keyboard("{Escape}");
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await closed();
       await expect(trigger).toHaveFocus();
     });
 
-    await step("closes with Cancel", async () => {
+    await step("closes with Escape, Cancel or a click outside", async () => {
+      await userEvent.click(trigger);
+      await screen.findByRole("dialog");
+      await userEvent.keyboard("{Escape}");
+      await closed();
+      await expect(trigger).toHaveFocus();
+
       await userEvent.click(trigger);
       await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await closed();
+
+      await userEvent.click(trigger);
+      const dialog = await screen.findByRole("dialog");
+      await userEvent.click(dialog.parentElement!);
+      await closed();
+      await expect(start).toHaveBeenCalledOnce();
     });
   },
 };
 
 /** Open, above the dimmed page. */
 export const Open: Story = {
-  args: { defaultOpen: true },
-  render: (args) => <Compare {...args} />,
+  render: () => <Compare defaultOpen />,
   play: async () => {
     await screen.findByRole("dialog", { name: "Compare after a Change" });
     await settled();
+  },
+};
+
+/**
+ * A dialog taller than the window, such as at high zoom, scrolls from its
+ * title down to its actions.
+ */
+export const Tall: Story = {
+  render: () => (
+    <Compare defaultOpen>
+      {Array.from({ length: 30 }, (_, run) => (
+        <p key={run}>
+          Run {run + 1} repeats the Scenario with the same Actors, so its Experience can be compared
+          with the same Run before the Change.
+        </p>
+      ))}
+    </Compare>
+  ),
+  play: async () => {
+    const dialog = await screen.findByRole("dialog", { name: "Compare after a Change" });
+    await settled();
+    const viewport = dialog.parentElement!;
+    await expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
+    // Focus starts on Cancel, scrolled into view at the end of the dialog.
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    await expect(cancel).toHaveFocus();
+    await expect(cancel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    // Scrolling back up reaches the title.
+    viewport.scrollTop = 0;
+    const title = screen.getByRole("heading", { name: "Compare after a Change" });
+    await waitFor(() => expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(0));
   },
 };

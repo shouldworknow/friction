@@ -2,7 +2,7 @@ import { defineSlotRecipe } from "@pandacss/dev";
 
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "backdrop" | "viewport" | "popup" | "title" | "description" | "actions";
+type Slot = "backdrop" | "viewport" | "popup" | "description" | "actions";
 
 // Fades in and out, which suits reduced motion too.
 const fade = {
@@ -16,7 +16,7 @@ const fade = {
 export const dialog = defineSlotRecipe({
   className: "dialog",
   description: "A task that needs a person's attention before they return to the page.",
-  slots: ["backdrop", "viewport", "popup", "title", "description", "actions"],
+  slots: ["backdrop", "viewport", "popup", "description", "actions"],
   base: {
     backdrop: {
       position: "fixed",
@@ -25,13 +25,14 @@ export const dialog = defineSlotRecipe({
       opacity: "backdrop",
       ...fade,
     },
+    // Scrolls a dialog taller than the window, such as at high zoom.
     viewport: {
       position: "fixed",
       inset: "0",
       display: "flex",
-      alignItems: "center",
       justifyContent: "center",
       padding: "4",
+      overflowY: "auto",
     },
     popup: {
       layerStyle: "modal",
@@ -40,12 +41,12 @@ export const dialog = defineSlotRecipe({
       gap: "2",
       width: "full",
       maxWidth: "dialog",
+      // Centered while it fits, and from the top once it doesn't.
+      marginBlock: "auto",
       padding: "5",
       ...fade,
-      _focusVisible: { outlineWidth: "focus", outlineStyle: "solid", outlineColor: "focus.ring" },
     },
-    title: { margin: "0", textStyle: "reading.16", fontWeight: "medium" },
-    description: { margin: "0", textStyle: "interface.14", color: "text.muted" },
+    description: { textStyle: "interface.14", color: "text.muted" },
     // The completing action comes last, where the eye ends.
     actions: {
       display: "flex",

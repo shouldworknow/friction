@@ -1,7 +1,7 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import type { ComponentProps, ReactNode } from "react";
 
-import { dialog } from "../../../styled-system/recipes";
+import { dialog, heading } from "../../../styled-system/recipes";
 import { Button } from "../button/Button.tsx";
 import type { LucideIcon } from "../icon/Icon.tsx";
 
@@ -22,7 +22,7 @@ export interface DialogPopupProps {
   /** Names the task, such as "Compare after a Change". */
   title: string;
   /** What will happen, in a sentence or two. */
-  description?: ReactNode;
+  description?: string;
   /** The task's content, ending with `Dialog.Actions`. */
   children: ReactNode;
 }
@@ -46,7 +46,7 @@ function Popup({ title, description, children }: DialogPopupProps) {
       <BaseDialog.Backdrop className={styles.backdrop} />
       <BaseDialog.Viewport className={styles.viewport}>
         <BaseDialog.Popup className={styles.popup}>
-          <BaseDialog.Title className={styles.title}>{title}</BaseDialog.Title>
+          <BaseDialog.Title className={heading({ size: "16" })}>{title}</BaseDialog.Title>
           {description && (
             <BaseDialog.Description className={styles.description}>
               {description}
@@ -59,7 +59,11 @@ function Popup({ title, description, children }: DialogPopupProps) {
   );
 }
 
-/** The dialog's actions: closing it, then the primary action that completes it. */
+/**
+ * The dialog's actions: closing it, then the primary action that completes
+ * it. The primary action closes the dialog once its task has started, by
+ * controlling the root's `open`.
+ */
 function Actions({ children }: DialogSectionProps) {
   return <div className={styles.actions}>{children}</div>;
 }

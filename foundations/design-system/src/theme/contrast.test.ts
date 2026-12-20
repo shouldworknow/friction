@@ -10,7 +10,7 @@ import { semanticColors } from "./semantic-colors.ts";
  */
 const requirements = [
   {
-    foreground: ["text", "link.text", "outcome", "focus.text", "interpretation.text"],
+    foreground: ["text", "link.text", "difference", "focus.text", "interpretation.text"],
     background: ["surface", "selection", "focus.background", "interpretation.surface"],
     minimum: 4.5,
   },

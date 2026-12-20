@@ -15,6 +15,7 @@ export interface IconProps {
  * the text or label beside them carries the meaning.
  */
 export function Icon({ icon: Glyph, size = 16 }: IconProps) {
-  // A lighter stroke than Lucide's default suits small sizes and IBM Plex.
-  return <Glyph aria-hidden="true" strokeWidth={1.5} className={icon({ size: `${size}` })} />;
+  // Lucide draws on a 24-unit grid, so this stroke is one pixel at either
+  // size: lighter than Lucide's default, which suits small sizes and IBM Plex.
+  return <Glyph aria-hidden="true" strokeWidth={24 / size} className={icon({ size: `${size}` })} />;
 }

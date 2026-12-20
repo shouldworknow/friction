@@ -3,13 +3,13 @@ import { expect } from "storybook/test";
 
 import { Inline } from "../../components/layout/Layout.tsx";
 import { resolvedColor, systemColor, whenForced } from "../../components/testing.ts";
-import { Outcome } from "./Outcome.tsx";
+import { Difference } from "./Difference.tsx";
 
 const meta = {
-  title: "Patterns/Outcome",
-  component: Outcome,
+  title: "Patterns/Difference",
+  component: Difference,
   tags: ["draft"],
-} satisfies Meta<typeof Outcome>;
+} satisfies Meta<typeof Difference>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
@@ -22,11 +22,11 @@ const kinds = ["improvement", "regression", "inconclusive"] as const;
  * on color alone.
  */
 export const InAComparison: Story = {
-  args: { outcome: "improvement" },
+  args: { kind: "improvement" },
   render: () => (
     <Inline gap={2} align="center">
-      {kinds.map((outcome) => (
-        <Outcome key={outcome} outcome={outcome} />
+      {kinds.map((kind) => (
+        <Difference key={kind} kind={kind} />
       ))}
     </Inline>
   ),
@@ -41,7 +41,7 @@ export const InAComparison: Story = {
     await expect(shapes).not.toContain(undefined);
     for (const [index, kind] of kinds.entries()) {
       await expect(getComputedStyle(badges[index]!).color).toBe(
-        whenForced(systemColor("CanvasText"), resolvedColor(`outcome.${kind}`, canvasElement)),
+        whenForced(systemColor("CanvasText"), resolvedColor(`difference.${kind}`, canvasElement)),
       );
     }
   },

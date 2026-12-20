@@ -49,5 +49,9 @@ export {
   Interpretation,
   type InterpretationProps,
 } from "./patterns/interpretation/Interpretation.tsx";
-export { Outcome, type OutcomeKind, type OutcomeProps } from "./patterns/outcome/Outcome.tsx";
+export {
+  Difference,
+  type DifferenceKind,
+  type DifferenceProps,
+} from "./patterns/difference/Difference.tsx";
 export { Record, type RecordProps } from "./patterns/record/Record.tsx";

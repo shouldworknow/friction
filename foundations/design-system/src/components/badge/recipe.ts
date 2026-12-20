@@ -26,9 +26,10 @@ export const badge = defineRecipe({
     tone: {
       neutral: { color: "text.muted" },
       interpretation: { color: "interpretation.text", borderColor: "interpretation.edge" },
-      improvement: { color: "outcome.improvement" },
-      regression: { color: "outcome.regression" },
-      inconclusive: { color: "outcome.inconclusive" },
+      // For a Difference only, which always pairs them with its shape.
+      improvement: { color: "difference.improvement" },
+      regression: { color: "difference.regression" },
+      inconclusive: { color: "difference.inconclusive" },
     },
     // Something not yet settled, such as a Hypothesis, has a dashed edge.
     tentative: { true: { borderStyle: "dashed" } },
