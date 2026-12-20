@@ -20,7 +20,7 @@ A means through which an **Actor** interacts with a **System**. A system can exp
 
 **Experience**
 
-What it’s like for an **Actor** to interact with a **System**. Experience is individual, even when actors share the same goal.
+What it’s like for an **Actor** to interact with a **System**. Experience is individual, even when actors share the same goal. Experiences can overlap and occur independently of any **Investigation**.
 
 **Context**
 
@@ -60,41 +60,47 @@ What a **System** communicates to an **Actor** about an **Action**. Feedback can
 
 **Investigation**
 
-An effort to understand how an **Actor** experiences a **System**. An investigation can draw on existing **Evidence**, new **Runs**, or both.
+An effort to understand one or more **Experiences**, guided by a question or **Goal**. It can draw on direct observation, existing **Records**, new **Runs** or a combination of these.
 
 **Scenario**
 
-A description of a situation we want to explore. It can specify a **Goal**, **Instructions**, **Success criteria**, and relevant aspects of the **Context**.
+A description of a situation in which an **Actor** interacts with a **System**. It can specify a **Goal**, **Success criteria** and relevant aspects of the **Context**.
+
+We can explore a scenario through **Runs** or recognize it in existing **Records**. The **Instructions** for exploring it and the criteria for recognizing it can vary. One experience can fit several scenarios.
 
 **Run**
 
-A single execution of a **Scenario** as part of an **Investigation**. A run waits to start, runs, then finishes or is interrupted before it finishes, keeping its **Evidence** either way. Whether its **Actor** accomplished the **Goal** is a separate matter.
+A single, deliberate execution of a **Scenario** as part of an **Investigation**. Examining an existing experience later does not turn it into a run. A run waits to start, runs, then finishes or is interrupted before it finishes, keeping its **Records** either way. Whether its **Actor** accomplished the **Goal** is a separate matter.
 
 **Step**
 
-One **Action** of an **Actor** in a **Run**, with the **Feedback** it received. Steps are numbered in the order they happened.
+One **Action** of an **Actor**, with the **Feedback** it received, as the **Records** of an **Experience** show it. Steps are numbered from 1 in the order they happened, whether in a **Run** or an existing experience.
 
 ### Making sense of evidence
 
 **Record**
 
-A verbatim capture of part of an **Experience**, such as an **Action**, the **Feedback** it received or a screenshot. A record preserves what happened without interpretation.
+Information captured about an **Experience**, such as a transcript, a tool response or a snapshot of system state. A record preserves the source material separately from Friction’s interpretation. It can shed light on more than one experience.
 
 **Observation**
 
-Something directly observable in an **Experience** or a **Record** of it. This can include the absence of an expected **Action** when there is sufficient evidence to establish it.
+Something directly observable in an **Experience** or verifiable from one or more **Records** without assuming an explanation. Its scope is limited to what was examined. An omission can be an observation when the available records are complete enough to establish it.
 
 **Evidence**
 
-Information that supports or challenges a **Finding** or **Hypothesis**. This can include observations, reported experiences, and other relevant information.
+Information that supports or challenges a **Finding** or **Hypothesis**. What counts as evidence depends on the claim being examined. The same **Observation** can support one claim and challenge another.
+
+**Analysis**
+
+An examination of **Records**, **Observations** and other information to develop **Findings**, investigate **Hypotheses** or inform **Recommendations**. An investigation can include several analyses with different goals.
 
 **Finding**
 
-Something discovered during an **Investigation** that is worth bringing to someone’s attention. It may be a single **Observation**, a recurring pattern, or an interpretation supported by **Evidence**.
+Something discovered during an **Investigation** that is worth bringing to someone’s attention. It may be a single **Observation**, a recurring pattern or an interpretation supported by **Evidence** from one or more investigations. A finding can reveal what helps an actor as well as what gets in their way.
 
 **Hypothesis**
 
-A possible explanation for a **Finding** that can be investigated. A confirmed hypothesis can become a finding in its own right.
+A proposed explanation or prediction that can be investigated through **Evidence**. A hypothesis can prompt an **Investigation**. Evaluating it can lead to a new **Finding**.
 
 **Recommendation**
 
