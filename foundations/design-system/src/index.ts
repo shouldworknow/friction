@@ -90,3 +90,8 @@ export {
   type DifferenceProps,
 } from "./patterns/difference/Difference.tsx";
 export { Record, type RecordProps } from "./patterns/record/Record.tsx";
+export {
+  Timeline,
+  type TimelineRootProps,
+  type TimelineStepProps,
+} from "./patterns/timeline/Timeline.tsx";

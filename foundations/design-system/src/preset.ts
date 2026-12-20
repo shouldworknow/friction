@@ -19,6 +19,7 @@ import { citation } from "./patterns/citation/recipe.ts";
 import { finding, findingFacts, findingList, recurrence } from "./patterns/finding/recipe.ts";
 import { hypothesis, interpretation } from "./patterns/interpretation/recipe.ts";
 import { record } from "./patterns/record/recipe.ts";
+import { timeline } from "./patterns/timeline/recipe.ts";
 import { colors } from "./theme/colors.ts";
 import { documentStyles } from "./theme/document.ts";
 import { focusShadows, focusSpacing } from "./theme/focus.ts";
@@ -107,6 +108,7 @@ export const friction = definePreset({
       shell,
       table,
       tabs,
+      timeline,
       tooltip,
     },
   },

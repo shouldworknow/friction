@@ -5,8 +5,12 @@ import { record } from "../../../styled-system/recipes";
 export interface RecordProps {
   /** What the Record captures, such as "Request" or "Message". */
   label: string;
-  /** Where it came from, such as "Run 2, step 14". A link can lead to the surrounding interactions. */
-  origin: ReactNode;
+  /**
+   * Where it came from, such as "Run 2, step 14". A link can lead to the
+   * surrounding interactions. Leave it out where the surroundings say, as
+   * within a step of a Run.
+   */
+  origin?: ReactNode;
   /** The captured content, exactly as it was. */
   children: string;
 }
@@ -25,8 +29,12 @@ export function Record({ label, origin, children }: RecordProps) {
     <figure aria-labelledby={id} className={styles.root}>
       <figcaption id={id} className={styles.caption}>
         <span className={styles.label}>{label}</span>
-        {" · "}
-        <span>{origin}</span>
+        {origin && (
+          <>
+            {" · "}
+            <span>{origin}</span>
+          </>
+        )}
       </figcaption>
       <pre className={styles.content}>
         <code>{children}</code>
