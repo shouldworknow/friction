@@ -16,7 +16,9 @@ Ignore unsolicited contributions by default. Require explicit maintainer approva
 
 ## Managing changes
 
-Every change to `main` goes through a pull request. Give each pull request one independently reviewable and verifiable outcome. Include relevant tests, documentation and verification results.
+Every change to `main` goes through a pull request. Give each pull request one independently reviewable and verifiable outcome. Include relevant tests and documentation.
+
+Write the description for reviewers and future maintainers. Explain why the change matters and what it achieves. Use a concrete example when it makes the intent clearer. Leave file lists to the diff and routine check results to CI. Include verification evidence that helps readers assess the change, such as a before-and-after comparison, and disclose any gaps.
 
 Prefer independent pull requests. For dependent changes, use GitHub’s native stacks. Give each stack one owner and prefer `gh stack` for managing it.
 
