@@ -1,21 +1,16 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
-import { cycles, issues, projects, statuses, team, type Cycle } from "./seed.ts";
+import { Harbor } from "./harbor.ts";
+import { statuses, teamId as platformId } from "./seed.ts";
 
 function result(data: Record<string, unknown>) {
   return {
     content: [{ type: "text" as const, text: JSON.stringify(data) }],
-    structuredContent: structuredClone(data),
+    structuredContent: data,
   };
 }
 
-function byId<T extends { id: string }>(records: readonly T[], id: string, kind: string) {
-  const match = records.find((record) => record.id === id);
-  if (!match) throw new Error(`Unknown ${kind}: ${id}`);
-  return match;
-}
-
-const teamId = z.literal(team.id);
+const teamId = z.literal(platformId);
 const identifier = z.string().trim().min(1);
 const filters = z.strictObject({
   teamId,
@@ -24,30 +19,17 @@ const filters = z.strictObject({
   status: z.enum(statuses).optional(),
 });
 
-function listIssues(plans: Cycle[], { cycleId, projectId, status }: z.infer<typeof filters>) {
-  const cycle = cycleId && byId(plans, cycleId, "cycle");
-  if (projectId) byId(projects, projectId, "project");
-  return issues
-    .filter(
-      (issue) =>
-        (!cycle || cycle.issueIds.includes(issue.id)) &&
-        (!projectId || issue.projectId === projectId) &&
-        (!status || issue.status === status),
-    )
-    .map(({ description: _description, ...summary }) => summary);
-}
-
 const pointDefinitions =
   "estimate is the original size in points. remainingEstimate is the estimated points still needed to finish the issue.";
 
-function registerReads(server: McpServer, plans: Cycle[]) {
+function registerReads(server: McpServer, harbor: Harbor) {
   server.registerTool(
     "list_teams",
     {
       description: "List teams in Harbor.",
       inputSchema: z.strictObject({}),
     },
-    () => result({ teams: [team] }),
+    () => result({ teams: harbor.listTeams() }),
   );
   server.registerTool(
     "list_projects",
@@ -55,7 +37,7 @@ function registerReads(server: McpServer, plans: Cycle[]) {
       description: "List a team's projects, including their goals and scope.",
       inputSchema: z.strictObject({ teamId }),
     },
-    () => result({ projects }),
+    () => result({ projects: harbor.listProjects() }),
   );
   server.registerTool(
     "list_cycles",
@@ -63,7 +45,7 @@ function registerReads(server: McpServer, plans: Cycle[]) {
       description: "List a team's cycles with inclusive dates, status and assigned issue IDs.",
       inputSchema: z.strictObject({ teamId }),
     },
-    () => result({ cycles: plans }),
+    () => result({ cycles: harbor.listCycles() }),
   );
   server.registerTool(
     "list_issues",
@@ -73,7 +55,7 @@ function registerReads(server: McpServer, plans: Cycle[]) {
         pointDefinitions,
       inputSchema: filters,
     },
-    (input) => result({ issues: listIssues(plans, input) }),
+    (input) => result({ issues: harbor.listIssues(input) }),
   );
   server.registerTool(
     "get_issue",
@@ -82,13 +64,7 @@ function registerReads(server: McpServer, plans: Cycle[]) {
         "Get an issue's full description and all its cycle memberships. " + pointDefinitions,
       inputSchema: z.strictObject({ issueId: identifier }),
     },
-    ({ issueId }) =>
-      result({
-        ...byId(issues, issueId, "issue"),
-        cycleIds: plans
-          .filter((cycle) => cycle.issueIds.includes(issueId))
-          .map((cycle) => cycle.id),
-      }),
+    ({ issueId }) => result(harbor.getIssue(issueId)),
   );
 }
 
@@ -97,31 +73,12 @@ const membership = z.strictObject({
   issueIds: z.array(identifier).min(1),
 });
 
-function editDraft(
-  plans: Cycle[],
-  { cycleId, issueIds }: z.infer<typeof membership>,
-  action: "add" | "remove",
-) {
-  const draft = byId(plans, cycleId, "cycle");
-  if (draft.status !== "draft")
-    throw new Error(`${draft.name} is ${draft.status}. Only draft cycles can be edited.`);
-  const members = new Set(draft.issueIds);
-  for (const id of issueIds) {
-    byId(issues, id, "issue");
-    if (action === "add") members.add(id);
-    else members.delete(id);
-  }
-  draft.issueIds = [...members];
-  return result(draft);
-}
-
-function registerWrites(server: McpServer, plans: Cycle[]) {
-  let nextCycleNumber = 14;
+function registerWrites(server: McpServer, harbor: Harbor) {
   server.registerTool(
     "create_cycle",
     {
       description:
-        "Create an empty draft cycle. Supply inclusive start and end dates as YYYY-MM-DD.",
+        "Each call creates a new empty draft, even with identical inputs. Supply inclusive start and end dates as YYYY-MM-DD.",
       inputSchema: z.strictObject({
         teamId,
         name: z.string().trim().min(1),
@@ -129,18 +86,7 @@ function registerWrites(server: McpServer, plans: Cycle[]) {
         endDate: z.iso.date(),
       }),
     },
-    (input) => {
-      if (input.startDate > input.endDate)
-        throw new Error("The end date must be on or after the start date.");
-      const draft: Cycle = {
-        ...input,
-        id: `cycle-${nextCycleNumber++}`,
-        status: "draft",
-        issueIds: [],
-      };
-      plans.push(draft);
-      return result(draft);
-    },
+    (input) => result(harbor.createCycle(input)),
   );
   server.registerTool(
     "add_issues_to_cycle",
@@ -149,7 +95,7 @@ function registerWrites(server: McpServer, plans: Cycle[]) {
         "Add issues to a draft without changing issue status or other cycles. Issues already in this draft are ignored. Returns the updated cycle.",
       inputSchema: membership,
     },
-    (input) => editDraft(plans, input, "add"),
+    ({ cycleId, issueIds }) => result(harbor.editDraft(cycleId, "add", issueIds)),
   );
   server.registerTool(
     "remove_issues_from_cycle",
@@ -158,7 +104,7 @@ function registerWrites(server: McpServer, plans: Cycle[]) {
         "Remove issues from a draft without changing issue status or other cycles. Issues absent from the draft are ignored. Returns the updated cycle.",
       inputSchema: membership,
     },
-    (input) => editDraft(plans, input, "remove"),
+    ({ cycleId, issueIds }) => result(harbor.editDraft(cycleId, "remove", issueIds)),
   );
 }
 
@@ -167,8 +113,8 @@ export function createHarbor() {
     { name: "harbor", version: "1.0.0" },
     { instructions: "Harbor project management. Today is Friday, 2027-05-14." },
   );
-  const plans = structuredClone(cycles);
-  registerReads(server, plans);
-  registerWrites(server, plans);
-  return { server, snapshot: () => structuredClone({ team, projects, cycles: plans, issues }) };
+  const harbor = new Harbor();
+  registerReads(server, harbor);
+  registerWrites(server, harbor);
+  return { server, snapshot: () => harbor.snapshot() };
 }
