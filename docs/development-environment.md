@@ -42,7 +42,7 @@ Seed development databases with version-controlled synthetic data so developers 
 
 Organize the monorepo around [domain capabilities](architecture.md#share-one-application-core). Each capability owns its domain rules, application logic, persistence, web features and MCP operations. Applications bring capabilities together and own routing, navigation and layout.
 
-Start with one package per capability. Split it when dependencies, runtime constraints or build performance justify separate packages.
+Start with one package per capability in `capabilities/`. Split it when dependencies, runtime constraints or build performance justify separate packages.
 
 Put shared technical code in dedicated foundation packages and repository tooling in `tools/`.
 

@@ -1,0 +1,9 @@
+{
+  "name": "@friction/analysis",
+  "private": true,
+  "type": "module",
+  "exports": "./index.ts",
+  "dependencies": {
+    "effect": "catalog:"
+  }
+}

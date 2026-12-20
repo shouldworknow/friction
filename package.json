@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "analyze": "node tools/analysis/cli.ts",
     "verify": "vp check --continue-on-error --deny-warnings && vp test run --coverage"
   },
   "devDependencies": {

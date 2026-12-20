@@ -1,0 +1,8 @@
+{
+  "name": "@friction/analysis-cli",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@friction/analysis": "workspace:*"
+  }
+}

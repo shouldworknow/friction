@@ -19,3 +19,6 @@ node_modules/
 
 # Local Vite+ toolchain
 .vite-plus/
+
+# Local analysis reports
+/tools/analysis/output/

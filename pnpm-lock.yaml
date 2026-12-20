@@ -195,6 +195,9 @@ catalogs:
     '@vitest/coverage-v8':
       specifier: 5.1.2
       version: 5.1.2
+    effect:
+      specifier: 4.2.1
+      version: 4.2.1
     typescript:
       specifier: 7.1.2
       version: 7.1.2
@@ -224,6 +227,18 @@ importers:
       vite-plus:
         specifier: 'catalog:'
         version: 1.11.1(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jiti@2.7.0)(typescript@7.1.2)
+
+  capabilities/analysis:
+    dependencies:
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  tools/analysis:
+    devDependencies:
+      '@friction/analysis':
+        specifier: workspace:*
+        version: link:../../capabilities/analysis
 
 packages:
 
@@ -1109,6 +1124,9 @@ packages:
 
   dom-accessibility-api@0.5.16:
     resolution: {integrity: sha512-X7BJ2yElsnOJ30pZF4uIIDfBEVgF4XEBxL9Bxhy6dnrm5hkzqmsWHGTiHqRiITNhMyFLyAiWndIJP7Z1NTteDg==}
+
+  effect@4.2.1:
+    resolution: {integrity: sha512-8iAVVp7ERkoZ/UnvdLryTMv84qJZTdcBHDJgKuPWsfZNrIvcE+otuWtFeEXvobvCmJqoJ++V18Va7ZjNbF2+xw==}
 
   emoji-regex@10.6.0:
     resolution: {integrity: sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A==}
@@ -2180,6 +2198,8 @@ snapshots:
   detect-libc@2.1.2: {}
 
   dom-accessibility-api@0.5.16: {}
+
+  effect@4.2.1: {}
 
   emoji-regex@10.6.0: {}
 
