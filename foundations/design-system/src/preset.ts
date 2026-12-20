@@ -7,6 +7,7 @@ import { inline, reading, stack } from "./components/layout/recipe.ts";
 import { table, tableCell } from "./components/table/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
 import { icon } from "./components/icon/recipe.ts";
+import { navigation } from "./components/navigation/recipe.ts";
 import { heading, text } from "./components/text/recipe.ts";
 import { interpretation } from "./patterns/interpretation/recipe.ts";
 import { record } from "./patterns/record/recipe.ts";
@@ -77,7 +78,7 @@ export const friction = definePreset({
     textStyles,
     layerStyles: materials,
     recipes: { button, heading, icon, inline, reading, stack, tableCell, text },
-    slotRecipes: { breadcrumbs, interpretation, record, table, tabs },
+    slotRecipes: { breadcrumbs, interpretation, navigation, record, table, tabs },
   },
   globalCss: documentStyles,
 });

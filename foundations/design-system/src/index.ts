@@ -13,6 +13,14 @@ export {
   Stack,
   type StackProps,
 } from "./components/layout/Layout.tsx";
+export type { Concept } from "./components/icon/concepts.ts";
+export type { LucideIcon } from "./components/icon/Icon.tsx";
+export {
+  Navigation,
+  type NavigationItemProps,
+  type NavigationListProps,
+  type NavigationRootProps,
+} from "./components/navigation/Navigation.tsx";
 export {
   Table,
   type TableCellProps,
