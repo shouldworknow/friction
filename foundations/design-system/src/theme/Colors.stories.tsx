@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { css } from "../../styled-system/css";
 import { toCssVar } from "../../styled-system/helpers";
 import { type Definition, type Theme, definitions, valueIn } from "./definitions.ts";
-import { referencedColor } from "./palette.ts";
+import { referencedColor } from "./primitive-colors.ts";
 import { semanticColors } from "./semantic-colors.ts";
 
 const roles = Map.groupBy(definitions(semanticColors), ({ path }) => path.split(".", 1).join());

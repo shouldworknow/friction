@@ -1,8 +1,8 @@
-import { palette, referencedColor } from "./palette.ts";
+import { primitiveColors, referencedColor } from "./primitive-colors.ts";
 
 /** The OKLCH value of a token reference, such as `{colors.gray.dark.12}`. */
 export function resolve(reference: string): string {
-  const value = palette.get(referencedColor(reference) ?? "");
+  const value = primitiveColors.get(referencedColor(reference) ?? "");
   if (value === undefined) throw new Error(`No primitive color ${reference}`);
   return value;
 }

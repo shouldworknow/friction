@@ -23,11 +23,10 @@ export function keyName(property: { key: unknown; computed?: unknown }): string 
     typeof key["name"] === "string"
   )
     return key["name"];
-  return text(key);
+  return stringLiteral(key);
 }
 
-/** The value of a string literal. */
-export function text(node: unknown): string | undefined {
+export function stringLiteral(node: unknown): string | undefined {
   if (isNode(node) && node.type === "Literal" && typeof node["value"] === "string")
     return node["value"];
   return undefined;

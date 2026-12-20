@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 import { contrast, inGamut, luminance, resolve } from "./contrast.ts";
 import { definitions, valueIn } from "./definitions.ts";
-import { palette } from "./palette.ts";
+import { primitiveColors } from "./primitive-colors.ts";
 import { semanticColors } from "./semantic-colors.ts";
 
 /**
@@ -64,7 +64,7 @@ describe("conversion", () => {
 });
 
 test("every primitive color is within the sRGB gamut", () => {
-  const values = [...palette.values()].filter((value) => value.startsWith("oklch"));
+  const values = [...primitiveColors.values()].filter((value) => value.startsWith("oklch"));
   expect(values.filter((value) => !inGamut(value))).toEqual([]);
 });
 

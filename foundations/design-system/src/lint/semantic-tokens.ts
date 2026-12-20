@@ -1,10 +1,10 @@
-import { palette, referencedColor } from "../theme/palette.ts";
-import { ancestors, keyName, text } from "./nodes.ts";
+import { primitiveColors, referencedColor } from "../theme/primitive-colors.ts";
+import { ancestors, keyName, stringLiteral } from "./nodes.ts";
 
 // Primitive colors by name, such as gray.light.5. Keywords that look the same
 // in every theme stay available.
 const primitives = new Set(
-  [...palette.keys()].filter((name) => name !== "transparent" && name !== "currentColor"),
+  [...primitiveColors.keys()].filter((name) => name !== "transparent" && name !== "currentColor"),
 );
 // Conditions that match any themed ancestor rather than the nearest one.
 const themeConditions = new Set(["_dark", "_light", "_osDark", "_osLight"]);
@@ -16,13 +16,10 @@ interface Property {
   parent?: unknown;
 }
 
-/**
- * Why a property bypasses the semantic tokens, if it does. Properties within
- * a token's value, where primitives and themes belong, are exempt.
- */
-export function check(property: Property): string | undefined {
+/** Properties within a token's value, where primitives and themes belong, are exempt. */
+export function checkProperty(property: Property): string | undefined {
   if (inTokenValue(property)) return undefined;
-  return checkKey(keyName(property)) ?? checkValue(text(property.value));
+  return checkKey(keyName(property)) ?? checkValue(stringLiteral(property.value));
 }
 
 /**
@@ -36,7 +33,7 @@ export function semanticTokens<Visited extends Property>(
 ) {
   return {
     Property(node: Visited) {
-      const message = check(node);
+      const message = checkProperty(node);
       if (message !== undefined) report(node, message);
     },
   };

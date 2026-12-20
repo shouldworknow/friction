@@ -1,13 +1,13 @@
 import { expect, test } from "vite-plus/test";
-import { check, semanticTokens } from "./semantic-tokens.ts";
+import { checkProperty, semanticTokens } from "./semantic-tokens.ts";
 
 const identifier = (name: string) => ({ type: "Identifier", name });
 const literal = (value: unknown) => ({ type: "Literal", value });
-const property = (key: string, value: unknown) => check({ key: identifier(key), value });
+const property = (key: string, value: unknown) => checkProperty({ key: identifier(key), value });
 
 test.each(["_dark", "_light", "_osDark", "_osLight"])("rejects the %s condition", (name) => {
-  expect(check({ key: identifier(name), value: {} })).toMatch(`instead of ${name}`);
-  expect(check({ key: literal(name), value: {} })).toMatch(`instead of ${name}`);
+  expect(checkProperty({ key: identifier(name), value: {} })).toMatch(`instead of ${name}`);
+  expect(checkProperty({ key: literal(name), value: {} })).toMatch(`instead of ${name}`);
 });
 
 test.each([
@@ -34,14 +34,16 @@ test.each([
 });
 
 test("allows selectors as keys", () => {
-  expect(check({ key: literal("[data-theme=dark]"), value: {} })).toBeUndefined();
-  expect(check({ key: { type: "PrivateIdentifier" }, value: {} })).toBeUndefined();
-  expect(check({ key: null, value: {} })).toBeUndefined();
+  expect(checkProperty({ key: literal("[data-theme=dark]"), value: {} })).toBeUndefined();
+  expect(checkProperty({ key: { type: "PrivateIdentifier" }, value: {} })).toBeUndefined();
+  expect(checkProperty({ key: null, value: {} })).toBeUndefined();
 });
 
 test("reads a computed key by its value, not its variable's name", () => {
-  expect(check({ key: identifier("_dark"), computed: true, value: {} })).toBeUndefined();
-  expect(check({ key: literal("_dark"), computed: true, value: {} })).toMatch("instead of _dark");
+  expect(checkProperty({ key: identifier("_dark"), computed: true, value: {} })).toBeUndefined();
+  expect(checkProperty({ key: literal("_dark"), computed: true, value: {} })).toMatch(
+    "instead of _dark",
+  );
 });
 
 test("reports only the properties that bypass the semantic tokens", () => {
@@ -60,16 +62,22 @@ const within = (key: string, parent: unknown = null) => ({
 
 test("allows primitives and themes within a token's value", () => {
   const value = within("value", within("muted"));
-  expect(check({ key: identifier("_dark"), value: {}, parent: value })).toBeUndefined();
+  expect(checkProperty({ key: identifier("_dark"), value: {}, parent: value })).toBeUndefined();
   expect(
-    check({ key: identifier("base"), value: literal("{colors.gray.light.11}"), parent: value }),
+    checkProperty({
+      key: identifier("base"),
+      value: literal("{colors.gray.light.11}"),
+      parent: value,
+    }),
   ).toBeUndefined();
 });
 
 test("checks properties nested within styles", () => {
   const style = within("_hover", within("tab"));
-  expect(check({ key: identifier("_dark"), value: {}, parent: style })).toMatch("instead of _dark");
-  expect(check({ key: identifier("color"), value: literal("white"), parent: style })).toMatch(
-    "primitive color white",
+  expect(checkProperty({ key: identifier("_dark"), value: {}, parent: style })).toMatch(
+    "instead of _dark",
   );
+  expect(
+    checkProperty({ key: identifier("color"), value: literal("white"), parent: style }),
+  ).toMatch("primitive color white");
 });

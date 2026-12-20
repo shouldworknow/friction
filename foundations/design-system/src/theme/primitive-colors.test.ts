@@ -1,9 +1,9 @@
 import { expect, test } from "vite-plus/test";
-import { palette, referencedColor } from "./palette.ts";
+import { primitiveColors, referencedColor } from "./primitive-colors.ts";
 
 test("names every primitive color without its category", () => {
-  expect(palette.get("gray.light.12")).toMatch(/^oklch\(/u);
-  expect(palette.get("white")).toBe("oklch(1 0 0)");
+  expect(primitiveColors.get("gray.light.12")).toMatch(/^oklch\(/u);
+  expect(primitiveColors.get("white")).toBe("oklch(1 0 0)");
 });
 
 test("reads the color a token reference names", () => {

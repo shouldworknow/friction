@@ -2,7 +2,7 @@ import { colors } from "./colors.ts";
 import { definitions } from "./definitions.ts";
 
 /** Every primitive color by name, such as `gray.dark.12`, with its OKLCH value. */
-export const palette: ReadonlyMap<string, string> = new Map(
+export const primitiveColors: ReadonlyMap<string, string> = new Map(
   definitions(colors).flatMap(({ path, values }): [string, string][] => {
     const value = values.get("base");
     return value === undefined ? [] : [[path, value]];

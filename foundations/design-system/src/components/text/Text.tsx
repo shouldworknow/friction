@@ -4,7 +4,6 @@ import { heading, text } from "../../../styled-system/recipes";
 import type { Semantics } from "../contract.ts";
 
 export interface HeadingProps extends Semantics {
-  /** Its place in the document outline. */
   level: 1 | 2 | 3 | 4;
   /** Its text style's size in pixels, when it should differ from the level's. */
   size?: 25 | 20 | 16 | 14;
@@ -29,7 +28,6 @@ export interface TextProps extends Semantics {
    * IBM Plex Mono.
    */
   variant: "supporting" | "caption" | "emphasis" | "record";
-  /** The element: a span within a line by default, or a paragraph. */
   as?: "span" | "p" | "div" | "strong" | "code" | "li";
   /** Sets figures to a fixed width, so counts and durations line up when compared. */
   numeric?: boolean;

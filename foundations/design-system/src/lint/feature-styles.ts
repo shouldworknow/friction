@@ -55,7 +55,6 @@ export const layoutProperties: ReadonlySet<string> = new Set([
 const advice = "Features only arrange components; add presentation to the design system.";
 const uncheckable = "The rule can only check styles written out in place.";
 
-/** Why a property in a feature's css() call isn't layout, if it isn't. */
 export function checkStyleProperty(property: Property): string | undefined {
   if (!inCss(property)) return undefined;
   const name = keyName(property);
@@ -66,10 +65,6 @@ export function checkStyleProperty(property: Property): string | undefined {
   return `${name} isn't a layout property. ${advice}`;
 }
 
-/**
- * Why a feature's call defines styles it shouldn't, or styles the rule can't
- * check, if it does.
- */
 export function checkCall(call: Call): string | undefined {
   const name = calleeName(call.callee);
   if (name === "cva" || name === "sva")
@@ -82,14 +77,12 @@ export function checkCall(call: Call): string | undefined {
   return undefined;
 }
 
-/** Why a spread in a feature's css() call hides styles, if it does. */
 export function checkSpread(spread: Spread): string | undefined {
   if (!isNode(spread.parent) || spread.parent.type !== "ObjectExpression" || !inCss(spread))
     return undefined;
   return `Write feature styles inline in css() instead of spreading them. ${uncheckable}`;
 }
 
-/** Why a JSX attribute styles an element inline, if it does. */
 export function checkAttribute(attribute: Attribute): string | undefined {
   if (!isNode(attribute.name) || attribute.name["name"] !== "style") return undefined;
   return `Use a layout component or css() with layout properties instead of style. ${advice}`;

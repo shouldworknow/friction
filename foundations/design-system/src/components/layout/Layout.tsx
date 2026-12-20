@@ -15,15 +15,15 @@ export interface StackProps extends Semantics {
   /** A step of the spacing scale between children. 0 suits children with their own padding. */
   gap?: Gap;
   /**
-   * How children fill the width: `stretch`, the default, for rows such as
-   * Findings; `start` to keep a button or link at its natural width.
+   * How children fill the width: `stretch` for rows such as Findings, `start`
+   * to keep a button or link at its natural width.
    */
   align?: "stretch" | "start" | "center" | "end";
 }
 
 /**
- * Arranges children vertically, 4 apart by default. Choose the element with
- * `as`; Stack adds no headings or landmarks of its own.
+ * Arranges children vertically. Choose the element with `as`; Stack adds no
+ * headings or landmarks of its own.
  */
 export function Stack({ as = "div", gap = 4, align = "stretch", ...props }: StackProps) {
   return createElement(as, {
@@ -47,8 +47,8 @@ export interface InlineProps extends Semantics {
 }
 
 /**
- * Arranges children horizontally, 2 apart by default, and wraps them in
- * reading order when they don't fit. Alignment applies to each line, so check
+ * Arranges children horizontally, and wraps them in reading order when they
+ * don't fit. Alignment applies to each line, so check
  * the wrapped result too.
  */
 export function Inline({

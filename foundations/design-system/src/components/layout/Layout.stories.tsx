@@ -26,7 +26,6 @@ export const Vertical: Story = {
   ),
   play: async ({ canvas, canvasElement }) => {
     const list = canvas.getByRole("list");
-    // Explicit, because WebKit drops the role of lists without markers.
     await expect(list.getAttribute("role")).toBe("list");
     await expect(computedStyle(list, "flex-direction", "row-gap")).toEqual({
       "flex-direction": "column",
