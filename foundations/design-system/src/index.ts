@@ -110,9 +110,13 @@ export {
   Table,
   type TableCellProps,
   type TableDataProps,
+  type TableHeaderProps,
   type TableRootProps,
+  type TableRowHeaderProps,
   type TableRowProps,
   type TableSectionProps,
+  type TableSelectAllProps,
+  type TableSelectCellProps,
 } from "./components/table/Table.tsx";
 export {
   Tabs,

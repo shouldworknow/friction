@@ -1,8 +1,12 @@
+import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
+import { ArrowDown, ArrowUp, Check, Minus } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { table, tableCell } from "../../../styled-system/recipes";
+import { choice, table, tableCell } from "../../../styled-system/recipes";
+import { Icon } from "../icon/Icon.tsx";
 
 const styles = table();
+const box = choice({ kind: "checkbox" });
 
 export interface TableRootProps {
   /** Names the table, above it. */
@@ -24,6 +28,35 @@ export interface TableCellProps {
   /** `end` lines up values people compare by size, such as counts and durations. */
   align?: "start" | "end";
   children?: ReactNode;
+}
+
+export interface TableHeaderProps extends TableCellProps {
+  /** How the rows are sorted by this column, when they can be. */
+  sort?: "ascending" | "descending" | "none";
+  /** Sorts the rows by this column, or the other way when they already are. */
+  onSort?: () => void;
+}
+
+export interface TableRowHeaderProps {
+  children: ReactNode;
+  /** Where the row leads, such as the Run it describes. The whole row responds to the pointer. */
+  href?: string;
+}
+
+export interface TableSelectCellProps {
+  selected: boolean;
+  onSelectedChange: (selected: boolean) => void;
+  /** Names the choice for assistive technologies, such as "Select Run 2". */
+  label: string;
+}
+
+export interface TableSelectAllProps {
+  /** Whether every row, some or none are selected. */
+  selected: "all" | "some" | "none";
+  /** Selects every row, or none once all are. */
+  onSelectedChange: (selected: boolean) => void;
+  /** Such as "Select all Runs". */
+  label: string;
 }
 
 export interface TableDataProps extends TableCellProps {
@@ -58,19 +91,104 @@ function Row({ current, children }: TableRowProps) {
   );
 }
 
-function Header({ align = "start", children }: TableCellProps) {
+const sortIcons = { ascending: ArrowUp, descending: ArrowDown } as const;
+
+/**
+ * Names a column. A sortable one is a button that sorts the rows by it, and
+ * says which way they're sorted.
+ */
+function Header({ align = "start", sort, onSort, children }: TableHeaderProps) {
+  const sorted = sort === "ascending" || sort === "descending";
   return (
-    <th scope="col" className={tableCell({ kind: "header", align })}>
-      {children}
+    <th
+      scope="col"
+      aria-sort={sorted ? sort : undefined}
+      className={tableCell({ kind: "header", align })}
+    >
+      {onSort ? (
+        <button type="button" onClick={onSort} className={styles.sort}>
+          {children}
+          {sorted && (
+            <span className={styles.sortIcon}>
+              <Icon icon={sortIcons[sort]} size={12} />
+            </span>
+          )}
+        </button>
+      ) : (
+        children
+      )}
     </th>
   );
 }
 
-/** Names its row, such as the Run the row describes. */
-function RowHeader({ children }: { children: ReactNode }) {
+/** Names its row, such as the Run the row describes, and can lead to it. */
+function RowHeader({ children, href }: TableRowHeaderProps) {
   return (
     <th scope="row" className={tableCell({ kind: "rowHeader" })}>
-      {children}
+      {href === undefined ? (
+        children
+      ) : (
+        <a href={href} data-row-link="" className={styles.link}>
+          {children}
+        </a>
+      )}
+    </th>
+  );
+}
+
+function SelectBox({
+  checked,
+  indeterminate,
+  onCheckedChange,
+  label,
+}: {
+  checked: boolean;
+  indeterminate: boolean;
+  onCheckedChange: (checked: boolean) => void;
+  label: string;
+}) {
+  return (
+    <BaseCheckbox.Root
+      checked={checked}
+      indeterminate={indeterminate}
+      onCheckedChange={(next) => onCheckedChange(next)}
+      aria-label={label}
+      className={box.control}
+    >
+      <BaseCheckbox.Indicator className={box.indicator}>
+        <Icon icon={indeterminate ? Minus : Check} size={12} />
+      </BaseCheckbox.Indicator>
+    </BaseCheckbox.Root>
+  );
+}
+
+/** Selects its row, for an action on several at once. The row stands out while selected. */
+function SelectCell({ selected, onSelectedChange, label }: TableSelectCellProps) {
+  return (
+    <td
+      data-selected={selected ? "" : undefined}
+      className={tableCell({ kind: "data", select: true })}
+    >
+      <SelectBox
+        checked={selected}
+        indeterminate={false}
+        onCheckedChange={onSelectedChange}
+        label={label}
+      />
+    </td>
+  );
+}
+
+/** Selects every row, or none; partly checked while only some are. */
+function SelectAll({ selected, onSelectedChange, label }: TableSelectAllProps) {
+  return (
+    <th scope="col" className={tableCell({ kind: "header", select: true })}>
+      <SelectBox
+        checked={selected === "all"}
+        indeterminate={selected === "some"}
+        onCheckedChange={onSelectedChange}
+        label={label}
+      />
     </th>
   );
 }
@@ -81,7 +199,8 @@ function Cell({ align = "start", numeric, children }: TableDataProps) {
 
 /**
  * Values to compare across rows, such as a Finding in each Run. Its caption
- * names it, a row header can name each row, figures can line up and the
- * current row stands out.
+ * names it, a row header can name each row and lead to it, figures can line
+ * up and the current row stands out. Columns can sort the rows, and rows
+ * can be selected for an action on several at once.
  */
-export const Table = { Root, Head, Body, Row, Header, RowHeader, Cell };
+export const Table = { Root, Head, Body, Row, Header, RowHeader, Cell, SelectCell, SelectAll };

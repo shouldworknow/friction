@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect } from "storybook/test";
 
-import { computedStyle, resolvedColor, systemColor, whenForced } from "../testing.ts";
+import { Duration } from "../figures/Figures.tsx";
+import { computedStyle, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Table } from "./Table.tsx";
 
 const meta = {
@@ -72,5 +74,170 @@ export const FindingInEachRun: StoryObj = {
     await expect(getComputedStyle(canvas.getAllByRole("cell")[1]!).fontVariantNumeric).toBe(
       "tabular-nums",
     );
+  },
+};
+
+interface RunRow {
+  run: number;
+  took: number;
+  steps: number;
+}
+
+const tookAndSteps: RunRow[] = [
+  { run: 1, took: 72_000, steps: 18 },
+  { run: 2, took: 4200, steps: 3 },
+  { run: 3, took: 640_000, steps: 112 },
+  { run: 4, took: 95_000, steps: 21 },
+];
+
+type Column = "took" | "steps";
+interface Sorting {
+  by: Column | null;
+  direction: "ascending" | "descending";
+}
+
+const sortedRows = ({ by, direction }: Sorting) =>
+  by === null
+    ? tookAndSteps
+    : tookAndSteps.toSorted((a, b) => (direction === "ascending" ? 1 : -1) * (a[by] - b[by]));
+
+// Sorts by a column, then the other way, as each header is pressed.
+function useSorting() {
+  const [sorting, setSorting] = useState<Sorting>({ by: null, direction: "ascending" });
+  const sortBy = (by: Column) =>
+    setSorting((now) => ({
+      by,
+      direction: now.by === by && now.direction === "ascending" ? "descending" : "ascending",
+    }));
+  const sortOf = (column: Column) => (sorting.by === column ? sorting.direction : "none");
+  return { rows: sortedRows(sorting), sortBy, sortOf };
+}
+
+function RunsTable() {
+  const { rows, sortBy, sortOf } = useSorting();
+  const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
+  const select = (run: number, on: boolean) =>
+    setSelected((now) =>
+      on ? new Set([...now, run]) : new Set([...now].filter((r) => r !== run)),
+    );
+  const all = selected.size === rows.length ? "all" : selected.size > 0 ? "some" : "none";
+  return (
+    <Table.Root caption="Runs">
+      <Table.Head>
+        <Table.Row>
+          <Table.SelectAll
+            selected={all}
+            label="Select all Runs"
+            onSelectedChange={(on) => setSelected(new Set(on ? rows.map(({ run }) => run) : []))}
+          />
+          <Table.Header>Run</Table.Header>
+          <Table.Header align="end" sort={sortOf("took")} onSort={() => sortBy("took")}>
+            Took
+          </Table.Header>
+          <Table.Header align="end" sort={sortOf("steps")} onSort={() => sortBy("steps")}>
+            Steps
+          </Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        {rows.map(({ run, took, steps }) => (
+          <Table.Row key={run}>
+            <Table.SelectCell
+              selected={selected.has(run)}
+              onSelectedChange={(on) => select(run, on)}
+              label={`Select Run ${run}`}
+            />
+            <Table.RowHeader href={`#run-${run}`}>Run {run}</Table.RowHeader>
+            <Table.Cell align="end">
+              <Duration milliseconds={took} />
+            </Table.Cell>
+            <Table.Cell align="end" numeric>
+              {steps}
+            </Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table.Root>
+  );
+}
+
+// What a pointer pressed in the middle of an element would reach.
+const elementAtCenter = (element: Element) => {
+  const { x, y, width, height } = element.getBoundingClientRect();
+  return document.elementFromPoint(x + width / 2, y + height / 2);
+};
+
+const runNames = (canvas: HTMLElement) =>
+  [...canvas.querySelectorAll("tbody th")].map((cell) => cell.textContent);
+
+/**
+ * Pressing a column's name sorts the rows by it, then the other way, and
+ * says which way they're sorted.
+ */
+export const Sorting: StoryObj = {
+  render: () => <RunsTable />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const took = canvas.getByRole("button", { name: "Took" });
+    await expect(took.closest("th")).not.toHaveAttribute("aria-sort");
+    await userEvent.click(took);
+    await expect(took.closest("th")).toHaveAttribute("aria-sort", "ascending");
+    await expect(runNames(canvasElement)).toEqual(["Run 2", "Run 1", "Run 4", "Run 3"]);
+    await userEvent.keyboard("{Enter}");
+    await expect(took.closest("th")).toHaveAttribute("aria-sort", "descending");
+    await expect(runNames(canvasElement)).toEqual(["Run 3", "Run 4", "Run 1", "Run 2"]);
+    // One column sorts the rows at a time.
+    await userEvent.click(canvas.getByRole("button", { name: "Steps" }));
+    await expect(took.closest("th")).not.toHaveAttribute("aria-sort");
+  },
+};
+
+/**
+ * Rows selected for an action on several at once stand out. Selecting all
+ * is partly checked while only some are.
+ */
+export const Selection: StoryObj = {
+  render: () => <RunsTable />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const all = canvas.getByRole("checkbox", { name: "Select all Runs" });
+    const second = canvas.getByRole("checkbox", { name: "Select Run 2" });
+    await userEvent.click(second);
+    await expect(second).toBeChecked();
+    await expect(all).toHaveAttribute("aria-checked", "mixed");
+    // The row and the box restyle a frame after the change.
+    await settled();
+    await expect(getComputedStyle(all).backgroundColor).toBe(
+      whenForced(systemColor("Canvas"), resolvedColor("choice.checked", canvasElement)),
+    );
+    await expect(getComputedStyle(second.closest("tr")!).backgroundColor).toBe(
+      whenForced(systemColor("Canvas"), resolvedColor("surface.selected", canvasElement)),
+    );
+    await userEvent.click(all);
+    await expect(
+      canvas
+        .getAllByRole("checkbox")
+        .filter((box) => box !== all)
+        .map((box) => box.getAttribute("aria-checked")),
+    ).toEqual(["true", "true", "true", "true"]);
+    await userEvent.click(all);
+    await expect(second).not.toBeChecked();
+    await userEvent.click(second);
+  },
+};
+
+/**
+ * A row that leads somewhere responds to the pointer anywhere along it, and
+ * its name is the link assistive technologies and the keyboard reach. Its
+ * checkbox still selects it.
+ */
+export const RowLinks: StoryObj = {
+  render: () => <RunsTable />,
+  play: async ({ canvas, userEvent }) => {
+    const link = canvas.getByRole("link", { name: "Run 3" });
+    await expect(link).toHaveAttribute("href", "#run-3");
+    await expect(elementAtCenter(canvas.getByText("112"))).toBe(link);
+    const select = canvas.getByRole("checkbox", { name: "Select Run 3" });
+    await expect(select.contains(elementAtCenter(select))).toBe(true);
+    await userEvent.click(select);
+    await expect(select).toBeChecked();
   },
 };

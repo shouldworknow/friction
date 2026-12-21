@@ -1,12 +1,13 @@
 import { defineRecipe, defineSlotRecipe } from "@pandacss/dev";
 
 import { currentItem } from "../../theme/current.ts";
+import { focusLink } from "../../theme/focus.ts";
 import type { StrictRecipe, StrictSlotRecipe } from "../../theme/strict.ts";
 
 export const table = defineSlotRecipe({
   className: "table",
   description: "Values to compare across rows.",
-  slots: ["root", "table", "caption", "row"],
+  slots: ["root", "table", "caption", "row", "link", "sort", "sortIcon"],
   base: {
     // Scrolls sideways rather than squeezing columns when space runs out.
     root: { overflowX: "auto" },
@@ -30,10 +31,39 @@ export const table = defineSlotRecipe({
         borderBlockStartColor: "border.default",
       },
       "&[aria-current=true]": currentItem,
+      // A row that leads somewhere responds to the pointer anywhere along it.
+      "&:has([data-row-link])": {
+        position: "relative",
+        "&:hover:not([aria-current=true])": { background: "surface.hover" },
+      },
+      "&:has([data-selected])": currentItem,
     },
+    // Its row's name, whose click area stretches over the whole row.
+    link: {
+      color: "inherit",
+      textDecorationLine: "none",
+      _focusVisible: { ...focusLink, textDecorationLine: "underline" },
+      _after: { content: '""', position: "absolute", inset: "0" },
+    },
+    // A column's name that sorts the rows by it.
+    sort: {
+      display: "inline-flex",
+      alignItems: "center",
+      gap: "1",
+      padding: "0",
+      font: "inherit",
+      color: "inherit",
+      background: "transparent",
+      borderStyle: "none",
+      cursor: "pointer",
+      _hover: { color: "text.default" },
+      _focusVisible: { ...focusLink, textDecorationLine: "underline" },
+      "th[aria-sort] > &": { color: "text.default" },
+    },
+    sortIcon: { display: "flex" },
   },
   staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "table" | "caption" | "row">);
+} satisfies StrictSlotRecipe<"root" | "table" | "caption" | "row" | "link" | "sort" | "sortIcon">);
 
 export const tableCell = defineRecipe({
   className: "table-cell",
@@ -54,6 +84,16 @@ export const tableCell = defineRecipe({
       // Names its row, in the same type as the values beside it.
       rowHeader: { fontWeight: "regular" },
       data: {},
+    },
+    // Holds a checkbox, which stays above a link stretched over its row.
+    select: {
+      true: {
+        width: "0",
+        paddingInlineEnd: "0",
+        position: "relative",
+        zIndex: "above",
+        verticalAlign: "middle",
+      },
     },
     align: { start: {}, end: { textAlign: "end" } },
     numeric: { true: { fontVariantNumeric: "tabular-nums" } },

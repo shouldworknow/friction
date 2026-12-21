@@ -174,9 +174,15 @@ export const choice = defineSlotRecipe({
       // The label shows focus instead, outlined with forced colors.
       _focusVisible: { outlineStyle: "none" },
       "label:hover > &": {
-        "&:not([data-checked], [data-disabled])": { borderColor: "border.hover" },
+        "&:not([data-checked], [data-indeterminate], [data-disabled])": {
+          borderColor: "border.hover",
+        },
       },
-      "&[data-checked]": { background: "choice.checked", borderColor: "choice.checked" },
+      // Partly checked, for a choice that covers others only some of which are.
+      "&:is([data-checked], [data-indeterminate])": {
+        background: "choice.checked",
+        borderColor: "choice.checked",
+      },
     },
     indicator: { display: "flex" },
     // Focus shows on the label, as on other controls.

@@ -41,6 +41,10 @@ export const scales = defineTokens({
     // A circle, such as a radio button.
     full: { value: "9999px" },
   },
+  zIndex: {
+    // Above a link stretched over its row, such as a row's checkbox.
+    above: { value: "1" },
+  },
   aspectRatios: {
     square: { value: "1 / 1" },
   },
