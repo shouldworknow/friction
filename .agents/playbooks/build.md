@@ -6,7 +6,9 @@ Use this playbook when introducing new capabilities or changing intended behavio
 
 ## Understand the change
 
-Establish the intended outcome, scope and criteria for success. Review the closest precedents and reuse relevant evidence. [Investigate](investigate.md) gaps in your understanding of existing behavior.
+Establish the intended outcome, scope and criteria for success. For work spanning several increments, keep the current milestone and deliberate deferrals visible in the issue, plan or conversation. Revisit them when new evidence changes priorities and before recommending what to do next.
+
+Review the closest precedents and reuse relevant evidence. [Investigate](investigate.md) gaps in your understanding of existing behavior.
 
 Use [design](design.md) to resolve consequential decisions and [prototype](prototype.md) when an experiment would settle a trade-off. Follow established patterns where they fit.
 
@@ -31,6 +33,8 @@ When delegating independent work, keep responsibilities clear and integrate chan
 ## Review and verify
 
 Use [verification](../skills/verification/SKILL.md) for each increment. Exercise the complete workflow through the affected interfaces. Compare the experience with the original intent and any evaluation baseline.
+
+Once a substantial change works, [reconsider the design](refactor.md#reconsider-the-design) using what you learned. What did users have to verify by hand? Which decisions leaked into callers or tests? Address concrete problems within scope. Stop when further changes offer little benefit.
 
 Use [code-review](../skills/code-review/SKILL.md) to check the whole change for gaps in behavior and regression protection. Seek independent review for substantial or consequential changes. Address substantiated findings and verify corrections.
 
