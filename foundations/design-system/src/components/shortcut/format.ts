@@ -1,0 +1,70 @@
+/**
+ * Keyboard shortcuts, written once, such as "Mod+K", and shown as each
+ * platform does: "⌘K" on Apple's, "Ctrl K" elsewhere. `Mod` is ⌘ on Apple's
+ * platforms and Ctrl elsewhere.
+ */
+
+const modifiers = ["Control", "Alt", "Shift", "Meta"] as const;
+
+const appleSymbols: Record<string, string> = {
+  Control: "⌃",
+  Alt: "⌥",
+  Shift: "⇧",
+  Meta: "⌘",
+};
+const names: Record<string, string> = { Control: "Ctrl", Alt: "Alt", Shift: "Shift", Meta: "Win" };
+const keyNames: Record<string, string> = {
+  ArrowUp: "↑",
+  ArrowDown: "↓",
+  ArrowLeft: "←",
+  ArrowRight: "→",
+  Enter: "↵",
+  Escape: "Esc",
+};
+
+/** A shortcut's keys, with `Mod` resolved and modifiers in the platform's order. */
+function parse(keys: string, mac: boolean) {
+  const parts = keys.split("+").map((part) => (part === "Mod" ? (mac ? "Meta" : "Control") : part));
+  const key = parts.at(-1) ?? "";
+  const held = parts.slice(0, -1);
+  // Apple's order puts ⌘ last; others name Ctrl first.
+  const order = mac ? ["Control", "Alt", "Shift", "Meta"] : ["Control", "Shift", "Alt", "Meta"];
+  const sorted = order.filter((modifier) => held.includes(modifier));
+  return { held: sorted, key };
+}
+
+/** How a shortcut reads, such as "⇧⌘P" or "Ctrl Shift P". */
+export function shortcutLabel(keys: string, mac: boolean): string {
+  const { held, key } = parse(keys, mac);
+  const name = keyNames[key] ?? key.toUpperCase();
+  return mac
+    ? [...held.map((modifier) => appleSymbols[modifier]), name].join("")
+    : [...held.map((modifier) => names[modifier]), name].join(" ");
+}
+
+/** A shortcut as `aria-keyshortcuts` takes it, such as "Control+Shift+P". */
+export function ariaKeyShortcuts(keys: string, mac: boolean): string {
+  const { held, key } = parse(keys, mac);
+  const ordered = modifiers.filter((modifier) => held.includes(modifier));
+  return [...ordered, key].join("+");
+}
+
+const spokenModifiers: Record<string, [apple: string, other: string]> = {
+  Control: ["Control", "Control"],
+  Alt: ["Option", "Alt"],
+  Shift: ["Shift", "Shift"],
+  Meta: ["Command", "Windows"],
+};
+const spokenKeys: Record<string, string> = {
+  ArrowUp: "Up arrow",
+  ArrowDown: "Down arrow",
+  ArrowLeft: "Left arrow",
+  ArrowRight: "Right arrow",
+};
+
+/** How a shortcut is said, such as "Command K", for when its symbols would be read out. */
+export function spokenShortcut(keys: string, mac: boolean): string {
+  const { held, key } = parse(keys, mac);
+  const said = held.map((modifier) => spokenModifiers[modifier]?.[mac ? 0 : 1] ?? modifier);
+  return [...said, spokenKeys[key] ?? (key.length === 1 ? key.toUpperCase() : key)].join(" ");
+}

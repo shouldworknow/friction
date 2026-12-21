@@ -1,18 +1,14 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { ChevronsUpDown, Search as SearchIcon } from "lucide-react";
-import {
-  createContext,
-  type ReactNode,
-  use,
-  useEffect,
-  useEffectEvent,
-  useSyncExternalStore,
-} from "react";
+import { createContext, type ReactNode, use, useEffect, useEffectEvent } from "react";
 
 import { cx } from "../../../styled-system/css";
 import { sidebar } from "../../../styled-system/recipes";
+import { useApple } from "../client.ts";
 import { Icon } from "../icon/Icon.tsx";
 import { Menu } from "../menu/Menu.tsx";
+import { ariaKeyShortcuts } from "../shortcut/format.ts";
+import { Shortcut } from "../shortcut/Shortcut.tsx";
 
 const styles = sidebar();
 
@@ -83,15 +79,6 @@ function Workspace({ name, children }: ShellWorkspaceProps) {
   );
 }
 
-const apple = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
-const unchanging = () => () => undefined;
-
-/**
- * Whether a person is on one of Apple's platforms. A server can't tell, so
- * the page renders as elsewhere at first, then as in the browser.
- */
-const useApple = () => useSyncExternalStore(unchanging, apple, () => false);
-
 /** Whether a key is K, by its letter, or by its place where the layout has no Latin letters. */
 const isK = (event: KeyboardEvent) =>
   /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() === "k" : event.code === "KeyK";
@@ -118,6 +105,8 @@ function useSearchShortcut(onShortcut: () => void, mac: boolean, enabled: boolea
   }, [enabled]);
 }
 
+const searchKeys = "Mod+K";
+
 /** Opens search, such as a command palette, also with ⌘K, or Ctrl K beyond Apple's platforms. */
 function Search({ onSearch }: ShellSearchProps) {
   const mac = useApple();
@@ -127,7 +116,7 @@ function Search({ onSearch }: ShellSearchProps) {
     <button
       type="button"
       className={styles.row}
-      aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
+      aria-keyshortcuts={ariaKeyShortcuts(searchKeys, mac)}
       // From the drawer, search opens over the page, not over the drawer.
       onClick={() => (closeDrawer ? closeDrawer(onSearch) : onSearch())}
     >
@@ -135,9 +124,9 @@ function Search({ onSearch }: ShellSearchProps) {
         <Icon icon={SearchIcon} />
       </span>
       <span className={styles.label}>Search</span>
-      <kbd aria-hidden className={styles.shortcut}>
-        {mac ? "⌘K" : "Ctrl K"}
-      </kbd>
+      <span className={styles.shortcut}>
+        <Shortcut keys={searchKeys} decorative />
+      </span>
     </button>
   );
 }

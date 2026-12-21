@@ -247,10 +247,8 @@ export const sidebar = defineSlotRecipe({
       color: "text.muted",
     },
     shortcut: {
+      display: "flex",
       marginInlineStart: "auto",
-      fontFamily: "inherit",
-      textStyle: "interface.12",
-      color: "text.muted",
       // Hidden where there's no keyboard to press it with, such as a phone.
       "@media (hover: none)": { display: "none" },
     },

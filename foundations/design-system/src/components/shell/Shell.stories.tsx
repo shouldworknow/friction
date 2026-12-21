@@ -19,25 +19,14 @@ import { Reading, Stack } from "../layout/Layout.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
 import { Heading, Text } from "../text/Text.tsx";
-import { computedStyle, focusedControlStyle, settled } from "../testing.ts";
+import { computedStyle, focusedControlStyle, onPlatform, settled } from "../testing.ts";
 import { Shell } from "./Shell.tsx";
-
-const windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
-const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
-
-/** Acts as if on a platform, named by its user agent, whatever the tests run on. */
-const onPlatform = (userAgent: string) => () => {
-  Object.defineProperty(navigator, "userAgent", { value: userAgent, configurable: true });
-  return () => {
-    Reflect.deleteProperty(navigator, "userAgent");
-  };
-};
 
 const meta = {
   title: "Components/Shell",
   component: Shell.Root,
   tags: ["draft"],
-  beforeEach: onPlatform(windows),
+  beforeEach: onPlatform("windows"),
 } satisfies Meta<typeof Shell.Root>;
 
 export default meta;
@@ -418,7 +407,7 @@ export const Search: Story = {
 /** On Apple's platforms, search opens with ⌘K, and Ctrl K is left to text fields. */
 export const SearchOnAMac: Story = {
   args: { sidebar, children: null },
-  beforeEach: onPlatform(mac),
+  beforeEach: onPlatform("mac"),
   render: () => <Screen />,
   play: async ({ canvas, userEvent }) => {
     searched.mockClear();

@@ -71,3 +71,22 @@ export async function settled(): Promise<void> {
   // A transition another change interrupts is cancelled, which also settles it.
   await Promise.allSettled(transitions.map((transition) => transition.finished));
 }
+
+const userAgents = {
+  mac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)",
+  windows: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)",
+};
+
+/**
+ * Acts as if on a platform, whatever the tests run on, for a story's
+ * `beforeEach`, which undoes it after.
+ */
+export const onPlatform = (platform: keyof typeof userAgents) => () => {
+  Object.defineProperty(navigator, "userAgent", {
+    value: userAgents[platform],
+    configurable: true,
+  });
+  return () => {
+    Reflect.deleteProperty(navigator, "userAgent");
+  };
+};

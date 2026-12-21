@@ -8,8 +8,10 @@ import { button } from "./components/button/recipe.ts";
 import { commandPalette } from "./components/command/recipe.ts";
 import { dialog } from "./components/dialog/recipe.ts";
 import { empty } from "./components/empty/recipe.ts";
+import { figure } from "./components/figures/recipe.ts";
 import { loading } from "./components/loading/recipe.ts";
 import { shell, sidebar } from "./components/shell/recipe.ts";
+import { shortcut } from "./components/shortcut/recipe.ts";
 import { choice, field, select } from "./components/field/recipe.ts";
 import { menu } from "./components/menu/recipe.ts";
 import { popover } from "./components/popover/recipe.ts";
@@ -102,7 +104,19 @@ export const friction = definePreset({
     textStyles,
     keyframes,
     layerStyles: materials,
-    recipes: { badge, button, citation, heading, icon, inline, reading, stack, tableCell, text },
+    recipes: {
+      badge,
+      button,
+      citation,
+      figure,
+      heading,
+      icon,
+      inline,
+      reading,
+      stack,
+      tableCell,
+      text,
+    },
     slotRecipes: {
       actor,
       announcer,
@@ -130,6 +144,7 @@ export const friction = definePreset({
       runStatus,
       select,
       shell,
+      shortcut,
       sidebar,
       table,
       tabs,

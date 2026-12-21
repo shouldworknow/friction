@@ -21,6 +21,15 @@ export {
   type DialogTriggerProps,
 } from "./components/dialog/Dialog.tsx";
 export { Empty, type EmptyProps } from "./components/empty/Empty.tsx";
+export {
+  Count,
+  type CountProps,
+  Duration,
+  type DurationProps,
+  Time,
+  type TimeProps,
+} from "./components/figures/Figures.tsx";
+export type { MomentShown } from "./components/figures/format.ts";
 export { Checkbox, type CheckboxProps } from "./components/field/Checkbox.tsx";
 export { Loading, type LoadingProps } from "./components/loading/Loading.tsx";
 export {
@@ -61,6 +70,7 @@ export type {
   ShellSidebarProps,
   ShellWorkspaceProps,
 } from "./components/shell/Sidebar.tsx";
+export { Shortcut, type ShortcutProps } from "./components/shortcut/Shortcut.tsx";
 export {
   type Breadcrumb,
   Breadcrumbs,

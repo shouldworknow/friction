@@ -7,14 +7,22 @@ import type { ToMatchScreenshotOptions } from "vite-plus/test/node";
 
 // Run every story as a test, with its accessibility checks, under the light
 // and dark system settings and with forced colors, which emulate a contrast
-// theme. Reduced motion lets tests read settled styles.
+// theme. Reduced motion lets tests read settled styles. A fixed time zone and
+// locale keep moments the same in screenshots wherever the tests run.
 const browserFor = (
   name: string,
   contextOptions: { colorScheme: "light" | "dark"; forcedColors?: "active" },
 ) => ({
   browser: "chromium" as const,
   name,
-  provider: playwright({ contextOptions: { ...contextOptions, reducedMotion: "reduce" } }),
+  provider: playwright({
+    contextOptions: {
+      ...contextOptions,
+      reducedMotion: "reduce",
+      timezoneId: "Europe/London",
+      locale: "en-GB",
+    },
+  }),
 });
 
 type Screenshot = Parameters<NonNullable<ToMatchScreenshotOptions["resolveScreenshotPath"]>>[0];
