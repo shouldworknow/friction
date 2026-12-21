@@ -35,6 +35,7 @@ const requirements = [
     minimum: 3,
   },
   { foreground: ["accent.onSolid"], background: ["accent.solid", "accent.hover"], minimum: 4.5 },
+  { foreground: ["error.onSolid"], background: ["error.solid", "error.hover"], minimum: 4.5 },
   { foreground: ["choice.onChecked"], background: ["choice.checked"], minimum: 3 },
   // Edges and fills that identify a control or its state.
   {

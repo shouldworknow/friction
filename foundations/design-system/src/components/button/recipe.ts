@@ -22,7 +22,6 @@ export const button = defineRecipe({
     transitionDuration: "fast",
     transitionTimingFunction: "standard",
     _focusVisible: focusUnderline,
-    _disabled: { cursor: "not-allowed", opacity: "disabled" },
   },
   variants: {
     size: {
@@ -56,6 +55,18 @@ export const button = defineRecipe({
         _hoverEnabled: { background: "surface.hover" },
         _focusVisible: focusTint,
       },
+      destructive: {
+        color: "error.onSolid",
+        background: "error.solid",
+        borderColor: "error.edge",
+        _hoverEnabled: { background: "error.hover" },
+      },
+    },
+    // A pending button is under way rather than unavailable, so it doesn't
+    // fade, and its icon turns.
+    pending: {
+      false: { _disabled: { cursor: "not-allowed", opacity: "disabled" } },
+      true: { _disabled: { cursor: "progress" }, "& > svg": { animation: "loading" } },
     },
   },
   staticCss: ["*"],

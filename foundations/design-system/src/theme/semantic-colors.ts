@@ -145,6 +145,19 @@ export const semanticColors = defineSemanticTokens.colors({
       description: "The edge of a notice of an error.",
       value: { base: "{colors.red.light.6}", _dark: "{colors.red.dark.7}" },
     },
+    solid: {
+      description:
+        "The action that confirms something can't be undone, such as deleting. Tonal in dark, like the primary action.",
+      value: { base: "{colors.red.light.9}", _dark: "{colors.red.dark.6}" },
+    },
+    hover: {
+      description: "That action under the pointer.",
+      value: { base: "{colors.red.light.10}", _dark: "{colors.red.dark.7}" },
+    },
+    onSolid: {
+      description: "Text on that action.",
+      value: { base: "{colors.white}", _dark: "{colors.red.dark.12}" },
+    },
   },
   // Always alongside an icon and words, which say the same.
   warning: {

@@ -1,4 +1,5 @@
 import { Button as BaseButton } from "@base-ui/react/button";
+import { LoaderCircle } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { button } from "../../../styled-system/recipes";
@@ -20,9 +21,16 @@ interface Shared extends Omit<BaseProps, "aria-label"> {
 interface Labelled extends Shared {
   /**
    * Primary for the one action that completes a dialog or form, secondary for
-   * every other action.
+   * every other action. Destructive completes a confirmation of something
+   * that can't be undone, such as deleting an Investigation.
    */
-  tone?: "primary" | "secondary";
+  tone?: "primary" | "secondary" | "destructive";
+  /**
+   * Whether the action it started is under way, such as an Investigation
+   * starting. It turns in place of its icon, ignores clicks and keeps focus;
+   * say so in its label too, such as "Starting…".
+   */
+  pending?: boolean;
   children: ReactNode;
   /** Leads the label, when it helps recognize the action at a glance. */
   icon?: LucideIcon;
@@ -32,6 +40,7 @@ interface Labelled extends Shared {
 // A primary action always has a visible label, which also shows its focus.
 interface IconOnly extends Shared {
   tone?: "secondary";
+  pending?: never;
   children?: never;
   /** Stands alone, for familiar actions in a toolbar, such as moving to the next Finding. */
   icon: LucideIcon;
@@ -58,6 +67,8 @@ export function Button({
   size = "default",
   icon,
   label,
+  pending = false,
+  disabled,
   children,
   ...props
 }: ButtonProps) {
@@ -66,11 +77,13 @@ export function Button({
     <BaseButton
       {...props}
       aria-label={label}
-      // A disabled icon-only button still shows its name on hover and focus.
-      focusableWhenDisabled={iconOnly}
-      className={button({ tone, size, iconOnly })}
+      disabled={disabled === true || pending}
+      // A disabled icon-only button still shows its name on hover and focus,
+      // and a pending one keeps the focus it had when pressed.
+      focusableWhenDisabled={iconOnly || pending}
+      className={button({ tone, size, iconOnly, pending })}
     >
-      {icon && <Icon icon={icon} />}
+      {pending ? <Icon icon={LoaderCircle} /> : icon && <Icon icon={icon} />}
       {children}
     </BaseButton>
   );

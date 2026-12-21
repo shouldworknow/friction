@@ -20,6 +20,7 @@ export {
   type DialogSectionProps,
   type DialogTriggerProps,
 } from "./components/dialog/Dialog.tsx";
+export { Confirmation, type ConfirmationProps } from "./components/dialog/Confirmation.tsx";
 export { Empty, type EmptyProps } from "./components/empty/Empty.tsx";
 export {
   Count,

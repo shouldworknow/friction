@@ -136,3 +136,40 @@ export const Small: Story = {
     await expect(heights).toEqual([small, small, small]);
   },
 };
+
+/**
+ * Confirms an action that can't be undone, such as deleting an
+ * Investigation, in place of a primary one.
+ */
+export const Destructive: Story = {
+  args: { tone: "destructive", children: "Delete Investigation" },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Delete Investigation" });
+    await expect(getComputedStyle(button).backgroundColor).toBe(
+      whenForced(systemColor("ButtonFace"), resolvedColor("error.solid", canvasElement)),
+    );
+    await userEvent.click(button);
+    await expect(args.onClick).toHaveBeenCalledOnce();
+  },
+};
+
+/**
+ * While the action it started is under way, it says so, turns in place of
+ * its icon and ignores clicks, without fading. It keeps focus, so a person
+ * pressing Enter doesn't lose their place.
+ */
+export const Pending: Story = {
+  args: { tone: "primary", pending: true, icon: GitCompareArrows, children: "Starting…" },
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Starting…" });
+    await expect(button).toHaveAttribute("aria-disabled", "true");
+    await expect(getComputedStyle(button).opacity).toBe("1");
+    await expect(getComputedStyle(button).cursor).toBe("progress");
+    await expect(button.querySelector("svg")).toHaveClass("lucide-loader-circle");
+    await expect(getComputedStyle(button.querySelector("svg")!).animationName).toBe("spin");
+    await userEvent.click(button);
+    await expect(args.onClick).not.toHaveBeenCalled();
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+  },
+};
