@@ -34,7 +34,7 @@ function escape(text: string) {
 }
 
 function renderRequest(id: string, records: AnalysisInput["records"]) {
-  const request = requestId(records[id]);
+  const request = requestId(records[id.replace(/\.REF$/, ".REFLECTION")]);
   if (!request) return "";
   if (!Object.hasOwn(records, request))
     return `<p>Request settings unavailable · ${escape(request)}</p>`;
@@ -168,7 +168,7 @@ function runCount(count: number) {
 function renderDecision(analysis: AnalysisResult) {
   if (!("assessment" in analysis)) return "";
   const { assessment, recommendation } = analysis;
-  return `<article><h2>Assessment</h2>${renderClaim(assessment)}
+  return `<article><h2>Assessment</h2>${assessment.map((claim) => renderClaim(claim)).join("")}
   ${recommendation ? "<h2>Recommendation</h2>" + renderClaim(recommendation) : ""}</article>`;
 }
 

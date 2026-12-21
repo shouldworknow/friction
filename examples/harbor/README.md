@@ -47,7 +47,7 @@ vp run compare --codex --baseline "$before" --after "$after" \
 
 Only the Change description is required alongside the directories. Supply the intended effect and motivating Finding in your own words if useful. Friction sends this context and both sets of Records to Codex for a single Analysis. It does not rerun actors or read earlier Analyses.
 
-The report flags differences in Run counts, instructions, model, limits, starting state, advertised interface and initial request settings. Check whether they could explain the results. The assessment can be inconclusive. When warranted, a Recommendation follows it. Open **Baseline** or **After the Change** to inspect individual Runs. Citations use `B.` and `C.` respectively. Open a cited turn or reflection to inspect its recorded request settings when available.
+The report flags differences in Run counts, instructions, model, limits, starting state, advertised interface and initial request settings. Check whether they could explain the results. The assessment can be inconclusive. Each assessment Claim cites both Investigations. When warranted, a Recommendation follows it. Open **Baseline** or **After the Change** to inspect individual Runs. Citations use `B.` and `C.` respectively. Open a cited turn or reflection to inspect its recorded request settings when available.
 
 To trace a Comparison back to its inputs, match the SHA-256 hashes in `comparison.json` beside the report to each Investigation’s `harbor.json`. This local file also preserves the Change and any context you supplied.
 

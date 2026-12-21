@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import type { AnalysisInput } from "@friction/analysis";
+import { discoverFindings, type AnalysisInput } from "@friction/analysis";
 import { goal } from "../scenarios/cycle-planning.ts";
 
 const snapshot = Schema.Struct({
@@ -85,6 +85,6 @@ export function liveInvestigation({
       "PLAN is the handoff. REF answers FOLLOWUP afterward.",
       "BEFORE and AFTER are independent snapshots hidden from the actor. STATUS describes execution. Check the draft separately for planning success.",
     ].join(" "),
-    records,
+    ...discoverFindings(records),
   };
 }

@@ -1,13 +1,10 @@
 import { Schema } from "effect";
 
 export type AnalysisInput = {
-  /** Record ID prefixes that a Change assessment must cite. */
-  readonly assessmentSources?: readonly [string, string];
   readonly brief: string;
   readonly goal: string;
   readonly recordGuide: string;
-  readonly records: Schema.JsonObject;
-};
+} & (ReturnType<typeof discoverFindings> | ReturnType<typeof assessChange>);
 
 const nonBlankText = Schema.String.check(Schema.isPattern(/\S/));
 
@@ -17,17 +14,15 @@ const Claim = Schema.Struct({
   evidence: Schema.Array(nonBlankText).check(Schema.isMinLength(1)),
 });
 
-const Finding = Schema.Struct({
-  title: nonBlankText,
-  claims: Schema.Array(Claim).check(Schema.isMinLength(1)),
-});
+const Claims = Schema.Array(Claim).check(Schema.isMinLength(1));
+const Finding = Schema.Struct({ title: nonBlankText, claims: Claims });
+const Findings = Schema.Array(Finding);
 
-const Analysis = Schema.Struct({ findings: Schema.Array(Finding) });
-
+const Analysis = Schema.Struct({ findings: Findings });
 const ChangeAssessment = Schema.Struct({
-  assessment: Claim,
+  assessment: Claims,
   recommendation: Schema.NullOr(Claim),
-  findings: Schema.Array(Finding),
+  findings: Findings,
 });
 
 export type AnalysisResult = typeof Analysis.Type | typeof ChangeAssessment.Type;
@@ -38,49 +33,68 @@ const strict = { onExcessProperty: "error" } as const;
 const decodeAnalysis = Schema.decodeUnknownSync(Analysis, strict);
 const decodeAssessment = Schema.decodeUnknownSync(ChangeAssessment, strict);
 
-export function analysisJsonSchema(assessmentSources?: AnalysisInput["assessmentSources"]) {
-  if (assessmentSources) return Schema.toJsonSchemaDocument(ChangeAssessment, strict).schema;
-  return Schema.toJsonSchemaDocument(Analysis, strict).schema;
-}
-
 export function citedRecordIds(analysis: AnalysisResult) {
-  const ids = new Set<string>();
+  const claims = analysis.findings.flatMap((finding) => finding.claims);
   if ("assessment" in analysis) {
-    for (const id of analysis.assessment.evidence) ids.add(id);
-    for (const id of analysis.recommendation?.evidence ?? []) ids.add(id);
+    claims.unshift(...analysis.assessment);
+    if (analysis.recommendation) claims.push(analysis.recommendation);
   }
-  for (const finding of analysis.findings) {
-    for (const claim of finding.claims) {
-      for (const id of claim.evidence) ids.add(id);
-    }
-  }
-  return ids;
+  return new Set(claims.flatMap((claim) => claim.evidence));
 }
 
 export function findRecord(records: Schema.JsonObject, id: string) {
   return Object.hasOwn(records, id) ? records[id] : undefined;
 }
 
-export function validateAnalysis(
-  value: unknown,
-  records: Schema.JsonObject,
-  assessmentSources?: AnalysisInput["assessmentSources"],
-) {
-  const analysis = assessmentSources ? assess(value, assessmentSources) : decodeAnalysis(value);
-
+function checkCitations(analysis: AnalysisResult, records: Schema.JsonObject) {
   for (const id of citedRecordIds(analysis)) {
     if (findRecord(records, id) === undefined) throw new Error(`Unknown Evidence reference: ${id}`);
   }
+}
 
+export function validateAnalysis(value: unknown, records: Schema.JsonObject) {
+  const analysis = decodeAnalysis(value);
+  checkCitations(analysis, records);
   return analysis;
 }
 
-function assess(value: unknown, sources: readonly string[]) {
-  const analysis = decodeAssessment(value);
-  for (const prefix of sources) {
-    if (!analysis.assessment.evidence.some((id) => id.startsWith(prefix))) {
-      throw new Error("The assessment must cite both Investigations.");
-    }
+export function assessChange(baseline: Schema.JsonObject, after: Schema.JsonObject) {
+  const baselineIds = new Set(Object.keys(baseline));
+  const afterIds = new Set(Object.keys(after));
+  if ([...baselineIds].some((id) => afterIds.has(id))) {
+    throw new Error("Each Record ID must identify a single Investigation.");
   }
-  return analysis;
+  const records = Object.fromEntries([...Object.entries(baseline), ...Object.entries(after)]);
+
+  function validate(value: unknown) {
+    const analysis = decodeAssessment(value);
+    checkCitations(analysis, records);
+    for (const claim of analysis.assessment) {
+      const cites = (ids: ReadonlySet<string>) => claim.evidence.some((id) => ids.has(id));
+      if (!cites(baselineIds) || !cites(afterIds)) {
+        throw new Error("Each assessment Claim must cite both Investigations.");
+      }
+    }
+    return analysis;
+  }
+
+  return {
+    records,
+    request: {
+      kind: "assess-change",
+      schema: Schema.toJsonSchemaDocument(ChangeAssessment, strict).schema,
+      validate,
+    },
+  } as const;
+}
+
+export function discoverFindings<T extends Schema.JsonObject>(records: T) {
+  return {
+    records,
+    request: {
+      kind: "discover-findings",
+      schema: Schema.toJsonSchemaDocument(Analysis, strict).schema,
+      validate: (value: unknown) => validateAnalysis(value, records),
+    },
+  } as const;
 }

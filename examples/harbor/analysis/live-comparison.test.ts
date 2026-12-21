@@ -25,7 +25,7 @@ const assessment = {
   statement: "Only the second actor saved a draft.",
   evidence: ["B.R1.AFTER", "C.R1.AFTER"],
 };
-const result = { assessment, recommendation: null, findings: [] };
+const result = { assessment: [assessment], recommendation: null, findings: [] };
 
 async function investigations(dir: string) {
   const baseline = join(dir, "baseline");
@@ -64,14 +64,18 @@ test("compares completed Investigations once with independent draft checks and c
       claims: [{ statement: "The actor proposed a draft.", evidence: ["C.R1.TURN1"] }],
     },
   ];
-  const comparison = { ...result, findings };
+  const handoff = { statement: "Handoffs differed.", evidence: ["B.R1.PLAN", "C.R1.PLAN"] };
+  const comparison = { ...result, assessment: [assessment, handoff], findings };
   const codex = installCodex(dir.path, { result: JSON.stringify(comparison) });
   const report = await run(args, dir.path);
   expect(codex.invocations()).toHaveLength(1);
   const invocation = codex.invocation();
   expect(requests).toHaveLength(5);
   expect(invocation).toMatchObject({
-    schema: { required: ["assessment", "recommendation", "findings"] },
+    schema: {
+      required: ["assessment", "recommendation", "findings"],
+      properties: { assessment: { type: "array", minItems: 1 } },
+    },
   });
   expect(invocation.prompt).toContain("No differences detected");
   expect(invocation.prompt).toContain("Clarify <create>");
@@ -91,6 +95,9 @@ test("compares completed Investigations once with independent draft checks and c
   expect(html).toContain("No draft saved");
   expect(html).toContain("cycle-14");
   expect(html).toContain(assessment.statement);
+  const decision = html.split("<h2>Assessment</h2>")[1]?.split("</article>")[0];
+  expect(decision?.split(handoff.statement)[0]).toContain("B.R1.AFTER");
+  expect(decision?.split(handoff.statement)[1]).toContain("C.R1.PLAN");
   expect(html).toContain("The actor proposed a draft.");
   expect(html).toContain('id="record-C.R1.TURN1"');
   expect(html).toContain("C.R1.REQUEST1");
@@ -104,7 +111,10 @@ test("compares completed Investigations once with independent draft checks and c
 test("cited turns and reflections expose the request settings even when conditions match", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "requests-"));
   const { args } = await investigations(dir.path);
-  const claim = { statement: "The actors responded.", evidence: ["B.R1.REFLECTION", "C.R1.TURN1"] };
+  const claim = {
+    statement: "The actors responded.",
+    evidence: ["B.R1.REFLECTION", "C.R1.TURN1", "C.R1.REF"],
+  };
   const comparison = { ...result, findings: [{ title: "Responses", claims: [claim] }] };
   installCodex(dir.path, { result: JSON.stringify(comparison) });
 
@@ -112,6 +122,7 @@ test("cited turns and reflections expose the request settings even when conditio
   for (const [source, request] of [
     ["B.R1.REFLECTION", "B.R1.REQUEST2"],
     ["C.R1.TURN1", "C.R1.REQUEST1"],
+    ["C.R1.REF", "C.R1.REQUEST3"],
   ]) {
     const popover = html.split(`<aside popover id="record-${source}">`)[1]?.split("</aside>")[0];
     expect(popover).toContain(`<summary>Request settings · ${request}</summary>`);
@@ -163,7 +174,7 @@ test("warns both readers about differing conditions across all Runs without bloc
   const codex = installCodex(dir.path, {
     result: JSON.stringify({
       ...result,
-      assessment: { statement: "Inconclusive", evidence: ["B.MODEL", "C.MODEL"] },
+      assessment: [{ statement: "Inconclusive", evidence: ["B.MODEL", "C.MODEL"] }],
       recommendation,
     }),
   });
@@ -216,13 +227,17 @@ test.each([
     },
     /Unknown Evidence/,
   ],
-  [{ ...result, assessment: { ...assessment, evidence: ["C.R1.AFTER"] } }, /both Investigations/],
+  [{ ...result, assessment: [] }, /assessment/],
+  [
+    { ...result, assessment: [assessment, { ...assessment, evidence: ["C.R1.AFTER"] }] },
+    /both Investigations/,
+  ],
   [
     { ...result, recommendation: { statement: "Keep it", evidence: ["R1.PLAN"] } },
     /Unknown Evidence/,
   ],
   [
-    { ...result, assessment: { ...assessment, evidence: ["B.R1.AFTER", "C.R2.AFTER"] } },
+    { ...result, assessment: [{ ...assessment, evidence: ["B.R1.AFTER", "C.R2.AFTER"] }] },
     /Unknown Evidence/,
   ],
 ] as const)("rejects an unsupported decision before publishing %#", async (candidate, error) => {
@@ -255,7 +270,10 @@ test("warns when distinct inputs may be copies of the same Investigation", async
   for (const file of ["records.json", "harbor.json"])
     copyFileSync(join(baseline, file), join(after, file));
   const codex = installCodex(dir.path, {
-    result: JSON.stringify({ ...result, assessment: { ...assessment, statement: "Inconclusive" } }),
+    result: JSON.stringify({
+      ...result,
+      assessment: [{ ...assessment, statement: "Inconclusive" }],
+    }),
   });
   const html = readFileSync(await run(args, dir.path), "utf8");
   for (const text of [html, codex.invocation().prompt]) {
