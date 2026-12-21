@@ -42,5 +42,6 @@ Setup installs [Vite+ hooks](../.vite-hooks/) unless Git already uses other hook
 
 - Test setup and hooks with `./tools/test-setup.sh`. It needs network access and uses a clean checkout of the last commit, so commit your changes first.
 - Run `vp test run tools/docs.test.ts` to check local Markdown links, heading anchors and observation filenames. Guides under `docs/` must be reachable by following links from `README.md` or `AGENTS.md`. Individual [observations](observations/) are exempt.
+- Run `vp test run tools/safeguards.test.ts` to check how Vite+ handles passing and failing examples in temporary workspaces. These tests also run during `vp run verify`.
 - Test commit and PR title rules with `vp test run tools/commit-message.test.ts`.
 - When updating Vite+, update `vite-plus` and match `@vitest/coverage-v8` in the [dependency catalog](../pnpm-workspace.yaml) to the Vitest version shown by `vp --version`, and update `VP_VERSION` and its installer SHA-256 `checksum` in [`setup`](../setup).
