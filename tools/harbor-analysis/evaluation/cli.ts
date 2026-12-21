@@ -12,18 +12,35 @@ function read(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));
 }
 
+const saved = {
+  original: () => ({ name: "Original", ...evaluate(original, originalReview) }),
+  curated: () => ({ name: "Curated", ...evaluate(curated, curatedReview) }),
+  sonnet: () => ({ name: "Sonnet 4.6", ...evaluate(sonnet, sonnetReview) }),
+};
+
+function candidate(analysis: string, review: string) {
+  return { name: "Candidate", ...evaluate(read(analysis), read(review)) };
+}
+
+function usage(): never {
+  throw new Error(
+    "Usage: vp run evaluate [--prompt analysis.json | [--against original|curated|sonnet] analysis.json review.json]",
+  );
+}
+
+function compare([, name, analysis, review]: string[]) {
+  if (!analysis || !review) usage();
+  if (name !== "original" && name !== "curated" && name !== "sonnet") usage();
+  return report([saved[name](), candidate(analysis, review)]);
+}
+
 export function run(args: string[]) {
-  if (!args.length)
-    return report([
-      { name: "Original", ...evaluate(original, originalReview) },
-      { name: "Curated", ...evaluate(curated, curatedReview) },
-      { name: "Sonnet 4.6", ...evaluate(sonnet, sonnetReview) },
-    ]);
+  if (!args.length) return report([saved.original(), saved.curated(), saved.sonnet()]);
   const [first, second] = args;
-  if (!first || !second || args.length !== 2)
-    throw new Error("Usage: vp run evaluate [--prompt analysis.json | analysis.json review.json]");
+  if (first === "--against" && args.length === 4) return compare(args);
+  if (args.length !== 2 || !first || !second || first === "--against") usage();
   if (first === "--prompt") return evaluationPrompt(read(second));
-  return report([{ name: "Candidate", ...evaluate(read(first), read(second)) }]);
+  return report([candidate(first, second)]);
 }
 
 export function main(args: string[]) {

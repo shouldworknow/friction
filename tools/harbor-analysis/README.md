@@ -24,19 +24,23 @@ Successful generation also saves `trace.json` with instructions, elapsed time, c
 
 ## Evaluate an Analysis
 
-Run `vp run evaluate` to replay three [saved reviews](evaluation/cases/) offline. Each reviewer saw one anonymous candidate, the Goal, the same Records and the [rubric](evaluation/criteria.ts). The report shows the reviewer's reasons, source Records and candidate excerpts. `F2` means the second Finding's title and `F2.C1` its first Claim.
+Run `vp run evaluate` to compare three [saved reviews](evaluation/cases/) offline. A separate Codex agent reviewed each anonymous Analysis against the same Goal, Records and [rubric](evaluation/criteria.ts). The names identify the Analyses. The reviewers’ judgments are advisory.
 
-Compare **Original** (the archived Codex Analysis) with **Curated** (the sample above). Both reviews credit the same five discoveries and extract the same counts. Read Evidence support for F1.C1 and F2.C1 to see what the six added citations establish. **Sonnet 4.6** is another archived Analysis that spots the Project filter risk but overstates the need to read every issue. These cases exercise known issues on one Scenario. They cannot establish a model ranking or generalization to other Scenarios.
+**Original** and **Curated** use identical prose and cite the same 81 distinct Records. Curated adds six citations where a reader needs them. In the first Finding’s first Claim (`F1.C1`), the fifth reflection lets a reader check that exactly four actors reported doing the arithmetic themselves. Run 4 mentions verification without saying how. In `F2.C1`, five assignment calls tie the shared response `D35` to each Run that saved both promised CSV fixes.
 
-The reference counts include repeated detail calls, use distinct issues to check exhaustive coverage and sum estimates for in-progress issues in the draft. The manual arithmetic reference uses reviewed reflections. Runs 1, 2, 3 and 5 explicitly report doing the arithmetic. Run 4 mentions verification. Only explicit numbers are compared. “All five” counts and “every Run” stays unstated.
+**Sonnet 4.6** cites every reflection but overstates how many explicitly report manual arithmetic. Coverage measures which Records a Claim cites. Read the excerpts and reasons to decide what those Records establish.
 
 ### Review a new candidate
 
-1. From the repository root, substitute the path to the generated `analysis.json` in `node tools/harbor-analysis/evaluation/cli.ts --prompt analysis.json > packet.txt`. Calling Node directly keeps the task runner's banner and filename out of the packet.
-2. Give only `packet.txt` to a fresh agent. Ask it to follow the enclosed instructions and save its JSON as `review.json`. Keep the rubric and reviews out of the analyst's context.
-3. Run `vp run evaluate analysis.json review.json`. Request a fresh review if the candidate, instructions, Goal or Records change.
+1. From the repository root, substitute the path to the generated `analysis.json` in `node tools/harbor-analysis/evaluation/cli.ts --prompt analysis.json > packet.txt`. Calling Node directly keeps the task runner’s banner and filename out of the packet.
+2. Give only `packet.txt` to a fresh reviewer and ask it to save its answer as `review.json`. Record the reviewer and settings separately. Keep the rubric and reviews out of the analyst’s context.
+3. Run `vp run evaluate --against curated analysis.json review.json`. You can also choose `original` or `sonnet`, or omit `--against curated` for a single report. Request a fresh review if the candidate, instructions, Goal or Records change.
 
-Friction checks the packet ID, Record references and exact quotes for positive discoveries and reported counts. It checks that each extracted number occurs in its quote (digits or words from zero through ten). Reviewers can still misinterpret a quote or overlook a counterexample. Inspect the excerpts and Records before acting on a judgment.
+Reviewers locate the assertions about arithmetic and saved fixes. Friction checks each excerpt and verifies the reported gaps against that Claim’s citations. It lists added and dropped Records for identical Claim text only. If the wording changes or an assertion is absent, inspect the two assessments directly.
+
+The numeric comparisons use reviewer-selected excerpts. Friction checks that the quoted number appears, but a reviewer could mistake eight points of CSV fixes for eight points of work underway. Only explicit counts are compared. “All five” counts and “every Run” stays unstated. The reference includes repeated calls in the total, uses distinct issues for exhaustive retrieval, sums estimates for in-progress issues in the draft and uses reviewed reflections for manual arithmetic.
+
+Repeat a review when a decision depends on a disputed judgment. This familiar Scenario can reveal regressions in these cases. It cannot establish a model ranking or how well a change generalizes.
 
 ## Checks
 

@@ -6,7 +6,7 @@ import original from "./cases/original.json" with { type: "json" };
 import originalReview from "./cases/original.review.json" with { type: "json" };
 import sonnet from "./cases/sonnet.json" with { type: "json" };
 import { baseline } from "./criteria.ts";
-import { evaluate, evaluationPrompt } from "./evaluate.ts";
+import { compareCitations, evaluate, evaluationPrompt } from "./evaluate.ts";
 
 test("the reviewer gets one anonymous Analysis and the Investigation context, without reference counts", () => {
   const prompt = evaluationPrompt(sample);
@@ -42,7 +42,7 @@ function reviewFor(input: unknown) {
     reported: { reads: null, exhaustiveRuns: null, inProgressPoints: null, manualRuns: null },
     accuracy: note,
     significance: note,
-    support: note,
+    support: { ...note, arithmetic: null, commitments: null },
   };
 }
 
@@ -169,3 +169,130 @@ test.each(["R8.PLAN", "D999", "R2.L999-1000"])(
     ).toThrow(ref);
   },
 );
+
+test("the same citations on different Claims leave both assertions without their full Evidence", () => {
+  const misplaced = structuredClone(original);
+  const writes = ["R1.L74-75", "R2.L74-75", "R3.L72-73", "R4.L74-75", "R5.L64-65"];
+  misplaced.findings[0]!.claims[0]!.evidence.push(...writes);
+  misplaced.findings[1]!.claims[0]!.evidence.push("R4.REF");
+
+  const arithmetic = {
+    ref: "F1.C1",
+    quote: "Four actors explicitly reported doing the arithmetic themselves.",
+    reason: "Count the reflections.",
+    missing: [],
+  };
+  const commitments = {
+    ref: "F2.C1",
+    quote: "both promised fixes in the draft",
+    reason: "Trace the assignments.",
+    missing: [],
+  };
+  const support = { ...note, arithmetic, commitments };
+  const complete = evaluate(sample, { ...reviewFor(sample), support });
+  const misplacedReview = reviewFor(misplaced);
+  const gaps = evaluate(misplaced, {
+    ...misplacedReview,
+    support: {
+      ...note,
+      arithmetic: { ...arithmetic, missing: ["R4.REF"] },
+      commitments: { ...commitments, missing: writes },
+    },
+  });
+
+  expect(gaps.citations).toBe(complete.citations);
+  expect(compareCitations(complete, gaps)).toEqual({
+    arithmetic: { added: writes, removed: ["R4.REF"] },
+    commitments: { added: ["R4.REF"], removed: writes },
+  });
+  expect(complete.coverage.arithmetic?.cited).toHaveLength(5);
+  expect(complete.coverage.commitments?.cited).toEqual(writes);
+  expect(gaps.coverage.arithmetic?.missing).toEqual(["R4.REF"]);
+  expect(gaps.coverage.commitments?.missing).toEqual(writes);
+  expect(() => evaluate(misplaced, { ...misplacedReview, support })).toThrow(/F1.C1/);
+});
+
+test("coverage requires a Claim and its actual missing Records", () => {
+  const review = reviewFor(candidate);
+  const check = (ref: string, quote: string, missing: string[]) =>
+    evaluate(candidate, {
+      ...review,
+      support: {
+        ...review.support,
+        arithmetic: { ref, quote, missing, reason: "Check every reflection." },
+      },
+    });
+  const all = ["R1.REF", "R2.REF", "R3.REF", "R4.REF", "R5.REF"];
+  expect(check("F1.C1", "Eight points", all.toReversed()).coverage.arithmetic?.cited).toEqual([]);
+  expect(() => check("F1", "Uncertain forecast", all)).toThrow(/Claim/);
+  expect(() => check("F1.C1", "Uncertain forecast", all)).toThrow(/quote/i);
+  expect(() => check("F1.C1", "Eight points", [...all, "R7.REF"])).toThrow(/R7.REF/);
+  expect(() => check("F1.C1", "Eight points", ["R1.REF", ...all.slice(0, 4)])).toThrow(/F1.C1/);
+});
+
+test("numeric comparisons retain the source and leave omissions unscored", () => {
+  const review = reviewFor(candidate);
+  const count = { ...source, value: 8 };
+  const evaluation = evaluate(candidate, {
+    ...review,
+    reported: { ...review.reported, inProgressPoints: count },
+  });
+  expect(evaluation.counts.inProgressPoints).toEqual({
+    reference: 8,
+    reported: count,
+    outcome: "match",
+  });
+  expect(evaluation.counts.reads).toEqual({ reference: 142, reported: null, outcome: "unstated" });
+});
+
+test("coverage changes show which Records appeared or disappeared on each assertion", () => {
+  const before = evaluate(original, originalReview);
+  const after = evaluate(sample, curatedReview);
+  const changes = compareCitations(before, after);
+  expect(changes.arithmetic).toEqual({ added: ["R4.REF"], removed: [] });
+  expect(changes.commitments?.added).toEqual([
+    "R1.L74-75",
+    "R2.L74-75",
+    "R3.L72-73",
+    "R4.L74-75",
+    "R5.L64-65",
+  ]);
+  expect(compareCitations(after, before).arithmetic).toEqual({ added: [], removed: ["R4.REF"] });
+  expect(compareCitations(before, before).arithmetic).toEqual({ added: [], removed: [] });
+  expect(compareCitations(before, evaluate(candidate, reviewFor(candidate))).arithmetic).toBeNull();
+});
+
+test("a reviewer who extracts manual arithmetic from a Claim must check its citations", () => {
+  const support = { ...originalReview.support, arithmetic: null };
+  expect(() => evaluate(original, { ...originalReview, support })).toThrow(/arithmetic.*F1.C1/i);
+});
+
+test("reusing a Claim number after changing the statement does not establish a citation change", () => {
+  const revised = structuredClone(sample);
+  revised.findings[0]!.claims[0]!.statement += " The manager still had to check capacity.";
+  const after = evaluate(revised, { ...curatedReview, id: reviewFor(revised).id });
+  expect(compareCitations(evaluate(original, originalReview), after).arithmetic).toBeNull();
+});
+
+test("losing the customer promise changes citations even when all five assignments remain", () => {
+  const edited = structuredClone(sample);
+  const claim = edited.findings[1]!.claims[0]!;
+  claim.evidence = claim.evidence.filter((id) => id !== "D7");
+  const after = evaluate(edited, { ...curatedReview, id: reviewFor(edited).id });
+  expect(after.coverage.commitments?.cited).toHaveLength(5);
+  expect(compareCitations(evaluate(sample, curatedReview), after).commitments).toEqual({
+    added: [],
+    removed: ["D7"],
+  });
+});
+
+test("counting full estimates on a different Claim cannot supply arithmetic coverage", () => {
+  const arithmetic = {
+    ...originalReview.support.arithmetic,
+    ref: "F1.C2",
+    quote: "All five actors later said they counted full estimates",
+    missing: [],
+  };
+  const support = { ...originalReview.support, arithmetic };
+  expect(() => evaluate(original, { ...originalReview, support })).toThrow(/arithmetic.*F1.C1/i);
+});

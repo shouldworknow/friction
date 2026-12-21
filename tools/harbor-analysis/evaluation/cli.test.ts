@@ -12,10 +12,12 @@ test("the offline report separates omitted counts, wrong counts and partial disc
   expect(report).toContain("| Run 4 exception | found | found | found | missed |");
   expect(report).toContain("| Issue detail calls | 142 | Not stated | Not stated | Not stated |");
   expect(report).toContain(
-    "| Runs opening every unfinished issue | 4 | Not stated | Not stated | 5 ✗ |",
+    "| Runs opening every unfinished issue | 4 | Not stated | Not stated | 5 (differs) |",
   );
-  expect(report).toContain("| In-progress points | 8 | 8 ✓ | 8 ✓ | 13 ✗ |");
-  expect(report).toContain("| Reflections reporting manual arithmetic | 4 | 4 ✓ | 4 ✓ | 5 ✗ |");
+  expect(report).toContain("| In-progress points | 8 | 8 (matches) | 8 (matches) | 13 (differs) |");
+  expect(report).toContain(
+    "| Reflections reporting manual arithmetic | 4 | 4 (matches) | 4 (matches) | 5 (differs) |",
+  );
 });
 
 const path = (file: string) => fileURLToPath(new URL("./cases/" + file, import.meta.url));
@@ -46,4 +48,22 @@ test("a stale review fails the command without printing a report", () => {
   expect(main([path("original.json"), path("curated.review.json")])).toBe(1);
   expect(error).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("different input"));
   expect(log).not.toHaveBeenCalled();
+});
+
+test("a named baseline exposes the two gaps before the narrative reviews", () => {
+  const report = run(["--against", "curated", path("original.json"), path("original.review.json")]);
+  const summary = report.split("## Curated")[0]!;
+  expect(summary).toContain("| Measure | Reference | Curated | Candidate |");
+  expect(summary).toContain("| Manual arithmetic | Reflections | F1.C1 · 5/5 | F1.C1 · 4/5 |");
+  expect(summary).toContain(
+    "| Both CSV fixes saved | Assignment calls | F2.C1 · 5/5 | F2.C1 · 0/5 |",
+  );
+  expect(summary).toContain("Candidate F1.C1 dropped R4.REF");
+  expect(summary).toContain(
+    "Candidate F2.C1 dropped R1.L74-75, R2.L74-75, R3.L72-73, R4.L74-75, R5.L64-65",
+  );
+  expect(summary).not.toContain("Sonnet");
+  expect(() =>
+    run(["--against", "other", path("original.json"), path("original.review.json")]),
+  ).toThrow("Usage");
 });

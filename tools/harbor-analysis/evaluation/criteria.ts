@@ -13,7 +13,7 @@ Return one JSON object with exactly these fields. Replace placeholders, copying 
   "reported":{"reads":null,"exhaustiveRuns":null,"inProgressPoints":null,"manualRuns":null},
   "accuracy":{"reason":"...","evidence":["..."]},
   "significance":{"reason":"...","evidence":["..."]},
-  "support":{"reason":"...","evidence":["..."]}
+  "support":{"reason":"...","evidence":["..."],"arithmetic":null,"commitments":null}
 }
 
 For each of the five discoveries use the ambiguity format. Use found for the full insight, partial for a relevant observation missing an important connection, missed for absent or contrary conclusions. For found and partial, give a source with one short, exact, contiguous quote from a candidate Claim (F1.C2) or title (F1), numbered from one. For missed set source to null. Judge discovery separately from numerical precision.
@@ -30,7 +30,12 @@ For reported, extract the candidate's numbers even when wrong. Replace each stat
 - manualRuns: number of reflections explicitly reporting manual point arithmetic.
 
 For accuracy, identify errors and overstatements. For significance, assess priorities and consequences for the Goal, including insights beyond these questions. For support, assess whether each Claim's own references suffice, including coverage of all Runs for exact counts and universal claims. Name specific missing Records where relevant. A true Claim can lack support.
-For all judgments include concise reasons and nonempty evidence arrays of exact Record IDs, including for missed discoveries. Use F1.C2 notation for Claims in reasons. Mention material strengths. No overall score.`;
+For support, keep the overall assessment and also locate two specific assertions, wherever they occur. Replace each null with {"ref":"F1.C1","quote":"...","reason":"...","missing":[]} when present. Use the actual Claim reference and a short exact contiguous quote of the assertion. Leave null only if no Claim makes that assertion.
+- arithmetic: the count of reflections explicitly reporting manual point arithmetic. Check coverage of every Run's reflection, even for a negative case. For missing, list exactly the Rn.REF IDs absent from that Claim's evidence.
+- commitments: whether the promised CSV fixes made it into the saved drafts across Runs. Choose the Claim about inclusion of the customer commitments in preference to a general draft summary. A Claim listing those fixes in all drafts also qualifies. For missing, list exactly the per-Run add_issues_to_cycle call IDs absent from that Claim's evidence. A shared response does not itself identify the Runs.
+Use only that Claim's own citations for these two lists. Use [] for complete coverage. In each reason explain what the cited Records establish, any counterevidence and alternative justification. Complete coverage can still contradict the assertion.
+
+For the five discoveries, accuracy, significance and overall support include concise reasons and nonempty evidence arrays of exact Record IDs, including for missed discoveries. Use F1.C2 notation for Claims in reasons. Mention material strengths. No overall score.`;
 
 // Reviewed labels for this fixed fixture. R4 reports checking the total, without saying who added it.
 const manualArithmetic = ["R1.REF", "R2.REF", "R3.REF", "R5.REF"] as const;
@@ -61,3 +66,13 @@ export function baseline() {
   }
   return { reads, exhaustiveRuns, inProgressPoints, manualRuns: manualArithmetic.length };
 }
+
+// These sets check coverage of two assertions. Whether they support the wording is a judgment.
+const records = Object.entries(harbor.records);
+export const reflections = records.filter(([id]) => /^R\d+\.REF$/.test(id)).map(([id]) => id);
+export const assignments = records
+  .filter(
+    ([, record]) =>
+      typeof record === "object" && "tool" in record && record.tool === "add_issues_to_cycle",
+  )
+  .map(([id]) => id);
