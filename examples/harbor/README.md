@@ -11,7 +11,7 @@ Harbor is an example project management system. Friction investigates how agents
 
 ### What the Records cover
 
-The [Baseline](records/baseline.json) covers five independent Runs on Harbor revision `5760344`. The [post-Change Records](records/changed.json) cover five more on revision `fbda0c1`. Agents saw only what Harbor returned. An independent observer captured snapshots of the saved drafts.
+The [Baseline](records/baseline.json) covers five independent Runs when Harbor returned only the original estimate (`estimate`) for each issue. The [post-Change Records](records/changed.json) cover five more Runs after Harbor began returning the remaining work (`remainingEstimate`) alongside the original estimate. Agents saw only what Harbor returned. An independent observer captured snapshots of the saved drafts.
 
 Both reports use curated Codex results. The saved Analysis preserves the original prose and adds six citations.
 
