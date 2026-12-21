@@ -52,6 +52,11 @@ export interface ShellPaneProps {
 // Where the skip link leads.
 const MainId = createContext("");
 
+// Opens the drawer from the header. The drawer's dialog sits beside the page
+// rather than around it, so dialogs within the page aren't nested in it, which
+// would hide their backdrops.
+const DrawerHandle = createContext(BaseDialog.createHandle());
+
 // A click that follows a link in this page, rather than opening a new tab.
 const followsLink = (event: MouseEvent) =>
   event.button === 0 &&
@@ -77,6 +82,7 @@ function useCloseWhenSidebarFits(
 
 function Root({ sidebar, children }: ShellRootProps) {
   const mainId = useId();
+  const [drawer] = useState(() => BaseDialog.createHandle());
   const [open, setOpen] = useState(false);
   const [sidebarElement, setSidebarElement] = useState<HTMLElement | null>(null);
   const followed = useRef(false);
@@ -95,9 +101,9 @@ function Root({ sidebar, children }: ShellRootProps) {
   };
   return (
     <MainId value={mainId}>
-      <Announcer>
-        <TooltipGroup>
-          <BaseDialog.Root open={open} onOpenChange={setOpen}>
+      <DrawerHandle value={drawer}>
+        <Announcer>
+          <TooltipGroup>
             <div className={styles.root}>
               <a href={`#${mainId}`} className={styles.skip}>
                 Skip to content
@@ -108,25 +114,27 @@ function Root({ sidebar, children }: ShellRootProps) {
               </div>
               <div className={styles.column}>{children}</div>
             </div>
-            <BaseDialog.Portal>
-              <BaseDialog.Backdrop className={backdrop} />
-              <BaseDialog.Popup
-                aria-label="Navigation"
-                className={styles.drawer}
-                finalFocus={finalFocus}
-                onClick={closeOnLink}
-              >
-                <div className={styles.drawerHeader}>
-                  <BaseDialog.Close
-                    render={<Button size="small" icon={X} label="Close navigation" />}
-                  />
-                </div>
-                <InDrawer value={true}>{sidebar}</InDrawer>
-              </BaseDialog.Popup>
-            </BaseDialog.Portal>
-          </BaseDialog.Root>
-        </TooltipGroup>
-      </Announcer>
+            <BaseDialog.Root handle={drawer} open={open} onOpenChange={setOpen}>
+              <BaseDialog.Portal>
+                <BaseDialog.Backdrop className={backdrop} />
+                <BaseDialog.Popup
+                  aria-label="Navigation"
+                  className={styles.drawer}
+                  finalFocus={finalFocus}
+                  onClick={closeOnLink}
+                >
+                  <div className={styles.drawerHeader}>
+                    <BaseDialog.Close
+                      render={<Button size="small" icon={X} label="Close navigation" />}
+                    />
+                  </div>
+                  <InDrawer value={true}>{sidebar}</InDrawer>
+                </BaseDialog.Popup>
+              </BaseDialog.Portal>
+            </BaseDialog.Root>
+          </TooltipGroup>
+        </Announcer>
+      </DrawerHandle>
     </MainId>
   );
 }
@@ -139,7 +147,10 @@ function Header({ children, actions }: ShellHeaderProps) {
   return (
     <header className={styles.header}>
       <span className={styles.menu}>
-        <BaseDialog.Trigger render={<Button size="small" icon={Menu} label="Open navigation" />} />
+        <BaseDialog.Trigger
+          handle={use(DrawerHandle)}
+          render={<Button size="small" icon={Menu} label="Open navigation" />}
+        />
       </span>
       <div className={styles.start}>{children}</div>
       {actions && <div className={styles.end}>{actions}</div>}
