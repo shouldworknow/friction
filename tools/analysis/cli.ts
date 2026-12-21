@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { analyzeWithCodex, validateAnalysis } from "@friction/analysis";
+import { analyze, validateAnalysis } from "@friction/analysis";
 import { harbor } from "./harbor.ts";
 import { renderHarborReport } from "./report.ts";
 import sample from "./sample.json" with { type: "json" };
@@ -13,7 +13,7 @@ async function loadAnalysis(args: string[]) {
   }
 
   if (args.length === 1 && args[0] === "--codex") {
-    const result = await analyzeWithCodex(harbor);
+    const result = await analyze(harbor);
     return { ...result, source: "Codex CLI" };
   }
 

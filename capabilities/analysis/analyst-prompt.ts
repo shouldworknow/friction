@@ -1,6 +1,6 @@
-import type { AnalysisInput } from "./analysis.ts";
+import type { AnalysisInput } from "./core/analysis.ts";
 
-export function codexPrompt({ brief, goal, recordGuide }: AnalysisInput) {
+export function analystPrompt({ brief, goal, recordGuide }: AnalysisInput) {
   return `${brief}
 Investigation Goal: ${goal}
 

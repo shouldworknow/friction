@@ -4,8 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { Schema } from "effect";
-import { codexPrompt } from "./analyst-prompt.ts";
-import { analysisJsonSchema, type AnalysisInput, validateAnalysis } from "./analysis.ts";
+import { analysisJsonSchema, type AnalysisInput } from "./core/analysis.ts";
 
 const execute = promisify(execFile);
 
@@ -83,17 +82,10 @@ function prepareWorkspace(cwd: string, records: AnalysisInput["records"]) {
   writeFileSync(join(cwd, schemaFile), JSON.stringify(analysisJsonSchema()));
 }
 
-export async function analyzeWithCodex(input: AnalysisInput) {
+export async function runCodex(prompt: string, records: AnalysisInput["records"]) {
   using workspace = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-"));
-  prepareWorkspace(workspace.path, input.records);
+  prepareWorkspace(workspace.path, records);
 
-  const prompt = codexPrompt(input);
-  const started = performance.now();
   const stdout = await invokeCodex(workspace.path, prompt);
-
-  const { events, candidate } = readOutput(stdout, workspace.path);
-  const analysis = validateAnalysis(candidate, input.records);
-  const elapsedMs = Math.round(performance.now() - started);
-
-  return { analysis, trace: { prompt, elapsedMs, events } };
+  return readOutput(stdout, workspace.path);
 }

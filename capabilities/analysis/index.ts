@@ -1,4 +1,4 @@
-export { analyzeWithCodex } from "./codex.ts";
+export { analyze } from "./analyze.ts";
 export {
   citedRecordIds,
   findRecord,
@@ -7,4 +7,4 @@ export {
   type AnalysisResult,
   type Claim,
   type Finding,
-} from "./analysis.ts";
+} from "./core/analysis.ts";

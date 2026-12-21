@@ -1,24 +1,9 @@
 import { expect, test } from "vite-plus/test";
-import { validateAnalysis } from "./index.ts";
-import { codexPrompt } from "./analyst-prompt.ts";
+import { validateAnalysis } from "./analysis.ts";
 
 const records = { request: "Save a note", reply: "Note saved" };
 const claim = { statement: "The actor received confirmation.", evidence: ["request", "reply"] };
 const finding = { title: "Save confirmation", claims: [claim] };
-
-test("the prompt uses only the supplied context and Records", () => {
-  const prompt = codexPrompt({
-    brief: "Study note taking.",
-    goal: "Can people verify a save?",
-    recordGuide: "reply is the full response.",
-    records,
-  });
-  expect(prompt).toContain("Study note taking.");
-  expect(prompt).toContain("Can people verify a save?");
-  expect(prompt).toContain("reply is the full response.");
-  expect(prompt).toContain("records.json");
-  expect(prompt).not.toContain(JSON.stringify(records));
-});
 
 test("citations resolve only against the supplied Records", () => {
   expect(() => validateAnalysis({ findings: [finding] }, { request: records.request })).toThrow(
