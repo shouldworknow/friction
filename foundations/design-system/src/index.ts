@@ -62,6 +62,7 @@ export {
   LinkProvider,
   type LinkProps,
   type LinkProviderProps,
+  type Navigate,
 } from "./components/link/Link.tsx";
 export { PageHeader, type PageHeaderProps } from "./components/page/PageHeader.tsx";
 export {

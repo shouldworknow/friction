@@ -1,4 +1,4 @@
-import { CircleX } from "lucide-react";
+import { CircleX, SearchX } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { empty } from "../../../styled-system/recipes";
@@ -7,9 +7,18 @@ import { Disclosure } from "../disclosure/Disclosure.tsx";
 import { Icon } from "../icon/Icon.tsx";
 import { Text } from "../text/Text.tsx";
 
-const styles = empty({ tone: "error" });
+const kinds = {
+  failure: { styles: empty({ tone: "error" }), icon: CircleX },
+  notFound: { styles: empty(), icon: SearchX },
+} as const;
 
 export interface ErrorStateProps {
+  /**
+   * A failure, such as content that couldn't load, which a person can try
+   * again, or something that doesn't exist, such as a page, which isn't an
+   * error they can fix and stays quiet.
+   */
+  kind?: "failure" | "notFound";
   /** What failed, such as "Couldn’t load Findings". */
   title: string;
   /** Why, if known, and what a person can do, in a sentence. */
@@ -29,11 +38,18 @@ export interface ErrorStateProps {
  * do, and keeps technical detail at hand. Like a `Notice`, it stays quiet:
  * announcing it is up to the page.
  */
-export function ErrorState({ title, description, action, detail }: ErrorStateProps) {
+export function ErrorState({
+  kind = "failure",
+  title,
+  description,
+  action,
+  detail,
+}: ErrorStateProps) {
+  const { styles, icon } = kinds[kind];
   return (
     <div className={styles.root}>
       <span className={styles.icon}>
-        <Icon icon={CircleX} />
+        <Icon icon={icon} />
       </span>
       <p className={styles.title}>{title}</p>
       {description && <p className={styles.description}>{description}</p>}

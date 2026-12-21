@@ -1,5 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { expect } from "storybook/test";
+
+import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
+import { LinkProvider } from "../link/Link.tsx";
 
 import { FilterBar } from "../filter/FilterBar.tsx";
 import { Menu } from "../menu/Menu.tsx";
@@ -52,5 +56,51 @@ export const WithFilters: Story = {
   },
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("group", { name: "Filter Findings" })).toBeVisible();
+  },
+};
+
+const pages: Record<string, { title: string; trail: { label: string; href: string }[] }> = {
+  "/investigations/checkout/runs": {
+    title: "Runs",
+    trail: [{ label: "Checkout timeouts", href: "/investigations/checkout" }],
+  },
+  "/investigations/checkout": { title: "Checkout timeouts", trail: [] },
+};
+
+// An application with a router: once a new page shows, it focuses the page's heading.
+function Application() {
+  const [path, setPath] = useState("/investigations/checkout/runs");
+  const heading = useRef<HTMLElement>(null);
+  const shown = useRef(path);
+  const navigate = useCallback((to: string) => {
+    setPath(to);
+    return undefined;
+  }, []);
+  useEffect(() => {
+    if (shown.current === path) return;
+    shown.current = path;
+    heading.current?.focus();
+  }, [path]);
+  const page = pages[path]!;
+  return (
+    <LinkProvider navigate={navigate}>
+      {page.trail.length > 0 && <Breadcrumbs trail={page.trail} current={page.title} />}
+      <PageHeader ref={heading} title={page.title} />
+    </LinkProvider>
+  );
+}
+
+/**
+ * Once a link within the application shows another page, the application
+ * focuses its heading, so assistive technologies announce the new page, and
+ * the keyboard continues from there.
+ */
+export const AfterFollowingALink: StoryObj = {
+  render: () => <Application />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("link", { name: "Checkout timeouts" }));
+    const heading = canvas.getByRole("heading", { level: 1, name: "Checkout timeouts" });
+    await expect(heading).toHaveFocus();
+    await expect(getComputedStyle(heading).outlineStyle).toBe("none");
   },
 };

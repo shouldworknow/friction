@@ -8,7 +8,14 @@ export const pageHeader = defineSlotRecipe({
   slots: ["root", "heading", "description"],
   base: {
     root: { display: "flex", flexDirection: "column", gap: "4", paddingBlockEnd: "4" },
-    heading: { display: "flex", flexDirection: "column", gap: "1" },
+    heading: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "1",
+      // Focused only by a script, after navigation, which announces it; the
+      // page around it has changed visibly.
+      "& > h1:focus-visible": { outlineStyle: "none" },
+    },
     description: {
       margin: "0",
       maxWidth: "measure",

@@ -6,12 +6,24 @@ import { Icon } from "../icon/Icon.tsx";
 
 const styles = textLink();
 
+/**
+ * Moves to a page of the application without reloading, given its path from
+ * the site's root, with any search and hash, such as "/findings/2?run=3". It
+ * returns false to leave a link to the browser instead, such as one to a file
+ * the router doesn't serve.
+ */
+export type Navigate = (path: string) => boolean | undefined;
+
 // The application's router, if it has one.
-const Navigate = createContext<((href: string) => void) | null>(null);
+const Router = createContext<Navigate | null>(null);
 
 export interface LinkProviderProps {
-  /** Moves to a page of the application, such as with its router, without reloading. */
-  navigate: (href: string) => void;
+  /**
+   * Follows a link with the application's router. Keep it the same function
+   * from one render to the next, since every link re-renders when it changes.
+   * Once the new page shows, focus its heading, such as a `PageHeader`'s.
+   */
+  navigate: Navigate;
   children: ReactNode;
 }
 
@@ -21,26 +33,24 @@ export interface LinkProviderProps {
  * application in it once.
  */
 export function LinkProvider({ navigate, children }: LinkProviderProps) {
-  return <Navigate value={navigate}>{children}</Navigate>;
+  return <Router value={navigate}>{children}</Router>;
 }
 
-// Whether a click asks for the link elsewhere, such as in a new tab, or as a download.
-function opensElsewhere(event: MouseEvent<HTMLAnchorElement>): boolean {
-  const link = event.currentTarget;
-  const modified = event.metaKey || event.ctrlKey || event.shiftKey || event.altKey;
-  return (
-    event.button !== 0 ||
-    modified ||
-    !["", "_self"].includes(link.target) ||
-    link.hasAttribute("download")
-  );
-}
+/**
+ * Whether a click follows a link where it is, rather than asking for it
+ * elsewhere, such as in a new tab or window.
+ */
+export const plainClick = (event: MouseEvent): boolean =>
+  event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
-// Whether a link leaves the application, or moves within the page.
-function staysOutOfRouter(link: HTMLAnchorElement): boolean {
+// Where a link leads within the application, or null when it leaves it or
+// moves within the page, which the browser handles itself.
+function pathWithin(link: HTMLAnchorElement): string | null {
   const url = new URL(link.href);
+  if (url.origin !== location.origin) return null;
   const samePage = url.pathname === location.pathname && url.search === location.search;
-  return url.origin !== location.origin || (samePage && url.hash !== "");
+  if (link.getAttribute("href")?.startsWith("#") || (samePage && url.hash !== "")) return null;
+  return url.pathname + url.search + url.hash;
 }
 
 /**
@@ -48,13 +58,12 @@ function staysOutOfRouter(link: HTMLAnchorElement): boolean {
  * Give its result to a link's `onClick`.
  */
 export function useFollow(): (event: MouseEvent<HTMLAnchorElement>) => void {
-  const navigate = use(Navigate);
+  const navigate = use(Router);
   return (event) => {
     // The browser follows the rest itself.
-    if (navigate === null || event.defaultPrevented) return;
-    if (opensElsewhere(event) || staysOutOfRouter(event.currentTarget)) return;
-    event.preventDefault();
-    navigate(event.currentTarget.getAttribute("href") ?? event.currentTarget.href);
+    if (navigate === null || event.defaultPrevented || !plainClick(event)) return;
+    const path = pathWithin(event.currentTarget);
+    if (path !== null && navigate(path) !== false) event.preventDefault();
   };
 }
 
@@ -83,6 +92,8 @@ export function Link({ href, children, external = false }: LinkProps) {
     <a href={href} target="_blank" rel="noreferrer">
       {children}
       <span className={styles.external}>
+        {/* Joins the arrow to the last word, so it doesn't wrap onto a line alone. */}
+        {"\u2060"}
         <Icon icon={ArrowUpRight} size={12} />
       </span>
       <span className={styles.hidden}> (opens in a new tab)</span>

@@ -14,6 +14,7 @@ import {
 import { dialog, shell } from "../../../styled-system/recipes";
 import { Announcer } from "../announcer/Announcer.tsx";
 import { Button } from "../button/Button.tsx";
+import { plainClick } from "../link/Link.tsx";
 import { TooltipGroup } from "../tooltip/Tooltip.tsx";
 import { InDrawer, Search, Sidebar, Workspace } from "./Sidebar.tsx";
 
@@ -59,10 +60,7 @@ const DrawerHandle = createContext(BaseDialog.createHandle());
 
 // A click that follows a link in this page, rather than opening a new tab.
 const followsLink = (event: MouseEvent) =>
-  event.button === 0 &&
-  !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) &&
-  event.target instanceof Element &&
-  event.target.closest("a") !== null;
+  plainClick(event) && event.target instanceof Element && event.target.closest("a") !== null;
 
 /** Closes the drawer once the sidebar fits beside the content again. */
 function useCloseWhenSidebarFits(
@@ -107,8 +105,8 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
     followed.current = true;
     setOpen(false);
   };
-  // The page changes when a link is followed, so focus is left to it rather
-  // than returned to the menu button.
+  // Following a link changes the page, which focuses its heading, so focus
+  // isn't returned to the menu button. See LinkProvider.
   const finalFocus = () => {
     const returnFocus = !followed.current;
     followed.current = false;

@@ -42,14 +42,21 @@ export const FailedToLoad: Story = {
   },
 };
 
-/** A page that doesn't exist says so, and leads somewhere that does. */
+/**
+ * A page that doesn't exist says so, quietly, since it isn't an error a
+ * person can fix, and leads somewhere that does.
+ */
 export const NotFound: Story = {
   args: {
+    kind: "notFound",
     title: "This Finding doesn’t exist",
     description: "It may have been removed, or the link may be wrong.",
     action: <Link href="/findings">Go to Findings</Link>,
   },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, canvasElement }) => {
+    await expect(getComputedStyle(canvasElement.querySelector("svg")!).color).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
+    );
     await expect(canvas.getByRole("link", { name: "Go to Findings" })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: "Details" })).toBeNull();
   },
