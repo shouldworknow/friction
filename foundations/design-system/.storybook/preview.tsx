@@ -9,14 +9,29 @@ import "../src/styles.css";
 
 const overrides = ["light", "dark"] as const;
 
+// Each theme in a section of its own, as an app's page can set one.
+const sideBySide = css({ display: "grid", gridTemplateColumns: "1fr 1fr", minHeight: "viewport" });
+const section = css({ layerStyle: "page", textStyle: "interface.14", padding: "8", minWidth: "0" });
+
 // Set the theme on the document, as an application would. "system" removes
-// the override so the operating system setting applies.
+// the override so the operating system setting applies. "both" shows light
+// and dark side by side, for a person to compare; popups still follow the
+// document, and play functions, which expect one of each element, fail.
 const withTheme: Decorator = (Story, context) => {
   const theme = overrides.find((value) => value === context.globals["theme"]);
   const root = document.documentElement;
   if (theme) root.dataset["theme"] = theme;
   else delete root.dataset["theme"];
-  return <Story />;
+  if (context.globals["theme"] !== "both") return <Story />;
+  return (
+    <div className={sideBySide}>
+      {overrides.map((each) => (
+        <div key={each} data-theme={each} className={section}>
+          <Story />
+        </div>
+      ))}
+    </div>
+  );
 };
 
 // On a docs page, each story sits on the page surface it would have in an app.
@@ -56,6 +71,7 @@ const preview: Preview = {
           { value: "system", title: "System" },
           { value: "light", title: "Light" },
           { value: "dark", title: "Dark" },
+          { value: "both", title: "Light and dark" },
         ],
         dynamicTitle: true,
       },
@@ -63,6 +79,9 @@ const preview: Preview = {
   },
   initialGlobals: { theme: "system" },
   parameters: {
+    options: {
+      storySort: { order: ["Introduction", "Foundations", "Components", "Patterns"] },
+    },
     layout: "fullscreen",
     a11y: { test: "error", config: a11yConfig },
     docs: {

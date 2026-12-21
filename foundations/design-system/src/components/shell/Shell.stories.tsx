@@ -25,6 +25,15 @@ import { Shell } from "./Shell.tsx";
 const meta = {
   title: "Components/Shell",
   component: Shell.Root,
+  subcomponents: {
+    "Shell.Sidebar": Shell.Sidebar,
+    "Shell.Workspace": Shell.Workspace,
+    "Shell.Search": Shell.Search,
+    "Shell.Header": Shell.Header,
+    "Shell.Content": Shell.Content,
+    "Shell.Main": Shell.Main,
+    "Shell.Pane": Shell.Pane,
+  },
   tags: ["draft"],
   beforeEach: onPlatform("windows"),
 } satisfies Meta<typeof Shell.Root>;
@@ -286,6 +295,8 @@ export const Drawer: Story = {
 
 /** The drawer closes once the shell widens enough for the sidebar, such as when a tablet turns. */
 export const Widened: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   args: { sidebar, children: null },
   decorators: [width(375)],
   render: () => <Screen />,
@@ -304,6 +315,7 @@ export const Widened: Story = {
  * workspace's settings, to other workspaces and to their own account.
  */
 export const WorkspaceMenu: Story = {
+  name: "Workspace menu",
   args: { sidebar, children: null },
   render: () => <Screen />,
   play: async ({ canvas, userEvent, step }) => {
@@ -406,6 +418,7 @@ export const Search: Story = {
 
 /** On Apple's platforms, search opens with ⌘K, and Ctrl K is left to text fields. */
 export const SearchOnAMac: Story = {
+  name: "Search on a Mac",
   args: { sidebar, children: null },
   beforeEach: onPlatform("mac"),
   render: () => <Screen />,
@@ -426,6 +439,8 @@ export const SearchOnAMac: Story = {
  * drawer closes first, and focus returns to its menu button after.
  */
 export const SearchFromTheDrawer: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   args: { sidebar, children: null },
   decorators: [width(375)],
   render: () => <Screen />,
@@ -472,6 +487,8 @@ function ScreenWithADialog() {
 
 /** A dialog opened from the page dims it, as it would outside the shell. */
 export const WithADialog: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   args: { sidebar, children: null },
   render: () => <ScreenWithADialog />,
   play: async ({ canvas, userEvent }) => {

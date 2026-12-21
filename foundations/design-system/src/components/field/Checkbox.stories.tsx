@@ -16,6 +16,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {
+  args: { description: "4 of the 5 Runs. The others didn’t show it." },
+};
+
 /**
  * A choice turned on or off, by clicking it or its label, or with Space.
  * Its edge strengthens under the pointer, and focus underlines the label, as

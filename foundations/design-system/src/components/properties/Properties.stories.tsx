@@ -8,6 +8,7 @@ import { Properties } from "./Properties.tsx";
 const meta = {
   title: "Components/Properties",
   component: Properties.Root,
+  subcomponents: { "Properties.Item": Properties.Item },
   tags: ["draft"],
 } satisfies Meta<typeof Properties.Root>;
 
@@ -41,6 +42,7 @@ function Configuration() {
  * Labels line up in a column, and a long value wraps beside its label.
  */
 export const ActorConfiguration: StoryObj = {
+  name: "An Actor's configuration",
   render: () => (
     <Reading>
       <Configuration />
@@ -72,6 +74,7 @@ export const ActorConfiguration: StoryObj = {
 
 /** A long label wraps, leaving its value the room. */
 export const LongLabel: StoryObj = {
+  name: "A long label",
   render: () => (
     <Reading>
       <Properties.Root>

@@ -26,13 +26,34 @@ export interface JsonTreeProps {
 }
 
 /**
- * A JSON value, such as a tool's response. Its objects and arrays open and
- * close: the outer two levels start open when they're short, a closed object
- * names its first members, and an open one says how many it has. A long
- * array shows a hundred members at a time. Keys keep their order and numbers
- * their digits. A long string shows decoded beneath its key, and one that
- * holds JSON shows it as a tree. The browser's find-in-page reaches closed
- * contents, and opens them.
+ * A JSON value, such as a tool's response, whose objects and arrays open and
+ * close.
+ *
+ * ## When to use
+ *
+ * - Exploring a JSON value, such as a tool's arguments or response.
+ *
+ * The outer two levels start open when they're short. A closed object names
+ * its first members, and an open one says how many it has. A long array
+ * shows a hundred members at a time. Keys keep their order, even where they
+ * repeat, and numbers their digits. A long string shows decoded beneath its
+ * key, and one that holds JSON shows it as a tree. Text that isn't JSON
+ * shows as it is.
+ *
+ * ## Avoid
+ *
+ * - Showing part of an Experience as captured, with what it is and where it
+ *   came from: use a `Record` with the `json` format, which shows this tree
+ *   and copies its content.
+ *
+ * ## Accessibility
+ *
+ * - A list named by its label, such as "Response", with an item for each
+ *   member.
+ * - Each object and array is the browser's own disclosure: Tab reaches it,
+ *   and Enter or Space opens and closes it. Focus tints and underlines its
+ *   row, and forced colors give it a ring.
+ * - The browser's find-in-page reaches closed contents, and opens them.
  */
 export function JsonTree({ json, label }: JsonTreeProps) {
   const node = useMemo(() => parseJson(json), [json]);

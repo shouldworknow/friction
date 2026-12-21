@@ -36,8 +36,31 @@ const list = new Intl.ListFormat("en", { type: "conjunction" });
 /**
  * How widespread something is across a set, such as a Finding across the
  * Runs of an Investigation: a square for each, filled where it appeared, and
- * the count in words. Assistive technologies hear which ones showed it. Past
- * ten, the count stands alone.
+ * the count in words, such as "4 of 5 Runs". Past ten, the count stands
+ * alone. Without any in the set, it shows nothing.
+ *
+ * ## When to use
+ *
+ * - Showing how widespread something is, such as a Finding across Runs,
+ *   without reducing it to a single score.
+ * - **Brief** where the count says enough for assistive technologies, such
+ *   as in a list.
+ * - **Aligned**, in a surrounding grid, so Occurrences shown one above
+ *   another line up on their squares and their counts.
+ * - **Squares** set alike for Occurrences shown together, such as before
+ *   and after a Change, so they agree.
+ *
+ * ## Avoid
+ *
+ * - A count that isn't out of a set, such as the Steps of a Run: use `Count`.
+ *
+ * ## Accessibility
+ *
+ * - Its squares are an image named by which ones showed it, such as "Seen in
+ *   Runs 1, 2, 3, and 5", followed by the count in words. A brief one hides
+ *   its squares from assistive technologies, leaving the count.
+ * - Its squares are filled or outlined, in the text color, so they don't rely
+ *   on color and forced colors keep them.
  */
 export function Occurrences({
   occurrences,

@@ -13,9 +13,31 @@ export interface CitationProps {
 }
 
 /**
- * Cites the Evidence for a statement, such as the step of a Run that shows
- * it, briefly, with its full name in a tooltip. Assistive technologies hear
- * both, the brief form first, so a person can say what they see.
+ * Cites the Evidence for a statement, such as the Step of a Run that shows
+ * it, briefly, with its full name in a tooltip.
+ *
+ * ## When to use
+ *
+ * - Citing the Evidence for a statement, such as an Observation or a
+ *   Finding, right after what it supports.
+ * - Its label briefly, such as "2·14" for Step 14 of Run 2, and its name in
+ *   full, such as "Run 2, Step 14".
+ * - **Current** for the Evidence shown beside the statement.
+ *
+ * Copying the statement copies only what's shown.
+ *
+ * ## Avoid
+ *
+ * - Leading anywhere but to Evidence: use a `Link`.
+ *
+ * ## Accessibility
+ *
+ * - A link named by both forms, the brief one first, such as "2·14, Run 2,
+ *   Step 14", so a person can say what they see.
+ * - Its tooltip shows its full name while it's hovered or focused, and is
+ *   hidden from assistive technologies, which hear the name on the link.
+ * - Focus tints and underlines it. The current one is filled, outlined in
+ *   forced colors, and marked as current for assistive technologies.
  */
 export function Citation({ label, name, href, current = false }: CitationProps) {
   return (

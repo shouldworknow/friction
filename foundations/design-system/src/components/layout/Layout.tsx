@@ -23,7 +23,37 @@ export interface StackProps extends Semantics {
 
 /**
  * Arranges children vertically. Choose the element with `as`; Stack adds no
- * headings or landmarks of its own.
+ * headings or landmarks of its own. With `Inline` and `Reading`, it arranges
+ * components into a view, so features write styles only for arrangements
+ * these can't express.
+ *
+ * ## When to use
+ *
+ * - **Stack** for a vertical flow, such as a list of Findings. Keep an action
+ *   after content at its natural width with `align="start"`.
+ * - **`Inline`** for things side by side, such as context and its action,
+ *   separated with `justify="between"`. They wrap when they don't fit.
+ * - **`Reading`** for prose, such as a Finding's explanation, at a
+ *   comfortable measure.
+ *
+ * Space children with a step of the spacing scale, as `gap`; 0 suits children
+ * with their own padding.
+ *
+ * ## Avoid
+ *
+ * - Values to compare across rows: use a `Table`.
+ * - Labelled values that describe one thing: use `Properties`.
+ * - Setting a whole view in `Reading`: constrain the prose itself, so the
+ *   controls and columns around it keep their width.
+ *
+ * ## Accessibility
+ *
+ * - The element chosen with `as` owns the semantics. A list takes `li`
+ *   children, and stays a list for assistive technologies without its
+ *   markers.
+ * - `Inline` wraps children in reading order, so the order people see is the
+ *   order they're read and focused in. Alignment applies to each line, so
+ *   check the wrapped result too.
  */
 export function Stack({ as = "div", gap = 4, align = "stretch", ...props }: StackProps) {
   return createElement(as, {

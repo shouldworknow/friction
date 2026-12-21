@@ -26,9 +26,35 @@ export interface TextFieldProps extends AffixesProps {
 }
 
 /**
- * A labelled text field, with a hint and an error when needed. Its label, hint
- * and error are connected to it for assistive technologies. Words inside its
- * edge, such as a unit, are heard with its hint.
+ * A labelled text field, with a hint and an error when needed, such as the
+ * address where the Actors reach a System.
+ *
+ * ## When to use
+ *
+ * - Text a person types on a single line, such as a name or an address.
+ *   Give an address its `type`, so browsers don't mark its spelling.
+ * - A longer answer, such as a description of a Change, on several lines
+ *   that can grow.
+ * - Words inside its edge, such as a scheme before an address or a unit
+ *   after a value. A multiline field takes none.
+ * - An error that says why the value can't be used, and how to fix it.
+ *
+ * ## Avoid
+ *
+ * - A number, such as a timeout: use a `NumberField`.
+ * - A secret, such as an API key: use a `SecretField`.
+ * - Choosing one of a known list of options: use a `Select`, or a
+ *   `Combobox` for a list long enough to search.
+ *
+ * ## Accessibility
+ *
+ * - Its label names it. Its hint and error describe it, and words inside its
+ *   edge are heard with its hint.
+ * - Focus thickens its edge in slate, inside the field, so nothing around it
+ *   moves. Forced colors restore the system's outline.
+ * - An invalid field is announced as invalid. Its error is in words beside an
+ *   icon, not in its red edge alone.
+ * - A click on the words inside its edge focuses the field.
  */
 export function TextField({
   label,

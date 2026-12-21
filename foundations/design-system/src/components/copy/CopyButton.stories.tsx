@@ -15,6 +15,11 @@ type Story = StoryObj<typeof meta>;
 
 const record = '{"name": "Cycle 14", "starts": "2027-01-04", "ends": "2027-01-15"}';
 
+/** Try each prop. */
+export const Playground: Story = {
+  args: { text: record, label: "Copy Record" },
+};
+
 /** The shape of a button's icon, to tell a copy icon from a check or an alert. */
 const shape = (button: HTMLElement) => button.querySelector("svg")!.innerHTML;
 
@@ -67,6 +72,7 @@ export const Copies: Story = {
  * and assistive technologies hear it at once.
  */
 export const CannotCopy: Story = {
+  name: "Cannot copy",
   args: { text: record, label: "Copy Record" },
   play: async ({ canvas, userEvent }) => {
     const write = spyOn(navigator.clipboard, "writeText").mockRejectedValue(
@@ -90,6 +96,8 @@ export const CannotCopy: Story = {
 
 /** Without a clipboard, as on a page served insecurely, it fails the same way. */
 export const WithoutAClipboard: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   args: { text: record, label: "Copy Record" },
   play: async ({ canvas, userEvent }) => {
     const clipboard = spyOn(navigator, "clipboard", "get").mockReturnValue(
@@ -110,6 +118,8 @@ export const WithoutAClipboard: Story = {
  * technologies, its announcements are still heard.
  */
 export const InADialog: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   args: { text: record, label: "Copy Record" },
   render: (args) => (
     <Dialog.Root defaultOpen>

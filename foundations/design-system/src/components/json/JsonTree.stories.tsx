@@ -39,6 +39,13 @@ const issues = `{
   ],
   "nextCursor": 12345678901234567890
 }`;
+/** Try each prop. */
+export const Playground: Story = {
+  args: {
+    label: "Arguments",
+    json: '{"team": "Platform", "name": "Cycle 31", "starts_on": "2027-01-04", "ends_on": "2027-01-15"}',
+  },
+};
 
 /**
  * A tool's response. The value and what it holds start open, saying how
@@ -46,6 +53,7 @@ const issues = `{
  * opened. Keys keep their order, and numbers their digits.
  */
 export const ToolResponse: Story = {
+  name: "A tool's response",
   args: { label: "Response", json: issues },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByRole("list", { name: "Response" })).toBeVisible();
@@ -68,80 +76,6 @@ export const ToolResponse: Story = {
     await expect(canvas.getByText("3.50")).toBeVisible();
   },
 };
-
-/**
- * From the keyboard, Tab reaches each object and array, and Enter or Space
- * opens and closes it, as the browser's own disclosures do. Focus tints and
- * underlines its row.
- */
-export const ByKeyboard: Story = {
-  args: { label: "Response", json: issues },
-  play: async ({ canvasElement, userEvent }) => {
-    const value = canvasElement.querySelector("summary")!;
-    await userEvent.tab();
-    // Named after the value, as its label says.
-    await expect(value).toHaveFocus();
-    await expect(value).toHaveTextContent(/^Response/);
-    await userEvent.tab();
-    const list = row(canvasElement, "issues:");
-    await expect(list).toHaveFocus();
-    await settled();
-    await expect(
-      computedStyle(list, "background-color", "text-decoration-line", "outline-style"),
-    ).toEqual(focusedControlStyle(canvasElement));
-  },
-};
-
-/** Values without contents, and keys that repeat or are empty, as written. */
-export const AsWritten: Story = {
-  args: {
-    label: "Arguments",
-    json: '{"cycle": {}, "issues": [], "dryRun": true, "note": "caf\\u00e9", "note": "again", "": 0}',
-  },
-  play: async ({ canvas }) => {
-    const tree = canvas.getByRole("list", { name: "Arguments" });
-    const rows = within(tree)
-      .getAllByRole("listitem")
-      .slice(1)
-      .map((item) => item.textContent);
-    await expect(rows).toEqual([
-      "cycle:{}",
-      "issues:[]",
-      "dryRun:true",
-      'note:"caf\\u00e9"',
-      'note:"again"',
-      '"":0',
-    ]);
-  },
-};
-
-// A search's results, more than a person reads through.
-const results = JSON.stringify(
-  Array.from({ length: 250 }, (_, index) => ({ id: `ENG-${1000 + index}`, estimate: index % 5 })),
-);
-
-/**
- * A long array starts closed, and shows a hundred members at a time, so it
- * stays quick to show and to pass through.
- */
-export const ManyMembers: Story = {
-  args: { label: "Results", json: results },
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const value = canvasElement.querySelector("summary")!;
-    await expect(isOpen(value)).toBe(false);
-    await expect(shown(value)).toBe("Results[250 items]");
-    await userEvent.click(value);
-    const members = () => canvasElement.querySelectorAll("ul ul > li > details");
-    await expect(members()).toHaveLength(shownAtOnce);
-
-    await userEvent.click(canvas.getByRole("button", { name: "Show 100 more of 150" }));
-    await expect(members()).toHaveLength(200);
-    await userEvent.click(canvas.getByRole("button", { name: "Show the last 50" }));
-    await expect(members()).toHaveLength(250);
-    await expect(canvas.queryByRole("button")).toBeNull();
-  },
-};
-
 // A server's answer over MCP: its result as text, holding JSON, beside a message.
 const mcp = JSON.stringify({
   content: [
@@ -198,12 +132,86 @@ export const Strings: Story = {
     await expect(value.getBoundingClientRect().top).toBe(key.getBoundingClientRect().top);
   },
 };
+// A search's results, more than a person reads through.
+const results = JSON.stringify(
+  Array.from({ length: 250 }, (_, index) => ({ id: `ENG-${1000 + index}`, estimate: index % 5 })),
+);
 
+/**
+ * A long array starts closed, and shows a hundred members at a time, so it
+ * stays quick to show and to pass through.
+ */
+export const ManyMembers: Story = {
+  name: "Many members",
+  args: { label: "Results", json: results },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const value = canvasElement.querySelector("summary")!;
+    await expect(isOpen(value)).toBe(false);
+    await expect(shown(value)).toBe("Results[250 items]");
+    await userEvent.click(value);
+    const members = () => canvasElement.querySelectorAll("ul ul > li > details");
+    await expect(members()).toHaveLength(shownAtOnce);
+
+    await userEvent.click(canvas.getByRole("button", { name: "Show 100 more of 150" }));
+    await expect(members()).toHaveLength(200);
+    await userEvent.click(canvas.getByRole("button", { name: "Show the last 50" }));
+    await expect(members()).toHaveLength(250);
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};
+/** Values without contents, and keys that repeat or are empty, as written. */
+export const AsWritten: Story = {
+  name: "As written",
+  args: {
+    label: "Arguments",
+    json: '{"cycle": {}, "issues": [], "dryRun": true, "note": "caf\\u00e9", "note": "again", "": 0}',
+  },
+  play: async ({ canvas }) => {
+    const tree = canvas.getByRole("list", { name: "Arguments" });
+    const rows = within(tree)
+      .getAllByRole("listitem")
+      .slice(1)
+      .map((item) => item.textContent);
+    await expect(rows).toEqual([
+      "cycle:{}",
+      "issues:[]",
+      "dryRun:true",
+      'note:"caf\\u00e9"',
+      'note:"again"',
+      '"":0',
+    ]);
+  },
+};
 /** Text that isn't JSON, such as an error message, shows as it is. */
 export const NotJson: Story = {
+  name: "Text that isn't JSON",
   args: { label: "Response", json: "Error: cycle 14 is already closed\n  at plan_cycle" },
   play: async ({ canvas }) => {
     await expect(canvas.queryByRole("list")).toBeNull();
     await expect(canvas.getByText(/cycle 14 is already closed/)).toBeVisible();
+  },
+};
+
+/**
+ * From the keyboard, Tab reaches each object and array, and Enter or Space
+ * opens and closes it, as the browser's own disclosures do. Focus tints and
+ * underlines its row.
+ */
+export const ByKeyboard: Story = {
+  name: "By keyboard",
+  args: { label: "Response", json: issues },
+  play: async ({ canvasElement, userEvent }) => {
+    const value = canvasElement.querySelector("summary")!;
+    await userEvent.tab();
+    // Named after the value, as its label says.
+    await expect(value).toHaveFocus();
+    await expect(value).toHaveTextContent(/^Response/);
+    await userEvent.tab();
+    const list = row(canvasElement, "issues:");
+    await expect(list).toHaveFocus();
+    await settled();
+    await expect(
+      computedStyle(list, "background-color", "text-decoration-line", "outline-style"),
+    ).toEqual(focusedControlStyle(canvasElement));
   },
 };

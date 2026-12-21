@@ -19,11 +19,13 @@ import { timeouts, ToastProvider, type ToastOptions, useToast } from "./Toast.ts
 
 const meta = {
   title: "Components/Toast",
+  component: ToastProvider,
   tags: ["draft"],
-} satisfies Meta;
+} satisfies Meta<typeof ToastProvider>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// Each story renders its own, so they take no args.
+type Story = StoryObj;
 
 /** A button that shows toasts, in order. */
 function Show({ toasts, children = "Show" }: { toasts: ToastOptions[]; children?: ReactNode }) {
@@ -105,6 +107,7 @@ export const Tones: Story = {
  * stays on the page, in a notice.
  */
 export const AnError: Story = {
+  name: "An error",
   render: () => (
     <ToastProvider>
       <Show
@@ -251,8 +254,36 @@ export const Dismissed: Story = {
   },
 };
 
+/**
+ * Three at a time: beyond that, the oldest makes way for the newest until
+ * there's room.
+ */
+export const AtMostThree: Story = {
+  name: "At most three",
+  render: () => (
+    <ToastProvider>
+      <Show
+        toasts={[
+          { title: "Run 1 finished" },
+          { title: "Run 2 finished" },
+          { title: "Run 3 finished" },
+          { title: "Run 4 finished" },
+        ]}
+      />
+    </ToastProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show" }));
+    await toastNamed("Run 4 finished");
+    await expect(screen.queryByRole("dialog", { name: "Run 1 finished" })).toBeNull();
+    await expect(screen.getAllByRole("dialog")).toHaveLength(3);
+  },
+};
+
 /** A toast shown from a dialog sits above it, where it can be read and used. */
 export const AboveADialog: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   render: () => (
     <ToastProvider>
       <Dialog.Root>
@@ -281,35 +312,12 @@ export const AboveADialog: Story = {
 };
 
 /**
- * Three at a time: beyond that, the oldest makes way for the newest until
- * there's room.
- */
-export const AtMostThree: Story = {
-  render: () => (
-    <ToastProvider>
-      <Show
-        toasts={[
-          { title: "Run 1 finished" },
-          { title: "Run 2 finished" },
-          { title: "Run 3 finished" },
-          { title: "Run 4 finished" },
-        ]}
-      />
-    </ToastProvider>
-  ),
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Show" }));
-    await toastNamed("Run 4 finished");
-    await expect(screen.queryByRole("dialog", { name: "Run 1 finished" })).toBeNull();
-    await expect(screen.getAllByRole("dialog")).toHaveLength(3);
-  },
-};
-
-/**
  * A toast goes by itself after long enough to read it, and one with an action
  * stays longer, to give a person time to find it.
  */
 export const GoesByItself: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   render: () => (
     <ToastProvider>
       <Show
@@ -345,6 +353,8 @@ function SaveInvestigation() {
 
 /** Showing a toast leaves `show` as it was, so effects can depend on it. */
 export const FromAnEffect: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   render: () => (
     <ToastProvider>
       <SaveInvestigation />
@@ -359,6 +369,8 @@ export const FromAnEffect: Story = {
 
 /** The Shell shows toasts, without a provider of the page's own. */
 export const InTheShell: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   render: () => (
     <Shell.Root sidebar={null}>
       <Shell.Content>

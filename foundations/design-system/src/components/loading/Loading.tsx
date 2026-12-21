@@ -26,9 +26,32 @@ export function useNoticeable(): boolean {
 }
 
 /**
- * Stands in for a view while it loads. It appears only once loading takes
- * long enough to notice, then says what's loading, which assistive
- * technologies announce. It turns steadily, and stays still with reduced motion.
+ * Stands in for a view while it loads, saying what's loading. `Skeleton`
+ * stands in for a list, in its shape.
+ *
+ * ## When to use
+ *
+ * - **Loading** for a view, saying what's loading, such as "Loading
+ *   Findings".
+ * - **Skeleton** for a list, with about as many rows as it will have, so
+ *   nothing jumps when it arrives.
+ *
+ * Both appear only once loading takes long enough to notice, so nothing
+ * flashes before most views appear.
+ *
+ * ## Avoid
+ *
+ * - A table's rows: use `Table.Loading`, in its body.
+ * - A task that says how much is done, such as Runs finishing: use
+ *   `Progress`.
+ * - An action a person just started: make its `Button` pending.
+ *
+ * ## Accessibility
+ *
+ * - A status, there from the start, so assistive technologies announce what's
+ *   loading when it appears. They hear a skeleton's label, not its shapes.
+ * - Loading turns steadily and a skeleton pulses gently. Both stay still with
+ *   reduced motion.
  */
 export function Loading({ label }: LoadingProps) {
   const shown = useNoticeable();

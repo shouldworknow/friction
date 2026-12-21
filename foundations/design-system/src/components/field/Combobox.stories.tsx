@@ -37,6 +37,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {};
+
 /**
  * Typing narrows the options, the first match is ready for Enter, and the
  * field then reads as the option chosen.
@@ -53,15 +56,6 @@ export const Search: Story = {
     await userEvent.keyboard("{Enter}");
     await expect(args.onValueChange).toHaveBeenLastCalledWith("reset");
     await expect(input).toHaveValue("Reset a forgotten password");
-  },
-};
-
-/** When nothing matches, it says so. */
-export const NoMatches: Story = {
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("combobox", { name: "Scenario" }));
-    await userEvent.keyboard("deploy");
-    await expect(await screen.findByText("No matches")).toBeVisible();
   },
 };
 
@@ -83,6 +77,16 @@ export const Browse: Story = {
     const edge = canvas.getByRole("combobox").parentElement!.getBoundingClientRect();
     const popup = screen.getByRole("listbox").parentElement!.getBoundingClientRect();
     await expect(popup.width).toBe(edge.width);
+  },
+};
+
+/** When nothing matches, it says so, and assistive technologies hear it. */
+export const NoMatches: Story = {
+  name: "No matches",
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("combobox", { name: "Scenario" }));
+    await userEvent.keyboard("deploy");
+    await expect(await screen.findByText("No matches")).toBeVisible();
   },
 };
 

@@ -29,6 +29,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {};
+
 /**
  * A number with its unit inside its edge, heard with its hint, and narrow
  * enough that the unit stays near it. The arrow keys step it, ten steps at a

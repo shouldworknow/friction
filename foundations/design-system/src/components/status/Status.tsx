@@ -29,10 +29,39 @@ const icons = {
 } as const;
 
 /**
- * Where something is in its course: waiting to start, under way, done, or
- * in need of attention, such as a Run interrupted before it finished. Told
- * apart by words and shape; one that needs attention is also amber. Being
- * done stays neutral, since it says nothing about how it went.
+ * Where something is in its course, such as a Run: waiting to start, under
+ * way, done, or in need of attention.
+ *
+ * ## When to use
+ *
+ * - **Waiting** for something yet to start, such as a Run waiting its turn.
+ * - **Active** for something under way, with how far it got as its detail,
+ *   such as "· Step 14". Pass its `progress` too, so its icon turns as it
+ *   moves on and one that stalls stops moving.
+ * - **Done** for something finished. It stays neutral, since being done says
+ *   nothing about how it went, such as whether a Run's Actor reached its Goal.
+ * - **Attention** for something that needs it, such as a Run interrupted
+ *   before it finished, in amber.
+ *
+ * Say where it is in a word, such as "Running", and how far it got in its
+ * detail.
+ *
+ * ## Avoid
+ *
+ * - Classifying something, such as an Actor's kind: use `Badge`.
+ * - Explaining what happened or what a person can do about it, such as for
+ *   an interrupted Run: add a `Notice`.
+ *
+ * ## Accessibility
+ *
+ * - Its words say where it is. Its icon repeats it by shape and is hidden
+ *   from assistive technologies; amber repeats that it needs attention.
+ * - An active icon turns once each time its progress changes, and stays
+ *   still for anyone who prefers less motion.
+ * - It isn't announced when it changes. Where a change matters to a person,
+ *   announce it with `useAnnounce`.
+ * - Forced colors set it in the system's text color, so its words and shape
+ *   tell it apart.
  */
 export function Status({ kind, children, detail, progress }: StatusProps) {
   const styles = statusRecipe({ kind });

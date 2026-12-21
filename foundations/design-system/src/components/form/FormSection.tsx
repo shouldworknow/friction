@@ -20,6 +20,26 @@ export interface FormSectionProps {
  * A part of a longer form, such as a page of settings, with its name and what
  * it's for beside its fields once there's room, and above them otherwise.
  * Sections that follow one another divide where they meet.
+ *
+ * ## When to use
+ *
+ * - Dividing a longer form, such as a System's settings, into parts a person
+ *   can scan by name.
+ * - Saying what a part's fields are for, or what changing them affects.
+ * - An action that saves its fields, last among them.
+ *
+ * ## Avoid
+ *
+ * - A short form with nothing to divide, such as one in a dialog: put its
+ *   fields in a `Stack`.
+ *
+ * ## Accessibility
+ *
+ * - A group, rather than a landmark each, named by its heading and described
+ *   by what it's for, which assistive technologies announce on moving into
+ *   its fields.
+ * - Its heading takes its place in the page's outline, at level 2 unless
+ *   it's given 3.
  */
 export function FormSection({ title, description, level = 2, children }: FormSectionProps) {
   const heading = useId();

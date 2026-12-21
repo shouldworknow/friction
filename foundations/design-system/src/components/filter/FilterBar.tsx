@@ -45,6 +45,35 @@ export interface FilterBarFilterProps {
   children?: ReactNode;
 }
 
+/**
+ * Filters that narrow a list, such as Findings by Strength, each showing
+ * what it keeps. A filter's values can change, it can be removed, and a menu
+ * adds more. Give it a `Filter` for each filter that applies.
+ *
+ * ## When to use
+ *
+ * - Narrowing a list by the values of its fields, such as Findings by
+ *   Strength or Run, with a filter for each field.
+ * - Showing what each filter keeps, such as "Strength Strong or Moderate",
+ *   and changing its values from the filter itself.
+ * - Clearing every filter at once, while any applies.
+ *
+ * ## Avoid
+ *
+ * - A single choice about a view, such as whether to show interrupted Runs
+ *   or how to sort a list: use a `Menu`.
+ *
+ * ## Accessibility
+ *
+ * - The filters are a group, named by its label, such as "Filter Findings".
+ *   Each filter is a group named after its field, such as "Strength filter".
+ * - A filter's values open a menu that changes them. Its remove button is
+ *   named after it, such as "Remove Strength filter", and shows that name in
+ *   a tooltip.
+ * - Once the filter focus was on is gone, whether removed, cleared or emptied
+ *   from its own menu, focus moves to the menu that adds filters, so a person
+ *   doesn't lose their place.
+ */
 function Root({ label, menu, onClear, children }: FilterBarRootProps) {
   const add = useRef<HTMLButtonElement>(null);
   return (
@@ -130,10 +159,5 @@ function Filter({ field, value, onRemove, children }: FilterBarFilterProps) {
   );
 }
 
-/**
- * Filters that narrow a list, such as Findings by Strength, each showing
- * what it keeps. A filter's values can change, it can be removed, and a menu
- * adds more. Focus moves to that menu's button once the filter it was on is
- * gone.
- */
+/** Filters that narrow a list, such as Findings by Strength. `Root` says how to use it. */
 export const FilterBar = { Root, Filter };

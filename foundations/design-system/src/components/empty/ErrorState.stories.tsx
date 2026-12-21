@@ -11,6 +11,17 @@ const meta = {
   title: "Components/Error state",
   component: ErrorState,
   tags: ["draft"],
+  argTypes: {
+    action: {
+      control: "select",
+      options: ["None", "Button", "Link"],
+      mapping: {
+        None: undefined,
+        Button: <Button icon={RotateCcw}>Try again</Button>,
+        Link: <Link href="/runs">Go to Runs</Link>,
+      },
+    },
+  },
 } satisfies Meta<typeof ErrorState>;
 
 export default meta;
@@ -18,11 +29,22 @@ type Story = StoryObj<typeof meta>;
 
 const detail = "GET /api/findings failed: connect ECONNREFUSED 127.0.0.1:4317 · request 7f3c9a2e";
 
+/** Try each prop. */
+export const Playground: Story = {
+  args: {
+    title: "Couldn’t load Runs",
+    description: "Friction couldn’t reach its server. Check that it’s running, then try again.",
+    action: <Button icon={RotateCcw}>Try again</Button>,
+    detail: "GET /api/runs failed: connect ECONNREFUSED 127.0.0.1:4317 · request 2b81d0c4",
+  },
+};
+
 /**
  * Content that failed to load says what failed and how to try again. Its
  * technical detail stays hidden until asked for, and can be copied for a report.
  */
 export const FailedToLoad: Story = {
+  name: "Failed to load",
   args: {
     title: "Couldn’t load Findings",
     description: "Friction couldn’t reach its server. Check that it’s running, then try again.",
@@ -47,6 +69,7 @@ export const FailedToLoad: Story = {
  * person can fix, and leads somewhere that does.
  */
 export const NotFound: Story = {
+  name: "Not found",
   args: {
     kind: "notFound",
     title: "This Finding doesn’t exist",

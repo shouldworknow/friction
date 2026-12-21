@@ -26,8 +26,30 @@ export interface RadioGroupProps {
 }
 
 /**
- * One choice among a few options, all visible at once. Arrow keys move
- * between the options.
+ * One choice among a few options, all visible at once, such as which Runs to
+ * repeat, named above them.
+ *
+ * ## When to use
+ *
+ * - A choice among a few options, which a person sees all at once.
+ * - A hint beneath an option, where it needs more explanation.
+ *
+ * ## Avoid
+ *
+ * - A list too long to show at once: use a `Select`, or a `Combobox` for one
+ *   long enough to search.
+ * - Choices that can each be on: use a `Checkbox` for each.
+ *
+ * ## Accessibility
+ *
+ * - A group of radio buttons, named by its label. Each option is named by its
+ *   label and described by its hint.
+ * - Arrow keys move between the options, choosing each in turn.
+ * - Focus underlines the option's label, as on other controls, and forced
+ *   colors outline it too. The chosen option's dot is drawn in the text
+ *   color, which forced colors keep.
+ * - A group that isn't available fades as a whole, its name and hints
+ *   included, and its options can't be chosen.
  */
 export function RadioGroup({ label, options, name, disabled, ...state }: RadioGroupProps) {
   return (

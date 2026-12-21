@@ -6,6 +6,7 @@ import { Loading, loadingDelay, Skeleton } from "./Loading.tsx";
 const meta = {
   title: "Components/Loading",
   component: Loading,
+  subcomponents: { Skeleton },
   tags: ["draft"],
 } satisfies Meta<typeof Loading>;
 
@@ -42,6 +43,7 @@ export const Findings: Story = {
  * notice, and assistive technologies hear what's loading, not the shapes.
  */
 export const ListSkeleton: Story = {
+  name: "List skeleton",
   args: { label: "Loading Findings" },
   render: (args) => <Skeleton label={args.label} rows={4} />,
   play: async ({ canvas }) => {

@@ -19,8 +19,14 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {
+  args: { title: "Runs", description: "Every Run of this Investigation, newest first." },
+};
+
 /** A page's name, which is its main heading, and what it holds. */
 export const NameAndDescription: Story = {
+  name: "Name and description",
   args: {
     title: "Findings",
     description: "What got in agents’ way across this Investigation’s Runs, most pressing first.",
@@ -33,8 +39,9 @@ export const NameAndDescription: Story = {
   },
 };
 
-/** What narrows the content beneath follows, such as its filters. */
+/** What narrows the content beneath follows it, such as its filters. */
 export const WithFilters: Story = {
+  name: "With filters",
   args: {
     title: "Findings",
     description: "What got in agents’ way across this Investigation’s Runs, most pressing first.",
@@ -96,6 +103,7 @@ function Application() {
  * the keyboard continues from there.
  */
 export const AfterFollowingALink: StoryObj = {
+  name: "After following a link",
   render: () => <Application />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("link", { name: "Checkout timeouts" }));

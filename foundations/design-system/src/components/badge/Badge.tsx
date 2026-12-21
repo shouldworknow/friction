@@ -26,6 +26,35 @@ export type BadgeProps = BadgeTone & {
 /**
  * A short label that classifies something, such as an Actor's kind or a
  * Hypothesis. Its words carry the meaning; color and an icon reinforce them.
+ *
+ * ## When to use
+ *
+ * - **Neutral**, the default, to classify without drawing attention, such as
+ *   an Actor's kind.
+ * - **Interpretation** for Friction's own classification, such as a
+ *   Hypothesis, in the accent.
+ * - **Tentative** for something not yet settled, such as a Hypothesis, with a
+ *   dashed edge.
+ * - **Better** and **worse** for a change, such as an Improvement or a
+ *   Regression, always with an icon whose shape says which way.
+ * - **An icon** where a shape helps tell kinds apart, such as a person from
+ *   an AI agent.
+ * - **Plain**, without its frame, in dense views such as a table, where
+ *   frames pile up.
+ *
+ * ## Avoid
+ *
+ * - Saying where something is in its course, such as a Run under way: use
+ *   `Status`.
+ * - More than a word or two: a badge stays on one line.
+ *
+ * ## Accessibility
+ *
+ * - Its words carry the meaning, and assistive technologies read them as
+ *   text. Its icon is hidden from them.
+ * - Color never says it alone: a change for better or worse always has an
+ *   icon whose shape says which way.
+ * - Forced colors set its words and edge in the system's text color.
  */
 export function Badge({
   tone = "neutral",

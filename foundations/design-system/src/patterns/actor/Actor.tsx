@@ -25,6 +25,24 @@ const styles = actor();
  * Someone interacting with a System: their name, whether they're a person or
  * an AI agent, in words and by shape, and an agent's configuration where it
  * matters.
+ *
+ * ## When to use
+ *
+ * - Naming an Actor, so a person can always tell people from AI agents.
+ * - **Configuration** where it matters, such as an agent's model and tools,
+ *   in a few words.
+ *
+ * ## Avoid
+ *
+ * - Describing an Actor's configuration in full, such as its model, tools
+ *   and Instructions: use `Properties`.
+ *
+ * ## Accessibility
+ *
+ * - Its kind is said in words, such as "AI agent", as well as by the shape of
+ *   its icon, which is hidden from assistive technologies.
+ * - Spaces keep its name, kind and configuration apart for assistive
+ *   technologies.
  */
 export function Actor({ kind, name, configuration }: ActorProps) {
   const { label, icon } = kinds[kind];

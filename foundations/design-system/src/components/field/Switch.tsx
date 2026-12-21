@@ -19,8 +19,26 @@ export interface SwitchProps {
 
 /**
  * A setting that takes effect as soon as a person turns it on or off, such as
- * recording screenshots during Runs. A choice that waits for a form to be
- * submitted is a checkbox.
+ * recording screenshots during Runs, with its label beside it.
+ *
+ * ## When to use
+ *
+ * - A setting that applies at once, without saving a form.
+ * - A hint beneath the label, such as what turning it on costs.
+ *
+ * ## Avoid
+ *
+ * - A choice that waits for a form to be submitted: use a `Checkbox`.
+ * - One choice among a few options: use a `RadioGroup`.
+ *
+ * ## Accessibility
+ *
+ * - A switch, announced as on or off. Clicking it or its label, or pressing
+ *   Space, turns it on or off.
+ * - Its label names it, and its hint describes it.
+ * - Focus underlines its label, as on other controls, and forced colors
+ *   outline it too. Its thumb is edged, so it shows with forced colors.
+ * - One that isn't available is announced as unavailable, and fades.
  */
 export function Switch({ label, description, name, disabled, ...state }: SwitchProps) {
   return (

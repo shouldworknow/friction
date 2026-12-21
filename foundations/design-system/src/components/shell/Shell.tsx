@@ -138,7 +138,46 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
   );
 }
 
-/** The application's frame. Within it, `useAnnounce` and `useToast` work. */
+/**
+ * The frame of a screen: a sidebar, a header and the content beneath it, with
+ * an optional pane beside the main content. It adapts to the space it has:
+ * the pane moves beneath the main content, then the sidebar into a drawer.
+ * Within it, `useAnnounce` and `useToast` work.
+ *
+ * ## When to use
+ *
+ * - Once, around each screen of the application.
+ * - `Shell.Sidebar` for the workspace's views, as a `Navigation`, beneath a
+ *   `Shell.Workspace` and a `Shell.Search`, with links such as help in its
+ *   footer.
+ * - `Shell.Header` for where the page sits, such as `Breadcrumbs`, and the
+ *   page's actions. Where space runs out, where the page sits shortens, and
+ *   in a narrow window the actions move beneath it.
+ * - `Shell.Content` for a `Shell.Main`, then a `Shell.Pane` where something
+ *   supports the main content, such as a Finding's Evidence.
+ *
+ * ## Avoid
+ *
+ * - Adding a `ToastProvider` or an `Announcer` within it: it provides both,
+ *   and a second `ToastProvider` would show its toasts in the same corner.
+ * - The page's name and description in its header: use a `PageHeader` in
+ *   `Shell.Main`.
+ *
+ * ## Accessibility
+ *
+ * - A skip link, the first stop for the keyboard, passes the sidebar and
+ *   focuses the main content.
+ * - The header, the main content and the pane are landmarks. Name the pane
+ *   with `aria-label`, such as "Evidence". It can be focused, so a keyboard
+ *   can scroll it.
+ * - Where the sidebar doesn't fit, a button named "Open navigation" opens it
+ *   in a dialog named "Navigation". Closing it returns focus to that button;
+ *   following one of its links closes it and leaves focus to the new page.
+ * - `Shell.Search` opens with ⌘K on Apple's platforms, or Ctrl K elsewhere,
+ *   from anywhere on the page, and announces its shortcut. Ctrl K on a Mac,
+ *   and a shortcut something else on the page has already claimed, are left
+ *   alone.
+ */
 function Root({ sidebar, children }: ShellRootProps) {
   const mainId = useId();
   const [drawer] = useState(() => BaseDialog.createHandle());
@@ -214,9 +253,5 @@ function Pane({ children, ...props }: ShellPaneProps) {
   );
 }
 
-/**
- * The frame of a screen: a sidebar, a header and the content beneath it, with
- * an optional pane beside the main content. It adapts to the space it has: the
- * pane moves beneath the main content, then the sidebar into a drawer.
- */
+/** The frame of a screen. `Root` says how to use it. */
 export const Shell = { Root, Sidebar, Workspace, Search, Header, Content, Main, Pane };

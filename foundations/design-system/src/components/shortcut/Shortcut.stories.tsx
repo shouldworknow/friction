@@ -15,8 +15,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {};
+
 /** The keys as this platform names them, spoken in words. */
 export const OnWindows: Story = {
+  name: "On Windows",
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Ctrl Shift P")).toHaveAttribute("aria-hidden", "true");
     await expect(canvas.getByText("Control Shift P")).toBeInTheDocument();
@@ -25,6 +29,7 @@ export const OnWindows: Story = {
 
 /** A Mac's symbols, in its order. */
 export const OnAMac: Story = {
+  name: "On a Mac",
   beforeEach: onPlatform("mac"),
   play: async ({ canvas }) => {
     await expect(canvas.getByText("⇧⌘P")).toHaveAttribute("aria-hidden", "true");

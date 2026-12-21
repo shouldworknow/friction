@@ -80,6 +80,46 @@ export interface MenuCheckboxItemProps {
   disabled?: boolean;
 }
 
+/**
+ * Actions, choices or places that would crowd a view, behind a button: such
+ * as how to sort a list, whether to show interrupted Runs, or a workspace's
+ * settings. Build it from its parts: a `Trigger` that opens it, and a `Popup`
+ * that holds its items.
+ *
+ * ## When to use
+ *
+ * - **Items** for actions on something, such as copying a Record, behind a
+ *   button with only an icon.
+ * - **A radio group** to choose one of a few options, such as how to sort a
+ *   list, and **a checkbox item** to turn a setting on or off, such as
+ *   showing interrupted Runs.
+ * - **Link items** for places to go, such as a workspace's settings.
+ *
+ * Name groups of items with `Group`, and set groups apart with `Separator`.
+ * An action that can't be undone, such as deleting, is destructive and comes
+ * last, after a separator; it opens a `Confirmation`.
+ *
+ * ## Avoid
+ *
+ * - Explaining something on the page: use a `Popover`.
+ * - Searching across everything a person can go to or do: use a
+ *   `CommandPalette`.
+ *
+ * ## Accessibility
+ *
+ * - Its trigger says it opens a menu, and with a visible label a chevron
+ *   follows it.
+ * - Enter on its trigger opens it on its first item. Arrow keys move
+ *   through its items, typing jumps to one, and Escape closes it, returning
+ *   focus to its trigger.
+ * - The highlighted item is tinted apart from the menu, and forced colors
+ *   outline it.
+ * - Groups are named by their labels, and a check marks what's chosen, which
+ *   assistive technologies hear.
+ * - An item's shortcut shows at its end and is announced with it.
+ * - A destructive item is red, which forced colors drop, so its label says
+ *   what it does, such as "Delete Investigation".
+ */
 function Root(props: MenuRootProps) {
   return <BaseMenu.Root {...props} />;
 }
@@ -210,10 +250,8 @@ function Separator() {
 }
 
 /**
- * Actions, choices or places that would crowd a view, behind a button: such
- * as how to sort a list, whether to show interrupted Runs, or a workspace's
- * settings. Arrow keys move through its items, typing jumps to one, and
- * Escape closes it.
+ * Actions, choices or places that would crowd a view, behind a button.
+ * `Root` says how to use it.
  */
 export const Menu = {
   Root,

@@ -17,8 +17,29 @@ const styles = breadcrumbs();
 
 /**
  * Where a view sits, from the Investigation down to the current page, such as
- * a Finding. Each step above it is a link; the current page shortens when
- * space runs out.
+ * a Finding. Each step above it is a link.
+ *
+ * ## When to use
+ *
+ * - At the start of `Shell.Header`, on a page within another, such as a
+ *   Finding within an Investigation.
+ *
+ * When space runs out, the trail stays on one line: the current page
+ * shortens first, down to a readable length, then the steps above it.
+ *
+ * ## Avoid
+ *
+ * - A page with nothing above it: leave the trail out.
+ * - Moving between the views of a workspace: use `Navigation`.
+ * - Leading somewhere from within text: use a `Link`.
+ *
+ * ## Accessibility
+ *
+ * - A navigation landmark named "Breadcrumb", holding an ordered list of its
+ *   steps.
+ * - The current page isn't a link, and is marked as the current page.
+ * - The separators between steps go unspoken.
+ * - Focus tints and underlines a step's link.
  */
 export function Breadcrumbs({ trail, current }: BreadcrumbsProps) {
   const follow = useFollow();

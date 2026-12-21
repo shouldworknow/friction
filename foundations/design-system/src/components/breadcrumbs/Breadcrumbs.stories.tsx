@@ -20,7 +20,18 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Where a view sits, from the Investigation down to the current page, which isn't a link. */
+/** Try each prop. */
+export const Playground: Story = {
+  args: {
+    trail: [{ label: "Checkout timeouts", href: "#investigation" }],
+    current: "Run 3",
+  },
+};
+
+/**
+ * A Finding, beneath its Investigation and the Investigation's Findings. Each
+ * step above it is a link; the current page isn't.
+ */
 export const Finding: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
@@ -61,8 +72,12 @@ export const Narrow: Story = {
   },
 };
 
-/** With a long trail, the steps above the current page shorten too, so it stays readable. */
+/**
+ * With a long trail, the steps above the current page shorten too, once it's
+ * down to a readable length.
+ */
 export const LongTrail: Story = {
+  name: "Long trail",
   args: {
     trail: [
       { label: "Plan the next cycle for the web team after the holidays", href: "#investigation" },

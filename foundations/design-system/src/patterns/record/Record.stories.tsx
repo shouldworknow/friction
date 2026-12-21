@@ -17,11 +17,17 @@ const request = `{ "team": "web", "name": "Cycle 31",
   "starts_on": "2027-01-04",
   "ends_on": "2027-01-15" }`;
 
+/** Try each prop. */
+export const Playground: Story = {
+  args: { label: "Request", origin: "Run 2, Step 14", children: request },
+};
+
 /**
  * Part of an Experience, exactly as captured, such as a request and the
  * response it received. Its caption says what it is and where it came from.
  */
 export const RequestAndResponse: Story = {
+  name: "A request and its response",
   args: { label: "Request", origin: "Run 2, Step 14", children: request },
   render: (args) => (
     <Stack gap={3}>
@@ -49,6 +55,7 @@ export const RequestAndResponse: Story = {
 
 /** A long line wraps rather than hiding behind a scrollbar. */
 export const LongLine: Story = {
+  name: "A long line",
   args: {
     label: "Message",
     origin: "Run 4, Step 9",
@@ -82,6 +89,7 @@ const log = Array.from(
  * browser's find-in-page reaches too.
  */
 export const Long: Story = {
+  name: "Long text",
   args: { label: "Log", origin: "Run 3", children: log },
   play: async ({ canvas, userEvent, step }) => {
     const last = canvas.getByText(/ENG-139/);
@@ -123,8 +131,12 @@ export const Long: Story = {
 // A single line of minified output, longer than a Record shows at first.
 const minified = Array.from({ length: 300 }, (_, index) => `ENG-${1000 + index}:planned`).join(";");
 
-/** A long line shows its start until a person shows the rest. */
+/**
+ * A line too long to show at once, such as minified output, shows its start
+ * until a person shows the rest.
+ */
 export const LongSingleLine: Story = {
+  name: "A very long line",
   args: { label: "Output", origin: "Run 3", children: minified },
   play: async ({ canvas, userEvent }) => {
     const pre = canvas.getByRole("figure").querySelector("pre")!;
@@ -140,6 +152,7 @@ export const LongSingleLine: Story = {
 
 /** A tool's response, as a tree whose objects and arrays open and close. */
 export const Json: Story = {
+  name: "JSON",
   args: {
     label: "Response",
     origin: "Run 2, Step 15",
@@ -156,6 +169,7 @@ export const Json: Story = {
 
 /** JSON that doesn't parse, such as a response cut short, shows as text. */
 export const JsonCutShort: Story = {
+  name: "JSON cut short",
   args: {
     label: "Response",
     origin: "Run 2, Step 15",

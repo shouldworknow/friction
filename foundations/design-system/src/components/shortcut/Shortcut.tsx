@@ -16,7 +16,29 @@ export interface ShortcutProps {
 
 /**
  * A keyboard shortcut, as the person's platform shows it, such as ⌘K or
- * Ctrl K. Assistive technologies hear it in words, such as "Command K".
+ * Ctrl K.
+ *
+ * ## When to use
+ *
+ * - Showing a shortcut's keys where a control doesn't show them itself.
+ *   Write them once, such as "Mod+K": `Mod` is ⌘ on Apple's platforms and
+ *   Ctrl elsewhere, and the modifiers follow each platform's order.
+ * - **Decorative** beside a control that carries its shortcut itself, through
+ *   `aria-keyshortcuts`, so assistive technologies don't hear it twice.
+ *
+ * ## Avoid
+ *
+ * - Showing the shortcut of an icon-only button or a menu item: give the
+ *   `Button` or `Menu.Item` its `shortcut`, which shows the keys and
+ *   announces them with its name.
+ * - Naming a modifier any other way, such as "Ctrl": use Mod, Control, Alt,
+ *   Shift or Meta. Any other throws, rather than be dropped.
+ *
+ * ## Accessibility
+ *
+ * - Assistive technologies hear the keys in words, such as "Command K", in
+ *   place of the symbols shown.
+ * - A decorative shortcut is hidden from them.
  */
 export function Shortcut({ keys, decorative = false }: ShortcutProps) {
   const mac = useApple();

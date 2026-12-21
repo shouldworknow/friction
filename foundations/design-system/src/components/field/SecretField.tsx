@@ -33,6 +33,25 @@ export interface SecretFieldProps {
  * A secret, such as an API key, hidden until a person asks to see it. It asks
  * browsers not to correct it, and password managers not to save it as a
  * password, though not every one listens.
+ *
+ * ## When to use
+ *
+ * - A secret a person types, such as the API key Friction uses to start Runs.
+ * - A secret Friction made, such as a token, which a person copies rather
+ *   than types: make it read-only and offer to copy it.
+ *
+ * ## Avoid
+ *
+ * - Text that isn't secret: use a `TextField`.
+ *
+ * ## Accessibility
+ *
+ * - Its label names it, and its hint and error describe it.
+ * - Its button to show the secret is named after it, such as "Show API key",
+ *   and is announced as pressed while the secret shows.
+ * - Its copy button is named by its copy label, such as "Copy token", and
+ *   assistive technologies hear whether the copy worked.
+ * - A field that isn't available can't be shown or copied either.
  */
 export function SecretField({
   label,

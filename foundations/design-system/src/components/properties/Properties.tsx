@@ -16,6 +16,30 @@ export interface PropertiesItemProps {
   children: ReactNode;
 }
 
+/**
+ * Labelled values that describe something, such as the configuration of an
+ * Actor or a Run's model and duration. Build it from a `Root` holding an
+ * `Item` for each value, with its label.
+ *
+ * ## When to use
+ *
+ * - Describing one thing by its values, such as an Actor's configuration.
+ * - Values of any kind, such as a name, a `Count` or a `Duration`, in the
+ *   order a person looks for them.
+ *
+ * Labels line up in a column, so values are easy to find. A long value wraps
+ * beside its label, and a long label wraps, leaving its value the room.
+ *
+ * ## Avoid
+ *
+ * - Comparing the same values across several things, such as the Runs of an
+ *   Investigation: use `Table`.
+ *
+ * ## Accessibility
+ *
+ * - A description list: assistive technologies hear each label as a term and
+ *   its value as its definition.
+ */
 function Root({ children }: PropertiesRootProps) {
   return <dl className={styles.root}>{children}</dl>;
 }
@@ -29,9 +53,5 @@ function Item({ label, children }: PropertiesItemProps) {
   );
 }
 
-/**
- * Labelled values that describe something, such as the configuration of an
- * Actor or a Run's model and duration. Labels line up in a column, so values
- * are easy to find, and a long value wraps beside its label.
- */
+/** Labelled values that describe something. `Root` says how to use it. */
 export const Properties = { Root, Item };

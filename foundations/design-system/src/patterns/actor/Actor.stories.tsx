@@ -13,11 +13,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {
+  args: {
+    kind: "agent",
+    name: "Planner",
+    configuration: "Claude Sonnet 5.5 with the tracker’s tools",
+  },
+};
+
 /**
  * Whether an Actor is a person or an AI agent, in words and by shape, with an
  * agent's configuration where it matters.
  */
 export const PersonOrAgent: Story = {
+  name: "A person or an AI agent",
   args: { kind: "agent", name: "Planner" },
   render: () => (
     <Stack gap={3}>

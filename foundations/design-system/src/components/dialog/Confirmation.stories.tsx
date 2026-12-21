@@ -10,11 +10,13 @@ import { Confirmation } from "./Confirmation.tsx";
 
 const meta = {
   title: "Components/Confirmation",
+  component: Confirmation,
   tags: ["draft"],
-} satisfies Meta;
+} satisfies Meta<typeof Confirmation>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// Each story renders its own, so they take no args.
+type Story = StoryObj;
 
 const deleted = fn();
 
@@ -119,6 +121,29 @@ export const Delete: Story = {
   },
 };
 
+/** While the action is under way, it says so, with focus on it. */
+export const UnderWay: Story = {
+  name: "Under way",
+  render: () => <DeleteInvestigation takes={Number.POSITIVE_INFINITY} />,
+  play: async ({ userEvent }) => {
+    const dialog = within(await openFromTheMenu(userEvent));
+    await userEvent.click(dialog.getByRole("button", { name: "Delete Investigation" }));
+    await expect(dialog.getByRole("button", { name: "Deleting…" })).toHaveFocus();
+  },
+};
+
+/** When the action fails, it stays open and says why, so a person can try again. */
+export const Failed: Story = {
+  render: () => <DeleteInvestigation fails />,
+  play: async ({ userEvent }) => {
+    const confirmation = await openFromTheMenu(userEvent);
+    const dialog = within(confirmation);
+    await userEvent.click(dialog.getByRole("button", { name: "Delete Investigation" }));
+    await expect(await dialog.findByText("Couldn't delete the Investigation")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Delete Investigation" })).toBeEnabled();
+  },
+};
+
 /**
  * While the action is under way, the confirmation says so and stays open:
  * the action can no longer be cancelled, so focus moves to it, even in
@@ -126,6 +151,8 @@ export const Delete: Story = {
  * once the action is done.
  */
 export const Deleting: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   render: () => <DeleteInvestigation takes={400} />,
   play: async ({ userEvent }) => {
     deleted.mockClear();
@@ -146,18 +173,10 @@ export const Deleting: Story = {
   },
 };
 
-/** Under way, as it looks. */
-export const UnderWay: Story = {
-  render: () => <DeleteInvestigation takes={Number.POSITIVE_INFINITY} />,
-  play: async ({ userEvent }) => {
-    const dialog = within(await openFromTheMenu(userEvent));
-    await userEvent.click(dialog.getByRole("button", { name: "Delete Investigation" }));
-    await expect(dialog.getByRole("button", { name: "Deleting…" })).toHaveFocus();
-  },
-};
-
 /** A click outside doesn't dismiss it, since it asks for a decision. */
 export const ClickOutside: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   render: () => <DeleteInvestigation />,
   play: async ({ userEvent }) => {
     const confirmation = await openFromTheMenu(userEvent);
@@ -166,17 +185,5 @@ export const ClickOutside: Story = {
     await staysOpen(confirmation);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-  },
-};
-
-/** When the action fails, it stays open and says why, so a person can try again. */
-export const Failed: Story = {
-  render: () => <DeleteInvestigation fails />,
-  play: async ({ userEvent }) => {
-    const confirmation = await openFromTheMenu(userEvent);
-    const dialog = within(confirmation);
-    await userEvent.click(dialog.getByRole("button", { name: "Delete Investigation" }));
-    await expect(await dialog.findByText("Couldn't delete the Investigation")).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Delete Investigation" })).toBeEnabled();
   },
 };

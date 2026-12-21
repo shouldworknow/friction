@@ -78,7 +78,33 @@ export interface LinkProps {
   external?: boolean;
 }
 
-/** Leads to another page from within text, such as a Finding mentioned in a sentence. */
+/**
+ * Leads to another page from within text, such as a Finding mentioned in a
+ * sentence.
+ *
+ * ## When to use
+ *
+ * - A page of the application, given its path, such as "/findings/2". Wrap
+ *   the application in a `LinkProvider` once, so its router follows the link
+ *   without reloading the page.
+ * - **External** for a page outside Friction, such as documentation. It opens
+ *   in a new tab and shows an arrow that stays on the line with its last word.
+ *
+ * Opening a link in a new tab, moving within the page and leaving Friction
+ * are left to the browser, as is every link without a router.
+ *
+ * ## Avoid
+ *
+ * - Taking an action, such as starting an Investigation: use a `Button`.
+ * - Leading somewhere from outside text: use the component that holds the
+ *   link, such as `Navigation`, `Breadcrumbs`, a `Table.RowHeader` with an
+ *   `href` or a `Menu.LinkItem`. They go through the router too.
+ *
+ * ## Accessibility
+ *
+ * - A native link, which Enter follows.
+ * - An external link tells assistive technologies it opens in a new tab.
+ */
 export function Link({ href, children, external = false }: LinkProps) {
   const follow = useFollow();
   if (!external) {

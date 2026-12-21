@@ -9,6 +9,7 @@ import { Inline, Reading, Stack } from "./Layout.tsx";
 const meta = {
   title: "Components/Layout",
   component: Stack,
+  subcomponents: { Inline, Reading },
   tags: ["draft"],
 } satisfies Meta<typeof Stack>;
 

@@ -33,8 +33,28 @@ export interface NumberFieldProps extends AffixesProps {
 
 /**
  * A labelled number, such as how many Runs to start or a timeout, with its
- * unit inside its edge. The arrow keys step it, and it says numbers the way
- * the rest of Friction does.
+ * unit inside its edge. It says numbers the way the rest of Friction does.
+ *
+ * ## When to use
+ *
+ * - A quantity a person sets, such as a timeout, with its unit as a suffix.
+ *   It's narrow enough that the unit stays near the number.
+ * - Limits, which it keeps the value within once a person moves on.
+ * - A fractional step, such as 0.5, for a value that takes fractions. It's as
+ *   precise as its step, and whole otherwise.
+ *
+ * ## Avoid
+ *
+ * - Text that isn't a quantity, even when it's made of digits: use a
+ *   `TextField`.
+ *
+ * ## Accessibility
+ *
+ * - Its label names it. Its hint and error describe it, and its unit is
+ *   heard with its hint.
+ * - The arrow keys step it, ten steps at a time with Shift.
+ * - Focus thickens its edge, as on a text field.
+ * - An invalid field is announced as invalid, with its error in words.
  */
 export function NumberField({
   label,

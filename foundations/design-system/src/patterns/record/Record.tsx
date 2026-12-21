@@ -34,10 +34,38 @@ export const charactersShown = 2000;
 /**
  * Part of an Experience, exactly as captured, such as a request or the
  * response it received. Its caption says what it is and where it came from,
- * and copies it as captured. Text keeps its line breaks and spacing, and
- * long text shows its first lines, or the start of a long line, until a
- * person shows the rest, which the browser's find-in-page reaches too. JSON
- * shows as a tree.
+ * and copies it as captured.
+ *
+ * ## When to use
+ *
+ * - Showing what was captured, verbatim, such as a request, a response, a
+ *   message or a log.
+ * - **Text**, the default, keeps its line breaks and spacing. Long lines
+ *   wrap, and long text shows its first lines, or the start of a very long
+ *   line, until a person shows the rest.
+ * - **JSON** for a JSON value, such as a tool's arguments or response, as a
+ *   tree whose objects and arrays open and close. JSON that doesn't parse,
+ *   such as a response cut short, shows as text.
+ *
+ * Give it an origin, such as "Run 2, Step 14", which can link to the
+ * surrounding interactions. Leave it out where the surroundings say, as
+ * within a Step of a Run.
+ *
+ * ## Avoid
+ *
+ * - Tidying what was captured, such as reformatting its JSON: give it the
+ *   content exactly as it was.
+ * - Friction's own writing about it, such as why a Finding matters: use an
+ *   `Interpretation`.
+ *
+ * ## Accessibility
+ *
+ * - A figure named by its caption, such as "Request · Run 2, Step 14", since
+ *   not every assistive technology names it unprompted.
+ * - Its copy button is named after it, such as "Copy Request".
+ * - The button that shows the rest of long text says how much there is,
+ *   such as "Show all 40 lines", and whether it's open. The browser's
+ *   find-in-page reaches the rest too, and shows it.
  */
 export function Record({ label, origin, format = "text", children }: RecordProps) {
   const id = useId();

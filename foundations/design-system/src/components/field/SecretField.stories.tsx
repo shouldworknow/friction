@@ -27,11 +27,15 @@ type Story = StoryObj<typeof meta>;
 
 const key = "sk_live_51Hc2VgEZvKYlo2C";
 
+/** Try each prop. */
+export const Playground: Story = {};
+
 /**
  * A secret a person types, hidden until they ask to see it. It asks browsers
  * not to correct it, and password managers not to save it.
  */
 export const ApiKey: Story = {
+  name: "API key",
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const input = canvasElement.querySelector("input")!;
     await expect(input).toHaveAccessibleName("API key");
@@ -53,21 +57,6 @@ export const ApiKey: Story = {
   },
 };
 
-/** Unavailable, it can't be shown or copied either. */
-export const Disabled: Story = {
-  args: { defaultValue: key, disabled: true, copyLabel: "Copy API key" },
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("button", { name: "Copy API key" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
-    await expect(canvas.getByRole("button", { name: "Show API key" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
-  },
-};
-
 /** A secret Friction made, such as a token, to copy rather than type. */
 export const Token: Story = {
   args: {
@@ -86,5 +75,20 @@ export const Token: Story = {
     } finally {
       write.mockRestore();
     }
+  },
+};
+
+/** Unavailable, it can't be shown or copied either. */
+export const Disabled: Story = {
+  args: { defaultValue: key, disabled: true, copyLabel: "Copy API key" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Copy API key" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await expect(canvas.getByRole("button", { name: "Show API key" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   },
 };

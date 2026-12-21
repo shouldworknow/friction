@@ -5,13 +5,45 @@ import { Table } from "../table/Table.tsx";
 import { Text } from "../text/Text.tsx";
 import { Count, Duration, Time } from "./Figures.tsx";
 
+/**
+ * Moments, lengths of time and counts, said the same way everywhere, with
+ * digits that line up in a column.
+ *
+ * ## When to use
+ *
+ * - **`Time`** for a moment, such as a Run's start, in the person's time
+ *   zone. Exact times suit Evidence; relative ones, such as "3 hours ago",
+ *   suit recent activity and keep up as time passes.
+ * - **`Duration`** for a length of time, such as a Step's, as precise as
+ *   helps, such as "850 ms" or "1 min 12 s".
+ * - **`Count`** for a count of something, such as "5 Runs", with its plural
+ *   given, since many of the things counted, such as Hypotheses, don't take
+ *   an "s".
+ *
+ * Align figures people compare to the end of their column. Until a page has
+ * loaded, a server doesn't know the person's time zone, so moments show in
+ * UTC and say so. A moment or length that can't be read shows as unknown,
+ * rather than break the page.
+ *
+ * ## Avoid
+ *
+ * - How widespread something is across a set, such as a Finding across
+ *   Runs: use `Occurrences`.
+ *
+ * ## Accessibility
+ *
+ * - Moments and lengths of time are `time` elements, which give machines the
+ *   exact value, such as "PT1M12S" for "1 min 12 s".
+ */
 const meta = {
   title: "Components/Figures",
+  component: Time,
+  subcomponents: { Duration, Count },
   tags: ["draft"],
-} satisfies Meta;
+} satisfies Meta<typeof Time>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj;
 
 const started = "2027-01-04T14:01:40Z";
 
@@ -20,6 +52,7 @@ const started = "2027-01-04T14:01:40Z";
  * digits that line up in a column.
  */
 export const InATable: Story = {
+  name: "In a table",
   render: () => (
     <Table.Root caption="Runs">
       <Table.Head>

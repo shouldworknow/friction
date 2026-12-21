@@ -23,12 +23,18 @@ type Story = StoryObj<typeof meta>;
 
 const tooltip = (name: string) => screen.queryByText(name, { ignore: "a, a *" });
 
+/** Try each prop. */
+export const Playground: Story = {
+  args: { label: "2·14", name: "Run 2, Step 14", href: "#run-2-step-14" },
+};
+
 /**
  * Cites the Evidence for a statement briefly, in a link's color and framed,
  * with its full name in a tooltip. The Evidence shown beside the statement is
  * marked. Copying the statement copies only what's shown.
  */
 export const InAStatement: Story = {
+  name: "In a statement",
   args: { label: "2·14", name: "Run 2, Step 14", href: "#run-2-step-14" },
   render: () => (
     <Reading>

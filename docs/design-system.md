@@ -125,7 +125,7 @@ Use Storybook as the reference for the design system, for people reading about a
 
 Give each component a docs page generated from its code, so the page and the code can't disagree:
 
-- Write its guidance in the component’s description, or its root’s for a compound component: what it is, then **When to use**, **Avoid** and **Accessibility**.
+- Write its guidance in the component’s description, its root’s for a compound component, or the stories’ for a family such as the figures: what it is, then **When to use**, **Avoid** and **Accessibility**.
 - Start its stories with a **Playground** that a person can try every prop in. A compound component lists the props of each part instead.
 - Make each other story an example worth reading, with a sentence-case name and a description. Tag stories that only test behaviour `!dev` and `!autodocs`, which keeps them off the sidebar and the page while they still run.
 

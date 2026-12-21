@@ -19,9 +19,10 @@ function Refresh() {
 }
 
 /**
- * Tells assistive technologies what happened, unseen. A message stays long
- * enough to be read, then clears, so nobody browsing the page later comes
- * across it. Stories have one around them, as an app's shell does.
+ * Tells assistive technologies what happened, unseen, such as Findings
+ * refreshed. A message stays long enough to be read, then clears, so nobody
+ * browsing the page later comes across it. Stories have one around them, as
+ * an app's shell does.
  */
 export const Announces: Story = {
   args: { children: null },

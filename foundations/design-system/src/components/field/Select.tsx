@@ -35,8 +35,33 @@ export interface SelectProps<Value extends string> {
 
 /**
  * A labelled choice of one option from a list too long for radio buttons,
- * such as a Scenario. It looks like a text field, so a form reads as one. Its
- * label, hint and error are connected to it for assistive technologies.
+ * such as a Scenario. It looks like a text field, so a form reads as one.
+ * Its options open beneath it: a long one wraps, and many scroll within the
+ * room there is.
+ *
+ * ## When to use
+ *
+ * - Choosing one of several options, such as the Scenario an Investigation
+ *   repeats, where showing them all at once would take too much room.
+ * - A placeholder, such as "Choose a Scenario", until a person chooses.
+ * - An error that says why the choice can't be used, and how to fix it.
+ *
+ * ## Avoid
+ *
+ * - A few options a person should see at once: use a `RadioGroup`.
+ * - A list long enough to search: use a `Combobox`.
+ * - Actions, or choices about a view, such as how to sort a list: use a
+ *   `Menu`.
+ *
+ * ## Accessibility
+ *
+ * - Its label names it, and its hint and error describe it.
+ * - The arrow keys open its options and move through them, and Enter chooses
+ *   one. Focus then returns to the field, which reads as the option chosen.
+ * - Focus thickens its edge, as on a text field. Forced colors restore the
+ *   system's outline.
+ * - The chosen option is checked.
+ * - One that isn't available can't be focused or opened.
  */
 export function Select<Value extends string>({
   label,

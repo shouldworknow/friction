@@ -14,6 +14,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {
+  args: { occurrences: [true, true, true, false, true], unit: "Run", plural: "Runs" },
+};
+
 /**
  * How widespread something is across a set, such as a Finding across Runs:
  * a square for each Run, filled where it appeared and outlined where it
@@ -21,6 +26,7 @@ type Story = StoryObj<typeof meta>;
  * which Runs showed it. Past ten, the count stands alone.
  */
 export const AcrossRuns: Story = {
+  name: "Across Runs",
   args: { occurrences: [true, true, true, false, true], unit: "Run", plural: "Runs" },
   render: () => (
     <Stack gap={3}>

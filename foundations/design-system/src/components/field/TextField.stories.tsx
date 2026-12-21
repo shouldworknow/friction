@@ -26,11 +26,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {};
+
 /**
  * A labelled field with a hint. Its edge strengthens under the pointer, and
  * focus thickens it in slate, inside the field, so nothing around it moves.
  */
 export const WithHint: Story = {
+  name: "With a hint",
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const input = canvas.getByRole("textbox", { name: "What changed" });
     await expect(input).toHaveAccessibleDescription(
@@ -67,6 +71,35 @@ export const Multiline: Story = {
 };
 
 /**
+ * Words inside its edge, such as a scheme or a unit, which assistive
+ * technologies hear with its hint. A click on them focuses the field, and
+ * the whole edge shows focus.
+ */
+export const WithPrefix: Story = {
+  name: "With a prefix",
+  args: {
+    label: "System’s address",
+    description: "Where the Actors reach the System.",
+    prefix: "https://",
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const input = canvas.getByRole("textbox", { name: "System’s address" });
+    await expect(input).toHaveAccessibleDescription("Where the Actors reach the System. https://");
+    const prefix = canvas.getByText("https://");
+    await userEvent.click(prefix);
+    await expect(input).toHaveFocus();
+    // From the keyboard, the edge shows focus.
+    input.blur();
+    await userEvent.tab();
+    await settled();
+    const group = input.parentElement!;
+    await expect(getComputedStyle(group).borderTopColor).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("focus.ring", canvasElement)),
+    );
+  },
+};
+
+/**
  * An invalid field says why and how to fix it, in words beside an icon, and
  * its edge turns red.
  */
@@ -90,36 +123,9 @@ export const Invalid: Story = {
   },
 };
 
-/**
- * Words inside its edge, such as a scheme or a unit, which assistive
- * technologies hear with its hint. A click on them focuses the field, and
- * the whole edge shows focus.
- */
-export const WithPrefix: Story = {
-  args: {
-    label: "System’s address",
-    description: "Where the Actors reach the System.",
-    prefix: "https://",
-  },
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const input = canvas.getByRole("textbox", { name: "System’s address" });
-    await expect(input).toHaveAccessibleDescription("Where the Actors reach the System. https://");
-    const prefix = canvas.getByText("https://");
-    await userEvent.click(prefix);
-    await expect(input).toHaveFocus();
-    // From the keyboard, the edge shows focus.
-    input.blur();
-    await userEvent.tab();
-    await settled();
-    const group = input.parentElement!;
-    await expect(getComputedStyle(group).borderTopColor).toBe(
-      whenForced(systemColor("CanvasText"), resolvedColor("focus.ring", canvasElement)),
-    );
-  },
-};
-
-/** Invalid, the whole edge turns red. */
+/** Words after the value, such as a domain. Invalid, the whole edge turns red. */
 export const InvalidWithSuffix: Story = {
+  name: "Invalid, with a suffix",
   args: {
     label: "Workspace address",
     description: "People in the workspace use it to sign in.",

@@ -23,6 +23,33 @@ export interface PopoverPopupProps {
   children?: ReactNode;
 }
 
+/**
+ * More about something on the page, beside it, without leaving it, such as
+ * what a term means. Build it from its parts: a `Trigger` that opens it, and
+ * a `Popup` that names what it's about and explains it.
+ *
+ * ## When to use
+ *
+ * - Explaining something on the page, such as what a term means, from a
+ *   button beside it.
+ * - Showing a little more about something, such as a few controls, while the
+ *   page stays usable.
+ *
+ * ## Avoid
+ *
+ * - A task that needs an answer before a person returns to the page: use a
+ *   `Dialog`.
+ * - Actions, choices or places to go: use a `Menu`.
+ *
+ * ## Accessibility
+ *
+ * - It opens on a click, or from the keyboard with Enter on its trigger.
+ * - A dialog, named by its title and described by its description. Focus
+ *   moves into it; focused itself, it marks its leading edge, or shows a ring
+ *   with forced colors.
+ * - It keeps the page usable. Escape closes it and returns focus to its
+ *   trigger, and a click elsewhere closes it too.
+ */
 function Root(props: PopoverRootProps) {
   return <BasePopover.Root {...props} />;
 }
@@ -55,9 +82,7 @@ function Popup({ title, description, children }: PopoverPopupProps) {
 }
 
 /**
- * More about something on the page, beside it, without leaving it: such as
- * what a term means. It opens on a click, keeps the page
- * usable, and closes on Escape or a click elsewhere, returning focus.
- * For a task that needs an answer first, use a Dialog.
+ * More about something on the page, beside it, without leaving it, such as
+ * what a term means. `Root` says how to use it.
  */
 export const Popover = { Root, Trigger, Popup };

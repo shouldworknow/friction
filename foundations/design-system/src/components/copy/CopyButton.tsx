@@ -27,9 +27,31 @@ const icons = { ready: Copy, copied: Check, failed: CircleAlert } as const;
 const failure = "Couldn’t copy";
 
 /**
- * Copies text, such as a Record, to the clipboard. A check confirms it
- * worked, and assistive technologies hear "Copied". If it fails, an alert
- * icon and the button's name say so, and assistive technologies hear it at once.
+ * Copies text, such as a Record, to the clipboard, from a button with only
+ * an icon. It announces through the `Announcer` around it, such as the
+ * Shell's.
+ *
+ * ## When to use
+ *
+ * - Copying text a person will use elsewhere, such as a Record's content.
+ *
+ * Name what it copies in its label, such as "Copy Record".
+ *
+ * ## Avoid
+ *
+ * - Copying as one of several actions on something: offer it as an item in
+ *   their `Menu`, such as "Copy Record".
+ *
+ * ## Accessibility
+ *
+ * - Its label names it, and shows in a tooltip while it's hovered or
+ *   focused.
+ * - A check confirms a copy for a moment, and assistive technologies hear
+ *   "Copied", each time.
+ * - If copying fails, such as without a clipboard on a page served
+ *   insecurely, an alert icon and its name say so for a moment, and
+ *   assistive technologies hear it at once.
+ * - Its announcements are heard inside a dialog too.
  */
 export function CopyButton({
   text,

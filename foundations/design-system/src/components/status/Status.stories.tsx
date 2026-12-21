@@ -18,6 +18,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {
+  args: { kind: "active", children: "Running", detail: "· Step 14", progress: 14 },
+};
+
 const runs: { run: number; kind: StatusKind; status: string; detail?: string }[] = [
   { run: 1, kind: "done", status: "Finished", detail: "· 18 Steps" },
   { run: 2, kind: "done", status: "Finished", detail: "· 1 Step" },
@@ -34,6 +39,7 @@ const runs: { run: number; kind: StatusKind; status: string; detail?: string }[]
  * can do about it.
  */
 export const InAnInvestigation: Story = {
+  name: "In an Investigation",
   args: { kind: "active", children: "Running" },
   render: () => (
     <Stack gap={4}>

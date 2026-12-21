@@ -19,6 +19,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {};
+
 /**
  * A setting that takes effect at once, turned on or off by clicking it or its
  * label, or with Space. Its thumb slides to the end, and focus underlines the
@@ -55,7 +58,7 @@ export const Toggle: Story = {
   },
 };
 
-/** On, off and unavailable. */
+/** On, off and unavailable, which fades. */
 export const States: Story = {
   render: () => (
     <Stack gap={3}>

@@ -27,11 +27,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {};
+
 /**
  * One choice among a few options, all visible. Arrow keys move between them,
  * and focus underlines the option's label.
  */
 export const RunsToRepeat: Story = {
+  name: "Runs to repeat",
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const group = canvas.getByRole("radiogroup", { name: "Runs to repeat" });
     await expect(group).toBeVisible();

@@ -23,6 +23,9 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {};
+
 // How far the chevron has turned, in degrees.
 const turned = (trigger: HTMLElement) => {
   const { a, b } = new DOMMatrix(getComputedStyle(trigger.querySelector("span")!).transform);
@@ -86,6 +89,7 @@ export const Open: Story = {
 
 /** The browser's find-in-page reaches hidden detail, and shows it. */
 export const FoundInPage: Story = {
+  name: "Found in the page",
   play: async ({ canvas, canvasElement }) => {
     const panel = canvasElement.querySelector("[hidden]")!;
     await expect(panel).toHaveAttribute("hidden", "until-found");

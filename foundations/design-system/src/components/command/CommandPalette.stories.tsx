@@ -98,6 +98,9 @@ function Palette({ defaultOpen = false }: { defaultOpen?: boolean }) {
   );
 }
 
+// Open from the start, over the page, so on the docs page it has a frame of its own.
+const framed = { docs: { story: { inline: false, height: "36rem" } } };
+
 const options = () => screen.getAllByRole("option");
 const highlighted = () => options().find((option) => option.hasAttribute("data-highlighted"));
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -108,6 +111,7 @@ const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull
  * it; arrow keys move to another.
  */
 export const SearchAndGo: Story = {
+  name: "Search and go",
   args: { open: false, onOpenChange: () => undefined, label: "", groups },
   render: () => <Palette />,
   play: async ({ canvas, userEvent, step }) => {
@@ -165,6 +169,7 @@ export const SearchAndGo: Story = {
 
 /** Open over the page, near the top, with its commands in groups. */
 export const Open: Story = {
+  parameters: framed,
   args: { open: true, onOpenChange: () => undefined, label: "", groups },
   render: () => <Palette defaultOpen />,
   play: async () => {
@@ -175,6 +180,7 @@ export const Open: Story = {
 
 /** A Finding found by where it sits, as a person narrows the commands. */
 export const Narrowed: Story = {
+  parameters: framed,
   args: { open: true, onOpenChange: () => undefined, label: "", groups },
   render: () => <Palette defaultOpen />,
   play: async ({ userEvent }) => {
@@ -236,6 +242,8 @@ function SearchedOnAServer() {
  * on their way. It says nothing matches only once a search has found nothing.
  */
 export const SearchedElsewhere: Story = {
+  name: "Searched elsewhere",
+  parameters: framed,
   args: { open: true, onOpenChange: () => undefined, label: "", groups },
   render: () => <SearchedOnAServer />,
   play: async ({ canvas, userEvent, step }) => {
@@ -294,6 +302,8 @@ const longGroups: CommandGroup[] = [
  * row, and shortens to fit.
  */
 export const LongNames: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   args: { open: true, onOpenChange: () => undefined, label: "", groups: longGroups },
   render: (args) => <CommandPalette {...args} label="Search Acme" />,
   play: async () => {

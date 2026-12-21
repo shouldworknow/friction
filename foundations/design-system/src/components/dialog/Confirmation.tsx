@@ -33,10 +33,38 @@ export interface ConfirmationProps {
 
 /**
  * Asks a person to confirm an action before it happens, such as deleting an
- * Investigation. Unlike a dialog, a click outside doesn't dismiss it; Escape
- * and its cancel action do. Focus starts on cancel, so a hurried Enter is
- * harmless, and moves to the action while it's under way, since cancel no
- * longer can be.
+ * Investigation.
+ *
+ * ## When to use
+ *
+ * - **Destructive**, the default, before an action that can't be undone, such
+ *   as deleting an Investigation, opened from where it's offered, such as a
+ *   menu.
+ * - **Primary** before any other action that needs a decision first.
+ *
+ * Ask in its title, such as "Delete this Investigation?", and say what
+ * follows in its description, such as what else goes with it and that it
+ * can't be undone. Name the action, such as "Delete Investigation". While the
+ * action is under way, it's pending and says so, such as "Deleting…", and
+ * it stays open until `open` turns false. When the action fails, say why
+ * inside it, such as in a `Notice`, so a person can try again.
+ *
+ * ## Avoid
+ *
+ * - A task that needs more than a decision, such as choosing what to compare:
+ *   use a `Dialog`.
+ * - Confirming something that can be undone: offer to undo it in a toast,
+ *   with `useToast`.
+ *
+ * ## Accessibility
+ *
+ * - An alert dialog, named by its title and described by its description.
+ * - Focus starts on cancel, so a hurried Enter is harmless, and returns to
+ *   what opened it when it closes.
+ * - Escape and its cancel action close it. Unlike a dialog, a click outside
+ *   doesn't, since it asks for a decision.
+ * - While the action is under way, focus moves to it, since cancel no longer
+ *   can be, and it's announced as unavailable. Escape no longer closes it.
  */
 export function Confirmation({
   open,

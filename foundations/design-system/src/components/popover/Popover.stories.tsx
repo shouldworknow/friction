@@ -8,6 +8,7 @@ import { Popover, type PopoverRootProps } from "./Popover.tsx";
 const meta = {
   title: "Components/Popover",
   component: Popover.Root,
+  subcomponents: { "Popover.Trigger": Popover.Trigger, "Popover.Popup": Popover.Popup },
   tags: ["draft"],
 } satisfies Meta<typeof Popover.Root>;
 
@@ -32,6 +33,7 @@ function Baseline({ defaultOpen = false }: Pick<PopoverRootProps, "defaultOpen">
  * returning focus.
  */
 export const ExplainATerm: Story = {
+  name: "Explain a term",
   render: () => <Baseline />,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     const trigger = canvas.getByRole("button", { name: "What a Baseline is" });
@@ -73,6 +75,8 @@ export const ExplainATerm: Story = {
 
 /** Open, beside what opened it. */
 export const Open: Story = {
+  // Open from the start, so on the docs page it has a frame of its own.
+  parameters: { docs: { story: { inline: false, height: "12rem" } } },
   render: () => (
     <div style={{ minHeight: "8rem" }}>
       <Baseline defaultOpen />

@@ -11,10 +11,17 @@ import { Link, LinkProvider, type Navigate } from "./Link.tsx";
 const meta = {
   title: "Components/Link",
   component: Link,
+  subcomponents: { LinkProvider },
   tags: ["draft"],
 } satisfies Meta<typeof Link>;
 
 export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** Try each prop. */
+export const Playground: Story = {
+  args: { href: "https://docs.example.com/runs", children: "Guide to Runs", external: true },
+};
 
 const navigate = fn<Navigate>();
 
@@ -46,6 +53,7 @@ async function recordingClicks(play: (browserFollowed: boolean[]) => Promise<voi
  * link does in a new tab and says so, are left to the browser.
  */
 export const WithinText: StoryObj = {
+  name: "Within text",
   render: () => (
     <LinkProvider navigate={navigate}>
       <Text as="p" variant="supporting">
@@ -94,6 +102,8 @@ const widths = Array.from({ length: 41 }, (_, step) => 140 + step);
 
 /** An external link's arrow stays on the line with its last word, however the text wraps. */
 export const ArrowOnItsLine: StoryObj = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   render: () => (
     <>
       {widths.map((width) => (
@@ -125,6 +135,7 @@ export const ArrowOnItsLine: StoryObj = {
 
 /** Without a router, as in a static page, the browser follows every link. */
 export const WithoutARouter: StoryObj = {
+  name: "Without a router",
   render: () => <Link href="/findings/2">Another Finding</Link>,
   play: async ({ canvas, userEvent }) =>
     recordingClicks(async (browserFollowed) => {
@@ -136,8 +147,12 @@ export const WithoutARouter: StoryObj = {
 // Leaves exported files to the browser, as a server might serve them.
 const routesPages: Navigate = (path) => (path.startsWith("/exports/") ? false : undefined);
 
-/** The router can leave a link to the browser, such as one to a file it doesn't serve. */
+/**
+ * The router can leave a link to the browser by returning false, such as one
+ * to a file it doesn't serve.
+ */
 export const LeftToTheBrowser: StoryObj = {
+  name: "Left to the browser",
   render: () => (
     <LinkProvider navigate={navigate}>
       <Link href="/exports/findings.csv">Findings as a spreadsheet</Link>
@@ -157,6 +172,7 @@ export const LeftToTheBrowser: StoryObj = {
  * navigation, a table's rows and a menu's links.
  */
 export const ThroughoutTheSystem: StoryObj = {
+  name: "Throughout the design system",
   render: () => (
     <LinkProvider navigate={navigate}>
       <Breadcrumbs

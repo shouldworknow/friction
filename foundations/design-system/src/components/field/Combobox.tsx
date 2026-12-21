@@ -62,8 +62,31 @@ function Options({ anchor }: { anchor: RefObject<HTMLDivElement | null> }) {
 
 /**
  * A labelled choice of one option from a list long enough to search, such as
- * a workspace's Scenarios. Typing narrows the options; the arrow keys move
- * through them and Enter chooses one. A short list is a select.
+ * a workspace's Scenarios. Typing narrows the options, and the field then
+ * reads as the option chosen.
+ *
+ * ## When to use
+ *
+ * - Choosing one of many options, where finding one by name is quicker than
+ *   looking through them all.
+ * - Browsing every option from its button, when a person doesn't know what
+ *   to type.
+ *
+ * ## Avoid
+ *
+ * - A short list: use a `Select`.
+ * - A few options a person should see at once: use a `RadioGroup`.
+ *
+ * ## Accessibility
+ *
+ * - Its label names it, and its hint and error describe it. An invalid field
+ *   is announced as invalid.
+ * - Typing narrows the options and readies the first match, the arrow keys
+ *   move through them, and Enter chooses one.
+ * - When nothing matches it says so, and assistive technologies hear it.
+ * - Its button, for the pointer, is named after the field and left out of
+ *   the tab order.
+ * - Focus thickens its edge, as on a text field.
  */
 export function Combobox<Value extends string>({
   label,

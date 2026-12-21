@@ -41,15 +41,43 @@ const { viewport } = toast();
 
 /**
  * Tells a person about something that just happened, such as a Run that
- * started, while they carry on. Each toast goes by itself: it pauses while
- * the pointer or focus is on it, and F6 reaches it from the keyboard. Since
- * it goes, a toast carries nothing a person must read or do, and nothing they
- * can do only from it: an action that can't be undone asks first with a
- * confirmation. Assistive technologies hear each toast in turn, without
- * interrupting: an error a person must act on stays on the page, in a notice.
+ * started, while they carry on. Show one with `useToast`, within a
+ * `ToastProvider`. `Shell.Root` includes one, so add one only where there's
+ * no shell: a second would show its toasts in the same corner.
  *
- * Shell.Root includes one, so use it only where there's no shell: a second
- * would show its toasts in the same corner.
+ * ## When to use
+ *
+ * - **Neutral** to inform, such as a Run that started.
+ * - **Success** for something that went as intended, such as an archived
+ *   Investigation.
+ * - **Warning** for something that needs attention, such as an interrupted
+ *   Run.
+ * - **Error** for something that failed, such as a Run that couldn't start.
+ * - **An action** for one thing a person can do about it, such as undoing
+ *   what they just did. Since the toast goes, the page offers the same action
+ *   too.
+ *
+ * Say what just happened in its title, in a sentence. Take a toast away with
+ * `dismiss` once it no longer applies, such as when the Run it announced
+ * finishes. Three show at a time: beyond that, the oldest makes way for the
+ * newest.
+ *
+ * ## Avoid
+ *
+ * - Anything a person must read or do, since a toast goes by itself: use a
+ *   `Notice`, which stays while it applies, such as for an error a person
+ *   must act on.
+ * - An action that can't be undone: ask first, with a `Confirmation`.
+ *
+ * ## Accessibility
+ *
+ * - Each toast goes by itself after long enough to read it, and one with an
+ *   action stays longer. It pauses while the pointer or focus is on it.
+ * - F6 reaches the toasts from the keyboard, marking their edge, and Tab
+ *   moves through them and their buttons.
+ * - Assistive technologies hear each toast in turn, without interrupting,
+ *   an error too.
+ * - Its icon names its tone, such as "Warning", and its color repeats it.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [manager] = useState(() => BaseToast.createToastManager());

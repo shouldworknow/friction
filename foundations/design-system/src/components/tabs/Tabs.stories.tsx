@@ -16,6 +16,7 @@ import { Tabs } from "./Tabs.tsx";
 const meta = {
   title: "Components/Tabs",
   component: Tabs.Root,
+  subcomponents: { "Tabs.List": Tabs.List, "Tabs.Tab": Tabs.Tab, "Tabs.Panel": Tabs.Panel },
   tags: ["draft"],
 } satisfies Meta<typeof Tabs.Root>;
 
@@ -41,7 +42,10 @@ function FindingTabs() {
   );
 }
 
-/** Views of a Finding. Arrow keys move between tabs; disabled tabs can be focused but not selected. */
+/**
+ * Views of a Finding, underlined. Arrow keys move between tabs, and Enter
+ * selects one; a disabled tab can be focused but not selected.
+ */
 export const Finding: Story = {
   render: FindingTabs,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
@@ -77,8 +81,56 @@ export const Finding: Story = {
   },
 };
 
+const runs = ["1", "2", "3", "4", "5"];
+
+/**
+ * Segmented tabs switch between parallel things of the same kind, such as the
+ * Runs of an Investigation, in a compact space like the Evidence pane.
+ */
+export const Segmented: Story = {
+  render: () => (
+    <Tabs.Root defaultValue="2" appearance="segmented">
+      <Tabs.List aria-label="Run">
+        {runs.map((run) => (
+          <Tabs.Tab key={run} value={run} aria-label={`Run ${run}`}>
+            {run}
+          </Tabs.Tab>
+        ))}
+      </Tabs.List>
+      {runs.map((run) => (
+        <Tabs.Panel key={run} value={run}>
+          Run {run}: create_cycle stored 22 January.
+        </Tabs.Panel>
+      ))}
+    </Tabs.Root>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const list = canvas.getByRole("tablist", { name: "Run" });
+    const selected = canvas.getByRole("tab", { name: "Run 2" });
+    await expect(selected).toHaveAttribute("aria-selected", "true");
+    // A frame around the whole list, rather than a line beneath it.
+    await expect(getComputedStyle(list).borderTopStyle).toBe("solid");
+    await expect(computedStyle(selected, "background-color", "border-top-color")).toEqual(
+      whenForced(
+        {
+          "background-color": systemColor("ButtonFace"),
+          "border-top-color": systemColor("ButtonText"),
+        },
+        {
+          "background-color": resolvedColor("surface.panel", canvasElement),
+          "border-top-color": resolvedColor("border.control", canvasElement),
+        },
+      ),
+    );
+    await userEvent.click(canvas.getByRole("tab", { name: "Run 3" }));
+    await settled();
+    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Run 3");
+  },
+};
+
 /** Keyboard focus tints a tab and underlines its label, and marks a panel's leading edge. */
 export const KeyboardFocus: Story = {
+  name: "Keyboard focus",
   render: FindingTabs,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     await step("tints the focused tab", async () => {
@@ -129,52 +181,5 @@ export const Narrow: Story = {
     await expect(tabs.map(lineCount)).toEqual(tabs.map(() => 1));
     list.scrollLeft = list.scrollWidth;
     await expect(list.scrollLeft).toBeGreaterThan(0);
-  },
-};
-
-const runs = ["1", "2", "3", "4", "5"];
-
-/**
- * Segmented tabs switch between parallel things of the same kind, such as the
- * Runs of an Investigation, in a compact space like the Evidence pane.
- */
-export const Segmented: Story = {
-  render: () => (
-    <Tabs.Root defaultValue="2" appearance="segmented">
-      <Tabs.List aria-label="Run">
-        {runs.map((run) => (
-          <Tabs.Tab key={run} value={run} aria-label={`Run ${run}`}>
-            {run}
-          </Tabs.Tab>
-        ))}
-      </Tabs.List>
-      {runs.map((run) => (
-        <Tabs.Panel key={run} value={run}>
-          Run {run}: create_cycle stored 22 January.
-        </Tabs.Panel>
-      ))}
-    </Tabs.Root>
-  ),
-  play: async ({ canvas, canvasElement, userEvent }) => {
-    const list = canvas.getByRole("tablist", { name: "Run" });
-    const selected = canvas.getByRole("tab", { name: "Run 2" });
-    await expect(selected).toHaveAttribute("aria-selected", "true");
-    // A frame around the whole list, rather than a line beneath it.
-    await expect(getComputedStyle(list).borderTopStyle).toBe("solid");
-    await expect(computedStyle(selected, "background-color", "border-top-color")).toEqual(
-      whenForced(
-        {
-          "background-color": systemColor("ButtonFace"),
-          "border-top-color": systemColor("ButtonText"),
-        },
-        {
-          "background-color": resolvedColor("surface.panel", canvasElement),
-          "border-top-color": resolvedColor("border.control", canvasElement),
-        },
-      ),
-    );
-    await userEvent.click(canvas.getByRole("tab", { name: "Run 3" }));
-    await settled();
-    await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Run 3");
   },
 };

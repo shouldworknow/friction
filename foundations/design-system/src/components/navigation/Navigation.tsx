@@ -45,6 +45,39 @@ export type NavigationItemProps = ConceptItem | IconItem;
 // Whether items sit in an open view's sublist, where they go without icons.
 const Nested = createContext(false);
 
+/**
+ * Links to the views of a place, such as a workspace, in a sidebar. Build it
+ * from a `List` of `Item`s, each leading to a view. An open view can show
+ * what it holds beneath it, as its `sublist`, such as its most pressing
+ * Findings.
+ *
+ * ## When to use
+ *
+ * - The views of a workspace, in `Shell.Sidebar`, and other links there, such
+ *   as to help in its footer.
+ *
+ * Give a view that shows one of Friction's concepts its `concept`, which
+ * gives it the concept's icon, or an `icon` otherwise. Names line up whether
+ * or not a view has an icon, and items in a sublist go without. A `count`
+ * says how many things the view holds, such as Findings.
+ *
+ * ## Avoid
+ *
+ * - Moving between views of one thing, such as a Finding's summary and
+ *   Evidence: use `Tabs`.
+ * - Showing where a page sits: use `Breadcrumbs`.
+ * - Leading somewhere from within text: use a `Link`.
+ *
+ * ## Accessibility
+ *
+ * - A navigation landmark, named by its label among the others on the page,
+ *   such as with the workspace's name.
+ * - Its views are a list of links, and a sublist is a list nested in its
+ *   view's item.
+ * - The link to the page a person is on is marked as the current page. It's
+ *   filled, and outlined in forced colors.
+ * - Focus tints and underlines a link.
+ */
 function Root({ children, ...props }: NavigationRootProps) {
   return (
     <nav {...props} className={styles.root}>
@@ -83,9 +116,5 @@ function Item({ href, concept, icon, count, current, sublist, children }: Naviga
   );
 }
 
-/**
- * Links to the views of a place, such as a workspace, in a sidebar. An
- * open view can show what it holds beneath it, such as its most pressing
- * Findings.
- */
+/** Links to the views of a place, such as a workspace, in a sidebar. `Root` says how to use it. */
 export const Navigation = { Root, List, Item };

@@ -13,6 +13,11 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Try each prop. */
+export const Playground: Story = {
+  args: { label: "Runs", value: 3, max: 8, valueText: "3 of 8 finished" },
+};
+
 const indicator = (canvas: HTMLElement) => canvas.querySelector(".progress__indicator")!;
 
 /**
@@ -60,6 +65,7 @@ export const Percentage: Story = {
  * nothing it doesn't know.
  */
 export const NotKnownYet: Story = {
+  name: "Not known yet",
   args: { label: "Preparing Runs", value: null },
   play: async ({ canvas, canvasElement }) => {
     const bar = canvas.getByRole("progressbar", { name: "Preparing Runs" });
@@ -71,19 +77,22 @@ export const NotKnownYet: Story = {
   },
 };
 
-/** Before anything is done, nothing of the bar is filled. */
-export const NoneDone: Story = {
-  args: { label: "Runs", value: 0, max: 8, valueText: "0 of 8 finished" },
-  play: async ({ canvasElement }) => {
-    await expect(indicator(canvasElement).getBoundingClientRect().width).toBe(0);
-  },
-};
-
 /** What's under way can be said in words while how much isn't known. */
 export const SaidInWords: Story = {
+  name: "Said in words",
   args: { label: "Runs", value: null, valueText: "Preparing" },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("Preparing")).toBeVisible();
     await expect(canvas.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "Preparing");
+  },
+};
+
+/** Before anything is done, nothing of the bar is filled. */
+export const NoneDone: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  args: { label: "Runs", value: 0, max: 8, valueText: "0 of 8 finished" },
+  play: async ({ canvasElement }) => {
+    await expect(indicator(canvasElement).getBoundingClientRect().width).toBe(0);
   },
 };

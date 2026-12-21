@@ -21,8 +21,29 @@ export interface ProgressProps {
 
 /**
  * How much of a task is done, such as the Runs of an Investigation that have
- * finished. While that isn't known yet, the bar pulses gently. It says how
- * much in words, beside its label.
+ * finished. It says how much in words, beside its label.
+ *
+ * ## When to use
+ *
+ * - **Counted**, in words of its own, such as "3 of 8 finished".
+ * - **A percentage**, the default without words of its own, out of a hundred.
+ * - **Not known yet**, with a null `value`, before how much there is to do is
+ *   known. The bar pulses gently. Say what's under way in words, such as
+ *   "Preparing", where that helps.
+ *
+ * ## Avoid
+ *
+ * - A view or a list that's loading: use `Loading` or `Skeleton`.
+ * - An action a person just started, such as starting an Investigation: make
+ *   its `Button` pending.
+ *
+ * ## Accessibility
+ *
+ * - A progress bar, named by its label. Assistive technologies hear how much
+ *   is done in its words, or as a percentage.
+ * - It pulses only while how much is done isn't known, and stays still with
+ *   reduced motion.
+ * - Forced colors drop its fill, so an edge shows what's done.
  */
 export function Progress({ label, value, max = 100, valueText }: ProgressProps) {
   return (

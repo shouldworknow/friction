@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { Bot, TrendingDown, TrendingUp, UserRound } from "lucide-react";
 import { expect } from "storybook/test";
 
 import { Inline } from "../layout/Layout.tsx";
@@ -10,10 +10,22 @@ const meta = {
   title: "Components/Badge",
   component: Badge,
   tags: ["draft"],
+  argTypes: {
+    icon: {
+      control: "select",
+      options: ["None", "Bot", "UserRound", "TrendingUp", "TrendingDown"],
+      mapping: { None: undefined, Bot, UserRound, TrendingUp, TrendingDown },
+    },
+  },
 } satisfies Meta<typeof Badge>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** Try each prop. */
+export const Playground: Story = {
+  args: { tone: "interpretation", tentative: true, children: "Hypothesis" },
+};
 
 /** A neutral badge classifies without drawing attention, such as an Actor's kind. */
 export const Neutral: Story = {

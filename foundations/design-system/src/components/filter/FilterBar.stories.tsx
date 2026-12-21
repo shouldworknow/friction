@@ -8,6 +8,7 @@ import { FilterBar } from "./FilterBar.tsx";
 const meta = {
   title: "Components/Filter bar",
   component: FilterBar.Root,
+  subcomponents: { "FilterBar.Filter": FilterBar.Filter },
   tags: ["draft"],
 } satisfies Meta<typeof FilterBar.Root>;
 
@@ -76,6 +77,11 @@ function FindingFilters({ initial = {} }: { initial?: Chosen }) {
   );
 }
 
+/** Filters that apply, each saying what it keeps, and a button that clears them all. */
+export const Applied: StoryObj = {
+  render: () => <FindingFilters initial={{ Strength: ["Strong", "Moderate"], Run: ["Run 2"] }} />,
+};
+
 /**
  * The menu adds a filter for a field's values. Each filter says what it
  * keeps, and can change or go.
@@ -114,13 +120,10 @@ export const Removing: StoryObj = {
   },
 };
 
-/** Filters that apply, as a list shows them. */
-export const Applied: StoryObj = {
-  render: () => <FindingFilters initial={{ Strength: ["Strong", "Moderate"], Run: ["Run 2"] }} />,
-};
-
 /** A filter emptied from its own menu goes, and focus moves to the menu that adds one. */
 export const Emptied: StoryObj = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   render: () => <FindingFilters initial={{ Strength: ["Strong"] }} />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Strength Strong" }));

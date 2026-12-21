@@ -19,8 +19,30 @@ export interface DisclosureProps {
 
 /**
  * Detail a person shows or hides in place, such as a Step's Evidence, so a
- * view stays brief until they want more. The browser's find-in-page still
- * reaches hidden detail, and shows it.
+ * view stays brief until they want more. Its chevron points at the detail
+ * once it's shown.
+ *
+ * ## When to use
+ *
+ * - Detail that only some people want, such as a Run's configuration or the
+ *   technical detail of an error.
+ * - Shown from the start with `defaultOpen`, when the detail is usually
+ *   wanted.
+ *
+ * Name the detail in its summary, such as "Evidence".
+ *
+ * ## Avoid
+ *
+ * - Switching between views of one thing, such as a Finding's summary and
+ *   Evidence: use `Tabs`.
+ *
+ * ## Accessibility
+ *
+ * - Its summary is a button, which Enter and Space press, and which says
+ *   whether the detail is shown.
+ * - Focus tints and underlines its summary. Forced colors restore the
+ *   system's ring.
+ * - The browser's find-in-page still reaches hidden detail, and shows it.
  */
 export function Disclosure({ summary, children, onOpenChange, ...state }: DisclosureProps) {
   return (

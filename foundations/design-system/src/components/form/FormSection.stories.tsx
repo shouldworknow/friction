@@ -11,11 +11,11 @@ import { FormSection } from "./FormSection.tsx";
 
 const meta = {
   title: "Components/Form section",
+  component: FormSection,
   tags: ["draft"],
-} satisfies Meta;
+} satisfies Meta<typeof FormSection>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
 
 function SystemSettings() {
   return (
@@ -51,7 +51,7 @@ function SystemSettings() {
  * fields, and divided where they meet. Each is a group, named by its heading
  * and described by what it's for, announced on moving into its fields.
  */
-export const Settings: Story = {
+export const Settings: StoryObj = {
   render: () => <SystemSettings />,
   play: async ({ canvas }) => {
     const system = canvas.getByRole("group", { name: "System" });
@@ -68,7 +68,7 @@ export const Settings: Story = {
 };
 
 /** In a narrow space, its name sits above its fields. */
-export const Narrow: Story = {
+export const Narrow: StoryObj = {
   render: () => (
     <div style={{ width: "24rem" }}>
       <SystemSettings />

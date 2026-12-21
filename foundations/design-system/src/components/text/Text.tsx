@@ -33,7 +33,37 @@ export interface TextProps extends Semantics {
   numeric?: boolean;
 }
 
-/** Gives a run of copy a role. Everything else comes from its surroundings. */
+/**
+ * Gives a run of copy a role. Everything else comes from its surroundings.
+ *
+ * ## When to use
+ *
+ * - **Supporting** for secondary information, such as a description.
+ * - **Caption** for a small note, such as a hint or a count.
+ * - **Emphasis** to lift a name or figure within a line.
+ * - **Record** for an identifier or code, such as a tool's name, in IBM Plex
+ *   Mono.
+ * - **Numeric** figures, set to a fixed width, so counts and durations line
+ *   up when compared.
+ * - A `Heading` to name a section, at the level that keeps the outline
+ *   meaningful. Its size follows from its level; set `size` when it should
+ *   look more or less prominent, such as a dialog's title.
+ *
+ * ## Avoid
+ *
+ * - Prose, such as a Finding's explanation: set it in `Reading`.
+ * - A count, a length of time or a moment: use `Count`, `Duration` or
+ *   `Time`, which format it.
+ * - Choosing a heading's level for its size: set its `size` instead.
+ *
+ * ## Accessibility
+ *
+ * - A variant changes only how text looks. Choose the element with `as`
+ *   where it carries meaning, such as `code` for code.
+ * - Forced colors set all text alike, so supporting text relies on its
+ *   wording.
+ * - A heading's level, not its size, places it in the page's outline.
+ */
 export function Text({ as = "span", variant, numeric, ...props }: TextProps) {
   return createElement(as, { ...props, className: text({ variant, numeric }) });
 }

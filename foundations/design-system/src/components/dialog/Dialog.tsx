@@ -27,6 +27,41 @@ export interface DialogSectionProps {
   children: ReactNode;
 }
 
+/**
+ * A task that needs a person's attention before they return to the page,
+ * such as starting a Comparison. Build it from its parts: a `Trigger` that
+ * opens it, and a `Popup` that names the task, says what will happen and
+ * holds the task's content, ending with its `Actions`.
+ *
+ * ## When to use
+ *
+ * - A task a person completes, or cancels, before returning to the page,
+ *   such as starting a Comparison.
+ * - Asking only for what the task needs, such as which Runs to repeat and
+ *   what changed.
+ *
+ * End it with its `Actions`: a `Close`, such as "Cancel", then the one
+ * primary button that completes the task. That button closes the dialog once
+ * its task has started, by controlling `open`.
+ *
+ * ## Avoid
+ *
+ * - Confirming an action before it happens, such as deleting an
+ *   Investigation: use a `Confirmation`, which a click outside doesn't
+ *   dismiss.
+ * - Saying more about something on the page, such as what a term means: use
+ *   a `Popover`, which keeps the page usable.
+ *
+ * ## Accessibility
+ *
+ * - Its title names it and its description describes it.
+ * - Focus moves into it, stays there while it's open, and returns to its
+ *   trigger when it closes. The rest of the page is hidden from assistive
+ *   technologies meanwhile.
+ * - Escape, its `Close` or a click outside closes it.
+ * - Taller than the window, such as at high zoom, it scrolls from its title
+ *   down to its actions.
+ */
 function Root(props: DialogRootProps) {
   return <BaseDialog.Root {...props} />;
 }
@@ -73,7 +108,6 @@ function Close({ children }: DialogSectionProps) {
 
 /**
  * A task that needs a person's attention before they return to the page, such
- * as starting a Comparison. Focus moves into the dialog and returns when it
- * closes; Escape or a click outside closes it.
+ * as starting a Comparison. `Root` says how to use it.
  */
 export const Dialog = { Root, Trigger, Popup, Actions, Close };

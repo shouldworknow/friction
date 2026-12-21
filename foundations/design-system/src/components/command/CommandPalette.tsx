@@ -160,9 +160,39 @@ function Results({
 }
 
 /**
- * Searches and commands in a dialog: a person types to narrow them, arrow
- * keys move through them, Enter runs the highlighted one and Escape closes
- * it. Opened from the sidebar's search, or with its shortcut.
+ * Searches and commands in a dialog, such as a workspace's Findings and what
+ * a person can do with the one they're on. Opened from the sidebar's search,
+ * or with its shortcut.
+ *
+ * ## When to use
+ *
+ * - **Searched here**, the default, for commands the page already has: the
+ *   palette narrows them itself, by their labels and where they sit.
+ * - **Searched elsewhere**, such as by a server: pass `query`,
+ *   `onQueryChange` and `searching`, and it shows the results as they are.
+ *
+ * Put the commands in named groups, such as "Go to", "Findings" and "This
+ * Finding". Give a command that leads to one of Friction's concepts its
+ * `concept`, which gives it its icon, and say where it sits with `within`,
+ * such as a Finding's Investigation.
+ *
+ * ## Avoid
+ *
+ * - A few actions or choices on something on the page: use a `Menu`.
+ *
+ * ## Accessibility
+ *
+ * - A dialog, named by its label, as its search field is. The rest of the
+ *   page is hidden from assistive technologies while it's open.
+ * - Focus starts on the field, with the first command highlighted. Typing
+ *   narrows the commands, arrow keys move through them, Enter runs the
+ *   highlighted one and Escape closes it. Closing returns focus to what
+ *   opened it.
+ * - Commands are options, in groups named by their labels. What matches the
+ *   query is marked, so a person sees why a result is there.
+ * - While results found elsewhere are on their way, it says "Searching…",
+ *   which assistive technologies hear politely, and the list is busy. It says
+ *   "No matches" once a search has found nothing.
  */
 export function CommandPalette(props: CommandPaletteProps) {
   const { open, onOpenChange, label, placeholder, groups } = props;

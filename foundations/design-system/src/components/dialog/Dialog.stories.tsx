@@ -13,6 +13,12 @@ import { Dialog, type DialogRootProps } from "./Dialog.tsx";
 const meta = {
   title: "Components/Dialog",
   component: Dialog.Root,
+  subcomponents: {
+    "Dialog.Trigger": Dialog.Trigger,
+    "Dialog.Popup": Dialog.Popup,
+    "Dialog.Actions": Dialog.Actions,
+    "Dialog.Close": Dialog.Close,
+  },
   tags: ["draft"],
 } satisfies Meta<typeof Dialog.Root>;
 
@@ -54,6 +60,9 @@ function Compare({ defaultOpen = false, children }: CompareProps) {
   );
 }
 
+// Open from the start, over the page, so on the docs page it has a frame of its own.
+const framed = { docs: { story: { inline: false, height: "36rem" } } };
+
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
 /**
@@ -62,6 +71,7 @@ const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull
  * completes it and closes the dialog.
  */
 export const CompareAfterAChange: Story = {
+  name: "Compare after a Change",
   render: () => <Compare />,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     const trigger = canvas.getByRole("button", { name: "Compare after a Change" });
@@ -110,6 +120,7 @@ export const CompareAfterAChange: Story = {
 
 /** Open, above the dimmed page. */
 export const Open: Story = {
+  parameters: framed,
   render: () => <Compare defaultOpen />,
   play: async () => {
     await screen.findByRole("dialog", { name: "Compare after a Change" });
@@ -119,6 +130,8 @@ export const Open: Story = {
 
 /** Asks only for what the task needs, such as which Runs to repeat and what changed. */
 export const WithFields: Story = {
+  name: "With fields",
+  parameters: framed,
   render: () => (
     <Compare defaultOpen>
       <Stack gap={5}>
@@ -160,6 +173,8 @@ export const WithFields: Story = {
  * title down to its actions.
  */
 export const Tall: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   render: () => (
     <Compare defaultOpen>
       <Stack gap={2}>

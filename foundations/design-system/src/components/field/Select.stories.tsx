@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
-import { Stack } from "../layout/Layout.tsx";
+import { Reading, Stack } from "../layout/Layout.tsx";
 import { forcedColors, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Select, type SelectOption } from "./Select.tsx";
 
@@ -9,6 +9,13 @@ const meta = {
   title: "Components/Select",
   component: Select,
   tags: ["draft"],
+  decorators: [
+    (Story) => (
+      <Reading>
+        <Story />
+      </Reading>
+    ),
+  ],
 } satisfies Meta<typeof Select>;
 
 export default meta;
@@ -22,11 +29,22 @@ const scenarios: SelectOption<string>[] = [
 
 const chosen = fn();
 
+/** Try each prop. */
+export const Playground: Story = {
+  args: {
+    label: "Scenario",
+    description: "What every Run asks the agent to do.",
+    placeholder: "Choose a Scenario",
+    options: scenarios,
+  },
+};
+
 /**
- * A choice of one option from a list, such as the Scenario an Investigation
- * repeats. It looks like a text field, so a form reads as one.
+ * Chosen by keyboard: focus shows on its edge, as on a text field, the arrow
+ * keys open its options, and Enter chooses one.
  */
 export const ChooseAScenario: Story = {
+  name: "Choose a Scenario",
   args: {
     label: "Scenario",
     description: "What every Run asks the agent to do.",
@@ -142,6 +160,8 @@ const many: SelectOption<string>[] = [
  * the window, and many options scroll within the room there is.
  */
 export const ManyLongOptions: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   args: { label: "Scenario", options: many, defaultValue: "long" },
   render: (args) => (
     <div style={{ width: "10rem", padding: "1rem" }}>

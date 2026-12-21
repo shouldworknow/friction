@@ -9,6 +9,14 @@ import { Menu, type MenuOption, type MenuRootProps } from "./Menu.tsx";
 const meta = {
   title: "Components/Menu",
   component: Menu.Root,
+  subcomponents: {
+    "Menu.Trigger": Menu.Trigger,
+    "Menu.Item": Menu.Item,
+    "Menu.LinkItem": Menu.LinkItem,
+    "Menu.Group": Menu.Group,
+    "Menu.RadioGroup": Menu.RadioGroup,
+    "Menu.CheckboxItem": Menu.CheckboxItem,
+  },
   tags: ["draft"],
 } satisfies Meta<typeof Menu.Root>;
 
@@ -51,6 +59,9 @@ function SortFindings({ defaultOpen = false }: Pick<MenuRootProps, "defaultOpen"
   );
 }
 
+// Open from the start, and modal, so on the docs page it has a frame of its own.
+const framed = { docs: { story: { inline: false, height: "16rem" } } };
+
 const closed = () => waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 
 /** Where each element's content starts, past its padding, rounded. */
@@ -64,11 +75,56 @@ const lefts = (elements: Element[]) =>
   );
 
 /**
+ * Actions on something, such as a Record, behind a button with only an icon,
+ * which names them in its tooltip. An icon can lead an action; labels line
+ * up whether or not one does, and with the name of their group.
+ */
+export const Actions: Story = {
+  render: () => (
+    <div style={{ minHeight: "12rem" }}>
+      <Menu.Root>
+        <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />
+        <Menu.Popup>
+          <Menu.Group label="Record">
+            <Menu.Item icon={Copy} onClick={copied}>
+              Copy Record
+            </Menu.Item>
+            <Menu.Item icon={Link} disabled>
+              Copy link
+            </Menu.Item>
+            <Menu.Item>Show in its Run</Menu.Item>
+          </Menu.Group>
+        </Menu.Popup>
+      </Menu.Root>
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole("button", { name: "More actions" });
+    await userEvent.click(trigger);
+    const menu = await screen.findByRole("menu");
+    await expect(screen.getByRole("group", { name: "Record" })).toBeInTheDocument();
+    await expect(screen.getByRole("menuitem", { name: "Copy link" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    const labels = [...menu.querySelectorAll("[class*=menu__label], [class*=menu__groupLabel]")];
+    await expect(labels).toHaveLength(4);
+    await expect(lefts(labels).size).toBe(1);
+
+    await userEvent.click(screen.getByRole("menuitem", { name: "Copy Record" }));
+    await expect(copied).toHaveBeenCalledOnce();
+    await closed();
+    await expect(trigger).toHaveFocus();
+  },
+};
+
+/**
  * Choices that would crowd a view, such as how to sort a list and whether to
  * show interrupted Runs, behind a button whose chevron says it opens a menu.
  * A check marks what's chosen.
  */
 export const SortAndShow: Story = {
+  name: "Sort and show",
   render: () => <SortFindings />,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     const trigger = canvas.getByRole("button", { name: "Sort" });
@@ -123,103 +179,6 @@ export const SortAndShow: Story = {
   },
 };
 
-/** Open, with its choices beneath the button. */
-export const Open: Story = {
-  render: () => (
-    <div style={{ minHeight: "14rem" }}>
-      <SortFindings defaultOpen />
-    </div>
-  ),
-  play: async () => {
-    await screen.findByRole("menu");
-    await settled();
-  },
-};
-
-/**
- * Actions on something, such as a Record, behind a button with only an icon,
- * which names them in its tooltip. An icon can lead an action; labels line
- * up whether or not one does, and with the name of their group.
- */
-export const Actions: Story = {
-  render: () => (
-    <div style={{ minHeight: "12rem" }}>
-      <Menu.Root>
-        <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />
-        <Menu.Popup>
-          <Menu.Group label="Record">
-            <Menu.Item icon={Copy} onClick={copied}>
-              Copy Record
-            </Menu.Item>
-            <Menu.Item icon={Link} disabled>
-              Copy link
-            </Menu.Item>
-            <Menu.Item>Show in its Run</Menu.Item>
-          </Menu.Group>
-        </Menu.Popup>
-      </Menu.Root>
-    </div>
-  ),
-  play: async ({ canvas, userEvent }) => {
-    const trigger = canvas.getByRole("button", { name: "More actions" });
-    await userEvent.click(trigger);
-    const menu = await screen.findByRole("menu");
-    await expect(screen.getByRole("group", { name: "Record" })).toBeInTheDocument();
-    await expect(screen.getByRole("menuitem", { name: "Copy link" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
-    const labels = [...menu.querySelectorAll("[class*=menu__label], [class*=menu__groupLabel]")];
-    await expect(labels).toHaveLength(4);
-    await expect(lefts(labels).size).toBe(1);
-
-    await userEvent.click(screen.getByRole("menuitem", { name: "Copy Record" }));
-    await expect(copied).toHaveBeenCalledOnce();
-    await closed();
-    await expect(trigger).toHaveFocus();
-  },
-};
-
-/**
- * Keys that do the same from anywhere show at the end of an item, and
- * assistive technologies hear them. An action that can't be undone, such as
- * deleting, comes last, in red, and opens a confirmation.
- */
-export const ShortcutsAndDelete: Story = {
-  beforeEach: onPlatform("windows"),
-  render: () => (
-    <div style={{ minHeight: "12rem" }}>
-      <Menu.Root defaultOpen>
-        <Menu.Trigger icon={Ellipsis} label="Investigation actions" size="small" />
-        <Menu.Popup>
-          <Menu.Item icon={Pencil} shortcut="F2">
-            Rename
-          </Menu.Item>
-          <Menu.Item icon={CopyPlus} shortcut="Mod+D">
-            Duplicate
-          </Menu.Item>
-          <Menu.Separator />
-          <Menu.Item icon={Trash2} tone="destructive" shortcut="Mod+Backspace">
-            Delete Investigation
-          </Menu.Item>
-        </Menu.Popup>
-      </Menu.Root>
-    </div>
-  ),
-  play: async ({ canvasElement, userEvent }) => {
-    const duplicate = await screen.findByRole("menuitem", { name: "Duplicate" });
-    await expect(duplicate).toHaveAttribute("aria-keyshortcuts", "Control+D");
-    await expect(duplicate).toHaveTextContent("Ctrl D");
-    const remove = screen.getByRole("menuitem", { name: "Delete Investigation" });
-    const red = resolvedColor("destructive.text", canvasElement);
-    await expect(getComputedStyle(remove).color).toBe(whenForced(systemColor("CanvasText"), red));
-    // Still red while highlighted.
-    await userEvent.hover(remove);
-    await waitFor(() => expect(remove).toHaveAttribute("data-highlighted"));
-    await expect(getComputedStyle(remove).color).toBe(whenForced(systemColor("CanvasText"), red));
-  },
-};
-
 // Following a link would leave the test's page.
 const stay = (event: MouseEvent) => event.preventDefault();
 
@@ -270,6 +229,62 @@ export const Places: Story = {
     });
 
     await userEvent.click(trigger);
+    await screen.findByRole("menu");
+    await settled();
+  },
+};
+
+/**
+ * Keys that do the same from anywhere show at the end of an item, and
+ * assistive technologies hear them. An action that can't be undone, such as
+ * deleting, comes last, in red, and opens a confirmation.
+ */
+export const ShortcutsAndDelete: Story = {
+  name: "Shortcuts, and a destructive action",
+  parameters: framed,
+  beforeEach: onPlatform("windows"),
+  render: () => (
+    <div style={{ minHeight: "12rem" }}>
+      <Menu.Root defaultOpen>
+        <Menu.Trigger icon={Ellipsis} label="Investigation actions" size="small" />
+        <Menu.Popup>
+          <Menu.Item icon={Pencil} shortcut="F2">
+            Rename
+          </Menu.Item>
+          <Menu.Item icon={CopyPlus} shortcut="Mod+D">
+            Duplicate
+          </Menu.Item>
+          <Menu.Separator />
+          <Menu.Item icon={Trash2} tone="destructive" shortcut="Mod+Backspace">
+            Delete Investigation
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>
+    </div>
+  ),
+  play: async ({ canvasElement, userEvent }) => {
+    const duplicate = await screen.findByRole("menuitem", { name: "Duplicate" });
+    await expect(duplicate).toHaveAttribute("aria-keyshortcuts", "Control+D");
+    await expect(duplicate).toHaveTextContent("Ctrl D");
+    const remove = screen.getByRole("menuitem", { name: "Delete Investigation" });
+    const red = resolvedColor("destructive.text", canvasElement);
+    await expect(getComputedStyle(remove).color).toBe(whenForced(systemColor("CanvasText"), red));
+    // Still red while highlighted.
+    await userEvent.hover(remove);
+    await waitFor(() => expect(remove).toHaveAttribute("data-highlighted"));
+    await expect(getComputedStyle(remove).color).toBe(whenForced(systemColor("CanvasText"), red));
+  },
+};
+
+/** Open, with its choices beneath the button. */
+export const Open: Story = {
+  parameters: framed,
+  render: () => (
+    <div style={{ minHeight: "14rem" }}>
+      <SortFindings defaultOpen />
+    </div>
+  ),
+  play: async () => {
     await screen.findByRole("menu");
     await settled();
   },
