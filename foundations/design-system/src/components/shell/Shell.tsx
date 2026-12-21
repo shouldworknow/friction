@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { dialog, shell } from "../../../styled-system/recipes";
+import { Announcer } from "../announcer/Announcer.tsx";
 import { Button } from "../button/Button.tsx";
 import { TooltipGroup } from "../tooltip/Tooltip.tsx";
 
@@ -93,36 +94,38 @@ function Root({ sidebar, children }: ShellRootProps) {
   };
   return (
     <MainId value={mainId}>
-      <TooltipGroup>
-        <BaseDialog.Root open={open} onOpenChange={setOpen}>
-          <div className={styles.root}>
-            <a href={`#${mainId}`} className={styles.skip}>
-              Skip to content
-            </a>
-            {/* The sidebar renders here and, when it doesn't fit, in the drawer. */}
-            <div ref={setSidebarElement} className={styles.sidebar}>
-              {sidebar}
-            </div>
-            <div className={styles.column}>{children}</div>
-          </div>
-          <BaseDialog.Portal>
-            <BaseDialog.Backdrop className={backdrop} />
-            <BaseDialog.Popup
-              aria-label="Navigation"
-              className={styles.drawer}
-              finalFocus={finalFocus}
-              onClick={closeOnLink}
-            >
-              <div className={styles.drawerHeader}>
-                <BaseDialog.Close
-                  render={<Button size="small" icon={X} label="Close navigation" />}
-                />
+      <Announcer>
+        <TooltipGroup>
+          <BaseDialog.Root open={open} onOpenChange={setOpen}>
+            <div className={styles.root}>
+              <a href={`#${mainId}`} className={styles.skip}>
+                Skip to content
+              </a>
+              {/* The sidebar renders here and, when it doesn't fit, in the drawer. */}
+              <div ref={setSidebarElement} className={styles.sidebar}>
+                {sidebar}
               </div>
-              {sidebar}
-            </BaseDialog.Popup>
-          </BaseDialog.Portal>
-        </BaseDialog.Root>
-      </TooltipGroup>
+              <div className={styles.column}>{children}</div>
+            </div>
+            <BaseDialog.Portal>
+              <BaseDialog.Backdrop className={backdrop} />
+              <BaseDialog.Popup
+                aria-label="Navigation"
+                className={styles.drawer}
+                finalFocus={finalFocus}
+                onClick={closeOnLink}
+              >
+                <div className={styles.drawerHeader}>
+                  <BaseDialog.Close
+                    render={<Button size="small" icon={X} label="Close navigation" />}
+                  />
+                </div>
+                {sidebar}
+              </BaseDialog.Popup>
+            </BaseDialog.Portal>
+          </BaseDialog.Root>
+        </TooltipGroup>
+      </Announcer>
     </MainId>
   );
 }

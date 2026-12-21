@@ -1,6 +1,7 @@
 import { type Config, definePreset } from "@pandacss/dev";
 import base from "@pandacss/preset-base";
 
+import { announcer } from "./components/announcer/recipe.ts";
 import { badge } from "./components/badge/recipe.ts";
 import { breadcrumbs } from "./components/breadcrumbs/recipe.ts";
 import { button } from "./components/button/recipe.ts";
@@ -103,6 +104,7 @@ export const friction = definePreset({
     recipes: { badge, button, citation, heading, icon, inline, reading, stack, tableCell, text },
     slotRecipes: {
       actor,
+      announcer,
       breadcrumbs,
       choice,
       comparisonList,
