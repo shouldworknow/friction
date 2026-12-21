@@ -10,3 +10,7 @@ Review the following questions separately. Quote the relevant Claim, check its o
 - **Support.** Does each count have enough Evidence? In [this generated Claim](cases/partial-comparison-claim.json), the analyst correctly identified the shorter searches and counted 142 lookups per group. It cited 34 per group. A reviewer can check the two shorter histories directly. The Claim’s citations alone cannot establish the group totals. Compare with the [curated example](../../examples/harbor/analysis/comparison.sample.json).
 
 These cases come from the same ten Runs used to refine the brief. They can reveal regressions on Harbor. Use a new Scenario to assess generalization.
+
+## Follow the next two Changes
+
+Use the [handoff and discovery cases](experiments.md) to review whether an analyst can distinguish a more accurate handoff from a better draft and check when a Change could have influenced a search.
