@@ -2,6 +2,7 @@ import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
 import type { ReactElement, ReactNode } from "react";
 
 import { tooltip } from "../../../styled-system/recipes";
+import { Shortcut } from "../shortcut/Shortcut.tsx";
 
 const styles = tooltip();
 
@@ -11,6 +12,8 @@ const delay = 400;
 export interface TooltipProps {
   /** The control's name, which it also carries for assistive technologies. */
   label: string;
+  /** Keys that do the same, such as "Mod+K", which the control carries too, in `aria-keyshortcuts`. */
+  shortcut?: string | undefined;
   /** The control, which receives the trigger's props. */
   children: ReactElement;
 }
@@ -20,7 +23,7 @@ export interface TooltipProps {
  * icon-only button's or a citation's. Only components use it, and they carry
  * the name themselves too, so it never lives in a tooltip alone.
  */
-export function Tooltip({ label, children }: TooltipProps) {
+export function Tooltip({ label, shortcut, children }: TooltipProps) {
   return (
     <BaseTooltip.Root>
       <BaseTooltip.Trigger delay={delay} render={children} />
@@ -29,6 +32,7 @@ export function Tooltip({ label, children }: TooltipProps) {
           {/* Assistive technologies read the label on the control itself. */}
           <BaseTooltip.Popup aria-hidden="true" className={styles.popup}>
             {label}
+            {shortcut && <Shortcut keys={shortcut} decorative />}
           </BaseTooltip.Popup>
         </BaseTooltip.Positioner>
       </BaseTooltip.Portal>

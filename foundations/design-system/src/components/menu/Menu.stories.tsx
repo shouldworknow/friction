@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Copy, Ellipsis, Link, Settings, Users } from "lucide-react";
+import { Copy, CopyPlus, Ellipsis, Link, Pencil, Settings, Trash2, Users } from "lucide-react";
 import { useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
-import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import { onPlatform, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Menu, type MenuOption, type MenuRootProps } from "./Menu.tsx";
 
 const meta = {
@@ -177,6 +177,46 @@ export const Actions: Story = {
     await expect(copied).toHaveBeenCalledOnce();
     await closed();
     await expect(trigger).toHaveFocus();
+  },
+};
+
+/**
+ * Keys that do the same from anywhere show at the end of an item, and
+ * assistive technologies hear them. An action that can't be undone, such as
+ * deleting, comes last, in red, and opens a confirmation.
+ */
+export const ShortcutsAndDelete: Story = {
+  beforeEach: onPlatform("windows"),
+  render: () => (
+    <div style={{ minHeight: "12rem" }}>
+      <Menu.Root defaultOpen>
+        <Menu.Trigger icon={Ellipsis} label="Investigation actions" size="small" />
+        <Menu.Popup>
+          <Menu.Item icon={Pencil} shortcut="F2">
+            Rename
+          </Menu.Item>
+          <Menu.Item icon={CopyPlus} shortcut="Mod+D">
+            Duplicate
+          </Menu.Item>
+          <Menu.Separator />
+          <Menu.Item icon={Trash2} tone="destructive" shortcut="Mod+Backspace">
+            Delete Investigation
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>
+    </div>
+  ),
+  play: async ({ canvasElement, userEvent }) => {
+    const duplicate = await screen.findByRole("menuitem", { name: "Duplicate" });
+    await expect(duplicate).toHaveAttribute("aria-keyshortcuts", "Control+D");
+    await expect(duplicate).toHaveTextContent("Ctrl D");
+    const remove = screen.getByRole("menuitem", { name: "Delete Investigation" });
+    const red = resolvedColor("destructive.text", canvasElement);
+    await expect(getComputedStyle(remove).color).toBe(whenForced(systemColor("CanvasText"), red));
+    // Still red while highlighted.
+    await userEvent.hover(remove);
+    await waitFor(() => expect(remove).toHaveAttribute("data-highlighted"));
+    await expect(getComputedStyle(remove).color).toBe(whenForced(systemColor("CanvasText"), red));
   },
 };
 

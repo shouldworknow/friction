@@ -147,6 +147,10 @@ export const semanticColors = defineSemanticTokens.colors({
     },
   },
   destructive: {
+    text: {
+      description: "An action that can't be undone among others, such as a menu's Delete.",
+      value: { base: "{colors.red.light.11}", _dark: "{colors.red.dark.11}" },
+    },
     solid: {
       description:
         "The action that confirms what can't be undone, such as deleting. Tonal in dark, like the primary action.",

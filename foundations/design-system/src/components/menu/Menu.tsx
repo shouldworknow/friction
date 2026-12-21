@@ -4,7 +4,10 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { menu } from "../../../styled-system/recipes";
 import { Button, type TriggerProps } from "../button/Button.tsx";
+import { useApple } from "../client.ts";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
+import { ariaKeyShortcuts } from "../shortcut/format.ts";
+import { Shortcut } from "../shortcut/Shortcut.tsx";
 
 const styles = menu();
 
@@ -26,6 +29,16 @@ export interface MenuItemProps {
   children: ReactNode;
   /** Leads the label, when it helps recognize the action at a glance. */
   icon?: LucideIcon;
+  /**
+   * Destructive for an action that can't be undone, such as deleting, which
+   * opens a `Confirmation`. Put it last, after a separator.
+   */
+  tone?: "default" | "destructive";
+  /**
+   * Keys that do the same from anywhere, such as "Mod+Backspace", shown at
+   * the end of the row. The page handles them.
+   */
+  shortcut?: string;
   onClick?: () => void;
   disabled?: boolean;
 }
@@ -101,11 +114,23 @@ function Glyph({ children }: { children?: ReactNode }) {
   return <span className={styles.glyph}>{children}</span>;
 }
 
-function Item({ children, icon, onClick, disabled }: MenuItemProps) {
+function Item({ children, icon, tone = "default", shortcut, onClick, disabled }: MenuItemProps) {
+  const mac = useApple();
   return (
-    <BaseMenu.Item onClick={onClick} disabled={disabled} className={styles.item}>
+    <BaseMenu.Item
+      onClick={onClick}
+      disabled={disabled}
+      data-destructive={tone === "destructive" ? "" : undefined}
+      aria-keyshortcuts={shortcut === undefined ? undefined : ariaKeyShortcuts(shortcut, mac)}
+      className={styles.item}
+    >
       <Glyph>{icon && <Icon icon={icon} />}</Glyph>
       <span className={styles.label}>{children}</span>
+      {shortcut && (
+        <span className={styles.shortcut}>
+          <Shortcut keys={shortcut} decorative />
+        </span>
+      )}
     </BaseMenu.Item>
   );
 }

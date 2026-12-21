@@ -4,7 +4,9 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { button } from "../../../styled-system/recipes";
 import type { Contract } from "../contract.ts";
+import { useApple } from "../client.ts";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
+import { ariaKeyShortcuts } from "../shortcut/format.ts";
 import { Tooltip } from "../tooltip/Tooltip.tsx";
 
 // Without `render`, a button is always a native button.
@@ -25,6 +27,7 @@ interface Labelled extends Shared {
    * that can't be undone, such as deleting an Investigation.
    */
   tone?: "primary" | "secondary" | "destructive";
+  shortcut?: never;
   /**
    * Whether the action it started is under way, such as an Investigation
    * starting. It turns in place of its icon, ignores clicks and keeps focus;
@@ -49,6 +52,11 @@ interface IconOnly extends Shared {
    * technologies, and in a tooltip while it's hovered or focused.
    */
   label: string;
+  /**
+   * Keys that do the same from anywhere, such as "Mod+]", shown in its
+   * tooltip and announced. The page handles them.
+   */
+  shortcut?: string;
 }
 
 export type ButtonProps = Labelled | IconOnly;
@@ -69,14 +77,17 @@ export function Button({
   label,
   pending = false,
   disabled,
+  shortcut,
   children,
   ...props
 }: ButtonProps) {
   const iconOnly = label !== undefined;
+  const mac = useApple();
   const element = (
     <BaseButton
       {...props}
       aria-label={label}
+      aria-keyshortcuts={shortcut === undefined ? undefined : ariaKeyShortcuts(shortcut, mac)}
       disabled={disabled === true || pending}
       // A disabled icon-only button still shows its name on hover and focus,
       // and a pending one keeps the focus it had when pressed.
@@ -87,5 +98,11 @@ export function Button({
       {children}
     </BaseButton>
   );
-  return iconOnly ? <Tooltip label={label}>{element}</Tooltip> : element;
+  return iconOnly ? (
+    <Tooltip label={label} shortcut={shortcut}>
+      {element}
+    </Tooltip>
+  ) : (
+    element
+  );
 }

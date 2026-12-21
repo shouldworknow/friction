@@ -19,6 +19,7 @@ const requirements = [
       "error.text",
       "warning.text",
       "success.text",
+      "destructive.text",
     ],
     background: ["surface", "selection", "focus.background", "interpretation.surface"],
     minimum: 4.5,

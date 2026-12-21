@@ -7,6 +7,7 @@ import { Inline } from "../layout/Layout.tsx";
 import {
   computedStyle,
   focusedControlStyle,
+  onPlatform,
   resolvedColor,
   resolvedLength,
   settled,
@@ -101,6 +102,23 @@ export const IconOnly: Story = {
     );
     // Its name stays on the button, so it's announced once.
     await expect(tooltip.closest("[aria-hidden=true]")).not.toBeNull();
+  },
+};
+
+/**
+ * Keys that do the same show in its tooltip, as the person's platform names
+ * them, and assistive technologies hear them with its name.
+ */
+export const IconOnlyWithShortcut: Story = {
+  beforeEach: onPlatform("mac"),
+  render: () => <Button icon={ChevronRight} label="Next Finding" shortcut="Mod+]" />,
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Next Finding" });
+    await expect(button).toHaveAttribute("aria-keyshortcuts", "Meta+]");
+    await userEvent.tab();
+    const tooltip = await screen.findByText("Next Finding");
+    await waitFor(() => expect(tooltip).toBeVisible());
+    await expect(tooltip).toHaveTextContent("Next Finding⌘]");
   },
 };
 

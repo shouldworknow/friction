@@ -4,13 +4,13 @@ import { focusTint, insetRing } from "../../theme/focus.ts";
 import { fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "popup" | "item" | "glyph" | "label" | "groupLabel" | "separator";
+type Slot = "popup" | "item" | "glyph" | "label" | "shortcut" | "groupLabel" | "separator";
 
 /** A list of actions or choices in a popover: a menu's, or a select's options. */
 export const menu = defineSlotRecipe({
   className: "menu",
   description: "A list of actions or choices in a popover, such as a menu or a select's options.",
-  slots: ["popup", "item", "glyph", "label", "groupLabel", "separator"],
+  slots: ["popup", "item", "glyph", "label", "shortcut", "groupLabel", "separator"],
   base: {
     popup: {
       layerStyle: "popover",
@@ -42,6 +42,8 @@ export const menu = defineSlotRecipe({
       // takes the focus tint: hover's fill would vanish on a raised surface in dark.
       "&[data-highlighted]": { ...focusTint, _highContrast: insetRing },
       "&[data-disabled]": { cursor: "not-allowed", opacity: "disabled" },
+      // An action that can't be undone, in red even while highlighted.
+      "&[data-destructive], &[data-destructive][data-highlighted]": { color: "destructive.text" },
     },
     // An item's icon, or the check of a chosen one, in a column of its own.
     glyph: {
@@ -49,9 +51,11 @@ export const menu = defineSlotRecipe({
       flexShrink: "0",
       width: "4",
       color: "text.muted",
-      "[data-highlighted] > &": { color: "inherit" },
+      "[data-highlighted] > &, [data-destructive] > &": { color: "inherit" },
     },
     label: { flex: "1", minWidth: "0" },
+    // At the end of the row, apart from the label.
+    shortcut: { display: "flex", marginInlineStart: "4" },
     // In line with the labels of its items: past their padding, icon column and gap.
     groupLabel: {
       display: "flex",

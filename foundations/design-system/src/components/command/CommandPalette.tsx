@@ -89,22 +89,55 @@ const toGroups = (groups: readonly CommandGroup[]): Group[] =>
 const searchable = (command: Command) =>
   command.within ? `${command.label} ${command.within}` : command.label;
 
-function Result({ command, onChosen }: { command: Command; onChosen: (command: Command) => void }) {
+/**
+ * Text with the first part that matches the query marked, so a person sees
+ * why a result is there. Results found elsewhere may match in ways the text
+ * doesn't show, and then nothing is marked.
+ */
+function Marked({ text, query }: { text: string; query: string }) {
+  const sought = query.trim().toLowerCase();
+  const at = sought === "" ? -1 : text.toLowerCase().indexOf(sought);
+  if (at === -1) return text;
+  const end = at + sought.length;
+  return (
+    <>
+      {text.slice(0, at)}
+      <mark className={styles.match}>{text.slice(at, end)}</mark>
+      {text.slice(end)}
+    </>
+  );
+}
+
+interface ResultProps {
+  command: Command;
+  query: string;
+  onChosen: (command: Command) => void;
+}
+
+function Result({ command, query, onChosen }: ResultProps) {
   const glyph = command.concept ? conceptIcons[command.concept] : command.icon;
   return (
     <Autocomplete.Item value={command} onClick={() => onChosen(command)} className={items.item}>
       <span className={items.glyph}>{glyph && <Icon icon={glyph} />}</span>
-      <span className={styles.name}>{command.label}</span>
-      {command.within && <span className={styles.within}>{command.within}</span>}
+      <span className={styles.name}>
+        <Marked text={command.label} query={query} />
+      </span>
+      {command.within && (
+        <span className={styles.within}>
+          <Marked text={command.within} query={query} />
+        </span>
+      )}
     </Autocomplete.Item>
   );
 }
 
 /** The commands that match, in their groups. */
 function Results({
+  query,
   onChosen,
   searching,
 }: {
+  query: string;
   onChosen: (command: Command) => void;
   searching: boolean;
 }) {
@@ -117,7 +150,7 @@ function Results({
           </Autocomplete.GroupLabel>
           <Autocomplete.Collection>
             {(command: Command) => (
-              <Result key={command.id} command={command} onChosen={onChosen} />
+              <Result key={command.id} command={command} query={query} onChosen={onChosen} />
             )}
           </Autocomplete.Collection>
         </Autocomplete.Group>
@@ -175,7 +208,7 @@ export function CommandPalette(props: CommandPaletteProps) {
               <Autocomplete.Empty className={styles.message}>
                 {query.trim() !== "" && !searching && "No matches"}
               </Autocomplete.Empty>
-              <Results onChosen={choose} searching={searching} />
+              <Results query={query} onChosen={choose} searching={searching} />
             </Autocomplete.Root>
           </BaseDialog.Popup>
         </BaseDialog.Viewport>

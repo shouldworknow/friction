@@ -3,13 +3,13 @@ import { defineSlotRecipe } from "@pandacss/dev";
 import { fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "viewport" | "popup" | "results" | "group" | "name" | "within" | "message";
+type Slot = "viewport" | "popup" | "results" | "group" | "name" | "within" | "match" | "message";
 
 /** Searches and commands in a dialog, such as from the sidebar's search. */
 export const commandPalette = defineSlotRecipe({
   className: "commandPalette",
   description: "Searches and commands in a dialog, opened from anywhere with a shortcut.",
-  slots: ["viewport", "popup", "results", "group", "name", "within", "message"],
+  slots: ["viewport", "popup", "results", "group", "name", "within", "match", "message"],
   base: {
     // Near the top, where the eye is, so results grow downwards without moving the field.
     viewport: {
@@ -53,6 +53,13 @@ export const commandPalette = defineSlotRecipe({
       whiteSpace: "nowrap",
       textStyle: "interface.13",
       color: "text.muted",
+      "[data-highlighted] &": { color: "inherit" },
+    },
+    // What matches the query, in a result's name or where it sits.
+    match: {
+      fontWeight: "medium",
+      color: "text.default",
+      background: "transparent",
       "[data-highlighted] &": { color: "inherit" },
     },
     // Whether results are on their way, or none match.

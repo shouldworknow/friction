@@ -180,6 +180,11 @@ export const Narrowed: Story = {
   play: async ({ userEvent }) => {
     await userEvent.type(await screen.findByRole("combobox"), "plan");
     await expect(options()).toHaveLength(2);
+    // What matches is marked, in a name, where it sits or both.
+    const marked = options().map((option) =>
+      [...option.querySelectorAll("mark")].map((mark) => mark.textContent),
+    );
+    await expect(marked).toEqual([["plan", "Plan"], ["Plan"]]);
     await settled();
   },
 };
