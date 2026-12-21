@@ -6,7 +6,9 @@ import { breadcrumbs } from "./components/breadcrumbs/recipe.ts";
 import { button } from "./components/button/recipe.ts";
 import { dialog } from "./components/dialog/recipe.ts";
 import { shell } from "./components/shell/recipe.ts";
-import { choice, field } from "./components/field/recipe.ts";
+import { choice, field, select } from "./components/field/recipe.ts";
+import { menu } from "./components/menu/recipe.ts";
+import { popover } from "./components/popover/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
 import { table, tableCell } from "./components/table/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
@@ -109,13 +111,16 @@ export const friction = definePreset({
       findingList,
       hypothesis,
       interpretation,
+      menu,
       navigation,
       notice,
       observationList,
+      popover,
       recommendation,
       record,
       recurrence,
       runStatus,
+      select,
       shell,
       table,
       tabs,

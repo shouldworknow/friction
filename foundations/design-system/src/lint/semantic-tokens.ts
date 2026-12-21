@@ -6,6 +6,11 @@ import { ancestors, keyName, stringLiteral } from "./nodes.ts";
 const primitives = new Set(
   [...primitiveColors.keys()].filter((name) => name !== "transparent" && name !== "currentColor"),
 );
+// What Base UI measures and sets on a popup as it positions it, such as the
+// width of what opened it. No token can stand in for them, since a token is
+// resolved where it's defined, on the root.
+const positionerVariables =
+  /^var\(--(?:anchor-width|anchor-height|available-width|available-height|transform-origin)\)$/u;
 // Conditions that match any themed ancestor rather than the nearest one.
 const themeConditions = new Set(["_dark", "_light", "_osDark", "_osLight"]);
 
@@ -47,7 +52,8 @@ function checkKey(name: string | undefined): string | undefined {
 function checkValue(value: string | undefined): string | undefined {
   if (value === undefined) return undefined;
   if (/^\[[\s\S]*\]$/u.test(value)) return `Use a token instead of the escape hatch ${value}.`;
-  if (value.includes("var(--")) return `Use a token instead of the CSS variable in ${value}.`;
+  if (value.includes("var(--") && !positionerVariables.test(value))
+    return `Use a token instead of the CSS variable in ${value}.`;
   const color = referencedColor(value) ?? value;
   if (primitives.has(color)) return `Use a semantic role instead of the primitive color ${color}.`;
   return undefined;

@@ -1,5 +1,6 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
+import { fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 export const tooltip = defineSlotRecipe({
@@ -14,11 +15,7 @@ export const tooltip = defineSlotRecipe({
       paddingInline: "2",
       textStyle: "interface.12",
       whiteSpace: "nowrap",
-      transitionProperty: "opacity",
-      transitionDuration: "fast",
-      transitionTimingFunction: "standard",
-      "&[data-starting-style]": { opacity: "hidden" },
-      "&[data-ending-style]": { opacity: "hidden" },
+      ...fade("fast"),
     },
   },
   staticCss: ["*"],

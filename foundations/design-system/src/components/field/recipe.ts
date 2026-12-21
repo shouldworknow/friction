@@ -119,3 +119,30 @@ export const choice = defineSlotRecipe({
   },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<ChoiceSlot>);
+
+/** A field's button that opens a select's options, beside the field's own edge and focus. */
+export const select = defineSlotRecipe({
+  className: "select",
+  description: "The button of a select field, which shows its value and opens its options.",
+  slots: ["trigger", "value", "icon"],
+  base: {
+    trigger: {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: "2",
+      textAlign: "start",
+      cursor: "pointer",
+      _disabled: { cursor: "not-allowed" },
+    },
+    value: {
+      minWidth: "0",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap",
+      "&[data-placeholder]": { color: "text.muted" },
+    },
+    icon: { display: "flex", flexShrink: "0", color: "text.muted" },
+  },
+  staticCss: ["*"],
+} satisfies StrictSlotRecipe<"trigger" | "value" | "icon">);

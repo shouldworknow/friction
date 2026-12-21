@@ -12,7 +12,25 @@ export {
   type RadioGroupProps,
   type RadioOption,
 } from "./components/field/RadioGroup.tsx";
+export { Select, type SelectOption, type SelectProps } from "./components/field/Select.tsx";
 export { TextField, type TextFieldProps } from "./components/field/TextField.tsx";
+export {
+  Menu,
+  type MenuCheckboxItemProps,
+  type MenuGroupProps,
+  type MenuItemProps,
+  type MenuPopupProps,
+  type MenuRadioGroupProps,
+  type MenuRadioItemProps,
+  type MenuRootProps,
+  type MenuTriggerProps,
+} from "./components/menu/Menu.tsx";
+export {
+  Popover,
+  type PopoverPopupProps,
+  type PopoverRootProps,
+  type PopoverTriggerProps,
+} from "./components/popover/Popover.tsx";
 export {
   Shell,
   type ShellContentProps,

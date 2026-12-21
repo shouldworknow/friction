@@ -1,0 +1,95 @@
+import { Field } from "@base-ui/react/field";
+import { Select as BaseSelect } from "@base-ui/react/select";
+import { Check, ChevronsUpDown, CircleAlert } from "lucide-react";
+
+import { field, menu, select } from "../../../styled-system/recipes";
+import { Icon } from "../icon/Icon.tsx";
+
+const styles = field();
+const trigger = select();
+const options = menu();
+
+export interface SelectOption<Value extends string> {
+  value: Value;
+  /** What the option reads as, in the list and once chosen. */
+  label: string;
+}
+
+export interface SelectProps<Value extends string> {
+  /** Names the field, above it. */
+  label: string;
+  /** A hint that helps a person choose, beneath the label. */
+  description?: string;
+  /** Why the choice can't be used, and how to fix it. Marks the field invalid. */
+  error?: string;
+  options: readonly SelectOption<Value>[];
+  /** Shown until a person chooses, such as "Choose a Scenario". */
+  placeholder?: string;
+  name?: string;
+  value?: Value | null;
+  defaultValue?: Value | null;
+  onValueChange?: (value: Value | null) => void;
+  required?: boolean;
+  disabled?: boolean;
+}
+
+/**
+ * A labelled choice of one option from a list too long for radio buttons,
+ * such as a Scenario. It looks like a text field, so a form reads as one. Its
+ * label, hint and error are connected to it for assistive technologies.
+ */
+export function Select<Value extends string>({
+  label,
+  description,
+  error,
+  options: choices,
+  placeholder,
+  name,
+  disabled,
+  ...control
+}: SelectProps<Value>) {
+  return (
+    <Field.Root name={name} disabled={disabled} invalid={Boolean(error)} className={styles.root}>
+      <BaseSelect.Root items={choices} disabled={disabled} {...control}>
+        <BaseSelect.Label className={styles.label}>{label}</BaseSelect.Label>
+        {description && (
+          <Field.Description className={styles.description}>{description}</Field.Description>
+        )}
+        <BaseSelect.Trigger className={`${styles.input} ${trigger.trigger}`}>
+          <BaseSelect.Value placeholder={placeholder} className={trigger.value} />
+          <BaseSelect.Icon className={trigger.icon}>
+            <Icon icon={ChevronsUpDown} />
+          </BaseSelect.Icon>
+        </BaseSelect.Trigger>
+        <BaseSelect.Portal>
+          <BaseSelect.Positioner align="start" sideOffset={4} alignItemWithTrigger={false}>
+            <BaseSelect.Popup className={options.popup}>
+              <BaseSelect.List>
+                {choices.map((option) => (
+                  <BaseSelect.Item key={option.value} value={option.value} className={options.item}>
+                    <span className={options.glyph}>
+                      <BaseSelect.ItemIndicator>
+                        <Icon icon={Check} />
+                      </BaseSelect.ItemIndicator>
+                    </span>
+                    <BaseSelect.ItemText className={options.label}>
+                      {option.label}
+                    </BaseSelect.ItemText>
+                  </BaseSelect.Item>
+                ))}
+              </BaseSelect.List>
+            </BaseSelect.Popup>
+          </BaseSelect.Positioner>
+        </BaseSelect.Portal>
+      </BaseSelect.Root>
+      {error && (
+        <Field.Error match className={styles.error}>
+          <span className={styles.errorIcon}>
+            <Icon icon={CircleAlert} />
+          </span>
+          {error}
+        </Field.Error>
+      )}
+    </Field.Root>
+  );
+}

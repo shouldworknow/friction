@@ -1,0 +1,113 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, fn, screen, waitFor } from "storybook/test";
+
+import { Stack } from "../layout/Layout.tsx";
+import { resolvedColor, settled, whenForced } from "../testing.ts";
+import { Select, type SelectOption } from "./Select.tsx";
+
+const meta = {
+  title: "Components/Select",
+  component: Select,
+  tags: ["draft"],
+} satisfies Meta<typeof Select>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const scenarios: SelectOption<string>[] = [
+  { value: "plan-cycle", label: "Plan the next development cycle" },
+  { value: "triage", label: "Triage new issues" },
+  { value: "release", label: "Prepare a release" },
+];
+
+const chosen = fn();
+
+/**
+ * A choice of one option from a list, such as the Scenario an Investigation
+ * repeats. It looks like a text field, so a form reads as one.
+ */
+export const ChooseAScenario: Story = {
+  args: {
+    label: "Scenario",
+    description: "What every Run asks the agent to do.",
+    placeholder: "Choose a Scenario",
+    options: scenarios,
+    onValueChange: chosen,
+  },
+  render: (args) => (
+    <Stack gap={5}>
+      <Select {...args} />
+    </Stack>
+  ),
+  play: async ({ canvas, canvasElement, userEvent, step }) => {
+    const select = canvas.getByRole("combobox", { name: "Scenario" });
+    await expect(select).toHaveAccessibleDescription("What every Run asks the agent to do.");
+    await expect(select).toHaveTextContent("Choose a Scenario");
+
+    await step("shows focus on its edge, as a text field does", async () => {
+      await userEvent.tab();
+      await expect(select).toHaveFocus();
+      await settled();
+      await expect(getComputedStyle(select).borderColor).toBe(
+        whenForced(
+          getComputedStyle(select).borderColor,
+          resolvedColor("focus.ring", canvasElement),
+        ),
+      );
+    });
+
+    await step("opens its options, and chooses one by keyboard", async () => {
+      await userEvent.keyboard("{ArrowDown}");
+      const list = await screen.findByRole("listbox");
+      await waitFor(() => expect(list).toBeVisible());
+      await userEvent.keyboard("{ArrowDown}");
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
+      await expect(chosen).toHaveBeenCalledWith("triage", expect.anything());
+      await expect(select).toHaveTextContent("Triage new issues");
+      await expect(select).toHaveFocus();
+    });
+  },
+};
+
+/** Open, its options beneath it, the chosen one checked. */
+export const Open: Story = {
+  args: { label: "Scenario", options: scenarios, defaultValue: "triage" },
+  render: (args) => (
+    <div style={{ minHeight: "12rem", maxWidth: "20rem", padding: "1rem" }}>
+      <Select {...args} />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const select = canvas.getByRole("combobox", { name: "Scenario" });
+    await userEvent.click(select);
+    const chosenOption = await screen.findByRole("option", { name: "Triage new issues" });
+    await expect(chosenOption).toHaveAttribute("aria-selected", "true");
+    await settled();
+    // Its options hang from the field's left edge, at least as wide as it.
+    const field = select.getBoundingClientRect();
+    const list = screen
+      .getByRole("listbox")
+      .closest("[class*=menu__popup]")!
+      .getBoundingClientRect();
+    await expect(Math.round(list.left)).toBe(Math.round(field.left));
+    await expect(list.width).toBeGreaterThanOrEqual(field.width);
+  },
+};
+
+/** Without a choice it can use, it says why and how to fix it, like a text field. */
+export const Invalid: Story = {
+  args: {
+    label: "Scenario",
+    placeholder: "Choose a Scenario",
+    options: scenarios,
+    error: "Choose the Scenario to repeat.",
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const select = canvas.getByRole("combobox", { name: "Scenario" });
+    await expect(select).toHaveAccessibleDescription("Choose the Scenario to repeat.");
+    await expect(getComputedStyle(select).borderColor).toBe(
+      whenForced(getComputedStyle(select).borderColor, resolvedColor("error.edge", canvasElement)),
+    );
+  },
+};

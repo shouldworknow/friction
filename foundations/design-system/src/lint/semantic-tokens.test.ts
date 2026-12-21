@@ -13,6 +13,7 @@ test.each(["_dark", "_light", "_osDark", "_osLight"])("rejects the %s condition"
 test.each([
   ["the escape hatch", "[#bada55]", "escape hatch [#bada55]"],
   ["a CSS variable", "var(--colors-gray-light-5)", "CSS variable"],
+  ["a CSS variable within others", "calc(var(--anchor-width) + var(--gap))", "CSS variable"],
   ["a primitive color", "gray.light.5", "primitive color gray.light.5"],
   ["a primitive reference", "{colors.slate.dark.11}", "primitive color slate.dark.11"],
   ["white", "white", "primitive color white"],
@@ -29,6 +30,7 @@ test.each([
   ["a variable", identifier("gray")],
   ["a computed value", { type: "CallExpression" }],
   ["a missing value", null],
+  ["a popup's measurement, which Base UI sets", literal("var(--anchor-width)")],
 ])("allows %s", (_, value) => {
   expect(property("color", value)).toBeUndefined();
 });
