@@ -24,20 +24,20 @@ Successful generation also saves `trace.json` with instructions, elapsed time, c
 
 ## Compare Experiences before and after the Change
 
-Run `vp run compare` to open the [saved Comparison](comparison.sample.json) offline using the printed file URL. The developer wanted to know whether exposing remaining estimates helped agents plan partially completed work and explain their forecast. All ten agents reported 29 of 30 points. Check the first Finding’s assignment calls to see why the later drafts included an eighth issue.
+Run `vp run compare` and open the printed file URL to explore the [saved Comparison](comparison.sample.json) offline. All ten agents reported 29 of 30 points. **Check the calculation** shows where the estimates come from. Compare `C.R5.PLAN` with `C.R5.REF` to see which part of the calculation reached the manager.
 
-The two Investigations used the same task and agent configuration. Each had five independent Runs. Run numbers are local to each group. Evidence is grouped by Investigation, with long lists expandable by Run.
+The two Investigations used the same task and agent configuration. Each had five independent Runs. Run numbers are local to each group.
 
 - `B.` identifies the [Baseline](harbor.json) on Harbor revision `5760344` (229 Records, 173 calls).
 - `C.` identifies the [Runs after the Change](harbor-changed.json) on revision `fbda0c1` (232 Records, 175 calls). Harbor added remaining estimates and explained both estimates in the issue tools. The fixture preserves the historical interface, including the earlier wording of `create_cycle`.
 
-The saved example comes from one of three independent Codex Comparisons. We edited the prose, added citations and checked the distribution of issue lookups against the logs. All three analysts missed the shorter searches in `B.R5` and `C.R4`. The fourth Finding now includes those exceptions.
+The saved example is a curated Codex Comparison. We revised the prose, added citations and checked exceptions against the call history. Expand Evidence under the lookup counts. Friction computes each Run’s totals, repeats and omissions from the full history and shows how many lookups the Claim cites. A missing citation alone cannot establish that an agent skipped an issue.
 
-Run `vp run compare --codex` to generate a new Comparison from the same 461 Records. The [brief](comparison.ts) includes the Change and intended effect. The analyst receives no previous Findings or Evaluation criteria. The same account usage, trace handling and limitations as `vp run analyze --codex` apply. Neither command reruns Harbor.
+Run `vp run compare --codex` to generate a fresh Comparison from the same 461 Records. The [brief](comparison.ts) includes the Change and intended effect. The analyst receives no previous Findings or Evaluation criteria. The same account usage, trace handling and limitations as `vp run analyze --codex` apply. Neither command reruns Harbor.
+
+Use the [Comparison cases](evaluation/comparison.md) to review new results. The automated Evaluation below covers Analyses of the five Baseline Runs only.
 
 ## Evaluate an Analysis
-
-Evaluation currently covers Analyses of the five Baseline Runs only.
 
 Run `vp run evaluate` to compare three [saved reviews](evaluation/cases/) offline. A separate Codex agent reviewed each anonymous Analysis against the same Goal, Records and [rubric](evaluation/criteria.ts). The names identify the Analyses. The reviewers’ judgments are advisory.
 
