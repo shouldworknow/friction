@@ -1,0 +1,9 @@
+{
+  "name": "@friction/project-management-mcp",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "catalog:",
+    "zod": "catalog:"
+  }
+}
