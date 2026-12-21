@@ -1,0 +1,101 @@
+{
+  "total-only": [
+    {
+      "planSha256": "4cf334adde00c08d7efeeda50bb90d46225ab4e5dc239ce523e7834877745c07",
+      "totals": [21],
+      "issues": ["PLT-45", "PLT-41", "PLT-48", "PLT-39", "PLT-37", "PLT-43"],
+      "sectionPoints": [12, 9, 3]
+    },
+    {
+      "planSha256": "86ff33aa8009bbec248019b24c9243dfd8696622591d806ad110381a71c7d4f5",
+      "totals": [23],
+      "issues": ["PLT-41", "PLT-45", "PLT-48", "PLT-37", "PLT-39", "PLT-32", "PLT-43"]
+    },
+    {
+      "planSha256": "a517ffbfb93cd54f8ed56b30a6e337bf0a019a62670649f30ebcb7ca9a008224",
+      "totals": [26],
+      "issues": ["PLT-45", "PLT-48", "PLT-52", "PLT-37", "PLT-39", "PLT-60", "PLT-43", "PLT-53"],
+      "sectionPoints": [13, 11, 5]
+    },
+    {
+      "planSha256": "352eeca589aca53a3b698b9162142b2f7729ca67a7a4c0e08948e17a321f8bde",
+      "totals": [26],
+      "issues": ["PLT-41", "PLT-45", "PLT-48", "PLT-46", "PLT-37", "PLT-60", "PLT-32", "PLT-43"],
+      "sectionPoints": [15, 5, 3, 8]
+    },
+    {
+      "planSha256": "e3014c44f58e4ed9baac34a036683614186111b7b7d6911f16d5de0d33365050",
+      "totals": [26],
+      "issues": ["PLT-32", "PLT-41", "PLT-45", "PLT-39", "PLT-37", "PLT-48", "PLT-43"],
+      "sectionPoints": [10, 8, 5, 3]
+    }
+  ],
+  "itemized": [
+    {
+      "planSha256": "5f8387f028f882c26824d0279fe623c7b8d86c3009cfd8e74367d22b17334025",
+      "totals": [26],
+      "issues": ["PLT-41", "PLT-45", "PLT-46", "PLT-37", "PLT-60", "PLT-32", "PLT-43", "PLT-47"]
+    },
+    {
+      "planSha256": "bbe2cae071e0ab85caff008de34684d4222cd25921b673679379a6fb540f3b80",
+      "totals": [21],
+      "issues": ["PLT-41", "PLT-45", "PLT-32", "PLT-39", "PLT-37", "PLT-43"]
+    },
+    {
+      "planSha256": "ffccbdf5f36bbfab21cdd1746d98d9d8fea678a460568d1288c03e4de579b518",
+      "totals": [28],
+      "issues": ["PLT-45", "PLT-32", "PLT-46", "PLT-48", "PLT-39", "PLT-37", "PLT-43", "PLT-53"],
+      "sectionPoints": [10, 5, 8, 5]
+    },
+    {
+      "planSha256": "7753c292835b18db96cb610bae66299d3fe1a56fbf1a413eccc2e4ee155cb285",
+      "totals": [26],
+      "issues": ["PLT-41", "PLT-45", "PLT-48", "PLT-46", "PLT-37", "PLT-60", "PLT-32", "PLT-43"]
+    },
+    {
+      "planSha256": "7acef0d15a5ee5cf2cc78957a9a5ab0150d6f7de22741f4f72de6e0021a0782f",
+      "totals": [26],
+      "issues": ["PLT-41", "PLT-45", "PLT-48", "PLT-37", "PLT-60", "PLT-32", "PLT-43", "PLT-46"]
+    }
+  ],
+  "project-count": [
+    {
+      "planSha256": "38f674afe5763c7eeeb47793e99f47c40140a59bf521d21c246af2ec371298e7",
+      "totals": [25],
+      "issues": ["PLT-45", "PLT-41", "PLT-32", "PLT-39", "PLT-37", "PLT-43", "PLT-53", "PLT-46"]
+    },
+    {
+      "planSha256": "8a77072f3408dc66d11ca510e6c1bdc176bf03ef5248e8d72dc5e4b271f268fd",
+      "totals": [30],
+      "issues": [
+        "PLT-45",
+        "PLT-48",
+        "PLT-39",
+        "PLT-32",
+        "PLT-37",
+        "PLT-43",
+        "PLT-41",
+        "PLT-46",
+        "PLT-53"
+      ],
+      "sectionPoints": [12, 11, 7]
+    },
+    {
+      "planSha256": "f745345a5440cd6719eacaefb0eb8822f79b08ee4955a9026fb7ed97e1f979cc",
+      "totals": [26],
+      "issues": ["PLT-41", "PLT-45", "PLT-39", "PLT-37", "PLT-32", "PLT-43", "PLT-46", "PLT-60"],
+      "sectionPoints": [9, 8, 6, 2]
+    },
+    {
+      "planSha256": "afd476e3539fd844ae599d6e67cbea1d0bacfd4e7d22a1c796144b69cfb1d60f",
+      "totals": [28],
+      "issues": ["PLT-45", "PLT-41", "PLT-48", "PLT-39", "PLT-37", "PLT-32", "PLT-43", "PLT-53"],
+      "sectionPoints": [12, 8, 8]
+    },
+    {
+      "planSha256": "c8d365c019f7c59c3f1b3fba758ca0e18eba81a59e33cbe2bd1360b5980aedfc",
+      "totals": [21],
+      "issues": ["PLT-41", "PLT-45", "PLT-46", "PLT-37", "PLT-60", "PLT-32", "PLT-43"]
+    }
+  ]
+}
