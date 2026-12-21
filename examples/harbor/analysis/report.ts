@@ -9,13 +9,19 @@ import {
 } from "@friction/analysis";
 import { evidenceText } from "./harbor.ts";
 import type { EvidenceGroup, harborComparison } from "./comparison.ts";
+import type { liveComparison } from "./live-comparison.ts";
 import type { liveInvestigation } from "./live.ts";
 
 type Comparison = typeof harborComparison.comparison;
 type Live = ReturnType<typeof liveInvestigation>;
 type LiveRun = Live["runs"][number];
 type HarborInput = AnalysisInput &
-  ({ kind: "baseline" } | { kind: "comparison"; comparison: Comparison } | Live);
+  (
+    | { kind: "baseline" }
+    | { kind: "comparison"; comparison: Comparison }
+    | Live
+    | ReturnType<typeof liveComparison>
+  );
 
 const styles = readFileSync(new URL("./report.css", import.meta.url), "utf8");
 
@@ -145,6 +151,41 @@ function renderRun(run: LiveRun, link: typeof recordButton) {
     </section>`;
 }
 
+function runCount(count: number) {
+  return count === 1 ? "1 Run" : count + " Runs";
+}
+
+function renderDecision(analysis: AnalysisResult) {
+  if (!("assessment" in analysis)) return "";
+  const { assessment, recommendation } = analysis;
+  return `<article><h2>Assessment</h2>${renderClaim(assessment)}
+  ${recommendation ? "<h2>Recommendation</h2>" + renderClaim(recommendation) : ""}</article>`;
+}
+
+function renderLiveComparison(input: ReturnType<typeof liveComparison>, link: typeof recordButton) {
+  const { change, intent, finding } = input.context;
+  const groups = input.groups.map(({ label, runs, prefix }) => {
+    const button = (id: string, text: string) => link(prefix + id, text);
+    return `<details class="drafts"><summary>${label} · ${runCount(runs.length)}</summary>
+      ${Object.hasOwn(input.records, prefix + "TASK") ? button("TASK", "Manager’s request") : ""}
+      ${runs.map((run) => renderRun(run, button)).join("")}</details>`;
+  });
+  const context = `<p>${escape(input.goal)}</p><p><strong>Change</strong> · ${escape(change)}</p>
+    ${intent ? `<p><strong>Intended effect</strong> · ${escape(intent)}</p>` : ""}
+    ${finding ? `<p><strong>Motivating Finding</strong> · ${escape(finding)}</p>` : ""}
+    <p>Matching Run numbers do not identify pairs.</p>
+    <p>${escape(input.conditions)}</p>
+    ${input.warnings
+      .filter((w) => w.ids.length)
+      .map(
+        (w) =>
+          `<details><summary>${escape(w.label)}</summary>${w.ids.map((id) => link(id, id)).join("")}</details>`,
+      )
+      .join("")}
+    ${groups.join("")}`;
+  return { runs: runCount(input.groups.reduce((sum, g) => sum + g.runs.length, 0)), context };
+}
+
 function reportContext(input: HarborInput, ids: Set<string>) {
   const goal = `<p>${escape(input.goal)}</p>`;
   if (input.kind === "comparison") {
@@ -164,7 +205,10 @@ function reportContext(input: HarborInput, ids: Set<string>) {
     return recordButton(id, label);
   }
 
-  const runs = input.runs.length === 1 ? "1 Run" : input.runs.length + " Runs";
+  if (input.kind === "live-comparison") {
+    return renderLiveComparison(input, link);
+  }
+  const runs = runCount(input.runs.length);
   const context = `${goal}<details class="drafts">
     <summary>Check saved drafts · ${runs}</summary>
     <p class="note">Friction added the remaining estimates of the issues in each saved draft. Compare them with the handoff and the manager’s request.</p>
@@ -176,9 +220,12 @@ function reportContext(input: HarborInput, ids: Set<string>) {
 
 export function renderHarborReport(analysis: AnalysisResult, input: HarborInput, source: string) {
   const comparison = input.kind === "comparison" ? input.comparison : undefined;
-  const title = comparison
-    ? "Planning with remaining estimates in Harbor"
-    : "Planning a cycle in Harbor";
+  const title =
+    input.kind === "live-comparison"
+      ? "Comparing cycle planning in Harbor"
+      : comparison
+        ? "Planning with remaining estimates in Harbor"
+        : "Planning a cycle in Harbor";
   const ids = citedRecordIds(analysis);
   const { runs, context } = reportContext(input, ids);
 
@@ -208,6 +255,7 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
     <p>${escape(input.recordGuide)}</p>
     <p>Friction checked that each reference exists. Check the cited Records to assess whether they support the Claim.</p>
   </details>
+  ${renderDecision(analysis)}
   ${findings || "<p>No Findings returned.</p>"}
   ${evidence}
 </body>

@@ -77,14 +77,14 @@ function readOutput(stdout: string, cwd: string) {
   }
 }
 
-function prepareWorkspace(cwd: string, records: AnalysisInput["records"]) {
+function prepareWorkspace(cwd: string, { records, assessmentSources }: AnalysisInput) {
   writeFileSync(join(cwd, "records.json"), JSON.stringify(records, null, 2));
-  writeFileSync(join(cwd, schemaFile), JSON.stringify(analysisJsonSchema()));
+  writeFileSync(join(cwd, schemaFile), JSON.stringify(analysisJsonSchema(assessmentSources)));
 }
 
-export async function runCodex(prompt: string, records: AnalysisInput["records"]) {
+export async function runCodex(prompt: string, input: AnalysisInput) {
   using workspace = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-"));
-  prepareWorkspace(workspace.path, records);
+  prepareWorkspace(workspace.path, input);
 
   const stdout = await invokeCodex(workspace.path, prompt);
   return readOutput(stdout, workspace.path);

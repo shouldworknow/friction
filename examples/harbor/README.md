@@ -36,8 +36,21 @@ Codex sends Records to the model and uses your account’s allowance. Use only t
 
 Run `vp run compare --codex` to compare both saved Investigations without rerunning Harbor.
 
+To compare two completed live Investigations, use the directories printed by `vp run investigate --live` before and after your Change. Keep each directory’s original `records.json` and `harbor.json` together. Set `before` and `after` to those paths. For example, if you added draft totals to Harbor, run
+
+```sh
+vp run compare --codex --baseline "$before" --after "$after" \
+  --change "Return the remaining workload with each draft" \
+  --intent "Make capacity easier to verify" \
+  --finding "Agents added up the estimates by hand"
+```
+
+Only the Change description is required alongside the directories. Supply the intended effect and motivating Finding in your own words if useful. Friction sends this context and both sets of Records to Codex for a single Analysis. It does not rerun actors or read earlier Analyses.
+
+The report flags differences in Run counts, instructions, model, limits, starting state, advertised interface and initial request settings. Check whether they could explain the results. The assessment can be inconclusive. When warranted, a Recommendation follows it. Open **Baseline** or **After the Change** to inspect individual Runs. Citations use `B.` and `C.` respectively.
+
 ## Evaluate the Findings
 
-In a live Investigation report, open **Check saved drafts** to compare each agent’s handoff with what Harbor saved. In a Comparison report, open **Check the calculation** to inspect the Records behind the draft totals.
+In a live Investigation report, open **Check saved drafts** to compare each agent’s handoff with what Harbor saved. In the saved example Comparison, open **Check the calculation** to inspect the Records behind the draft totals.
 
 Follow the [Analysis Evaluation](../../evals/analysis/README.md) or the [Comparison cases](../../evals/comparison/README.md) to check what the analyst discovered and whether the Evidence supports its Claims.
