@@ -1,7 +1,7 @@
-import { Schema } from "effect";
 import { mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Schema } from "effect";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { collect } from "./run.ts";
 import { actor, calls, create, saved, stop, text } from "./testing.ts";
@@ -18,7 +18,9 @@ test("records what the actor saw separately from the saved plan and reflection",
     { content: [text("I've included two issues.")], stop_reason: "end_turn" },
     { content: [text("I forgot to assign them.")], stop_reason: "end_turn" },
   );
+
   const input = await collect(dir.path);
+
   expect(requests).toHaveLength(3);
   expect(requests[0]).toContain("capacity of 30");
   expect(requests[0]).toContain("2027-05-14");
@@ -29,6 +31,7 @@ test("records what the actor saw separately from the saved plan and reflection",
   expect(requests[2]).toContain("Thinking back");
   expect(requests[2]).not.toContain('"tools":');
   expect(JSON.stringify(input.records)).not.toContain("test-key");
+
   expect(input.records).toMatchObject({
     "R1.STEP1": {
       state: "responded",
@@ -52,7 +55,9 @@ test("records what the actor saw separately from the saved plan and reflection",
 test("preserves partial work when a later turn is truncated and never executes the partial request", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "partial-"));
   actor(calls(create), { content: [{ ...create, id: "again" }], stop_reason: "max_tokens" });
+
   await expect(collect(dir.path)).rejects.toThrow("Incomplete actor turn");
+
   expect(saved(dir.path)).toHaveProperty(["R1.INTERRUPTION"], "incomplete-turn");
   expect(saved(dir.path)).toMatchObject({
     "R1.STATUS": "interrupted",
@@ -75,7 +80,9 @@ test("records failed and successful calls in order and lets the actor recover", 
     stop("Done"),
     stop("Recovered"),
   );
+
   const { records } = await collect(dir.path);
+
   expect(records).toMatchObject({
     "R1.STEP1": { id: "read", isError: true },
     "R1.STEP2": { id: "create", isError: false },
@@ -89,8 +96,11 @@ test("stops before the next request when the Run reaches its token limit", async
   using dir = mkdtempDisposableSync(join(tmpdir(), "budget-"));
   const expensive = { ...calls(create), usage: { input_tokens: 190000, output_tokens: 1 } };
   const requests = actor(expensive, expensive, expensive, stop("done"), stop("fine"));
+
   await expect(collect(dir.path)).rejects.toThrow("limit");
+
   expect(saved(dir.path)).toHaveProperty(["R1.INTERRUPTION"], "token-limit");
+
   expect(requests).toHaveLength(3);
   expect(saved(dir.path)).toHaveProperty(["R1.STATUS"], "interrupted");
 });
@@ -112,6 +122,7 @@ test("authenticates planning and reflection with the Friction key only", async (
   actor(stop("Done"), stop("Fine"));
   vi.stubEnv("ANTHROPIC_API_KEY", "default-test-key");
   using requests = vi.spyOn(globalThis, "fetch");
+
   await collect(dir.path);
   expect(
     requests.mock.calls.map(([, init]) => new Headers(init?.headers).get("x-api-key")),
@@ -121,7 +132,9 @@ test("authenticates planning and reflection with the Friction key only", async (
 test("keeps the handoff and distinguishes a truncated reflection", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "reflection-"));
   actor(stop("No draft"), { content: [text("Partial answer")], stop_reason: "max_tokens" });
+
   await expect(collect(dir.path)).rejects.toThrow("Incomplete reflection");
+
   expect(saved(dir.path)).toHaveProperty(["R1.INTERRUPTION"], "incomplete-reflection");
   expect(saved(dir.path)).toMatchObject({
     "R1.PLAN": "No draft",
@@ -140,7 +153,9 @@ test("records an interruption without leaking a provider error to the terminal o
       { status: 400 },
     ),
   );
+
   await expect(collect(dir.path)).rejects.toThrow(/^Actor request failed/);
+
   expect(saved(dir.path)).toHaveProperty(["R1.INTERRUPTION"], "provider");
   expect(saved(dir.path)).toHaveProperty(["R1.STATUS"], "interrupted");
   expect(JSON.stringify(saved(dir.path))).not.toMatch(/private details|test-key/);
@@ -163,7 +178,9 @@ test("cancelling an active Run keeps the last write and skips subsequent Runs", 
         throw new Error("cancelled");
       }),
   );
+
   await expect(collect(dir.path, 5, controller.signal)).rejects.toThrow("cancelled");
+
   expect(saved(dir.path)).toHaveProperty(["R1.INTERRUPTION"], "cancelled");
   expect(saved(dir.path)).toHaveProperty(["R1.STATUS"], "interrupted");
   expect(saved(dir.path)).toHaveProperty(
@@ -181,7 +198,9 @@ test("a reflection that crosses the token limit remains available as partial evi
     ...stop("Reflection"),
     usage: { input_tokens: 190000, output_tokens: 1 },
   });
+
   await expect(collect(dir.path)).rejects.toThrow("limit");
+
   expect(saved(dir.path)).toHaveProperty(["R1.REFLECTION", "text"], "Reflection");
   expect(saved(dir.path)).toHaveProperty(["R1.STATUS"], "interrupted");
 });
@@ -190,7 +209,9 @@ test("keeps an unknown Action in the conversation, blocks it locally and lets th
   using dir = mkdtempDisposableSync(join(tmpdir(), "blocked-"));
   const unknown = { ...create, id: "unknown", name: "publish_cycle" };
   const requests = actor(calls(unknown), calls(create), stop("Draft"), stop("Recovered"));
+
   const { records } = await collect(dir.path);
+
   expect(records).toMatchObject({
     "R1.TURN1": { usage: { input: 100, output: 10 } },
     "R1.STEP1": { name: "publish_cycle", state: "blocked", reason: "unknown-tool", isError: true },
@@ -204,7 +225,9 @@ test("keeps an unknown Action in the conversation, blocks it locally and lets th
 test("the turn preserves where each proposed Action appeared in the actor's message", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "order-"));
   actor(calls(text("First"), create, text("Then")), stop("Done"), stop("Fine"));
+
   const { records } = await collect(dir.path);
+
   expect(records["R1.TURN1"]).toMatchObject({
     parts: [
       text("First"),
@@ -217,11 +240,13 @@ test("the turn preserves where each proposed Action appeared in the actor's mess
 test("links each turn and the reflection to what the actor was offered after adaptation", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "context-"));
   const requests = actor(calls(create), stop("Done"), stop("Fine"));
+
   const { records } = await collect(dir.path);
 
   expect(records["LIMITS"]).toMatchObject({ timeoutMs: 300000, maxOutputPerRequest: 2048 });
   expect(records["R1.INTERFACE"]).toHaveProperty(["tools", 0, "inputSchema"]);
   expect(records["R1.REQUEST1"]).toHaveProperty(["tools", 0, "strict"], true);
+
   expect(records["R1.TURN1"]).toHaveProperty("request", "R1.REQUEST1");
   expect(records["R1.TURN2"]).toHaveProperty("request", "R1.REQUEST2");
   expect(records["R1.REFLECTION"]).toHaveProperty("request", "R1.REQUEST3");

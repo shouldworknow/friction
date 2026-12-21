@@ -73,8 +73,8 @@ export async function collect(dir: string, count: 1 | 5 = 1, signal?: AbortSigna
     LIMITS: limits,
   };
 
-  for (let n = 1; n <= count; n++) {
-    await run(key, signal, recordRun(dir, records, n));
+  for (let number = 1; number <= count; number++) {
+    await run(key, signal, recordRun(dir, records, number));
   }
 
   complete(dir, count);

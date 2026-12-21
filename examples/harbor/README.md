@@ -20,7 +20,9 @@ Each Run allows five minutes for up to 40 planning turns and one reflection, wit
 
 If collection finished but Analysis failed, retry with `vp run analyze --codex --investigation <directory>`, using the Investigation directory printed at startup. This uses your Codex allowance without contacting Anthropic or repeating any Runs. Each retry saves its report and trace in a new `analysis-*` subdirectory. Use only your own trusted Harbor output with the original `records.json` and `harbor.json` together.
 
-If a Run was interrupted, the Investigation stops and retains partial Records. Friction saves each attempted Action before calling Harbor. A missing response leaves the Outcome uncertain. A forced exit can leave a Run marked as running. Starting another live Investigation incurs new charges.
+If a Run is interrupted, the Investigation stops and retains partial Records. In `records.json`, look for the Run’s `INTERRUPTION` entry. A forced exit can leave a Run marked as running without a recorded reason. Starting another live Investigation incurs new charges.
+
+Friction saves each Action before dispatch. An Action still marked `attempted` has an uncertain Outcome. A `blocked` Action never reached Harbor. For a `responded` Action, compare Harbor’s response with the Feedback sent to the actor.
 
 ## What the Records cover
 

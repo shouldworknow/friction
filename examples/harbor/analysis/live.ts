@@ -65,8 +65,14 @@ export function liveInvestigation({
       count === 1
         ? "Analyze one fresh Run for the developer of Harbor."
         : "Analyze five independent Runs of one Scenario for the developer of Harbor.",
-    recordGuide:
-      "TASK is the planning request. Rn identifies a Run. INTERFACE describes the available tools and server instructions. TURN parts preserve the order of text and proposed Actions. Match calls to STEP entries by ID. A blocked STEP is Friction’s intervention. Other completed STEPs include the MCP response and the Feedback returned to the actor. PLAN is the handoff. REF answers FOLLOWUP afterward. BEFORE and AFTER are independent snapshots hidden from the actor. STATUS describes execution, not planning success.",
+    recordGuide: [
+      "TASK is the planning request. Rn identifies a Run.",
+      "INTERFACE shows what Harbor advertised. Where present, REQUEST entries show the settings and tools sent to the model after adaptation.",
+      "TURN parts preserve the order of text and proposed Actions. Match calls to STEP entries by ID.",
+      "A blocked STEP records Friction’s intervention. A STEP with a response shows both Harbor’s reply and the Feedback returned to the actor.",
+      "PLAN is the handoff. REF answers FOLLOWUP afterward.",
+      "BEFORE and AFTER are independent snapshots hidden from the actor. STATUS describes execution. Check the draft separately for planning success.",
+    ].join(" "),
     records,
   };
 }
