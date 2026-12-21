@@ -12,8 +12,9 @@ export interface ProgressProps {
   /** How much there is to do. A hundred by default, for a percentage. */
   max?: number;
   /**
-   * How much is done, in words, such as "3 of 8 finished", shown beside the
-   * label and announced. Without it, a percentage.
+   * How much is done, in words, such as "3 of 8 finished", or what's under
+   * way while that isn't known, such as "Preparing", shown beside the label
+   * and announced. Without it, a percentage, or nothing while it isn't known.
    */
   valueText?: string;
 }
@@ -34,7 +35,7 @@ export function Progress({ label, value, max = 100, valueText }: ProgressProps) 
       <div className={styles.header}>
         <BaseProgress.Label className={styles.label}>{label}</BaseProgress.Label>
         <BaseProgress.Value className={styles.value}>
-          {(formatted) => (value === null ? null : (valueText ?? formatted))}
+          {(formatted) => valueText ?? (value === null ? null : formatted)}
         </BaseProgress.Value>
       </div>
       <BaseProgress.Track className={styles.track}>

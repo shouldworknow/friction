@@ -4,13 +4,15 @@ import { focusEdge } from "../../theme/focus.ts";
 import { fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "popup" | "title" | "description";
+type Slot = "positioner" | "popup" | "title" | "description";
 
 export const popover = defineSlotRecipe({
   className: "popover",
   description: "More about something on the page, beside it, without leaving it.",
-  slots: ["popup", "title", "description"],
+  slots: ["positioner", "popup", "title", "description"],
   base: {
+    // Above toasts, which sit above the page and its dialogs.
+    positioner: { zIndex: "popup" },
     popup: {
       layerStyle: "popover",
       display: "flex",

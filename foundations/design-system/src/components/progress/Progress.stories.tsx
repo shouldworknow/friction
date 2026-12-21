@@ -70,3 +70,20 @@ export const NotKnownYet: Story = {
     );
   },
 };
+
+/** Before anything is done, nothing of the bar is filled. */
+export const NoneDone: Story = {
+  args: { label: "Runs", value: 0, max: 8, valueText: "0 of 8 finished" },
+  play: async ({ canvasElement }) => {
+    await expect(indicator(canvasElement).getBoundingClientRect().width).toBe(0);
+  },
+};
+
+/** What's under way can be said in words while how much isn't known. */
+export const SaidInWords: Story = {
+  args: { label: "Runs", value: null, valueText: "Preparing" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByText("Preparing")).toBeVisible();
+    await expect(canvas.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "Preparing");
+  },
+};

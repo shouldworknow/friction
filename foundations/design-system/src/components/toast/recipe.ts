@@ -1,5 +1,6 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
+import { focusEdge } from "../../theme/focus.ts";
 import { fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
@@ -21,7 +22,8 @@ export const toast = defineSlotRecipe({
       gap: "2",
       width: "toast",
       maxWidth: "full",
-      _focusVisible: { outlineStyle: "none" },
+      // F6 brings focus here, before Tab moves through the toasts.
+      _focusVisible: focusEdge,
     },
     toast: {
       layerStyle: "popover",

@@ -1,12 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ReactNode, useRef } from "react";
-import { expect, fn, screen, waitFor, within } from "storybook/test";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { expect, fn, screen, spyOn, waitFor, within } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
 import { Dialog } from "../dialog/Dialog.tsx";
 import { Inline } from "../layout/Layout.tsx";
-import { resolvedColor, resolvedLength, systemColor, whenForced } from "../testing.ts";
-import { ToastProvider, type ToastOptions, useToast } from "./Toast.tsx";
+import { Shell } from "../shell/Shell.tsx";
+import {
+  computedStyle,
+  focusedRegionStyle,
+  resolvedColor,
+  resolvedLength,
+  settled,
+  systemColor,
+  whenForced,
+} from "../testing.ts";
+import { timeouts, ToastProvider, type ToastOptions, useToast } from "./Toast.tsx";
 
 const meta = {
   title: "Components/Toast",
@@ -158,6 +167,21 @@ export const Undo: Story = {
       );
     });
 
+    await step("its Dismiss button's name shows whole, above the toast", async () => {
+      await userEvent.hover(dismiss);
+      const tooltip = await waitFor(() => {
+        const popup = document.querySelector(".tooltip__popup");
+        if (popup === null) throw new Error("No tooltip yet.");
+        return popup;
+      });
+      await settled();
+      const { left, bottom, width } = tooltip.getBoundingClientRect();
+      await expect(tooltip.contains(document.elementFromPoint(left + width / 2, bottom - 2))).toBe(
+        true,
+      );
+      await userEvent.unhover(dismiss);
+    });
+
     await step("undoing takes the toast away", async () => {
       await userEvent.click(undo);
       await expect(restored).toHaveBeenCalledOnce();
@@ -203,8 +227,13 @@ export const Dismissed: Story = {
     await step("by a person, from the keyboard", async () => {
       await userEvent.click(start);
       const toast = await toastNamed("Run started");
-      // F6 reaches the toasts, and Tab moves through them.
+      // F6 reaches the toasts, marking their edge, and Tab moves through them.
       await userEvent.keyboard("{F6}");
+      await settled();
+      const toasts = screen.getByRole("region", { name: "Notifications" });
+      await expect(toasts).toHaveFocus();
+      const focused = focusedRegionStyle(toasts);
+      await expect(computedStyle(toasts, ...Object.keys(focused))).toEqual(focused);
       await userEvent.tab();
       await userEvent.tab();
       const dismiss = within(toast).getByRole("button", { name: "Dismiss" });
@@ -273,5 +302,74 @@ export const AtMostThree: Story = {
     await toastNamed("Run 4 finished");
     await expect(screen.queryByRole("dialog", { name: "Run 1 finished" })).toBeNull();
     await expect(screen.getAllByRole("dialog")).toHaveLength(3);
+  },
+};
+
+/**
+ * A toast goes by itself after long enough to read it, and one with an action
+ * stays longer, to give a person time to find it.
+ */
+export const GoesByItself: Story = {
+  render: () => (
+    <ToastProvider>
+      <Show
+        toasts={[
+          { title: "Run started" },
+          { title: "Investigation archived", action: { label: "Undo", onClick: () => {} } },
+        ]}
+      />
+    </ToastProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const timers = spyOn(globalThis, "setTimeout");
+    try {
+      await userEvent.click(canvas.getByRole("button", { name: "Show" }));
+      await toastNamed("Investigation archived");
+      const delays = timers.mock.calls.map(([, delay]) => delay);
+      await expect(delays).toEqual(expect.arrayContaining([timeouts.read, timeouts.act]));
+    } finally {
+      timers.mockRestore();
+    }
+  },
+};
+
+// Says when saving fails, from an effect, as a page might.
+function SaveInvestigation() {
+  const { show } = useToast();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (failed) show({ title: "Couldn't save the Investigation", tone: "error" });
+  }, [failed, show]);
+  return <Button onClick={() => setFailed(true)}>Save</Button>;
+}
+
+/** Showing a toast leaves `show` as it was, so effects can depend on it. */
+export const FromAnEffect: Story = {
+  render: () => (
+    <ToastProvider>
+      <SaveInvestigation />
+    </ToastProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Save" }));
+    await toastNamed("Couldn't save the Investigation");
+    await expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  },
+};
+
+/** The Shell shows toasts, without a provider of the page's own. */
+export const InTheShell: Story = {
+  render: () => (
+    <Shell.Root sidebar={null}>
+      <Shell.Content>
+        <Shell.Main>
+          <Show toasts={[{ title: "Run started" }]} />
+        </Shell.Main>
+      </Shell.Content>
+    </Shell.Root>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show" }));
+    await toastNamed("Run started");
   },
 };

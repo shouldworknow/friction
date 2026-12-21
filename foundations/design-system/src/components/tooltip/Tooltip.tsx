@@ -28,7 +28,7 @@ export function Tooltip({ label, shortcut, children }: TooltipProps) {
     <BaseTooltip.Root>
       <BaseTooltip.Trigger delay={delay} render={children} />
       <BaseTooltip.Portal>
-        <BaseTooltip.Positioner side="bottom" sideOffset={6}>
+        <BaseTooltip.Positioner side="bottom" sideOffset={6} className={styles.positioner}>
           {/* Assistive technologies read the label on the control itself. */}
           <BaseTooltip.Popup aria-hidden="true" className={styles.popup}>
             {label}

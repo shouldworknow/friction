@@ -100,7 +100,7 @@ function Trigger(props: MenuTriggerProps) {
 function Popup({ children }: MenuPopupProps) {
   return (
     <BaseMenu.Portal>
-      <BaseMenu.Positioner side="bottom" align="start" sideOffset={4}>
+      <BaseMenu.Positioner side="bottom" align="start" sideOffset={4} className={styles.positioner}>
         <BaseMenu.Popup className={styles.popup}>{children}</BaseMenu.Popup>
       </BaseMenu.Positioner>
     </BaseMenu.Portal>

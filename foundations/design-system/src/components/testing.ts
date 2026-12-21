@@ -41,6 +41,22 @@ export function focusedControlStyle(within: HTMLElement): Record<string, string>
   };
 }
 
+/**
+ * How a focused region shows it: a bar along its leading edge, or an outline
+ * inside it in forced colors, which drop shadows.
+ */
+export function focusedRegionStyle(within: HTMLElement): Record<string, string> {
+  const width = resolvedLength("borderWidths.focus", within);
+  return whenForced(
+    { "box-shadow": "none", "outline-style": "solid", "outline-offset": `-${width}` },
+    {
+      "box-shadow": `${resolvedColor("focus.ring", within)} ${width} 0px 0px 0px inset`,
+      "outline-style": "none",
+      "outline-offset": width,
+    },
+  );
+}
+
 function resolved(property: "color" | "width", value: string, within: HTMLElement): string {
   const probe = document.createElement("div");
   probe.style[property] = value;

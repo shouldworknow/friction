@@ -48,6 +48,9 @@ export const scales = defineTokens({
     above: { value: "1" },
     // Toasts, above dialogs and their backdrops, which open after them.
     toast: { value: "10" },
+    // Popups, such as menus and tooltips, above toasts, so a toast's own
+    // tooltip shows whole.
+    popup: { value: "20" },
   },
   aspectRatios: {
     square: { value: "1 / 1" },

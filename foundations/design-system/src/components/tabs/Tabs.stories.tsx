@@ -5,8 +5,8 @@ import { token } from "../../../styled-system/tokens";
 import {
   computedStyle,
   focusedControlStyle,
+  focusedRegionStyle,
   resolvedColor,
-  resolvedLength,
   settled,
   systemColor,
   whenForced,
@@ -94,18 +94,8 @@ export const KeyboardFocus: Story = {
       await settled();
       const panel = canvas.getByRole("tabpanel");
       await expect(panel).toHaveFocus();
-      const width = resolvedLength("borderWidths.focus", canvasElement);
-      const ring = resolvedColor("focus.ring", canvasElement);
-      await expect(computedStyle(panel, "box-shadow", "outline-style", "outline-offset")).toEqual(
-        whenForced(
-          { "box-shadow": "none", "outline-style": "solid", "outline-offset": `-${width}` },
-          {
-            "box-shadow": `${ring} ${width} 0px 0px 0px inset`,
-            "outline-style": "none",
-            "outline-offset": width,
-          },
-        ),
-      );
+      const focused = focusedRegionStyle(canvasElement);
+      await expect(computedStyle(panel, ...Object.keys(focused))).toEqual(focused);
     });
   },
 };

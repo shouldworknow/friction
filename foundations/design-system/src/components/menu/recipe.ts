@@ -4,14 +4,24 @@ import { focusTint, insetRing } from "../../theme/focus.ts";
 import { fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "popup" | "item" | "glyph" | "label" | "shortcut" | "groupLabel" | "separator";
+type Slot =
+  | "positioner"
+  | "popup"
+  | "item"
+  | "glyph"
+  | "label"
+  | "shortcut"
+  | "groupLabel"
+  | "separator";
 
 /** A list of actions or choices in a popover: a menu's, or a select's options. */
 export const menu = defineSlotRecipe({
   className: "menu",
   description: "A list of actions or choices in a popover, such as a menu or a select's options.",
-  slots: ["popup", "item", "glyph", "label", "shortcut", "groupLabel", "separator"],
+  slots: ["positioner", "popup", "item", "glyph", "label", "shortcut", "groupLabel", "separator"],
   base: {
+    // Above toasts, which sit above the page and its dialogs.
+    positioner: { zIndex: "popup" },
     popup: {
       layerStyle: "popover",
       // At least as wide as what opened it, and never taller than the room it has.

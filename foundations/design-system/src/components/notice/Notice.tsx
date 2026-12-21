@@ -1,10 +1,10 @@
-import { CircleCheck, CircleX, Info, TriangleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { notice } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
+import { type NoticeTone, tones } from "./tones.ts";
 
-export type NoticeTone = "neutral" | "success" | "warning" | "error";
+export type { NoticeTone };
 
 export interface NoticeProps {
   /**
@@ -20,13 +20,6 @@ export interface NoticeProps {
   /** What a person can do about it, such as a button to try again. */
   action?: ReactNode;
 }
-
-export const tones = {
-  neutral: { label: "Note", icon: Info },
-  success: { label: "Success", icon: CircleCheck },
-  warning: { label: "Warning", icon: TriangleAlert },
-  error: { label: "Error", icon: CircleX },
-} as const;
 
 /**
  * Tells a person something about the page or what they did, such as a Run

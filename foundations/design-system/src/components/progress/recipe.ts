@@ -28,8 +28,10 @@ export const progress = defineSlotRecipe({
       "[data-indeterminate] > &": { animation: "skeleton" },
     },
     indicator: {
-      ...edge,
+      // Edges above and below only, so nothing shows at none done.
       borderBlockWidth: "progress",
+      borderBlockStyle: "solid",
+      borderColor: "transparent",
       background: "progress.fill",
       transitionProperty: "width",
       transitionDuration: "normal",

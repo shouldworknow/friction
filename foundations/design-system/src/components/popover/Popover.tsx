@@ -34,7 +34,12 @@ function Trigger(props: PopoverTriggerProps) {
 function Popup({ title, description, children }: PopoverPopupProps) {
   return (
     <BasePopover.Portal>
-      <BasePopover.Positioner side="bottom" align="start" sideOffset={4}>
+      <BasePopover.Positioner
+        side="bottom"
+        align="start"
+        sideOffset={4}
+        className={styles.positioner}
+      >
         <BasePopover.Popup className={styles.popup}>
           <BasePopover.Title className={styles.title}>{title}</BasePopover.Title>
           {description && (

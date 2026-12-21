@@ -34,7 +34,12 @@ export interface ComboboxProps<Value extends string> {
 function Options({ anchor }: { anchor: RefObject<HTMLDivElement | null> }) {
   return (
     <BaseCombobox.Portal>
-      <BaseCombobox.Positioner anchor={anchor} align="start" sideOffset={4}>
+      <BaseCombobox.Positioner
+        anchor={anchor}
+        align="start"
+        sideOffset={4}
+        className={options.positioner}
+      >
         <BaseCombobox.Popup className={options.popup}>
           <BaseCombobox.Empty className={parts.empty}>No matches</BaseCombobox.Empty>
           <BaseCombobox.List>

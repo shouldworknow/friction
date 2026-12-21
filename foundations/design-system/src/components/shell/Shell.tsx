@@ -149,8 +149,8 @@ function Root({ sidebar, children }: ShellRootProps) {
     <MainId value={mainId}>
       <DrawerHandle value={drawer}>
         <Announcer>
-          <ToastProvider>
-            <TooltipGroup>
+          <TooltipGroup>
+            <ToastProvider>
               <div className={styles.root}>
                 <a href={`#${mainId}`} className={styles.skip}>
                   Skip to content
@@ -164,8 +164,8 @@ function Root({ sidebar, children }: ShellRootProps) {
               <Drawer handle={drawer} open={open} setOpen={setOpen}>
                 {sidebar}
               </Drawer>
-            </TooltipGroup>
-          </ToastProvider>
+            </ToastProvider>
+          </TooltipGroup>
         </Announcer>
       </DrawerHandle>
     </MainId>

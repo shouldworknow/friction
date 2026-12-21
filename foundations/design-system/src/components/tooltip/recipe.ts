@@ -7,8 +7,10 @@ export const tooltip = defineSlotRecipe({
   className: "tooltip",
   description:
     "A control's full name, such as an icon-only button's, shown while it's hovered or focused.",
-  slots: ["popup"],
+  slots: ["positioner", "popup"],
   base: {
+    // Above toasts, which sit above the page and its dialogs.
+    positioner: { zIndex: "popup" },
     popup: {
       layerStyle: "popover",
       paddingBlock: "1",
@@ -22,4 +24,4 @@ export const tooltip = defineSlotRecipe({
     },
   },
   staticCss: ["*"],
-} satisfies StrictSlotRecipe<"popup">);
+} satisfies StrictSlotRecipe<"positioner" | "popup">);

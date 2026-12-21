@@ -62,7 +62,12 @@ export function Select<Value extends string>({
           </BaseSelect.Icon>
         </BaseSelect.Trigger>
         <BaseSelect.Portal>
-          <BaseSelect.Positioner align="start" sideOffset={4} alignItemWithTrigger={false}>
+          <BaseSelect.Positioner
+            align="start"
+            sideOffset={4}
+            alignItemWithTrigger={false}
+            className={options.positioner}
+          >
             <BaseSelect.Popup className={options.popup}>
               <BaseSelect.List>
                 {choices.map((option) => (
