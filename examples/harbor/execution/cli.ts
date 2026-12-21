@@ -27,7 +27,10 @@ export async function investigate(args: string[], output: string) {
   const dir = mkdtempSync(join(output, "investigation-"));
   console.log("Investigation", dir);
   const input = liveInvestigation(await collectRuns(dir, args[1] === "--five" ? 5 : 1));
-  console.log("Analyzing Records");
+  console.log(
+    "Analyzing Records. To retry Analysis only, run vp run analyze --codex --investigation",
+    JSON.stringify(dir),
+  );
   const { analysis, trace } = await analyze(input);
   return saveReport(dir, input, analysis, "Codex CLI", trace);
 }

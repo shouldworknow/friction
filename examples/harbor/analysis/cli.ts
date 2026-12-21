@@ -2,6 +2,8 @@ import { mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { analyze, validateAnalysis } from "@friction/analysis";
+import { loadCompleted } from "../execution/records.ts";
+import { liveInvestigation } from "./live.ts";
 import { harbor } from "./harbor.ts";
 import { saveReport } from "./report.ts";
 import sample from "./sample.json" with { type: "json" };
@@ -28,10 +30,18 @@ async function loadAnalysis(args: string[]) {
     return { input, ...result, source: "Codex CLI" };
   }
 
-  throw new Error(`Usage: vp run ${command} [--codex]`);
+  if (command === "compare") throw new Error("Usage: vp run compare [--codex]");
+  throw new Error("Usage: vp run analyze [--codex [--investigation <directory>]]");
 }
 
 export async function run(args: string[], output: string) {
+  if (args.length === 3 && args[0] === "--codex" && args[1] === "--investigation" && args[2]) {
+    const input = liveInvestigation(loadCompleted(args[2]));
+    const { analysis, trace } = await analyze(input);
+    const dir = mkdtempSync(join(args[2], "analysis-"));
+    return saveReport(dir, input, analysis, "Codex CLI", trace);
+  }
+
   const { input, analysis, source, trace } = await loadAnalysis(args);
   mkdirSync(output, { recursive: true });
   const dir = mkdtempSync(join(output, "harbor-"));

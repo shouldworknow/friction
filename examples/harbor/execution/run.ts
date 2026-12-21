@@ -1,5 +1,5 @@
-import { readFileSync, writeFileSync, renameSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync } from "node:fs";
+import { checkpoint, complete } from "./records.ts";
 import { AnthropicClient, AnthropicLanguageModel } from "@effect/ai-anthropic";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
@@ -78,10 +78,9 @@ export async function collect(dir: string, count: 1 | 5 = 1, signal?: AbortSigna
   for (let n = 1; n <= count; n++) {
     await run(key, signal, (id, value) => {
       records["R" + n + "." + id] = readJson(JSON.stringify(value));
-      const tmp = join(dir, "records.tmp");
-      writeFileSync(tmp, JSON.stringify(records, null, 2));
-      renameSync(tmp, join(dir, "records.json"));
+      checkpoint(dir, records);
     });
   }
+  complete(dir, count);
   return { records, count };
 }
