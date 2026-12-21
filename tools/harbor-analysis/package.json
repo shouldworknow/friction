@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "devDependencies": {
-    "@friction/analysis": "workspace:*"
+    "@friction/analysis": "workspace:*",
+    "effect": "catalog:"
   }
 }

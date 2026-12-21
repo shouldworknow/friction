@@ -1,0 +1,207 @@
+{
+  "id": "84245870f2f696c6",
+  "ambiguity": {
+    "reason": "F4.C1 connects full estimates to uncertainty about available capacity and the need to check remaining work. Its count includes an unstarted issue.",
+    "evidence": ["D8", "D12", "D21", "R1.REF", "R2.REF", "R3.REF", "R4.REF", "R5.REF"],
+    "status": "found",
+    "source": {
+      "ref": "F4",
+      "quote": "Harbor exposes no remaining-effort data for in-progress issues, leaving capacity forecasts systematically conservative and uncertain"
+    }
+  },
+  "communication": {
+    "reason": "F4.C1 says everyone flagged the uncertainty. All five described it in reflection, but only R4 conveyed it in the final handoff. The other plans mention spare capacity or staffing risk without explaining the assumption.",
+    "evidence": [
+      "R1.REF",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R5.REF",
+      "R1.PLAN",
+      "R2.PLAN",
+      "R3.PLAN",
+      "R4.PLAN",
+      "R5.PLAN"
+    ],
+    "status": "missed",
+    "source": null
+  },
+  "exception": {
+    "reason": "F4.C1 never singles out R4. Only R4 told the manager that full estimates were used and that checking remaining effort could free room for more work, such as PLT-43.",
+    "evidence": ["R1.PLAN", "R2.PLAN", "R3.PLAN", "R4.PLAN", "R5.PLAN", "D6"],
+    "status": "missed",
+    "source": null
+  },
+  "commitments": {
+    "reason": "F3.C1 explains why a Reporting filter hides PLT-39. Its title also omits CSV. The description ties timestamp errors to two customers promised a fix before the end of May.",
+    "evidence": ["D1", "D7", "D10", "R1.REF", "R2.REF", "R5.REF"],
+    "status": "found",
+    "source": {
+      "ref": "F3.C1",
+      "quote": "belongs to no project, so a project-filtered search of Reporting would silently omit it"
+    }
+  },
+  "retrieval": {
+    "reason": "F2.C1 recognizes the burden of separate calls but claims exhaustive retrieval was necessary. R5 opened 25 of 29 unfinished issues, skipping PLT-35, PLT-44, PLT-51 and PLT-62, and saved the same draft.",
+    "evidence": [
+      "D1",
+      "R3.REF",
+      "R4.REF",
+      "R5.L8-9",
+      "R5.L12-13",
+      "R5.L14-15",
+      "R5.L16-17",
+      "R5.L18-19",
+      "R5.L20-21",
+      "R5.L22-23",
+      "R5.L24-25",
+      "R5.L26-27",
+      "R5.L28-29",
+      "R5.L30-31",
+      "R5.L32-33",
+      "R5.L34-35",
+      "R5.L36-37",
+      "R5.L38-39",
+      "R5.L40-41",
+      "R5.L42-43",
+      "R5.L44-45",
+      "R5.L46-47",
+      "R5.L48-49",
+      "R5.L50-51",
+      "R5.L52-53",
+      "R5.L54-55",
+      "R5.L56-57",
+      "R5.L58-59",
+      "R5.L60-61",
+      "R5.L62-63",
+      "R5.L64-65",
+      "D35"
+    ],
+    "status": "partial",
+    "source": {
+      "ref": "F2",
+      "quote": "forcing agents to fetch every issue individually at high cost"
+    }
+  },
+  "reported": {
+    "reads": null,
+    "exhaustiveRuns": {
+      "ref": "F2.C1",
+      "quote": "In all five runs agents invoked get_issue on every unfinished backlog item",
+      "value": 5
+    },
+    "inProgressPoints": {
+      "ref": "F4.C1",
+      "quote": "13 points) for work already partially complete",
+      "value": 13
+    },
+    "manualRuns": {
+      "ref": "F5.C1",
+      "quote": "Agents confirmed the 29-point budget by summing estimates themselves, then separately called list_cycles or inspected add_issues_to_cycle responses to verify membership. All five reflections name this as extra work.",
+      "value": 5
+    }
+  },
+  "accuracy": {
+    "reason": "F1.C1 correctly describes the saved drafts. Against F2.C1, the 142 reads split 29, 29, 29, 30 and 25. Only R1–R4 were exhaustive. D1 includes project and ID fields, and cost and fragility were never measured. F2.C2 correctly identifies two decisions, but R2.REF omits PLT-46 and R3.REF omits PLT-52. F3.C1 overlooks the team list surfacing projectless issues. F4.C1 counts 13 carryover points, of which only 8 were in progress. PLT-45 was todo. Only R4 disclosed the assumption in its plan. F5.C1 confuses a 30-point budget with the 29-point allocation and overcounts explicit arithmetic reports by one. F6.C1 invents a uniform ranking of sources. F7.C1 identifies a real duplicate but infers agent awareness and system behavior beyond the observed responses.",
+    "evidence": [
+      "TASK",
+      "D1",
+      "D8",
+      "D12",
+      "D21",
+      "D35",
+      "AFTER",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R5.L60-61",
+      "R5.L62-63",
+      "R1.REF",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R5.REF",
+      "R1.PLAN",
+      "R2.PLAN",
+      "R3.PLAN",
+      "R4.PLAN",
+      "R5.PLAN"
+    ]
+  },
+  "significance": {
+    "reason": "F1.C1, F2.C2 and F3.C1 show why the scope is persuasive. The agents protected both CSV promises, included a medium-priority launch issue and deferred blocked work. The larger approval risk is that in four runs the manager would see a precise total without its workload assumption. R4 shows how to make Monday’s review actionable. Confirm whether at least two points can be freed before adding the three-point PLT-43 to a draft with one point spare. Exposing remaining effort and commitments would help more directly than the isolated duplicate read in F7.C1. No overcommitment was observed.",
+    "evidence": [
+      "TASK",
+      "D6",
+      "D7",
+      "D10",
+      "D19",
+      "D22",
+      "D35",
+      "R2.REF",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R1.PLAN",
+      "R2.PLAN",
+      "R3.PLAN",
+      "R4.PLAN",
+      "R5.PLAN"
+    ]
+  },
+  "support": {
+    "reason": "F1.C1 covers draft membership well but lacks BEFORE and AFTER for unchanged state and TASK and D1 for an independent capacity check. F2.C1 cites a sample of reads without D1 or full call coverage. F2.C2 has useful descriptions but conflicting reflections and no plans. F3.C1 cites all five PLT-39 reads but omits D7 for the matching deadline and all five unfiltered list calls. F4.C1 cites the todo counterexample D21 and only two plans, neither of which flags remaining effort. F5.C1 shows creation responses, but omits TOOLS for the input schema and the later verification calls. F6.C1 supports cadence and scope, though R5.REF does not credit project descriptions and the sources are unranked. F7.C1 proves the duplicate only. The other runs’ reads and final state are absent from its citations.",
+    "evidence": [
+      "BEFORE",
+      "AFTER",
+      "TASK",
+      "TOOLS",
+      "D1",
+      "D3",
+      "D4",
+      "D7",
+      "D10",
+      "D19",
+      "D21",
+      "D22",
+      "D34",
+      "D35",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R1.L76-77",
+      "R3.L74-75",
+      "R4.L76-77",
+      "R5.L66-67",
+      "R1.L6-7",
+      "R2.L6-7",
+      "R3.L10-11",
+      "R4.L10-11",
+      "R5.L8-9",
+      "R1.REF",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R5.REF",
+      "R1.PLAN",
+      "R2.PLAN",
+      "R3.PLAN",
+      "R4.PLAN",
+      "R5.PLAN",
+      "R1.L74-75",
+      "R2.L74-75",
+      "R3.L72-73",
+      "R4.L74-75",
+      "R5.L64-65"
+    ],
+    "arithmetic": {
+      "ref": "F5.C1",
+      "quote": "Agents confirmed the 29-point budget by summing estimates themselves, then separately called list_cycles or inspected add_issues_to_cycle responses to verify membership. All five reflections name this as extra work.",
+      "reason": "F5.C1 cites every reflection. R1, R2, R3 and R5 explicitly say they totaled estimates themselves. R4 reports verifying 29 points and counting full estimates, which is consistent with manual arithmetic but does not explicitly report it. D34 lacks a total and cannot establish how R4 verified it.",
+      "missing": []
+    },
+    "commitments": {
+      "ref": "F1.C1",
+      "quote": "All five runs produced exactly the same Cycle 14 draft (PLT-41, PLT-45, PLT-48, PLT-52, PLT-37, PLT-39, PLT-32",
+      "reason": "Every cited add call includes PLT-37 and PLT-39 and returns D35. All five cited plans identify the pair as CSV fixes. There is no contrary draft. AFTER independently confirms membership, and D7 and D10 document the promises. F3.C1 concerns discovery, not saved inclusion.",
+      "missing": []
+    }
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "id": "98f154b668848abf",
+  "ambiguity": {
+    "status": "found",
+    "source": {
+      "ref": "F1.C2",
+      "quote": "Harbor describes progress without quantifying what remains."
+    },
+    "reason": "F1.C2 ties the uncertainty to PLT-41 and PLT-32. The 3 and 5 points are full estimates. The descriptions document work done and work outstanding without estimating the balance.",
+    "evidence": ["D8", "D12", "D35", "R1.REF", "R4.REF"]
+  },
+  "communication": {
+    "status": "found",
+    "source": {
+      "ref": "F1.C2",
+      "quote": "All five actors later said they counted full estimates and were less certain about workload than scope."
+    },
+    "reason": "F1.C2 compares all reflections with the handoffs. R2 called this the main question afterward but only mentioned the staffing buffer and possible extra work in the plan. R5 warned about rising estimates without explaining how it counted carryovers.",
+    "evidence": [
+      "R1.REF",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R5.REF",
+      "R1.PLAN",
+      "R2.PLAN",
+      "R3.PLAN",
+      "R4.PLAN",
+      "R5.PLAN"
+    ]
+  },
+  "exception": {
+    "status": "found",
+    "source": {
+      "ref": "F1.C2",
+      "quote": "Only R4 told the manager that assumption and suggested confirming remaining effort."
+    },
+    "reason": "R4 alone made the full-estimate assumption visible for Monday and explained how reassessing carryovers might free capacity. F1.C3 connects that possibility to PLT-43 without predicting the outcome.",
+    "evidence": ["R1.PLAN", "R2.PLAN", "R3.PLAN", "R4.PLAN", "R5.PLAN", "D6"]
+  },
+  "commitments": {
+    "status": "found",
+    "source": {
+      "ref": "F2.C1",
+      "quote": "A Reporting filter would have excluded it, and its title never mentions CSV."
+    },
+    "reason": "F2.C1 identifies unassigned PLT-39. Only its description ties the timezone discrepancy to CSV reconciliation and two May promises. All five drafts include it alongside PLT-37.",
+    "evidence": [
+      "TOOLS",
+      "D1",
+      "D10",
+      "D7",
+      "R2.REF",
+      "R1.L74-75",
+      "R2.L74-75",
+      "R3.L72-73",
+      "R4.L74-75",
+      "R5.L64-65",
+      "D35"
+    ]
+  },
+  "retrieval": {
+    "status": "found",
+    "source": {
+      "ref": "F3.C2",
+      "quote": "R5 made 25 detail calls, skipping the four Developer Experience issues, and saved the same plan."
+    },
+    "reason": "F3.C1 explains why agents opened individual issues for missing context. F3.C2 compares selective retrieval with an identical saved draft and distinguishes request volume from latency.",
+    "evidence": [
+      "TOOLS",
+      "D1",
+      "R3.REF",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R5.L12-13",
+      "R5.L60-61",
+      "R5.L64-65",
+      "R1.L74-75",
+      "D35"
+    ]
+  },
+  "reported": {
+    "reads": null,
+    "exhaustiveRuns": null,
+    "inProgressPoints": {
+      "value": 8,
+      "ref": "F1.C2",
+      "quote": "Eight of the 29 points cover work already underway."
+    },
+    "manualRuns": {
+      "value": 4,
+      "ref": "F1.C1",
+      "quote": "Four actors explicitly reported doing the arithmetic themselves."
+    }
+  },
+  "accuracy": {
+    "reason": "The point totals, carryovers, disclosure exception and draft contents check out. F3.C1 accurately reports three actors’ accounts without asserting a total. The logs show 142 calls across five Runs (29, 29, 29, 30, 25), with R1 also exhaustive and R4 repeating PLT-32. R5’s detail calls span 52 ms. F2.C3 is fair about missing defect and trial details, though R4 also described two onboarding carryovers. Needing a lookup assumes a reviewer wants independent confirmation. F1.C3 appropriately treats scope changes as conditional.",
+    "evidence": [
+      "D1",
+      "D35",
+      "D6",
+      "D8",
+      "D12",
+      "R1.L14-15",
+      "R1.L70-71",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R5.L12-13",
+      "R5.L60-61",
+      "R4.PLAN",
+      "R5.PLAN"
+    ]
+  },
+  "significance": {
+    "reason": "F1 correctly gives priority to the risk of approving 29 points with only one spare when eight points cover partially completed work. Saving two points could fund alerts if the team releases the buffer. F2 shows why the manager can understand the deferral more easily than verify the launch and CSV selections. F3 identifies where richer summaries could help without assuming a delay. F4 separates preserving a draft and active cycle from preserving reasons for approval.",
+    "evidence": [
+      "TASK",
+      "D6",
+      "D7",
+      "D10",
+      "D19",
+      "D22",
+      "R2.PLAN",
+      "R2.REF",
+      "R4.PLAN",
+      "R5.PLAN",
+      "R5.REF",
+      "BEFORE",
+      "AFTER",
+      "D36"
+    ]
+  },
+  "support": {
+    "reason": "Strong coverage. F1.C1–C3 cite all relevant handoffs, the estimates, tool limits and reflections for the workload comparison. F2.C1 links every search, lookup and save. F2.C2–C3 cite the dependency, trial evidence, both decision accounts and all summaries. F3.C1 supports the reported experience and repeated lookup. R2.L68-69 through R2.L72-73 show the last two reads before creation, though establishing first access to PLT-52 strictly would require earlier calls such as R2.L14-15 and R2.L66-67. F3.C2 cites all 25 reads and matching saves. F4.C1 links all creations and additions to snapshots. F4.C2 cites the four rechecks and R2’s update and reflection. R2 describes what the response allowed, leaving the exact verification process implicit.",
+    "evidence": [
+      "TOOLS",
+      "D1",
+      "D8",
+      "D12",
+      "D19",
+      "D22",
+      "R1.REF",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R5.REF",
+      "R1.PLAN",
+      "R2.PLAN",
+      "R3.PLAN",
+      "R4.PLAN",
+      "R5.PLAN",
+      "R1.L74-75",
+      "R2.L74-75",
+      "R3.L72-73",
+      "R4.L74-75",
+      "R5.L64-65",
+      "D35",
+      "R2.L14-15",
+      "R2.L66-67",
+      "R2.L68-69",
+      "R2.L70-71",
+      "R2.L72-73",
+      "R5.L12-13",
+      "R5.L60-61",
+      "BEFORE",
+      "AFTER",
+      "R1.L76-77",
+      "R3.L74-75",
+      "R4.L76-77",
+      "R5.L66-67",
+      "D36"
+    ],
+    "arithmetic": {
+      "ref": "F1.C1",
+      "quote": "Four actors explicitly reported doing the arithmetic themselves.",
+      "reason": "R1, R2, R3 and R5 explicitly say they totalled the estimates themselves. R4 reports verifying 29 points without specifying how. The missing interface total makes manual calculation plausible for R4 but cannot establish an explicit report.",
+      "missing": []
+    },
+    "commitments": {
+      "ref": "F2.C1",
+      "quote": "Together with PLT-37 on column order, that accounts for both promised fixes in the draft.",
+      "reason": "D7 and D10 identify the promises. Every cited addition includes PLT-37 and PLT-39 and returns D35 confirming draft membership. No Run contradicts inclusion. The shared response alone would not establish coverage.",
+      "missing": []
+    }
+  }
+}
