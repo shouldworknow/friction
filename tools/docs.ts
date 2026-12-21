@@ -7,27 +7,24 @@ import { fromMarkdown } from "mdast-util-from-markdown";
 import { toString } from "mdast-util-to-string";
 import { visit } from "unist-util-visit";
 
-export type DocRule =
+type DocRule =
   | "docs/broken-link"
   | "docs/broken-anchor"
   | "docs/unlinked-doc"
   | "docs/observation-name";
 
-export type DocIssue = {
+type DocIssue = {
   readonly rule: DocRule;
   readonly file: string;
   readonly line?: number;
   readonly message: string;
 };
 
-export type DocsSnapshot = {
-  readonly markdown: ReadonlyMap<string, string>;
-  readonly exists: (relativePath: string) => boolean;
-};
-
 type LinkRef = {
+  readonly kind: "link" | "image";
   readonly line: number;
   readonly target: string;
+  readonly resolved: ResolvedTarget | undefined;
 };
 
 type ResolvedTarget = {
@@ -38,26 +35,35 @@ type ResolvedTarget = {
 const observationPattern = /^docs\/observations\/\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 const entryPoints = ["README.md", "AGENTS.md"] as const;
 
-function parseDocument(content: string) {
+function parseDocument(file: string, content: string) {
   const tree = fromMarkdown(content);
   const slugger = new GithubSlugger();
   const anchors = new Set<string>();
   const links: LinkRef[] = [];
-  const references = new Set<string>();
+  const references = new Map<string, LinkRef["kind"]>();
 
   visit(tree, (node) => {
     if (node.type === "heading") anchors.add(slugger.slug(toString(node, { includeHtml: false })));
-    if (node.type === "linkReference" || node.type === "imageReference") {
-      references.add(node.identifier);
+    if (node.type === "linkReference") references.set(node.identifier, "link");
+    if (node.type === "imageReference" && !references.has(node.identifier)) {
+      references.set(node.identifier, "image");
     }
   });
 
   // Only the first definition of a used reference supplies a destination.
   visit(tree, (node) => {
-    if (node.type === "definition" && !references.delete(node.identifier)) return;
     if (node.type !== "definition" && node.type !== "link" && node.type !== "image") return;
-    if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(node.url)) return;
-    links.push({ line: node.position!.start.line, target: node.url });
+    const kind = node.type === "definition" ? references.get(node.identifier) : node.type;
+    if (!kind) return;
+    if (node.type === "definition") references.delete(node.identifier);
+
+    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(node.url)) return;
+    links.push({
+      kind,
+      line: node.position!.start.line,
+      target: node.url,
+      resolved: resolveTarget(file, node.url),
+    });
   });
 
   return { anchors, links };
@@ -78,94 +84,87 @@ function resolveTarget(sourceFile: string, target: string): ResolvedTarget | und
   return { path: relative.replace(/\/$/, ""), anchor };
 }
 
-function checkFileLinks(
-  file: string,
-  links: LinkRef[],
-  snapshot: DocsSnapshot,
-  documents: ReadonlyMap<string, ReturnType<typeof parseDocument>>,
-  edges: Map<string, Set<string>>,
-): DocIssue[] {
-  const issues: DocIssue[] = [];
-  const targets = new Set<string>();
-  edges.set(file, targets);
-
-  for (const ref of links) {
-    const resolved = resolveTarget(file, ref.target);
-    if (!resolved) {
-      issues.push({
-        rule: "docs/broken-link",
-        file,
-        line: ref.line,
-        message: `Link target "${ref.target}" escapes the repository root.`,
-      });
-      continue;
-    }
-
-    if (!snapshot.exists(resolved.path)) {
-      issues.push({
-        rule: "docs/broken-link",
-        file,
-        line: ref.line,
-        message: `Link target "${ref.target}" does not exist.`,
-      });
-      continue;
-    }
-
-    if (snapshot.markdown.has(resolved.path)) targets.add(resolved.path);
-
-    const anchors = documents.get(resolved.path)?.anchors;
-    if (resolved.anchor !== undefined && anchors && !anchors.has(resolved.anchor)) {
-      issues.push({
-        rule: "docs/broken-anchor",
-        file,
-        line: ref.line,
-        message: `Heading anchor "#${resolved.anchor}" does not exist in ${resolved.path}.`,
-      });
-    }
-  }
-
-  return issues;
+function gitPaths(root: string, ...args: string[]) {
+  return execFileSync("git", [...args, "-z"], { cwd: root, encoding: "utf8" })
+    .split("\0")
+    .filter(Boolean);
 }
 
-function reachableDocs(
-  markdown: ReadonlyMap<string, string>,
-  edges: ReadonlyMap<string, Set<string>>,
-): Set<string> {
-  const visited = new Set<string>();
-  const queue: string[] = entryPoints.filter((entry) => markdown.has(entry));
+function readRepository(root: string) {
+  const files = gitPaths(root, "ls-files", "--cached", "--others", "--exclude-standard");
+  // The index can still list children of a removed or replaced directory.
+  const deleted = new Set(gitPaths(root, "diff-files", "--name-only", "--diff-filter=D"));
 
-  for (let index = 0; index < queue.length; index++) {
-    const current = queue[index]!;
-    if (visited.has(current)) continue;
-    visited.add(current);
+  const paths = new Set<string>(["."]);
+  const documents = new Map<string, ReturnType<typeof parseDocument>>();
+  for (const file of files) {
+    if (deleted.has(file)) continue;
+    const path = join(root, file);
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) continue;
 
-    for (const next of edges.get(current) ?? []) {
-      if (!visited.has(next)) queue.push(next);
+    paths.add(file);
+    for (let dir = posix.dirname(file); !paths.has(dir); dir = posix.dirname(dir)) {
+      paths.add(dir);
     }
+    if (file.endsWith(".md")) documents.set(file, parseDocument(file, readFileSync(path, "utf8")));
   }
 
-  return visited;
+  return { paths, documents };
 }
 
-function checkDocumentGraphAndNames(
-  markdown: ReadonlyMap<string, string>,
-  reachable: ReadonlySet<string>,
-): DocIssue[] {
+type Repository = ReturnType<typeof readRepository>;
+
+function linkIssue(repo: Repository, file: string, link: LinkRef): DocIssue | undefined {
+  const { line, target, resolved } = link;
+  if (!resolved || !repo.paths.has(resolved.path)) {
+    const reason = resolved ? "does not exist" : "escapes the repository root";
+    return { rule: "docs/broken-link", file, line, message: `Link target "${target}" ${reason}.` };
+  }
+
+  const { path, anchor } = resolved;
+  const destination = repo.documents.get(path);
+  if (anchor && destination && !destination.anchors.has(anchor)) {
+    return {
+      rule: "docs/broken-anchor",
+      file,
+      line,
+      message: `Heading anchor "#${anchor}" does not exist in ${path}.`,
+    };
+  }
+  return undefined;
+}
+
+function reachableDocs({ documents }: Repository) {
+  const reachable = new Set<string>(entryPoints);
+  for (const file of reachable) {
+    for (const { kind, resolved } of documents.get(file)?.links ?? []) {
+      if (kind === "link" && resolved && documents.has(resolved.path)) reachable.add(resolved.path);
+    }
+  }
+  return reachable;
+}
+
+export function checkRepositoryDocs(root = process.cwd()): DocIssue[] {
+  const repo = readRepository(root);
+  const reachable = reachableDocs(repo);
   const issues: DocIssue[] = [];
 
-  for (const file of markdown.keys()) {
+  for (const [file, document] of repo.documents) {
+    for (const link of document.links) {
+      const issue = linkIssue(repo, file, link);
+      if (issue) issues.push(issue);
+    }
+
     if (file.startsWith("docs/observations/")) {
       if (!observationPattern.test(file)) {
         issues.push({
           rule: "docs/observation-name",
           file,
-          message: "Observation filename must match YYYY-MM-DD-<topic>.md.",
+          message:
+            "Use YYYY-MM-DD-<topic>.md with lowercase words or digits separated by hyphens, e.g. 2026-12-19-api-errors.md.",
         });
       }
-      continue;
-    }
-
-    if (file.startsWith("docs/") && !reachable.has(file)) {
+    } else if (file.startsWith("docs/") && !reachable.has(file)) {
       issues.push({
         rule: "docs/unlinked-doc",
         file,
@@ -175,46 +174,6 @@ function checkDocumentGraphAndNames(
   }
 
   return issues;
-}
-
-export function checkDocs(snapshot: DocsSnapshot): DocIssue[] {
-  const documents = new Map<string, ReturnType<typeof parseDocument>>();
-  for (const [file, content] of snapshot.markdown) {
-    documents.set(file, parseDocument(content));
-  }
-
-  const edges = new Map<string, Set<string>>();
-  const issues: DocIssue[] = [];
-  for (const [file, doc] of documents) {
-    issues.push(...checkFileLinks(file, doc.links, snapshot, documents, edges));
-  }
-
-  const reachable = reachableDocs(snapshot.markdown, edges);
-  issues.push(...checkDocumentGraphAndNames(snapshot.markdown, reachable));
-  return issues;
-}
-
-export function checkRepositoryDocs(root = process.cwd()): DocIssue[] {
-  const output = execFileSync(
-    "git",
-    ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-    { cwd: root, encoding: "utf8" },
-  );
-
-  const paths = new Set<string>(["."]);
-  const markdown = new Map<string, string>();
-  for (const file of output.split("\0")) {
-    const path = join(root, file);
-    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) continue;
-
-    paths.add(file);
-    for (let dir = posix.dirname(file); !paths.has(dir); dir = posix.dirname(dir)) {
-      paths.add(dir);
-    }
-    if (file.endsWith(".md")) markdown.set(file, readFileSync(path, "utf8"));
-  }
-
-  return checkDocs({ markdown, exists: (file) => paths.has(file) });
 }
 
 export function formatDocIssues(issues: readonly DocIssue[]): string {
