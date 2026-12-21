@@ -78,7 +78,7 @@ test.each([
   "stops before dispatch when token usage is unavailable ($input in, $output out)",
   async ({ input, output }) => {
     const { result, perform } = runWith(requestEdit(input, output));
-    await expect(result).rejects.toThrow("Run token limit reached");
+    await expect(result).rejects.toMatchObject({ reason: "usage-unavailable" });
     expect(perform).not.toHaveBeenCalled();
   },
 );
@@ -106,4 +106,29 @@ test("records an attempt before dispatch and preserves the response separately f
     response,
     isError: false,
   });
+});
+
+function answer(text: string): Response.PartEncoded[] {
+  return [
+    { type: "text", text },
+    {
+      type: "finish",
+      reason: "stop",
+      usage: { inputTokens: { total: 2 }, outputTokens: { total: 2 } },
+    },
+  ];
+}
+
+test("a blank final message interrupts the Run before asking for a reflection", async () => {
+  const { result, generateText, record } = runWith(answer("   "));
+  await expect(result).rejects.toMatchObject({ reason: "incomplete-turn" });
+  expect(record.handoff).not.toHaveBeenCalled();
+  expect(generateText).toHaveBeenCalledTimes(1);
+});
+
+test("a handoff on the final allowed turn still permits one reflection", async () => {
+  const { result, record } = runWith(requestEdit(3, 2), answer("Updated"), answer("Easy"));
+  await expect(result).resolves.toEqual("Easy");
+  expect(record.handoff).toHaveBeenCalledWith("Updated");
+  expect(record.reflection).toHaveBeenCalledWith(expect.objectContaining({ text: "Easy" }));
 });

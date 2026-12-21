@@ -20,11 +20,14 @@ export type Scenario = {
   limits: Tokens & { turns: number };
 };
 
-export function remainingTokens(budget: Tokens, usage: Usage): Tokens | undefined {
-  if (usage.input === undefined || usage.output === undefined) return undefined;
+export function remainingTokens(budget: Tokens, usage: Usage): Tokens | RunInterrupted {
+  if (usage.input === undefined || usage.output === undefined) {
+    return new RunInterrupted("usage-unavailable");
+  }
+
   const input = budget.input - usage.input;
   const output = budget.output - usage.output;
-  if (input <= 0 || output <= 0) return undefined;
+  if (input <= 0 || output <= 0) return new RunInterrupted("token-limit");
   return { input, output };
 }
 
@@ -45,6 +48,7 @@ export function interpretTurn(turn: Turn) {
 }
 
 const interruptions = {
+  "usage-unavailable": "Actor token usage unavailable",
   "token-limit": "Run token limit reached",
   "turn-limit": "Turn limit reached",
   "incomplete-turn": "Incomplete actor turn",

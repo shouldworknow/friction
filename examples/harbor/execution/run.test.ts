@@ -225,12 +225,42 @@ test("links each turn and the reflection to what the actor was offered after ada
   expect(records["R1.TURN1"]).toHaveProperty("request", "R1.REQUEST1");
   expect(records["R1.TURN2"]).toHaveProperty("request", "R1.REQUEST2");
   expect(records["R1.REFLECTION"]).toHaveProperty("request", "R1.REQUEST3");
+
+  const readRequest = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.JsonObject));
   for (const [i, request] of requests.entries()) {
-    const { messages: _history, ...settings } = Schema.decodeUnknownSync(
-      Schema.fromJsonString(Schema.JsonObject),
-    )(request);
+    const { messages: _history, ...settings } = readRequest(request);
     expect(records[`R1.REQUEST${i + 1}`]).toEqual(settings);
   }
   expect(records["R1.REQUEST3"]).not.toHaveProperty("tools");
   expect(JSON.stringify(saved(dir.path))).not.toContain("test-key");
+});
+
+test("times out an unanswered actor request and preserves its Context", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "timeout-"));
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  try {
+    vi.stubEnv("FRICTION_ANTHROPIC_API_KEY", "test-key");
+    const started = Promise.withResolvers<void>();
+    vi.stubGlobal(
+      "fetch",
+      (_url: string, init: RequestInit) =>
+        new Promise((_resolve, reject) => {
+          init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+          started.resolve();
+        }),
+    );
+
+    await Promise.all([
+      expect(collect(dir.path)).rejects.toThrow("Run timed out"),
+      started.promise.then(() => vi.advanceTimersByTimeAsync(300_000)),
+    ]);
+
+    expect(saved(dir.path)).toMatchObject({
+      "R1.STATUS": "interrupted",
+      "R1.INTERRUPTION": "timeout",
+      "R1.REQUEST1": { max_tokens: 2048 },
+    });
+  } finally {
+    vi.useRealTimers();
+  }
 });

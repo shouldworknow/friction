@@ -79,8 +79,8 @@ function reflect(history: Prompt.Prompt, followup: string, budget: Tokens, recor
     const usage = tokens(reply.usage);
     record.reflection({ text: reply.text, finish: reply.finishReason, usage });
 
-    if (!remainingTokens(budget, usage))
-      return yield* Effect.fail(new RunInterrupted("token-limit"));
+    const remaining = remainingTokens(budget, usage);
+    if (remaining instanceof RunInterrupted) return yield* Effect.fail(remaining);
     if (reply.finishReason !== "stop" || !reply.text.trim())
       return yield* Effect.fail(new RunInterrupted("incomplete-reflection"));
     return reply.text;
@@ -115,7 +115,7 @@ export function execute(scenario: Scenario, system: Interface, record: Recorder)
       record.turn(number, turn);
 
       const remaining = remainingTokens(budget, turn.usage);
-      if (!remaining) return yield* Effect.fail(new RunInterrupted("token-limit"));
+      if (remaining instanceof RunInterrupted) return yield* Effect.fail(remaining);
       budget = remaining;
 
       prompt = Prompt.concat(prompt, Prompt.fromResponseParts(reply.content));
