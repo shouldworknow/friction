@@ -97,9 +97,9 @@ test("a failing assertion fails verification even with full coverage", () => {
 test("unimported files in every source area count toward all four coverage thresholds", () => {
   const result = verify({
     ...covered,
-    "capabilities/analysis/missed.ts": sign,
+    "capabilities/analysis/core/missed.ts": sign,
     "evals/analysis/missed.ts": sign,
-    "examples/harbor/missed.ts": sign,
+    "examples/harbor/server/src/missed.ts": sign,
     "tools/missed.ts": sign,
   });
 
@@ -145,6 +145,7 @@ test("verification rejects unchecked data, incomplete switches, lost promises an
     ...covered,
     "capabilities/analysis/record.ts": `export const first = (records: string[]): string => records[0];
 export const record = JSON.parse("{}");
+export const title = () => document.title;
 
 export function label(state: "running" | "finished") {
   switch (state) {
@@ -166,15 +167,17 @@ export function label(state: "running" | "finished") {
   expect(result.output).toContain("typescript(switch-exhaustiveness-check)");
   expect(result.output).toContain("typescript(no-floating-promises)");
   expect(result.output).toContain("typescript(no-misused-promises)");
-  expect(result.output).toContain("eslint(no-restricted-globals)");
+  for (const name of ["document", "window"]) {
+    expect(result.output).toContain(`eslint(no-restricted-globals): Unexpected use of '${name}'`);
+  }
   expect(result.output).toContain("typescript(TS2304)");
 });
 
-test("verification rejects explicit any, focus, skips and conditional logic in tests", () => {
+test("verification reports test lint violations even when formatting fails", () => {
   const result = verify({
     "tools/example.test.ts": `import { expect, test } from "vite-plus/test";
 
-const value: any = 1;
+const value: any=1;
 
 test.only("focused", () => expect(value).toBe(1));
 test.skip("skipped", () => expect(1).toBe(1));
@@ -185,6 +188,7 @@ test("conditional", () => {
   });
 
   assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toContain("Formatting issues found");
   expect(result.output).toContain("typescript(no-explicit-any)");
   expect(result.output).toContain("vitest(no-focused-tests)");
   expect(result.output).toContain("vitest(no-disabled-tests)");
