@@ -1,3 +1,7 @@
+import { execFileSync } from "node:child_process";
+import { mkdirSync, mkdtempDisposableSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { checkDocs, checkRepositoryDocs, formatDocIssues, type DocsSnapshot } from "./docs.ts";
 
@@ -183,4 +187,28 @@ test("ignores unused definitions and code examples, including a nested fence", (
   });
 
   expect(checkDocs(docs)).toMatchObject([{ rule: "docs/unlinked-doc", file: "docs/orphan.md" }]);
+});
+
+test("a directory link needs a file that would survive a fresh checkout", () => {
+  using repo = mkdtempDisposableSync(join(tmpdir(), "friction-docs-"));
+  const cwd = repo.path;
+  execFileSync("git", ["init", "--quiet"], { cwd });
+  const dir = join(cwd, "docs/observations");
+  mkdirSync(dir, { recursive: true });
+  const note = join(dir, "2026-12-19-example.md");
+  writeFileSync(join(cwd, "README.md"), "[Notes](docs/observations/)");
+  writeFileSync(note, "# Example");
+
+  expect(checkRepositoryDocs(cwd)).toEqual([]);
+  execFileSync("git", ["add", "."], { cwd });
+  unlinkSync(note);
+  writeFileSync(join(cwd, ".gitignore"), "*.tmp");
+  writeFileSync(join(dir, "ignored.tmp"), "");
+
+  expect(checkRepositoryDocs(cwd)).toMatchObject([
+    { rule: "docs/broken-link", file: "README.md", line: 1 },
+  ]);
+
+  writeFileSync(join(dir, ".gitkeep"), "");
+  expect(checkRepositoryDocs(cwd)).toEqual([]);
 });

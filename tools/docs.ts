@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { lstatSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
 import { unescape as decode } from "node:querystring";
 import GithubSlugger from "github-slugger";
@@ -197,18 +197,24 @@ export function checkDocs(snapshot: DocsSnapshot): DocIssue[] {
 export function checkRepositoryDocs(root = process.cwd()): DocIssue[] {
   const output = execFileSync(
     "git",
-    ["ls-files", "--cached", "--others", "--exclude-standard", "*.md"],
+    ["ls-files", "-z", "--cached", "--others", "--exclude-standard"],
     { cwd: root, encoding: "utf8" },
   );
 
+  const paths = new Set<string>(["."]);
   const markdown = new Map<string, string>();
-  for (const rawFile of output.split(/\r?\n/)) {
-    const file = rawFile.replace(/\\/g, "/");
-    if (!file || !existsSync(join(root, file))) continue;
-    markdown.set(file, readFileSync(join(root, file), "utf8"));
+  for (const file of output.split("\0")) {
+    const path = join(root, file);
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) continue;
+
+    paths.add(file);
+    for (let dir = posix.dirname(file); !paths.has(dir); dir = posix.dirname(dir)) {
+      paths.add(dir);
+    }
+    if (file.endsWith(".md")) markdown.set(file, readFileSync(path, "utf8"));
   }
 
-  return checkDocs({ markdown, exists: (relativePath) => existsSync(join(root, relativePath)) });
+  return checkDocs({ markdown, exists: (file) => paths.has(file) });
 }
 
 export function formatDocIssues(issues: readonly DocIssue[]): string {
