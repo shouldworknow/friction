@@ -6,6 +6,7 @@
     "investigate": "node examples/harbor/execution/cli.ts",
     "analyze": "node examples/harbor/analysis/cli.ts",
     "compare": "node examples/harbor/analysis/cli.ts compare",
+    "documentation-audit": "node tools/documentation-audit.ts",
     "evaluate": "node evals/analysis/cli.ts",
     "verify": "vp check --continue-on-error --deny-warnings && vp test run --coverage"
   },
@@ -19,7 +20,8 @@
     "mdast-util-to-string": "catalog:",
     "typescript": "catalog:",
     "unist-util-visit": "catalog:",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "zod": "catalog:"
   },
   "packageManager": "pnpm@12.30.1"
 }
