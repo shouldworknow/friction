@@ -266,3 +266,31 @@ test("a reflection that crosses the token limit remains available as partial evi
   expect(saved(dir.path)).toHaveProperty(["R1.REFLECTION", "text"], "Reflection");
   expect(saved(dir.path)).toHaveProperty(["R1.STATUS"], "interrupted");
 });
+
+test("keeps an unknown Action in the conversation, blocks it locally and lets the actor recover", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "blocked-"));
+  const unknown = { ...create, id: "unknown", name: "publish_cycle" };
+  const requests = actor(calls(unknown), calls(create), stop("Draft"), stop("Recovered"));
+  const { records } = await collect(dir.path);
+  expect(records).toMatchObject({
+    "R1.TURN1": { usage: { input: 100, output: 10 } },
+    "R1.STEP1": { name: "publish_cycle", blocked: true, isError: true },
+    "R1.STEP2": { name: "create_cycle", isError: false },
+    "R1.STATUS": "finished",
+  });
+  expect(records["R1.STEP1"]).not.toHaveProperty("response");
+  expect(requests[1]).toContain("Friction blocked this action.");
+});
+
+test("the turn preserves where each proposed Action appeared in the actor's message", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "order-"));
+  actor(calls(text("First"), create, text("Then")), stop("Done"), stop("Fine"));
+  const { records } = await collect(dir.path);
+  expect(records["R1.TURN1"]).toMatchObject({
+    parts: [
+      text("First"),
+      { type: "tool-call", name: "create_cycle", id: "create", params: create.input },
+      text("Then"),
+    ],
+  });
+});

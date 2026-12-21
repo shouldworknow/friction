@@ -15,7 +15,11 @@ export async function discover(
       Effect.tryPromise({
         try: async (signal) => {
           if (!tools.some((tool) => tool.name === name) || !permitted(name)) {
-            return { feedback: "Friction blocked this action.", isError: true };
+            return {
+              blocked: true,
+              feedback: "Friction blocked this action.",
+              isError: true,
+            } as const;
           }
           if (!Schema.is(Schema.JsonObject)(params)) throw new Error("Invalid arguments");
           const response = CallToolResultSchema.parse(

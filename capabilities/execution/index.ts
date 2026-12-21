@@ -1,10 +1,28 @@
 import { Effect } from "effect";
 import { LanguageModel, Prompt, Tool, Toolkit, type Response } from "effect/ai";
 
+type MessagePart = { type: "text"; text: string } | ({ type: "tool-call" } & Action);
+
+function messageParts<T extends Record<string, Tool.Any>>(
+  content: readonly Response.Part<T, "deferred">[],
+) {
+  const parts: MessagePart[] = [];
+  for (const part of content) {
+    if (part.type === "text") parts.push({ type: "text", text: part.text });
+    if (part.type === "tool-call") {
+      const { id, name, params } = part;
+      parts.push({ type: "tool-call", id, name, params });
+    }
+  }
+  return parts;
+}
+
 export type RecordEntry = (id: string, value: unknown) => void;
 
 type Action = { name: string; params: unknown; id: string };
-type Feedback = { feedback: string; isError: boolean; response?: unknown };
+type Feedback =
+  | { feedback: string; isError: boolean; response: unknown }
+  | { feedback: string; isError: true; blocked: true };
 export type Interface = {
   instructions: string;
   tools: readonly {
@@ -53,10 +71,12 @@ export function execute(scenario: Scenario, system: Interface, record: RecordEnt
         prompt,
         toolkit,
         disableToolCallResolution: true,
+        toolCallValidation: "deferred",
       });
-      const actions = reply.toolCalls.map(({ id, name, params }) => ({ id, name, params }));
+      const parts = messageParts(reply.content);
+      const actions = parts.filter((part) => part.type === "tool-call");
       const usage = tokens(reply.usage);
-      record("TURN" + turn, { text: reply.text, actions, finish: reply.finishReason, usage });
+      record("TURN" + turn, { parts, finish: reply.finishReason, usage });
       if (!withinBudget(usage)) return yield* Effect.fail(new Error("Run token limit reached"));
       prompt = Prompt.concat(prompt, Prompt.fromResponseParts(reply.content));
       if (reply.finishReason === "stop" && !actions.length && reply.text.trim()) {
@@ -81,7 +101,8 @@ function performActions(
 ) {
   return Effect.gen(function* () {
     const results: Prompt.ToolResultPart[] = [];
-    for (const action of actions) {
+    for (const { id: callId, name, params } of actions) {
+      const action = { id: callId, name, params };
       const id = "STEP" + (previous + results.length + 1);
       record(id, action);
       const result = yield* system.perform(action);

@@ -29,7 +29,11 @@ test("a permission change keeps the Action discoverable and prevents the write",
       params: { teamId: "platform", name: "Test", startDate: "2027-05-17", endDate: "2027-05-28" },
     }),
   );
-  expect(result).toEqual({ isError: true, feedback: "Friction blocked this action." });
+  expect(result).toEqual({
+    blocked: true,
+    isError: true,
+    feedback: "Friction blocked this action.",
+  });
   expect(snapshot()).toEqual(before);
 });
 
