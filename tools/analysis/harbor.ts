@@ -18,15 +18,13 @@ function readRecord(records: AnalysisInput["records"], id: string) {
 export function evidenceText(records: AnalysisInput["records"], id: string) {
   const record = readRecord(records, id);
   if (typeof record === "string") return record;
+
   const body = JSON.stringify(record, null, 2);
-  if (
-    record &&
-    typeof record === "object" &&
-    "result" in record &&
-    typeof record["result"] === "string"
-  ) {
-    const result = readRecord(records, record["result"]);
-    return body + "\n\n" + JSON.stringify(result, null, 2);
-  }
-  return body;
+  if (!record || typeof record !== "object" || !("result" in record)) return body;
+
+  const responseId = record["result"];
+  if (typeof responseId !== "string") return body;
+
+  const response = readRecord(records, responseId);
+  return body + "\n\n" + JSON.stringify(response, null, 2);
 }

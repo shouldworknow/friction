@@ -1,11 +1,11 @@
 import { expect, test } from "vite-plus/test";
 import { validateAnalysis } from "@friction/analysis";
 import { harbor } from "./harbor.ts";
-import { renderReport } from "./report.ts";
+import { renderHarborReport } from "./report.ts";
 import sample from "./sample.json" with { type: "json" };
 
 test("every sample citation opens its Record in a self-contained report", () => {
-  const html = renderReport(validateAnalysis(sample, harbor.records), harbor, "Review");
+  const html = renderHarborReport(validateAnalysis(sample, harbor.records), harbor, "Review");
   const citations = sample.findings.flatMap((finding) =>
     finding.claims.flatMap((claim) => claim.evidence),
   );
@@ -34,7 +34,7 @@ test("each citation displays its own Record, including the response to a tool ca
   const claim = { statement: "A request was answered.", evidence: ["request", "call"] };
   const analysis = { findings: [{ title: "Answer", claims: [claim] }] };
 
-  const html = renderReport(analysis, input, "Test");
+  const html = renderHarborReport(analysis, input, "Test");
 
   const popovers = new Map(
     [...html.matchAll(/<aside popover id="record-([^"]+)">([\s\S]*?)<\/aside>/g)].map(
@@ -60,14 +60,14 @@ test("shows the result of a cited call and treats generated text as plain text",
     },
     harbor.records,
   );
-  const html = renderReport(analysis, harbor, "Test");
+  const html = renderHarborReport(analysis, harbor, "Test");
   expect(html).not.toContain("<script>");
   expect(html).toContain("a &amp; b");
   expect(html).toContain("Prevent duplicate carrier webhook processing");
 });
 
 test("reports an empty analysis explicitly", () => {
-  expect(renderReport({ findings: [] }, harbor, "Test")).toContain("No Findings");
+  expect(renderHarborReport({ findings: [] }, harbor, "Test")).toContain("No Findings");
 });
 
 test("resolves citations against the input being reported", () => {
@@ -82,13 +82,13 @@ test("resolves citations against the input being reported", () => {
     },
     input.records,
   );
-  const html = renderReport(analysis, input, "Test");
+  const html = renderHarborReport(analysis, input, "Test");
   expect(html).toContain("A revised proposal");
   expect(html).toContain(input.goal);
   expect(html).not.toContain("I used the full issue estimates");
 });
 
 test("labels the historical data even for a newly generated report", () => {
-  const html = renderReport({ findings: [] }, harbor, "Codex CLI");
+  const html = renderHarborReport({ findings: [] }, harbor, "Codex CLI");
   expect(html).toContain("before Harbor exposed remaining estimates");
 });
