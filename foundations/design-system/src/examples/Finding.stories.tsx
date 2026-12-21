@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ChevronLeft, ChevronRight, GitCompareArrows } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Footprints,
+  GitCommitHorizontal,
+  GitCompareArrows,
+  Microscope,
+} from "lucide-react";
 import { expect } from "storybook/test";
 
 import { Breadcrumbs } from "../components/breadcrumbs/Breadcrumbs.tsx";
@@ -27,19 +34,19 @@ type Story = StoryObj<typeof meta>;
 const finding = "Agents plan against an end date the server quietly changed";
 
 const sidebar = (
-  <Navigation.Root aria-label="Investigation">
+  <Navigation.Root aria-label="Acme">
     <Navigation.List>
       <Navigation.Item href="#findings" concept="Finding" count={8}>
         Findings
       </Navigation.Item>
-      <Navigation.Item href="#runs" concept="Run" count={5}>
-        Runs
+      <Navigation.Item href="#experiences" icon={Footprints}>
+        Experiences
       </Navigation.Item>
-      <Navigation.Item href="#scenario" concept="Scenario">
-        Scenario
+      <Navigation.Item href="#investigations" icon={Microscope} count={3}>
+        Investigations
       </Navigation.Item>
-      <Navigation.Item href="#comparisons" concept="Comparison">
-        Comparisons
+      <Navigation.Item href="#changes" icon={GitCommitHorizontal}>
+        Changes
       </Navigation.Item>
     </Navigation.List>
   </Navigation.Root>

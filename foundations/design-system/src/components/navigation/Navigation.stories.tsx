@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { House } from "lucide-react";
+import { GitCommitHorizontal, Microscope } from "lucide-react";
 import { expect } from "storybook/test";
 
 import {
@@ -28,18 +28,15 @@ const findings = [
 ];
 
 /**
- * The views of an Investigation, in the sidebar. The open view shows what it
- * holds beneath it, such as the most pressing Findings, and the current page
- * stands out.
+ * The views of a workspace, in the sidebar. The open view shows what it holds
+ * beneath it, such as the most pressing Findings, and the current page stands
+ * out. A view's name lines up with the others whether or not it has an icon.
  */
-export const Investigation: StoryObj = {
+export const Workspace: StoryObj = {
   render: () => (
     <div style={{ width: 264 }}>
-      <Navigation.Root aria-label="Investigation">
+      <Navigation.Root aria-label="Acme">
         <Navigation.List>
-          <Navigation.Item href="#overview" icon={House}>
-            Overview
-          </Navigation.Item>
           <Navigation.Item
             href="#findings"
             concept="Finding"
@@ -56,22 +53,19 @@ export const Investigation: StoryObj = {
           >
             Findings
           </Navigation.Item>
-          <Navigation.Item href="#runs" concept="Run" count={5}>
-            Runs
+          <Navigation.Item href="#experiences">Experiences</Navigation.Item>
+          <Navigation.Item href="#investigations" icon={Microscope} count={3}>
+            Investigations
           </Navigation.Item>
-          <Navigation.Item href="#scenario" concept="Scenario">
-            Scenario
+          <Navigation.Item href="#changes" icon={GitCommitHorizontal}>
+            Changes
           </Navigation.Item>
-          <Navigation.Item href="#comparisons" concept="Comparison">
-            Comparisons
-          </Navigation.Item>
-          <Navigation.Item href="#settings">Settings</Navigation.Item>
         </Navigation.List>
       </Navigation.Root>
     </div>
   ),
   play: async ({ canvas, canvasElement, userEvent, step }) => {
-    const nav = canvas.getByRole("navigation", { name: "Investigation" });
+    const nav = canvas.getByRole("navigation", { name: "Acme" });
     await expect(nav).toBeVisible();
 
     await step("marks the current page", async () => {
@@ -90,7 +84,7 @@ export const Investigation: StoryObj = {
     });
 
     await step("lines up the views' names, with or without an icon", async () => {
-      const names = ["Overview", "Findings", "Runs", "Settings"].map(
+      const names = ["Findings", "Experiences", "Investigations", "Changes"].map(
         (name) => canvas.getByText(name).getBoundingClientRect().left,
       );
       await expect(new Set(names).size).toBe(1);
@@ -99,11 +93,13 @@ export const Investigation: StoryObj = {
     });
 
     await step("shows counts beside their views", async () => {
-      await expect(canvas.getByRole("link", { name: "Runs 5" })).toHaveAttribute("href", "#runs");
+      await expect(canvas.getByRole("link", { name: "Investigations 3" })).toHaveAttribute(
+        "href",
+        "#investigations",
+      );
     });
 
     await step("tints and underlines a focused link", async () => {
-      await userEvent.tab();
       await userEvent.tab();
       await settled();
       const findingsLink = canvas.getByRole("link", { name: "Findings 8" });

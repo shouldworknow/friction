@@ -1,5 +1,11 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Footprints,
+  GitCommitHorizontal,
+  Microscope,
+} from "lucide-react";
 import { expect, screen, waitFor } from "storybook/test";
 
 import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
@@ -19,19 +25,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const sidebar = (
-  <Navigation.Root aria-label="Investigation">
+  <Navigation.Root aria-label="Acme">
     <Navigation.List>
       <Navigation.Item href="#findings" concept="Finding" count={8}>
         Findings
       </Navigation.Item>
-      <Navigation.Item href="#runs" concept="Run" count={5}>
-        Runs
+      <Navigation.Item href="#experiences" icon={Footprints}>
+        Experiences
       </Navigation.Item>
-      <Navigation.Item href="#scenario" concept="Scenario">
-        Scenario
+      <Navigation.Item href="#investigations" icon={Microscope} count={3}>
+        Investigations
       </Navigation.Item>
-      <Navigation.Item href="#comparisons" concept="Comparison">
-        Comparisons
+      <Navigation.Item href="#changes" icon={GitCommitHorizontal}>
+        Changes
       </Navigation.Item>
     </Navigation.List>
   </Navigation.Root>
@@ -116,7 +122,7 @@ export const Wide: Story = {
   args: { sidebar, children: null },
   render: () => <Screen />,
   play: async ({ canvas, userEvent, step }) => {
-    const nav = canvas.getByRole("navigation", { name: "Investigation" });
+    const nav = canvas.getByRole("navigation", { name: "Acme" });
     const main = canvas.getByRole("main");
     const pane = canvas.getByRole("complementary", { name: "Details" });
 
@@ -165,7 +171,7 @@ export const Medium: Story = {
     const trail = canvas.getByRole("navigation", { name: "Breadcrumb" }).getBoundingClientRect();
     const action = canvas.getByRole("button", { name: "An action with a longer name" });
     await expect(action.getBoundingClientRect().top).toBeLessThan(trail.bottom);
-    await expect(canvas.getByRole("navigation", { name: "Investigation" })).toBeVisible();
+    await expect(canvas.getByRole("navigation", { name: "Acme" })).toBeVisible();
   },
 };
 
@@ -179,7 +185,7 @@ export const Narrow: Story = {
   decorators: [width(375)],
   render: () => <Screen />,
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.queryByRole("navigation", { name: "Investigation" })).toBeNull();
+    await expect(canvas.queryByRole("navigation", { name: "Acme" })).toBeNull();
     // Where the page sits shortens, and the actions move beneath it.
     const trail = canvas.getByRole("navigation", { name: "Breadcrumb" });
     await expect(trail.scrollWidth).toBe(trail.clientWidth);
@@ -198,7 +204,7 @@ export const Narrow: Story = {
     await waitFor(() => expect(drawer).toBeVisible());
     document.addEventListener("click", stay);
     try {
-      await userEvent.click(screen.getByRole("link", { name: "Runs 5" }));
+      await userEvent.click(screen.getByRole("link", { name: "Investigations 3" }));
       await closed();
     } finally {
       document.removeEventListener("click", stay);
@@ -216,9 +222,9 @@ export const Drawer: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Open navigation" }));
     const drawer = await screen.findByRole("dialog", { name: "Navigation" });
     await waitFor(() => expect(drawer).toBeVisible());
-    await expect(
-      screen.getByRole("navigation", { name: "Investigation" }).closest("[role=dialog]"),
-    ).toBe(drawer);
+    await expect(screen.getByRole("navigation", { name: "Acme" }).closest("[role=dialog]")).toBe(
+      drawer,
+    );
   },
 };
 
@@ -233,6 +239,6 @@ export const Widened: Story = {
     const frame = canvasElement.querySelector<HTMLElement>("[data-width]")!;
     frame.style.width = "1000px";
     await closed();
-    await expect(canvas.getAllByRole("navigation", { name: "Investigation" })).toHaveLength(1);
+    await expect(canvas.getAllByRole("navigation", { name: "Acme" })).toHaveLength(1);
   },
 };

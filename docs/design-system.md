@@ -24,7 +24,7 @@ Present Records verbatim, set apart from Friction’s own writing. Mark Friction
 
 Open Evidence in context, beside or within the Finding it supports. Preserve scroll position, selection and unfinished work when someone returns.
 
-Frame every screen the same way: a sidebar, a header saying where the page sits with its actions, and the content, with supporting material such as Evidence in a pane beside it. Design for desktop screens, keeping Evidence beside a Finding on a typical laptop. As space runs out, move the pane beneath the content, then the sidebar into a drawer, keeping narrower screens usable rather than optimizing for them.
+Frame every screen the same way: a sidebar, a header saying where the page sits with its actions, and the content, with supporting material such as Evidence in a pane beside it. The sidebar opens with the workspace’s menu and search, then lists the workspace’s views, such as Findings, Experiences, Investigations and Changes. A place within a view, such as an Investigation, opens as a page rather than being switched to. Design for desktop screens, keeping Evidence beside a Finding on a typical laptop. As space runs out, move the pane beneath the content, then the sidebar into a drawer, keeping narrower screens usable rather than optimizing for them.
 
 ### Show strength and differences honestly
 

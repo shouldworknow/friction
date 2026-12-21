@@ -7,7 +7,7 @@ import { type Concept, conceptIcons } from "../icon/concepts.ts";
 const styles = navigation();
 
 export interface NavigationRootProps {
-  /** Names the navigation among others on the page, such as "Investigation". */
+  /** Names the navigation among others on the page, such as a workspace’s name. */
   "aria-label": string;
   children: ReactNode;
 }
@@ -77,7 +77,7 @@ function Item({ href, concept, icon, count, current, sublist, children }: Naviga
 }
 
 /**
- * Links to the views of a place, such as an Investigation, in a sidebar. An
+ * Links to the views of a place, such as a workspace, in a sidebar. An
  * open view can show what it holds beneath it, such as its most pressing
  * Findings.
  */
