@@ -20,6 +20,10 @@ Keep related behavior together and hide complexity behind simple interfaces. A g
 
 Keep knowledge of a decision close to the code that implements it. When that decision changes, the effects should remain local.
 
+## Write for the reader
+
+Make the intent and structure of code easy to understand. Use names that express the domain. Group related statements together and separate distinct steps visually. Prefer improving the code over adding comments.
+
 ## Practice test-driven development
 
 Use TDD by default, working one behavior at a time. Make exceptions for exploratory work.
