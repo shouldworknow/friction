@@ -1,7 +1,7 @@
 import { Effect, Stream } from "effect";
 import { LanguageModel, type Response } from "effect/ai";
 import { expect, test, vi } from "vite-plus/test";
-import { execute, type Interface, type ExecutionRecord } from "./index.ts";
+import { execute, type Interface, type Recorder } from "./index.ts";
 
 const action = { id: "change", name: "edit", params: { title: "Revised" } };
 const response = { saved: true, revision: 3 };
@@ -11,7 +11,10 @@ const scenario = {
   limits: { turns: 2, input: 20, output: 10 },
 };
 
-function requestEdit(input = 3, output = 2): Response.PartEncoded[] {
+function requestEdit(
+  input: number | undefined,
+  output: number | undefined,
+): Response.PartEncoded[] {
   return [
     { type: "tool-call", ...action },
     {
@@ -28,14 +31,19 @@ function runWith(...turns: Response.PartEncoded[][]) {
   );
   const model = LanguageModel.make({ generateText, streamText: () => Stream.empty });
   const perform = vi.fn<Interface["perform"]>(() =>
-    Effect.succeed({ feedback: "Saved", response, isError: false }),
+    Effect.succeed({ state: "responded", feedback: "Saved", response, isError: false }),
   );
   const system: Interface = {
     instructions: "Edit a document",
     tools: [{ name: "edit", inputSchema: { type: "object" } }],
     perform,
   };
-  const record = vi.fn<(...entry: ExecutionRecord) => void>();
+  const record = {
+    step: vi.fn<Recorder["step"]>(),
+    turn: vi.fn<Recorder["turn"]>(),
+    handoff: vi.fn<Recorder["handoff"]>(),
+    reflection: vi.fn<Recorder["reflection"]>(),
+  };
   const result = execute(scenario, system, record).pipe(
     Effect.provideServiceEffect(LanguageModel.LanguageModel, model),
     Effect.runPromise,
@@ -56,30 +64,44 @@ test.each([
     await expect(result).rejects.toThrow("Run token limit reached");
     expect(generateText).toHaveBeenCalledTimes(2);
     expect(perform).toHaveBeenCalledTimes(1);
-    expect(record).toHaveBeenCalledWith(
-      "TURN2",
+    expect(record.turn).toHaveBeenCalledWith(
+      2,
       expect.objectContaining({ usage: { input, output } }),
     );
   },
 );
 
+test.each([
+  { input: undefined, output: 2 },
+  { input: 3, output: undefined },
+])(
+  "stops before dispatch when token usage is unavailable ($input in, $output out)",
+  async ({ input, output }) => {
+    const { result, perform } = runWith(requestEdit(input, output));
+    await expect(result).rejects.toThrow("Run token limit reached");
+    expect(perform).not.toHaveBeenCalled();
+  },
+);
+
 test("the turn limit prevents a third model request after two edits", async () => {
-  const { result, generateText, perform } = runWith(requestEdit(), requestEdit(), requestEdit());
+  const { result, generateText, perform } = runWith(
+    requestEdit(3, 2),
+    requestEdit(3, 2),
+    requestEdit(3, 2),
+  );
   await expect(result).rejects.toThrow("Turn limit reached");
   expect(generateText).toHaveBeenCalledTimes(2);
   expect(perform).toHaveBeenCalledTimes(2);
 });
 
 test("records an attempt before dispatch and preserves the response separately from Feedback", async () => {
-  const { result, record, perform } = runWith(requestEdit(), requestEdit());
+  const { result, record, perform } = runWith(requestEdit(3, 2), requestEdit(3, 2));
   await expect(result).rejects.toThrow("Turn limit reached");
-  expect(record).toHaveBeenCalledWith("STEP1", action);
-  const firstStep = record.mock.calls.findIndex(([id]) => id === "STEP1");
-  expect(record.mock.invocationCallOrder[firstStep]).toBeLessThan(
-    perform.mock.invocationCallOrder[0]!,
-  );
-  expect(record).toHaveBeenCalledWith("STEP1", {
+  expect(record.step).toHaveBeenCalledBefore(perform);
+  expect(record.step).toHaveBeenNthCalledWith(1, 1, { ...action, state: "attempted" });
+  expect(record.step).toHaveBeenNthCalledWith(2, 1, {
     ...action,
+    state: "responded",
     feedback: "Saved",
     response,
     isError: false,

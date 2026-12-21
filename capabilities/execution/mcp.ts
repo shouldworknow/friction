@@ -1,7 +1,16 @@
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { Effect, Schema } from "effect";
-import type { Interface } from "./index.ts";
+import type { Interface } from "./execute.ts";
+
+function blocked(reason: "unknown-tool" | "permission") {
+  return {
+    state: "blocked",
+    reason,
+    feedback: "Friction blocked this action.",
+    isError: true,
+  } as const;
+}
 
 export async function discover(
   client: Client,
@@ -14,13 +23,9 @@ export async function discover(
     perform: ({ name, params }) =>
       Effect.tryPromise({
         try: async (signal) => {
-          if (!tools.some((tool) => tool.name === name) || !permitted(name)) {
-            return {
-              blocked: true,
-              feedback: "Friction blocked this action.",
-              isError: true,
-            } as const;
-          }
+          if (!tools.some((tool) => tool.name === name)) return blocked("unknown-tool");
+          if (!permitted(name)) return blocked("permission");
+
           if (!Schema.is(Schema.JsonObject)(params)) throw new Error("Invalid arguments");
           const response = CallToolResultSchema.parse(
             await client.callTool({ name, arguments: params }, undefined, { signal }),
@@ -28,7 +33,12 @@ export async function discover(
           const feedback = response.content
             .map((part) => (part.type === "text" ? part.text : JSON.stringify(part)))
             .join("\n");
-          return { response, feedback, isError: response.isError === true };
+          return {
+            state: "responded" as const,
+            response,
+            feedback,
+            isError: response.isError === true,
+          };
         },
         catch: () => new Error("MCP request interrupted"),
       }),

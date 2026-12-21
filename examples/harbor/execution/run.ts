@@ -5,7 +5,7 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Effect, Redacted, Schema } from "effect";
 import { AiError } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
-import { discover, execute, type ExecutionRecord } from "@friction/execution";
+import { discover, execute, type Recorder, type Interface } from "@friction/execution";
 import { createHarbor } from "../server/src/server.ts";
 import { followup } from "../scenarios/cycle-planning.ts";
 import type { HarborState } from "../server/src/model.ts";
@@ -21,7 +21,11 @@ const task = readFileSync(
 const readJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
 
 type RunRecord =
-  | ExecutionRecord
+  | ["INTERFACE", Pick<Interface, "instructions" | "tools">]
+  | ["PLAN" | "REF", string]
+  | [`TURN${number}`, Parameters<Recorder["turn"]>[1]]
+  | [`STEP${number}`, Parameters<Recorder["step"]>[1]]
+  | ["REFLECTION", Parameters<Recorder["reflection"]>[0]]
   | ["STATUS", "running" | "finished" | "interrupted"]
   | ["BEFORE" | "AFTER", HarborState];
 
@@ -43,7 +47,13 @@ async function run(
     await client.connect(planner);
     const system = await discover(client, () => true);
 
-    const program = execute({ task, followup, limits }, system, record).pipe(
+    record("INTERFACE", { instructions: system.instructions, tools: system.tools });
+    const program = execute({ task, followup, limits }, system, {
+      turn: (number, turn) => record(`TURN${number}`, turn),
+      step: (number, step) => record(`STEP${number}`, step),
+      handoff: (text) => record("PLAN", text),
+      reflection: (reflection) => record("REFLECTION", reflection),
+    }).pipe(
       Effect.provide(AnthropicLanguageModel.layer({ model, config: { max_tokens: 2048 } })),
       Effect.provide(AnthropicClient.layer({ apiKey: Redacted.make(key) })),
       Effect.provide(FetchHttpClient.layer),
@@ -54,7 +64,8 @@ async function run(
       ),
       Effect.timeout("5 minutes"),
     );
-    await Effect.runPromise(program, { signal });
+    const reflection = await Effect.runPromise(program, { signal });
+    record("REF", reflection);
     finished = true;
   } catch (error) {
     if (signal?.aborted) throw new Error("Run cancelled", { cause: error });

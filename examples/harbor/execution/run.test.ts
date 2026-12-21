@@ -30,8 +30,10 @@ test("records what the actor saw separately from the saved plan and reflection",
   expect(JSON.stringify(input.records)).not.toContain("test-key");
   expect(input.records).toMatchObject({
     "R1.STEP1": {
+      state: "responded",
       name: "create_cycle",
       params: create.input,
+      response: { structuredContent: { id: "cycle-14" } },
     },
     "R1.PLAN": "I've included two issues.",
     "R1.REF": "I forgot to assign them.",
@@ -185,7 +187,7 @@ test("keeps an unknown Action in the conversation, blocks it locally and lets th
   const { records } = await collect(dir.path);
   expect(records).toMatchObject({
     "R1.TURN1": { usage: { input: 100, output: 10 } },
-    "R1.STEP1": { name: "publish_cycle", blocked: true, isError: true },
+    "R1.STEP1": { name: "publish_cycle", state: "blocked", reason: "unknown-tool", isError: true },
     "R1.STEP2": { name: "create_cycle", isError: false },
     "R1.STATUS": "finished",
   });

@@ -30,7 +30,8 @@ test("a permission change keeps the Action discoverable and prevents the write",
     }),
   );
   expect(result).toEqual({
-    blocked: true,
+    state: "blocked",
+    reason: "permission",
     isError: true,
     feedback: "Friction blocked this action.",
   });

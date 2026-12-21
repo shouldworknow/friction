@@ -1,0 +1,45 @@
+export type Action = { id: string; name: string; params: unknown };
+
+export type ActionResult =
+  | { state: "responded"; response: unknown; feedback: string; isError: boolean }
+  | { state: "blocked"; reason: "unknown-tool" | "permission"; feedback: string; isError: true };
+
+export type Step = Action & ({ state: "attempted" } | ActionResult);
+
+export type MessagePart = { type: "text"; text: string } | ({ type: "tool-call" } & Action);
+
+export type Turn = { parts: MessagePart[]; finish: string; usage: Usage };
+export type Reflection = { text: string; finish: string; usage: Usage };
+
+export type Tokens = { input: number; output: number };
+type Usage = { input: number | undefined; output: number | undefined };
+
+export type Scenario = {
+  task: string;
+  followup: string;
+  limits: Tokens & { turns: number };
+};
+
+export function remainingTokens(budget: Tokens, usage: Usage): Tokens | undefined {
+  if (usage.input === undefined || usage.output === undefined) return undefined;
+  const input = budget.input - usage.input;
+  const output = budget.output - usage.output;
+  if (input <= 0 || output <= 0) return undefined;
+  return { input, output };
+}
+
+export function interpretTurn(turn: Turn) {
+  const calls = turn.parts.filter((part) => part.type === "tool-call");
+  if (turn.finish === "tool-calls" && calls.length > 0) {
+    const actions = calls.map(({ id, name, params }) => ({ id, name, params }));
+    return { kind: "actions", actions } as const;
+  }
+  if (turn.finish === "stop" && calls.length === 0) {
+    const text = turn.parts
+      .filter((part) => part.type === "text")
+      .map((part) => part.text)
+      .join("");
+    if (text.trim()) return { kind: "handoff", text } as const;
+  }
+  return { kind: "incomplete" } as const;
+}
