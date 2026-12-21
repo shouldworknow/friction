@@ -22,6 +22,22 @@ Use this prototype only with trusted synthetic data. Read-only mode restricts wr
 
 Successful generation also saves `trace.json` with instructions, elapsed time, commands, outputs and usage events. `elapsedMs` covers workspace setup, Codex execution, cleanup and validation. Keep traces private.
 
+## Evaluate an Analysis
+
+Run `vp run evaluate` to replay three [saved reviews](evaluation/cases/) offline. Each reviewer saw one anonymous candidate, the Goal, the same Records and the [rubric](evaluation/criteria.ts). The report shows the reviewer's reasons, source Records and candidate excerpts. `F2` means the second Finding's title and `F2.C1` its first Claim.
+
+Compare **Original** (the archived Codex Analysis) with **Curated** (the sample above). Both reviews credit the same five discoveries and extract the same counts. Read Evidence support for F1.C1 and F2.C1 to see what the six added citations establish. **Sonnet 4.6** is another archived Analysis that spots the Project filter risk but overstates the need to read every issue. These cases exercise known issues on one Scenario. They cannot establish a model ranking or generalization to other Scenarios.
+
+The reference counts include repeated detail calls, use distinct issues to check exhaustive coverage and sum estimates for in-progress issues in the draft. The manual arithmetic reference uses reviewed reflections. Runs 1, 2, 3 and 5 explicitly report doing the arithmetic. Run 4 mentions verification. Only explicit numbers are compared. “All five” counts and “every Run” stays unstated.
+
+### Review a new candidate
+
+1. From the repository root, substitute the path to the generated `analysis.json` in `node tools/harbor-analysis/evaluation/cli.ts --prompt analysis.json > packet.txt`. Calling Node directly keeps the task runner's banner and filename out of the packet.
+2. Give only `packet.txt` to a fresh agent. Ask it to follow the enclosed instructions and save its JSON as `review.json`. Keep the rubric and reviews out of the analyst's context.
+3. Run `vp run evaluate analysis.json review.json`. Request a fresh review if the candidate, instructions, Goal or Records change.
+
+Friction checks the packet ID, Record references and exact quotes for positive discoveries and reported counts. It checks that each extracted number occurs in its quote (digits or words from zero through ten). Reviewers can still misinterpret a quote or overlook a counterexample. Inspect the excerpts and Records before acting on a judgment.
+
 ## Checks
 
 Run `vp test run capabilities/analysis tools/harbor-analysis` for offline tests. They use a local stand-in for the Codex executable.

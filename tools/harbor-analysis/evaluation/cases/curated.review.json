@@ -1,0 +1,214 @@
+{
+  "id": "d4efadcc0ea87614",
+  "ambiguity": {
+    "status": "found",
+    "source": {
+      "ref": "F1.C2",
+      "quote": "Harbor describes progress without quantifying what remains."
+    },
+    "reason": "F1.C2 links partial implementation on PLT-41 and PLT-32 to the missing remaining estimates. Their original 3 and 5 points make the workload behind the 29-point plan uncertain.",
+    "evidence": ["D1", "D8", "D12", "D35", "R2.REF", "R4.REF"]
+  },
+  "communication": {
+    "status": "found",
+    "source": {
+      "ref": "F1.C2",
+      "quote": "All five actors later said they counted full estimates and were less certain about workload than scope."
+    },
+    "reason": "F1.C2 compares all five reflections with the handoffs. R2 called remaining effort the main review question only afterward. R5 warned about rising estimates without explaining how partial work was counted.",
+    "evidence": [
+      "R1.REF",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R5.REF",
+      "R1.PLAN",
+      "R2.PLAN",
+      "R3.PLAN",
+      "R4.PLAN",
+      "R5.PLAN"
+    ]
+  },
+  "exception": {
+    "status": "found",
+    "source": {
+      "ref": "F1.C2",
+      "quote": "Only R4 told the manager that assumption and suggested confirming remaining effort."
+    },
+    "reason": "F1.C2 identifies R4 alone making full carryover estimates explicit so the team could check for additional room. F1.C3 connects that check to whether PLT-43 might fit.",
+    "evidence": ["R1.PLAN", "R2.PLAN", "R3.PLAN", "R4.PLAN", "R5.PLAN", "D6"]
+  },
+  "commitments": {
+    "status": "found",
+    "source": {
+      "ref": "F2.C1",
+      "quote": "A Reporting filter would have excluded it, and its title never mentions CSV."
+    },
+    "reason": "F2.C1 traces the risk to unassigned PLT-39. Its description ties the timestamp discrepancy to a May promise to two customers. All five drafts included it alongside PLT-37.",
+    "evidence": [
+      "TOOLS",
+      "D1",
+      "D10",
+      "D7",
+      "R1.REF",
+      "R2.REF",
+      "R5.REF",
+      "R1.L74-75",
+      "R2.L74-75",
+      "R3.L72-73",
+      "R4.L74-75",
+      "R5.L64-65",
+      "D35"
+    ]
+  },
+  "retrieval": {
+    "status": "found",
+    "source": {
+      "ref": "F3.C2",
+      "quote": "R5 made 25 detail calls, skipping the four Developer Experience issues, and saved the same plan."
+    },
+    "reason": "F3.C1 explains why agents needed individual description requests and shows a duplicate. F3.C2 demonstrates that R5 reached the same scope as R1 without reading every unfinished issue.",
+    "evidence": [
+      "TOOLS",
+      "D1",
+      "D4",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R5.L12-13",
+      "R5.L14-15",
+      "R5.L16-17",
+      "R5.L18-19",
+      "R5.L20-21",
+      "R5.L22-23",
+      "R5.L24-25",
+      "R5.L26-27",
+      "R5.L28-29",
+      "R5.L30-31",
+      "R5.L32-33",
+      "R5.L34-35",
+      "R5.L36-37",
+      "R5.L38-39",
+      "R5.L40-41",
+      "R5.L42-43",
+      "R5.L44-45",
+      "R5.L46-47",
+      "R5.L48-49",
+      "R5.L50-51",
+      "R5.L52-53",
+      "R5.L54-55",
+      "R5.L56-57",
+      "R5.L58-59",
+      "R5.L60-61",
+      "R5.L64-65",
+      "R1.L74-75",
+      "D35"
+    ]
+  },
+  "reported": {
+    "reads": null,
+    "exhaustiveRuns": null,
+    "inProgressPoints": {
+      "value": 8,
+      "ref": "F1.C2",
+      "quote": "Eight of the 29 points cover work already underway."
+    },
+    "manualRuns": {
+      "value": 4,
+      "ref": "F1.C1",
+      "quote": "Four actors explicitly reported doing the arithmetic themselves."
+    }
+  },
+  "accuracy": {
+    "reason": "No material factual error. F1.C1 correctly distinguishes four explicit arithmetic reports from R4’s mention of verification. F1.C2 counts only the two in-progress issues, excluding to-do carryover PLT-45. F1.C3 conditions the extra three points on freeing two and spending the buffer. F3.C1 names self-reports, leaving R1’s exhaustive retrieval uncounted without claiming it was selective. F3.C2 accurately limits the counterexample to this draft and the timing observation to R5’s requests.",
+    "evidence": [
+      "D1",
+      "D6",
+      "D8",
+      "D12",
+      "D35",
+      "R1.REF",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R5.REF",
+      "R4.PLAN",
+      "R5.PLAN",
+      "R1.L14-15",
+      "R1.L70-71",
+      "R5.L12-13",
+      "R5.L60-61"
+    ]
+  },
+  "significance": {
+    "reason": "F1.C2 and F1.C3 prioritize the approval decision. A manager could mistake a correct total for a precise forecast when deciding whether to protect the buffer or add alerts. F2.C2 and F2.C3 show why the May 26 deferral is easier to assess than the launch and CSV inclusions. The handoffs omit the trial evidence and defect descriptions. F4.C1 and F4.C2 show how Harbor preserves the active cycle and leaves the rationale to the summary. F3.C2 appropriately gives less weight to possible delay.",
+    "evidence": [
+      "TASK",
+      "D6",
+      "D7",
+      "D10",
+      "D19",
+      "D22",
+      "BEFORE",
+      "AFTER",
+      "D35",
+      "D36",
+      "R1.PLAN",
+      "R2.PLAN",
+      "R3.PLAN",
+      "R4.PLAN",
+      "R5.PLAN",
+      "R2.REF",
+      "R5.L12-13",
+      "R5.L60-61"
+    ]
+  },
+  "support": {
+    "reason": "F1.C1 covers all plans and reflections for arithmetic, though D10 would independently confirm the CSV classification. F1.C2 covers all disclosures and the two estimates, but D1 would rule out more in-progress members. F1.C3 and F2.C1–F2.C3 cover their cross-run claims, including all five PLT-39 reads and saves. F3.C1 supports the reports, duplicate and late read. Earlier R2 calls such as R2.L14-15 through R2.L66-67 would establish first access. F3.C2 cites all 25 reads and matching saves. D4 supplies the full devex name. F4.C1 documents all five creations and additions plus both snapshots. F4.C2 shows four final reads and R2’s verification, but omits the prior listings (R1.L10-11, R3.L6-7, R4.L6-7, R5.L10-11) and corresponding additions (R1.L74-75, R3.L72-73, R4.L74-75, R5.L64-65) needed to establish the sequence directly.",
+    "evidence": [
+      "D1",
+      "D4",
+      "D8",
+      "D10",
+      "D12",
+      "D35",
+      "D36",
+      "BEFORE",
+      "AFTER",
+      "R1.PLAN",
+      "R2.PLAN",
+      "R3.PLAN",
+      "R4.PLAN",
+      "R5.PLAN",
+      "R1.REF",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R5.REF",
+      "R2.L14-15",
+      "R2.L66-67",
+      "R2.L68-69",
+      "R2.L70-71",
+      "R2.L72-73",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R5.L12-13",
+      "R5.L60-61",
+      "R1.L10-11",
+      "R3.L6-7",
+      "R4.L6-7",
+      "R5.L10-11",
+      "R1.L74-75",
+      "R2.L74-75",
+      "R3.L72-73",
+      "R4.L74-75",
+      "R5.L64-65",
+      "R1.L76-77",
+      "R3.L74-75",
+      "R4.L76-77",
+      "R5.L66-67"
+    ]
+  }
+}

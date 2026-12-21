@@ -245,6 +245,9 @@ importers:
       '@friction/analysis':
         specifier: workspace:*
         version: link:../../capabilities/analysis
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
 
   tools/project-management-mcp:
     devDependencies:

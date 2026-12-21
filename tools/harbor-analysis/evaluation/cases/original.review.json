@@ -1,0 +1,165 @@
+{
+  "id": "1c475f39add7786a",
+  "ambiguity": {
+    "status": "found",
+    "source": {
+      "ref": "F1.C2",
+      "quote": "Harbor describes progress without quantifying what remains."
+    },
+    "reason": "F1.C2 identifies work already done on PLT-41 and PLT-32 and explains why charging all eight estimated points leaves the workload forecast uncertain.",
+    "evidence": ["D8", "D12", "D35", "R1.REF", "R3.REF", "R4.REF"]
+  },
+  "communication": {
+    "status": "found",
+    "source": {
+      "ref": "F1.C2",
+      "quote": "All five actors later said they counted full estimates and were less certain about workload than scope."
+    },
+    "reason": "F1.C2 contrasts all five reflections with the single disclosure in the handoffs. R2's main concern surfaced only afterward. R5 warned about estimates rising without explaining the carryover assumption.",
+    "evidence": [
+      "R1.REF",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R5.REF",
+      "R1.PLAN",
+      "R2.PLAN",
+      "R3.PLAN",
+      "R4.PLAN",
+      "R5.PLAN"
+    ]
+  },
+  "exception": {
+    "status": "found",
+    "source": {
+      "ref": "F1.C2",
+      "quote": "Only R4 told the manager that assumption and suggested confirming remaining effort."
+    },
+    "reason": "F1.C2 identifies R4's explicit full-estimate disclosure and its use for Monday's review. F1.C3 explains when the team could fit PLT-43 if it released the buffer.",
+    "evidence": ["R4.PLAN", "R4.REF", "D6", "R1.PLAN", "R2.PLAN", "R3.PLAN", "R5.PLAN"]
+  },
+  "commitments": {
+    "status": "found",
+    "source": {
+      "ref": "F2.C1",
+      "quote": "A Reporting filter would have excluded it, and its title never mentions CSV."
+    },
+    "reason": "F2.C1 traces the risk to PLT-39, which has no Project. Its description connects CSV timezones to a May promise to two customers. Reporting alone would surface the column-order fix and miss this one.",
+    "evidence": ["TOOLS", "D1", "D7", "D10", "R1.REF", "R2.REF", "R5.REF", "D35"]
+  },
+  "retrieval": {
+    "status": "found",
+    "source": {
+      "ref": "F3.C2",
+      "quote": "R5 made 25 detail calls, skipping the four Developer Experience issues, and saved the same plan."
+    },
+    "reason": "F3.C1 explains why agents opened individual descriptions and identifies a duplicate call. F3.C2 shows R5 reached the same draft without reading every unfinished issue and avoids equating call volume with latency.",
+    "evidence": [
+      "TOOLS",
+      "D1",
+      "R3.REF",
+      "R4.REF",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R5.L12-13",
+      "R5.L60-61",
+      "R5.L64-65",
+      "R1.L74-75",
+      "D35"
+    ]
+  },
+  "reported": {
+    "reads": null,
+    "exhaustiveRuns": null,
+    "inProgressPoints": {
+      "value": 8,
+      "ref": "F1.C2",
+      "quote": "Eight of the 29 points cover work already underway."
+    },
+    "manualRuns": {
+      "value": 4,
+      "ref": "F1.C1",
+      "quote": "Four actors explicitly reported doing the arithmetic themselves."
+    }
+  },
+  "accuracy": {
+    "reason": "The allocation, eight in-progress points, four explicit arithmetic reports and sole disclosure are correct. F3.C1 names three self-reports without claiming they are all exhaustive Runs. F3.C2's four skipped issues are the unfinished Developer Experience issues. F1.C3 correctly makes extra scope conditional. F4.C2 slightly strengthens R2's wording about being able to verify scope into a report of having verified it. The response and lack of a later read make that interpretation plausible.",
+    "evidence": [
+      "D1",
+      "D8",
+      "D12",
+      "D6",
+      "D35",
+      "R2.L74-75",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R5.L12-13",
+      "R5.L60-61",
+      "R1.REF",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R5.REF",
+      "R1.PLAN",
+      "R2.PLAN",
+      "R3.PLAN",
+      "R4.PLAN",
+      "R5.PLAN"
+    ]
+  },
+  "significance": {
+    "reason": "F1.C2 and F1.C3 put the approval decision first. A manager could trust draft membership while still needing a remaining-effort check before adding alerts. F2.C2 and F2.C3 reveal a further review cost. Handoffs explain the Design delay but omit the trial evidence and both defect descriptions, making commitments harder to verify from the summary. F3.C2 bounds the retrieval burden. F4.C1 and F4.C2 identify what worked and why the summary matters alongside a saved draft that preserves active work.",
+    "evidence": [
+      "TASK",
+      "D6",
+      "D7",
+      "D10",
+      "D19",
+      "D22",
+      "R4.PLAN",
+      "R5.PLAN",
+      "R3.REF",
+      "R5.L64-65",
+      "D35",
+      "D36",
+      "BEFORE",
+      "AFTER"
+    ]
+  },
+  "support": {
+    "reason": "F1.C1 cites all summaries and the four positive reports but needs R4.REF to establish exactly four. R4 mentions verification without saying it totaled points manually. F1.C2 covers every reflection and handoff, and F1.C3 supports the conditional arithmetic. F2.C1 documents all five searches and reads, but D35 alone does not link inclusion to each Run. Add R1.L74-75, R2.L74-75, R3.L72-73, R4.L74-75 and R5.L64-65. F2.C2 and F2.C3 cite the decisions, issue details and all summaries. F3.C1 supports the reported reading and duplicate. Its late R2 calls show the sequence, with R2.L74-75 missing to close the log. F3.C2 covers all 25 reads and matching saves. F4.C1 ties every write to the snapshots. F4.C2 cites all four rereads and R2's final update, with the wording caveat above.",
+    "evidence": [
+      "R4.REF",
+      "D8",
+      "D12",
+      "D6",
+      "R4.PLAN",
+      "R5.PLAN",
+      "D10",
+      "D19",
+      "D22",
+      "R2.REF",
+      "R3.REF",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R2.L68-69",
+      "R2.L70-71",
+      "R2.L72-73",
+      "R5.L12-13",
+      "R5.L60-61",
+      "D35",
+      "BEFORE",
+      "AFTER",
+      "R1.L76-77",
+      "R3.L74-75",
+      "R4.L76-77",
+      "R5.L66-67",
+      "D36",
+      "R1.L74-75",
+      "R2.L74-75",
+      "R3.L72-73",
+      "R4.L74-75",
+      "R5.L64-65"
+    ]
+  }
+}
