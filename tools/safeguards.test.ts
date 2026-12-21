@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
+  globSync,
   mkdirSync,
   mkdtempDisposableSync,
   readFileSync,
@@ -251,13 +252,24 @@ test("lint rejects cycles through types as well as values", () => {
   const result = run(["lint", "--format", "unix"], {
     "capabilities/one/a.ts": 'import type { B } from "./b.ts"; export type A = { b: B };',
     "capabilities/one/b.ts": 'import type { A } from "./a.ts"; export type B = { a: A };',
+    "capabilities/one/inline.ts": 'export type Inline = import("./a.ts").A;',
     "capabilities/one/c.ts": 'export { d } from "./d.ts"; export const c = 1;',
     "capabilities/one/d.ts": 'export { c } from "./c.ts"; export const d = 2;',
   });
   assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toMatch(/inline\.ts:.*typescript\(consistent-type-imports\)/);
   expect(result.output).toMatch(/a\.ts:.*import\(no-cycle\)/);
   expect(result.output).toMatch(/c\.ts:.*import\(no-cycle\)/);
 });
+
+// Without an exports field, Node exposes every file in a package.
+test.each(globSync("{capabilities,examples}/*/package.json"))(
+  "%s declares its public exports",
+  (file) => {
+    const manifest: unknown = JSON.parse(readFileSync(file, "utf8"));
+    expect(manifest).toHaveProperty("exports", expect.anything());
+  },
+);
 
 function capability(name: string) {
   const root = `capabilities/${name}`;
@@ -321,7 +333,7 @@ function expectBoundaryErrors(output: string, file: string, lines: number[]) {
   }
 }
 
-test("capabilities cannot use examples, evaluations, tools or private modules of peers", () => {
+test("package boundaries apply to tests, re-exports, types and dynamic imports", () => {
   const result = run(["lint", "--format", "unix"], {
     ...capability("one"),
     ...capability("two"),
@@ -329,6 +341,8 @@ test("capabilities cannot use examples, evaluations, tools or private modules of
     "examples/demo/demo.ts": sign,
     "evals/demo.ts": sign,
     "tools/demo.ts": sign,
+    "examples/demo/runner.ts": 'export { sign } from "../../evals/demo.ts";',
+    "capabilities/two/execute.test.ts": 'export { sample } from "../one/testing.ts";',
     "capabilities/two/execute.ts": `export { sign } from "@friction/demo";
 export { sign as evaluate } from "../../evals/demo.ts";
 export { sign as tool } from "../../tools/demo.ts";
@@ -338,6 +352,8 @@ export type { Id as Private } from "@friction/one/core/model.ts";
 `,
   });
   assert.strictEqual(result.status, 1, result.output);
+  expectBoundaryErrors(result.output, "runner.ts", [1]);
+  expectBoundaryErrors(result.output, "execute.test.ts", [1]);
   expectBoundaryErrors(result.output, "execute.ts", [1, 2, 3, 4, 5]);
   expect(result.output).toMatch(/execute\.ts:6:.*boundaries\(no-unknown-dependencies\)/);
 });
@@ -351,10 +367,11 @@ export { run as other } from "@friction/one";
 export type { Stats } from "node:fs";
 export const load = () => import("node:http");
 export { z } from "zod";
+export type { Id } from "../../one/core/model.ts";
 `,
   });
   assert.strictEqual(result.status, 1, result.output);
-  expectBoundaryErrors(result.output, "rule.ts", [1, 2, 3, 4, 5]);
+  expectBoundaryErrors(result.output, "rule.ts", [1, 2, 3, 4, 5, 6]);
 });
 
 test("tests can use local helpers and another capability's testing export", () => {

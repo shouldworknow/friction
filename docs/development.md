@@ -22,12 +22,12 @@ Before requesting review, run `vp run verify`. It checks formatting, lint, types
 
 ### Work across module boundaries
 
-Use relative imports inside a package. To share code, declare a workspace dependency and import a public `@friction/…` export. The [permissions](../boundaries.config.ts) apply to types and values. Adding a capability under `capabilities/` needs no change to the rules.
+Use relative imports inside a package. Declare public entry points in `package.json` under `exports`. Consumers declare a workspace dependency and import the `@friction/…` package by name. The [permissions](../boundaries.config.ts) apply to types and values. Adding a capability under `capabilities/` needs no change to the rules.
 
 - A domain model in `core/` can use other domain models. To share one, point a package export directly at a file in `core/`. Keep orchestration and I/O out of that entry point. Use focused Effect imports such as `effect/Schema`.
 - Put reusable test helpers in `testing.ts` or `testing/`. Only tests and test helpers can import them. Expose them to other packages through `./testing`.
 
-Run `vp lint` to check imports and file cycles, including type-only cycles. Run `vp exec fallow architecture --cycles --fail-on-issues` to check for cycles between packages even when no individual file imports itself indirectly.
+Run `vp lint` to check imports and file cycles. Use `import type` declarations so the cycle check sees type dependencies. Run `vp exec fallow architecture --cycles --fail-on-issues` to check for cycles between packages even when no individual file imports itself indirectly.
 
 ## Commit and open a pull request
 
