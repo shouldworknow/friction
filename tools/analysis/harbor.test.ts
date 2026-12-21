@@ -19,8 +19,27 @@ test("the historical fixture preserves all five original Runs and their response
   }
   const calls = Object.entries(records).filter(([id]) => /^R\d+\.L/.test(id));
   expect(calls).toHaveLength(173);
-  expect(callsTo("get_issue")).toHaveLength(142);
   for (const [id] of calls) expect(evidenceText(records, id)).toContain("\n\n");
+});
+
+function issueLookups() {
+  const records = new Map(Object.entries(harbor.records));
+
+  return [...records.values()].flatMap((call) => {
+    if (typeof call !== "object" || !("tool" in call) || call.tool !== "get_issue") return [];
+    if (!("issueId" in call.arguments)) throw new Error("Missing issue ID");
+
+    return [{ requested: call.arguments.issueId, response: records.get(call.result) }];
+  });
+}
+
+test("each issue lookup points to the response for the requested issue", () => {
+  const lookups = issueLookups();
+  expect(lookups).toHaveLength(142);
+
+  for (const { requested, response } of lookups) {
+    expect(response).toMatchObject({ id: requested });
+  }
 });
 
 test("the manual arithmetic count cites every reflection, including the exception", () => {

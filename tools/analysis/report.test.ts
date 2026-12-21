@@ -6,11 +6,17 @@ import sample from "./sample.json" with { type: "json" };
 
 test("every sample citation opens its Record in a self-contained report", () => {
   const html = renderReport(validateAnalysis(sample, harbor.records), harbor, "Review");
-  const refs = [...html.matchAll(/<button popovertarget="record-([^"]+)"/g)];
-  expect(refs).toHaveLength(
-    sample.findings.flatMap((f) => f.claims.flatMap((c) => c.evidence)).length,
+  const citations = sample.findings.flatMap((finding) =>
+    finding.claims.flatMap((claim) => claim.evidence),
   );
-  for (const [, id] of refs) expect(html).toContain(`id="record-${id}"`);
+
+  const buttons = [...html.matchAll(/<button popovertarget="record-([^"]+)">([^<]+)<\/button>/g)];
+  expect(buttons.map(([, , label]) => label)).toEqual(citations);
+  for (const [, target, label] of buttons) expect(target).toBe(label);
+
+  const popovers = [...html.matchAll(/<aside popover id="record-([^"]+)">/g)];
+  expect(popovers.map(([, id]) => id)).toEqual([...new Set(citations)]);
+
   expect(html).toContain("I counted carryovers at their full point values");
   expect(html.indexOf(sample.findings[0]!.title)).toBeLessThan(
     html.indexOf(sample.findings[1]!.title),
