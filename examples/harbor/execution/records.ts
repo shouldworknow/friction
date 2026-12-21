@@ -1,5 +1,5 @@
 import { hash } from "node:crypto";
-import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
 import type { Recorder, Interface, RunInterrupted } from "@friction/execution";
@@ -91,7 +91,7 @@ export function loadCompleted(dir: string) {
     const statuses = Object.keys(records).filter((id) => /^R\d+\.STATUS$/.test(id));
     const finished = Array.from({ length: count }, (_, i) => records[`R${i + 1}.STATUS`]);
     if (statuses.length === count && finished.every((status) => status === "finished")) {
-      return { count, records };
+      return { count, records, sha256 };
     }
   } catch {
     // Parsing errors can contain private Records.
@@ -99,4 +99,17 @@ export function loadCompleted(dir: string) {
   throw new Error(
     "Choose a completed Harbor Investigation with its original records.json and harbor.json.",
   );
+}
+
+export function loadComparisonSources(baselineDir: string, afterDir: string) {
+  const baseline = loadCompleted(baselineDir);
+  const after = loadCompleted(afterDir);
+
+  const baselineFile = statSync(join(baselineDir, "records.json"));
+  const afterFile = statSync(join(afterDir, "records.json"));
+  if (baselineFile.dev === afterFile.dev && baselineFile.ino === afterFile.ino) {
+    throw new Error("Choose two different Harbor Investigations.");
+  }
+
+  return { baseline, after, identicalRecords: baseline.sha256 === after.sha256 };
 }

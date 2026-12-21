@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import type { AnalysisInput } from "@friction/analysis";
+import { findingsRequest } from "@friction/analysis";
 import { goal } from "../scenarios/cycle-planning.ts";
 
 const snapshot = Schema.Struct({
@@ -29,9 +29,36 @@ function savedDrafts(value: unknown) {
     });
 }
 
+function requestId(record: Schema.Json | undefined) {
+  if (
+    record &&
+    typeof record === "object" &&
+    "request" in record &&
+    typeof record["request"] === "string"
+  ) {
+    return record["request"];
+  }
+  return undefined;
+}
+
+export function requestForRecord(records: Schema.JsonObject, id: string) {
+  const turnOrReflection = id.replace(/\.REF$/, ".REFLECTION");
+  return requestId(records[turnOrReflection]);
+}
+
+export function qualifyRecords(records: Schema.JsonObject, prefix: string) {
+  const entries = Object.entries(records).map(([id, value]) => {
+    const request = requestId(value);
+    const record = request ? Object.assign({}, value, { request: prefix + request }) : value;
+    return [prefix + id, record] as const;
+  });
+
+  return Object.fromEntries(entries);
+}
+
 const readStep = Schema.decodeUnknownSync(Schema.Struct({ name: Schema.String }));
 
-function reviewRun(records: AnalysisInput["records"], number: number) {
+function reviewRun(records: Schema.JsonObject, number: number) {
   const prefix = "R" + number + ".";
   const after = prefix + "AFTER";
   const steps = Object.keys(records)
@@ -50,29 +77,31 @@ function reviewRun(records: AnalysisInput["records"], number: number) {
   };
 }
 
-export function liveInvestigation({
-  records,
-  count,
-}: {
-  records: AnalysisInput["records"];
-  count: 1 | 5;
-}) {
+export const liveRecordGuide = [
+  "TASK is the planning request. Rn identifies a Run.",
+  "INTERFACE shows what Harbor advertised. Where present, REQUEST entries show the settings and tools sent to the model after adaptation.",
+  "TURN parts preserve the order of text and proposed Actions. Match calls to STEP entries by ID.",
+  "A blocked STEP records Friction’s intervention. A STEP with a response shows both Harbor’s reply and the Feedback returned to the actor.",
+  "PLAN is the handoff. REF answers FOLLOWUP afterward.",
+  "BEFORE and AFTER are independent snapshots hidden from the actor. STATUS describes execution. Check the draft separately for planning success.",
+].join(" ");
+
+type LiveRecords = { records: Schema.JsonObject; count: 1 | 5 };
+
+export function reviewRuns({ records, count }: LiveRecords) {
+  return Array.from({ length: count }, (_, index) => reviewRun(records, index + 1));
+}
+
+export function liveInvestigation(investigation: LiveRecords) {
   return {
     goal,
     kind: "live" as const,
-    runs: Array.from({ length: count }, (_, i) => reviewRun(records, i + 1)),
+    runs: reviewRuns(investigation),
     brief:
-      count === 1
+      investigation.count === 1
         ? "Analyze one fresh Run for the developer of Harbor."
         : "Analyze five independent Runs of one Scenario for the developer of Harbor.",
-    recordGuide: [
-      "TASK is the planning request. Rn identifies a Run.",
-      "INTERFACE shows what Harbor advertised. Where present, REQUEST entries show the settings and tools sent to the model after adaptation.",
-      "TURN parts preserve the order of text and proposed Actions. Match calls to STEP entries by ID.",
-      "A blocked STEP records Friction’s intervention. A STEP with a response shows both Harbor’s reply and the Feedback returned to the actor.",
-      "PLAN is the handoff. REF answers FOLLOWUP afterward.",
-      "BEFORE and AFTER are independent snapshots hidden from the actor. STATUS describes execution. Check the draft separately for planning success.",
-    ].join(" "),
-    records,
+    recordGuide: liveRecordGuide,
+    ...findingsRequest(investigation.records),
   };
 }
