@@ -26,23 +26,19 @@ const assertions = [
   ["commitments", "Both CSV fixes saved", "Assignment calls"],
 ] as const;
 
-function changes(baseline: Result, result: Result) {
-  const differences = compareCitations(baseline, result);
-  const lines: string[] = [];
-  for (const [key, label] of assertions) {
-    const change = differences[key];
-    const current = result.coverage[key];
-    if (!change || !current) {
-      lines.push(
-        `- ${result.name} · ${label} — no identical Claim to compare with ${baseline.name}.`,
-      );
-      continue;
-    }
-    const subject = `**${label}** · ${result.name} ${current.ref}`;
-    if (change.added.length) lines.push(`- ${subject} added ${change.added.join(", ")}.`);
-    if (change.removed.length) lines.push(`- ${subject} dropped ${change.removed.join(", ")}.`);
+function citationChanges(baseline: Result, result: Result) {
+  const { matched, ambiguous, changes } = compareCitations(baseline, result);
+  const lines = [
+    `- ${result.name} · ${matched} of ${result.claims} Claims match unique statements in ${baseline.name}.`,
+  ];
+  if (ambiguous) lines.push(`  Skipped repeated statements (${ambiguous}).`);
+  if (matched && !changes.length) lines.push("  Citations on matching Claims are unchanged.");
+  for (const { before, after, added, removed } of changes) {
+    const from = before === after ? "" : ` (previously ${before})`;
+    if (added.length) lines.push(`  - ${result.name} ${after} added ${added.join(", ")}${from}.`);
+    if (removed.length)
+      lines.push(`  - ${result.name} ${after} dropped ${removed.join(", ")}${from}.`);
   }
-  if (!lines.length) lines.push(`- ${result.name} cites the same Records on both Claims.`);
   return lines;
 }
 
@@ -98,7 +94,7 @@ export function report(results: [Result, ...Result[]]) {
       ? [
           `## Citation changes from ${baseline.name}`,
           "",
-          ...others.flatMap((result) => changes(baseline, result)),
+          ...others.flatMap((result) => citationChanges(baseline, result)),
           "",
         ]
       : []),

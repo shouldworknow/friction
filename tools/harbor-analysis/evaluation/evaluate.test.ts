@@ -201,10 +201,10 @@ test("the same citations on different Claims leave both assertions without their
   });
 
   expect(gaps.citations).toBe(complete.citations);
-  expect(compareCitations(complete, gaps)).toEqual({
-    arithmetic: { added: writes, removed: ["R4.REF"] },
-    commitments: { added: ["R4.REF"], removed: writes },
-  });
+  expect(compareCitations(complete, gaps).changes).toEqual([
+    { before: "F1.C1", after: "F1.C1", added: writes, removed: ["R4.REF"] },
+    { before: "F2.C1", after: "F2.C1", added: ["R4.REF"], removed: writes },
+  ]);
   expect(complete.coverage.arithmetic?.cited).toHaveLength(5);
   expect(complete.coverage.commitments?.cited).toEqual(writes);
   expect(gaps.coverage.arithmetic?.missing).toEqual(["R4.REF"]);
@@ -248,18 +248,27 @@ test("numeric comparisons retain the source and leave omissions unscored", () =>
 test("coverage changes show which Records appeared or disappeared on each assertion", () => {
   const before = evaluate(original, originalReview);
   const after = evaluate(sample, curatedReview);
-  const changes = compareCitations(before, after);
-  expect(changes.arithmetic).toEqual({ added: ["R4.REF"], removed: [] });
-  expect(changes.commitments?.added).toEqual([
-    "R1.L74-75",
-    "R2.L74-75",
-    "R3.L72-73",
-    "R4.L74-75",
-    "R5.L64-65",
+  const { changes, matched } = compareCitations(before, after);
+  expect(matched).toBe(10);
+  expect(changes).toEqual([
+    { before: "F1.C1", after: "F1.C1", added: ["R4.REF"], removed: [] },
+    {
+      before: "F2.C1",
+      after: "F2.C1",
+      added: ["R1.L74-75", "R2.L74-75", "R3.L72-73", "R4.L74-75", "R5.L64-65"],
+      removed: [],
+    },
   ]);
-  expect(compareCitations(after, before).arithmetic).toEqual({ added: [], removed: ["R4.REF"] });
-  expect(compareCitations(before, before).arithmetic).toEqual({ added: [], removed: [] });
-  expect(compareCitations(before, evaluate(candidate, reviewFor(candidate))).arithmetic).toBeNull();
+  expect(compareCitations(after, before).changes[0]).toMatchObject({
+    added: [],
+    removed: ["R4.REF"],
+  });
+  expect(compareCitations(before, before)).toEqual({ matched: 10, ambiguous: 0, changes: [] });
+  expect(compareCitations(before, evaluate(candidate, reviewFor(candidate)))).toEqual({
+    matched: 0,
+    ambiguous: 0,
+    changes: [],
+  });
 });
 
 test("a reviewer who extracts manual arithmetic from a Claim must check its citations", () => {
@@ -271,7 +280,9 @@ test("reusing a Claim number after changing the statement does not establish a c
   const revised = structuredClone(sample);
   revised.findings[0]!.claims[0]!.statement += " The manager still had to check capacity.";
   const after = evaluate(revised, { ...curatedReview, id: reviewFor(revised).id });
-  expect(compareCitations(evaluate(original, originalReview), after).arithmetic).toBeNull();
+  const comparison = compareCitations(evaluate(original, originalReview), after);
+  expect(comparison.matched).toBe(9);
+  expect(comparison.changes.map((change) => change.after)).toEqual(["F2.C1"]);
 });
 
 test("losing the customer promise changes citations even when all five assignments remain", () => {
@@ -280,10 +291,14 @@ test("losing the customer promise changes citations even when all five assignmen
   claim.evidence = claim.evidence.filter((id) => id !== "D7");
   const after = evaluate(edited, { ...curatedReview, id: reviewFor(edited).id });
   expect(after.coverage.commitments?.cited).toHaveLength(5);
-  expect(compareCitations(evaluate(sample, curatedReview), after).commitments).toEqual({
-    added: [],
-    removed: ["D7"],
-  });
+  expect(compareCitations(evaluate(sample, curatedReview), after).changes).toEqual([
+    {
+      before: "F2.C1",
+      after: "F2.C1",
+      added: [],
+      removed: ["D7"],
+    },
+  ]);
 });
 
 test("counting full estimates on a different Claim cannot supply arithmetic coverage", () => {
@@ -295,4 +310,40 @@ test("counting full estimates on a different Claim cannot supply arithmetic cove
   };
   const support = { ...originalReview.support, arithmetic };
   expect(() => evaluate(original, { ...originalReview, support })).toThrow(/arithmetic.*F1.C1/i);
+});
+
+test("moving detail calls away from the retrieval Claim is visible outside the two coverage checks", () => {
+  const moved = structuredClone(sample);
+  const claims = moved.findings[2]!.claims;
+  const detailCalls = Array.from({ length: 25 }, (_, i) => `R5.L${12 + 2 * i}-${13 + 2 * i}`);
+  expect(claims[1]!.evidence).toEqual(expect.arrayContaining(detailCalls));
+  claims[1]!.evidence = claims[1]!.evidence.filter((id) => !detailCalls.includes(id));
+  claims[0]!.evidence.push(...detailCalls);
+  const after = evaluate(moved, { ...curatedReview, id: reviewFor(moved).id });
+  const before = evaluate(sample, curatedReview);
+  expect(after.citations).toBe(before.citations);
+  expect(compareCitations(before, after).changes).toEqual([
+    { before: "F3.C1", after: "F3.C1", added: detailCalls, removed: [] },
+    { before: "F3.C2", after: "F3.C2", added: [], removed: detailCalls },
+  ]);
+});
+
+test("reordering Claims preserves unique matches and skips ambiguous repetitions", () => {
+  const a = candidate.findings[0]!.claims[0]!;
+  const b = {
+    statement: "Only the fourth handoff mentioned the assumption.",
+    evidence: ["R4.PLAN"],
+  };
+  const first = { findings: [{ title: "Plan", claims: [a, b] }] };
+  const second = {
+    findings: [{ title: "Review", claims: [b, b, { ...a, evidence: ["D8", "D12"] }] }],
+  };
+  const from = evaluate(first, reviewFor(first));
+  const to = evaluate(second, reviewFor(second));
+  expect(compareCitations(from, to)).toEqual({
+    matched: 1,
+    ambiguous: 1,
+    changes: [{ before: "F1.C1", after: "F1.C3", added: ["D8", "D12"], removed: ["R4.PLAN"] }],
+  });
+  expect(compareCitations(to, from).ambiguous).toBe(1);
 });

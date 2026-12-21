@@ -132,7 +132,7 @@ function checkReferences(
 function coverage(analysis: AnalysisResult, assertion: typeof Assertion.Type, records: string[]) {
   if (!assertion) return null;
   const { ref, quote, reason, missing } = assertion;
-  const { statement, evidence: citations } = checkSource(analysis, assertion);
+  const { evidence: citations } = checkSource(analysis, assertion);
   checkReferences(analysis, { reason, evidence: missing });
 
   if (!citations) throw new Error("Expected a Claim reference: " + ref);
@@ -141,7 +141,7 @@ function coverage(analysis: AnalysisResult, assertion: typeof Assertion.Type, re
   if (missing.length !== absent.length || absent.some((id) => !missing.includes(id))) {
     throw new Error(`Missing Records disagree with the citations on ${ref}`);
   }
-  return { ref, quote, statement, reason, citations, cited, missing: absent };
+  return { ref, quote, reason, cited, missing: absent };
 }
 
 function checkCounts(

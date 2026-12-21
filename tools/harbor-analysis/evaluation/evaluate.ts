@@ -13,7 +13,9 @@ export function evaluate(candidate: unknown, judgment: unknown) {
   const { analysis, review, coverage } = validateReview(candidate, judgment);
   const { reported } = review;
   const facts = baseline();
-  const claims = analysis.findings.flatMap((f) => f.claims);
+  const claims = analysis.findings.flatMap((finding, i) =>
+    finding.claims.map((claim, j) => ({ ...claim, ref: `F${i + 1}.C${j + 1}` })),
+  );
 
   return {
     review,
@@ -26,6 +28,7 @@ export function evaluate(candidate: unknown, judgment: unknown) {
     },
     findings: analysis.findings.length,
     claims: claims.length,
+    byStatement: Map.groupBy(claims, (claim) => claim.statement),
     citations: claims.flatMap((c) => c.evidence).length,
   };
 }
@@ -33,14 +36,25 @@ export function evaluate(candidate: unknown, judgment: unknown) {
 export type Evaluation = ReturnType<typeof evaluate>;
 
 export function compareCitations(before: Evaluation, after: Evaluation) {
-  function changes(key: keyof Evaluation["coverage"]) {
-    const from = before.coverage[key];
-    const to = after.coverage[key];
-    if (!from || !to || from.statement !== to.statement) return null;
-    return {
-      added: [...new Set(to.citations)].filter((id) => !from.citations.includes(id)),
-      removed: [...new Set(from.citations)].filter((id) => !to.citations.includes(id)),
-    };
+  const changes = [];
+  let matched = 0;
+  let ambiguous = 0;
+  for (const [statement, previous] of before.byStatement) {
+    const current = after.byStatement.get(statement);
+    if (!current) continue;
+    if (previous.length !== 1 || current.length !== 1) {
+      ambiguous++;
+      continue;
+    }
+    matched++;
+    const from = previous[0]!;
+    const to = current[0]!;
+    const oldIds = new Set(from.evidence);
+    const newIds = new Set(to.evidence);
+    const added = [...newIds].filter((id) => !oldIds.has(id));
+    const removed = [...oldIds].filter((id) => !newIds.has(id));
+    if (added.length || removed.length)
+      changes.push({ before: from.ref, after: to.ref, added, removed });
   }
-  return { arithmetic: changes("arithmetic"), commitments: changes("commitments") };
+  return { matched, ambiguous, changes };
 }
