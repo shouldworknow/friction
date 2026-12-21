@@ -126,6 +126,7 @@ export const Invalid: Story = {
     const select = canvas.getByRole("combobox", { name: "Scenario" });
     await expect(select).toHaveAccessibleDescription("Choose the Scenario to repeat.");
     await expect(select).toHaveAttribute("data-invalid");
+    await expect(select).toBeInvalid();
     await expect(getComputedStyle(select).borderColor).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("error.edge", canvasElement)),
     );

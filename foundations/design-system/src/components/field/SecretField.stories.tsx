@@ -10,6 +10,7 @@ const meta = {
   tags: ["draft"],
   args: {
     label: "API key",
+    showLabel: "Show API key",
     description: "From the System’s settings. Friction uses it to start Runs.",
     onValueChange: fn(),
   },
@@ -61,6 +62,7 @@ export const ApiKey: Story = {
 export const Token: Story = {
   args: {
     label: "Token",
+    showLabel: "Show token",
     description: "Agents use it to report Runs. Keep it somewhere safe.",
     defaultValue: key,
     readOnly: true,
@@ -70,6 +72,7 @@ export const Token: Story = {
     const write = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     try {
       await expect(canvasElement.querySelector("input")).toHaveAttribute("readonly");
+      await expect(canvas.getByRole("button", { name: "Show token" })).toBeVisible();
       await userEvent.click(canvas.getByRole("button", { name: "Copy token" }));
       await waitFor(() => expect(write).toHaveBeenCalledWith(key));
     } finally {

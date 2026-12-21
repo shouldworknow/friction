@@ -57,6 +57,8 @@ const { viewport } = toast();
  *   what they just did. Since the toast goes, the page offers the same action
  *   too.
  *
+ * `show` takes a `title`, and a `description`, `tone` and `action` when they
+ * help, as `ToastOptions` describes, and returns an id.
  * Say what just happened in its title, in a sentence. Take a toast away with
  * `dismiss` once it no longer applies, such as when the Run it announced
  * finishes. Three show at a time: beyond that, the oldest makes way for the

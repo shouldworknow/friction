@@ -76,6 +76,8 @@ const Nested = createContext(false);
  *   view's item.
  * - The link to the page a person is on is marked as the current page. It's
  *   filled, and outlined in forced colors.
+ * - A count is heard with a unit, such as "Findings (8 items)", rather than
+ *   as a bare number.
  * - Focus tints and underlines a link.
  */
 function Root({ children, ...props }: NavigationRootProps) {
@@ -105,7 +107,15 @@ function Item({ href, concept, icon, count, current, sublist, children }: Naviga
         {/* Top-level labels line up whether or not their view has an icon. */}
         {!nested && <span className={styles.glyph}>{glyph && <Icon icon={glyph} />}</span>}
         <span className={styles.label}>{children}</span>
-        {count !== undefined && <span className={styles.count}>{count}</span>}
+        {count !== undefined && (
+          <>
+            <span aria-hidden className={styles.count}>
+              {count}
+            </span>
+            {/* Heard with a unit, rather than as a bare number. */}
+            <span className={styles.spoken}>{`(${count} ${count === 1 ? "item" : "items"})`}</span>
+          </>
+        )}
       </a>
       {sublist && (
         <div className={styles.sublist}>

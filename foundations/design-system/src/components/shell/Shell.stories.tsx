@@ -87,7 +87,7 @@ const sidebar = (
   >
     <Navigation.Root aria-label="Acme">
       <Navigation.List>
-        <Navigation.Item href="#findings" concept="Finding" count={8}>
+        <Navigation.Item href="#findings" concept="Finding" count={8} current>
           Findings
         </Navigation.Item>
         <Navigation.Item href="#experiences" icon={Footprints}>
@@ -265,7 +265,7 @@ export const Narrow: Story = {
     await waitFor(() => expect(drawer).toBeVisible());
     document.addEventListener("click", stay);
     try {
-      await userEvent.click(screen.getByRole("link", { name: "Investigations 3" }));
+      await userEvent.click(screen.getByRole("link", { name: "Investigations (3 items)" }));
       await closed();
     } finally {
       document.removeEventListener("click", stay);
@@ -286,10 +286,29 @@ export const Drawer: Story = {
     await expect(screen.getByRole("navigation", { name: "Acme" }).closest("[role=dialog]")).toBe(
       drawer,
     );
+    // Focus starts on the current page, so the first Escape closes it.
+    await expect(screen.getByRole("link", { name: /Findings/, current: "page" })).toHaveFocus();
     // The sidebar is in the page and in the drawer, but searches once.
     searched.mockClear();
     await userEvent.keyboard("{Control>}k{/Control}");
     await expect(searched).toHaveBeenCalledOnce();
+  },
+};
+
+/** Escape closes the drawer at once, returning focus to its button. */
+export const DrawerEscape: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  args: { sidebar, children: null },
+  decorators: [width(375)],
+  render: () => <Screen />,
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Open navigation" });
+    await userEvent.click(button);
+    await screen.findByRole("dialog", { name: "Navigation" });
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    await expect(button).toHaveFocus();
   },
 };
 

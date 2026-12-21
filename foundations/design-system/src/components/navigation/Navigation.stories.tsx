@@ -94,7 +94,7 @@ export const Workspace: StoryObj = {
     });
 
     await step("shows counts beside their views", async () => {
-      await expect(canvas.getByRole("link", { name: "Investigations 3" })).toHaveAttribute(
+      await expect(canvas.getByRole("link", { name: "Investigations (3 items)" })).toHaveAttribute(
         "href",
         "#investigations",
       );
@@ -103,7 +103,7 @@ export const Workspace: StoryObj = {
     await step("tints and underlines a focused link", async () => {
       await userEvent.tab();
       await settled();
-      const findingsLink = canvas.getByRole("link", { name: "Findings 8" });
+      const findingsLink = canvas.getByRole("link", { name: "Findings (8 items)" });
       await expect(findingsLink).toHaveFocus();
       const focused = focusedControlStyle(canvasElement);
       await expect(computedStyle(findingsLink, ...Object.keys(focused))).toEqual(focused);

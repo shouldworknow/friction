@@ -113,6 +113,11 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
     followed.current = false;
     return returnFocus;
   };
+  // Focus starts where a person is, rather than on the close button, whose
+  // tooltip would take the first Escape.
+  const popup = useRef<HTMLDivElement>(null);
+  const initialFocus = () =>
+    popup.current?.querySelector<HTMLElement>("[aria-current=page]") ?? popup.current;
   return (
     <BaseDialog.Root
       handle={handle}
@@ -123,8 +128,10 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
       <BaseDialog.Portal>
         <BaseDialog.Backdrop className={backdrop} />
         <BaseDialog.Popup
+          ref={popup}
           aria-label="Navigation"
           className={styles.drawer}
+          initialFocus={initialFocus}
           finalFocus={finalFocus}
           onClick={closeOnLink}
         >
@@ -171,8 +178,10 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
  *   with `aria-label`, such as "Evidence". It can be focused, so a keyboard
  *   can scroll it.
  * - Where the sidebar doesn't fit, a button named "Open navigation" opens it
- *   in a dialog named "Navigation". Closing it returns focus to that button;
- *   following one of its links closes it and leaves focus to the new page.
+ *   in a dialog named "Navigation". Focus starts on the link to the current
+ *   page, and Escape closes it, returning focus to that button, as its close
+ *   button does. Following one of its links closes it and leaves focus to the
+ *   new page.
  * - `Shell.Search` opens with ⌘K on Apple's platforms, or Ctrl K elsewhere,
  *   from anywhere on the page, and announces its shortcut. Ctrl K on a Mac,
  *   and a shortcut something else on the page has already claimed, are left

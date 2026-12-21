@@ -4,12 +4,12 @@ import { currentItem } from "../../theme/current.ts";
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "root" | "list" | "item" | "link" | "glyph" | "label" | "count" | "sublist";
+type Slot = "root" | "list" | "item" | "link" | "glyph" | "label" | "count" | "spoken" | "sublist";
 
 export const navigation = defineSlotRecipe({
   className: "navigation",
   description: "Links to the views of a place, such as an Investigation, in a sidebar.",
-  slots: ["root", "list", "item", "link", "glyph", "label", "count", "sublist"],
+  slots: ["root", "list", "item", "link", "glyph", "label", "count", "spoken", "sublist"],
   base: {
     root: { display: "flex", flexDirection: "column" },
     list: {
@@ -43,6 +43,7 @@ export const navigation = defineSlotRecipe({
     glyph: { display: "flex", flexShrink: "0", width: "4" },
     label: { flex: "1", minWidth: "0" },
     count: { textStyle: "interface.13", color: "text.muted", fontVariantNumeric: "tabular-nums" },
+    spoken: { srOnly: true },
     // A view's contents hang from a guide beneath its icon, in lighter type.
     sublist: {
       marginBlock: "1",

@@ -9,7 +9,8 @@ import {
   type MomentShown,
 } from "./format.ts";
 
-const className = figure();
+const styles = figure();
+const className = styles.root;
 
 export interface TimeProps {
   /**
@@ -20,8 +21,8 @@ export interface TimeProps {
   value: Date | string;
   /**
    * How much of it shows, or how long ago it was, such as "3 hours ago", with
-   * the exact moment on hover. Relative times suit recent activity; exact
-   * ones suit Evidence.
+   * the exact moment on hover or focus. Relative times suit recent activity;
+   * exact ones suit Evidence.
    */
   shows?: MomentShown | "relative";
 }
@@ -54,7 +55,7 @@ export function Time({ value, shows = "dateTime" }: TimeProps) {
 
 interface RelativeProps {
   moment: Date;
-  /** The exact moment, shown on hover. */
+  /** The exact moment, shown on hover or focus, and heard after how long ago it was. */
   exact: string;
   /** What shows until the page knows the time now. */
   fallback: string;
@@ -63,12 +64,22 @@ interface RelativeProps {
 // Only relative times keep up with the clock, so exact ones don't re-render.
 function Relative({ moment, exact, fallback }: RelativeProps) {
   const now = useNow();
-  const element = (
-    <time dateTime={moment.toISOString()} className={className}>
-      {now === null ? fallback : formatRelative(moment, now)}
-    </time>
+  if (now === null) {
+    return (
+      <time dateTime={moment.toISOString()} className={className}>
+        {fallback}
+      </time>
+    );
+  }
+  // It takes focus, so a keyboard can show the exact moment too.
+  return (
+    <Tooltip label={exact}>
+      <time dateTime={moment.toISOString()} tabIndex={0} className={className}>
+        <span>{formatRelative(moment, now)}</span>
+        <span className={styles.spoken}>{` (${exact})`}</span>
+      </time>
+    </Tooltip>
   );
-  return now === null ? element : <Tooltip label={exact}>{element}</Tooltip>;
 }
 
 export interface DurationProps {

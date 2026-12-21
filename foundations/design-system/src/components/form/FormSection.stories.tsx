@@ -28,6 +28,7 @@ function SystemSettings() {
         <TextField label="Address" prefix="https://" defaultValue="tracker.example.com" />
         <SecretField
           label="API key"
+          showLabel="Show API key"
           description="From the System’s settings. Friction uses it to start Runs."
         />
       </FormSection>

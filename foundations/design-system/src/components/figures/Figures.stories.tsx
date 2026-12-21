@@ -29,11 +29,15 @@ import { Count, Duration, Time } from "./Figures.tsx";
  *
  * - How widespread something is across a set, such as a Finding across
  *   Runs: use `Occurrences`.
+ * - Relative times down a long list, such as a table of Runs: each is a stop
+ *   for the keyboard, so show exact ones.
  *
  * ## Accessibility
  *
  * - Moments and lengths of time are `time` elements, which give machines the
  *   exact value, such as "PT1M12S" for "1 min 12 s".
+ * - A relative time takes focus, which shows its exact moment as hover does,
+ *   and assistive technologies hear the exact moment after it.
  */
 const meta = {
   title: "Components/Figures",
@@ -96,9 +100,13 @@ export const InATable: Story = {
   },
 };
 
+// The exact moment changes with every run, so it's put away before the screenshot.
+const putAway = (exact: HTMLElement) =>
+  waitFor(() => expect(screen.queryByText(exact.textContent)).toBeNull());
+
 /**
  * How long ago something happened, for recent activity, with the exact
- * moment on hover. It keeps up as time passes.
+ * moment on hover or focus. It keeps up as time passes.
  */
 export const Relative: Story = {
   render: () => (
@@ -107,15 +115,31 @@ export const Relative: Story = {
       <Time value={new Date(Date.now() - 3 * 3600 * 1000)} shows="relative" />
     </Text>
   ),
-  play: async ({ canvas, userEvent }) => {
-    const time = canvas.getByText("3 hours ago");
-    await expect(time.tagName).toBe("TIME");
-    await userEvent.hover(time);
-    const exact = await screen.findByText(/^\d{1,2} \w+ \d{4}, \d{2}:\d{2}:\d{2}$/u);
-    await waitFor(() => expect(exact).toBeVisible());
-    // The exact moment changes with every run, so it's put away before the screenshot.
-    await userEvent.unhover(time);
-    await waitFor(() => expect(screen.queryByText(exact.textContent)).toBeNull());
+  play: async ({ canvas, userEvent, step }) => {
+    const time = canvas.getByText("3 hours ago").closest("time")!;
+    const moment = /\d{1,2} \w+ \d{4}, \d{2}:\d{2}:\d{2}/u;
+    const shown = new RegExp(`^${moment.source}$`, "u");
+
+    await step("says the exact moment to assistive technologies", async () => {
+      await expect(time).toHaveTextContent(new RegExp(`^3 hours ago \\(${moment.source}\\)$`, "u"));
+    });
+
+    await step("shows the exact moment on hover", async () => {
+      await userEvent.hover(time);
+      const exact = await screen.findByText(shown);
+      await waitFor(() => expect(exact).toBeVisible());
+      await userEvent.unhover(time);
+      await putAway(exact);
+    });
+
+    await step("shows the exact moment on focus", async () => {
+      await userEvent.tab();
+      await expect(time).toHaveFocus();
+      const exact = await screen.findByText(shown);
+      await waitFor(() => expect(exact).toBeVisible());
+      time.blur();
+      await putAway(exact);
+    });
   },
 };
 

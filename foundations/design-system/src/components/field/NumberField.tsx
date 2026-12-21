@@ -52,7 +52,8 @@ export interface NumberFieldProps extends AffixesProps {
  *
  * - Its label names it. Its hint and error describe it, and its unit is
  *   heard with its hint.
- * - The arrow keys step it, ten steps at a time with Shift.
+ * - The arrow keys step it, ten steps at a time with Shift, and Home and End
+ *   go to its limits.
  * - Focus thickens its edge, as on a text field.
  * - An invalid field is announced as invalid, with its error in words.
  */

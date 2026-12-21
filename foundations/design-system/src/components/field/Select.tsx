@@ -55,7 +55,8 @@ export interface SelectProps<Value extends string> {
  *
  * ## Accessibility
  *
- * - Its label names it, and its hint and error describe it.
+ * - Its label names it, and its hint and error describe it. An invalid select
+ *   is announced as invalid.
  * - The arrow keys open its options and move through them, and Enter chooses
  *   one. Focus then returns to the field, which reads as the option chosen.
  * - Focus thickens its edge, as on a text field. Forced colors restore the

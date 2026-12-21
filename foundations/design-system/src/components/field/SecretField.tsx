@@ -12,6 +12,8 @@ const styles = field();
 export interface SecretFieldProps {
   /** Names the secret, above it, such as "API key". */
   label: string;
+  /** Names its button to show the secret, such as "Show API key". */
+  showLabel: string;
   /** A hint, such as where to find the secret, beneath the label. */
   description?: string;
   /** Why the value can't be used, and how to fix it. Marks the field invalid. */
@@ -47,14 +49,15 @@ export interface SecretFieldProps {
  * ## Accessibility
  *
  * - Its label names it, and its hint and error describe it.
- * - Its button to show the secret is named after it, such as "Show API key",
- *   and is announced as pressed while the secret shows.
+ * - Its button to show the secret is named by its show label, such as
+ *   "Show API key", and is announced as pressed while the secret shows.
  * - Its copy button is named by its copy label, such as "Copy token", and
  *   assistive technologies hear whether the copy worked.
  * - A field that isn't available can't be shown or copied either.
  */
 export function SecretField({
   label,
+  showLabel,
   description,
   error,
   name,
@@ -92,7 +95,7 @@ export function SecretField({
         />
         <Button
           icon={shown ? EyeOff : Eye}
-          label={`Show ${label}`}
+          label={showLabel}
           aria-pressed={shown}
           disabled={disabled}
           onClick={() => setShown(!shown)}

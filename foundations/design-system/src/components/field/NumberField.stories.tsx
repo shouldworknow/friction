@@ -65,6 +65,15 @@ export const Limits: Story = {
     await userEvent.tripleClick(input);
     await userEvent.keyboard("0{Tab}");
     await expect(input).toHaveValue("1");
+    await userEvent.tripleClick(input);
+    await userEvent.keyboard("5000{Tab}");
+    await expect(input).toHaveValue("3,600");
+    // Home and End go to its limits.
+    await userEvent.click(input);
+    await userEvent.keyboard("{Home}");
+    await expect(input).toHaveValue("1");
+    await userEvent.keyboard("{End}");
+    await expect(input).toHaveValue("3,600");
     // Whole numbers, as its step is.
     await userEvent.tripleClick(input);
     await userEvent.keyboard("2.5{Tab}");
