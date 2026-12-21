@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { assessChange, validateAnalysis } from "./analysis.ts";
+import { changeAssessmentRequest, validateAnalysis } from "./analysis.ts";
 
 const records = { request: "Save a note", reply: "Note saved" };
 const claim = { statement: "The actor received confirmation.", evidence: ["request", "reply"] };
@@ -15,6 +15,7 @@ test("accepts supported structures, including no discoveries", () => {
   expect(validateAnalysis({ findings: [finding] }, records)).toEqual({ findings: [finding] });
   expect(validateAnalysis({ findings: [] }, records)).toEqual({ findings: [] });
 });
+
 test.each(["nonexistent", "request-reply", "toString", "__proto__"])(
   "rejects unknown citation %s anywhere in the report",
   (id) => {
@@ -45,7 +46,7 @@ test.each([
 
 test("each assessment Claim must cite the original sources even when IDs share a prefix", () => {
   const after: Record<string, string> = { reply: "Saved" };
-  const { request } = assessChange({ "reply.original": "Unknown" }, after);
+  const { request } = changeAssessmentRequest({ "reply.original": "Unknown" }, after);
   after["reply.original"] = "Copied later";
 
   const assessment = [{ statement: "Unclear.", evidence: ["reply.original"] }];
@@ -55,5 +56,7 @@ test("each assessment Claim must cite the original sources even when IDs share a
 });
 
 test("the same Record ID cannot represent both Investigations", () => {
-  expect(() => assessChange({ reply: "Saved" }, { reply: "Saved again" })).toThrow("Record ID");
+  expect(() => changeAssessmentRequest({ reply: "Saved" }, { reply: "Saved again" })).toThrow(
+    "Record ID",
+  );
 });

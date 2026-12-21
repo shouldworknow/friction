@@ -101,13 +101,15 @@ export function loadCompleted(dir: string) {
   );
 }
 
-export function loadPair(baseline: string, after: string) {
-  const before = loadCompleted(baseline);
-  const later = loadCompleted(after);
-  const first = statSync(join(baseline, "records.json"));
-  const second = statSync(join(after, "records.json"));
-  if (first.dev === second.dev && first.ino === second.ino) {
+export function loadComparisonSources(baselineDir: string, afterDir: string) {
+  const baseline = loadCompleted(baselineDir);
+  const after = loadCompleted(afterDir);
+
+  const baselineFile = statSync(join(baselineDir, "records.json"));
+  const afterFile = statSync(join(afterDir, "records.json"));
+  if (baselineFile.dev === afterFile.dev && baselineFile.ino === afterFile.ino) {
     throw new Error("Choose two different Harbor Investigations.");
   }
-  return { before, later, identical: before.sha256 === later.sha256 };
+
+  return { baseline, after, identicalRecords: baseline.sha256 === after.sha256 };
 }

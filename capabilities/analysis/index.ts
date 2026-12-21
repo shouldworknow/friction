@@ -1,7 +1,7 @@
 export { analyze } from "./analyze.ts";
 export {
-  assessChange,
-  discoverFindings,
+  changeAssessmentRequest,
+  findingsRequest,
   citedRecordIds,
   findRecord,
   validateAnalysis,

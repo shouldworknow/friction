@@ -9,19 +9,15 @@ import {
 } from "@friction/analysis";
 import { evidenceText } from "./harbor.ts";
 import type { EvidenceGroup, harborComparison } from "./comparison.ts";
-import type { liveComparison } from "./live-comparison.ts";
-import { type liveInvestigation, requestId } from "./live.ts";
+import type { ConditionWarning, Investigation, liveComparison } from "./live-comparison.ts";
+import { type liveInvestigation, requestForRecord } from "./live.ts";
 
 type Comparison = typeof harborComparison.comparison;
 type Live = ReturnType<typeof liveInvestigation>;
+type LiveComparison = ReturnType<typeof liveComparison>;
 type LiveRun = Live["runs"][number];
 type HarborInput = AnalysisInput &
-  (
-    | { kind: "baseline" }
-    | { kind: "comparison"; comparison: Comparison }
-    | Live
-    | ReturnType<typeof liveComparison>
-  );
+  ({ kind: "baseline" } | { kind: "comparison"; comparison: Comparison } | Live | LiveComparison);
 
 const styles = readFileSync(new URL("./report.css", import.meta.url), "utf8");
 
@@ -34,10 +30,13 @@ function escape(text: string) {
 }
 
 function renderRequest(id: string, records: AnalysisInput["records"]) {
-  const request = requestId(records[id.replace(/\.REF$/, ".REFLECTION")]);
+  const request = requestForRecord(records, id);
   if (!request) return "";
-  if (!Object.hasOwn(records, request))
+
+  if (!Object.hasOwn(records, request)) {
     return `<p>Request settings unavailable · ${escape(request)}</p>`;
+  }
+
   return `<details><summary>Request settings · ${escape(request)}</summary>
     <pre>${escape(evidenceText(records, request))}</pre></details>`;
 }
@@ -165,35 +164,55 @@ function runCount(count: number) {
   return count === 1 ? "1 Run" : count + " Runs";
 }
 
-function renderDecision(analysis: AnalysisResult) {
+function renderAssessment(analysis: AnalysisResult) {
   if (!("assessment" in analysis)) return "";
-  const { assessment, recommendation } = analysis;
-  return `<article><h2>Assessment</h2>${assessment.map((claim) => renderClaim(claim)).join("")}
-  ${recommendation ? "<h2>Recommendation</h2>" + renderClaim(recommendation) : ""}</article>`;
+
+  const claims = analysis.assessment.map((claim) => renderClaim(claim)).join("");
+  const recommendation = analysis.recommendation
+    ? `<h2>Recommendation</h2>${renderClaim(analysis.recommendation)}`
+    : "";
+
+  return `<article><h2>Assessment</h2>${claims}
+  ${recommendation}</article>`;
 }
 
-function renderLiveComparison(input: ReturnType<typeof liveComparison>, link: typeof recordButton) {
+function renderInvestigation(investigation: Investigation, link: typeof recordButton) {
+  const { label, runs, prefix, records } = investigation;
+  const linkRecord = (id: string, text: string) => link(prefix + id, text);
+  const task = Object.hasOwn(records, prefix + "TASK")
+    ? linkRecord("TASK", "Manager’s request")
+    : "";
+  const drafts = runs.map((run) => renderRun(run, linkRecord)).join("");
+
+  return `<details class="drafts"><summary>${label} · ${runCount(runs.length)}</summary>
+      ${task}
+      ${drafts}</details>`;
+}
+
+function renderConditionWarning(warning: ConditionWarning, link: typeof recordButton) {
+  if (!warning.ids.length) return "";
+
+  const buttons = warning.ids.map((id) => link(id, id)).join("");
+  return `<details><summary>${escape(warning.label)}</summary>${buttons}</details>`;
+}
+
+function renderLiveComparison(input: LiveComparison, link: typeof recordButton) {
   const { change, intent, finding } = input.manifest;
-  const groups = input.groups.map(({ label, runs, prefix }) => {
-    const button = (id: string, text: string) => link(prefix + id, text);
-    return `<details class="drafts"><summary>${label} · ${runCount(runs.length)}</summary>
-      ${Object.hasOwn(input.records, prefix + "TASK") ? button("TASK", "Manager’s request") : ""}
-      ${runs.map((run) => renderRun(run, button)).join("")}</details>`;
-  });
+  const [baseline, after] = input.investigations;
+  const runs = runCount(baseline.runs.length + after.runs.length);
+
+  const investigations = input.investigations.map((source) => renderInvestigation(source, link));
+  const warnings = input.warnings.map((warning) => renderConditionWarning(warning, link));
+
   const context = `<p>${escape(input.goal)}</p><p><strong>Change</strong> · ${escape(change)}</p>
     ${intent ? `<p><strong>Intended effect</strong> · ${escape(intent)}</p>` : ""}
     ${finding ? `<p><strong>Motivating Finding</strong> · ${escape(finding)}</p>` : ""}
     <p>Matching Run numbers do not identify pairs.</p>
     <p>${escape(input.conditions)}</p>
-    ${input.warnings
-      .filter((w) => w.ids.length)
-      .map(
-        (w) =>
-          `<details><summary>${escape(w.label)}</summary>${w.ids.map((id) => link(id, id)).join("")}</details>`,
-      )
-      .join("")}
-    ${groups.join("")}`;
-  return { runs: runCount(input.groups.reduce((sum, g) => sum + g.runs.length, 0)), context };
+    ${warnings.join("")}
+    ${investigations.join("")}`;
+
+  return { runs, context };
 }
 
 function reportContext(input: HarborInput, ids: Set<string>) {
@@ -218,6 +237,7 @@ function reportContext(input: HarborInput, ids: Set<string>) {
   if (input.kind === "live-comparison") {
     return renderLiveComparison(input, link);
   }
+
   const runs = runCount(input.runs.length);
   const context = `${goal}<details class="drafts">
     <summary>Check saved drafts · ${runs}</summary>
@@ -228,14 +248,16 @@ function reportContext(input: HarborInput, ids: Set<string>) {
   return { runs, context };
 }
 
+const reportTitles = {
+  baseline: "Planning a cycle in Harbor",
+  live: "Planning a cycle in Harbor",
+  comparison: "Planning with remaining estimates in Harbor",
+  "live-comparison": "Comparing cycle planning in Harbor",
+};
+
 export function renderHarborReport(analysis: AnalysisResult, input: HarborInput, source: string) {
+  const title = reportTitles[input.kind];
   const comparison = input.kind === "comparison" ? input.comparison : undefined;
-  const title =
-    input.kind === "live-comparison"
-      ? "Comparing cycle planning in Harbor"
-      : comparison
-        ? "Planning with remaining estimates in Harbor"
-        : "Planning a cycle in Harbor";
   const ids = citedRecordIds(analysis);
   const { runs, context } = reportContext(input, ids);
 
@@ -265,7 +287,7 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
     <p>${escape(input.recordGuide)}</p>
     <p>Friction checked that each reference exists. Check the cited Records to assess whether they support the Claim.</p>
   </details>
-  ${renderDecision(analysis)}
+  ${renderAssessment(analysis)}
   ${findings || "<p>No Findings returned.</p>"}
   ${evidence}
 </body>

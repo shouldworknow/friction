@@ -4,7 +4,7 @@ export type AnalysisInput = {
   readonly brief: string;
   readonly goal: string;
   readonly recordGuide: string;
-} & (ReturnType<typeof discoverFindings> | ReturnType<typeof assessChange>);
+} & (ReturnType<typeof findingsRequest> | ReturnType<typeof changeAssessmentRequest>);
 
 const nonBlankText = Schema.String.check(Schema.isPattern(/\S/));
 
@@ -35,10 +35,12 @@ const decodeAssessment = Schema.decodeUnknownSync(ChangeAssessment, strict);
 
 export function citedRecordIds(analysis: AnalysisResult) {
   const claims = analysis.findings.flatMap((finding) => finding.claims);
+
   if ("assessment" in analysis) {
     claims.unshift(...analysis.assessment);
     if (analysis.recommendation) claims.push(analysis.recommendation);
   }
+
   return new Set(claims.flatMap((claim) => claim.evidence));
 }
 
@@ -58,23 +60,29 @@ export function validateAnalysis(value: unknown, records: Schema.JsonObject) {
   return analysis;
 }
 
-export function assessChange(baseline: Schema.JsonObject, after: Schema.JsonObject) {
+function cites(claim: Claim, recordIds: ReadonlySet<string>) {
+  return claim.evidence.some((id) => recordIds.has(id));
+}
+
+export function changeAssessmentRequest(baseline: Schema.JsonObject, after: Schema.JsonObject) {
   const baselineIds = new Set(Object.keys(baseline));
   const afterIds = new Set(Object.keys(after));
   if ([...baselineIds].some((id) => afterIds.has(id))) {
     throw new Error("Each Record ID must identify a single Investigation.");
   }
+
   const records = Object.fromEntries([...Object.entries(baseline), ...Object.entries(after)]);
 
   function validate(value: unknown) {
     const analysis = decodeAssessment(value);
     checkCitations(analysis, records);
+
     for (const claim of analysis.assessment) {
-      const cites = (ids: ReadonlySet<string>) => claim.evidence.some((id) => ids.has(id));
-      if (!cites(baselineIds) || !cites(afterIds)) {
+      if (!cites(claim, baselineIds) || !cites(claim, afterIds)) {
         throw new Error("Each assessment Claim must cite both Investigations.");
       }
     }
+
     return analysis;
   }
 
@@ -88,7 +96,7 @@ export function assessChange(baseline: Schema.JsonObject, after: Schema.JsonObje
   } as const;
 }
 
-export function discoverFindings<T extends Schema.JsonObject>(records: T) {
+export function findingsRequest<T extends Schema.JsonObject>(records: T) {
   return {
     records,
     request: {

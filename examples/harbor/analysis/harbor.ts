@@ -1,4 +1,4 @@
-import { discoverFindings, findRecord, type AnalysisInput } from "@friction/analysis";
+import { findingsRequest, findRecord, type AnalysisInput } from "@friction/analysis";
 import { goal } from "../scenarios/cycle-planning.ts";
 import harborRecords from "../records/baseline.json" with { type: "json" };
 
@@ -8,7 +8,7 @@ export const harbor = {
   goal,
   recordGuide:
     "TASK is the actors' request. TOOLS is the advertised interface. BEFORE and AFTER are independent snapshots shared across identical states. Rn.OPEN and Rn.PLAN are opening and final messages. Rn.Lx-y records one call in Run n at log lines x–y. Its result refers to a shared D record, available to the actor only at that call. Rn.REF answers FOLLOWUP after the task.",
-  ...discoverFindings(harborRecords),
+  ...findingsRequest(harborRecords),
 } satisfies AnalysisInput & { kind: "baseline" };
 
 function readRecord(records: AnalysisInput["records"], id: string) {

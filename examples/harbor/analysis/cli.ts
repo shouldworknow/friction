@@ -20,24 +20,27 @@ const experiments = {
 const compareUsage =
   "Usage: vp run compare [--codex] or vp run compare --codex --baseline <directory> --after <directory> --change <text> [--intent <text>] [--finding <text>]";
 
-function comparisonOptions(args: string[]) {
-  const string = { type: "string", multiple: true } as const;
-  const { values } = parseArgs({
-    args,
-    options: { baseline: string, after: string, change: string, intent: string, finding: string },
-  });
-  validateValues(Object.values(values));
-  const baseline = values.baseline?.[0];
-  const after = values.after?.[0];
-  const change = values.change?.[0];
-  if (!baseline || !after || !change) throw new Error(compareUsage);
-  return { baseline, after, change, intent: values.intent?.[0], finding: values.finding?.[0] };
+function singleValue(entries: string[] | undefined) {
+  if (!entries) return undefined;
+  if (entries.length !== 1 || !entries[0]?.trim()) throw new Error(compareUsage);
+  return entries[0];
 }
 
-function validateValues(values: string[][]) {
-  for (const entries of values) {
-    if (entries.length !== 1 || !entries[0]?.trim()) throw new Error(compareUsage);
-  }
+function comparisonOptions(args: string[]) {
+  const text = { type: "string", multiple: true } as const;
+  const { values } = parseArgs({
+    args,
+    options: { baseline: text, after: text, change: text, intent: text, finding: text },
+  });
+
+  const baseline = singleValue(values.baseline);
+  const after = singleValue(values.after);
+  const change = singleValue(values.change);
+  if (!baseline || !after || !change) throw new Error(compareUsage);
+
+  const intent = singleValue(values.intent);
+  const finding = singleValue(values.finding);
+  return { baseline, after, change, intent, finding };
 }
 
 async function loadAnalysis(args: string[]) {
@@ -55,13 +58,15 @@ async function loadAnalysis(args: string[]) {
     return { input, ...result, source: "Codex CLI" };
   }
 
-  if (command === "compare") {
-    if (options[0] !== "--codex") throw new Error(compareUsage);
-    const { baseline, after, ...context } = comparisonOptions(options.slice(1));
-    const comparison = liveComparison(baseline, after, context);
-    return { input: comparison, ...(await analyze(comparison)), source: "Codex CLI" };
+  if (command === "analyze") {
+    throw new Error("Usage: vp run analyze [--codex [--investigation <directory>]]");
   }
-  throw new Error("Usage: vp run analyze [--codex [--investigation <directory>]]");
+  if (options[0] !== "--codex") throw new Error(compareUsage);
+
+  const { baseline, after, ...context } = comparisonOptions(options.slice(1));
+  const comparison = liveComparison(baseline, after, context);
+  const result = await analyze(comparison);
+  return { input: comparison, ...result, source: "Codex CLI" };
 }
 
 export async function run(args: string[], output: string) {

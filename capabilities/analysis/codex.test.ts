@@ -2,7 +2,7 @@ import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze, discoverFindings } from "./index.ts";
+import { analyze, findingsRequest } from "./index.ts";
 import { analysisCiting, completed, failedTurns, installCodex } from "./testing.ts";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -11,7 +11,7 @@ const input = {
   brief: "Study note taking.",
   goal: "Can people verify a save?",
   recordGuide: "reply is the full response.",
-  ...discoverFindings({ request: "Save a note", reply: "Note saved" }),
+  ...findingsRequest({ request: "Save a note", reply: "Note saved" }),
 };
 
 test("Codex receives only the brief, Records and schema in a fresh read-only session", async () => {
