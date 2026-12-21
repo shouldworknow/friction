@@ -1,7 +1,15 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { ChevronsUpDown, Search as SearchIcon } from "lucide-react";
-import { createContext, type ReactNode, use, useEffect, useEffectEvent } from "react";
+import {
+  createContext,
+  type ReactNode,
+  use,
+  useEffect,
+  useEffectEvent,
+  useSyncExternalStore,
+} from "react";
 
+import { cx } from "../../../styled-system/css";
 import { sidebar } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
 import { Menu } from "../menu/Menu.tsx";
@@ -64,7 +72,7 @@ function Workspace({ name, children }: ShellWorkspaceProps) {
         <span aria-hidden className={styles.icon}>
           <span className={styles.mark}>{initial(name)}</span>
         </span>
-        <span className={styles.name}>{name}</span>
+        <span className={cx(styles.label, styles.name)}>{name}</span>
         <span className={styles.icon}>
           <Icon icon={ChevronsUpDown} />
         </span>
@@ -75,6 +83,17 @@ function Workspace({ name, children }: ShellWorkspaceProps) {
 }
 
 const apple = () => /Mac|iPhone|iPad/.test(navigator.userAgent);
+const unchanging = () => () => undefined;
+
+/**
+ * Whether a person is on one of Apple's platforms. A server can't tell, so
+ * the page renders as elsewhere at first, then as in the browser.
+ */
+const useApple = () => useSyncExternalStore(unchanging, apple, () => false);
+
+/** Whether a key is K, by its letter, or by its place where the layout has no Latin letters. */
+const isK = (event: KeyboardEvent) =>
+  /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() === "k" : event.code === "KeyK";
 
 /**
  * Calls `onShortcut` when a person presses ⌘K on Apple's platforms, or Ctrl K
@@ -85,7 +104,8 @@ function useSearchShortcut(onShortcut: () => void, mac: boolean, enabled: boolea
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const [modifier, other] = mac ? [event.metaKey, event.ctrlKey] : [event.ctrlKey, event.metaKey];
     const only = modifier && !other && !event.altKey && !event.shiftKey;
-    if (!only || event.key.toLowerCase() !== "k" || event.defaultPrevented) return;
+    // A shortcut something else on the page has already claimed, such as an editor's, is left to it.
+    if (!only || !isK(event) || event.defaultPrevented) return;
     // Browsers use the shortcut for their own search.
     event.preventDefault();
     if (!event.repeat) onShortcut();
@@ -99,7 +119,7 @@ function useSearchShortcut(onShortcut: () => void, mac: boolean, enabled: boolea
 
 /** Opens search, such as a command palette, also with ⌘K, or Ctrl K beyond Apple's platforms. */
 function Search({ onSearch }: ShellSearchProps) {
-  const mac = apple();
+  const mac = useApple();
   useSearchShortcut(onSearch, mac, !use(InDrawer));
   return (
     <button
@@ -111,7 +131,7 @@ function Search({ onSearch }: ShellSearchProps) {
       <span className={styles.icon}>
         <Icon icon={SearchIcon} />
       </span>
-      Search
+      <span className={styles.label}>Search</span>
       <kbd aria-hidden className={styles.shortcut}>
         {mac ? "⌘K" : "Ctrl K"}
       </kbd>

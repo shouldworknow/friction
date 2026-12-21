@@ -185,8 +185,8 @@ function Separator() {
 /**
  * Actions, choices or places that would crowd a view, behind a button: such
  * as how to sort a list, whether to show interrupted Runs, or a workspace's
- * settings. Arrow keys move
- * through its items, typing jumps to one, and Escape closes it.
+ * settings. Arrow keys move through its items, typing jumps to one, and
+ * Escape closes it.
  */
 export const Menu = {
   Root,

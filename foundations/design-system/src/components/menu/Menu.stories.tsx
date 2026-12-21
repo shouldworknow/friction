@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Copy, Ellipsis, Link } from "lucide-react";
+import { Copy, Ellipsis, Link, Settings, Users } from "lucide-react";
 import { useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
@@ -177,5 +177,60 @@ export const Actions: Story = {
     await expect(copied).toHaveBeenCalledOnce();
     await closed();
     await expect(trigger).toHaveFocus();
+  },
+};
+
+// Following a link would leave the test's page.
+const stay = (event: MouseEvent) => event.preventDefault();
+
+/**
+ * Places to go, such as a workspace's settings, as links in the menu. They
+ * read as its items rather than as links in text, and following one closes it.
+ */
+export const Places: Story = {
+  render: () => (
+    <div style={{ minHeight: "8rem" }}>
+      <Menu.Root>
+        <Menu.Trigger size="small">Acme</Menu.Trigger>
+        <Menu.Popup>
+          <Menu.LinkItem href="#settings" icon={Settings}>
+            Settings
+          </Menu.LinkItem>
+          <Menu.LinkItem href="#members" icon={Users}>
+            Members
+          </Menu.LinkItem>
+          <Menu.LinkItem href="#side-project">Side project</Menu.LinkItem>
+        </Menu.Popup>
+      </Menu.Root>
+    </div>
+  ),
+  play: async ({ canvas, userEvent, step }) => {
+    const trigger = canvas.getByRole("button", { name: "Acme" });
+    await userEvent.click(trigger);
+    await screen.findByRole("menu");
+    const members = screen.getByRole("menuitem", { name: "Members" });
+
+    await step("leads to a place, as an item rather than a link in text", async () => {
+      await expect(members).toHaveAttribute("href", "#members");
+      await expect(getComputedStyle(members).textDecorationLine).toBe("none");
+      const items = screen.getAllByRole("menuitem");
+      await expect(
+        lefts(items.map((item) => item.querySelector("[class*=menu__label]")!)).size,
+      ).toBe(1);
+    });
+
+    await step("closes once a person follows one", async () => {
+      document.addEventListener("click", stay);
+      try {
+        await userEvent.click(members);
+        await closed();
+      } finally {
+        document.removeEventListener("click", stay);
+      }
+    });
+
+    await userEvent.click(trigger);
+    await screen.findByRole("menu");
+    await settled();
   },
 };

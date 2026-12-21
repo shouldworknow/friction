@@ -18,13 +18,25 @@ import { Reading, Stack } from "../layout/Layout.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
 import { Heading, Text } from "../text/Text.tsx";
-import { settled } from "../testing.ts";
+import { computedStyle, focusedControlStyle, settled } from "../testing.ts";
 import { Shell } from "./Shell.tsx";
+
+const windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
+const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)";
+
+/** Acts as if on a platform, named by its user agent, whatever the tests run on. */
+const onPlatform = (userAgent: string) => () => {
+  Object.defineProperty(navigator, "userAgent", { value: userAgent, configurable: true });
+  return () => {
+    Reflect.deleteProperty(navigator, "userAgent");
+  };
+};
 
 const meta = {
   title: "Components/Shell",
   component: Shell.Root,
   tags: ["draft"],
+  beforeEach: onPlatform(windows),
 } satisfies Meta<typeof Shell.Root>;
 
 export default meta;
@@ -333,6 +345,14 @@ export const WorkspaceMenu: Story = {
   },
 };
 
+// Ctrl and a key, as a layout reports it: by its letter, and by its place.
+const pressWithControl = (key: string, code = "KeyK") =>
+  document.dispatchEvent(
+    new KeyboardEvent("keydown", { key, code, ctrlKey: true, bubbles: true, cancelable: true }),
+  );
+
+const claim = (event: KeyboardEvent) => event.preventDefault();
+
 /**
  * Search opens from the sidebar, or from anywhere on the page with ⌘K, or
  * Ctrl K beyond Apple's platforms.
@@ -340,18 +360,73 @@ export const WorkspaceMenu: Story = {
 export const Search: Story = {
   args: { sidebar, children: null },
   render: () => <Screen />,
+  play: async ({ canvas, canvasElement, userEvent, step }) => {
+    searched.mockClear();
+    const search = canvas.getByRole("button", { name: "Search" });
+
+    await step("opens from the button or with Ctrl K", async () => {
+      await expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K");
+      await expect(search).toHaveTextContent("Ctrl K");
+      await userEvent.click(search);
+      await expect(searched).toHaveBeenCalledTimes(1);
+      await userEvent.click(canvas.getByRole("main"));
+      await userEvent.keyboard("{Control>}k{/Control}");
+      await expect(searched).toHaveBeenCalledTimes(2);
+    });
+
+    await step("opens by the key's place where the layout has no Latin letters", async () => {
+      pressWithControl("л");
+      await expect(searched).toHaveBeenCalledTimes(3);
+      // A Latin layout's own letter there is another key.
+      pressWithControl("p");
+      await expect(searched).toHaveBeenCalledTimes(3);
+    });
+
+    await step("leaves other shortcuts alone", async () => {
+      // Another modifier, or another platform's, may mean something else.
+      await userEvent.keyboard("{Control>}{Shift>}k{/Shift}{/Control}");
+      await userEvent.keyboard("{Meta>}k{/Meta}");
+      // Something on the page, such as an editor, may have claimed it.
+      canvasElement.addEventListener("keydown", claim);
+      try {
+        await userEvent.keyboard("{Control>}k{/Control}");
+      } finally {
+        canvasElement.removeEventListener("keydown", claim);
+      }
+      await expect(searched).toHaveBeenCalledTimes(3);
+    });
+
+    await step("tints a focused row and underlines only its label", async () => {
+      const { "text-decoration-line": underline, ...tint } = focusedControlStyle(canvasElement);
+      const rows = [canvas.getByRole("button", { name: "Acme" }), search];
+      // The rows follow the skip link, the first stop for the keyboard.
+      canvas.getByRole("link", { name: "Skip to content" }).focus();
+      for (const row of rows) {
+        await userEvent.tab();
+        await settled();
+        await expect(row).toHaveFocus();
+        await expect(computedStyle(row, ...Object.keys(tint))).toEqual(tint);
+        await expect(getComputedStyle(row).textDecorationLine).toBe("none");
+        const label = row.querySelector("[class*=sidebar__label]")!;
+        await expect(getComputedStyle(label).textDecorationLine).toBe(underline);
+      }
+    });
+  },
+};
+
+/** On Apple's platforms, search opens with ⌘K, and Ctrl K is left to text fields. */
+export const SearchOnAMac: Story = {
+  args: { sidebar, children: null },
+  beforeEach: onPlatform(mac),
+  render: () => <Screen />,
   play: async ({ canvas, userEvent }) => {
     searched.mockClear();
     const search = canvas.getByRole("button", { name: "Search" });
-    await expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K");
-    await userEvent.click(search);
-    await expect(searched).toHaveBeenCalledTimes(1);
-    await userEvent.click(canvas.getByRole("main"));
-    await userEvent.keyboard("{Control>}k{/Control}");
-    await expect(searched).toHaveBeenCalledTimes(2);
-    // Not with another modifier, nor another platform's, which may mean something else.
-    await userEvent.keyboard("{Control>}{Shift>}k{/Shift}{/Control}");
+    await expect(search).toHaveAttribute("aria-keyshortcuts", "Meta+K");
+    await expect(search).toHaveTextContent("⌘K");
     await userEvent.keyboard("{Meta>}k{/Meta}");
-    await expect(searched).toHaveBeenCalledTimes(2);
+    await expect(searched).toHaveBeenCalledOnce();
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await expect(searched).toHaveBeenCalledOnce();
   },
 };

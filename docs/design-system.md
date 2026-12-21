@@ -84,7 +84,7 @@ Use Lucide icons with a one-pixel stroke, at 16px beside interface text and 12px
 
 Use a 4px spacing scale, a comfortable reading measure for prose and targets that meet the WCAG 2.2 minimum size.
 
-Define a few named materials, each combining fill, border, radius and shadow: the page, a panel, a popover and a modal. Keep surfaces flat: panels share the page’s fill and stand apart by their borders. Lift popovers and modals with a shadow, and with a lighter fill in dark, where shadows barely show. Keep corners small and shapes blocky. Avoid nesting materials. Give every control, buttons included, the same edge with 3:1 contrast against its surface, and keep the edges that organize content quiet. Separate content within a surface with space and borders. In dense views, prefer space and plain separators to bordered chips.
+Define a few named materials, each combining fill, border, radius and shadow: the page, a panel, a popover and a modal. Keep surfaces flat: panels share the page’s fill and stand apart by their borders. Lift popovers and modals with a shadow, and with a lighter fill in dark, where shadows barely show. Keep corners small and shapes blocky. Avoid nesting materials. Give every control, buttons included, the same edge with 3:1 contrast against its surface, and keep the edges that organize content quiet. The sidebar is the exception: its buttons, such as search, go without an edge so they read as one list with its links. Separate content within a surface with space and borders. In dense views, prefer space and plain separators to bordered chips.
 
 ### Focus
 
