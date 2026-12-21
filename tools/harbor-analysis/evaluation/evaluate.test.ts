@@ -5,7 +5,7 @@ import curatedReview from "./cases/curated.review.json" with { type: "json" };
 import original from "./cases/original.json" with { type: "json" };
 import originalReview from "./cases/original.review.json" with { type: "json" };
 import sonnet from "./cases/sonnet.json" with { type: "json" };
-import { baseline } from "./criteria.ts";
+import { referenceCounts } from "./criteria.ts";
 import { compareCitations, evaluate, evaluationPrompt } from "./evaluate.ts";
 
 test("the reviewer gets one anonymous Analysis and the Investigation context, without reference counts", () => {
@@ -142,8 +142,13 @@ test("curation changes only the six citations and invalidates the original revie
   }
 });
 
-test("the Harbor baseline counts calls separately from distinct issues", () => {
-  expect(baseline()).toEqual({ reads: 142, exhaustiveRuns: 4, inProgressPoints: 8, manualRuns: 4 });
+test("Harbor counts detail calls separately from distinct issues", () => {
+  expect(referenceCounts()).toEqual({
+    reads: 142,
+    exhaustiveRuns: 4,
+    inProgressPoints: 8,
+    manualRuns: 4,
+  });
 });
 
 test("a later occurrence of a quote can contain the whole count", () => {
@@ -242,7 +247,11 @@ test("numeric comparisons retain the source and leave omissions unscored", () =>
     reported: count,
     outcome: "match",
   });
-  expect(evaluation.counts.reads).toEqual({ reference: 142, reported: null, outcome: "unstated" });
+  expect(evaluation.counts.reads).toEqual({
+    reference: 142,
+    reported: null,
+    outcome: "not extracted",
+  });
 });
 
 test("coverage changes show which Records appeared or disappeared on each assertion", () => {

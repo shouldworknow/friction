@@ -40,7 +40,7 @@ For the five discoveries, accuracy, significance and overall support include con
 // Reviewed labels for this fixed fixture. R4 reports checking the total, without saying who added it.
 const manualArithmetic = ["R1.REF", "R2.REF", "R3.REF", "R5.REF"] as const;
 
-export function baseline() {
+export function referenceCounts() {
   const { BEFORE, AFTER } = harbor.records;
   const unfinished = BEFORE.issues.filter((issue) => issue.status !== "done");
   const draft = AFTER.cycles.find((cycle) => cycle.id === "cycle-14")!;

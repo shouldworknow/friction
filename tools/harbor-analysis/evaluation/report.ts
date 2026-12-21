@@ -1,3 +1,4 @@
+import { harbor } from "../harbor.ts";
 import { compareCitations, type Evaluation } from "./evaluate.ts";
 
 type Result = Evaluation & { name: string };
@@ -32,7 +33,7 @@ function citationChanges(baseline: Result, result: Result) {
     `- ${result.name} · ${matched} of ${result.claims} Claims match unique statements in ${baseline.name}.`,
   ];
   if (ambiguous) lines.push(`  Skipped repeated statements (${ambiguous}).`);
-  if (matched && !changes.length) lines.push("  Citations on matching Claims are unchanged.");
+  if (matched && !changes.length) lines.push("  Matching Claims cite the same Records.");
   for (const { before, after, added, removed } of changes) {
     const from = before === after ? "" : ` (previously ${before})`;
     if (added.length) lines.push(`  - ${result.name} ${after} added ${added.join(", ")}${from}.`);
@@ -42,12 +43,30 @@ function citationChanges(baseline: Result, result: Result) {
   return lines;
 }
 
+function reviewerEvidence(ids: readonly string[]) {
+  return "Reviewer evidence · " + ids.join(", ");
+}
+
 function notes({ name, review, coverage, counts: checks }: Result) {
-  const lines = [
-    `## ${name}`,
-    "**Significance** " + review.significance.reason,
-    "Records " + review.significance.evidence.join(", "),
-  ];
+  const lines = [`## ${name}`];
+  for (const [key, label] of discoveries) {
+    const { status, reason, source, evidence } = review[key];
+    lines.push(`**${label} (${status})** ${reason}`);
+    if (source) lines.push(excerpt(source));
+    lines.push(reviewerEvidence(evidence));
+  }
+
+  lines.push("**Accuracy** " + review.accuracy.reason, reviewerEvidence(review.accuracy.evidence));
+  for (const [key, label] of counts) {
+    const { reported, reference } = checks[key];
+    if (reported)
+      lines.push(`**${label}** ${reported.value} vs ${reference} · ${excerpt(reported)}`);
+  }
+
+  lines.push(
+    "**Evidence support** " + review.support.reason,
+    reviewerEvidence(review.support.evidence),
+  );
   for (const [key, label, records] of assertions) {
     const item = coverage[key];
     if (!item) continue;
@@ -58,48 +77,19 @@ function notes({ name, review, coverage, counts: checks }: Result) {
       records + " missing · " + (item.missing.join(", ") || "none"),
     );
   }
-
-  lines.push(
-    "**Accuracy** " + review.accuracy.reason,
-    "Records " + review.accuracy.evidence.join(", "),
-  );
-  for (const [key, label] of counts) {
-    const { reported, reference } = checks[key];
-    if (reported)
-      lines.push(`**${label}** ${reported.value} vs ${reference} · ${excerpt(reported)}`);
-  }
-  lines.push(
-    "**Evidence support** " + review.support.reason,
-    "Records " + review.support.evidence.join(", "),
-  );
-  for (const [key, label] of discoveries) {
-    const item = review[key];
-    lines.push(`**${label} (${item.status})** ${item.reason}`);
-    if (item.source) lines.push(excerpt(item.source));
-    lines.push("Records " + item.evidence.join(", "));
-  }
   return lines.join("\n\n");
 }
 
-export function report(results: [Result, ...Result[]]) {
-  const [baseline, ...others] = results;
+type Results = [Result, ...Result[]];
+
+function measures(results: Results) {
+  const [first] = results;
   const row = (label: string, reference: string, cell: (result: Result) => string) =>
     `| ${label} | ${reference} | ${results.map(cell).join(" | ")} |`;
   return [
-    "# Harbor Evaluation",
-    "",
-    "Five original Runs. Coverage shows which Records the reviewed Claim cites. A Claim can cite every relevant Record and still be wrong.",
-    "",
-    ...(others.length
-      ? [
-          `## Citation changes from ${baseline.name}`,
-          "",
-          ...others.flatMap((result) => citationChanges(baseline, result)),
-          "",
-        ]
-      : []),
     row("Measure", "Reference", (r) => r.name),
     row("---", "---", () => "---"),
+    ...discoveries.map(([key, label]) => row(label, "found", (r) => r.review[key].status)),
     ...assertions.map(([key, label, records]) =>
       row(label, records, (r) => {
         const item = r.coverage[key];
@@ -108,11 +98,10 @@ export function report(results: [Result, ...Result[]]) {
           : "Not identified";
       }),
     ),
-    ...discoveries.map(([key, label]) => row(label, "found", (r) => r.review[key].status)),
     ...counts.map(([key, label]) =>
-      row(label, String(baseline.counts[key].reference), (r) => {
+      row(label, String(first.counts[key].reference), (r) => {
         const { reported, outcome } = r.counts[key];
-        if (!reported) return "Not stated";
+        if (!reported) return "Not extracted";
         return `${reported.value} (${outcome === "match" ? "matches" : "differs"})`;
       }),
     ),
@@ -121,9 +110,35 @@ export function report(results: [Result, ...Result[]]) {
       "—",
       (r) => `${r.findings} / ${r.claims} / ${r.citations}`,
     ),
-    "",
-    "Reviewers select the Claims and numbers. Only the extracted values are compared. Check their meaning in the excerpts below. Reviewer judgments are advisory.",
-    "",
-    results.map(notes).join("\n\n"),
   ].join("\n");
+}
+
+export function report(results: Results) {
+  const [baseline, ...others] = results;
+  const sections = [
+    "# Harbor Evaluation",
+    harbor.goal,
+    "Five original Runs. Reviewers identify discoveries and extract counts. Coverage shows which Records a Claim cites, even when those Records contradict it.",
+    measures(results),
+  ];
+  if (others.length) {
+    sections.push(
+      `## Citation changes from ${baseline.name}`,
+      others.flatMap((result) => citationChanges(baseline, result)).join("\n"),
+    );
+  }
+
+  sections.push("## What reviewers found important");
+  for (const { name, review } of results) {
+    sections.push(
+      `**${name}** ${review.significance.reason}`,
+      reviewerEvidence(review.significance.evidence),
+    );
+  }
+
+  sections.push(
+    "Reviewer judgments are advisory. F2.C1 means the first Claim of the second Finding. Check quoted numbers in context and look up Record IDs in `tools/harbor-analysis/harbor.json`. Reviewers can cite Records the Claim omitted.",
+    ...results.map(notes),
+  );
+  return sections.join("\n\n");
 }

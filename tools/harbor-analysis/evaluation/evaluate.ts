@@ -1,10 +1,10 @@
-import { baseline } from "./criteria.ts";
+import { referenceCounts } from "./criteria.ts";
 import { validateReview, type Count } from "./review.ts";
 
 export { evaluationPrompt } from "./review.ts";
 
 function compareCount(reference: number, reported: Count) {
-  if (!reported) return { reference, reported, outcome: "unstated" } as const;
+  if (!reported) return { reference, reported, outcome: "not extracted" } as const;
   if (reported.value === reference) return { reference, reported, outcome: "match" } as const;
   return { reference, reported, outcome: "mismatch" } as const;
 }
@@ -12,7 +12,7 @@ function compareCount(reference: number, reported: Count) {
 export function evaluate(candidate: unknown, judgment: unknown) {
   const { analysis, review, coverage } = validateReview(candidate, judgment);
   const { reported } = review;
-  const facts = baseline();
+  const facts = referenceCounts();
   const claims = analysis.findings.flatMap((finding, i) =>
     finding.claims.map((claim, j) => ({ ...claim, ref: `F${i + 1}.C${j + 1}` })),
   );

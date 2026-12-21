@@ -146,14 +146,15 @@ function coverage(analysis: AnalysisResult, assertion: typeof Assertion.Type, re
 
 function checkCounts(
   analysis: AnalysisResult,
-  { reported, support }: Pick<typeof Review.Type, "reported" | "support">,
+  reported: typeof Review.Type.reported,
+  arithmetic: typeof Assertion.Type,
 ) {
   for (const count of Object.values(reported)) {
     if (count) checkSource(analysis, count);
   }
 
   const manual = reported.manualRuns;
-  if (manual?.ref.includes(".C") && support.arithmetic?.ref !== manual.ref) {
+  if (manual?.ref.includes(".C") && arithmetic?.ref !== manual.ref) {
     throw new Error("Expected arithmetic assessment for " + manual.ref);
   }
 }
@@ -169,7 +170,7 @@ export function validateReview(candidate: unknown, judgment: unknown) {
     checkReferences(analysis, item);
     if ("source" in item && item.source) checkSource(analysis, item.source);
   }
-  checkCounts(analysis, { reported, support: review.support });
+  checkCounts(analysis, reported, review.support.arithmetic);
 
   return {
     analysis,

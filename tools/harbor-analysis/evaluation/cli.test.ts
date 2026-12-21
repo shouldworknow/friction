@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, vi } from "vite-plus/test";
+import { harbor } from "../harbor.ts";
 import { main, run } from "./cli.ts";
 import sonnetReview from "./cases/sonnet.review.json" with { type: "json" };
 
@@ -10,9 +11,11 @@ test("the offline report separates omitted counts, wrong counts and partial disc
   expect(report).toContain("| Detail retrieval | found | found | found | partial |");
   expect(report).toContain("| Reflection vs handoff | found | found | found | missed |");
   expect(report).toContain("| Run 4 exception | found | found | found | missed |");
-  expect(report).toContain("| Issue detail calls | 142 | Not stated | Not stated | Not stated |");
   expect(report).toContain(
-    "| Runs opening every unfinished issue | 4 | Not stated | Not stated | 5 (differs) |",
+    "| Issue detail calls | 142 | Not extracted | Not extracted | Not extracted |",
+  );
+  expect(report).toContain(
+    "| Runs opening every unfinished issue | 4 | Not extracted | Not extracted | 5 (differs) |",
   );
   expect(report).toContain("| In-progress points | 8 | 8 (matches) | 8 (matches) | 13 (differs) |");
   expect(report).toContain(
@@ -66,4 +69,29 @@ test("a named baseline exposes the two gaps before the narrative reviews", () =>
   expect(() =>
     run(["--against", "other", path("original.json"), path("original.review.json")]),
   ).toThrow("Usage");
+});
+
+test("the comparison surfaces reviewer judgments beyond the checklist and distinguishes their sources", () => {
+  const report = run(["--against", "curated", path("sonnet.json"), path("sonnet.review.json")]);
+  expect(report).toContain(harbor.goal);
+  expect(report).toContain("## What reviewers found important");
+  expect(report).toContain("**Candidate** " + sonnetReview.significance.reason);
+  expect(report.indexOf(sonnetReview.significance.reason)).toBeLessThan(
+    report.indexOf("## Curated"),
+  );
+  expect(report).toContain("Reviewer evidence · " + sonnetReview.significance.evidence.join(", "));
+  expect(report).toContain("tools/harbor-analysis/harbor.json");
+  expect(report).toContain("0 of 8 Claims");
+  expect(report).not.toContain("Matching Claims cite the same Records.");
+});
+
+test("comparing a saved review to itself describes the Record sets on matching Claims", () => {
+  const report = run([
+    "--against",
+    "original",
+    path("original.json"),
+    path("original.review.json"),
+  ]);
+  expect(report).toContain("10 of 10 Claims");
+  expect(report).toContain("Matching Claims cite the same Records.");
 });
