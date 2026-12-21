@@ -5,6 +5,7 @@ import { afterEach, expect, test, vi } from "vite-plus/test";
 import { analysisCiting, completed, failedTurns, installCodex } from "@friction/analysis/testing";
 import { main, run } from "./cli.ts";
 import { harbor } from "./harbor.ts";
+import { harborComparison } from "./comparison.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -58,4 +59,24 @@ test.each(failedTurns)("does not publish a report after %s", async (_case, reply
 
   await expect(run(["--codex"], reports)).rejects.toThrow(message);
   expect(existsSync(reports)).toBe(false);
+});
+
+test("compare gives the analyst the two Investigations and intended effect without the sample", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "comparison-"));
+  const analysis = analysisCiting("C.R1.L12-13", "Issue summaries include remaining estimates.");
+  const codex = installCodex(dir.path, { result: JSON.stringify(analysis) });
+  const report = await run(["compare", "--codex"], dir.path);
+  const invocation = codex.invocation();
+  expect(invocation).toHaveProperty("records", harborComparison.records);
+  expect(invocation.prompt).toContain(harborComparison.comparison.intent);
+  expect(invocation.prompt).toContain(harbor.goal);
+  expect(invocation.prompt).toContain("not paired");
+  expect(invocation.prompt).toContain("distinct issues");
+  expect(invocation.prompt).not.toMatch(/PLT-43|142|B\.R5|C\.R4/);
+  const html = readFileSync(report, "utf8");
+  expect(html).toContain(harborComparison.comparison.change);
+  expect(html).toContain(harborComparison.comparison.intent);
+  expect(html).toContain("remainingEstimate");
+  expect(html).toContain("Codex CLI");
+  expect(read(join(dirname(report), "trace.json"))).toHaveProperty("prompt", invocation.prompt);
 });

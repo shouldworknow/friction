@@ -1,4 +1,4 @@
-# Analyze the original Harbor Runs
+# Analyze and compare Harbor Runs
 
 From the repository root, [set up the checkout](../../docs/development.md#set-up-a-checkout), then run `vp run analyze` and open the printed file URL. This validates and displays a [saved Analysis](sample.json) offline. It needs no model account or running Harbor server.
 
@@ -21,6 +21,21 @@ Friction starts a fresh, ephemeral session outside the repository. The working d
 Use this prototype only with trusted synthetic data. Read-only mode restricts writes but allows reads outside the temporary directory. Friction buffers up to 16 MiB per output stream and sends a termination signal to the process it launches after six minutes. If `codex` is a launcher, child processes can continue past this limit. Friction removes the temporary workspace when the command ends.
 
 Successful generation also saves `trace.json` with instructions, elapsed time, commands, outputs and usage events. `elapsedMs` covers workspace setup, Codex execution, cleanup and validation. Keep traces private.
+
+## Compare Experiences before and after the Change
+
+Run `vp run compare` and open the printed file URL to explore the [saved Comparison](comparison.sample.json) offline. All ten agents reported 29 of 30 points. **Check the calculation** shows where the estimates come from. Compare `C.R5.PLAN` with `C.R5.REF` to see which part of the calculation reached the manager.
+
+The two Investigations used the same task and agent configuration. Each had five independent Runs. Run numbers are local to each group.
+
+- `B.` identifies the [Baseline](harbor.json) on Harbor revision `5760344` (229 Records, 173 calls).
+- `C.` identifies the [Runs after the Change](harbor-changed.json) on revision `fbda0c1` (232 Records, 175 calls). Harbor added remaining estimates and explained both estimates in the issue tools. The fixture preserves the historical interface, including the earlier wording of `create_cycle`.
+
+The saved example is a curated Codex Comparison. We revised the prose, added citations and checked exceptions against the call history. Expand Evidence under the lookup counts. Friction computes each Run’s totals, repeats and omissions from the full history and shows how many lookups the Claim cites. A missing citation alone cannot establish that an agent skipped an issue.
+
+Run `vp run compare --codex` to generate a fresh Comparison from the same 461 Records. The [brief](comparison.ts) includes the Change and intended effect. The analyst receives no previous Findings or Evaluation criteria. The same account usage, trace handling and limitations as `vp run analyze --codex` apply. Neither command reruns Harbor.
+
+Use the [Comparison cases](evaluation/comparison.md) to review new results. The automated Evaluation below covers Analyses of the five Baseline Runs only.
 
 ## Evaluate an Analysis
 

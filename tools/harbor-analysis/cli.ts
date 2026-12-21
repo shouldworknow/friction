@@ -5,19 +5,30 @@ import { analyze, validateAnalysis } from "@friction/analysis";
 import { harbor } from "./harbor.ts";
 import { renderHarborReport } from "./report.ts";
 import sample from "./sample.json" with { type: "json" };
+import { harborComparison } from "./comparison.ts";
+import comparisonSample from "./comparison.sample.json" with { type: "json" };
+
+const experiments = {
+  analyze: { input: harbor, saved: sample, source: "Saved analysis" },
+  compare: { input: harborComparison, saved: comparisonSample, source: "Saved comparison" },
+};
 
 async function loadAnalysis(args: string[]) {
-  if (args.length === 0) {
-    const analysis = validateAnalysis(sample, harbor.records);
-    return { analysis, source: "Saved analysis", trace: undefined };
+  const command = args[0] === "compare" ? "compare" : "analyze";
+  const options = command === "compare" ? args.slice(1) : args;
+  const { input, saved, source } = experiments[command];
+
+  if (options.length === 0) {
+    const analysis = validateAnalysis(saved, input.records);
+    return { input, analysis, source, trace: undefined };
   }
 
-  if (args.length === 1 && args[0] === "--codex") {
-    const result = await analyze(harbor);
-    return { ...result, source: "Codex CLI" };
+  if (options.length === 1 && options[0] === "--codex") {
+    const result = await analyze(input);
+    return { input, ...result, source: "Codex CLI" };
   }
 
-  throw new Error("Usage: vp run analyze [--codex]");
+  throw new Error(`Usage: vp run ${command} [--codex]`);
 }
 
 function saveJson(path: string, value: unknown) {
@@ -25,8 +36,8 @@ function saveJson(path: string, value: unknown) {
 }
 
 export async function run(args: string[], output: string) {
-  const { analysis, source, trace } = await loadAnalysis(args);
-  const html = renderHarborReport(analysis, harbor, source);
+  const { input, analysis, source, trace } = await loadAnalysis(args);
+  const html = renderHarborReport(analysis, input, source);
 
   mkdirSync(output, { recursive: true });
   const dir = mkdtempSync(join(output, "harbor-"));

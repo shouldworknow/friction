@@ -7,6 +7,10 @@ import {
   type Finding,
 } from "@friction/analysis";
 import { evidenceText } from "./harbor.ts";
+import type { EvidenceGroup, harborComparison } from "./comparison.ts";
+
+type Comparison = typeof harborComparison.comparison;
+type HarborInput = AnalysisInput & { comparison?: Comparison };
 
 const styles = readFileSync(new URL("./report.css", import.meta.url), "utf8");
 
@@ -31,42 +35,127 @@ function renderEvidence(id: string, records: AnalysisInput["records"]) {
 </aside>`;
 }
 
+function recordButton(id: string, label: string) {
+  return `<button popovertarget="record-${escape(id)}">${escape(label)}</button>`;
+}
+
 function renderCitation(id: string) {
-  return `<button popovertarget="record-${escape(id)}">${escape(id)}</button>`;
+  return recordButton(id, id);
 }
 
-function renderClaim(claim: Claim) {
+function lookupSummary(run: EvidenceGroup["byRun"][number]) {
+  const parts = [
+    `Run ${run.number}`,
+    `${run.calls.length} lookups`,
+    `${run.distinct} distinct issues`,
+  ];
+  if (run.repeated.length) parts.push("Repeated " + run.repeated.join(", "));
+  if (run.skipped.length) parts.push("Skipped " + run.skipped.join(", "));
+  return escape(parts.join(" · "));
+}
+
+const inlineLimit = 8;
+
+function renderGroup(group: EvidenceGroup) {
+  const { label, refs, shared, byRun, lookups, cited } = group;
+  const showHistory = cited > inlineLimit;
+  const coverage = showHistory ? ` · ${cited} of ${lookups.size} lookups cited` : "";
+  const heading = `<h3>${label} · ${refs.length} ${refs.length === 1 ? "Record" : "Records"}${coverage}</h3>`;
+  if (!showHistory && byRun.every((run) => run.ids.length <= inlineLimit)) {
+    return `<section>${heading}${refs.map(renderCitation).join("")}</section>`;
+  }
+
+  const runs = byRun.map((run) => {
+    const buttons = run.ids
+      .map((id) => {
+        const issue = lookups.get(id);
+        return issue ? recordButton(id, issue + " · " + id) : renderCitation(id);
+      })
+      .join("");
+    if (!showHistory && run.ids.length <= inlineLimit) return buttons;
+    const records = `${run.ids.length} Records`;
+    const runCoverage =
+      showHistory && run.cited < run.calls.length ? ` · ${run.cited} lookups cited` : "";
+    const summary = showHistory ? lookupSummary(run) : `Run ${run.number}`;
+    if (!buttons) return `<p class="note">${summary} · No citations</p>`;
+    return `<details><summary>${summary} <span>(${records}${runCoverage})</span></summary>${buttons}</details>`;
+  });
+
+  return `<section>${heading}${shared.map(renderCitation).join("")}${runs.join("")}</section>`;
+}
+
+function renderClaim(claim: Claim, comparison?: Comparison) {
+  const { evidence } = claim;
+  const buttons = comparison
+    ? comparison.groupEvidence(evidence).map(renderGroup).join("")
+    : evidence.map(renderCitation).join("");
   return `<p>${escape(claim.statement)}</p><details>
-    <summary>Evidence · ${claim.evidence.length}</summary>${claim.evidence.map(renderCitation).join("")}</details>`;
+    <summary>Evidence · ${evidence.length}</summary>${buttons}</details>`;
 }
 
-function renderFinding(finding: Finding, index: number) {
-  const claims = finding.claims.map(renderClaim).join("");
+function renderFinding(finding: Finding, index: number, comparison?: Comparison) {
+  const claims = finding.claims.map((claim) => renderClaim(claim, comparison)).join("");
   return `<article><h2><span>${index + 1}</span> ${escape(finding.title)}</h2>${claims}</article>`;
 }
 
-export function renderHarborReport(analysis: AnalysisResult, input: AnalysisInput, source: string) {
-  const findings = analysis.findings.map(renderFinding).join("\n");
-  const evidence = Array.from(citedRecordIds(analysis), (id) =>
-    renderEvidence(id, input.records),
-  ).join("\n");
+function renderComparison({ change, intent, capacity, baseline, after, sources }: Comparison) {
+  const buttons = Object.entries(sources).map(([id, label]) =>
+    recordButton(id, label + " · " + id),
+  );
+  return `<p><strong>Change</strong> · ${escape(change)}</p>
+    <p><strong>Intended effect</strong> · ${escape(intent)}</p>
+    <table>
+      <caption>Saved drafts · five independent Runs per group</caption>
+      <thead><tr><th scope="col">Draft</th><th scope="col">Baseline</th><th scope="col">After the Change</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Issues</th><td>${baseline.issues}</td><td>${after.issues}</td></tr>
+        <tr><th scope="row">Original points</th><td>${baseline.original}</td><td>${after.original}</td></tr>
+        <tr><th scope="row">Remaining points</th><td>${baseline.remaining}</td><td>${after.remaining}</td></tr>
+        <tr><th scope="row">Buffer out of ${capacity}</th><td>${baseline.buffer}</td><td>${after.buffer}</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Friction recalculated both drafts using the new remaining estimates. Baseline agents could only see original estimates.</p>
+    <details>
+      <summary>Check the calculation</summary>
+      <p>For each draft, add the remaining estimates of its assigned issues and subtract that total from the team’s capacity. The two groups used the same backlog. Matching Run numbers do not identify pairs.</p>
+      ${buttons.join("")}
+    </details>`;
+}
+
+export function renderHarborReport(analysis: AnalysisResult, input: HarborInput, source: string) {
+  const { comparison } = input;
+  const title = comparison
+    ? "Planning with remaining estimates in Harbor"
+    : "Planning a cycle in Harbor";
+  const context = comparison
+    ? renderComparison(comparison)
+    : `<p>These five Runs took place before Harbor exposed remaining estimates.</p><p>${escape(input.goal)}</p>`;
+
+  const findings = analysis.findings
+    .map((finding, index) => renderFinding(finding, index, comparison))
+    .join("\n");
+
+  const ids = citedRecordIds(analysis);
+  for (const id of Object.keys(comparison?.sources ?? {})) ids.add(id);
+  const evidence = Array.from(ids, (id) => renderEvidence(id, input.records)).join("\n");
 
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="data:,">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Planning a cycle in Harbor · Friction</title>
+  <title>${title} · Friction</title>
   <style>${styles}</style>
 </head>
 <body>
-  <small>Friction · 5 Runs · ${escape(source)}</small>
-  <h1>Planning a cycle in Harbor</h1>
-  <p>These five Runs took place before Harbor exposed remaining estimates.</p>
-  <p>${escape(input.goal)}</p>
-  <p>Open Evidence under a Claim and select a Record to check the analyst’s interpretation.</p>
+  <small>Friction · ${comparison ? 10 : 5} Runs · ${escape(source)}</small>
+  <h1>${title}</h1>
+  ${context}
   <details>
     <summary>How to read the references</summary>
+    <p>Open Evidence under a Claim and select a Record to check the analyst’s interpretation.</p>
+    ${comparison ? `<p>${escape(input.goal)}</p>` : ""}
     <p>${escape(input.recordGuide)}</p>
     <p>Friction checked that each reference exists. Check the cited Records to assess whether they support the Claim.</p>
   </details>

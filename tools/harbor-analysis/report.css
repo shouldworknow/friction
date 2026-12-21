@@ -87,3 +87,55 @@ pre {
     14px/1.55 ui-monospace,
     monospace;
 }
+section {
+  border-left: 3px solid #d6dfdb;
+  padding-left: 0.8rem;
+  margin: 0.8rem 0;
+}
+h3 {
+  font-size: 0.9rem;
+  margin: 0;
+}
+section details {
+  margin-top: 0.35rem;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+caption,
+th:first-child {
+  text-align: left;
+}
+caption {
+  font-weight: 600;
+  color: #196353;
+  margin-bottom: 0.4rem;
+}
+th,
+td {
+  border-bottom: 1px solid #c8d6d1;
+  padding: 0.45rem 0.6rem;
+}
+tbody th {
+  font-weight: 400;
+}
+tbody tr:last-child {
+  background: #e5f3ed;
+}
+.note {
+  font-size: 0.9rem;
+  color: #42595a;
+}
+@media (max-width: 32rem) {
+  table {
+    font-size: 0.9rem;
+  }
+  th,
+  td {
+    padding: 0.4rem 0.25rem;
+  }
+}

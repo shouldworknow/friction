@@ -5,6 +5,7 @@ import { join, dirname } from "node:path";
 import { assert, expect, test, vi } from "vite-plus/test";
 import { main, run } from "./cli.ts";
 import sample from "./sample.json" with { type: "json" };
+import comparison from "./comparison.sample.json" with { type: "json" };
 
 test("replays the sample without credentials and writes both outputs", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analysis-"));
@@ -45,4 +46,20 @@ test("the command reports a usage error without writing a report", async () => {
   expect(await main(["--unknown"], out)).toBe(1);
   expect(error).toHaveBeenCalledExactlyOnceWith("Usage: vp run analyze [--codex]");
   expect(existsSync(out)).toBe(false);
+});
+
+test("compare replays the curated Comparison without generating a trace", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "comparison-"));
+  const report = await run(["compare"], dir.path);
+  const html = readFileSync(report, "utf8");
+  expect(html).toContain("Saved comparison");
+  expect(html).toContain("10 Runs");
+  expect(html).not.toContain("These five Runs took place before");
+  expect(JSON.parse(readFileSync(join(dirname(report), "analysis.json"), "utf8"))).toEqual(
+    comparison,
+  );
+  expect(existsSync(join(dirname(report), "trace.json"))).toBe(false);
+  await expect(run(["compare", "--live"], dir.path)).rejects.toThrow(
+    "Usage: vp run compare [--codex]",
+  );
 });
