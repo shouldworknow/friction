@@ -69,9 +69,12 @@ export const scales = defineTokens({
     spin: { value: "spin 0.8s {easings.standard}" },
     // Turns steadily while something loads. With reduced motion, it stays still.
     loading: { value: "spin 1s linear infinite" },
+    // Fades in and out while a placeholder waits for content. With reduced motion, it stays still.
+    skeleton: { value: "pulse 1.6s ease-in-out infinite" },
   },
 });
 
 export const keyframes = {
   spin: { to: { transform: "rotate(360deg)" } },
+  pulse: { "50%": { opacity: "0.5" } },
 };

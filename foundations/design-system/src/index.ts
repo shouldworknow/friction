@@ -21,6 +21,7 @@ export {
   type DialogTriggerProps,
 } from "./components/dialog/Dialog.tsx";
 export { Confirmation, type ConfirmationProps } from "./components/dialog/Confirmation.tsx";
+export { Disclosure, type DisclosureProps } from "./components/disclosure/Disclosure.tsx";
 export { Empty, type EmptyProps } from "./components/empty/Empty.tsx";
 export {
   Count,
@@ -33,7 +34,12 @@ export {
 export type { MomentShown } from "./components/figures/format.ts";
 export { Checkbox, type CheckboxProps } from "./components/field/Checkbox.tsx";
 export { Combobox, type ComboboxProps } from "./components/field/Combobox.tsx";
-export { Loading, type LoadingProps } from "./components/loading/Loading.tsx";
+export {
+  Loading,
+  type LoadingProps,
+  Skeleton,
+  type SkeletonProps,
+} from "./components/loading/Loading.tsx";
 export {
   RadioGroup,
   type RadioGroupProps,

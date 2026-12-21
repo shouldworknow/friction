@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { Loading, loadingDelay } from "./Loading.tsx";
+import { Loading, loadingDelay, Skeleton } from "./Loading.tsx";
 
 const meta = {
   title: "Components/Loading",
@@ -33,5 +33,28 @@ export const Findings: Story = {
     await expect(style.animationName).toBe("spin");
     await expect(matchMedia("(prefers-reduced-motion: reduce)").matches).toBe(true);
     await expect(style.animationIterationCount).toBe("1");
+  },
+};
+
+/**
+ * A list that's loading stands in its shape, so nothing jumps when it
+ * arrives. Like a view's, it appears once loading takes long enough to
+ * notice, and assistive technologies hear what's loading, not the shapes.
+ */
+export const ListSkeleton: Story = {
+  args: { label: "Loading Findings" },
+  render: (args) => <Skeleton label={args.label} rows={4} />,
+  play: async ({ canvas }) => {
+    const status = canvas.getByRole("status");
+    await expect(status).toBeEmptyDOMElement();
+    await waitFor(() => expect(status).toHaveTextContent("Loading Findings"), {
+      timeout: loadingDelay * 3,
+    });
+    const rows = status.querySelectorAll("[data-row]");
+    await expect(rows).toHaveLength(4);
+    await expect(rows[0]).toHaveAttribute("aria-hidden", "true");
+    // Names of different lengths, as real ones are.
+    const widths = [...rows].map((row) => row.firstElementChild!.getBoundingClientRect().width);
+    await expect(new Set(widths).size).toBe(3);
   },
 };

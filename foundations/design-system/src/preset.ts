@@ -7,9 +7,10 @@ import { breadcrumbs } from "./components/breadcrumbs/recipe.ts";
 import { button } from "./components/button/recipe.ts";
 import { commandPalette } from "./components/command/recipe.ts";
 import { dialog } from "./components/dialog/recipe.ts";
+import { disclosure } from "./components/disclosure/recipe.ts";
 import { empty } from "./components/empty/recipe.ts";
 import { figure } from "./components/figures/recipe.ts";
-import { loading } from "./components/loading/recipe.ts";
+import { loading, skeleton } from "./components/loading/recipe.ts";
 import { shell, sidebar } from "./components/shell/recipe.ts";
 import { shortcut } from "./components/shortcut/recipe.ts";
 import { choice, field, select } from "./components/field/recipe.ts";
@@ -127,6 +128,7 @@ export const friction = definePreset({
       commandPalette,
       comparisonList,
       dialog,
+      disclosure,
       empty,
       field,
       finding,
@@ -149,6 +151,7 @@ export const friction = definePreset({
       shell,
       shortcut,
       sidebar,
+      skeleton,
       table,
       tabs,
       timeline,
