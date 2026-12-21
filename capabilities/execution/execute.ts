@@ -63,7 +63,7 @@ function performActions(system: Interface, actions: Action[], previous: number, 
           id: action.id,
           name: action.name,
           isFailure: result.isError,
-          result: result.feedback,
+          result: result.state === "blocked" ? result.intervention : result.feedback,
           providerExecuted: false,
         }),
       );
