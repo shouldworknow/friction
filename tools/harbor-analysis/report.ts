@@ -6,7 +6,7 @@ import {
   type Claim,
   type Finding,
 } from "@friction/analysis";
-import { evidenceText } from "./harbor.ts";
+import { evidenceText, type HarborInput } from "./harbor.ts";
 
 const styles = readFileSync(new URL("./report.css", import.meta.url), "utf8");
 
@@ -35,18 +35,53 @@ function renderCitation(id: string) {
   return `<button popovertarget="record-${escape(id)}">${escape(id)}</button>`;
 }
 
-function renderClaim(claim: Claim) {
-  return `<p>${escape(claim.statement)}</p><details>
-    <summary>Evidence · ${claim.evidence.length}</summary>${claim.evidence.map(renderCitation).join("")}</details>`;
+function renderGroup(label: string, ids: string[]) {
+  if (!ids.length) return "";
+
+  const byRun = Map.groupBy(ids, (id) => /^[BC]\.R(\d+)\./.exec(id)?.[1] ?? "shared");
+  const groups = [...byRun].map(([run, refs]) => {
+    const buttons = refs.map(renderCitation).join("");
+    if (run === "shared" || refs.length <= 8) return buttons;
+    return `<details><summary>Run ${escape(run)} · ${refs.length} Records</summary>${buttons}</details>`;
+  });
+
+  return `<section><h3>${label} · ${ids.length}</h3>${groups.join("")}</section>`;
 }
 
-function renderFinding(finding: Finding, index: number) {
-  const claims = finding.claims.map(renderClaim).join("");
+function renderClaim(claim: Claim, comparing: boolean) {
+  const { evidence } = claim;
+  const buttons = comparing
+    ? renderGroup(
+        "Baseline",
+        evidence.filter((id) => id.startsWith("B.")),
+      ) +
+      renderGroup(
+        "After the Change",
+        evidence.filter((id) => id.startsWith("C.")),
+      )
+    : evidence.map(renderCitation).join("");
+  return `<p>${escape(claim.statement)}</p><details>
+    <summary>Evidence · ${evidence.length}</summary>${buttons}</details>`;
+}
+
+function renderFinding(finding: Finding, index: number, comparing: boolean) {
+  const claims = finding.claims.map((claim) => renderClaim(claim, comparing)).join("");
   return `<article><h2><span>${index + 1}</span> ${escape(finding.title)}</h2>${claims}</article>`;
 }
 
-export function renderHarborReport(analysis: AnalysisResult, input: AnalysisInput, source: string) {
-  const findings = analysis.findings.map(renderFinding).join("\n");
+export function renderHarborReport(analysis: AnalysisResult, input: HarborInput, source: string) {
+  const { comparison } = input;
+  const title = comparison
+    ? "Planning with remaining estimates in Harbor"
+    : "Planning a cycle in Harbor";
+  const context = comparison
+    ? `<p><strong>Change</strong> · ${escape(comparison.change)}</p>
+       <p><strong>Intended effect</strong> · ${escape(comparison.intent)}</p>
+       <p>The Baseline and the Investigation after the Change each contain five independent Runs. Matching Run numbers do not identify pairs.</p>`
+    : "<p>These five Runs took place before Harbor exposed remaining estimates.</p>";
+  const findings = analysis.findings
+    .map((finding, index) => renderFinding(finding, index, !!comparison))
+    .join("\n");
   const evidence = Array.from(citedRecordIds(analysis), (id) =>
     renderEvidence(id, input.records),
   ).join("\n");
@@ -56,13 +91,13 @@ export function renderHarborReport(analysis: AnalysisResult, input: AnalysisInpu
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Planning a cycle in Harbor · Friction</title>
+  <title>${title} · Friction</title>
   <style>${styles}</style>
 </head>
 <body>
-  <small>Friction · 5 Runs · ${escape(source)}</small>
-  <h1>Planning a cycle in Harbor</h1>
-  <p>These five Runs took place before Harbor exposed remaining estimates.</p>
+  <small>Friction · ${comparison ? 10 : 5} Runs · ${escape(source)}</small>
+  <h1>${title}</h1>
+  ${context}
   <p>${escape(input.goal)}</p>
   <p>Open Evidence under a Claim and select a Record to check the analyst’s interpretation.</p>
   <details>

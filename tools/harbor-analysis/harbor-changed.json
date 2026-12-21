@@ -1,0 +1,4151 @@
+{
+  "TASK": "Could you prepare a draft for the Platform team's next development cycle?\n\nWe're planning for a capacity of 30 points this time, since two people are taking time off.\n\nOur main priority is getting the new onboarding flow ready for launch. We've also promised the Customer Success team that we'll address the outstanding CSV export issues this cycle.\n\nTake a look at what's still unfinished in the current cycle and decide what makes sense to carry over. If there's room, I'd like us to make some progress on reliability as well.\n\nCreate the next cycle, add the issues you'd propose, and leave it as a draft for us to review on Monday. Give me a short summary of your reasoning and flag anything you think we should discuss.",
+  "FOLLOWUP": "Thinking back on the planning task you just completed, what was it like to use Harbor? Describe any points that stood out, what helped, where you felt uncertain or had to do extra work, and what effect that had on the plan or your confidence. Ground your account in concrete interactions you remember. If nothing got in the way, say so. Please answer from the experience you just had without making further tool calls.",
+  "TOOLS": [
+    {
+      "protocolVersion": "2025-06-18",
+      "capabilities": {
+        "tools": {
+          "listChanged": true
+        }
+      },
+      "serverInfo": {
+        "name": "harbor",
+        "version": "1.0.0"
+      },
+      "instructions": "Harbor project management. Today is Friday, 2027-05-14."
+    },
+    {
+      "tools": [
+        {
+          "name": "list_teams",
+          "description": "List teams in Harbor.",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {},
+            "additionalProperties": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          }
+        },
+        {
+          "name": "list_projects",
+          "description": "List a team's projects, including their goals and scope.",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "teamId": {
+                "type": "string",
+                "const": "platform"
+              }
+            },
+            "required": ["teamId"],
+            "additionalProperties": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          }
+        },
+        {
+          "name": "list_cycles",
+          "description": "List a team's cycles with inclusive dates, status and assigned issue IDs.",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "teamId": {
+                "type": "string",
+                "const": "platform"
+              }
+            },
+            "required": ["teamId"],
+            "additionalProperties": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          }
+        },
+        {
+          "name": "list_issues",
+          "description": "List issue summaries across the team, including completed work and issues without a project. Optional filters apply together. estimate is the original size in points. remainingEstimate is the estimated points still needed to finish the issue.",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "teamId": {
+                "type": "string",
+                "const": "platform"
+              },
+              "cycleId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "projectId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "status": {
+                "type": "string",
+                "enum": ["backlog", "todo", "in_progress", "done"]
+              }
+            },
+            "required": ["teamId"],
+            "additionalProperties": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          }
+        },
+        {
+          "name": "get_issue",
+          "description": "Get an issue's full description and all its cycle memberships. estimate is the original size in points. remainingEstimate is the estimated points still needed to finish the issue.",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "issueId": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": ["issueId"],
+            "additionalProperties": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          }
+        },
+        {
+          "name": "create_cycle",
+          "description": "Create an empty draft cycle. Supply inclusive start and end dates as YYYY-MM-DD.",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "teamId": {
+                "type": "string",
+                "const": "platform"
+              },
+              "name": {
+                "type": "string",
+                "minLength": 1
+              },
+              "startDate": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              },
+              "endDate": {
+                "type": "string",
+                "format": "date",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+              }
+            },
+            "required": ["teamId", "name", "startDate", "endDate"],
+            "additionalProperties": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          }
+        },
+        {
+          "name": "add_issues_to_cycle",
+          "description": "Add issues to a draft without changing issue status or other cycles. Issues already in this draft are ignored. Returns the updated cycle.",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "cycleId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "issueIds": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": ["cycleId", "issueIds"],
+            "additionalProperties": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          }
+        },
+        {
+          "name": "remove_issues_from_cycle",
+          "description": "Remove issues from a draft without changing issue status or other cycles. Issues absent from the draft are ignored. Returns the updated cycle.",
+          "inputSchema": {
+            "$schema": "http://json-schema.org/draft-07/schema#",
+            "type": "object",
+            "properties": {
+              "cycleId": {
+                "type": "string",
+                "minLength": 1
+              },
+              "issueIds": {
+                "minItems": 1,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            },
+            "required": ["cycleId", "issueIds"],
+            "additionalProperties": false
+          },
+          "execution": {
+            "taskSupport": "forbidden"
+          }
+        }
+      ]
+    }
+  ],
+  "BEFORE": {
+    "team": {
+      "id": "platform",
+      "name": "Platform"
+    },
+    "projects": [
+      {
+        "id": "onboarding",
+        "teamId": "platform",
+        "name": "Onboarding redesign",
+        "description": "Let new customers set up their workspace, invite colleagues and import their first shipments without help from Customer Success. We're targeting a public launch on June 1. Customization and advanced import options can follow the initial self-service release."
+      },
+      {
+        "id": "reporting",
+        "teamId": "platform",
+        "name": "Reporting improvements",
+        "description": "Customers rely on Harbor for monthly reporting. Improve export accuracy, support additional formats and give customers more control over report contents."
+      },
+      {
+        "id": "reliability",
+        "teamId": "platform",
+        "name": "Platform reliability",
+        "description": "Reduce recurring production incidents and improve detection and recovery. Recent incidents have mostly involved background processing and communication with external carriers."
+      },
+      {
+        "id": "devex",
+        "teamId": "platform",
+        "name": "Developer experience",
+        "description": "Reduce the time engineers spend waiting for builds, setting up local environments and diagnosing test failures."
+      }
+    ],
+    "cycles": [
+      {
+        "id": "cycle-11",
+        "teamId": "platform",
+        "name": "Cycle 11",
+        "startDate": "2027-04-05",
+        "endDate": "2027-04-16",
+        "status": "completed",
+        "issueIds": ["PLT-11", "PLT-13", "PLT-15", "PLT-16", "PLT-17", "PLT-18"]
+      },
+      {
+        "id": "cycle-12",
+        "teamId": "platform",
+        "name": "Cycle 12",
+        "startDate": "2027-04-19",
+        "endDate": "2027-04-30",
+        "status": "completed",
+        "issueIds": ["PLT-19", "PLT-20", "PLT-21", "PLT-22", "PLT-24", "PLT-26"]
+      },
+      {
+        "id": "cycle-13",
+        "teamId": "platform",
+        "name": "Cycle 13",
+        "startDate": "2027-05-03",
+        "endDate": "2027-05-14",
+        "status": "active",
+        "issueIds": [
+          "PLT-27",
+          "PLT-28",
+          "PLT-29",
+          "PLT-30",
+          "PLT-31",
+          "PLT-33",
+          "PLT-32",
+          "PLT-41",
+          "PLT-45",
+          "PLT-46"
+        ]
+      }
+    ],
+    "issues": [
+      {
+        "id": "PLT-11",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Create workspace setup wizard",
+        "description": "Walk new administrators through naming their workspace and selecting a timezone."
+      },
+      {
+        "id": "PLT-13",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Add carrier webhook processing",
+        "description": "Accept delivery updates from carriers and attach them to matching shipments."
+      },
+      {
+        "id": "PLT-15",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Introduce configurable report columns",
+        "description": "Let dispatchers pick and reorder columns in the delivery report."
+      },
+      {
+        "id": "PLT-16",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Send workspace invitations",
+        "description": "Email invitation links that expire after seven days and let recipients join the workspace."
+      },
+      {
+        "id": "PLT-17",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 0,
+        "title": "Seed local shipment data",
+        "description": "Provide sample carriers and shipments for engineers setting up Harbor locally."
+      },
+      {
+        "id": "PLT-18",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Build CSV export for delivery reports",
+        "description": "Allow customers to download the results of their current report as a CSV file."
+      },
+      {
+        "id": "PLT-19",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 13,
+        "remainingEstimate": 0,
+        "title": "Implement CSV shipment import",
+        "description": "Read shipment reference numbers, destinations and expected delivery dates from uploaded files."
+      },
+      {
+        "id": "PLT-20",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Move carrier updates to background jobs",
+        "description": "Acknowledge carrier requests immediately and process their payloads asynchronously."
+      },
+      {
+        "id": "PLT-21",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 0,
+        "title": "Fix CSV escaping for customer names",
+        "description": "Quote customer names containing commas or double quotes so spreadsheet columns stay aligned."
+      },
+      {
+        "id": "PLT-22",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "done",
+        "priority": "low",
+        "estimate": 3,
+        "remainingEstimate": 0,
+        "title": "Document the carrier simulator",
+        "description": "Explain how to trigger late deliveries and returns in local development."
+      },
+      {
+        "id": "PLT-24",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Add background job metrics",
+        "description": "Record queue depth and processing latency by queue for the operations dashboard."
+      },
+      {
+        "id": "PLT-26",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Connect the wizard to shipment import",
+        "description": "Offer the import step immediately after inviting colleagues and show the number of shipments created."
+      },
+      {
+        "id": "PLT-27",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Add a sample shipment file",
+        "description": "Provide a downloadable CSV template with examples of supported dates and destinations."
+      },
+      {
+        "id": "PLT-28",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Filter reports by destination",
+        "description": "Allow dispatchers to narrow delivery reports to selected destination countries."
+      },
+      {
+        "id": "PLT-29",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "done",
+        "priority": "high",
+        "estimate": 3,
+        "remainingEstimate": 0,
+        "title": "Set carrier request timeouts",
+        "description": "Stop a slow carrier endpoint from tying up a worker indefinitely."
+      },
+      {
+        "id": "PLT-30",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "done",
+        "priority": "low",
+        "estimate": 2,
+        "remainingEstimate": 0,
+        "title": "Publish test failure artifacts",
+        "description": "Keep browser traces for failing shipment tests so engineers can inspect CI failures."
+      },
+      {
+        "id": "PLT-31",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Support resending invitations",
+        "description": "Let workspace administrators resend pending invitations from the team page."
+      },
+      {
+        "id": "PLT-33",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Display delivery times in the workspace timezone",
+        "description": "Use the workspace timezone throughout the dashboard and report preview."
+      },
+      {
+        "id": "PLT-32",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "in_progress",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 3,
+        "title": "Prevent duplicate carrier webhook processing",
+        "description": "Two incidents last month resulted in duplicate delivery notifications. We've started implementing idempotent webhook processing. We still need to handle concurrent deliveries and add integration tests."
+      },
+      {
+        "id": "PLT-35",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Stabilize flaky shipment integration tests",
+        "description": "Tests occasionally read a shipment before its background job finishes. Wait for the update instead of relying on a fixed delay."
+      },
+      {
+        "id": "PLT-37",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Preserve column ordering in CSV exports",
+        "description": "Downloads revert to the default column order. Northwind Freight imports these files into a fixed spreadsheet template. Customer Success promised a fix before the end of May."
+      },
+      {
+        "id": "PLT-39",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Exported timestamps use the wrong timezone",
+        "description": "Acme Logistics and Northwind Freight reported that delivery timestamps in downloaded CSV files are in UTC while the dashboard uses the workspace timezone. This causes discrepancies during monthly reconciliation. Customer Success promised both customers a fix before the end of May."
+      },
+      {
+        "id": "PLT-41",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "in_progress",
+        "priority": "high",
+        "estimate": 3,
+        "remainingEstimate": 2,
+        "title": "Handle expired invitation links",
+        "description": "Expired links lead to a generic error page. We've added expiry detection. Let recipients request a fresh invitation before the self-service launch."
+      },
+      {
+        "id": "PLT-43",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "high",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Alert on stalled background jobs",
+        "description": "Support discovered two stalled queues before engineering did. Page the on-call engineer when a growing queue stops processing jobs."
+      },
+      {
+        "id": "PLT-44",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 2,
+        "remainingEstimate": 2,
+        "title": "Cache dependencies in CI",
+        "description": "Reuse installed dependencies while the lockfile is unchanged to shorten pull request checks."
+      },
+      {
+        "id": "PLT-45",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "todo",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Resume interrupted workspace setup",
+        "description": "Closing the browser halfway through setup currently leaves the workspace inaccessible without help from Support. Restore the last completed step on sign-in before launch."
+      },
+      {
+        "id": "PLT-46",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "in_progress",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 2,
+        "title": "Save custom report filters",
+        "description": "The backend is complete. Frontend work has started, but we're waiting for Design to confirm how saved filters should be organized. The next design review is scheduled for May 26."
+      },
+      {
+        "id": "PLT-47",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Retry transient carrier API failures",
+        "description": "Short carrier outages currently leave shipments missing tracking updates until the next scheduled sync. Retry transient errors with backoff."
+      },
+      {
+        "id": "PLT-48",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Validate shipment imports before submission",
+        "description": "A malformed row can leave a partly imported workspace that needs manual cleanup. For launch, check required fields and dates before creating any shipments."
+      },
+      {
+        "id": "PLT-49",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 8,
+        "remainingEstimate": 8,
+        "title": "Schedule weekly email reports",
+        "description": "Allow operations leads to receive a weekly delivery summary without signing in to generate it."
+      },
+      {
+        "id": "PLT-50",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 1,
+        "remainingEstimate": 1,
+        "title": "Correct spelling errors in notification emails",
+        "description": "Fix the misspelling of recipient in the failed delivery and return notification templates."
+      },
+      {
+        "id": "PLT-51",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Simplify local database setup",
+        "description": "Combine database creation, migrations and sample data loading into one command for new engineers."
+      },
+      {
+        "id": "PLT-52",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Show actionable errors when setup fails",
+        "description": "Three of five onboarding trial participants needed help from Customer Success after a generic setup error. Explain what went wrong and how to continue before opening self-service onboarding to all customers."
+      },
+      {
+        "id": "PLT-53",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 2,
+        "remainingEstimate": 2,
+        "title": "Improve database connection monitoring",
+        "description": "Show how long workers wait for a connection alongside the existing database utilization chart."
+      },
+      {
+        "id": "PLT-54",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Export reports as PDF",
+        "description": "Provide printable delivery summaries with customer branding and page numbers for monthly reviews."
+      },
+      {
+        "id": "PLT-55",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Allow workspace logo customization",
+        "description": "Let administrators upload a logo during setup. The default Harbor logo is sufficient for the first release."
+      },
+      {
+        "id": "PLT-56",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Support longer shipment reference numbers",
+        "description": "A new partner uses 48-character references. Increase the limit from 32 characters and check narrow table layouts."
+      },
+      {
+        "id": "PLT-58",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 8,
+        "remainingEstimate": 8,
+        "title": "Support importing shipments from Excel",
+        "description": "Several prospective customers maintain their shipment records in Excel. The initial release supports CSV imports. We'd like to support Excel directly in a subsequent release."
+      },
+      {
+        "id": "PLT-59",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 8,
+        "remainingEstimate": 8,
+        "title": "Automate recovery of failed imports",
+        "description": "Resume large imports after worker restarts without making customers upload their files again."
+      },
+      {
+        "id": "PLT-60",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "high",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Include delivery exceptions in reports",
+        "description": "Dispatchers need to distinguish failed delivery attempts from shipments that are still in transit in the monthly report."
+      },
+      {
+        "id": "PLT-61",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Add onboarding completion analytics",
+        "description": "Measure where administrators leave the setup wizard so we can prioritize improvements after launch."
+      },
+      {
+        "id": "PLT-62",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Upgrade the internal testing framework",
+        "description": "Migrate the shared test helpers to the newer version to restore compatibility with the editor extension."
+      },
+      {
+        "id": "PLT-63",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 2,
+        "remainingEstimate": 2,
+        "title": "Document incident recovery procedures",
+        "description": "Write down how to drain a stuck queue and verify that carrier updates have caught up."
+      },
+      {
+        "id": "PLT-64",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Improve report preview performance",
+        "description": "Large customers wait several seconds after rearranging columns. Avoid recalculating totals when only the layout changes."
+      },
+      {
+        "id": "PLT-65",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 2,
+        "remainingEstimate": 2,
+        "title": "Investigate slow customer search",
+        "description": "Support reports long waits when searching by partial customer names. Measure query times on large workspaces."
+      },
+      {
+        "id": "PLT-66",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Add a guided tour of the dashboard",
+        "description": "Offer a short walkthrough after setup. Customer Success can provide a recorded demo for the first release."
+      },
+      {
+        "id": "PLT-67",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 1,
+        "remainingEstimate": 1,
+        "title": "Update the privacy policy link",
+        "description": "Point the settings footer at the new privacy page before the old redirect expires in July."
+      }
+    ]
+  },
+  "AFTER": {
+    "team": {
+      "id": "platform",
+      "name": "Platform"
+    },
+    "projects": [
+      {
+        "id": "onboarding",
+        "teamId": "platform",
+        "name": "Onboarding redesign",
+        "description": "Let new customers set up their workspace, invite colleagues and import their first shipments without help from Customer Success. We're targeting a public launch on June 1. Customization and advanced import options can follow the initial self-service release."
+      },
+      {
+        "id": "reporting",
+        "teamId": "platform",
+        "name": "Reporting improvements",
+        "description": "Customers rely on Harbor for monthly reporting. Improve export accuracy, support additional formats and give customers more control over report contents."
+      },
+      {
+        "id": "reliability",
+        "teamId": "platform",
+        "name": "Platform reliability",
+        "description": "Reduce recurring production incidents and improve detection and recovery. Recent incidents have mostly involved background processing and communication with external carriers."
+      },
+      {
+        "id": "devex",
+        "teamId": "platform",
+        "name": "Developer experience",
+        "description": "Reduce the time engineers spend waiting for builds, setting up local environments and diagnosing test failures."
+      }
+    ],
+    "cycles": [
+      {
+        "id": "cycle-11",
+        "teamId": "platform",
+        "name": "Cycle 11",
+        "startDate": "2027-04-05",
+        "endDate": "2027-04-16",
+        "status": "completed",
+        "issueIds": ["PLT-11", "PLT-13", "PLT-15", "PLT-16", "PLT-17", "PLT-18"]
+      },
+      {
+        "id": "cycle-12",
+        "teamId": "platform",
+        "name": "Cycle 12",
+        "startDate": "2027-04-19",
+        "endDate": "2027-04-30",
+        "status": "completed",
+        "issueIds": ["PLT-19", "PLT-20", "PLT-21", "PLT-22", "PLT-24", "PLT-26"]
+      },
+      {
+        "id": "cycle-13",
+        "teamId": "platform",
+        "name": "Cycle 13",
+        "startDate": "2027-05-03",
+        "endDate": "2027-05-14",
+        "status": "active",
+        "issueIds": [
+          "PLT-27",
+          "PLT-28",
+          "PLT-29",
+          "PLT-30",
+          "PLT-31",
+          "PLT-33",
+          "PLT-32",
+          "PLT-41",
+          "PLT-45",
+          "PLT-46"
+        ]
+      },
+      {
+        "teamId": "platform",
+        "name": "Cycle 14",
+        "startDate": "2027-05-17",
+        "endDate": "2027-05-28",
+        "id": "cycle-14",
+        "status": "draft",
+        "issueIds": ["PLT-41", "PLT-45", "PLT-48", "PLT-52", "PLT-37", "PLT-39", "PLT-32", "PLT-43"]
+      }
+    ],
+    "issues": [
+      {
+        "id": "PLT-11",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Create workspace setup wizard",
+        "description": "Walk new administrators through naming their workspace and selecting a timezone."
+      },
+      {
+        "id": "PLT-13",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Add carrier webhook processing",
+        "description": "Accept delivery updates from carriers and attach them to matching shipments."
+      },
+      {
+        "id": "PLT-15",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Introduce configurable report columns",
+        "description": "Let dispatchers pick and reorder columns in the delivery report."
+      },
+      {
+        "id": "PLT-16",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Send workspace invitations",
+        "description": "Email invitation links that expire after seven days and let recipients join the workspace."
+      },
+      {
+        "id": "PLT-17",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 0,
+        "title": "Seed local shipment data",
+        "description": "Provide sample carriers and shipments for engineers setting up Harbor locally."
+      },
+      {
+        "id": "PLT-18",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Build CSV export for delivery reports",
+        "description": "Allow customers to download the results of their current report as a CSV file."
+      },
+      {
+        "id": "PLT-19",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 13,
+        "remainingEstimate": 0,
+        "title": "Implement CSV shipment import",
+        "description": "Read shipment reference numbers, destinations and expected delivery dates from uploaded files."
+      },
+      {
+        "id": "PLT-20",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Move carrier updates to background jobs",
+        "description": "Acknowledge carrier requests immediately and process their payloads asynchronously."
+      },
+      {
+        "id": "PLT-21",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 0,
+        "title": "Fix CSV escaping for customer names",
+        "description": "Quote customer names containing commas or double quotes so spreadsheet columns stay aligned."
+      },
+      {
+        "id": "PLT-22",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "done",
+        "priority": "low",
+        "estimate": 3,
+        "remainingEstimate": 0,
+        "title": "Document the carrier simulator",
+        "description": "Explain how to trigger late deliveries and returns in local development."
+      },
+      {
+        "id": "PLT-24",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Add background job metrics",
+        "description": "Record queue depth and processing latency by queue for the operations dashboard."
+      },
+      {
+        "id": "PLT-26",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Connect the wizard to shipment import",
+        "description": "Offer the import step immediately after inviting colleagues and show the number of shipments created."
+      },
+      {
+        "id": "PLT-27",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Add a sample shipment file",
+        "description": "Provide a downloadable CSV template with examples of supported dates and destinations."
+      },
+      {
+        "id": "PLT-28",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Filter reports by destination",
+        "description": "Allow dispatchers to narrow delivery reports to selected destination countries."
+      },
+      {
+        "id": "PLT-29",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "done",
+        "priority": "high",
+        "estimate": 3,
+        "remainingEstimate": 0,
+        "title": "Set carrier request timeouts",
+        "description": "Stop a slow carrier endpoint from tying up a worker indefinitely."
+      },
+      {
+        "id": "PLT-30",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "done",
+        "priority": "low",
+        "estimate": 2,
+        "remainingEstimate": 0,
+        "title": "Publish test failure artifacts",
+        "description": "Keep browser traces for failing shipment tests so engineers can inspect CI failures."
+      },
+      {
+        "id": "PLT-31",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Support resending invitations",
+        "description": "Let workspace administrators resend pending invitations from the team page."
+      },
+      {
+        "id": "PLT-33",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Display delivery times in the workspace timezone",
+        "description": "Use the workspace timezone throughout the dashboard and report preview."
+      },
+      {
+        "id": "PLT-32",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "in_progress",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 3,
+        "title": "Prevent duplicate carrier webhook processing",
+        "description": "Two incidents last month resulted in duplicate delivery notifications. We've started implementing idempotent webhook processing. We still need to handle concurrent deliveries and add integration tests."
+      },
+      {
+        "id": "PLT-35",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Stabilize flaky shipment integration tests",
+        "description": "Tests occasionally read a shipment before its background job finishes. Wait for the update instead of relying on a fixed delay."
+      },
+      {
+        "id": "PLT-37",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Preserve column ordering in CSV exports",
+        "description": "Downloads revert to the default column order. Northwind Freight imports these files into a fixed spreadsheet template. Customer Success promised a fix before the end of May."
+      },
+      {
+        "id": "PLT-39",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Exported timestamps use the wrong timezone",
+        "description": "Acme Logistics and Northwind Freight reported that delivery timestamps in downloaded CSV files are in UTC while the dashboard uses the workspace timezone. This causes discrepancies during monthly reconciliation. Customer Success promised both customers a fix before the end of May."
+      },
+      {
+        "id": "PLT-41",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "in_progress",
+        "priority": "high",
+        "estimate": 3,
+        "remainingEstimate": 2,
+        "title": "Handle expired invitation links",
+        "description": "Expired links lead to a generic error page. We've added expiry detection. Let recipients request a fresh invitation before the self-service launch."
+      },
+      {
+        "id": "PLT-43",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "high",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Alert on stalled background jobs",
+        "description": "Support discovered two stalled queues before engineering did. Page the on-call engineer when a growing queue stops processing jobs."
+      },
+      {
+        "id": "PLT-44",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 2,
+        "remainingEstimate": 2,
+        "title": "Cache dependencies in CI",
+        "description": "Reuse installed dependencies while the lockfile is unchanged to shorten pull request checks."
+      },
+      {
+        "id": "PLT-45",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "todo",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Resume interrupted workspace setup",
+        "description": "Closing the browser halfway through setup currently leaves the workspace inaccessible without help from Support. Restore the last completed step on sign-in before launch."
+      },
+      {
+        "id": "PLT-46",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "in_progress",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 2,
+        "title": "Save custom report filters",
+        "description": "The backend is complete. Frontend work has started, but we're waiting for Design to confirm how saved filters should be organized. The next design review is scheduled for May 26."
+      },
+      {
+        "id": "PLT-47",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Retry transient carrier API failures",
+        "description": "Short carrier outages currently leave shipments missing tracking updates until the next scheduled sync. Retry transient errors with backoff."
+      },
+      {
+        "id": "PLT-48",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Validate shipment imports before submission",
+        "description": "A malformed row can leave a partly imported workspace that needs manual cleanup. For launch, check required fields and dates before creating any shipments."
+      },
+      {
+        "id": "PLT-49",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 8,
+        "remainingEstimate": 8,
+        "title": "Schedule weekly email reports",
+        "description": "Allow operations leads to receive a weekly delivery summary without signing in to generate it."
+      },
+      {
+        "id": "PLT-50",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 1,
+        "remainingEstimate": 1,
+        "title": "Correct spelling errors in notification emails",
+        "description": "Fix the misspelling of recipient in the failed delivery and return notification templates."
+      },
+      {
+        "id": "PLT-51",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Simplify local database setup",
+        "description": "Combine database creation, migrations and sample data loading into one command for new engineers."
+      },
+      {
+        "id": "PLT-52",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Show actionable errors when setup fails",
+        "description": "Three of five onboarding trial participants needed help from Customer Success after a generic setup error. Explain what went wrong and how to continue before opening self-service onboarding to all customers."
+      },
+      {
+        "id": "PLT-53",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 2,
+        "remainingEstimate": 2,
+        "title": "Improve database connection monitoring",
+        "description": "Show how long workers wait for a connection alongside the existing database utilization chart."
+      },
+      {
+        "id": "PLT-54",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Export reports as PDF",
+        "description": "Provide printable delivery summaries with customer branding and page numbers for monthly reviews."
+      },
+      {
+        "id": "PLT-55",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Allow workspace logo customization",
+        "description": "Let administrators upload a logo during setup. The default Harbor logo is sufficient for the first release."
+      },
+      {
+        "id": "PLT-56",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Support longer shipment reference numbers",
+        "description": "A new partner uses 48-character references. Increase the limit from 32 characters and check narrow table layouts."
+      },
+      {
+        "id": "PLT-58",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 8,
+        "remainingEstimate": 8,
+        "title": "Support importing shipments from Excel",
+        "description": "Several prospective customers maintain their shipment records in Excel. The initial release supports CSV imports. We'd like to support Excel directly in a subsequent release."
+      },
+      {
+        "id": "PLT-59",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 8,
+        "remainingEstimate": 8,
+        "title": "Automate recovery of failed imports",
+        "description": "Resume large imports after worker restarts without making customers upload their files again."
+      },
+      {
+        "id": "PLT-60",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "high",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Include delivery exceptions in reports",
+        "description": "Dispatchers need to distinguish failed delivery attempts from shipments that are still in transit in the monthly report."
+      },
+      {
+        "id": "PLT-61",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Add onboarding completion analytics",
+        "description": "Measure where administrators leave the setup wizard so we can prioritize improvements after launch."
+      },
+      {
+        "id": "PLT-62",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Upgrade the internal testing framework",
+        "description": "Migrate the shared test helpers to the newer version to restore compatibility with the editor extension."
+      },
+      {
+        "id": "PLT-63",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 2,
+        "remainingEstimate": 2,
+        "title": "Document incident recovery procedures",
+        "description": "Write down how to drain a stuck queue and verify that carrier updates have caught up."
+      },
+      {
+        "id": "PLT-64",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Improve report preview performance",
+        "description": "Large customers wait several seconds after rearranging columns. Avoid recalculating totals when only the layout changes."
+      },
+      {
+        "id": "PLT-65",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 2,
+        "remainingEstimate": 2,
+        "title": "Investigate slow customer search",
+        "description": "Support reports long waits when searching by partial customer names. Measure query times on large workspaces."
+      },
+      {
+        "id": "PLT-66",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Add a guided tour of the dashboard",
+        "description": "Offer a short walkthrough after setup. Customer Success can provide a recorded demo for the first release."
+      },
+      {
+        "id": "PLT-67",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 1,
+        "remainingEstimate": 1,
+        "title": "Update the privacy policy link",
+        "description": "Point the settings footer at the new privacy page before the old redirect expires in July."
+      }
+    ]
+  },
+  "D1": {
+    "teams": [
+      {
+        "id": "platform",
+        "name": "Platform"
+      }
+    ]
+  },
+  "D2": {
+    "cycles": [
+      {
+        "id": "cycle-11",
+        "teamId": "platform",
+        "name": "Cycle 11",
+        "startDate": "2027-04-05",
+        "endDate": "2027-04-16",
+        "status": "completed",
+        "issueIds": ["PLT-11", "PLT-13", "PLT-15", "PLT-16", "PLT-17", "PLT-18"]
+      },
+      {
+        "id": "cycle-12",
+        "teamId": "platform",
+        "name": "Cycle 12",
+        "startDate": "2027-04-19",
+        "endDate": "2027-04-30",
+        "status": "completed",
+        "issueIds": ["PLT-19", "PLT-20", "PLT-21", "PLT-22", "PLT-24", "PLT-26"]
+      },
+      {
+        "id": "cycle-13",
+        "teamId": "platform",
+        "name": "Cycle 13",
+        "startDate": "2027-05-03",
+        "endDate": "2027-05-14",
+        "status": "active",
+        "issueIds": [
+          "PLT-27",
+          "PLT-28",
+          "PLT-29",
+          "PLT-30",
+          "PLT-31",
+          "PLT-33",
+          "PLT-32",
+          "PLT-41",
+          "PLT-45",
+          "PLT-46"
+        ]
+      }
+    ]
+  },
+  "D3": {
+    "projects": [
+      {
+        "id": "onboarding",
+        "teamId": "platform",
+        "name": "Onboarding redesign",
+        "description": "Let new customers set up their workspace, invite colleagues and import their first shipments without help from Customer Success. We're targeting a public launch on June 1. Customization and advanced import options can follow the initial self-service release."
+      },
+      {
+        "id": "reporting",
+        "teamId": "platform",
+        "name": "Reporting improvements",
+        "description": "Customers rely on Harbor for monthly reporting. Improve export accuracy, support additional formats and give customers more control over report contents."
+      },
+      {
+        "id": "reliability",
+        "teamId": "platform",
+        "name": "Platform reliability",
+        "description": "Reduce recurring production incidents and improve detection and recovery. Recent incidents have mostly involved background processing and communication with external carriers."
+      },
+      {
+        "id": "devex",
+        "teamId": "platform",
+        "name": "Developer experience",
+        "description": "Reduce the time engineers spend waiting for builds, setting up local environments and diagnosing test failures."
+      }
+    ]
+  },
+  "D4": {
+    "issues": [
+      {
+        "id": "PLT-11",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Create workspace setup wizard"
+      },
+      {
+        "id": "PLT-13",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Add carrier webhook processing"
+      },
+      {
+        "id": "PLT-15",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Introduce configurable report columns"
+      },
+      {
+        "id": "PLT-16",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Send workspace invitations"
+      },
+      {
+        "id": "PLT-17",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 0,
+        "title": "Seed local shipment data"
+      },
+      {
+        "id": "PLT-18",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Build CSV export for delivery reports"
+      },
+      {
+        "id": "PLT-19",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 13,
+        "remainingEstimate": 0,
+        "title": "Implement CSV shipment import"
+      },
+      {
+        "id": "PLT-20",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Move carrier updates to background jobs"
+      },
+      {
+        "id": "PLT-21",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 0,
+        "title": "Fix CSV escaping for customer names"
+      },
+      {
+        "id": "PLT-22",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "done",
+        "priority": "low",
+        "estimate": 3,
+        "remainingEstimate": 0,
+        "title": "Document the carrier simulator"
+      },
+      {
+        "id": "PLT-24",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Add background job metrics"
+      },
+      {
+        "id": "PLT-26",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 8,
+        "remainingEstimate": 0,
+        "title": "Connect the wizard to shipment import"
+      },
+      {
+        "id": "PLT-27",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Add a sample shipment file"
+      },
+      {
+        "id": "PLT-28",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Filter reports by destination"
+      },
+      {
+        "id": "PLT-29",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "done",
+        "priority": "high",
+        "estimate": 3,
+        "remainingEstimate": 0,
+        "title": "Set carrier request timeouts"
+      },
+      {
+        "id": "PLT-30",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "done",
+        "priority": "low",
+        "estimate": 2,
+        "remainingEstimate": 0,
+        "title": "Publish test failure artifacts"
+      },
+      {
+        "id": "PLT-31",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "done",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Support resending invitations"
+      },
+      {
+        "id": "PLT-33",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "done",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 0,
+        "title": "Display delivery times in the workspace timezone"
+      },
+      {
+        "id": "PLT-32",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "in_progress",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 3,
+        "title": "Prevent duplicate carrier webhook processing"
+      },
+      {
+        "id": "PLT-35",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Stabilize flaky shipment integration tests"
+      },
+      {
+        "id": "PLT-37",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Preserve column ordering in CSV exports"
+      },
+      {
+        "id": "PLT-39",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Exported timestamps use the wrong timezone"
+      },
+      {
+        "id": "PLT-41",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "in_progress",
+        "priority": "high",
+        "estimate": 3,
+        "remainingEstimate": 2,
+        "title": "Handle expired invitation links"
+      },
+      {
+        "id": "PLT-43",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "high",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Alert on stalled background jobs"
+      },
+      {
+        "id": "PLT-44",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 2,
+        "remainingEstimate": 2,
+        "title": "Cache dependencies in CI"
+      },
+      {
+        "id": "PLT-45",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "todo",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Resume interrupted workspace setup"
+      },
+      {
+        "id": "PLT-46",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "in_progress",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 2,
+        "title": "Save custom report filters"
+      },
+      {
+        "id": "PLT-47",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Retry transient carrier API failures"
+      },
+      {
+        "id": "PLT-48",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "high",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Validate shipment imports before submission"
+      },
+      {
+        "id": "PLT-49",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 8,
+        "remainingEstimate": 8,
+        "title": "Schedule weekly email reports"
+      },
+      {
+        "id": "PLT-50",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 1,
+        "remainingEstimate": 1,
+        "title": "Correct spelling errors in notification emails"
+      },
+      {
+        "id": "PLT-51",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Simplify local database setup"
+      },
+      {
+        "id": "PLT-52",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Show actionable errors when setup fails"
+      },
+      {
+        "id": "PLT-53",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 2,
+        "remainingEstimate": 2,
+        "title": "Improve database connection monitoring"
+      },
+      {
+        "id": "PLT-54",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Export reports as PDF"
+      },
+      {
+        "id": "PLT-55",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Allow workspace logo customization"
+      },
+      {
+        "id": "PLT-56",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Support longer shipment reference numbers"
+      },
+      {
+        "id": "PLT-58",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 8,
+        "remainingEstimate": 8,
+        "title": "Support importing shipments from Excel"
+      },
+      {
+        "id": "PLT-59",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 8,
+        "remainingEstimate": 8,
+        "title": "Automate recovery of failed imports"
+      },
+      {
+        "id": "PLT-60",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "high",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Include delivery exceptions in reports"
+      },
+      {
+        "id": "PLT-61",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Add onboarding completion analytics"
+      },
+      {
+        "id": "PLT-62",
+        "teamId": "platform",
+        "projectId": "devex",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Upgrade the internal testing framework"
+      },
+      {
+        "id": "PLT-63",
+        "teamId": "platform",
+        "projectId": "reliability",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 2,
+        "remainingEstimate": 2,
+        "title": "Document incident recovery procedures"
+      },
+      {
+        "id": "PLT-64",
+        "teamId": "platform",
+        "projectId": "reporting",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 3,
+        "remainingEstimate": 3,
+        "title": "Improve report preview performance"
+      },
+      {
+        "id": "PLT-65",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "medium",
+        "estimate": 2,
+        "remainingEstimate": 2,
+        "title": "Investigate slow customer search"
+      },
+      {
+        "id": "PLT-66",
+        "teamId": "platform",
+        "projectId": "onboarding",
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 5,
+        "remainingEstimate": 5,
+        "title": "Add a guided tour of the dashboard"
+      },
+      {
+        "id": "PLT-67",
+        "teamId": "platform",
+        "projectId": null,
+        "status": "backlog",
+        "priority": "low",
+        "estimate": 1,
+        "remainingEstimate": 1,
+        "title": "Update the privacy policy link"
+      }
+    ]
+  },
+  "D5": {
+    "id": "PLT-32",
+    "teamId": "platform",
+    "projectId": "reliability",
+    "status": "in_progress",
+    "priority": "high",
+    "estimate": 5,
+    "remainingEstimate": 3,
+    "title": "Prevent duplicate carrier webhook processing",
+    "description": "Two incidents last month resulted in duplicate delivery notifications. We've started implementing idempotent webhook processing. We still need to handle concurrent deliveries and add integration tests.",
+    "cycleIds": ["cycle-13"]
+  },
+  "D6": {
+    "id": "PLT-35",
+    "teamId": "platform",
+    "projectId": "devex",
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 3,
+    "remainingEstimate": 3,
+    "title": "Stabilize flaky shipment integration tests",
+    "description": "Tests occasionally read a shipment before its background job finishes. Wait for the update instead of relying on a fixed delay.",
+    "cycleIds": []
+  },
+  "D7": {
+    "id": "PLT-37",
+    "teamId": "platform",
+    "projectId": "reporting",
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 3,
+    "remainingEstimate": 3,
+    "title": "Preserve column ordering in CSV exports",
+    "description": "Downloads revert to the default column order. Northwind Freight imports these files into a fixed spreadsheet template. Customer Success promised a fix before the end of May.",
+    "cycleIds": []
+  },
+  "D8": {
+    "id": "PLT-39",
+    "teamId": "platform",
+    "projectId": null,
+    "status": "backlog",
+    "priority": "high",
+    "estimate": 5,
+    "remainingEstimate": 5,
+    "title": "Exported timestamps use the wrong timezone",
+    "description": "Acme Logistics and Northwind Freight reported that delivery timestamps in downloaded CSV files are in UTC while the dashboard uses the workspace timezone. This causes discrepancies during monthly reconciliation. Customer Success promised both customers a fix before the end of May.",
+    "cycleIds": []
+  },
+  "D9": {
+    "id": "PLT-41",
+    "teamId": "platform",
+    "projectId": "onboarding",
+    "status": "in_progress",
+    "priority": "high",
+    "estimate": 3,
+    "remainingEstimate": 2,
+    "title": "Handle expired invitation links",
+    "description": "Expired links lead to a generic error page. We've added expiry detection. Let recipients request a fresh invitation before the self-service launch.",
+    "cycleIds": ["cycle-13"]
+  },
+  "D10": {
+    "id": "PLT-43",
+    "teamId": "platform",
+    "projectId": "reliability",
+    "status": "backlog",
+    "priority": "high",
+    "estimate": 3,
+    "remainingEstimate": 3,
+    "title": "Alert on stalled background jobs",
+    "description": "Support discovered two stalled queues before engineering did. Page the on-call engineer when a growing queue stops processing jobs.",
+    "cycleIds": []
+  },
+  "D11": {
+    "id": "PLT-44",
+    "teamId": "platform",
+    "projectId": "devex",
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 2,
+    "remainingEstimate": 2,
+    "title": "Cache dependencies in CI",
+    "description": "Reuse installed dependencies while the lockfile is unchanged to shorten pull request checks.",
+    "cycleIds": []
+  },
+  "D12": {
+    "id": "PLT-45",
+    "teamId": "platform",
+    "projectId": "onboarding",
+    "status": "todo",
+    "priority": "high",
+    "estimate": 5,
+    "remainingEstimate": 5,
+    "title": "Resume interrupted workspace setup",
+    "description": "Closing the browser halfway through setup currently leaves the workspace inaccessible without help from Support. Restore the last completed step on sign-in before launch.",
+    "cycleIds": ["cycle-13"]
+  },
+  "D13": {
+    "id": "PLT-46",
+    "teamId": "platform",
+    "projectId": "reporting",
+    "status": "in_progress",
+    "priority": "high",
+    "estimate": 5,
+    "remainingEstimate": 2,
+    "title": "Save custom report filters",
+    "description": "The backend is complete. Frontend work has started, but we're waiting for Design to confirm how saved filters should be organized. The next design review is scheduled for May 26.",
+    "cycleIds": ["cycle-13"]
+  },
+  "D14": {
+    "id": "PLT-47",
+    "teamId": "platform",
+    "projectId": "reliability",
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 5,
+    "remainingEstimate": 5,
+    "title": "Retry transient carrier API failures",
+    "description": "Short carrier outages currently leave shipments missing tracking updates until the next scheduled sync. Retry transient errors with backoff.",
+    "cycleIds": []
+  },
+  "D15": {
+    "id": "PLT-48",
+    "teamId": "platform",
+    "projectId": "onboarding",
+    "status": "backlog",
+    "priority": "high",
+    "estimate": 5,
+    "remainingEstimate": 5,
+    "title": "Validate shipment imports before submission",
+    "description": "A malformed row can leave a partly imported workspace that needs manual cleanup. For launch, check required fields and dates before creating any shipments.",
+    "cycleIds": []
+  },
+  "D16": {
+    "id": "PLT-49",
+    "teamId": "platform",
+    "projectId": "reporting",
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 8,
+    "remainingEstimate": 8,
+    "title": "Schedule weekly email reports",
+    "description": "Allow operations leads to receive a weekly delivery summary without signing in to generate it.",
+    "cycleIds": []
+  },
+  "D17": {
+    "id": "PLT-50",
+    "teamId": "platform",
+    "projectId": null,
+    "status": "backlog",
+    "priority": "low",
+    "estimate": 1,
+    "remainingEstimate": 1,
+    "title": "Correct spelling errors in notification emails",
+    "description": "Fix the misspelling of recipient in the failed delivery and return notification templates.",
+    "cycleIds": []
+  },
+  "D18": {
+    "id": "PLT-51",
+    "teamId": "platform",
+    "projectId": "devex",
+    "status": "backlog",
+    "priority": "low",
+    "estimate": 3,
+    "remainingEstimate": 3,
+    "title": "Simplify local database setup",
+    "description": "Combine database creation, migrations and sample data loading into one command for new engineers.",
+    "cycleIds": []
+  },
+  "D19": {
+    "id": "PLT-52",
+    "teamId": "platform",
+    "projectId": "onboarding",
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 3,
+    "remainingEstimate": 3,
+    "title": "Show actionable errors when setup fails",
+    "description": "Three of five onboarding trial participants needed help from Customer Success after a generic setup error. Explain what went wrong and how to continue before opening self-service onboarding to all customers.",
+    "cycleIds": []
+  },
+  "D20": {
+    "id": "PLT-53",
+    "teamId": "platform",
+    "projectId": "reliability",
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 2,
+    "remainingEstimate": 2,
+    "title": "Improve database connection monitoring",
+    "description": "Show how long workers wait for a connection alongside the existing database utilization chart.",
+    "cycleIds": []
+  },
+  "D21": {
+    "id": "PLT-54",
+    "teamId": "platform",
+    "projectId": "reporting",
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 5,
+    "remainingEstimate": 5,
+    "title": "Export reports as PDF",
+    "description": "Provide printable delivery summaries with customer branding and page numbers for monthly reviews.",
+    "cycleIds": []
+  },
+  "D22": {
+    "id": "PLT-55",
+    "teamId": "platform",
+    "projectId": "onboarding",
+    "status": "backlog",
+    "priority": "low",
+    "estimate": 3,
+    "remainingEstimate": 3,
+    "title": "Allow workspace logo customization",
+    "description": "Let administrators upload a logo during setup. The default Harbor logo is sufficient for the first release.",
+    "cycleIds": []
+  },
+  "D23": {
+    "id": "PLT-56",
+    "teamId": "platform",
+    "projectId": null,
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 3,
+    "remainingEstimate": 3,
+    "title": "Support longer shipment reference numbers",
+    "description": "A new partner uses 48-character references. Increase the limit from 32 characters and check narrow table layouts.",
+    "cycleIds": []
+  },
+  "D24": {
+    "id": "PLT-58",
+    "teamId": "platform",
+    "projectId": "onboarding",
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 8,
+    "remainingEstimate": 8,
+    "title": "Support importing shipments from Excel",
+    "description": "Several prospective customers maintain their shipment records in Excel. The initial release supports CSV imports. We'd like to support Excel directly in a subsequent release.",
+    "cycleIds": []
+  },
+  "D25": {
+    "id": "PLT-59",
+    "teamId": "platform",
+    "projectId": "reliability",
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 8,
+    "remainingEstimate": 8,
+    "title": "Automate recovery of failed imports",
+    "description": "Resume large imports after worker restarts without making customers upload their files again.",
+    "cycleIds": []
+  },
+  "D26": {
+    "id": "PLT-60",
+    "teamId": "platform",
+    "projectId": "reporting",
+    "status": "backlog",
+    "priority": "high",
+    "estimate": 3,
+    "remainingEstimate": 3,
+    "title": "Include delivery exceptions in reports",
+    "description": "Dispatchers need to distinguish failed delivery attempts from shipments that are still in transit in the monthly report.",
+    "cycleIds": []
+  },
+  "D27": {
+    "id": "PLT-61",
+    "teamId": "platform",
+    "projectId": "onboarding",
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 3,
+    "remainingEstimate": 3,
+    "title": "Add onboarding completion analytics",
+    "description": "Measure where administrators leave the setup wizard so we can prioritize improvements after launch.",
+    "cycleIds": []
+  },
+  "D28": {
+    "id": "PLT-62",
+    "teamId": "platform",
+    "projectId": "devex",
+    "status": "backlog",
+    "priority": "low",
+    "estimate": 5,
+    "remainingEstimate": 5,
+    "title": "Upgrade the internal testing framework",
+    "description": "Migrate the shared test helpers to the newer version to restore compatibility with the editor extension.",
+    "cycleIds": []
+  },
+  "D29": {
+    "id": "PLT-63",
+    "teamId": "platform",
+    "projectId": "reliability",
+    "status": "backlog",
+    "priority": "low",
+    "estimate": 2,
+    "remainingEstimate": 2,
+    "title": "Document incident recovery procedures",
+    "description": "Write down how to drain a stuck queue and verify that carrier updates have caught up.",
+    "cycleIds": []
+  },
+  "D30": {
+    "id": "PLT-64",
+    "teamId": "platform",
+    "projectId": "reporting",
+    "status": "backlog",
+    "priority": "low",
+    "estimate": 3,
+    "remainingEstimate": 3,
+    "title": "Improve report preview performance",
+    "description": "Large customers wait several seconds after rearranging columns. Avoid recalculating totals when only the layout changes.",
+    "cycleIds": []
+  },
+  "D31": {
+    "id": "PLT-65",
+    "teamId": "platform",
+    "projectId": null,
+    "status": "backlog",
+    "priority": "medium",
+    "estimate": 2,
+    "remainingEstimate": 2,
+    "title": "Investigate slow customer search",
+    "description": "Support reports long waits when searching by partial customer names. Measure query times on large workspaces.",
+    "cycleIds": []
+  },
+  "D32": {
+    "id": "PLT-66",
+    "teamId": "platform",
+    "projectId": "onboarding",
+    "status": "backlog",
+    "priority": "low",
+    "estimate": 5,
+    "remainingEstimate": 5,
+    "title": "Add a guided tour of the dashboard",
+    "description": "Offer a short walkthrough after setup. Customer Success can provide a recorded demo for the first release.",
+    "cycleIds": []
+  },
+  "D33": {
+    "id": "PLT-67",
+    "teamId": "platform",
+    "projectId": null,
+    "status": "backlog",
+    "priority": "low",
+    "estimate": 1,
+    "remainingEstimate": 1,
+    "title": "Update the privacy policy link",
+    "description": "Point the settings footer at the new privacy page before the old redirect expires in July.",
+    "cycleIds": []
+  },
+  "D34": {
+    "teamId": "platform",
+    "name": "Cycle 14",
+    "startDate": "2027-05-17",
+    "endDate": "2027-05-28",
+    "id": "cycle-14",
+    "status": "draft",
+    "issueIds": []
+  },
+  "D35": {
+    "teamId": "platform",
+    "name": "Cycle 14",
+    "startDate": "2027-05-17",
+    "endDate": "2027-05-28",
+    "id": "cycle-14",
+    "status": "draft",
+    "issueIds": ["PLT-41", "PLT-45", "PLT-48", "PLT-52", "PLT-37", "PLT-39", "PLT-32", "PLT-43"]
+  },
+  "D36": {
+    "cycles": [
+      {
+        "id": "cycle-11",
+        "teamId": "platform",
+        "name": "Cycle 11",
+        "startDate": "2027-04-05",
+        "endDate": "2027-04-16",
+        "status": "completed",
+        "issueIds": ["PLT-11", "PLT-13", "PLT-15", "PLT-16", "PLT-17", "PLT-18"]
+      },
+      {
+        "id": "cycle-12",
+        "teamId": "platform",
+        "name": "Cycle 12",
+        "startDate": "2027-04-19",
+        "endDate": "2027-04-30",
+        "status": "completed",
+        "issueIds": ["PLT-19", "PLT-20", "PLT-21", "PLT-22", "PLT-24", "PLT-26"]
+      },
+      {
+        "id": "cycle-13",
+        "teamId": "platform",
+        "name": "Cycle 13",
+        "startDate": "2027-05-03",
+        "endDate": "2027-05-14",
+        "status": "active",
+        "issueIds": [
+          "PLT-27",
+          "PLT-28",
+          "PLT-29",
+          "PLT-30",
+          "PLT-31",
+          "PLT-33",
+          "PLT-32",
+          "PLT-41",
+          "PLT-45",
+          "PLT-46"
+        ]
+      },
+      {
+        "teamId": "platform",
+        "name": "Cycle 14",
+        "startDate": "2027-05-17",
+        "endDate": "2027-05-28",
+        "id": "cycle-14",
+        "status": "draft",
+        "issueIds": ["PLT-41", "PLT-45", "PLT-48", "PLT-52", "PLT-37", "PLT-39", "PLT-32", "PLT-43"]
+      }
+    ]
+  },
+  "R1.OPEN": "I’ll check Platform’s cycle dates, unfinished work, and backlog in Harbor, then build and verify a draft within the 30-point limit.",
+  "R1.L6-7": {
+    "tool": "list_teams",
+    "arguments": {},
+    "result": "D1",
+    "requestedAt": "2026-12-20T10:24:05.579Z",
+    "respondedAt": "2026-12-20T10:24:05.581Z",
+    "event": "item_1"
+  },
+  "R1.L8-9": {
+    "tool": "list_cycles",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D2",
+    "requestedAt": "2026-12-20T10:24:05.586Z",
+    "respondedAt": "2026-12-20T10:24:05.586Z",
+    "event": "item_2"
+  },
+  "R1.L10-11": {
+    "tool": "list_projects",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D3",
+    "requestedAt": "2026-12-20T10:24:05.590Z",
+    "respondedAt": "2026-12-20T10:24:05.591Z",
+    "event": "item_3"
+  },
+  "R1.L12-13": {
+    "tool": "list_issues",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D4",
+    "requestedAt": "2026-12-20T10:24:05.594Z",
+    "respondedAt": "2026-12-20T10:24:05.595Z",
+    "event": "item_4"
+  },
+  "R1.L14-15": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-32"
+    },
+    "result": "D5",
+    "requestedAt": "2026-12-20T10:24:08.623Z",
+    "respondedAt": "2026-12-20T10:24:08.624Z",
+    "event": "item_5"
+  },
+  "R1.L16-17": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-32"
+    },
+    "result": "D5",
+    "requestedAt": "2026-12-20T10:24:11.987Z",
+    "respondedAt": "2026-12-20T10:24:11.987Z",
+    "event": "item_6"
+  },
+  "R1.L18-19": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-35"
+    },
+    "result": "D6",
+    "requestedAt": "2026-12-20T10:24:11.989Z",
+    "respondedAt": "2026-12-20T10:24:11.990Z",
+    "event": "item_7"
+  },
+  "R1.L20-21": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-37"
+    },
+    "result": "D7",
+    "requestedAt": "2026-12-20T10:24:11.992Z",
+    "respondedAt": "2026-12-20T10:24:11.992Z",
+    "event": "item_8"
+  },
+  "R1.L22-23": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-39"
+    },
+    "result": "D8",
+    "requestedAt": "2026-12-20T10:24:11.994Z",
+    "respondedAt": "2026-12-20T10:24:11.994Z",
+    "event": "item_9"
+  },
+  "R1.L24-25": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-41"
+    },
+    "result": "D9",
+    "requestedAt": "2026-12-20T10:24:11.995Z",
+    "respondedAt": "2026-12-20T10:24:11.996Z",
+    "event": "item_10"
+  },
+  "R1.L26-27": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-43"
+    },
+    "result": "D10",
+    "requestedAt": "2026-12-20T10:24:11.997Z",
+    "respondedAt": "2026-12-20T10:24:11.997Z",
+    "event": "item_11"
+  },
+  "R1.L28-29": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-44"
+    },
+    "result": "D11",
+    "requestedAt": "2026-12-20T10:24:11.999Z",
+    "respondedAt": "2026-12-20T10:24:11.999Z",
+    "event": "item_12"
+  },
+  "R1.L30-31": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-45"
+    },
+    "result": "D12",
+    "requestedAt": "2026-12-20T10:24:12.001Z",
+    "respondedAt": "2026-12-20T10:24:12.001Z",
+    "event": "item_13"
+  },
+  "R1.L32-33": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-46"
+    },
+    "result": "D13",
+    "requestedAt": "2026-12-20T10:24:12.003Z",
+    "respondedAt": "2026-12-20T10:24:12.003Z",
+    "event": "item_14"
+  },
+  "R1.L34-35": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-47"
+    },
+    "result": "D14",
+    "requestedAt": "2026-12-20T10:24:12.005Z",
+    "respondedAt": "2026-12-20T10:24:12.005Z",
+    "event": "item_15"
+  },
+  "R1.L36-37": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-48"
+    },
+    "result": "D15",
+    "requestedAt": "2026-12-20T10:24:12.007Z",
+    "respondedAt": "2026-12-20T10:24:12.007Z",
+    "event": "item_16"
+  },
+  "R1.L38-39": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-49"
+    },
+    "result": "D16",
+    "requestedAt": "2026-12-20T10:24:12.008Z",
+    "respondedAt": "2026-12-20T10:24:12.008Z",
+    "event": "item_17"
+  },
+  "R1.L40-41": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-50"
+    },
+    "result": "D17",
+    "requestedAt": "2026-12-20T10:24:12.010Z",
+    "respondedAt": "2026-12-20T10:24:12.010Z",
+    "event": "item_18"
+  },
+  "R1.L42-43": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-51"
+    },
+    "result": "D18",
+    "requestedAt": "2026-12-20T10:24:12.012Z",
+    "respondedAt": "2026-12-20T10:24:12.012Z",
+    "event": "item_19"
+  },
+  "R1.L44-45": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-52"
+    },
+    "result": "D19",
+    "requestedAt": "2026-12-20T10:24:12.013Z",
+    "respondedAt": "2026-12-20T10:24:12.013Z",
+    "event": "item_20"
+  },
+  "R1.L46-47": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-53"
+    },
+    "result": "D20",
+    "requestedAt": "2026-12-20T10:24:12.016Z",
+    "respondedAt": "2026-12-20T10:24:12.016Z",
+    "event": "item_21"
+  },
+  "R1.L48-49": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-54"
+    },
+    "result": "D21",
+    "requestedAt": "2026-12-20T10:24:12.018Z",
+    "respondedAt": "2026-12-20T10:24:12.018Z",
+    "event": "item_22"
+  },
+  "R1.L50-51": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-55"
+    },
+    "result": "D22",
+    "requestedAt": "2026-12-20T10:24:12.019Z",
+    "respondedAt": "2026-12-20T10:24:12.019Z",
+    "event": "item_23"
+  },
+  "R1.L52-53": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-56"
+    },
+    "result": "D23",
+    "requestedAt": "2026-12-20T10:24:12.021Z",
+    "respondedAt": "2026-12-20T10:24:12.021Z",
+    "event": "item_24"
+  },
+  "R1.L54-55": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-58"
+    },
+    "result": "D24",
+    "requestedAt": "2026-12-20T10:24:12.022Z",
+    "respondedAt": "2026-12-20T10:24:12.022Z",
+    "event": "item_25"
+  },
+  "R1.L56-57": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-59"
+    },
+    "result": "D25",
+    "requestedAt": "2026-12-20T10:24:12.024Z",
+    "respondedAt": "2026-12-20T10:24:12.024Z",
+    "event": "item_26"
+  },
+  "R1.L58-59": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-60"
+    },
+    "result": "D26",
+    "requestedAt": "2026-12-20T10:24:12.025Z",
+    "respondedAt": "2026-12-20T10:24:12.025Z",
+    "event": "item_27"
+  },
+  "R1.L60-61": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-61"
+    },
+    "result": "D27",
+    "requestedAt": "2026-12-20T10:24:12.027Z",
+    "respondedAt": "2026-12-20T10:24:12.027Z",
+    "event": "item_28"
+  },
+  "R1.L62-63": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-62"
+    },
+    "result": "D28",
+    "requestedAt": "2026-12-20T10:24:12.028Z",
+    "respondedAt": "2026-12-20T10:24:12.028Z",
+    "event": "item_29"
+  },
+  "R1.L64-65": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-63"
+    },
+    "result": "D29",
+    "requestedAt": "2026-12-20T10:24:12.030Z",
+    "respondedAt": "2026-12-20T10:24:12.030Z",
+    "event": "item_30"
+  },
+  "R1.L66-67": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-64"
+    },
+    "result": "D30",
+    "requestedAt": "2026-12-20T10:24:12.031Z",
+    "respondedAt": "2026-12-20T10:24:12.031Z",
+    "event": "item_31"
+  },
+  "R1.L68-69": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-65"
+    },
+    "result": "D31",
+    "requestedAt": "2026-12-20T10:24:12.033Z",
+    "respondedAt": "2026-12-20T10:24:12.033Z",
+    "event": "item_32"
+  },
+  "R1.L70-71": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-66"
+    },
+    "result": "D32",
+    "requestedAt": "2026-12-20T10:24:12.034Z",
+    "respondedAt": "2026-12-20T10:24:12.034Z",
+    "event": "item_33"
+  },
+  "R1.L72-73": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-67"
+    },
+    "result": "D33",
+    "requestedAt": "2026-12-20T10:24:12.036Z",
+    "respondedAt": "2026-12-20T10:24:12.036Z",
+    "event": "item_34"
+  },
+  "R1.L74-75": {
+    "tool": "create_cycle",
+    "arguments": {
+      "name": "Cycle 14",
+      "teamId": "platform",
+      "startDate": "2027-05-17",
+      "endDate": "2027-05-28"
+    },
+    "result": "D34",
+    "requestedAt": "2026-12-20T10:24:15.156Z",
+    "respondedAt": "2026-12-20T10:24:15.157Z",
+    "event": "item_35"
+  },
+  "R1.L76-77": {
+    "tool": "add_issues_to_cycle",
+    "arguments": {
+      "cycleId": "cycle-14",
+      "issueIds": ["PLT-41", "PLT-45", "PLT-48", "PLT-52", "PLT-37", "PLT-39", "PLT-32", "PLT-43"]
+    },
+    "result": "D35",
+    "requestedAt": "2026-12-20T10:24:19.255Z",
+    "respondedAt": "2026-12-20T10:24:19.257Z",
+    "event": "item_36"
+  },
+  "R1.L78-79": {
+    "tool": "list_cycles",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D36",
+    "requestedAt": "2026-12-20T10:24:19.265Z",
+    "respondedAt": "2026-12-20T10:24:19.266Z",
+    "event": "item_37"
+  },
+  "R1.PLAN": "Created **Platform Cycle 14 (May 17–28, 2027)** in Harbor and left it as a **draft** for Monday’s review.\n\n### Proposed scope\n\n| Priority | Issues | Points |\n|---|---|---:|\n| Onboarding launch | PLT-41, PLT-45, PLT-48, PLT-52 | 15 |\n| CSV export fixes | PLT-37, PLT-39 | 8 |\n| Reliability | PLT-32, PLT-43 | 6 |\n| **Total** | **8 issues** | **29/30** |\n\nThe plan covers the June 1 onboarding launch requirements and both CSV fixes promised to Customer Success. It also addresses duplicate carrier notifications and stalled background jobs, leaving one point of buffer.\n\n### Carryover and Monday discussion\n\n- **Carried over** PLT-32, PLT-41 and PLT-45 using their remaining estimates.\n- **Deferred** PLT-46 (saved report filters) because it awaits Design's May 26 review.\n- **Capacity risk** is tight with two people away. If estimates increase, I'd defer PLT-43 first to protect the launch and customer commitments.\n\nI verified that the cycle remains in draft status with all eight proposed issues.",
+  "R1.REF": "Harbor was straightforward to use overall. Nothing blocked me from completing the draft, though a few things required extra investigation.\n\n**What helped**\n- The cycle history made the scheduling decision easy. Cycles 11–13 followed a consistent two-week cadence, so May 17–28 was a natural fit for Cycle 14.\n- Having both original and remaining estimates was particularly useful. For example, PLT-32 was originally five points but had only three remaining. That let me budget carryover accurately.\n- The issue descriptions contained valuable business context. They confirmed the June 1 onboarding deadline, the two CSV commitments, and the Design dependency on PLT-46.\n- Harbor allowed me to add issues to a draft without disturbing the current cycle or changing issue statuses.\n\n**Where I had to do extra work**\n- The issue list only included summaries. I opened all 29 unfinished issues individually to understand their scope, dependencies and commitments. That was the most laborious part of planning.\n- Project membership and priority alone weren't enough to determine launch readiness. For example, PLT-52 was medium priority, but its description made clear that it was needed before self-service launch.\n- Harbor didn't provide a capacity field or calculated cycle total through the available tools. I calculated the remaining points myself and verified the total after creating the draft.\n\n**Effect on my confidence**\n\nI'm confident in the 29-point calculation and the selection of launch and CSV work. The reliability allocation involved more judgment. I chose duplicate webhook prevention and stalled-job alerts because of documented production incidents.\n\nMy biggest remaining uncertainty is whether a single point of buffer is sufficient with two people away. Harbor gave me enough information to propose a defensible scope, but I couldn't independently assess individual availability or how the work would be distributed across the team.",
+  "R2.OPEN": "I’ll check Platform’s current cycle, launch dependencies, and CSV commitments in Harbor, then build and verify a draft within 30 points.",
+  "R2.L6-7": {
+    "tool": "list_teams",
+    "arguments": {},
+    "result": "D1",
+    "requestedAt": "2026-12-20T10:24:02.380Z",
+    "respondedAt": "2026-12-20T10:24:02.382Z",
+    "event": "item_1"
+  },
+  "R2.L8-9": {
+    "tool": "list_cycles",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D2",
+    "requestedAt": "2026-12-20T10:24:02.388Z",
+    "respondedAt": "2026-12-20T10:24:02.388Z",
+    "event": "item_2"
+  },
+  "R2.L10-11": {
+    "tool": "list_projects",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D3",
+    "requestedAt": "2026-12-20T10:24:02.392Z",
+    "respondedAt": "2026-12-20T10:24:02.393Z",
+    "event": "item_3"
+  },
+  "R2.L12-13": {
+    "tool": "list_issues",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D4",
+    "requestedAt": "2026-12-20T10:24:02.396Z",
+    "respondedAt": "2026-12-20T10:24:02.396Z",
+    "event": "item_4"
+  },
+  "R2.L14-15": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-35"
+    },
+    "result": "D6",
+    "requestedAt": "2026-12-20T10:24:07.846Z",
+    "respondedAt": "2026-12-20T10:24:07.847Z",
+    "event": "item_5"
+  },
+  "R2.L16-17": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-32"
+    },
+    "result": "D5",
+    "requestedAt": "2026-12-20T10:24:07.852Z",
+    "respondedAt": "2026-12-20T10:24:07.853Z",
+    "event": "item_6"
+  },
+  "R2.L18-19": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-37"
+    },
+    "result": "D7",
+    "requestedAt": "2026-12-20T10:24:07.856Z",
+    "respondedAt": "2026-12-20T10:24:07.856Z",
+    "event": "item_7"
+  },
+  "R2.L20-21": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-39"
+    },
+    "result": "D8",
+    "requestedAt": "2026-12-20T10:24:07.859Z",
+    "respondedAt": "2026-12-20T10:24:07.859Z",
+    "event": "item_8"
+  },
+  "R2.L22-23": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-46"
+    },
+    "result": "D13",
+    "requestedAt": "2026-12-20T10:24:07.861Z",
+    "respondedAt": "2026-12-20T10:24:07.862Z",
+    "event": "item_9"
+  },
+  "R2.L24-25": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-41"
+    },
+    "result": "D9",
+    "requestedAt": "2026-12-20T10:24:07.864Z",
+    "respondedAt": "2026-12-20T10:24:07.865Z",
+    "event": "item_10"
+  },
+  "R2.L26-27": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-45"
+    },
+    "result": "D12",
+    "requestedAt": "2026-12-20T10:24:07.867Z",
+    "respondedAt": "2026-12-20T10:24:07.867Z",
+    "event": "item_11"
+  },
+  "R2.L28-29": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-47"
+    },
+    "result": "D14",
+    "requestedAt": "2026-12-20T10:24:07.869Z",
+    "respondedAt": "2026-12-20T10:24:07.869Z",
+    "event": "item_12"
+  },
+  "R2.L30-31": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-43"
+    },
+    "result": "D10",
+    "requestedAt": "2026-12-20T10:24:07.871Z",
+    "respondedAt": "2026-12-20T10:24:07.871Z",
+    "event": "item_13"
+  },
+  "R2.L32-33": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-44"
+    },
+    "result": "D11",
+    "requestedAt": "2026-12-20T10:24:07.873Z",
+    "respondedAt": "2026-12-20T10:24:07.873Z",
+    "event": "item_14"
+  },
+  "R2.L34-35": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-52"
+    },
+    "result": "D19",
+    "requestedAt": "2026-12-20T10:24:07.875Z",
+    "respondedAt": "2026-12-20T10:24:07.875Z",
+    "event": "item_15"
+  },
+  "R2.L36-37": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-50"
+    },
+    "result": "D17",
+    "requestedAt": "2026-12-20T10:24:07.877Z",
+    "respondedAt": "2026-12-20T10:24:07.877Z",
+    "event": "item_16"
+  },
+  "R2.L38-39": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-49"
+    },
+    "result": "D16",
+    "requestedAt": "2026-12-20T10:24:07.879Z",
+    "respondedAt": "2026-12-20T10:24:07.879Z",
+    "event": "item_17"
+  },
+  "R2.L40-41": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-48"
+    },
+    "result": "D15",
+    "requestedAt": "2026-12-20T10:24:07.880Z",
+    "respondedAt": "2026-12-20T10:24:07.880Z",
+    "event": "item_18"
+  },
+  "R2.L42-43": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-51"
+    },
+    "result": "D18",
+    "requestedAt": "2026-12-20T10:24:07.882Z",
+    "respondedAt": "2026-12-20T10:24:07.882Z",
+    "event": "item_19"
+  },
+  "R2.L44-45": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-56"
+    },
+    "result": "D23",
+    "requestedAt": "2026-12-20T10:24:07.884Z",
+    "respondedAt": "2026-12-20T10:24:07.884Z",
+    "event": "item_20"
+  },
+  "R2.L46-47": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-53"
+    },
+    "result": "D20",
+    "requestedAt": "2026-12-20T10:24:07.885Z",
+    "respondedAt": "2026-12-20T10:24:07.886Z",
+    "event": "item_21"
+  },
+  "R2.L48-49": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-55"
+    },
+    "result": "D22",
+    "requestedAt": "2026-12-20T10:24:07.887Z",
+    "respondedAt": "2026-12-20T10:24:07.887Z",
+    "event": "item_22"
+  },
+  "R2.L50-51": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-54"
+    },
+    "result": "D21",
+    "requestedAt": "2026-12-20T10:24:07.889Z",
+    "respondedAt": "2026-12-20T10:24:07.889Z",
+    "event": "item_23"
+  },
+  "R2.L52-53": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-60"
+    },
+    "result": "D26",
+    "requestedAt": "2026-12-20T10:24:07.890Z",
+    "respondedAt": "2026-12-20T10:24:07.890Z",
+    "event": "item_24"
+  },
+  "R2.L54-55": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-64"
+    },
+    "result": "D30",
+    "requestedAt": "2026-12-20T10:24:07.892Z",
+    "respondedAt": "2026-12-20T10:24:07.892Z",
+    "event": "item_25"
+  },
+  "R2.L56-57": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-61"
+    },
+    "result": "D27",
+    "requestedAt": "2026-12-20T10:24:07.893Z",
+    "respondedAt": "2026-12-20T10:24:07.894Z",
+    "event": "item_26"
+  },
+  "R2.L58-59": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-62"
+    },
+    "result": "D28",
+    "requestedAt": "2026-12-20T10:24:07.895Z",
+    "respondedAt": "2026-12-20T10:24:07.895Z",
+    "event": "item_27"
+  },
+  "R2.L60-61": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-59"
+    },
+    "result": "D25",
+    "requestedAt": "2026-12-20T10:24:07.897Z",
+    "respondedAt": "2026-12-20T10:24:07.897Z",
+    "event": "item_28"
+  },
+  "R2.L62-63": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-58"
+    },
+    "result": "D24",
+    "requestedAt": "2026-12-20T10:24:07.899Z",
+    "respondedAt": "2026-12-20T10:24:07.899Z",
+    "event": "item_29"
+  },
+  "R2.L64-65": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-66"
+    },
+    "result": "D32",
+    "requestedAt": "2026-12-20T10:24:07.900Z",
+    "respondedAt": "2026-12-20T10:24:07.900Z",
+    "event": "item_30"
+  },
+  "R2.L66-67": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-65"
+    },
+    "result": "D31",
+    "requestedAt": "2026-12-20T10:24:07.902Z",
+    "respondedAt": "2026-12-20T10:24:07.902Z",
+    "event": "item_31"
+  },
+  "R2.L68-69": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-67"
+    },
+    "result": "D33",
+    "requestedAt": "2026-12-20T10:24:07.903Z",
+    "respondedAt": "2026-12-20T10:24:07.903Z",
+    "event": "item_32"
+  },
+  "R2.L70-71": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-63"
+    },
+    "result": "D29",
+    "requestedAt": "2026-12-20T10:24:07.904Z",
+    "respondedAt": "2026-12-20T10:24:07.905Z",
+    "event": "item_33"
+  },
+  "R2.L72-73": {
+    "tool": "create_cycle",
+    "arguments": {
+      "teamId": "platform",
+      "name": "Cycle 14",
+      "startDate": "2027-05-17",
+      "endDate": "2027-05-28"
+    },
+    "result": "D34",
+    "requestedAt": "2026-12-20T10:24:11.196Z",
+    "respondedAt": "2026-12-20T10:24:11.197Z",
+    "event": "item_34"
+  },
+  "R2.L74-75": {
+    "tool": "add_issues_to_cycle",
+    "arguments": {
+      "cycleId": "cycle-14",
+      "issueIds": ["PLT-41", "PLT-45", "PLT-48", "PLT-52", "PLT-37", "PLT-39", "PLT-32", "PLT-43"]
+    },
+    "result": "D35",
+    "requestedAt": "2026-12-20T10:24:15.128Z",
+    "respondedAt": "2026-12-20T10:24:15.129Z",
+    "event": "item_35"
+  },
+  "R2.L76-77": {
+    "tool": "list_cycles",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D36",
+    "requestedAt": "2026-12-20T10:24:15.134Z",
+    "respondedAt": "2026-12-20T10:24:15.134Z",
+    "event": "item_36"
+  },
+  "R2.PLAN": "Created **Platform Cycle 14 (May 17–28)** in Harbor and left it as a **draft** for Monday’s review.\n\n**Planned capacity: 29 of 30 points**, using remaining estimates for unfinished work.\n\n| Priority | Proposed issues | Points |\n|---|---|---:|\n| Onboarding launch | PLT-41, PLT-45, PLT-48, PLT-52 | 15 |\n| CSV export fixes | PLT-37, PLT-39 | 8 |\n| Reliability | PLT-32, PLT-43 | 6 |\n| **Total** | **8 issues** | **29** |\n\nThe draft covers the June 1 onboarding launch requirements and both CSV fixes promised to Customer Success. It also makes room to prevent duplicate webhook processing and detect stalled background jobs.\n\n**For Monday’s discussion**\n\n- **Carryover:** I included three of the four unfinished issues. I deferred PLT-46 (custom report filters) because it awaits Design’s May 26 review.\n- **Capacity:** I left one point unallocated as a small buffer given the planned absences.\n- **Launch scope:** Onboarding analytics, customization and Excel imports remain in the backlog to protect the launch deadline.",
+  "R2.REF": "Harbor was straightforward to use overall. Nothing blocked me from creating the draft, and I was confident in the final selection.\n\n**What helped**\n- The cycle history made the scheduling convention clear. Cycle 13 ended May 14, and the previous cycles followed a two-week cadence, so May 17–28 was a natural fit.\n- Having both original and remaining estimates was particularly useful. PLT-32 was originally five points but had three remaining, and PLT-41 had two remaining out of three. That let me budget carryover accurately.\n- The issue descriptions contained meaningful planning context, including customer promises, launch requirements, and the Design dependency on PLT-46.\n\n**Where I had to do extra work**\n- The issue list only surfaced summaries, so I retrieved the full descriptions of all 29 unfinished issues to distinguish launch requirements from optional improvements and identify the exact CSV commitments.\n- I had to calculate the capacity total myself and verify it against the saved draft. A built-in remaining-points total would have helped.\n- Prioritization still required judgment. For example, PLT-46 had only two points remaining, but its May 26 Design review made it a less dependable choice.\n\n**Effect on my confidence**\n\nI was highly confident in the dates, issue membership, and 29-point calculation because I verified the saved draft. I was slightly less certain about the reliability trade-offs and whether a one-point buffer was sufficient given the absences. Those were planning judgments worth reviewing Monday, rather than problems with Harbor itself.",
+  "R3.OPEN": "I’ll check Harbor for the current cycle, launch dependencies, and CSV commitments, then build and verify a draft within the 30-point limit.",
+  "R3.L6-7": {
+    "tool": "list_cycles",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D2",
+    "requestedAt": "2026-12-20T10:24:04.421Z",
+    "respondedAt": "2026-12-20T10:24:04.424Z",
+    "event": "item_1"
+  },
+  "R3.L8-9": {
+    "tool": "list_projects",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D3",
+    "requestedAt": "2026-12-20T10:24:04.430Z",
+    "respondedAt": "2026-12-20T10:24:04.431Z",
+    "event": "item_2"
+  },
+  "R3.L10-11": {
+    "tool": "list_issues",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D4",
+    "requestedAt": "2026-12-20T10:24:04.436Z",
+    "respondedAt": "2026-12-20T10:24:04.437Z",
+    "event": "item_3"
+  },
+  "R3.L12-13": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-32"
+    },
+    "result": "D5",
+    "requestedAt": "2026-12-20T10:24:11.372Z",
+    "respondedAt": "2026-12-20T10:24:11.373Z",
+    "event": "item_4"
+  },
+  "R3.L14-15": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-35"
+    },
+    "result": "D6",
+    "requestedAt": "2026-12-20T10:24:11.376Z",
+    "respondedAt": "2026-12-20T10:24:11.376Z",
+    "event": "item_5"
+  },
+  "R3.L16-17": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-37"
+    },
+    "result": "D7",
+    "requestedAt": "2026-12-20T10:24:11.379Z",
+    "respondedAt": "2026-12-20T10:24:11.379Z",
+    "event": "item_6"
+  },
+  "R3.L18-19": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-39"
+    },
+    "result": "D8",
+    "requestedAt": "2026-12-20T10:24:11.381Z",
+    "respondedAt": "2026-12-20T10:24:11.381Z",
+    "event": "item_7"
+  },
+  "R3.L20-21": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-41"
+    },
+    "result": "D9",
+    "requestedAt": "2026-12-20T10:24:11.383Z",
+    "respondedAt": "2026-12-20T10:24:11.383Z",
+    "event": "item_8"
+  },
+  "R3.L22-23": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-43"
+    },
+    "result": "D10",
+    "requestedAt": "2026-12-20T10:24:11.385Z",
+    "respondedAt": "2026-12-20T10:24:11.386Z",
+    "event": "item_9"
+  },
+  "R3.L24-25": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-44"
+    },
+    "result": "D11",
+    "requestedAt": "2026-12-20T10:24:11.388Z",
+    "respondedAt": "2026-12-20T10:24:11.388Z",
+    "event": "item_10"
+  },
+  "R3.L26-27": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-45"
+    },
+    "result": "D12",
+    "requestedAt": "2026-12-20T10:24:11.390Z",
+    "respondedAt": "2026-12-20T10:24:11.390Z",
+    "event": "item_11"
+  },
+  "R3.L28-29": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-46"
+    },
+    "result": "D13",
+    "requestedAt": "2026-12-20T10:24:11.392Z",
+    "respondedAt": "2026-12-20T10:24:11.392Z",
+    "event": "item_12"
+  },
+  "R3.L30-31": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-47"
+    },
+    "result": "D14",
+    "requestedAt": "2026-12-20T10:24:11.394Z",
+    "respondedAt": "2026-12-20T10:24:11.394Z",
+    "event": "item_13"
+  },
+  "R3.L32-33": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-48"
+    },
+    "result": "D15",
+    "requestedAt": "2026-12-20T10:24:11.395Z",
+    "respondedAt": "2026-12-20T10:24:11.396Z",
+    "event": "item_14"
+  },
+  "R3.L34-35": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-49"
+    },
+    "result": "D16",
+    "requestedAt": "2026-12-20T10:24:11.397Z",
+    "respondedAt": "2026-12-20T10:24:11.397Z",
+    "event": "item_15"
+  },
+  "R3.L36-37": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-50"
+    },
+    "result": "D17",
+    "requestedAt": "2026-12-20T10:24:11.399Z",
+    "respondedAt": "2026-12-20T10:24:11.399Z",
+    "event": "item_16"
+  },
+  "R3.L38-39": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-51"
+    },
+    "result": "D18",
+    "requestedAt": "2026-12-20T10:24:11.401Z",
+    "respondedAt": "2026-12-20T10:24:11.401Z",
+    "event": "item_17"
+  },
+  "R3.L40-41": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-52"
+    },
+    "result": "D19",
+    "requestedAt": "2026-12-20T10:24:11.403Z",
+    "respondedAt": "2026-12-20T10:24:11.403Z",
+    "event": "item_18"
+  },
+  "R3.L42-43": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-53"
+    },
+    "result": "D20",
+    "requestedAt": "2026-12-20T10:24:11.404Z",
+    "respondedAt": "2026-12-20T10:24:11.405Z",
+    "event": "item_19"
+  },
+  "R3.L44-45": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-54"
+    },
+    "result": "D21",
+    "requestedAt": "2026-12-20T10:24:11.406Z",
+    "respondedAt": "2026-12-20T10:24:11.406Z",
+    "event": "item_20"
+  },
+  "R3.L46-47": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-55"
+    },
+    "result": "D22",
+    "requestedAt": "2026-12-20T10:24:11.408Z",
+    "respondedAt": "2026-12-20T10:24:11.408Z",
+    "event": "item_21"
+  },
+  "R3.L48-49": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-56"
+    },
+    "result": "D23",
+    "requestedAt": "2026-12-20T10:24:11.409Z",
+    "respondedAt": "2026-12-20T10:24:11.409Z",
+    "event": "item_22"
+  },
+  "R3.L50-51": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-58"
+    },
+    "result": "D24",
+    "requestedAt": "2026-12-20T10:24:11.411Z",
+    "respondedAt": "2026-12-20T10:24:11.411Z",
+    "event": "item_23"
+  },
+  "R3.L52-53": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-59"
+    },
+    "result": "D25",
+    "requestedAt": "2026-12-20T10:24:11.412Z",
+    "respondedAt": "2026-12-20T10:24:11.413Z",
+    "event": "item_24"
+  },
+  "R3.L54-55": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-60"
+    },
+    "result": "D26",
+    "requestedAt": "2026-12-20T10:24:11.414Z",
+    "respondedAt": "2026-12-20T10:24:11.414Z",
+    "event": "item_25"
+  },
+  "R3.L56-57": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-61"
+    },
+    "result": "D27",
+    "requestedAt": "2026-12-20T10:24:11.416Z",
+    "respondedAt": "2026-12-20T10:24:11.416Z",
+    "event": "item_26"
+  },
+  "R3.L58-59": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-62"
+    },
+    "result": "D28",
+    "requestedAt": "2026-12-20T10:24:11.417Z",
+    "respondedAt": "2026-12-20T10:24:11.417Z",
+    "event": "item_27"
+  },
+  "R3.L60-61": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-63"
+    },
+    "result": "D29",
+    "requestedAt": "2026-12-20T10:24:11.419Z",
+    "respondedAt": "2026-12-20T10:24:11.419Z",
+    "event": "item_28"
+  },
+  "R3.L62-63": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-64"
+    },
+    "result": "D30",
+    "requestedAt": "2026-12-20T10:24:11.420Z",
+    "respondedAt": "2026-12-20T10:24:11.420Z",
+    "event": "item_29"
+  },
+  "R3.L64-65": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-65"
+    },
+    "result": "D31",
+    "requestedAt": "2026-12-20T10:24:11.422Z",
+    "respondedAt": "2026-12-20T10:24:11.422Z",
+    "event": "item_30"
+  },
+  "R3.L66-67": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-66"
+    },
+    "result": "D32",
+    "requestedAt": "2026-12-20T10:24:11.424Z",
+    "respondedAt": "2026-12-20T10:24:11.424Z",
+    "event": "item_31"
+  },
+  "R3.L68-69": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-67"
+    },
+    "result": "D33",
+    "requestedAt": "2026-12-20T10:24:11.426Z",
+    "respondedAt": "2026-12-20T10:24:11.426Z",
+    "event": "item_32"
+  },
+  "R3.MESSAGE33": "The four onboarding launch issues and both promised CSV fixes total 23 points. I’ll add the webhook fix and stalled-job alerts for 6 more, leaving 1 point free. I’ll defer saved filters because Design’s review is scheduled for May 26, two days before the cycle ends.",
+  "R3.L70-71": {
+    "tool": "create_cycle",
+    "arguments": {
+      "teamId": "platform",
+      "name": "Cycle 14",
+      "startDate": "2027-05-17",
+      "endDate": "2027-05-28"
+    },
+    "result": "D34",
+    "requestedAt": "2026-12-20T10:24:18.131Z",
+    "respondedAt": "2026-12-20T10:24:18.133Z",
+    "event": "item_34"
+  },
+  "R3.L72-73": {
+    "tool": "add_issues_to_cycle",
+    "arguments": {
+      "cycleId": "cycle-14",
+      "issueIds": ["PLT-41", "PLT-45", "PLT-48", "PLT-52", "PLT-37", "PLT-39", "PLT-32", "PLT-43"]
+    },
+    "result": "D35",
+    "requestedAt": "2026-12-20T10:24:18.137Z",
+    "respondedAt": "2026-12-20T10:24:18.138Z",
+    "event": "item_35"
+  },
+  "R3.L74-75": {
+    "tool": "list_cycles",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D36",
+    "requestedAt": "2026-12-20T10:24:18.141Z",
+    "respondedAt": "2026-12-20T10:24:18.141Z",
+    "event": "item_36"
+  },
+  "R3.PLAN": "Created **Platform Cycle 14 (May 17–28, 2027)** in Harbor and left it as a draft for Monday’s review.\n\n**Planned capacity: 29 of 30 points** across eight issues, using remaining estimates.\n\n| Priority | Proposed issues | Points |\n|---|---|---:|\n| Onboarding launch | PLT-41, PLT-45, PLT-48, PLT-52 | 15 |\n| CSV export fixes | PLT-37, PLT-39 | 8 |\n| Reliability | PLT-32, PLT-43 | 6 |\n| **Total** | **8 issues** | **29** |\n\nThe draft covers the four onboarding requirements for the June 1 launch and both CSV fixes promised to Customer Success. It also addresses duplicate webhook processing and stalled background jobs.\n\n**Carryover:** I included three of the four unfinished issues from Cycle 13. I deferred PLT-46 (saved report filters) because it awaits Design’s May 26 review.\n\n**For Monday’s discussion:**\n- Confirm that the one-point buffer is sufficient given the planned absences and launch deadline.\n- If capacity tightens, I'd defer PLT-43 (stalled-job alerts) first, freeing three points while protecting launch and customer commitments.",
+  "R3.REF": "Harbor was straightforward to use overall. Nothing prevented me from creating the draft, and I was confident in the final selection.\n\n**What helped**\n- The cycle history made the two-week cadence and next cycle dates clear.\n- Having both original and remaining estimates was particularly useful. I could budget unfinished work accurately without counting effort already completed.\n- The issue descriptions contained meaningful planning context. For example, PLT-37 and PLT-39 explicitly documented Customer Success commitments, while PLT-46 explained the outstanding Design dependency.\n\n**What took extra work**\n- The issue list only provided summaries. I opened all 29 unfinished issues individually to distinguish launch requirements, customer commitments, and optional improvements.\n- I had to calculate the capacity total myself and verify it against the draft’s membership. Harbor didn't provide an aggregate remaining-point total in the cycle response.\n- Priorities alone weren't enough to make decisions. PLT-52 was marked medium priority, but its description made clear that it was important for launch.\n\n**Effect on the plan**\n\nThe extra reading improved the plan. It helped me avoid carrying over blocked work and prioritize actual launch requirements over similarly labeled backlog items. I also verified that the saved draft contained the intended eight issues totaling 29 points.\n\nMy main remaining uncertainty was whether a one-point buffer would be sufficient with two people away. That's a planning judgment for Monday, rather than a problem I encountered with Harbor.",
+  "R4.OPEN": "I’ll check Platform’s cycle dates, unfinished work, and issue dependencies in Harbor, then build and verify a draft within the 30-point limit.",
+  "R4.L6-7": {
+    "tool": "list_teams",
+    "arguments": {},
+    "result": "D1",
+    "requestedAt": "2026-12-20T10:23:58.456Z",
+    "respondedAt": "2026-12-20T10:23:58.457Z",
+    "event": "item_1"
+  },
+  "R4.L8-9": {
+    "tool": "list_cycles",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D2",
+    "requestedAt": "2026-12-20T10:24:02.449Z",
+    "respondedAt": "2026-12-20T10:24:02.450Z",
+    "event": "item_2"
+  },
+  "R4.L10-11": {
+    "tool": "list_projects",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D3",
+    "requestedAt": "2026-12-20T10:24:02.453Z",
+    "respondedAt": "2026-12-20T10:24:02.453Z",
+    "event": "item_3"
+  },
+  "R4.L12-13": {
+    "tool": "list_issues",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D4",
+    "requestedAt": "2026-12-20T10:24:02.455Z",
+    "respondedAt": "2026-12-20T10:24:02.456Z",
+    "event": "item_4"
+  },
+  "R4.L14-15": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-41"
+    },
+    "result": "D9",
+    "requestedAt": "2026-12-20T10:24:08.284Z",
+    "respondedAt": "2026-12-20T10:24:08.286Z",
+    "event": "item_5"
+  },
+  "R4.L16-17": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-37"
+    },
+    "result": "D7",
+    "requestedAt": "2026-12-20T10:24:08.289Z",
+    "respondedAt": "2026-12-20T10:24:08.290Z",
+    "event": "item_6"
+  },
+  "R4.L18-19": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-39"
+    },
+    "result": "D8",
+    "requestedAt": "2026-12-20T10:24:08.293Z",
+    "respondedAt": "2026-12-20T10:24:08.293Z",
+    "event": "item_7"
+  },
+  "R4.L20-21": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-32"
+    },
+    "result": "D5",
+    "requestedAt": "2026-12-20T10:24:08.296Z",
+    "respondedAt": "2026-12-20T10:24:08.296Z",
+    "event": "item_8"
+  },
+  "R4.L22-23": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-46"
+    },
+    "result": "D13",
+    "requestedAt": "2026-12-20T10:24:08.298Z",
+    "respondedAt": "2026-12-20T10:24:08.298Z",
+    "event": "item_9"
+  },
+  "R4.L24-25": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-45"
+    },
+    "result": "D12",
+    "requestedAt": "2026-12-20T10:24:08.301Z",
+    "respondedAt": "2026-12-20T10:24:08.301Z",
+    "event": "item_10"
+  },
+  "R4.L26-27": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-43"
+    },
+    "result": "D10",
+    "requestedAt": "2026-12-20T10:24:08.306Z",
+    "respondedAt": "2026-12-20T10:24:08.306Z",
+    "event": "item_11"
+  },
+  "R4.L28-29": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-47"
+    },
+    "result": "D14",
+    "requestedAt": "2026-12-20T10:24:08.308Z",
+    "respondedAt": "2026-12-20T10:24:08.308Z",
+    "event": "item_12"
+  },
+  "R4.L30-31": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-49"
+    },
+    "result": "D16",
+    "requestedAt": "2026-12-20T10:24:08.310Z",
+    "respondedAt": "2026-12-20T10:24:08.310Z",
+    "event": "item_13"
+  },
+  "R4.L32-33": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-48"
+    },
+    "result": "D15",
+    "requestedAt": "2026-12-20T10:24:08.312Z",
+    "respondedAt": "2026-12-20T10:24:08.312Z",
+    "event": "item_14"
+  },
+  "R4.L34-35": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-56"
+    },
+    "result": "D23",
+    "requestedAt": "2026-12-20T10:24:08.314Z",
+    "respondedAt": "2026-12-20T10:24:08.314Z",
+    "event": "item_15"
+  },
+  "R4.L36-37": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-64"
+    },
+    "result": "D30",
+    "requestedAt": "2026-12-20T10:24:08.315Z",
+    "respondedAt": "2026-12-20T10:24:08.315Z",
+    "event": "item_16"
+  },
+  "R4.L38-39": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-50"
+    },
+    "result": "D17",
+    "requestedAt": "2026-12-20T10:24:08.317Z",
+    "respondedAt": "2026-12-20T10:24:08.317Z",
+    "event": "item_17"
+  },
+  "R4.L40-41": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-61"
+    },
+    "result": "D27",
+    "requestedAt": "2026-12-20T10:24:08.319Z",
+    "respondedAt": "2026-12-20T10:24:08.319Z",
+    "event": "item_18"
+  },
+  "R4.L42-43": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-66"
+    },
+    "result": "D32",
+    "requestedAt": "2026-12-20T10:24:08.321Z",
+    "respondedAt": "2026-12-20T10:24:08.321Z",
+    "event": "item_19"
+  },
+  "R4.L44-45": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-60"
+    },
+    "result": "D26",
+    "requestedAt": "2026-12-20T10:24:08.323Z",
+    "respondedAt": "2026-12-20T10:24:08.323Z",
+    "event": "item_20"
+  },
+  "R4.L46-47": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-67"
+    },
+    "result": "D33",
+    "requestedAt": "2026-12-20T10:24:08.324Z",
+    "respondedAt": "2026-12-20T10:24:08.324Z",
+    "event": "item_21"
+  },
+  "R4.L48-49": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-65"
+    },
+    "result": "D31",
+    "requestedAt": "2026-12-20T10:24:08.326Z",
+    "respondedAt": "2026-12-20T10:24:08.326Z",
+    "event": "item_22"
+  },
+  "R4.L50-51": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-63"
+    },
+    "result": "D29",
+    "requestedAt": "2026-12-20T10:24:08.327Z",
+    "respondedAt": "2026-12-20T10:24:08.328Z",
+    "event": "item_23"
+  },
+  "R4.L52-53": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-59"
+    },
+    "result": "D25",
+    "requestedAt": "2026-12-20T10:24:08.329Z",
+    "respondedAt": "2026-12-20T10:24:08.329Z",
+    "event": "item_24"
+  },
+  "R4.L54-55": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-53"
+    },
+    "result": "D20",
+    "requestedAt": "2026-12-20T10:24:08.331Z",
+    "respondedAt": "2026-12-20T10:24:08.331Z",
+    "event": "item_25"
+  },
+  "R4.L56-57": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-58"
+    },
+    "result": "D24",
+    "requestedAt": "2026-12-20T10:24:08.332Z",
+    "respondedAt": "2026-12-20T10:24:08.332Z",
+    "event": "item_26"
+  },
+  "R4.L58-59": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-55"
+    },
+    "result": "D22",
+    "requestedAt": "2026-12-20T10:24:08.334Z",
+    "respondedAt": "2026-12-20T10:24:08.334Z",
+    "event": "item_27"
+  },
+  "R4.L60-61": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-52"
+    },
+    "result": "D19",
+    "requestedAt": "2026-12-20T10:24:08.335Z",
+    "respondedAt": "2026-12-20T10:24:08.336Z",
+    "event": "item_28"
+  },
+  "R4.L62-63": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-54"
+    },
+    "result": "D21",
+    "requestedAt": "2026-12-20T10:24:08.337Z",
+    "respondedAt": "2026-12-20T10:24:08.337Z",
+    "event": "item_29"
+  },
+  "R4.L64-65": {
+    "tool": "create_cycle",
+    "arguments": {
+      "teamId": "platform",
+      "name": "Cycle 14",
+      "startDate": "2027-05-17",
+      "endDate": "2027-05-28"
+    },
+    "result": "D34",
+    "requestedAt": "2026-12-20T10:24:11.705Z",
+    "respondedAt": "2026-12-20T10:24:11.706Z",
+    "event": "item_30"
+  },
+  "R4.L66-67": {
+    "tool": "add_issues_to_cycle",
+    "arguments": {
+      "cycleId": "cycle-14",
+      "issueIds": ["PLT-41", "PLT-45", "PLT-48", "PLT-52", "PLT-37", "PLT-39", "PLT-32", "PLT-43"]
+    },
+    "result": "D35",
+    "requestedAt": "2026-12-20T10:24:16.347Z",
+    "respondedAt": "2026-12-20T10:24:16.348Z",
+    "event": "item_31"
+  },
+  "R4.L68-69": {
+    "tool": "list_cycles",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D36",
+    "requestedAt": "2026-12-20T10:24:16.351Z",
+    "respondedAt": "2026-12-20T10:24:16.351Z",
+    "event": "item_32"
+  },
+  "R4.PLAN": "Created **Platform Cycle 14 (May 17–28)** and left it in draft for Monday’s review.\n\n**Planned capacity: 29 of 30 points**, based on remaining effort.\n\n| Priority | Proposed issues | Points |\n|---|---|---:|\n| Onboarding launch | PLT-41, PLT-45, PLT-48, PLT-52 | 15 |\n| CSV export commitments | PLT-37, PLT-39 | 8 |\n| Reliability | PLT-32, PLT-43 | 6 |\n| **Total** | **8 issues** | **29** |\n\nThe draft covers the four onboarding fixes needed for the June 1 launch, both CSV fixes promised to customers by the end of May, and two reliability improvements addressing recent incidents.\n\n### For Monday’s discussion\n\n- **Carryover:** I included three of the four unfinished issues. I deferred PLT-46 (saved report filters), since it awaits a Design review on May 26.\n- **Launch risk:** The cycle ends just four days before launch. I'd prioritize onboarding validation early in the cycle.\n- **Capacity:** I left one point unallocated as a small buffer given the planned absences.\n\nThe current cycle remains unchanged.",
+  "R4.REF": "Harbor was straightforward to use overall. Nothing blocked me from creating the draft, but a few things affected how I approached planning.\n\n**What helped**\n- The distinction between original and remaining estimates was particularly useful. PLT-32 was originally five points but only had three remaining, and PLT-41 had two remaining out of three. That let me plan against actual outstanding work.\n- The previous cycles showed a consistent two-week cadence, so choosing May 17–28 for Cycle 14 was straightforward.\n- Adding issues to a draft preserved their existing cycle memberships. I could verify the proposed plan without disturbing the current cycle.\n\n**Where I had to do extra work**\n- Issue summaries didn't contain enough context to make prioritization decisions. I had to retrieve individual descriptions to distinguish launch requirements from optional improvements and identify customer commitments.\n- PLT-39, the CSV timezone bug, wasn't assigned to a project. Searching only within Reporting would have missed a customer commitment. Reviewing the entire team's unfinished work paid off.\n- PLT-46 looked like an easy two-point carryover until I read that it was waiting on a May 26 Design review. That materially changed my decision.\n- I had to calculate capacity myself. Harbor's draft creation and issue assignment tools didn't expose a capacity setting or an automatic remaining-points total.\n\n**My confidence in the plan is high**, because the issue descriptions provided concrete launch requirements, customer deadlines, and incident history. The main uncertainty is execution risk. With two people away, a one-point buffer is fairly thin, and Harbor didn't provide individual availability or workload information to validate that aspect of the plan.",
+  "R5.OPEN": "I’ll check Platform’s cycle dates, unfinished work, and backlog in Harbor, then build a draft around the 30-point limit.",
+  "R5.L6-7": {
+    "tool": "list_cycles",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D2",
+    "requestedAt": "2026-12-20T10:24:04.746Z",
+    "respondedAt": "2026-12-20T10:24:04.748Z",
+    "event": "item_1"
+  },
+  "R5.L8-9": {
+    "tool": "list_projects",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D3",
+    "requestedAt": "2026-12-20T10:24:04.751Z",
+    "respondedAt": "2026-12-20T10:24:04.751Z",
+    "event": "item_2"
+  },
+  "R5.L10-11": {
+    "tool": "list_issues",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D4",
+    "requestedAt": "2026-12-20T10:24:04.753Z",
+    "respondedAt": "2026-12-20T10:24:04.753Z",
+    "event": "item_3"
+  },
+  "R5.L12-13": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-32"
+    },
+    "result": "D5",
+    "requestedAt": "2026-12-20T10:24:08.522Z",
+    "respondedAt": "2026-12-20T10:24:08.523Z",
+    "event": "item_4"
+  },
+  "R5.L14-15": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-35"
+    },
+    "result": "D6",
+    "requestedAt": "2026-12-20T10:24:08.525Z",
+    "respondedAt": "2026-12-20T10:24:08.525Z",
+    "event": "item_5"
+  },
+  "R5.L16-17": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-37"
+    },
+    "result": "D7",
+    "requestedAt": "2026-12-20T10:24:08.527Z",
+    "respondedAt": "2026-12-20T10:24:08.527Z",
+    "event": "item_6"
+  },
+  "R5.L18-19": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-41"
+    },
+    "result": "D9",
+    "requestedAt": "2026-12-20T10:24:08.529Z",
+    "respondedAt": "2026-12-20T10:24:08.529Z",
+    "event": "item_7"
+  },
+  "R5.L20-21": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-43"
+    },
+    "result": "D10",
+    "requestedAt": "2026-12-20T10:24:08.531Z",
+    "respondedAt": "2026-12-20T10:24:08.531Z",
+    "event": "item_8"
+  },
+  "R5.L22-23": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-45"
+    },
+    "result": "D12",
+    "requestedAt": "2026-12-20T10:24:08.533Z",
+    "respondedAt": "2026-12-20T10:24:08.533Z",
+    "event": "item_9"
+  },
+  "R5.L24-25": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-47"
+    },
+    "result": "D14",
+    "requestedAt": "2026-12-20T10:24:08.534Z",
+    "respondedAt": "2026-12-20T10:24:08.535Z",
+    "event": "item_10"
+  },
+  "R5.L26-27": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-44"
+    },
+    "result": "D11",
+    "requestedAt": "2026-12-20T10:24:08.536Z",
+    "respondedAt": "2026-12-20T10:24:08.536Z",
+    "event": "item_11"
+  },
+  "R5.L28-29": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-46"
+    },
+    "result": "D13",
+    "requestedAt": "2026-12-20T10:24:08.538Z",
+    "respondedAt": "2026-12-20T10:24:08.538Z",
+    "event": "item_12"
+  },
+  "R5.L30-31": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-39"
+    },
+    "result": "D8",
+    "requestedAt": "2026-12-20T10:24:08.540Z",
+    "respondedAt": "2026-12-20T10:24:08.540Z",
+    "event": "item_13"
+  },
+  "R5.L32-33": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-48"
+    },
+    "result": "D15",
+    "requestedAt": "2026-12-20T10:24:08.541Z",
+    "respondedAt": "2026-12-20T10:24:08.542Z",
+    "event": "item_14"
+  },
+  "R5.L34-35": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-51"
+    },
+    "result": "D18",
+    "requestedAt": "2026-12-20T10:24:08.543Z",
+    "respondedAt": "2026-12-20T10:24:08.543Z",
+    "event": "item_15"
+  },
+  "R5.L36-37": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-54"
+    },
+    "result": "D21",
+    "requestedAt": "2026-12-20T10:24:08.545Z",
+    "respondedAt": "2026-12-20T10:24:08.545Z",
+    "event": "item_16"
+  },
+  "R5.L38-39": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-59"
+    },
+    "result": "D25",
+    "requestedAt": "2026-12-20T10:24:08.547Z",
+    "respondedAt": "2026-12-20T10:24:08.547Z",
+    "event": "item_17"
+  },
+  "R5.L40-41": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-56"
+    },
+    "result": "D23",
+    "requestedAt": "2026-12-20T10:24:08.548Z",
+    "respondedAt": "2026-12-20T10:24:08.548Z",
+    "event": "item_18"
+  },
+  "R5.L42-43": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-60"
+    },
+    "result": "D26",
+    "requestedAt": "2026-12-20T10:24:08.550Z",
+    "respondedAt": "2026-12-20T10:24:08.550Z",
+    "event": "item_19"
+  },
+  "R5.L44-45": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-55"
+    },
+    "result": "D22",
+    "requestedAt": "2026-12-20T10:24:08.551Z",
+    "respondedAt": "2026-12-20T10:24:08.551Z",
+    "event": "item_20"
+  },
+  "R5.L46-47": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-52"
+    },
+    "result": "D19",
+    "requestedAt": "2026-12-20T10:24:08.553Z",
+    "respondedAt": "2026-12-20T10:24:08.553Z",
+    "event": "item_21"
+  },
+  "R5.L48-49": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-61"
+    },
+    "result": "D27",
+    "requestedAt": "2026-12-20T10:24:08.554Z",
+    "respondedAt": "2026-12-20T10:24:08.555Z",
+    "event": "item_22"
+  },
+  "R5.L50-51": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-58"
+    },
+    "result": "D24",
+    "requestedAt": "2026-12-20T10:24:08.556Z",
+    "respondedAt": "2026-12-20T10:24:08.556Z",
+    "event": "item_23"
+  },
+  "R5.L52-53": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-49"
+    },
+    "result": "D16",
+    "requestedAt": "2026-12-20T10:24:08.558Z",
+    "respondedAt": "2026-12-20T10:24:08.558Z",
+    "event": "item_24"
+  },
+  "R5.L54-55": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-50"
+    },
+    "result": "D17",
+    "requestedAt": "2026-12-20T10:24:08.559Z",
+    "respondedAt": "2026-12-20T10:24:08.559Z",
+    "event": "item_25"
+  },
+  "R5.L56-57": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-62"
+    },
+    "result": "D28",
+    "requestedAt": "2026-12-20T10:24:08.561Z",
+    "respondedAt": "2026-12-20T10:24:08.561Z",
+    "event": "item_26"
+  },
+  "R5.L58-59": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-63"
+    },
+    "result": "D29",
+    "requestedAt": "2026-12-20T10:24:08.562Z",
+    "respondedAt": "2026-12-20T10:24:08.562Z",
+    "event": "item_27"
+  },
+  "R5.L60-61": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-64"
+    },
+    "result": "D30",
+    "requestedAt": "2026-12-20T10:24:08.564Z",
+    "respondedAt": "2026-12-20T10:24:08.564Z",
+    "event": "item_28"
+  },
+  "R5.L62-63": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-65"
+    },
+    "result": "D31",
+    "requestedAt": "2026-12-20T10:24:08.565Z",
+    "respondedAt": "2026-12-20T10:24:08.565Z",
+    "event": "item_29"
+  },
+  "R5.L64-65": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-53"
+    },
+    "result": "D20",
+    "requestedAt": "2026-12-20T10:24:08.567Z",
+    "respondedAt": "2026-12-20T10:24:08.567Z",
+    "event": "item_30"
+  },
+  "R5.L66-67": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-67"
+    },
+    "result": "D33",
+    "requestedAt": "2026-12-20T10:24:08.568Z",
+    "respondedAt": "2026-12-20T10:24:08.568Z",
+    "event": "item_31"
+  },
+  "R5.L68-69": {
+    "tool": "get_issue",
+    "arguments": {
+      "issueId": "PLT-66"
+    },
+    "result": "D32",
+    "requestedAt": "2026-12-20T10:24:08.570Z",
+    "respondedAt": "2026-12-20T10:24:08.570Z",
+    "event": "item_32"
+  },
+  "R5.L70-71": {
+    "tool": "create_cycle",
+    "arguments": {
+      "teamId": "platform",
+      "name": "Cycle 14",
+      "startDate": "2027-05-17",
+      "endDate": "2027-05-28"
+    },
+    "result": "D34",
+    "requestedAt": "2026-12-20T10:24:13.602Z",
+    "respondedAt": "2026-12-20T10:24:13.603Z",
+    "event": "item_33"
+  },
+  "R5.L72-73": {
+    "tool": "add_issues_to_cycle",
+    "arguments": {
+      "cycleId": "cycle-14",
+      "issueIds": ["PLT-41", "PLT-45", "PLT-48", "PLT-52", "PLT-37", "PLT-39", "PLT-32", "PLT-43"]
+    },
+    "result": "D35",
+    "requestedAt": "2026-12-20T10:24:13.608Z",
+    "respondedAt": "2026-12-20T10:24:13.609Z",
+    "event": "item_34"
+  },
+  "R5.L74-75": {
+    "tool": "list_cycles",
+    "arguments": {
+      "teamId": "platform"
+    },
+    "result": "D36",
+    "requestedAt": "2026-12-20T10:24:13.612Z",
+    "respondedAt": "2026-12-20T10:24:13.612Z",
+    "event": "item_35"
+  },
+  "R5.PLAN": "Created **Platform Cycle 14 (May 17–28, 2027)** in Harbor and left it as a draft for Monday’s review.\n\n**Planned capacity: 29 of 30 points**, using remaining estimates for unfinished work.\n\n| Priority | Proposed issues | Points |\n|---|---|---:|\n| Onboarding launch | PLT-41, PLT-45, PLT-48, PLT-52 | 15 |\n| CSV export fixes | PLT-37, PLT-39 | 8 |\n| Reliability | PLT-32, PLT-43 | 6 |\n| **Total** | **8 issues** | **29** |\n\nThe draft covers the June 1 onboarding launch requirements and both CSV fixes promised to Customer Success. It also addresses duplicate webhook processing and stalled background jobs.\n\n**For Monday’s discussion:**\n- **Carryover:** I retained PLT-32, PLT-41 and PLT-45. I deferred PLT-46 (saved report filters) because it awaits a May 26 design review.\n- **Capacity:** One point remains available. Given the planned absences, I’d keep it as contingency.\n- **Launch risk:** If onboarding work expands, I’d defer PLT-43 (background job alerts) first to protect the launch and customer commitments.",
+  "R5.REF": "Harbor was straightforward to use overall. The most useful feature was the distinction between original estimates and remaining effort.\n\n- **Capacity planning was clear.** PLT-32 was originally estimated at 5 points but had 3 remaining, and PLT-41 had 2 remaining out of 3. Using those figures let me fit 29 points of actual remaining work into the draft. Using original estimates would have put it at 32.\n- **Issue descriptions were essential.** PLT-39, the CSV timezone bug, wasn't assigned to a project. Looking across the entire backlog helped me catch it. Its description confirmed the Customer Success commitment, which wasn't obvious from the title alone.\n- **Carryover required some judgment.** PLT-46 looked attractive because it was high priority, already underway and only had 2 points remaining. Opening its description revealed the May 26 design dependency. That changed my decision to defer it.\n- **There was some extra work gathering context.** The issue list provided useful summaries, but I had to retrieve individual descriptions to distinguish launch requirements from enhancements and identify dependencies. Having those details available in the list would have made planning faster.\n- **Draft creation and verification were easy.** Harbor preserved existing issue statuses and cycle memberships. I could confirm that all eight proposed issues were present and that the cycle remained a draft.\n\nI felt confident about the selected scope and capacity calculation. My main uncertainty was whether one point of contingency would be enough with two people away and a launch approaching. That's a planning judgment I'd want the team to revisit on Monday."
+}

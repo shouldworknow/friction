@@ -1,6 +1,8 @@
 import { findRecord, type AnalysisInput } from "@friction/analysis";
 import harborRecords from "./harbor.json" with { type: "json" };
 
+export type HarborInput = AnalysisInput & { comparison?: { change: string; intent: string } };
+
 export const harbor = {
   brief: "Analyze five Runs of one Scenario for the developer of Harbor.",
   goal: "Understand how well Harbor helps agents prepare a cycle plan that a manager can review and decide whether to approve.",

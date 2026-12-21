@@ -3,6 +3,8 @@ import { validateAnalysis } from "@friction/analysis";
 import { harbor } from "./harbor.ts";
 import { renderHarborReport } from "./report.ts";
 import sample from "./sample.json" with { type: "json" };
+import { harborComparison } from "./comparison.ts";
+import comparisonSample from "./comparison.sample.json" with { type: "json" };
 
 test("every sample citation opens its Record in a self-contained report", () => {
   const html = renderHarborReport(validateAnalysis(sample, harbor.records), harbor, "Review");
@@ -91,4 +93,40 @@ test("resolves citations against the input being reported", () => {
 test("labels the historical data even for a newly generated report", () => {
   const html = renderHarborReport({ findings: [] }, harbor, "Codex CLI");
   expect(html).toContain("before Harbor exposed remaining estimates");
+});
+
+test("Evidence is grouped per Claim even when the analyst interleaved Investigations", () => {
+  const analysis = {
+    findings: [
+      {
+        title: "Scope",
+        claims: [
+          { statement: "Plans differ", evidence: ["C.R2.PLAN", "B.R2.PLAN", "C.R1.PLAN"] },
+          { statement: "After only", evidence: ["C.R1.PLAN"] },
+        ],
+      },
+    ],
+  };
+  const html = renderHarborReport(analysis, harborComparison, "Test");
+  const claims = html.split("<article>")[1]!.split("</article>")[0]!.split("<p>After only</p>");
+  expect(claims[0]).toMatch(
+    /Baseline · 1[\s\S]*B\.R2\.PLAN[\s\S]*After the Change · 2[\s\S]*C\.R2\.PLAN[\s\S]*C\.R1\.PLAN/,
+  );
+  expect(claims[1]).toContain("After the Change · 1");
+  expect(claims[1]).not.toContain("Baseline");
+  expect(html.match(/<aside popover id="record-C.R1.PLAN"/g)).toHaveLength(1);
+});
+
+test("long Evidence lists can be explored by Run without losing any references", () => {
+  const html = renderHarborReport(comparisonSample, harborComparison, "Test");
+  expect(html).toContain("<summary>Run 5 · 26 Records</summary>");
+  const references = comparisonSample.findings.flatMap((f) => f.claims.flatMap((c) => c.evidence));
+  const buttons = [...html.matchAll(/<button popovertarget="record-([^"]+)">/g)].map(
+    ([, id]) => id,
+  );
+  expect(buttons.toSorted((a, b) => a!.localeCompare(b!))).toEqual(
+    references.toSorted((a, b) => a.localeCompare(b)),
+  );
+  const targets = [...html.matchAll(/<aside popover id="record-([^"]+)">/g)].map(([, id]) => id);
+  expect(targets).toEqual([...new Set(references)]);
 });
