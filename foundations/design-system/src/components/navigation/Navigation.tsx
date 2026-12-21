@@ -3,6 +3,7 @@ import { createContext, type ReactNode, use } from "react";
 import { navigation } from "../../../styled-system/recipes";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { type Concept, conceptIcons } from "../icon/concepts.ts";
+import { useFollow } from "../link/Link.tsx";
 
 const styles = navigation();
 
@@ -58,10 +59,16 @@ function List({ children }: NavigationListProps) {
 
 function Item({ href, concept, icon, count, current, sublist, children }: NavigationItemProps) {
   const nested = use(Nested);
+  const follow = useFollow();
   const glyph = concept ? conceptIcons[concept] : icon;
   return (
     <li className={styles.item}>
-      <a href={href} aria-current={current ? "page" : undefined} className={styles.link}>
+      <a
+        href={href}
+        onClick={follow}
+        aria-current={current ? "page" : undefined}
+        className={styles.link}
+      >
         {/* Top-level labels line up whether or not their view has an icon. */}
         {!nested && <span className={styles.glyph}>{glyph && <Icon icon={glyph} />}</span>}
         <span className={styles.label}>{children}</span>

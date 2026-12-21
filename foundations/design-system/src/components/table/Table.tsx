@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { choice, table, tableCell } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
+import { useFollow } from "../link/Link.tsx";
 
 const styles = table();
 const box = choice({ kind: "checkbox" });
@@ -121,12 +122,13 @@ function Header({ align = "start", sort, onSort, children }: TableHeaderProps) {
 
 /** Names its row, such as the Run the row describes, and can lead to it. */
 function RowHeader({ children, href }: TableRowHeaderProps) {
+  const follow = useFollow();
   return (
     <th scope="row" className={tableCell({ kind: "rowHeader" })}>
       {href === undefined ? (
         children
       ) : (
-        <a href={href} data-row-link="" className={styles.link}>
+        <a href={href} onClick={follow} data-row-link="" className={styles.link}>
           {children}
         </a>
       )}

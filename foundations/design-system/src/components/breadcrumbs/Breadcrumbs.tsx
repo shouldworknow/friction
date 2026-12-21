@@ -1,4 +1,5 @@
 import { breadcrumbs } from "../../../styled-system/recipes";
+import { useFollow } from "../link/Link.tsx";
 
 export interface Breadcrumb {
   label: string;
@@ -20,12 +21,13 @@ const styles = breadcrumbs();
  * space runs out.
  */
 export function Breadcrumbs({ trail, current }: BreadcrumbsProps) {
+  const follow = useFollow();
   return (
     <nav aria-label="Breadcrumb" className={styles.root}>
       <ol className={styles.list}>
         {trail.map(({ label, href }) => (
           <li key={href} className={styles.item}>
-            <a href={href} className={styles.link}>
+            <a href={href} onClick={follow} className={styles.link}>
               {label}
             </a>
             <span aria-hidden="true" className={styles.separator}>

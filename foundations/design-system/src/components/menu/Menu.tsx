@@ -6,6 +6,7 @@ import { menu } from "../../../styled-system/recipes";
 import { Button, type TriggerProps } from "../button/Button.tsx";
 import { useApple } from "../client.ts";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
+import { useFollow } from "../link/Link.tsx";
 import { ariaKeyShortcuts } from "../shortcut/format.ts";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
 
@@ -136,8 +137,9 @@ function Item({ children, icon, tone = "default", shortcut, onClick, disabled }:
 }
 
 function LinkItem({ href, children, icon }: MenuLinkItemProps) {
+  const follow = useFollow();
   return (
-    <BaseMenu.LinkItem href={href} closeOnClick className={styles.item}>
+    <BaseMenu.LinkItem href={href} onClick={follow} closeOnClick className={styles.item}>
       <Glyph>{icon && <Icon icon={icon} />}</Glyph>
       <span className={styles.label}>{children}</span>
     </BaseMenu.LinkItem>

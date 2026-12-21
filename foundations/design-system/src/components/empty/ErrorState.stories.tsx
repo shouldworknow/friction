@@ -1,0 +1,56 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { RotateCcw } from "lucide-react";
+import { expect } from "storybook/test";
+
+import { Button } from "../button/Button.tsx";
+import { Link } from "../link/Link.tsx";
+import { resolvedColor, systemColor, whenForced } from "../testing.ts";
+import { ErrorState } from "./ErrorState.tsx";
+
+const meta = {
+  title: "Components/Error state",
+  component: ErrorState,
+  tags: ["draft"],
+} satisfies Meta<typeof ErrorState>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const detail = "GET /api/findings failed: connect ECONNREFUSED 127.0.0.1:4317 · request 7f3c9a2e";
+
+/**
+ * Content that failed to load says what failed and how to try again. Its
+ * technical detail stays hidden until asked for, and can be copied for a report.
+ */
+export const FailedToLoad: Story = {
+  args: {
+    title: "Couldn’t load Findings",
+    description: "Friction couldn’t reach its server. Check that it’s running, then try again.",
+    action: <Button icon={RotateCcw}>Try again</Button>,
+    detail,
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    await expect(getComputedStyle(canvasElement.querySelector("svg")!).color).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("error.text", canvasElement)),
+    );
+    await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
+    const details = canvas.getByRole("button", { name: "Details" });
+    await expect(canvas.getByText(detail)).not.toBeVisible();
+    await userEvent.click(details);
+    await expect(canvas.getByText(detail)).toBeVisible();
+    await expect(canvas.getByRole("button", { name: "Copy details" })).toBeVisible();
+  },
+};
+
+/** A page that doesn't exist says so, and leads somewhere that does. */
+export const NotFound: Story = {
+  args: {
+    title: "This Finding doesn’t exist",
+    description: "It may have been removed, or the link may be wrong.",
+    action: <Link href="/findings">Go to Findings</Link>,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("link", { name: "Go to Findings" })).toBeVisible();
+    await expect(canvas.queryByRole("button", { name: "Details" })).toBeNull();
+  },
+};

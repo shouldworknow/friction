@@ -22,6 +22,7 @@ export {
 } from "./components/dialog/Dialog.tsx";
 export { Confirmation, type ConfirmationProps } from "./components/dialog/Confirmation.tsx";
 export { Disclosure, type DisclosureProps } from "./components/disclosure/Disclosure.tsx";
+export { ErrorState, type ErrorStateProps } from "./components/empty/ErrorState.tsx";
 export { Empty, type EmptyProps } from "./components/empty/Empty.tsx";
 export {
   Count,
@@ -56,6 +57,13 @@ export {
   type FilterBarFilterProps,
   type FilterBarRootProps,
 } from "./components/filter/FilterBar.tsx";
+export {
+  Link,
+  LinkProvider,
+  type LinkProps,
+  type LinkProviderProps,
+} from "./components/link/Link.tsx";
+export { PageHeader, type PageHeaderProps } from "./components/page/PageHeader.tsx";
 export {
   Menu,
   type MenuCheckboxItemProps,
