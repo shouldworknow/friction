@@ -1,0 +1,17 @@
+{
+  "name": "@friction/harbor",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./analysis": "./analysis/harbor.ts",
+    "./comparison": "./analysis/comparison.ts",
+    "./report": "./analysis/report.ts",
+    "./comparison.sample.json": "./analysis/comparison.sample.json",
+    "./sample.json": "./analysis/sample.json"
+  },
+  "devDependencies": {
+    "@friction/analysis": "workspace:*",
+    "@modelcontextprotocol/sdk": "catalog:",
+    "zod": "catalog:"
+  }
+}

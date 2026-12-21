@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { createHash } from "node:crypto";
 import { findRecord, validateAnalysis, type AnalysisResult } from "@friction/analysis";
-import { harbor } from "../harbor.ts";
+import { harbor } from "@friction/harbor/analysis";
 import { assignments, reflections, rubric } from "./criteria.ts";
 
 function packet(candidate: unknown) {

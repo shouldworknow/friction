@@ -1,4 +1,4 @@
-import { harbor } from "../harbor.ts";
+import { harbor } from "@friction/harbor/analysis";
 import { compareCitations, type Evaluation } from "./evaluate.ts";
 
 type Result = Evaluation & { name: string };
@@ -137,7 +137,7 @@ export function report(results: Results) {
   }
 
   sections.push(
-    "Reviewer judgments are advisory. F2.C1 means the first Claim of the second Finding. Check quoted numbers in context and look up Record IDs in `tools/harbor-analysis/harbor.json`. Reviewers can cite Records the Claim omitted.",
+    "Reviewer judgments are advisory. F2.C1 means the first Claim of the second Finding. Check quoted numbers in context and look up Record IDs in `examples/harbor/records/baseline.json`. Reviewers can cite Records the Claim omitted.",
     ...results.map(notes),
   );
   return sections.join("\n\n");

@@ -1,5 +1,5 @@
 import { findRecord, type AnalysisInput } from "@friction/analysis";
-import harborRecords from "./harbor.json" with { type: "json" };
+import harborRecords from "../records/baseline.json" with { type: "json" };
 
 export const harbor = {
   brief: "Analyze five Runs of one Scenario for the developer of Harbor.",

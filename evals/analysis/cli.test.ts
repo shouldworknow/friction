@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { expect, test, vi } from "vite-plus/test";
-import { harbor } from "../harbor.ts";
+import { harbor } from "@friction/harbor/analysis";
 import { main, run } from "./cli.ts";
 import sonnetReview from "./cases/sonnet.review.json" with { type: "json" };
 
@@ -80,7 +80,7 @@ test("the comparison surfaces reviewer judgments beyond the checklist and distin
     report.indexOf("## Curated"),
   );
   expect(report).toContain("Reviewer evidence · " + sonnetReview.significance.evidence.join(", "));
-  expect(report).toContain("tools/harbor-analysis/harbor.json");
+  expect(report).toContain("examples/harbor/records/baseline.json");
   expect(report).toContain("0 of 8 Claims");
   expect(report).not.toContain("Matching Claims cite the same Records.");
 });

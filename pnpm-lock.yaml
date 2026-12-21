@@ -240,17 +240,23 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
 
-  tools/harbor-analysis:
+  evals:
     devDependencies:
       '@friction/analysis':
         specifier: workspace:*
-        version: link:../../capabilities/analysis
+        version: link:../capabilities/analysis
+      '@friction/harbor':
+        specifier: workspace:*
+        version: link:../examples/harbor
       effect:
         specifier: 'catalog:'
         version: 4.2.1
 
-  tools/project-management-mcp:
+  examples/harbor:
     devDependencies:
+      '@friction/analysis':
+        specifier: workspace:*
+        version: link:../../capabilities/analysis
       '@modelcontextprotocol/sdk':
         specifier: 'catalog:'
         version: 1.32.3(zod@4.6.7)

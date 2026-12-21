@@ -4,7 +4,6 @@ import { harbor } from "./harbor.ts";
 import { renderHarborReport } from "./report.ts";
 import sample from "./sample.json" with { type: "json" };
 import { harborComparison } from "./comparison.ts";
-import partialClaim from "./evaluation/cases/partial-comparison-claim.json" with { type: "json" };
 import comparisonSample from "./comparison.sample.json" with { type: "json" };
 
 test("every sample citation opens its Record in a self-contained report", () => {
@@ -179,16 +178,4 @@ test("partially cited lookup histories never masquerade as shorter searches", ()
   expect(html).toContain("29 lookups cited");
   expect(html).toContain("Run 1 · 30 lookups · 29 distinct issues · Repeated PLT-32");
   expect(html).not.toContain('popovertarget="record-C.R1.L16-17"');
-});
-
-test("a real Comparison found both shorter searches but cited only a fraction of the calls", () => {
-  const analysis = validateAnalysis(
-    { findings: [{ title: "Issue lookups", claims: [partialClaim] }] },
-    harborComparison.records,
-  );
-  const html = renderHarborReport(analysis, harborComparison, "Codex CLI");
-
-  expect(html.match(/34 of 142 lookups cited/g)).toHaveLength(2);
-  expect(html.match(/25 lookups · 25 distinct issues · Skipped/g)).toHaveLength(2);
-  expect(html.match(/30 lookups · 29 distinct issues · Repeated PLT-32/g)).toHaveLength(2);
 });

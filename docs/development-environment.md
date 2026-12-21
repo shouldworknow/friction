@@ -36,7 +36,7 @@ Share a PostgreSQL cluster and Temporal Server across compatible worktrees. Give
 
 Isolate processes and artifacts by worktree. Clean up only resources the worktree owns, with the option to retain them for debugging.
 
-Seed development databases with version-controlled synthetic data so developers can explore Friction without running live Investigations. Each test controls its own data.
+For development and demos, seed a Project in the regular Friction application with version-controlled synthetic data from an example. Developers should be able to explore saved Investigations without running agents or making model calls. Each test controls its own data.
 
 ## Workspace organization
 
@@ -45,6 +45,12 @@ Organize the monorepo around [domain capabilities](architecture.md#share-one-app
 Start with one package per capability in `capabilities/`. Split it when dependencies, runtime constraints or build performance justify separate packages.
 
 Put shared technical code in dedicated foundation packages and repository tooling in `tools/`.
+
+Organize `examples/` by System. Keep the example implementation, Scenarios, saved Records and sample results together. [Harbor](../examples/harbor/README.md) shows how an example can exercise a capability through its public interface.
+
+Organize `evals/` by what we assess, such as [Analysis](../evals/analysis/README.md) or [Comparison](../evals/comparison/README.md). Keep criteria, reference judgments and regression cases here. Tests of implementation behavior stay alongside the code.
+
+Evaluations can use examples. Capabilities depend on neither. Keep evaluation criteria and reviewer judgments out of the inputs to the agents being evaluated.
 
 By default, one capability owns each domain concept. Introduce a shared kernel only when multiple capabilities must agree on its meaning and rules.
 

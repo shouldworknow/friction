@@ -62,4 +62,4 @@ export async function main(args: string[], output: string) {
 }
 
 if (import.meta.main)
-  process.exitCode = await main(process.argv.slice(2), resolve("tools/harbor-analysis/output"));
+  process.exitCode = await main(process.argv.slice(2), resolve("examples/harbor/output"));

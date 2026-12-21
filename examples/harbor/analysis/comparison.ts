@@ -1,5 +1,5 @@
 import { harbor } from "./harbor.ts";
-import changed from "./harbor-changed.json" with { type: "json" };
+import changed from "../records/changed.json" with { type: "json" };
 
 type Records = typeof harbor.records | typeof changed;
 
