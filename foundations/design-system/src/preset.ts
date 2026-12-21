@@ -13,6 +13,7 @@ import { loading } from "./components/loading/recipe.ts";
 import { shell, sidebar } from "./components/shell/recipe.ts";
 import { shortcut } from "./components/shortcut/recipe.ts";
 import { choice, field, select } from "./components/field/recipe.ts";
+import { formSection } from "./components/form/recipe.ts";
 import { menu } from "./components/menu/recipe.ts";
 import { popover } from "./components/popover/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
@@ -88,6 +89,7 @@ export const friction = definePreset({
       // also adapts inside a narrower frame.
       sidebarBeside: "@container shell (min-width: 48rem)",
       paneBeside: "@container shell (min-width: 75rem)",
+      headerBeside: "@container form-section (min-width: 40rem)",
     },
   },
   theme: {
@@ -130,6 +132,7 @@ export const friction = definePreset({
       finding,
       findingFacts,
       findingList,
+      formSection,
       hypothesis,
       interpretation,
       loading,

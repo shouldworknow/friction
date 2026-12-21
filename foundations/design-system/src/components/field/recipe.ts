@@ -95,6 +95,9 @@ export const field = defineSlotRecipe({
       outlineStyle: "none",
       _placeholder: { color: "text.muted" },
       _disabled: { cursor: "not-allowed" },
+      // Close to its words, so a prefix and the value read as one, such as an address.
+      "[data-affix] + &": { paddingInlineStart: "1" },
+      "&:has(+ [data-affix])": { paddingInlineEnd: "1" },
     },
     // Close to the input, which keeps its own padding on the other side.
     affix: {

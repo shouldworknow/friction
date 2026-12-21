@@ -69,7 +69,7 @@ export function Group({ prefix, suffix, invalid, disabled, children }: GroupProp
     input.focus();
   };
   const affix = (words: string) => (
-    <Field.Description render={<span />} className={styles.affix}>
+    <Field.Description render={<span />} data-affix="" className={styles.affix}>
       {words}
     </Field.Description>
   );

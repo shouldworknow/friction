@@ -42,6 +42,7 @@ export {
 export { Select, type SelectOption, type SelectProps } from "./components/field/Select.tsx";
 export { NumberField, type NumberFieldProps } from "./components/field/NumberField.tsx";
 export { SecretField, type SecretFieldProps } from "./components/field/SecretField.tsx";
+export { FormSection, type FormSectionProps } from "./components/form/FormSection.tsx";
 export { Switch, type SwitchProps } from "./components/field/Switch.tsx";
 export { TextField, type TextFieldProps } from "./components/field/TextField.tsx";
 export {
