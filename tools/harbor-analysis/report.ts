@@ -6,7 +6,11 @@ import {
   type Claim,
   type Finding,
 } from "@friction/analysis";
-import { evidenceText, type HarborInput } from "./harbor.ts";
+import { evidenceText } from "./harbor.ts";
+import type { EvidenceGroup, harborComparison } from "./comparison.ts";
+
+type Comparison = typeof harborComparison.comparison;
+type HarborInput = AnalysisInput & { comparison?: Comparison };
 
 const styles = readFileSync(new URL("./report.css", import.meta.url), "utf8");
 
@@ -35,38 +39,73 @@ function renderCitation(id: string) {
   return `<button popovertarget="record-${escape(id)}">${escape(id)}</button>`;
 }
 
-function renderGroup(label: string, ids: string[]) {
-  if (!ids.length) return "";
-
-  const byRun = Map.groupBy(ids, (id) => /^[BC]\.R(\d+)\./.exec(id)?.[1] ?? "shared");
-  const groups = [...byRun].map(([run, refs]) => {
-    const buttons = refs.map(renderCitation).join("");
-    if (run === "shared" || refs.length <= 8) return buttons;
-    return `<details><summary>Run ${escape(run)} · ${refs.length} Records</summary>${buttons}</details>`;
-  });
-
-  return `<section><h3>${label} · ${ids.length}</h3>${groups.join("")}</section>`;
+function lookupSummary(run: EvidenceGroup["byRun"][number]) {
+  const parts = [
+    `Run ${run.number}`,
+    `${run.calls.length} lookups`,
+    `${run.distinct} distinct issues`,
+  ];
+  if (run.repeated.length) parts.push("Repeated " + run.repeated.join(", "));
+  if (run.skipped.length) parts.push("Skipped " + run.skipped.join(", "));
+  return escape(parts.join(" · "));
 }
 
-function renderClaim(claim: Claim, comparing: boolean) {
+function renderGroup(group: EvidenceGroup) {
+  const { label, count, shared, byRun, lookups, cited } = group;
+  const showHistory = cited > 8;
+  const coverage = showHistory ? ` · ${cited} of ${lookups.size} lookups cited` : "";
+  const heading = `<h3>${label} · ${count}${coverage}</h3>`;
+  if (!showHistory && byRun.every((run) => run.ids.length <= 8)) {
+    return `<section>${heading}${group.refs.map(renderCitation).join("")}</section>`;
+  }
+
+  const runs = byRun.map((run) => {
+    const buttons = run.ids
+      .map((id) => {
+        const issue = lookups.get(id);
+        return issue
+          ? `<button popovertarget="record-${escape(id)}">${escape(issue)} · ${escape(id)}</button>`
+          : renderCitation(id);
+      })
+      .join("");
+    if (!showHistory && run.ids.length <= 8) return buttons;
+    const records = `${run.ids.length} Records`;
+    const summary = showHistory ? lookupSummary(run) : `Run ${run.number}`;
+    if (!buttons) return `<p class="note">${summary} · No citations</p>`;
+    return `<details><summary>${summary} <span>(${records})</span></summary>${buttons}</details>`;
+  });
+
+  return `<section>${heading}${shared.map(renderCitation).join("")}${runs.join("")}</section>`;
+}
+
+function renderClaim(claim: Claim, comparison?: Comparison) {
   const { evidence } = claim;
-  const buttons = comparing
-    ? renderGroup(
-        "Baseline",
-        evidence.filter((id) => id.startsWith("B.")),
-      ) +
-      renderGroup(
-        "After the Change",
-        evidence.filter((id) => id.startsWith("C.")),
-      )
+  const buttons = comparison
+    ? comparison.groupEvidence(evidence).map(renderGroup).join("")
     : evidence.map(renderCitation).join("");
   return `<p>${escape(claim.statement)}</p><details>
     <summary>Evidence · ${evidence.length}</summary>${buttons}</details>`;
 }
 
-function renderFinding(finding: Finding, index: number, comparing: boolean) {
-  const claims = finding.claims.map((claim) => renderClaim(claim, comparing)).join("");
+function renderFinding(finding: Finding, index: number, comparison?: Comparison) {
+  const claims = finding.claims.map((claim) => renderClaim(claim, comparison)).join("");
   return `<article><h2><span>${index + 1}</span> ${escape(finding.title)}</h2>${claims}</article>`;
+}
+
+function renderComparison({ change, intent, capacity, baseline, after }: Comparison) {
+  return `<p><strong>Change</strong> · ${escape(change)}</p>
+    <p><strong>Intended effect</strong> · ${escape(intent)}</p>
+    <table>
+      <caption>Saved drafts · five independent Runs per group</caption>
+      <thead><tr><th scope="col">Draft</th><th scope="col">Baseline</th><th scope="col">After the Change</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Issues</th><td>${baseline.issues}</td><td>${after.issues}</td></tr>
+        <tr><th scope="row">Original points</th><td>${baseline.original}</td><td>${after.original}</td></tr>
+        <tr><th scope="row">Remaining points</th><td>${baseline.remaining}</td><td>${after.remaining}</td></tr>
+        <tr><th scope="row">Buffer out of ${capacity}</th><td>${baseline.buffer}</td><td>${after.buffer}</td></tr>
+      </tbody>
+    </table>
+    <p class="note">Friction recalculated both drafts using the new remaining estimates. Baseline agents could only see original estimates. Matching Run numbers do not identify pairs.</p>`;
 }
 
 export function renderHarborReport(analysis: AnalysisResult, input: HarborInput, source: string) {
@@ -75,12 +114,10 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
     ? "Planning with remaining estimates in Harbor"
     : "Planning a cycle in Harbor";
   const context = comparison
-    ? `<p><strong>Change</strong> · ${escape(comparison.change)}</p>
-       <p><strong>Intended effect</strong> · ${escape(comparison.intent)}</p>
-       <p>The Baseline and the Investigation after the Change each contain five independent Runs. Matching Run numbers do not identify pairs.</p>`
+    ? renderComparison(comparison)
     : "<p>These five Runs took place before Harbor exposed remaining estimates.</p>";
   const findings = analysis.findings
-    .map((finding, index) => renderFinding(finding, index, !!comparison))
+    .map((finding, index) => renderFinding(finding, index, comparison))
     .join("\n");
   const evidence = Array.from(citedRecordIds(analysis), (id) =>
     renderEvidence(id, input.records),
@@ -98,10 +135,11 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
   <small>Friction · ${comparison ? 10 : 5} Runs · ${escape(source)}</small>
   <h1>${title}</h1>
   ${context}
-  <p>${escape(input.goal)}</p>
+  ${comparison ? "" : `<p>${escape(input.goal)}</p>`}
   <p>Open Evidence under a Claim and select a Record to check the analyst’s interpretation.</p>
   <details>
     <summary>How to read the references</summary>
+    ${comparison ? `<p>${escape(input.goal)}</p>` : ""}
     <p>${escape(input.recordGuide)}</p>
     <p>Friction checked that each reference exists. Check the cited Records to assess whether they support the Claim.</p>
   </details>

@@ -71,7 +71,8 @@ test("compare gives the analyst the two Investigations and intended effect witho
   expect(invocation.prompt).toContain(harborComparison.comparison.intent);
   expect(invocation.prompt).toContain(harbor.goal);
   expect(invocation.prompt).toContain("not paired");
-  expect(invocation.prompt).not.toContain("PLT-43");
+  expect(invocation.prompt).toContain("distinct issues");
+  expect(invocation.prompt).not.toMatch(/PLT-43|142|B\.R5|C\.R4/);
   const html = readFileSync(report, "utf8");
   expect(html).toContain(harborComparison.comparison.change);
   expect(html).toContain(harborComparison.comparison.intent);
