@@ -1,4 +1,10 @@
-import type { AnalysisInput, AnalysisResult, Claim, Finding } from "@friction/analysis";
+import {
+  citedRecordIds,
+  type AnalysisInput,
+  type AnalysisResult,
+  type Claim,
+  type Finding,
+} from "@friction/analysis";
 import { evidenceText } from "./harbor.ts";
 
 function escape(text: string) {
@@ -31,9 +37,7 @@ function renderFinding(finding: Finding, index: number) {
 
 export function renderReport(analysis: AnalysisResult, input: AnalysisInput, source: string) {
   const findings = analysis.findings.map(renderFinding);
-  const ids = new Set(
-    analysis.findings.flatMap((finding) => finding.claims.flatMap((claim) => claim.evidence)),
-  );
+  const ids = citedRecordIds(analysis);
   const evidence = Array.from(ids, (id) => renderEvidence(id, input.records)).join("");
   return `<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

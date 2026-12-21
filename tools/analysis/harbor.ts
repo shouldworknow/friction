@@ -1,4 +1,4 @@
-import type { AnalysisInput } from "@friction/analysis";
+import { findRecord, type AnalysisInput } from "@friction/analysis";
 import harborRecords from "./harbor.json" with { type: "json" };
 
 export const harbor = {
@@ -10,8 +10,8 @@ export const harbor = {
 } satisfies AnalysisInput;
 
 function readRecord(records: AnalysisInput["records"], id: string) {
-  const record = records[id];
-  if (!Object.hasOwn(records, id) || record === undefined) throw new Error(`Missing Record: ${id}`);
+  const record = findRecord(records, id);
+  if (record === undefined) throw new Error(`Missing Record: ${id}`);
   return record;
 }
 
