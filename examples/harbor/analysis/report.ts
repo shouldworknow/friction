@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
 import {
   citedRecordIds,
   type AnalysisInput,
@@ -10,7 +11,7 @@ import { evidenceText } from "./harbor.ts";
 import type { EvidenceGroup, harborComparison } from "./comparison.ts";
 
 type Comparison = typeof harborComparison.comparison;
-type HarborInput = AnalysisInput & { comparison?: Comparison };
+type HarborInput = AnalysisInput & { comparison?: Comparison; runCount?: 1 | 5 };
 
 const styles = readFileSync(new URL("./report.css", import.meta.url), "utf8");
 
@@ -122,14 +123,20 @@ function renderComparison({ change, intent, capacity, baseline, after, sources }
     </details>`;
 }
 
+function reportContext({ comparison, runCount, goal }: HarborInput) {
+  if (comparison) return { runs: "10 Runs", context: renderComparison(comparison) };
+  const history = runCount
+    ? ""
+    : "<p>These five Runs took place before Harbor exposed remaining estimates.</p>";
+  return { runs: runCount === 1 ? "1 Run" : "5 Runs", context: history + `<p>${escape(goal)}</p>` };
+}
+
 export function renderHarborReport(analysis: AnalysisResult, input: HarborInput, source: string) {
   const { comparison } = input;
   const title = comparison
     ? "Planning with remaining estimates in Harbor"
     : "Planning a cycle in Harbor";
-  const context = comparison
-    ? renderComparison(comparison)
-    : `<p>These five Runs took place before Harbor exposed remaining estimates.</p><p>${escape(input.goal)}</p>`;
+  const { runs, context } = reportContext(input);
 
   const findings = analysis.findings
     .map((finding, index) => renderFinding(finding, index, comparison))
@@ -149,7 +156,7 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
   <style>${styles}</style>
 </head>
 <body>
-  <small>Friction · ${comparison ? 10 : 5} Runs · ${escape(source)}</small>
+  <small>Friction · ${runs} · ${escape(source)}</small>
   <h1>${title}</h1>
   ${context}
   <details>
@@ -163,4 +170,25 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
   ${evidence}
 </body>
 </html>`;
+}
+
+function saveJson(path: string, value: unknown) {
+  writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
+}
+
+export function saveReport(
+  dir: string,
+  input: HarborInput,
+  analysis: AnalysisResult,
+  source: string,
+  trace: unknown,
+) {
+  const html = renderHarborReport(analysis, input, source);
+  const report = join(dir, "report.html");
+
+  saveJson(join(dir, "analysis.json"), analysis);
+  if (trace) saveJson(join(dir, "trace.json"), trace);
+  writeFileSync(report, html);
+
+  return report;
 }

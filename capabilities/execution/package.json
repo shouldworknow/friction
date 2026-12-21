@@ -1,0 +1,12 @@
+{
+  "name": "@friction/execution",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "catalog:",
+    "effect": "catalog:"
+  }
+}

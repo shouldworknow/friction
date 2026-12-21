@@ -1,9 +1,9 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { analyze, validateAnalysis } from "@friction/analysis";
 import { harbor } from "./harbor.ts";
-import { renderHarborReport } from "./report.ts";
+import { saveReport } from "./report.ts";
 import sample from "./sample.json" with { type: "json" };
 import { harborComparison } from "./comparison.ts";
 import comparisonSample from "./comparison.sample.json" with { type: "json" };
@@ -31,23 +31,11 @@ async function loadAnalysis(args: string[]) {
   throw new Error(`Usage: vp run ${command} [--codex]`);
 }
 
-function saveJson(path: string, value: unknown) {
-  writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
-}
-
 export async function run(args: string[], output: string) {
   const { input, analysis, source, trace } = await loadAnalysis(args);
-  const html = renderHarborReport(analysis, input, source);
-
   mkdirSync(output, { recursive: true });
   const dir = mkdtempSync(join(output, "harbor-"));
-  const report = join(dir, "report.html");
-
-  saveJson(join(dir, "analysis.json"), analysis);
-  if (trace) saveJson(join(dir, "trace.json"), trace);
-  writeFileSync(report, html);
-
-  return report;
+  return saveReport(dir, input, analysis, source, trace);
 }
 
 export async function main(args: string[], output: string) {

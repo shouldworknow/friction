@@ -4,6 +4,20 @@ Harbor is an example project management system whose [MCP server](server/README.
 
 From the repository root, [set up the checkout](../../docs/development.md#set-up-a-checkout), then run `vp run analyze` to validate and display a [saved Analysis](analysis/sample.json) offline, or `vp run compare` for a [saved Comparison](analysis/comparison.sample.json). Each command writes `analysis.json` and `report.html` into a new directory under `examples/harbor/output/` and prints the report URL.
 
+## Run a live Investigation
+
+Sign in to the [Codex CLI](#generate-a-fresh-analysis) and set `FRICTION_ANTHROPIC_API_KEY` in your environment. If you use [fnox](../../docs/development.md#use-a-local-secret-across-worktrees), prefix the command with `fnox exec --`. Friction requires the dedicated key and stops before contacting Anthropic if it is missing or blank.
+
+Run `vp run investigate --live` for one Run or `vp run investigate --live --five` for five independent Runs and one Analysis. Both commands use paid Anthropic requests and your Codex allowance. Use only the bundled synthetic Scenario.
+
+Each Run starts a fresh Harbor server in memory. Claude Haiku 4.5 receives the planning request, server instructions, available tools and response text. After the handoff, Friction asks for a reflection with tools disabled. The Codex analyst also sees independent snapshots taken before and after each Run.
+
+Open the printed report URL to check Claims against Evidence. In the output directory, compare `R1.PLAN` in `records.json` with the saved draft in `R1.AFTER` and the actor’s account in `R1.REF`. A finished Run can still leave an incomplete plan.
+
+Each Run allows five minutes for up to 40 planning turns and one reflection, with up to 2,048 output tokens per request. Friction checks cumulative usage after each response and interrupts the Run at 550,000 input or 32,000 output tokens. The last request can take usage past these thresholds.
+
+An interruption stops the Investigation. The directory printed at startup retains earlier Records, including Actions saved before their responses arrived. A missing response leaves the Outcome uncertain. A forced exit can leave a Run marked as running. Starting the command again creates a new Investigation and incurs new charges.
+
 ## What the Records cover
 
 The [Baseline fixture](records/baseline.json) captures five independent Runs on Harbor revision `5760344`, **before Harbor exposed remaining estimates**. Snapshots come from a separate observer; agents saw only what the interface returned. The saved Analysis is a curated Codex output with unchanged prose and six added citations; see the [Analysis Evaluation](../../evals/analysis/README.md) for what changed.

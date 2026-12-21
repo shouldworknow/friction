@@ -189,6 +189,9 @@ catalogs:
     '@commitlint/config-conventional':
       specifier: 21.3.0
       version: 21.3.0
+    '@effect/ai-anthropic':
+      specifier: 4.2.1
+      version: 4.2.1
     '@modelcontextprotocol/sdk':
       specifier: 1.32.3
       version: 1.32.3
@@ -240,6 +243,15 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
 
+  capabilities/execution:
+    dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: 'catalog:'
+        version: 1.32.3(zod@4.6.7)
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
   evals:
     devDependencies:
       '@friction/analysis':
@@ -254,12 +266,21 @@ importers:
 
   examples/harbor:
     devDependencies:
+      '@effect/ai-anthropic':
+        specifier: 'catalog:'
+        version: 4.2.1(effect@4.2.1)
       '@friction/analysis':
         specifier: workspace:*
         version: link:../../capabilities/analysis
+      '@friction/execution':
+        specifier: workspace:*
+        version: link:../../capabilities/execution
       '@modelcontextprotocol/sdk':
         specifier: 'catalog:'
         version: 1.32.3(zod@4.6.7)
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
       zod:
         specifier: 'catalog:'
         version: 4.6.7
@@ -382,6 +403,11 @@ packages:
   '@conventional-changelog/template@1.4.1':
     resolution: {integrity: sha512-mHyyEL0eIEqJ6+aF24+AdZRo4bu4W5GdUiCiCx5X7kfDY51ye8GQJ264uOINObrRSKxtSRCOWPpl9hbOy4UzxQ==}
     engines: {node: '>=22'}
+
+  '@effect/ai-anthropic@4.2.1':
+    resolution: {integrity: sha512-HWES05v3WnIRfg9I7a1+g+uUs5phBK3KFv7ND00IGUV9MJMjZ9107jxL2xCs1ml0B0SIxmYaFCD8mHdvJYvfAQ==}
+    peerDependencies:
+      effect: ^4.2.1
 
   '@hono/node-server@2.1.13':
     resolution: {integrity: sha512-/GunSCimhJKMmv3jREzs5qk1DlWxjETtyxlqsQBSEsG7LUUeVpD2VEwrDsCqU4jdedRodnhJpOHW/64iugnQiw==}
@@ -2097,6 +2123,10 @@ snapshots:
       conventional-commits-parser: 7.1.5
 
   '@conventional-changelog/template@1.4.1': {}
+
+  '@effect/ai-anthropic@4.2.1(effect@4.2.1)':
+    dependencies:
+      effect: 4.2.1
 
   '@hono/node-server@2.1.13(hono@4.13.27)':
     dependencies:

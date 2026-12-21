@@ -1,0 +1,32 @@
+import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
+import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { Effect, Schema } from "effect";
+import type { Interface } from "./index.ts";
+
+export async function discover(
+  client: Client,
+  permitted: (name: string) => boolean,
+): Promise<Interface> {
+  const { tools } = await client.listTools();
+  return {
+    tools,
+    instructions: client.getInstructions() ?? "",
+    perform: ({ name, params }) =>
+      Effect.tryPromise({
+        try: async (signal) => {
+          if (!tools.some((tool) => tool.name === name) || !permitted(name)) {
+            return { feedback: "Friction blocked this action.", isError: true };
+          }
+          if (!Schema.is(Schema.JsonObject)(params)) throw new Error("Invalid arguments");
+          const response = CallToolResultSchema.parse(
+            await client.callTool({ name, arguments: params }, undefined, { signal }),
+          );
+          const feedback = response.content
+            .map((part) => (part.type === "text" ? part.text : JSON.stringify(part)))
+            .join("\n");
+          return { response, feedback, isError: response.isError === true };
+        },
+        catch: () => new Error("MCP request interrupted"),
+      }),
+  };
+}
