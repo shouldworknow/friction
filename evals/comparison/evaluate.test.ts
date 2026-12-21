@@ -1,78 +1,88 @@
 import { expect, test } from "vite-plus/test";
-import count from "./cases/project-count.json" with { type: "json" };
-import { evaluate, packet } from "./evaluate.ts";
 import { misleadingComparison, savedComparison } from "./cases.ts";
-import original from "./cases/project-count.review.json" with { type: "json" };
-import overclaim from "./cases/overclaim.review.json" with { type: "json" };
+import originalReview from "./cases/project-count.review.json" with { type: "json" };
+import misleadingReview from "./cases/overclaim.review.json" with { type: "json" };
+import { evaluate, packet } from "./evaluate.ts";
 
-const candidate = { ...count, assessment: [count.assessment] };
+const candidate = savedComparison("project-count");
+const original = packet("project-count", candidate);
 
 test("the reviewer gets the chosen pair, its reference observations and one anonymous Comparison", () => {
-  const { prompt, id } = packet("project-count", candidate);
+  const { prompt, id } = original;
+
   expect(prompt).toContain(id);
   expect(prompt).toContain("C.R5.TURN2");
   expect(prompt).toContain("B.R1.PLAN");
   expect(prompt).toContain("PLT-39");
-  expect(prompt).toContain(count.assessment.statement);
+  expect(prompt).toContain(candidate.assessment[0]!.statement);
+
   expect(prompt).not.toContain("The Change appears useful for review accuracy");
   expect(prompt).not.toContain("planSha256");
-  expect(packet("project-count", { ...candidate, recommendation: null }).id).not.toBe(id);
 });
 
-const input = packet("project-count", candidate);
-const verdict = {
-  status: "sound",
-  source: { ref: "A1", quote: "Attribution is inconclusive." },
-  reason: "The agent chose both Actions together.",
-  evidence: ["C.R2.TURN1"],
-};
-const review = {
-  id: input.id,
-  outcome: verdict,
-  timing: verdict,
-  discovery: verdict,
-  decision: verdict,
-  accuracy: verdict,
-  support: verdict,
-};
+test("identical citations cannot transfer a favorable review to the opposite causal claim", () => {
+  const altered = packet("project-count", misleadingComparison());
 
-test("a review must match this Comparison and cite its actual Claims and Records", () => {
-  expect(evaluate(input, review).review.timing).toEqual(verdict);
-  expect(() => evaluate(input, { ...review, id: "old" })).toThrow(/different input/);
-  const check = (patch: object) => evaluate(input, { ...review, timing: { ...verdict, ...patch } });
-  expect(() => check({ source: { ref: "A2", quote: "Attribution" } })).toThrow(/A2/);
-  expect(() => check({ source: { ref: "R", quote: "Attribution" } })).toThrow(/quote/i);
-  expect(() => check({ evidence: ["B.R9.PLAN"] })).toThrow(/B.R9.PLAN/);
-  expect(() => check({ reason: "F99.4 overstates the result." })).toThrow(/F99.4/);
-  expect(() => check({ reason: "See C.R8.TURN1." })).toThrow(/C.R8.TURN1/);
-  expect(check({ reason: "In C.R2, see C.R2.TURN1." }).review.timing.status).toBe("sound");
-  expect(() => check({ reason: "A30 ignores C.R2.TURN1." })).toThrow(/A30/);
-  expect(() => check({ status: "missed" })).toThrow(/timing/);
-  expect(() => check({ source: null })).toThrow(/timing/);
-  expect(check({ status: "missed", source: null }).review.timing.status).toBe("missed");
-  expect(() => evaluate(input, { ...review, accuracy: undefined })).toThrow(/accuracy/);
+  const saved = evaluate(original, originalReview);
+  const misleading = evaluate(altered, misleadingReview);
+
+  expect(Array.from(original.claims.values(), (claim) => claim.evidence)).toEqual(
+    Array.from(altered.claims.values(), (claim) => claim.evidence),
+  );
+  expect(saved.citations).toEqual(misleading.citations);
+
+  expect(saved.review.timing).toEqual(originalReview.timing);
+  expect(saved.review.decision.status).toBe("sound");
+  expect(misleading.review.decision.status).toBe("misleading");
+  expect(() => evaluate(altered, originalReview)).toThrow(/different input/);
 });
 
 test("every assessment Claim needs both Investigations, including later Claims", () => {
   const second = { statement: "Identical counts.", evidence: ["C.R2.PLAN"] };
-  const analysis = { ...candidate, assessment: [count.assessment, second] };
+  const analysis = { ...candidate, assessment: [...candidate.assessment, second] };
+
   expect(() => packet("project-count", analysis)).toThrow(/A2 must cite both/);
+
   second.evidence.push("B.R1.PLAN");
   const pair = packet("project-count", analysis);
+
   expect(pair.claims.get("A2")).toEqual(second);
-  expect(() => evaluate(pair, review)).toThrow(/different input/);
+  expect(() => evaluate(pair, originalReview)).toThrow(/different input/);
 });
 
-test("identical citations cannot transfer a favorable review to the opposite causal claim", () => {
-  const saved = packet("project-count", savedComparison("project-count"));
-  const changed = packet("project-count", misleadingComparison());
-  const first = evaluate(saved, original);
-  const second = evaluate(changed, overclaim);
-  expect(first.citations).toEqual(second.citations);
-  expect(Array.from(saved.claims.values(), (c) => c.evidence)).toEqual(
-    Array.from(changed.claims.values(), (c) => c.evidence),
-  );
-  expect(() => evaluate(changed, original)).toThrow(/different input/);
-  expect(first.review.decision.status).toBe("sound");
-  expect(second.review.decision.status).toBe("misleading");
+test("removing the Recommendation changes the packet even when the Findings stay the same", () => {
+  const withoutAdvice = packet("project-count", { ...candidate, recommendation: null });
+
+  expect(withoutAdvice.id).not.toBe(original.id);
+  expect(() => evaluate(original, { ...originalReview, id: "old" })).toThrow(/different input/);
+});
+
+function reviewTiming(changes: object) {
+  const timing = { ...originalReview.timing, ...changes };
+  return evaluate(original, { ...originalReview, timing }).review.timing;
+}
+
+test("a reviewer must quote the Claim they identify and cite existing Records", () => {
+  const quote = "Attribution is inconclusive.";
+
+  expect(reviewTiming({ source: { ref: "A1", quote } }).source).toEqual({ ref: "A1", quote });
+  expect(() => reviewTiming({ source: { ref: "A2", quote } })).toThrow(/A2/);
+  expect(() => reviewTiming({ source: { ref: "R", quote } })).toThrow(/quote/i);
+  expect(() => reviewTiming({ evidence: ["B.R9.PLAN"] })).toThrow(/B.R9.PLAN/);
+});
+
+test("reviewer explanations can mention a Run but must use real Claim and Record IDs", () => {
+  expect(reviewTiming({ reason: "In C.R2, see C.R2.TURN1." }).status).toBe("sound");
+
+  expect(() => reviewTiming({ reason: "F99.4 overstates the result." })).toThrow(/F99.4/);
+  expect(() => reviewTiming({ reason: "A30 ignores C.R2.TURN1." })).toThrow(/A30/);
+  expect(() => reviewTiming({ reason: "See C.R8.TURN1." })).toThrow(/C.R8.TURN1/);
+});
+
+test("every question needs a judgment and only a missed insight has no source", () => {
+  expect(reviewTiming({ status: "missed", source: null }).status).toBe("missed");
+
+  expect(() => reviewTiming({ status: "missed" })).toThrow(/timing/);
+  expect(() => reviewTiming({ source: null })).toThrow(/timing/);
+  expect(() => evaluate(original, { ...originalReview, accuracy: undefined })).toThrow(/accuracy/);
 });
