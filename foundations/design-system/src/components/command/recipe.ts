@@ -3,13 +3,13 @@ import { defineSlotRecipe } from "@pandacss/dev";
 import { fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "viewport" | "popup" | "results" | "group" | "context" | "empty";
+type Slot = "viewport" | "popup" | "results" | "group" | "name" | "within" | "message";
 
 /** Searches and commands in a dialog, such as from the sidebar's search. */
 export const commandPalette = defineSlotRecipe({
   className: "commandPalette",
   description: "Searches and commands in a dialog, opened from anywhere with a shortcut.",
-  slots: ["viewport", "popup", "results", "group", "context", "empty"],
+  slots: ["viewport", "popup", "results", "group", "name", "within", "message"],
   base: {
     // Near the top, where the eye is, so results grow downwards without moving the field.
     viewport: {
@@ -25,24 +25,29 @@ export const commandPalette = defineSlotRecipe({
       layerStyle: "modal",
       display: "flex",
       flexDirection: "column",
-      gap: "2",
       width: "full",
-      maxWidth: "palette",
+      maxWidth: "commandPalette",
       maxHeight: "full",
       padding: "2",
       ...fade("fast"),
     },
+    // Spaced from the field by their own margin rather than a gap, which
+    // the messages would add to while empty: they stay, to be announced.
     results: {
+      marginBlockStart: "2",
       overflowY: "auto",
-      maxHeight: "paletteResults",
+      maxHeight: "commandPaletteResults",
       outlineStyle: "none",
       "&[data-empty]": { display: "none" },
     },
     group: { "& + &": { marginBlockStart: "1" } },
-    // Where a result sits, such as a Finding's Investigation, after its name.
-    context: {
+    // A result's name comes first: where it sits takes at most a third of
+    // the row, and shortens to fit.
+    name: { flex: "1", minWidth: "0" },
+    within: {
       flexShrink: "1",
       minWidth: "0",
+      maxWidth: "1/3",
       overflow: "hidden",
       textOverflow: "ellipsis",
       whiteSpace: "nowrap",
@@ -50,10 +55,11 @@ export const commandPalette = defineSlotRecipe({
       color: "text.muted",
       "[data-highlighted] &": { color: "inherit" },
     },
-    empty: {
+    // Whether results are on their way, or none match.
+    message: {
       textStyle: "interface.14",
       color: "text.muted",
-      "&:not(:empty)": { paddingBlock: "2", paddingInline: "2" },
+      "&:not(:empty)": { paddingBlockStart: "2", paddingInline: "2" },
     },
   },
   staticCss: ["*"],

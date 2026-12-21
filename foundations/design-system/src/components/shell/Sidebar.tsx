@@ -41,11 +41,12 @@ export interface ShellSearchProps {
 }
 
 /**
- * Whether the sidebar is the copy in the shell's drawer. The sidebar beside
- * the content stays mounted, even while hidden, so it alone listens for
- * keyboard shortcuts.
+ * In the copy of the sidebar in the shell's drawer, closes the drawer, then
+ * does something, such as opening search; elsewhere, null. The sidebar
+ * beside the content stays mounted, even while hidden, so it alone listens
+ * for keyboard shortcuts.
  */
-export const InDrawer = createContext(false);
+export const InDrawer = createContext<((then: () => void) => void) | null>(null);
 
 function Sidebar({ header, children, footer }: ShellSidebarProps) {
   return (
@@ -120,13 +121,15 @@ function useSearchShortcut(onShortcut: () => void, mac: boolean, enabled: boolea
 /** Opens search, such as a command palette, also with ⌘K, or Ctrl K beyond Apple's platforms. */
 function Search({ onSearch }: ShellSearchProps) {
   const mac = useApple();
-  useSearchShortcut(onSearch, mac, !use(InDrawer));
+  const closeDrawer = use(InDrawer);
+  useSearchShortcut(onSearch, mac, closeDrawer === null);
   return (
     <button
       type="button"
       className={styles.row}
       aria-keyshortcuts={mac ? "Meta+K" : "Control+K"}
-      onClick={onSearch}
+      // From the drawer, search opens over the page, not over the drawer.
+      onClick={() => (closeDrawer ? closeDrawer(onSearch) : onSearch())}
     >
       <span className={styles.icon}>
         <Icon icon={SearchIcon} />

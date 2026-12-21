@@ -80,13 +80,28 @@ function useCloseWhenSidebarFits(
   }, [sidebar, open, setOpen]);
 }
 
-function Root({ sidebar, children }: ShellRootProps) {
-  const mainId = useId();
-  const [drawer] = useState(() => BaseDialog.createHandle());
-  const [open, setOpen] = useState(false);
-  const [sidebarElement, setSidebarElement] = useState<HTMLElement | null>(null);
+interface DrawerProps {
+  handle: BaseDialog.Handle<unknown>;
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  /** The sidebar, again. */
+  children: ReactNode;
+}
+
+/** The sidebar in a dialog from the window's edge, for where it doesn't fit beside the content. */
+function Drawer({ handle, open, setOpen, children }: DrawerProps) {
   const followed = useRef(false);
-  useCloseWhenSidebarFits(sidebarElement, open, setOpen);
+  // What to do once the drawer has closed, such as open search.
+  const afterClosing = useRef<(() => void) | null>(null);
+  const closeThen = (then: () => void) => {
+    afterClosing.current = then;
+    setOpen(false);
+  };
+  const closed = (opened: boolean) => {
+    const then = afterClosing.current;
+    afterClosing.current = null;
+    if (!opened) then?.();
+  };
   const closeOnLink = (event: MouseEvent) => {
     if (!followsLink(event)) return;
     followed.current = true;
@@ -99,6 +114,37 @@ function Root({ sidebar, children }: ShellRootProps) {
     followed.current = false;
     return returnFocus;
   };
+  return (
+    <BaseDialog.Root
+      handle={handle}
+      open={open}
+      onOpenChange={setOpen}
+      onOpenChangeComplete={closed}
+    >
+      <BaseDialog.Portal>
+        <BaseDialog.Backdrop className={backdrop} />
+        <BaseDialog.Popup
+          aria-label="Navigation"
+          className={styles.drawer}
+          finalFocus={finalFocus}
+          onClick={closeOnLink}
+        >
+          <div className={styles.drawerHeader}>
+            <BaseDialog.Close render={<Button size="small" icon={X} label="Close navigation" />} />
+          </div>
+          <InDrawer value={closeThen}>{children}</InDrawer>
+        </BaseDialog.Popup>
+      </BaseDialog.Portal>
+    </BaseDialog.Root>
+  );
+}
+
+function Root({ sidebar, children }: ShellRootProps) {
+  const mainId = useId();
+  const [drawer] = useState(() => BaseDialog.createHandle());
+  const [open, setOpen] = useState(false);
+  const [sidebarElement, setSidebarElement] = useState<HTMLElement | null>(null);
+  useCloseWhenSidebarFits(sidebarElement, open, setOpen);
   return (
     <MainId value={mainId}>
       <DrawerHandle value={drawer}>
@@ -114,24 +160,9 @@ function Root({ sidebar, children }: ShellRootProps) {
               </div>
               <div className={styles.column}>{children}</div>
             </div>
-            <BaseDialog.Root handle={drawer} open={open} onOpenChange={setOpen}>
-              <BaseDialog.Portal>
-                <BaseDialog.Backdrop className={backdrop} />
-                <BaseDialog.Popup
-                  aria-label="Navigation"
-                  className={styles.drawer}
-                  finalFocus={finalFocus}
-                  onClick={closeOnLink}
-                >
-                  <div className={styles.drawerHeader}>
-                    <BaseDialog.Close
-                      render={<Button size="small" icon={X} label="Close navigation" />}
-                    />
-                  </div>
-                  <InDrawer value={true}>{sidebar}</InDrawer>
-                </BaseDialog.Popup>
-              </BaseDialog.Portal>
-            </BaseDialog.Root>
+            <Drawer handle={drawer} open={open} setOpen={setOpen}>
+              {sidebar}
+            </Drawer>
           </TooltipGroup>
         </Announcer>
       </DrawerHandle>

@@ -3,9 +3,9 @@ import base from "@pandacss/preset-base";
 
 import { announcer } from "./components/announcer/recipe.ts";
 import { badge } from "./components/badge/recipe.ts";
-import { commandPalette } from "./components/command/recipe.ts";
 import { breadcrumbs } from "./components/breadcrumbs/recipe.ts";
 import { button } from "./components/button/recipe.ts";
+import { commandPalette } from "./components/command/recipe.ts";
 import { dialog } from "./components/dialog/recipe.ts";
 import { empty } from "./components/empty/recipe.ts";
 import { loading } from "./components/loading/recipe.ts";

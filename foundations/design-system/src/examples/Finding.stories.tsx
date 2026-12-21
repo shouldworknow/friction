@@ -12,7 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { useState } from "react";
-import { expect, screen } from "storybook/test";
+import { expect, screen, waitFor } from "storybook/test";
 
 import { Breadcrumbs } from "../components/breadcrumbs/Breadcrumbs.tsx";
 import { Button } from "../components/button/Button.tsx";
@@ -206,10 +206,36 @@ export const Searching: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Search" }));
     const field = await screen.findByRole("combobox", { name: "Search Acme" });
-    // Dialogs within the shell aren't nested in its drawer's, which would hide their backdrops.
-    await expect(document.querySelector("[class*=dialog__backdrop]")).toBeInTheDocument();
     await userEvent.type(field, "compare");
     await expect(screen.getAllByRole("option")).toHaveLength(1);
     await settled();
+  },
+};
+
+/**
+ * In a narrow window, search opens from the drawer over the page: the drawer
+ * closes, the palette takes focus, and focus returns to the menu button after.
+ */
+export const SearchingFromTheDrawer: Story = {
+  decorators: [
+    (Story) => (
+      <div style={{ width: 375 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  render: () => <FindingScreen />,
+  play: async ({ canvas, userEvent }) => {
+    const menu = canvas.getByRole("button", { name: "Open navigation" });
+    await userEvent.click(menu);
+    await userEvent.click(await screen.findByRole("button", { name: "Search" }));
+    const field = await screen.findByRole("combobox", { name: "Search Acme" });
+    await waitFor(() => expect(field).toHaveFocus());
+    await expect(screen.queryByRole("dialog", { name: "Navigation" })).toBeNull();
+    // Still focused once the drawer has gone.
+    await settled();
+    await expect(field).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(menu).toHaveFocus());
   },
 };

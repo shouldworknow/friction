@@ -27,8 +27,8 @@ export const scales = defineTokens({
     dialog: { value: "30rem" },
     // A command palette's width, enough for a result and where it sits, and
     // its results' height, enough for about ten.
-    palette: { value: "36rem" },
-    paletteResults: { value: "24rem" },
+    commandPalette: { value: "36rem" },
+    commandPaletteResults: { value: "24rem" },
     // The least a shortened name shows before the names around it give way.
     shortened: { value: "8rem" },
   },

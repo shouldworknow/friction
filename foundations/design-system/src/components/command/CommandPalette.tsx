@@ -1,5 +1,6 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import { useState } from "react";
 
 import { commandPalette, dialog, field, menu } from "../../../styled-system/recipes";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
@@ -16,8 +17,8 @@ interface CommandShared {
   /** What it leads to or does, such as a Finding's title or "Copy link". */
   label: string;
   /** Where it sits, such as a Finding's Investigation. Searched with its label. */
-  context?: string;
-  /** Runs once the palette has closed, such as by following a link. */
+  within?: string;
+  /** Runs as the palette closes, such as by following a link. */
   onSelect: () => void;
 }
 
@@ -41,7 +42,7 @@ export interface CommandGroup {
   commands: readonly Command[];
 }
 
-export interface CommandPaletteProps {
+interface PaletteShared {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Names the search field and the dialog, such as "Search Acme". */
@@ -50,13 +51,28 @@ export interface CommandPaletteProps {
   placeholder?: string;
   /** The commands, in groups, shown in the order given. */
   groups: readonly CommandGroup[];
-  /**
-   * The query, when something else searches, such as a server: `groups` are
-   * then its results, shown as they are.
-   */
-  query?: string;
-  onQueryChange?: (query: string) => void;
 }
+
+/** The palette narrows the commands itself, by their labels and where they sit. */
+interface SearchedHere extends PaletteShared {
+  query?: never;
+  onQueryChange?: never;
+  searching?: never;
+}
+
+/**
+ * Something else searches, such as a server: `groups` are its results for
+ * `query`, shown as they are. The query starts empty again once the palette
+ * has closed.
+ */
+interface SearchedElsewhere extends PaletteShared {
+  query: string;
+  onQueryChange: (query: string) => void;
+  /** Whether results for the query are still on their way. */
+  searching?: boolean;
+}
+
+export type CommandPaletteProps = SearchedHere | SearchedElsewhere;
 
 // Base UI's groups, which hold their items as `items`.
 interface Group {
@@ -71,23 +87,29 @@ const toGroups = (groups: readonly CommandGroup[]): Group[] =>
     .map(({ label, commands }) => ({ label, items: commands }));
 
 const searchable = (command: Command) =>
-  command.context ? `${command.label} ${command.context}` : command.label;
+  command.within ? `${command.label} ${command.within}` : command.label;
 
 function Result({ command, onChosen }: { command: Command; onChosen: (command: Command) => void }) {
   const glyph = command.concept ? conceptIcons[command.concept] : command.icon;
   return (
     <Autocomplete.Item value={command} onClick={() => onChosen(command)} className={items.item}>
       <span className={items.glyph}>{glyph && <Icon icon={glyph} />}</span>
-      <span className={items.label}>{command.label}</span>
-      {command.context && <span className={styles.context}>{command.context}</span>}
+      <span className={styles.name}>{command.label}</span>
+      {command.within && <span className={styles.within}>{command.within}</span>}
     </Autocomplete.Item>
   );
 }
 
 /** The commands that match, in their groups. */
-function Results({ onChosen }: { onChosen: (command: Command) => void }) {
+function Results({
+  onChosen,
+  searching,
+}: {
+  onChosen: (command: Command) => void;
+  searching: boolean;
+}) {
   return (
-    <Autocomplete.List className={styles.results}>
+    <Autocomplete.List aria-busy={searching} className={styles.results}>
       {(group: Group) => (
         <Autocomplete.Group key={group.label} items={group.items} className={styles.group}>
           <Autocomplete.GroupLabel className={items.groupLabel}>
@@ -109,24 +131,23 @@ function Results({ onChosen }: { onChosen: (command: Command) => void }) {
  * keys move through them, Enter runs the highlighted one and Escape closes
  * it. Opened from the sidebar's search, or with its shortcut.
  */
-export function CommandPalette({
-  open,
-  onOpenChange,
-  label,
-  placeholder,
-  groups,
-  query,
-  onQueryChange,
-}: CommandPaletteProps) {
+export function CommandPalette(props: CommandPaletteProps) {
+  const { open, onOpenChange, label, placeholder, groups } = props;
   const { contains } = Autocomplete.useFilter({ sensitivity: "base" });
-  const searchedElsewhere = onQueryChange !== undefined;
-  // Closes first, so a command can open something of its own, such as another dialog.
+  const [ownQuery, setOwnQuery] = useState("");
+  const query = props.onQueryChange ? props.query : ownQuery;
+  const setQuery = props.onQueryChange ?? setOwnQuery;
+  const searching = props.searching ?? false;
   const choose = (command: Command) => {
     onOpenChange(false);
     command.onSelect();
   };
+  // After the palette has faded, so its results don't change as it goes.
+  const startAfresh = (opened: boolean) => {
+    if (!opened && query !== "") setQuery("");
+  };
   return (
-    <BaseDialog.Root open={open} onOpenChange={onOpenChange}>
+    <BaseDialog.Root open={open} onOpenChange={onOpenChange} onOpenChangeComplete={startAfresh}>
       <BaseDialog.Portal>
         <BaseDialog.Backdrop className={backdrop} />
         <BaseDialog.Viewport className={styles.viewport}>
@@ -139,16 +160,22 @@ export function CommandPalette({
               items={toGroups(groups)}
               itemToStringValue={(command: Command) => command.label}
               filter={
-                searchedElsewhere
+                props.onQueryChange
                   ? null
                   : (command: Command, text: string) => contains(searchable(command), text)
               }
               value={query}
-              onValueChange={onQueryChange}
+              onValueChange={setQuery}
             >
               <Autocomplete.Input aria-label={label} placeholder={placeholder} className={input} />
-              <Autocomplete.Empty className={styles.empty}>No matches</Autocomplete.Empty>
-              <Results onChosen={choose} />
+              <Autocomplete.Status className={styles.message}>
+                {searching && "Searching…"}
+              </Autocomplete.Status>
+              {/* Only once there's a query, and its results are in. */}
+              <Autocomplete.Empty className={styles.message}>
+                {query.trim() !== "" && !searching && "No matches"}
+              </Autocomplete.Empty>
+              <Results onChosen={choose} searching={searching} />
             </Autocomplete.Root>
           </BaseDialog.Popup>
         </BaseDialog.Viewport>

@@ -14,6 +14,7 @@ import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
 import { Button } from "../button/Button.tsx";
+import { Dialog } from "../dialog/Dialog.tsx";
 import { Reading, Stack } from "../layout/Layout.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
@@ -428,5 +429,67 @@ export const SearchOnAMac: Story = {
     await expect(searched).toHaveBeenCalledOnce();
     await userEvent.keyboard("{Control>}k{/Control}");
     await expect(searched).toHaveBeenCalledOnce();
+  },
+};
+
+/**
+ * Search opens from the drawer over the page, not over the drawer: the
+ * drawer closes first, and focus returns to its menu button after.
+ */
+export const SearchFromTheDrawer: Story = {
+  args: { sidebar, children: null },
+  decorators: [width(375)],
+  render: () => <Screen />,
+  play: async ({ canvas, userEvent }) => {
+    const menu = canvas.getByRole("button", { name: "Open navigation" });
+    let drawerOpenWhenSearched: boolean | undefined;
+    searched.mockReset();
+    searched.mockImplementation(() => {
+      const drawer = screen.queryByRole("dialog", { name: "Navigation" });
+      drawerOpenWhenSearched = drawer !== null && !drawer.hasAttribute("data-closed");
+    });
+    try {
+      await userEvent.click(menu);
+      await userEvent.click(await screen.findByRole("button", { name: "Search" }));
+      await closed();
+      await waitFor(() => expect(searched).toHaveBeenCalledOnce());
+      await expect(drawerOpenWhenSearched).toBe(false);
+      await expect(menu).toHaveFocus();
+    } finally {
+      searched.mockReset();
+    }
+  },
+};
+
+function ScreenWithADialog() {
+  return (
+    <Shell.Root sidebar={sidebar}>
+      <Shell.Header>{breadcrumbs}</Shell.Header>
+      <Shell.Content>
+        <Shell.Main>
+          <Dialog.Root>
+            <Dialog.Trigger>Rename</Dialog.Trigger>
+            <Dialog.Popup title="Rename the page">
+              <Dialog.Actions>
+                <Dialog.Close>Cancel</Dialog.Close>
+              </Dialog.Actions>
+            </Dialog.Popup>
+          </Dialog.Root>
+        </Shell.Main>
+      </Shell.Content>
+    </Shell.Root>
+  );
+}
+
+/** A dialog opened from the page dims it, as it would outside the shell. */
+export const WithADialog: Story = {
+  args: { sidebar, children: null },
+  render: () => <ScreenWithADialog />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Rename" }));
+    await screen.findByRole("dialog", { name: "Rename the page" });
+    // A dialog nested in the drawer's would go without its backdrop.
+    await expect(document.querySelector("[class*=dialog__backdrop]")).toBeInTheDocument();
+    await settled();
   },
 };
