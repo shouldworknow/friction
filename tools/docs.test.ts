@@ -1,0 +1,262 @@
+import { execFileSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempDisposableSync,
+  renameSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { expect, test } from "vite-plus/test";
+import { checkRepositoryDocs, formatDocIssues } from "./docs.ts";
+
+function check(files: Record<string, string>) {
+  using repo = mkdtempDisposableSync(join(tmpdir(), "friction-docs-"));
+  execFileSync("git", ["init", "--quiet"], { cwd: repo.path });
+  for (const [file, content] of Object.entries(files)) {
+    const path = join(repo.path, file);
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, content);
+  }
+  return checkRepositoryDocs(repo.path);
+}
+
+test("accepts valid links, anchors, duplicate headings, reachability and observations", () => {
+  const issues = check({
+    "README.md": [
+      "# Friction",
+      "See [start](docs/a.md#section-1), [external](https://example.com), [mail](mailto:test@example.com) and [dir](docs/).",
+      'Also [titled](docs/a.md "Guide"), [angle](<docs/a.md>), and `[code](missing.md)`.',
+      "```md",
+      "[ignored](does-not-exist.md)",
+      "# Not a heading",
+      "```",
+    ].join("\n"),
+    "AGENTS.md": "Read [B](docs/b.md) and [obs](docs/observations/2026-12-19-example.md).",
+    "docs/a.md": [
+      "# A",
+      "## Section",
+      "## Section",
+      "See [local](#section-1), [next](b.md), [link heading](#hello-world) and [code](#backtick).",
+      "## [Hello](https://example.com) World!",
+      "## `Backtick`",
+    ].join("\n"),
+    "docs/b.md": "# B\nSee [entry](../README.md) and [self](#b).",
+    "docs/observations/2026-12-19-example.md": "# Observation\nValid.",
+  });
+
+  expect(issues).toEqual([]);
+});
+
+test("reports missing link targets and paths escaping the repository root", () => {
+  const issues = check({
+    "README.md": "[missing](docs/missing.md)\n[escape](../outside.md)\n",
+    "AGENTS.md": "# Agents\n",
+  });
+
+  expect(issues).toEqual([
+    {
+      rule: "docs/broken-link",
+      file: "README.md",
+      line: 1,
+      message: 'Link target "docs/missing.md" does not exist.',
+    },
+    {
+      rule: "docs/broken-link",
+      file: "README.md",
+      line: 2,
+      message: 'Link target "../outside.md" escapes the repository root.',
+    },
+  ]);
+});
+
+test("reports missing heading anchors in other files and in the same file", () => {
+  const issues = check({
+    "README.md": "[bad](docs/a.md#nope)\n[self](#missing)\n",
+    "AGENTS.md": "# Agents\n",
+    "docs/a.md": "# Present\n",
+  });
+
+  expect(issues).toEqual([
+    {
+      rule: "docs/broken-anchor",
+      file: "README.md",
+      line: 1,
+      message: 'Heading anchor "#nope" does not exist in docs/a.md.',
+    },
+    {
+      rule: "docs/broken-anchor",
+      file: "README.md",
+      line: 2,
+      message: 'Heading anchor "#missing" does not exist in README.md.',
+    },
+  ]);
+});
+
+test("reports a self-linked guide with no path from README.md or AGENTS.md", () => {
+  const issues = check({
+    "README.md": "See [linked](docs/linked.md).\n",
+    "AGENTS.md": "# Agents\n",
+    "docs/linked.md": "# Linked\n",
+    "docs/orphan.md": "# Orphan\n[Back to top](#orphan)",
+  });
+
+  expect(issues).toEqual([
+    {
+      rule: "docs/unlinked-doc",
+      file: "docs/orphan.md",
+      message: "Document is not reachable from README.md or AGENTS.md.",
+    },
+  ]);
+});
+
+test("reports observation files without a YYYY-MM-DD-topic.md name", () => {
+  const issues = check({
+    "README.md": "# Friction\n",
+    "AGENTS.md": "# Agents\n",
+    "docs/observations/undated-note.md": "# Note\n",
+  });
+
+  expect(issues).toEqual([
+    {
+      rule: "docs/observation-name",
+      file: "docs/observations/undated-note.md",
+      message:
+        "Use YYYY-MM-DD-<topic>.md with lowercase words or digits separated by hyphens, e.g. 2026-12-19-api-errors.md.",
+    },
+  ]);
+});
+
+test("formats issues with rule ids, locations and the verification command", () => {
+  const formatted = formatDocIssues([
+    {
+      rule: "docs/broken-link",
+      file: "README.md",
+      line: 3,
+      message: 'Link target "gone.md" does not exist.',
+    },
+    {
+      rule: "docs/unlinked-doc",
+      file: "docs/orphan.md",
+      message: "Document is not reachable from README.md or AGENTS.md.",
+    },
+  ]);
+
+  expect(formatted).toContain(
+    '[docs/broken-link] README.md:3: Link target "gone.md" does not exist.',
+  );
+  expect(formatted).toContain(
+    "[docs/unlinked-doc] docs/orphan.md: Document is not reachable from README.md or AGENTS.md.",
+  );
+  expect(formatted).toContain("Run `vp test run tools/docs.test.ts` to verify fixes.");
+});
+
+test("follows a reference link and reports the stale heading at its definition", () => {
+  const issues = check({
+    "README.md": "Read the [guide][start].\n\n[start]: docs/guide.md#old-name",
+    "docs/guide.md": "# New name",
+  });
+
+  expect(issues).toEqual([
+    {
+      rule: "docs/broken-anchor",
+      file: "README.md",
+      line: 3,
+      message: 'Heading anchor "#old-name" does not exist in docs/guide.md.',
+    },
+  ]);
+});
+
+test("follows filenames with spaces, encoded characters and a repository-root link", () => {
+  const issues = check({
+    "README.md": "[Guide](<docs/my guide.md>) and [setup](docs/my%20guide.md#caf%C3%A9)",
+    "docs/my guide.md": "# Café\n\n[Back](/README.md) or [repository root](/)",
+  });
+
+  expect(issues).toEqual([]);
+});
+
+test("ignores unused definitions and code examples, including a nested fence", () => {
+  const issues = check({
+    "README.md": [
+      "[unused]: missing.md",
+      "",
+      "````markdown",
+      "```",
+      "[sample](missing.md)",
+      "```",
+      "````",
+    ].join("\n"),
+  });
+
+  expect(issues).toEqual([]);
+});
+
+test("a directory link needs a file that would survive a fresh checkout", () => {
+  using repo = mkdtempDisposableSync(join(tmpdir(), "friction-docs-"));
+  const cwd = repo.path;
+  execFileSync("git", ["init", "--quiet"], { cwd });
+  const dir = join(cwd, "docs/observations");
+  mkdirSync(dir, { recursive: true });
+  const note = join(dir, "2026-12-19-example.md");
+  writeFileSync(join(cwd, "README.md"), "[Notes](docs/observations/)");
+  writeFileSync(note, "# Example");
+
+  expect(checkRepositoryDocs(cwd)).toEqual([]);
+  execFileSync("git", ["add", "."], { cwd });
+  unlinkSync(note);
+  writeFileSync(join(cwd, ".gitignore"), "*.tmp");
+  writeFileSync(join(dir, "ignored.tmp"), "");
+
+  expect(checkRepositoryDocs(cwd)).toMatchObject([
+    { rule: "docs/broken-link", file: "README.md", line: 1 },
+  ]);
+
+  writeFileSync(join(dir, ".gitkeep"), "");
+  expect(checkRepositoryDocs(cwd)).toEqual([]);
+});
+
+test("checks image targets without counting them as navigation", () => {
+  const issues = check({
+    "README.md": [
+      "![Missing](missing.png)",
+      "![Preview](docs/orphan.md) and ![Preview][preview]",
+      "![Guide][guide] and [Read the guide][guide]",
+      "",
+      "[preview]: docs/orphan.md",
+      "[guide]: docs/guide.md#",
+    ].join("\n"),
+    "docs/orphan.md": "# Orphan",
+    "docs/guide.md": "[Back to top](#)",
+  });
+
+  expect(issues).toMatchObject([
+    { rule: "docs/broken-link", file: "README.md", line: 1 },
+    { rule: "docs/unlinked-doc", file: "docs/orphan.md" },
+  ]);
+});
+
+test("does not read through a directory replaced by a symlink after staging", () => {
+  using repo = mkdtempDisposableSync(join(tmpdir(), "friction-docs-"));
+  const cwd = join(repo.path, "checkout");
+  const docs = join(cwd, "docs");
+  mkdirSync(docs, { recursive: true });
+  execFileSync("git", ["init", "--quiet"], { cwd });
+  writeFileSync(join(cwd, "README.md"), "[Guide](docs/guide.md)");
+  writeFileSync(join(docs, "guide.md"), "# Guide");
+  execFileSync("git", ["add", "."], { cwd });
+
+  const moved = join(repo.path, "moved");
+  renameSync(docs, moved);
+  symlinkSync(moved, docs);
+
+  expect(checkRepositoryDocs(cwd)).toMatchObject([
+    { rule: "docs/broken-link", file: "README.md", line: 1 },
+  ]);
+});
+
+test("the repository documentation passes all deterministic checks", () => {
+  expect(formatDocIssues(checkRepositoryDocs())).toBe("");
+});
