@@ -3,7 +3,8 @@
  * every view says them the same way. Day before month and a 24-hour clock,
  * in English, for now.
  */
-const locale = "en-GB";
+// Fields that take numbers read and write them this way too.
+export const locale = "en-GB";
 
 const second = 1000;
 const minute = 60 * second;

@@ -89,3 +89,49 @@ export const Invalid: Story = {
     await expect(error.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   },
 };
+
+/**
+ * Words inside its edge, such as a scheme or a unit, which assistive
+ * technologies hear with its hint. A click on them focuses the field, and
+ * the whole edge shows focus.
+ */
+export const WithPrefix: Story = {
+  args: {
+    label: "System’s address",
+    description: "Where the Actors reach the System.",
+    prefix: "https://",
+  },
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const input = canvas.getByRole("textbox", { name: "System’s address" });
+    await expect(input).toHaveAccessibleDescription("Where the Actors reach the System. https://");
+    const prefix = canvas.getByText("https://");
+    await userEvent.click(prefix);
+    await expect(input).toHaveFocus();
+    // From the keyboard, the edge shows focus.
+    input.blur();
+    await userEvent.tab();
+    await settled();
+    const group = input.parentElement!;
+    await expect(getComputedStyle(group).borderTopColor).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("focus.ring", canvasElement)),
+    );
+  },
+};
+
+/** Invalid, the whole edge turns red. */
+export const InvalidWithSuffix: Story = {
+  args: {
+    label: "Workspace address",
+    description: "People in the workspace use it to sign in.",
+    suffix: ".friction.dev",
+    defaultValue: "Acme Inc",
+    error: "Use only letters, digits and hyphens, such as acme-inc.",
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const input = canvas.getByRole("textbox", { name: "Workspace address" });
+    await expect(input).toHaveAttribute("aria-invalid", "true");
+    await expect(getComputedStyle(input.parentElement!).borderTopColor).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("error.edge", canvasElement)),
+    );
+  },
+};

@@ -1,0 +1,78 @@
+import { Field } from "@base-ui/react/field";
+import { Eye, EyeOff } from "lucide-react";
+import { useState } from "react";
+
+import { field } from "../../../styled-system/recipes";
+import { Button } from "../button/Button.tsx";
+import { CopyButton } from "../copy/CopyButton.tsx";
+import { Frame } from "./Frame.tsx";
+
+const styles = field();
+
+export interface SecretFieldProps {
+  /** Names the secret, above it, such as "API key". */
+  label: string;
+  /** A hint, such as where to find the secret, beneath the label. */
+  description?: string;
+  /** Why the value can't be used, and how to fix it. Marks the field invalid. */
+  error?: string;
+  name?: string;
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  placeholder?: string;
+  required?: boolean;
+  disabled?: boolean;
+  /** For a secret Friction made, such as a token, which a person copies rather than types. */
+  readOnly?: boolean;
+  /** Offers to copy it, named such as "Copy token". */
+  copyLabel?: string;
+}
+
+/**
+ * A secret, such as an API key, hidden until a person asks to see it. Browsers
+ * don't offer to remember or correct it.
+ */
+export function SecretField({
+  label,
+  description,
+  error,
+  name,
+  disabled,
+  value,
+  defaultValue = "",
+  onValueChange,
+  copyLabel,
+  ...control
+}: SecretFieldProps) {
+  const [shown, setShown] = useState(false);
+  const [typed, setTyped] = useState(defaultValue);
+  const secret = value ?? typed;
+  return (
+    <Frame label={label} description={description} error={error} name={name} disabled={disabled}>
+      <div className={styles.row}>
+        <Field.Control
+          {...control}
+          value={secret}
+          onValueChange={(next) => {
+            setTyped(next);
+            onValueChange?.(next);
+          }}
+          type={shown ? "text" : "password"}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          className={styles.input}
+        />
+        <Button
+          icon={shown ? EyeOff : Eye}
+          label={`Show ${label}`}
+          aria-pressed={shown}
+          disabled={disabled}
+          onClick={() => setShown(!shown)}
+        />
+        {copyLabel && <CopyButton text={secret} label={copyLabel} size="default" />}
+      </div>
+    </Frame>
+  );
+}

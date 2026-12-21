@@ -3,15 +3,51 @@ import { defineSlotRecipe } from "@pandacss/dev";
 import { focusField, focusUnderline } from "../../theme/focus.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type FieldSlot = "root" | "label" | "description" | "error" | "errorIcon" | "input";
+type FieldSlot =
+  | "root"
+  | "label"
+  | "description"
+  | "error"
+  | "errorIcon"
+  | "input"
+  | "group"
+  | "groupInput"
+  | "affix"
+  | "row";
 
 // What a field says about itself, beneath its label or control.
 const note = { textStyle: "interface.13", color: "text.muted" } as const;
 
+// The edge and fill of what a person types into.
+const box = {
+  minHeight: "control",
+  textStyle: "interface.14",
+  color: "text.default",
+  background: "surface.panel",
+  borderWidth: "thin",
+  borderStyle: "solid",
+  borderColor: "border.control",
+  borderRadius: "sm",
+  transitionProperty: "border-color, box-shadow",
+  transitionDuration: "fast",
+  transitionTimingFunction: "standard",
+} as const;
+
 export const field = defineSlotRecipe({
   className: "field",
   description: "A labelled control a person fills in, with a hint and an error when needed.",
-  slots: ["root", "label", "description", "error", "errorIcon", "input"],
+  slots: [
+    "root",
+    "label",
+    "description",
+    "error",
+    "errorIcon",
+    "input",
+    "group",
+    "groupInput",
+    "affix",
+    "row",
+  ],
   base: {
     root: { display: "flex", flexDirection: "column", gap: "1" },
     label: { textStyle: "interface.14", fontWeight: "medium", color: "text.default" },
@@ -20,20 +56,10 @@ export const field = defineSlotRecipe({
     // Keeps the icon on the first line of a message that wraps.
     errorIcon: { display: "flex", alignItems: "center", height: "line" },
     input: {
+      ...box,
       width: "full",
-      minHeight: "control",
       paddingBlock: "1",
       paddingInline: "2",
-      textStyle: "interface.14",
-      color: "text.default",
-      background: "surface.panel",
-      borderWidth: "thin",
-      borderStyle: "solid",
-      borderColor: "border.control",
-      borderRadius: "sm",
-      transitionProperty: "border-color, box-shadow",
-      transitionDuration: "fast",
-      transitionTimingFunction: "standard",
       _placeholder: { color: "text.muted" },
       "&:hover:not(:focus, :disabled, [data-invalid])": { borderColor: "border.hover" },
       "&[data-invalid]": { borderColor: "error.edge" },
@@ -42,6 +68,45 @@ export const field = defineSlotRecipe({
       // A text area grows downwards only, and starts a few lines tall.
       "textarea&": { minHeight: "16", resize: "vertical" },
     },
+    // An input with words inside its edge, such as a unit, which take focus
+    // and errors with it.
+    group: {
+      ...box,
+      display: "flex",
+      alignItems: "center",
+      width: "full",
+      cursor: "text",
+      "&:hover:not(:focus-within, [data-disabled], [data-invalid])": {
+        borderColor: "border.hover",
+      },
+      "&[data-invalid]": { borderColor: "error.edge" },
+      "&:has(input:focus-visible)": focusField,
+      "&[data-disabled]": { cursor: "not-allowed", opacity: "disabled" },
+    },
+    groupInput: {
+      flex: "1",
+      minWidth: "0",
+      alignSelf: "stretch",
+      paddingInline: "2",
+      color: "inherit",
+      background: "transparent",
+      borderStyle: "none",
+      // The group shows focus.
+      outlineStyle: "none",
+      _placeholder: { color: "text.muted" },
+      _disabled: { cursor: "not-allowed" },
+    },
+    // Close to the input, which keeps its own padding on the other side.
+    affix: {
+      flexShrink: "0",
+      color: "text.muted",
+      whiteSpace: "nowrap",
+      userSelect: "none",
+      "&:first-child": { paddingInlineStart: "2" },
+      "&:last-child": { paddingInlineEnd: "2" },
+    },
+    // A control with buttons beside it, such as a secret field's.
+    row: { display: "flex", gap: "2" },
   },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<FieldSlot>);
