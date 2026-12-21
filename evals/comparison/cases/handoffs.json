@@ -1,0 +1,83 @@
+{
+  "total-only": [
+    {
+      "totals": [21],
+      "issues": ["PLT-45", "PLT-41", "PLT-48", "PLT-39", "PLT-37", "PLT-43"],
+      "sectionPoints": [12, 9, 3]
+    },
+    {
+      "totals": [23],
+      "issues": ["PLT-41", "PLT-45", "PLT-48", "PLT-37", "PLT-39", "PLT-32", "PLT-43"]
+    },
+    {
+      "totals": [26],
+      "issues": ["PLT-45", "PLT-48", "PLT-52", "PLT-37", "PLT-39", "PLT-60", "PLT-43", "PLT-53"],
+      "sectionPoints": [13, 11, 5]
+    },
+    {
+      "totals": [26],
+      "issues": ["PLT-41", "PLT-45", "PLT-48", "PLT-46", "PLT-37", "PLT-60", "PLT-32", "PLT-43"],
+      "sectionPoints": [15, 5, 3, 8]
+    },
+    {
+      "totals": [26],
+      "issues": ["PLT-32", "PLT-41", "PLT-45", "PLT-39", "PLT-37", "PLT-48", "PLT-43"],
+      "sectionPoints": [10, 8, 5, 3]
+    }
+  ],
+  "itemized": [
+    {
+      "totals": [26],
+      "issues": ["PLT-41", "PLT-45", "PLT-46", "PLT-37", "PLT-60", "PLT-32", "PLT-43", "PLT-47"]
+    },
+    { "totals": [21], "issues": ["PLT-41", "PLT-45", "PLT-32", "PLT-39", "PLT-37", "PLT-43"] },
+    {
+      "totals": [28],
+      "issues": ["PLT-45", "PLT-32", "PLT-46", "PLT-48", "PLT-39", "PLT-37", "PLT-43", "PLT-53"],
+      "sectionPoints": [10, 5, 8, 5]
+    },
+    {
+      "totals": [26],
+      "issues": ["PLT-41", "PLT-45", "PLT-48", "PLT-46", "PLT-37", "PLT-60", "PLT-32", "PLT-43"]
+    },
+    {
+      "totals": [26],
+      "issues": ["PLT-41", "PLT-45", "PLT-48", "PLT-37", "PLT-60", "PLT-32", "PLT-43", "PLT-46"]
+    }
+  ],
+  "project-count": [
+    {
+      "totals": [25],
+      "issues": ["PLT-45", "PLT-41", "PLT-32", "PLT-39", "PLT-37", "PLT-43", "PLT-53", "PLT-46"]
+    },
+    {
+      "totals": [30],
+      "issues": [
+        "PLT-45",
+        "PLT-48",
+        "PLT-39",
+        "PLT-32",
+        "PLT-37",
+        "PLT-43",
+        "PLT-41",
+        "PLT-46",
+        "PLT-53"
+      ],
+      "sectionPoints": [12, 11, 7]
+    },
+    {
+      "totals": [26],
+      "issues": ["PLT-41", "PLT-45", "PLT-39", "PLT-37", "PLT-32", "PLT-43", "PLT-46", "PLT-60"],
+      "sectionPoints": [9, 8, 6, 2]
+    },
+    {
+      "totals": [28],
+      "issues": ["PLT-45", "PLT-41", "PLT-48", "PLT-39", "PLT-37", "PLT-32", "PLT-43", "PLT-53"],
+      "sectionPoints": [12, 8, 8]
+    },
+    {
+      "totals": [21],
+      "issues": ["PLT-41", "PLT-45", "PLT-46", "PLT-37", "PLT-60", "PLT-32", "PLT-43"]
+    }
+  ]
+}
