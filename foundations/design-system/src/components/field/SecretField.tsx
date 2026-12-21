@@ -30,8 +30,9 @@ export interface SecretFieldProps {
 }
 
 /**
- * A secret, such as an API key, hidden until a person asks to see it. Browsers
- * don't offer to remember or correct it.
+ * A secret, such as an API key, hidden until a person asks to see it. It asks
+ * browsers not to correct it, and password managers not to save it as a
+ * password, though not every one listens.
  */
 export function SecretField({
   label,
@@ -62,6 +63,12 @@ export function SecretField({
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
+          // Password managers' own ways to leave a field alone: 1Password,
+          // LastPass, Bitwarden and Dashlane.
+          data-1p-ignore=""
+          data-lpignore="true"
+          data-bwignore=""
+          data-form-type="other"
           className={styles.input}
         />
         <Button
@@ -71,7 +78,9 @@ export function SecretField({
           disabled={disabled}
           onClick={() => setShown(!shown)}
         />
-        {copyLabel && <CopyButton text={secret} label={copyLabel} size="default" />}
+        {copyLabel && (
+          <CopyButton text={secret} label={copyLabel} size="default" disabled={disabled === true} />
+        )}
       </div>
     </Frame>
   );

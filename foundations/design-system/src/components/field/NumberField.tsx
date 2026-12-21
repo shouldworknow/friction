@@ -22,7 +22,10 @@ export interface NumberFieldProps extends AffixesProps {
   min?: number;
   /** The largest it can be. */
   max?: number;
-  /** How far the arrow keys move it; Shift moves it ten times as far. */
+  /**
+   * How far the arrow keys move it, and how precise it is: whole numbers
+   * unless the step is a fraction, such as 0.5. Shift moves ten steps.
+   */
   step?: number;
   required?: boolean;
   disabled?: boolean;
@@ -42,17 +45,24 @@ export function NumberField({
   prefix,
   suffix,
   onValueChange,
+  step = 1,
   ...control
 }: NumberFieldProps) {
+  // As many decimal places as the step has, so typing can't add more.
+  const decimals = String(step).split(".")[1]?.length ?? 0;
   return (
     <Frame label={label} description={description} error={error} name={name} disabled={disabled}>
       <BaseNumberField.Root
         {...control}
         disabled={disabled}
+        step={step}
+        smallStep={step}
+        largeStep={step * 10}
+        format={{ maximumFractionDigits: decimals }}
         locale={locale}
         onValueChange={(value) => onValueChange?.(value)}
       >
-        <Group prefix={prefix} suffix={suffix} invalid={Boolean(error)} disabled={disabled}>
+        <Group prefix={prefix} suffix={suffix} invalid={Boolean(error)} disabled={disabled} narrow>
           <BaseNumberField.Input className={styles.groupInput} />
         </Group>
       </BaseNumberField.Root>

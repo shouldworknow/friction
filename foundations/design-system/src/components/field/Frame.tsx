@@ -50,6 +50,8 @@ interface GroupProps {
   suffix?: string | undefined;
   invalid: boolean;
   disabled?: boolean | undefined;
+  /** For a number, whose unit then stays near it. */
+  narrow?: boolean;
   /** The input, styled with the `groupInput` slot. */
   children: ReactNode;
 }
@@ -60,7 +62,7 @@ const attribute = (on: boolean | undefined) => (on ? "" : undefined);
  * An input with words inside its edge. Assistive technologies hear them as
  * part of the field's description, and a click on them focuses the input.
  */
-export function Group({ prefix, suffix, invalid, disabled, children }: GroupProps) {
+export function Group({ prefix, suffix, invalid, disabled, narrow = false, children }: GroupProps) {
   const group = useRef<HTMLDivElement>(null);
   const focusInput = (event: PointerEvent) => {
     const input = group.current?.querySelector("input");
@@ -78,7 +80,7 @@ export function Group({ prefix, suffix, invalid, disabled, children }: GroupProp
       ref={group}
       data-invalid={attribute(invalid)}
       data-disabled={attribute(disabled)}
-      className={styles.group}
+      className={narrow ? `${styles.group} ${styles.narrow}` : styles.group}
       onPointerDown={focusInput}
     >
       {prefix && affix(prefix)}

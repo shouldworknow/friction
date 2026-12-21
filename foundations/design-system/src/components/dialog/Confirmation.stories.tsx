@@ -20,16 +20,19 @@ const deleted = fn();
 
 interface DeleteProps {
   fails?: boolean;
+  /** How long deleting takes, in milliseconds; forever, to show it under way. */
+  takes?: number;
 }
 
 // Deleting takes a moment, during which the confirmation says so, then
 // closes, or says why it couldn't.
-function DeleteInvestigation({ fails = false }: DeleteProps) {
+function DeleteInvestigation({ fails = false, takes = 200 }: DeleteProps) {
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [failed, setFailed] = useState(false);
   const remove = () => {
     setPending(true);
+    if (!Number.isFinite(takes)) return;
     setTimeout(() => {
       setPending(false);
       if (fails) {
@@ -38,7 +41,7 @@ function DeleteInvestigation({ fails = false }: DeleteProps) {
       }
       deleted();
       setOpen(false);
-    }, 200);
+    }, takes);
   };
   return (
     <>
@@ -80,6 +83,16 @@ const openFromTheMenu = async (
   return screen.findByRole("alertdialog", { name: "Delete this Investigation?" });
 };
 
+// A closing dialog stays in the page while it fades, so this waits past
+// that, then checks it never began to close.
+const staysOpen = async (confirmation: HTMLElement) => {
+  await new Promise((resolve) => {
+    setTimeout(resolve, 100);
+  });
+  await expect(confirmation).toHaveAttribute("data-open");
+  await expect(confirmation).not.toHaveAttribute("data-ending-style");
+};
+
 /**
  * Confirms an action that can't be undone, opened from a menu. Focus starts
  * on cancel, so a hurried Enter is harmless, and returns to the menu's
@@ -97,7 +110,7 @@ export const Delete: Story = {
     await waitFor(() => expect(cancel).toHaveFocus());
     const remove = dialog.getByRole("button", { name: "Delete Investigation" });
     await expect(getComputedStyle(remove).backgroundColor).toBe(
-      whenForced(systemColor("ButtonFace"), resolvedColor("error.solid", canvasElement)),
+      whenForced(systemColor("ButtonFace"), resolvedColor("destructive.solid", canvasElement)),
     );
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
@@ -108,23 +121,38 @@ export const Delete: Story = {
 
 /**
  * While the action is under way, the confirmation says so and stays open:
- * the action can no longer be cancelled. It closes once the action is done.
+ * the action can no longer be cancelled, so focus moves to it, even in
+ * browsers that leave focus on cancel when the action is clicked. It closes
+ * once the action is done.
  */
 export const Deleting: Story = {
-  render: () => <DeleteInvestigation />,
+  render: () => <DeleteInvestigation takes={400} />,
   play: async ({ userEvent }) => {
     deleted.mockClear();
     const confirmation = await openFromTheMenu(userEvent);
     const dialog = within(confirmation);
-    await userEvent.click(dialog.getByRole("button", { name: "Delete Investigation" }));
-    const pending = dialog.getByRole("button", { name: "Deleting…" });
+    const cancel = dialog.getByRole("button", { name: "Cancel" });
+    await waitFor(() => expect(cancel).toHaveFocus());
+    // As Safari does: the click leaves focus on cancel.
+    dialog.getByRole("button", { name: "Delete Investigation" }).click();
+    const pending = await dialog.findByRole("button", { name: "Deleting…" });
     await expect(pending).toHaveAttribute("aria-disabled", "true");
-    await expect(pending).toHaveFocus();
-    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    await waitFor(() => expect(pending).toHaveFocus());
+    await expect(cancel).toBeDisabled();
     await userEvent.keyboard("{Escape}");
-    await expect(confirmation).toBeInTheDocument();
+    await staysOpen(confirmation);
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     await expect(deleted).toHaveBeenCalledOnce();
+  },
+};
+
+/** Under way, as it looks. */
+export const UnderWay: Story = {
+  render: () => <DeleteInvestigation takes={Number.POSITIVE_INFINITY} />,
+  play: async ({ userEvent }) => {
+    const dialog = within(await openFromTheMenu(userEvent));
+    await userEvent.click(dialog.getByRole("button", { name: "Delete Investigation" }));
+    await expect(dialog.getByRole("button", { name: "Deleting…" })).toHaveFocus();
   },
 };
 
@@ -135,7 +163,7 @@ export const ClickOutside: Story = {
     const confirmation = await openFromTheMenu(userEvent);
     // The viewport around it, where a click dismisses a dialog.
     await userEvent.click(confirmation.parentElement!);
-    await expect(confirmation).toBeInTheDocument();
+    await staysOpen(confirmation);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   },

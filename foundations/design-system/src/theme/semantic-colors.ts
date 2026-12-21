@@ -145,9 +145,11 @@ export const semanticColors = defineSemanticTokens.colors({
       description: "The edge of a notice of an error.",
       value: { base: "{colors.red.light.6}", _dark: "{colors.red.dark.7}" },
     },
+  },
+  destructive: {
     solid: {
       description:
-        "The action that confirms something can't be undone, such as deleting. Tonal in dark, like the primary action.",
+        "The action that confirms what can't be undone, such as deleting. Tonal in dark, like the primary action.",
       value: { base: "{colors.red.light.9}", _dark: "{colors.red.dark.6}" },
     },
     hover: {
@@ -157,6 +159,10 @@ export const semanticColors = defineSemanticTokens.colors({
     onSolid: {
       description: "Text on that action.",
       value: { base: "{colors.white}", _dark: "{colors.red.dark.12}" },
+    },
+    edge: {
+      description: "Its edge, which carries its contrast in dark.",
+      value: { base: "{colors.red.light.9}", _dark: "{colors.red.dark.9}" },
     },
   },
   // Always alongside an icon and words, which say the same.

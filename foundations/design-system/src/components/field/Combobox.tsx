@@ -55,8 +55,6 @@ function Options({ anchor }: { anchor: RefObject<HTMLDivElement | null> }) {
   );
 }
 
-const attribute = (on: boolean | undefined) => (on ? "" : undefined);
-
 /**
  * A labelled choice of one option from a list long enough to search, such as
  * a workspace's Scenarios. Typing narrows the options; the arrow keys move
@@ -91,12 +89,7 @@ export function Combobox<Value extends string>({
         autoHighlight
         onValueChange={(value) => onValueChange?.(value)}
       >
-        <BaseCombobox.InputGroup
-          ref={group}
-          className={styles.group}
-          data-invalid={attribute(Boolean(error))}
-          data-disabled={attribute(disabled)}
-        >
+        <BaseCombobox.InputGroup ref={group} className={styles.group}>
           <BaseCombobox.Input placeholder={placeholder} className={styles.groupInput} />
           {/* For the pointer: Base UI names it after the field and leaves it out of the tab order. */}
           <BaseCombobox.Trigger className={parts.toggle}>

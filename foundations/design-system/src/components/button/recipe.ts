@@ -56,10 +56,10 @@ export const button = defineRecipe({
         _focusVisible: focusTint,
       },
       destructive: {
-        color: "error.onSolid",
-        background: "error.solid",
-        borderColor: "error.edge",
-        _hoverEnabled: { background: "error.hover" },
+        color: "destructive.onSolid",
+        background: "destructive.solid",
+        borderColor: "destructive.edge",
+        _hoverEnabled: { background: "destructive.hover" },
       },
     },
     // A pending button is under way rather than unavailable, so it doesn't

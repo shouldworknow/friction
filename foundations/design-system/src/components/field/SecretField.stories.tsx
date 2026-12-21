@@ -28,8 +28,8 @@ type Story = StoryObj<typeof meta>;
 const key = "sk_live_51Hc2VgEZvKYlo2C";
 
 /**
- * A secret a person types, hidden until they ask to see it. Browsers don't
- * offer to remember or correct it.
+ * A secret a person types, hidden until they ask to see it. It asks browsers
+ * not to correct it, and password managers not to save it.
  */
 export const ApiKey: Story = {
   play: async ({ args, canvas, canvasElement, userEvent }) => {
@@ -38,6 +38,8 @@ export const ApiKey: Story = {
     await expect(input).toHaveAttribute("type", "password");
     await expect(input).toHaveAttribute("autocomplete", "off");
     await expect(input).toHaveAttribute("spellcheck", "false");
+    await expect(input).toHaveAttribute("data-1p-ignore");
+    await expect(input).toHaveAttribute("data-lpignore", "true");
     await userEvent.click(input);
     await userEvent.keyboard(key);
     await expect(args.onValueChange).toHaveBeenLastCalledWith(key);
@@ -48,6 +50,21 @@ export const ApiKey: Story = {
     await expect(show).toHaveAttribute("aria-pressed", "true");
     await expect(input).toHaveAttribute("type", "text");
     await expect(input).toHaveValue(key);
+  },
+};
+
+/** Unavailable, it can't be shown or copied either. */
+export const Disabled: Story = {
+  args: { defaultValue: key, disabled: true, copyLabel: "Copy API key" },
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("button", { name: "Copy API key" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await expect(canvas.getByRole("button", { name: "Show API key" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   },
 };
 

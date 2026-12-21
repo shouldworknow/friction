@@ -29,6 +29,8 @@ export const scales = defineTokens({
     // its results' height, enough for about ten.
     commandPalette: { value: "36rem" },
     commandPaletteResults: { value: "24rem" },
+    // A number field's width, enough for a long number and its unit.
+    numberField: { value: "12rem" },
     // The least a shortened name shows before the names around it give way.
     shortened: { value: "8rem" },
   },

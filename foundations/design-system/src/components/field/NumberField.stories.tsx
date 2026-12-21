@@ -30,8 +30,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /**
- * A number with its unit inside its edge, heard with its hint. The arrow
- * keys step it, ten at a time with Shift.
+ * A number with its unit inside its edge, heard with its hint, and narrow
+ * enough that the unit stays near it. The arrow keys step it, ten steps at a
+ * time with Shift, and Alt steps it no finer.
  */
 export const Timeout: Story = {
   play: async ({ args, canvas, userEvent }) => {
@@ -45,6 +46,9 @@ export const Timeout: Story = {
     await userEvent.keyboard("{Shift>}{ArrowUp}{/Shift}");
     await expect(input).toHaveValue("41");
     await expect(args.onValueChange).toHaveBeenLastCalledWith(41);
+    await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
+    await expect(input).toHaveValue("42");
+    await expect(input.parentElement!.getBoundingClientRect().width).toBeLessThan(200);
   },
 };
 
@@ -58,6 +62,23 @@ export const Limits: Story = {
     await userEvent.tripleClick(input);
     await userEvent.keyboard("0{Tab}");
     await expect(input).toHaveValue("1");
+    // Whole numbers, as its step is.
+    await userEvent.tripleClick(input);
+    await userEvent.keyboard("2.5{Tab}");
+    await expect(input).not.toHaveValue("2.5");
+  },
+};
+
+/** A fractional step lets it take fractions, as precise as the step. */
+export const Fractions: Story = {
+  args: { label: "Pause between Steps", suffix: "seconds", step: 0.5, defaultValue: 1 },
+  play: async ({ canvas, userEvent }) => {
+    const input = canvas.getByRole("textbox", { name: "Pause between Steps" });
+    await userEvent.click(input);
+    await userEvent.keyboard("{ArrowUp}");
+    await expect(input).toHaveValue("1.5");
+    await userEvent.keyboard("{Shift>}{ArrowUp}{/Shift}");
+    await expect(input).toHaveValue("6.5");
   },
 };
 

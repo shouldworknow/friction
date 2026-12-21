@@ -1,5 +1,5 @@
 import { AlertDialog } from "@base-ui/react/alert-dialog";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 
 import { dialog, heading } from "../../../styled-system/recipes";
 import { Button } from "../button/Button.tsx";
@@ -16,6 +16,7 @@ export interface ConfirmationProps {
   description: string;
   /** Names the action, such as "Delete Investigation", and "Deleting…" while pending. */
   confirm: string;
+  /** Starts the action. The confirmation stays open until `open` turns false, even for a quick one. */
   onConfirm: () => void;
   /** Destructive for what can't be undone, the default; primary otherwise. */
   tone?: "destructive" | "primary";
@@ -34,7 +35,8 @@ export interface ConfirmationProps {
  * Asks a person to confirm an action before it happens, such as deleting an
  * Investigation. Unlike a dialog, a click outside doesn't dismiss it; Escape
  * and its cancel action do. Focus starts on cancel, so a hurried Enter is
- * harmless.
+ * harmless, and moves to the action while it's under way, since cancel no
+ * longer can be.
  */
 export function Confirmation({
   open,
@@ -48,6 +50,13 @@ export function Confirmation({
   cancel = "Cancel",
   children,
 }: ConfirmationProps) {
+  const cancelButton = useRef<HTMLButtonElement>(null);
+  const confirmButton = useRef<HTMLButtonElement>(null);
+  // Some browsers leave focus where it was when a button is clicked, so it
+  // could be on cancel, which turns disabled, dropping focus from the dialog.
+  useEffect(() => {
+    if (pending) confirmButton.current?.focus();
+  }, [pending]);
   return (
     <AlertDialog.Root
       open={open}
@@ -58,7 +67,7 @@ export function Confirmation({
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className={styles.backdrop} />
         <AlertDialog.Viewport className={styles.viewport}>
-          <AlertDialog.Popup className={styles.popup}>
+          <AlertDialog.Popup initialFocus={cancelButton} className={styles.popup}>
             <div className={styles.header}>
               <AlertDialog.Title className={heading({ size: "16" })}>{title}</AlertDialog.Title>
               <AlertDialog.Description className={styles.description}>
@@ -67,8 +76,12 @@ export function Confirmation({
             </div>
             {children}
             <div className={styles.actions}>
-              <AlertDialog.Close disabled={pending} render={<Button>{cancel}</Button>} />
-              <Button tone={tone} pending={pending} onClick={onConfirm}>
+              <AlertDialog.Close
+                ref={cancelButton}
+                disabled={pending}
+                render={<Button>{cancel}</Button>}
+              />
+              <Button ref={confirmButton} tone={tone} pending={pending} onClick={onConfirm}>
                 {confirm}
               </Button>
             </div>

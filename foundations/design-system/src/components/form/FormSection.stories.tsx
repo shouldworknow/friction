@@ -6,6 +6,7 @@ import { NumberField } from "../field/NumberField.tsx";
 import { SecretField } from "../field/SecretField.tsx";
 import { Switch } from "../field/Switch.tsx";
 import { TextField } from "../field/TextField.tsx";
+import { Inline } from "../layout/Layout.tsx";
 import { FormSection } from "./FormSection.tsx";
 
 const meta = {
@@ -37,9 +38,9 @@ function SystemSettings() {
           description="Each Step keeps a screenshot as Evidence."
           defaultChecked
         />
-        <div>
+        <Inline>
           <Button tone="primary">Save changes</Button>
-        </div>
+        </Inline>
       </FormSection>
     </>
   );
@@ -47,12 +48,16 @@ function SystemSettings() {
 
 /**
  * Parts of a longer form, such as a System's settings, each named beside its
- * fields, and divided where they meet. Each is a region named by its heading.
+ * fields, and divided where they meet. Each is a group, named by its heading
+ * and described by what it's for, announced on moving into its fields.
  */
 export const Settings: Story = {
   render: () => <SystemSettings />,
   play: async ({ canvas }) => {
-    const system = canvas.getByRole("region", { name: "System" });
+    const system = canvas.getByRole("group", { name: "System" });
+    await expect(system).toHaveAccessibleDescription(
+      "Where the Actors reach the software Friction investigates.",
+    );
     await expect(within(system).getByRole("heading", { level: 2 })).toHaveTextContent("System");
     const heading = within(system).getByRole("heading").getBoundingClientRect();
     // Its first field's label starts level with the heading.
@@ -70,7 +75,7 @@ export const Narrow: Story = {
     </div>
   ),
   play: async ({ canvas }) => {
-    const system = canvas.getByRole("region", { name: "System" });
+    const system = canvas.getByRole("group", { name: "System" });
     const heading = within(system).getByRole("heading").getBoundingClientRect();
     const field = within(system).getByRole("textbox", { name: "Name" }).getBoundingClientRect();
     await expect(field.top).toBeGreaterThan(heading.bottom);

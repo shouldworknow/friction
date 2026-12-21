@@ -13,6 +13,7 @@ export interface CopyButtonProps {
   /** Names what it copies, such as "Copy Record". */
   label?: string;
   size?: "default" | "small";
+  disabled?: boolean;
 }
 
 interface Result {
@@ -30,7 +31,12 @@ const failure = "Couldn’t copy";
  * worked, and assistive technologies hear "Copied". If it fails, an alert
  * icon and the button's name say so, and assistive technologies hear it at once.
  */
-export function CopyButton({ text, label = "Copy", size = "small" }: CopyButtonProps) {
+export function CopyButton({
+  text,
+  label = "Copy",
+  size = "small",
+  disabled = false,
+}: CopyButtonProps) {
   const announce = useAnnounce();
   const [result, setResult] = useState<Result>({ outcome: "ready", attempt: 0 });
   useEffect(() => {
@@ -63,6 +69,7 @@ export function CopyButton({ text, label = "Copy", size = "small" }: CopyButtonP
       icon={icons[result.outcome]}
       label={result.outcome === "failed" ? failure : label}
       size={size}
+      disabled={disabled}
       onClick={copy}
     />
   );

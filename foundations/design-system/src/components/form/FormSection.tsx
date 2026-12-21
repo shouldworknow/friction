@@ -23,17 +23,29 @@ export interface FormSectionProps {
  */
 export function FormSection({ title, description, level = 2, children }: FormSectionProps) {
   const heading = useId();
+  const hint = useId();
+  // A group, rather than a landmark each: moving into its fields announces
+  // its name and what it's for.
   return (
-    <section aria-labelledby={heading} className={styles.root}>
+    <div
+      role="group"
+      aria-labelledby={heading}
+      aria-describedby={description ? hint : undefined}
+      className={styles.root}
+    >
       <div className={styles.layout}>
         <div className={styles.header}>
           <Heading level={level} size={14} id={heading}>
             {title}
           </Heading>
-          {description && <p className={styles.description}>{description}</p>}
+          {description && (
+            <p id={hint} className={styles.description}>
+              {description}
+            </p>
+          )}
         </div>
         <div className={styles.fields}>{children}</div>
       </div>
-    </section>
+    </div>
   );
 }

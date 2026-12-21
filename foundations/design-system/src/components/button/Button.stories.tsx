@@ -146,7 +146,7 @@ export const Destructive: Story = {
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Delete Investigation" });
     await expect(getComputedStyle(button).backgroundColor).toBe(
-      whenForced(systemColor("ButtonFace"), resolvedColor("error.solid", canvasElement)),
+      whenForced(systemColor("ButtonFace"), resolvedColor("destructive.solid", canvasElement)),
     );
     await userEvent.click(button);
     await expect(args.onClick).toHaveBeenCalledOnce();

@@ -13,7 +13,8 @@ type FieldSlot =
   | "group"
   | "groupInput"
   | "affix"
-  | "row";
+  | "row"
+  | "narrow";
 
 // What a field says about itself, beneath its label or control.
 const note = { textStyle: "interface.13", color: "text.muted" } as const;
@@ -47,6 +48,7 @@ export const field = defineSlotRecipe({
     "groupInput",
     "affix",
     "row",
+    "narrow",
   ],
   base: {
     root: { display: "flex", flexDirection: "column", gap: "1" },
@@ -108,6 +110,8 @@ export const field = defineSlotRecipe({
       "&:first-child": { paddingInlineStart: "2" },
       "&:last-child": { paddingInlineEnd: "2" },
     },
+    // A number's group, narrow enough that its unit stays near it.
+    narrow: { maxWidth: "numberField" },
     // A control with buttons beside it, such as a secret field's.
     row: { display: "flex", gap: "2" },
   },
