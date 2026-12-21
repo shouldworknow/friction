@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Stack } from "../layout/Layout.tsx";
-import { resolvedColor, settled, whenForced } from "../testing.ts";
+import { forcedColors, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Select, type SelectOption } from "./Select.tsx";
 
 const meta = {
@@ -48,12 +48,13 @@ export const ChooseAScenario: Story = {
       await userEvent.tab();
       await expect(select).toHaveFocus();
       await settled();
-      await expect(getComputedStyle(select).borderColor).toBe(
-        whenForced(
-          getComputedStyle(select).borderColor,
+      // With forced colors, the browser colors the edge, and the outline shows focus.
+      await expect(getComputedStyle(select).outlineStyle).toBe(whenForced("solid", "none"));
+      if (!forcedColors()) {
+        await expect(getComputedStyle(select).borderColor).toBe(
           resolvedColor("focus.ring", canvasElement),
-        ),
-      );
+        );
+      }
     });
 
     await step("opens its options, and chooses one by keyboard", async () => {
@@ -106,8 +107,56 @@ export const Invalid: Story = {
   play: async ({ canvas, canvasElement }) => {
     const select = canvas.getByRole("combobox", { name: "Scenario" });
     await expect(select).toHaveAccessibleDescription("Choose the Scenario to repeat.");
+    await expect(select).toHaveAttribute("data-invalid");
     await expect(getComputedStyle(select).borderColor).toBe(
-      whenForced(getComputedStyle(select).borderColor, resolvedColor("error.edge", canvasElement)),
+      whenForced(systemColor("CanvasText"), resolvedColor("error.edge", canvasElement)),
     );
+  },
+};
+
+/** Unavailable, it can't be focused or opened. */
+export const Disabled: Story = {
+  args: { label: "Scenario", options: scenarios, defaultValue: "triage", disabled: true },
+  play: async ({ canvas, userEvent }) => {
+    const select = canvas.getByRole("combobox", { name: "Scenario" });
+    await userEvent.click(select);
+    await expect(screen.queryByRole("listbox")).toBeNull();
+    await userEvent.tab();
+    await expect(select).not.toHaveFocus();
+  },
+};
+
+const many: SelectOption<string>[] = [
+  {
+    value: "long",
+    label: "Plan the next development cycle, balancing new work against unfinished commitments",
+  },
+  ...Array.from({ length: 30 }, (_, index) => ({
+    value: `scenario-${index + 1}`,
+    label: `Scenario ${index + 1}`,
+  })),
+];
+
+/**
+ * In a narrow column, a long option wraps rather than widening the list past
+ * the window, and many options scroll within the room there is.
+ */
+export const ManyLongOptions: Story = {
+  args: { label: "Scenario", options: many, defaultValue: "long" },
+  render: (args) => (
+    <div style={{ width: "10rem", padding: "1rem" }}>
+      <Select {...args} />
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("combobox", { name: "Scenario" }));
+    const list = (await screen.findByRole("listbox")).closest("[class*=menu__popup]")!;
+    await settled();
+    const box = list.getBoundingClientRect();
+    await expect(box.right).toBeLessThanOrEqual(window.innerWidth);
+    await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   },
 };

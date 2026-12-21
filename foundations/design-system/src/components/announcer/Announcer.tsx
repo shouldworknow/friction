@@ -1,8 +1,21 @@
-import { createContext, type ReactNode, use, useCallback, useState } from "react";
+import {
+  createContext,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+  use,
+  useCallback,
+  useEffect,
+  useState,
+} from "react";
+import { createPortal } from "react-dom";
 
 import { announcer } from "../../../styled-system/recipes";
 
 const styles = announcer();
+
+// Long enough to be read, after which nobody browsing the page comes across a stale message.
+export const announcedFor = 5000;
 
 export interface AnnounceOptions {
   /**
@@ -22,6 +35,17 @@ interface Message {
   key: number;
 }
 
+/** A message that clears itself a while after it's announced. */
+function useMessage(): [Message, Dispatch<SetStateAction<Message>>] {
+  const [message, setMessage] = useState<Message>({ text: "", key: 0 });
+  useEffect(() => {
+    if (message.text === "") return undefined;
+    const timer = setTimeout(() => setMessage(({ key }) => ({ text: "", key })), announcedFor);
+    return () => clearTimeout(timer);
+  }, [message]);
+  return [message, setMessage];
+}
+
 export interface AnnouncerProps {
   children: ReactNode;
 }
@@ -32,22 +56,32 @@ export interface AnnouncerProps {
  * components announce through `useAnnounce`.
  */
 export function Announcer({ children }: AnnouncerProps) {
-  const [polite, setPolite] = useState<Message>({ text: "", key: 0 });
-  const [urgent, setUrgent] = useState<Message>({ text: "", key: 0 });
-  const announce = useCallback<Announce>((text, options) => {
-    const set = options?.urgent ? setUrgent : setPolite;
-    set((previous) => ({ text, key: previous.key + 1 }));
-  }, []);
+  const [polite, setPolite] = useMessage();
+  const [urgent, setUrgent] = useMessage();
+  const announce = useCallback<Announce>(
+    (text, options) => {
+      const set = options?.urgent ? setUrgent : setPolite;
+      set((previous) => ({ text, key: previous.key + 1 }));
+    },
+    [setPolite, setUrgent],
+  );
   // The regions are there from the start, so what's added to them is announced.
+  // They close the page, apart from its content, and `aria-live` keeps them
+  // heard while a modal dialog hides the rest of it.
   return (
     <AnnounceContext value={announce}>
       {children}
-      <div role="status" className={styles.region}>
-        <span key={polite.key}>{polite.text}</span>
-      </div>
-      <div role="alert" className={styles.region}>
-        <span key={urgent.key}>{urgent.text}</span>
-      </div>
+      {createPortal(
+        <div data-announcer="">
+          <div role="status" aria-live="polite" aria-atomic="true" className={styles.region}>
+            <span key={polite.key}>{polite.text}</span>
+          </div>
+          <div role="alert" aria-live="assertive" aria-atomic="true" className={styles.region}>
+            <span key={urgent.key}>{urgent.text}</span>
+          </div>
+        </div>,
+        document.body,
+      )}
     </AnnounceContext>
   );
 }
@@ -55,7 +89,8 @@ export function Announcer({ children }: AnnouncerProps) {
 /** Announces a message to assistive technologies, from within an `Announcer`. */
 export function useAnnounce(): Announce {
   const announce = use(AnnounceContext);
-  if (announce === null)
+  if (announce === null) {
     throw new Error("useAnnounce needs an Announcer around it, such as the Shell.");
+  }
   return announce;
 }

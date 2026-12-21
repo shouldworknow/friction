@@ -44,6 +44,14 @@ interface IconOnly extends Shared {
 
 export type ButtonProps = Labelled | IconOnly;
 
+/**
+ * A secondary button that opens something, such as a menu, popover or
+ * dialog, which handles its click.
+ */
+export type TriggerProps =
+  | Omit<Labelled, "tone" | "onClick" | "type">
+  | Omit<IconOnly, "tone" | "onClick" | "type">;
+
 /** An action a person can take. Views use secondary buttons; a primary one completes a dialog or form. */
 export function Button({
   tone = "secondary",

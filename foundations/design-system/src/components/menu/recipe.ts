@@ -1,6 +1,6 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
-import { insetRing } from "../../theme/focus.ts";
+import { focusTint, insetRing } from "../../theme/focus.ts";
 import { fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
@@ -16,6 +16,7 @@ export const menu = defineSlotRecipe({
       layerStyle: "popover",
       // At least as wide as what opened it, and never taller than the room it has.
       minWidth: "var(--anchor-width)",
+      maxWidth: "var(--available-width)",
       maxHeight: "var(--available-height)",
       overflowY: "auto",
       padding: "1",
@@ -34,18 +35,28 @@ export const menu = defineSlotRecipe({
       cursor: "pointer",
       userSelect: "none",
       outlineStyle: "none",
-      // The pointer and the keyboard move one highlight, so hover and focus look alike here.
-      "&[data-highlighted]": { background: "surface.hover", _highContrast: insetRing },
+      paddingBlock: "1",
+      // The pointer and the keyboard move one highlight, which is focus, so it
+      // takes the focus tint: hover's fill would vanish on a raised surface in dark.
+      "&[data-highlighted]": { ...focusTint, _highContrast: insetRing },
       "&[data-disabled]": { cursor: "not-allowed", opacity: "disabled" },
     },
     // An item's icon, or the check of a chosen one, in a column of its own.
-    glyph: { display: "flex", flexShrink: "0", width: "4", color: "text.muted" },
+    glyph: {
+      display: "flex",
+      flexShrink: "0",
+      width: "4",
+      color: "text.muted",
+      "[data-highlighted] > &": { color: "inherit" },
+    },
     label: { flex: "1", minWidth: "0" },
+    // In line with the labels of its items: past their padding, icon column and gap.
     groupLabel: {
       display: "flex",
       alignItems: "center",
       minHeight: "control",
-      paddingInline: "2",
+      paddingInlineStart: "8",
+      paddingInlineEnd: "2",
       textStyle: "interface.12",
       fontWeight: "medium",
       color: "text.muted",

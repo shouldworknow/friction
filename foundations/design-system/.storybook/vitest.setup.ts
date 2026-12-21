@@ -19,7 +19,7 @@ beforeAll(async () => {
 afterEach(async ({ expect, task }) => {
   if (server.platform !== "linux" || task.result?.state !== "pass") return;
   // Stories render into a container beside Storybook's own wrappers.
-  const canvas = document.body.querySelector(":scope > div:not(.sb-wrapper)");
+  const canvas = document.body.querySelector(":scope > div:not(.sb-wrapper, [data-announcer])");
   if (canvas === null) throw new Error("The story's canvas is missing.");
   await document.fonts.ready;
   if (!popupOpen(canvas)) {
@@ -47,13 +47,15 @@ afterEach(async ({ expect, task }) => {
   }
 });
 
-// Whether a popup is open in a container beside the canvas.
+// Whether a popup is open in a container beside the canvas. The Announcer's
+// regions sit there too, unseen.
 function popupOpen(canvas: Element): boolean {
   return [...document.body.children].some(
     (child) =>
       child !== canvas &&
       child instanceof HTMLDivElement &&
       !child.classList.contains("sb-wrapper") &&
+      !child.hasAttribute("data-announcer") &&
       child.childElementCount > 0,
   );
 }

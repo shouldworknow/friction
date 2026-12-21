@@ -29,9 +29,9 @@ export {
   type MenuCheckboxItemProps,
   type MenuGroupProps,
   type MenuItemProps,
+  type MenuOption,
   type MenuPopupProps,
   type MenuRadioGroupProps,
-  type MenuRadioItemProps,
   type MenuRootProps,
   type MenuTriggerProps,
 } from "./components/menu/Menu.tsx";
@@ -54,7 +54,7 @@ export {
   Breadcrumbs,
   type BreadcrumbsProps,
 } from "./components/breadcrumbs/Breadcrumbs.tsx";
-export { Button, type ButtonProps } from "./components/button/Button.tsx";
+export { Button, type ButtonProps, type TriggerProps } from "./components/button/Button.tsx";
 export {
   type Gap,
   Inline,

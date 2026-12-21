@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Copy, Ellipsis, EyeOff, Link } from "lucide-react";
+import { Copy, Ellipsis, Link } from "lucide-react";
 import { useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
-import { Menu, type MenuRootProps } from "./Menu.tsx";
+import { Menu, type MenuOption, type MenuRootProps } from "./Menu.tsx";
 
 const meta = {
   title: "Components/Menu",
@@ -17,31 +17,34 @@ type Story = StoryObj<typeof meta>;
 
 type Order = "consequence" | "recurrence" | "evidence";
 
+const orders: MenuOption<Order>[] = [
+  { value: "consequence", label: "Consequence" },
+  { value: "recurrence", label: "Recurrence" },
+  { value: "evidence", label: "Strength of Evidence" },
+];
+
 const sorted = fn();
 const copied = fn();
 
 function SortFindings({ defaultOpen = false }: Pick<MenuRootProps, "defaultOpen">) {
   const [order, setOrder] = useState<Order>("consequence");
-  const [setAside, setSetAside] = useState(false);
+  const [interrupted, setInterrupted] = useState(false);
   return (
     <Menu.Root defaultOpen={defaultOpen}>
       <Menu.Trigger size="small">Sort</Menu.Trigger>
       <Menu.Popup>
         <Menu.RadioGroup
           label="Sort by"
+          options={orders}
           value={order}
           onValueChange={(value) => {
             sorted(value);
             setOrder(value);
           }}
-        >
-          <Menu.RadioItem value="consequence">Consequence</Menu.RadioItem>
-          <Menu.RadioItem value="recurrence">Recurrence</Menu.RadioItem>
-          <Menu.RadioItem value="evidence">Strength of Evidence</Menu.RadioItem>
-        </Menu.RadioGroup>
+        />
         <Menu.Separator />
-        <Menu.CheckboxItem checked={setAside} onCheckedChange={setSetAside}>
-          Show set-aside Findings
+        <Menu.CheckboxItem checked={interrupted} onCheckedChange={setInterrupted}>
+          Show interrupted Runs
         </Menu.CheckboxItem>
       </Menu.Popup>
     </Menu.Root>
@@ -50,10 +53,20 @@ function SortFindings({ defaultOpen = false }: Pick<MenuRootProps, "defaultOpen"
 
 const closed = () => waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 
+/** Where each element's content starts, past its padding, rounded. */
+const lefts = (elements: Element[]) =>
+  new Set(
+    elements.map((element) =>
+      Math.round(
+        element.getBoundingClientRect().left + parseFloat(getComputedStyle(element).paddingLeft),
+      ),
+    ),
+  );
+
 /**
- * Choices that would crowd a view, such as how to sort Findings and whether
- * to show the ones set aside, behind a button whose chevron says it opens a
- * menu. A check marks what's chosen.
+ * Choices that would crowd a view, such as how to sort a list and whether to
+ * show interrupted Runs, behind a button whose chevron says it opens a menu.
+ * A check marks what's chosen.
  */
 export const SortAndShow: Story = {
   render: () => <SortFindings />,
@@ -61,27 +74,30 @@ export const SortAndShow: Story = {
     const trigger = canvas.getByRole("button", { name: "Sort" });
     await expect(trigger).toHaveAttribute("aria-haspopup", "menu");
 
-    await step("opens on a click, with its choices named and the current one checked", async () => {
-      await userEvent.click(trigger);
-      const menu = await screen.findByRole("menu");
-      await expect(screen.getByRole("group", { name: "Sort by" })).toBeInTheDocument();
-      await expect(screen.getByRole("menuitemradio", { name: "Consequence" })).toBeChecked();
-      await expect(menu.querySelectorAll("svg")).toHaveLength(1);
-    });
-
-    await step("moves with the arrow keys, highlighting one item at a time", async () => {
-      await userEvent.keyboard("{ArrowDown}");
+    await step("opens from the keyboard, on its first item", async () => {
+      await userEvent.tab();
+      await expect(trigger).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
       await waitFor(() =>
         expect(screen.getByRole("menuitemradio", { name: "Consequence" })).toHaveFocus(),
       );
+      await expect(screen.getByRole("group", { name: "Sort by" })).toBeInTheDocument();
+      await expect(screen.getByRole("menuitemradio", { name: "Consequence" })).toBeChecked();
+    });
+
+    await step("highlights the item it's on in the focus tint, apart from the popup", async () => {
       await userEvent.keyboard("{ArrowDown}");
       const highlighted = screen.getByRole("menuitemradio", { name: "Recurrence" });
       await waitFor(() => expect(highlighted).toHaveFocus());
       await settled();
-      await expect(getComputedStyle(highlighted).backgroundColor).toBe(
-        whenForced(systemColor("Canvas"), resolvedColor("surface.hover", canvasElement)),
+      const fill = getComputedStyle(highlighted).backgroundColor;
+      await expect(fill).toBe(
+        whenForced(systemColor("Canvas"), resolvedColor("focus.background", canvasElement)),
       );
       await expect(getComputedStyle(highlighted).outlineStyle).toBe(whenForced("solid", "none"));
+      if (!matchMedia("(forced-colors: active)").matches) {
+        await expect(fill).not.toBe(getComputedStyle(screen.getByRole("menu")).backgroundColor);
+      }
     });
 
     await step("chooses with Enter, and closes with Escape, returning focus", async () => {
@@ -95,12 +111,12 @@ export const SortAndShow: Story = {
 
     await step("toggles a setting", async () => {
       await userEvent.click(trigger);
-      const setAside = await screen.findByRole("menuitemcheckbox", {
-        name: "Show set-aside Findings",
+      const interrupted = await screen.findByRole("menuitemcheckbox", {
+        name: "Show interrupted Runs",
       });
-      await expect(setAside).not.toBeChecked();
-      await userEvent.click(setAside);
-      await expect(setAside).toBeChecked();
+      await expect(interrupted).not.toBeChecked();
+      await userEvent.click(interrupted);
+      await expect(interrupted).toBeChecked();
       await userEvent.keyboard("{Escape}");
       await closed();
     });
@@ -122,31 +138,41 @@ export const Open: Story = {
 
 /**
  * Actions on something, such as a Record, behind a button with only an icon,
- * which names them in its tooltip. An icon can lead each action.
+ * which names them in its tooltip. An icon can lead an action; labels line
+ * up whether or not one does, and with the name of their group.
  */
 export const Actions: Story = {
   render: () => (
-    <Menu.Root>
-      <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />
-      <Menu.Popup>
-        <Menu.Item icon={Copy} onClick={copied}>
-          Copy Record
-        </Menu.Item>
-        <Menu.Item icon={Link}>Copy link</Menu.Item>
-        <Menu.Separator />
-        <Menu.Item icon={EyeOff} disabled>
-          Set aside
-        </Menu.Item>
-      </Menu.Popup>
-    </Menu.Root>
+    <div style={{ minHeight: "12rem" }}>
+      <Menu.Root>
+        <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />
+        <Menu.Popup>
+          <Menu.Group label="Record">
+            <Menu.Item icon={Copy} onClick={copied}>
+              Copy Record
+            </Menu.Item>
+            <Menu.Item icon={Link} disabled>
+              Copy link
+            </Menu.Item>
+            <Menu.Item>Show in its Run</Menu.Item>
+          </Menu.Group>
+        </Menu.Popup>
+      </Menu.Root>
+    </div>
   ),
   play: async ({ canvas, userEvent }) => {
     const trigger = canvas.getByRole("button", { name: "More actions" });
     await userEvent.click(trigger);
-    await expect(await screen.findByRole("menuitem", { name: "Set aside" })).toHaveAttribute(
+    const menu = await screen.findByRole("menu");
+    await expect(screen.getByRole("group", { name: "Record" })).toBeInTheDocument();
+    await expect(screen.getByRole("menuitem", { name: "Copy link" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
+    const labels = [...menu.querySelectorAll("[class*=menu__label], [class*=menu__groupLabel]")];
+    await expect(labels).toHaveLength(4);
+    await expect(lefts(labels).size).toBe(1);
+
     await userEvent.click(screen.getByRole("menuitem", { name: "Copy Record" }));
     await expect(copied).toHaveBeenCalledOnce();
     await closed();

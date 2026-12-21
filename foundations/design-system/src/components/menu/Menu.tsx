@@ -3,7 +3,7 @@ import { Check, ChevronDown } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { menu } from "../../../styled-system/recipes";
-import { Button, type ButtonProps } from "../button/Button.tsx";
+import { Button, type TriggerProps } from "../button/Button.tsx";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 
 const styles = menu();
@@ -14,11 +14,7 @@ export type MenuRootProps = Pick<
 >;
 
 /** A secondary button that opens the menu. With a visible label, a chevron follows it. */
-export type MenuTriggerProps = ButtonProps extends infer Props
-  ? Props extends unknown
-    ? Omit<Props, "tone" | "onClick" | "type">
-    : never
-  : never;
+export type MenuTriggerProps = TriggerProps;
 
 export interface MenuPopupProps {
   /** The items, in groups separated by `Menu.Separator`. */
@@ -40,19 +36,18 @@ export interface MenuGroupProps {
   children: ReactNode;
 }
 
-export interface MenuRadioGroupProps<Value extends string> {
-  /** Names the choice, above its items, such as "Sort by". */
-  label: string;
+export interface MenuOption<Value extends string> {
   value: Value;
-  onValueChange: (value: Value) => void;
-  /** One `Menu.RadioItem` for each option. */
-  children: ReactNode;
+  label: string;
+  disabled?: boolean;
 }
 
-export interface MenuRadioItemProps {
-  value: string;
-  children: ReactNode;
-  disabled?: boolean;
+export interface MenuRadioGroupProps<Value extends string> {
+  /** Names the choice, above its options, such as "Sort by". */
+  label: string;
+  options: readonly MenuOption<Value>[];
+  value: Value;
+  onValueChange: (value: Value) => void;
 }
 
 export interface MenuCheckboxItemProps {
@@ -89,14 +84,18 @@ function Popup({ children }: MenuPopupProps) {
   );
 }
 
+/**
+ * An item's leading column: its icon, or the check of a chosen one. Every
+ * item keeps it, even empty, so labels line up.
+ */
+function Glyph({ children }: { children?: ReactNode }) {
+  return <span className={styles.glyph}>{children}</span>;
+}
+
 function Item({ children, icon, onClick, disabled }: MenuItemProps) {
   return (
     <BaseMenu.Item onClick={onClick} disabled={disabled} className={styles.item}>
-      {icon && (
-        <span className={styles.glyph}>
-          <Icon icon={icon} />
-        </span>
-      )}
+      <Glyph>{icon && <Icon icon={icon} />}</Glyph>
       <span className={styles.label}>{children}</span>
     </BaseMenu.Item>
   );
@@ -113,35 +112,33 @@ function Group({ label, children }: MenuGroupProps) {
 
 function RadioGroup<Value extends string>({
   label,
+  options,
   value,
   onValueChange,
-  children,
 }: MenuRadioGroupProps<Value>) {
   return (
-    <BaseMenu.RadioGroup value={value} onValueChange={onValueChange}>
+    <BaseMenu.RadioGroup
+      value={value}
+      // Base UI reports one of the options' values, which are all of type Value.
+      onValueChange={(chosen: Value) => onValueChange(chosen)}
+    >
       <BaseMenu.GroupLabel className={styles.groupLabel}>{label}</BaseMenu.GroupLabel>
-      {children}
+      {options.map((option) => (
+        <BaseMenu.RadioItem
+          key={option.value}
+          value={option.value}
+          disabled={option.disabled}
+          className={styles.item}
+        >
+          <Glyph>
+            <BaseMenu.RadioItemIndicator>
+              <Icon icon={Check} />
+            </BaseMenu.RadioItemIndicator>
+          </Glyph>
+          <span className={styles.label}>{option.label}</span>
+        </BaseMenu.RadioItem>
+      ))}
     </BaseMenu.RadioGroup>
-  );
-}
-
-/** Marks a chosen item with a check, in the column where other items show icons. */
-function Chosen({ indicator }: { indicator: ReactNode }) {
-  return <span className={styles.glyph}>{indicator}</span>;
-}
-
-function RadioItem({ value, children, disabled }: MenuRadioItemProps) {
-  return (
-    <BaseMenu.RadioItem value={value} disabled={disabled} className={styles.item}>
-      <Chosen
-        indicator={
-          <BaseMenu.RadioItemIndicator>
-            <Icon icon={Check} />
-          </BaseMenu.RadioItemIndicator>
-        }
-      />
-      <span className={styles.label}>{children}</span>
-    </BaseMenu.RadioItem>
   );
 }
 
@@ -153,13 +150,11 @@ function CheckboxItem({ checked, onCheckedChange, children, disabled }: MenuChec
       disabled={disabled}
       className={styles.item}
     >
-      <Chosen
-        indicator={
-          <BaseMenu.CheckboxItemIndicator>
-            <Icon icon={Check} />
-          </BaseMenu.CheckboxItemIndicator>
-        }
-      />
+      <Glyph>
+        <BaseMenu.CheckboxItemIndicator>
+          <Icon icon={Check} />
+        </BaseMenu.CheckboxItemIndicator>
+      </Glyph>
       <span className={styles.label}>{children}</span>
     </BaseMenu.CheckboxItem>
   );
@@ -170,8 +165,8 @@ function Separator() {
 }
 
 /**
- * Actions or choices that would crowd a view, behind a button: such as
- * sorting Findings, or showing the ones a person set aside. Arrow keys move
+ * Actions or choices that would crowd a view, behind a button: such as how
+ * to sort a list, or whether to show interrupted Runs. Arrow keys move
  * through its items, typing jumps to one, and Escape closes it.
  */
 export const Menu = {
@@ -181,7 +176,6 @@ export const Menu = {
   Item,
   Group,
   RadioGroup,
-  RadioItem,
   CheckboxItem,
   Separator,
 };

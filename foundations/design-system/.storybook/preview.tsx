@@ -1,5 +1,6 @@
 import type { Decorator, Preview } from "@storybook/react-vite";
 
+import { Announcer } from "../src/components/announcer/Announcer.tsx";
 import { forcedColors } from "../src/components/testing.ts";
 import "../src/fonts.ts";
 import "../src/styles.css";
@@ -16,13 +17,20 @@ const withTheme: Decorator = (Story, context) => {
   return <Story />;
 };
 
+// Components announce through the Announcer an app's shell provides, so every story has one.
+const withAnnouncer: Decorator = (Story) => (
+  <Announcer>
+    <Story />
+  </Announcer>
+);
+
 // In forced colors the person's contrast theme sets the colors. axe would
 // still read Chromium's unforced text fill color and report contrast that
 // isn't painted, so the light and dark runs check contrast instead.
 const a11yConfig = forcedColors() ? { rules: [{ id: "color-contrast", enabled: false }] } : {};
 
 const preview: Preview = {
-  decorators: [withTheme],
+  decorators: [withTheme, withAnnouncer],
   globalTypes: {
     theme: {
       description: "Color theme",

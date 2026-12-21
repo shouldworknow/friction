@@ -26,12 +26,12 @@ export const Findings: Story = {
       timeout: loadingDelay * 3,
     });
 
-    // It turns steadily, and with reduced motion, as here, turns once in no time and stays still.
+    // It turns steadily. Every test runs with reduced motion, so this checks
+    // that it stays still then: it turns once, in no time.
     const icon = status.querySelector("span")!;
     const style = getComputedStyle(icon);
     await expect(style.animationName).toBe("spin");
-    await expect(style.animationIterationCount).toBe(
-      matchMedia("(prefers-reduced-motion: reduce)").matches ? "1" : "infinite",
-    );
+    await expect(matchMedia("(prefers-reduced-motion: reduce)").matches).toBe(true);
+    await expect(style.animationIterationCount).toBe("1");
   },
 };

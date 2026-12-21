@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CircleHelp } from "lucide-react";
 import { expect, screen, waitFor } from "storybook/test";
 
-import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import { computedStyle, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Popover, type PopoverRootProps } from "./Popover.tsx";
 
 const meta = {
@@ -14,35 +14,46 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-function Strength({ defaultOpen = false }: Pick<PopoverRootProps, "defaultOpen">) {
+function Baseline({ defaultOpen = false }: Pick<PopoverRootProps, "defaultOpen">) {
   return (
     <Popover.Root defaultOpen={defaultOpen}>
-      <Popover.Trigger icon={CircleHelp} label="How strong Evidence is" size="small" />
-      <Popover.Popup title="How strong Evidence is">
-        Strong Evidence comes from several Runs and Records that agree. A single Run, or Records
-        open to another reading, is a promising sign rather than an established Finding.
-      </Popover.Popup>
+      <Popover.Trigger icon={CircleHelp} label="What a Baseline is" size="small" />
+      <Popover.Popup
+        title="Baseline"
+        description="A reference point against which an Experience is compared."
+      />
     </Popover.Root>
   );
 }
 
 /**
- * More about something on the page, beside it, such as what a strength of
- * Evidence means. It keeps the page usable and closes on Escape or a click
- * elsewhere, returning focus.
+ * More about something on the page, beside it, such as what a term means.
+ * It keeps the page usable and closes on Escape or a click elsewhere,
+ * returning focus.
  */
-export const ExplainStrength: Story = {
-  render: () => <Strength />,
+export const ExplainATerm: Story = {
+  render: () => <Baseline />,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
-    const trigger = canvas.getByRole("button", { name: "How strong Evidence is" });
+    const trigger = canvas.getByRole("button", { name: "What a Baseline is" });
 
-    await step("opens on a click, named by its title", async () => {
-      await userEvent.click(trigger);
-      const popover = await screen.findByRole("dialog", { name: "How strong Evidence is" });
+    await step("opens from the keyboard, named and described, with focus inside", async () => {
+      await userEvent.tab();
+      await userEvent.keyboard("{Enter}");
+      const popover = await screen.findByRole("dialog", { name: "Baseline" });
+      await expect(popover).toHaveAccessibleDescription(
+        "A reference point against which an Experience is compared.",
+      );
+      await waitFor(() => expect(popover).toHaveFocus());
       await settled();
       await expect(getComputedStyle(popover).backgroundColor).toBe(
         whenForced(systemColor("Canvas"), resolvedColor("surface.raised", canvasElement)),
       );
+      // Focused itself, it marks its leading edge, or shows a ring with forced colors.
+      const focus = computedStyle(popover, "outline-style", "box-shadow");
+      await expect(focus["outline-style"]).toBe(whenForced("solid", "none"));
+      if (!matchMedia("(forced-colors: active)").matches) {
+        await expect(focus["box-shadow"]).toContain("inset");
+      }
     });
 
     await step("closes on Escape, returning focus", async () => {
@@ -63,8 +74,8 @@ export const ExplainStrength: Story = {
 /** Open, beside what opened it. */
 export const Open: Story = {
   render: () => (
-    <div style={{ minHeight: "10rem" }}>
-      <Strength defaultOpen />
+    <div style={{ minHeight: "8rem" }}>
+      <Baseline defaultOpen />
     </div>
   ),
   play: async () => {

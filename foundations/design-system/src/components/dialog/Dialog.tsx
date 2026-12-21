@@ -2,8 +2,7 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import type { ComponentProps, ReactNode } from "react";
 
 import { dialog, heading } from "../../../styled-system/recipes";
-import { Button } from "../button/Button.tsx";
-import type { LucideIcon } from "../icon/Icon.tsx";
+import { Button, type TriggerProps } from "../button/Button.tsx";
 
 const styles = dialog();
 
@@ -12,11 +11,8 @@ export type DialogRootProps = Pick<
   "open" | "defaultOpen" | "onOpenChange" | "children"
 >;
 
-export interface DialogTriggerProps {
-  /** Leads the label, when it helps recognize the action at a glance. */
-  icon?: LucideIcon;
-  children: ReactNode;
-}
+/** A secondary button that opens the dialog. */
+export type DialogTriggerProps = TriggerProps;
 
 export interface DialogPopupProps {
   /** Names the task, such as "Compare after a Change". */
