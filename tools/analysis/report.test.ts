@@ -18,9 +18,34 @@ test("every sample citation opens its Record in a self-contained report", () => 
   expect(popovers.map(([, id]) => id)).toEqual([...new Set(citations)]);
 
   expect(html).toContain("I counted carryovers at their full point values");
-  expect(html.indexOf(sample.findings[0]!.title)).toBeLessThan(
-    html.indexOf(sample.findings[1]!.title),
+  const headings = [...html.matchAll(/<h2><span>\d+<\/span> (.*?)<\/h2>/g)];
+  expect(headings.map(([, title]) => title)).toEqual(sample.findings.map(({ title }) => title));
+});
+
+test("each citation displays its own Record, including the response to a tool call", () => {
+  const input = {
+    ...harbor,
+    records: {
+      request: "<question>",
+      call: { tool: "lookup", result: "reply" },
+      reply: { text: "found & saved" },
+    },
+  };
+  const claim = { statement: "A request was answered.", evidence: ["request", "call"] };
+  const analysis = { findings: [{ title: "Answer", claims: [claim] }] };
+
+  const html = renderReport(analysis, input, "Test");
+
+  const popovers = new Map(
+    [...html.matchAll(/<aside popover id="record-([^"]+)">([\s\S]*?)<\/aside>/g)].map(
+      ([, id, body]) => [id, body],
+    ),
   );
+  expect(popovers.get("request")).toContain("&lt;question&gt;");
+  expect(popovers.get("request")).not.toContain("found &amp; saved");
+  expect(popovers.get("call")).toContain("lookup");
+  expect(popovers.get("call")).toContain("found &amp; saved");
+  expect(html).not.toContain("<question>");
 });
 
 test("shows the result of a cited call and treats generated text as plain text", () => {
