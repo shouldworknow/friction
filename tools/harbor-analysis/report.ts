@@ -54,13 +54,15 @@ function lookupSummary(run: EvidenceGroup["byRun"][number]) {
   return escape(parts.join(" · "));
 }
 
+const inlineLimit = 8;
+
 function renderGroup(group: EvidenceGroup) {
-  const { label, count, shared, byRun, lookups, cited } = group;
-  const showHistory = cited > 8;
+  const { label, refs, shared, byRun, lookups, cited } = group;
+  const showHistory = cited > inlineLimit;
   const coverage = showHistory ? ` · ${cited} of ${lookups.size} lookups cited` : "";
-  const heading = `<h3>${label} · ${count} Records${coverage}</h3>`;
-  if (!showHistory && byRun.every((run) => run.ids.length <= 8)) {
-    return `<section>${heading}${group.refs.map(renderCitation).join("")}</section>`;
+  const heading = `<h3>${label} · ${refs.length} ${refs.length === 1 ? "Record" : "Records"}${coverage}</h3>`;
+  if (!showHistory && byRun.every((run) => run.ids.length <= inlineLimit)) {
+    return `<section>${heading}${refs.map(renderCitation).join("")}</section>`;
   }
 
   const runs = byRun.map((run) => {
@@ -70,7 +72,7 @@ function renderGroup(group: EvidenceGroup) {
         return issue ? recordButton(id, issue + " · " + id) : renderCitation(id);
       })
       .join("");
-    if (!showHistory && run.ids.length <= 8) return buttons;
+    if (!showHistory && run.ids.length <= inlineLimit) return buttons;
     const records = `${run.ids.length} Records`;
     const runCoverage =
       showHistory && run.cited < run.calls.length ? ` · ${run.cited} lookups cited` : "";
@@ -127,10 +129,12 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
     : "Planning a cycle in Harbor";
   const context = comparison
     ? renderComparison(comparison)
-    : "<p>These five Runs took place before Harbor exposed remaining estimates.</p>";
+    : `<p>These five Runs took place before Harbor exposed remaining estimates.</p><p>${escape(input.goal)}</p>`;
+
   const findings = analysis.findings
     .map((finding, index) => renderFinding(finding, index, comparison))
     .join("\n");
+
   const ids = citedRecordIds(analysis);
   for (const id of Object.keys(comparison?.sources ?? {})) ids.add(id);
   const evidence = Array.from(ids, (id) => renderEvidence(id, input.records)).join("\n");
@@ -148,7 +152,6 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
   <small>Friction · ${comparison ? 10 : 5} Runs · ${escape(source)}</small>
   <h1>${title}</h1>
   ${context}
-  ${comparison ? "" : `<p>${escape(input.goal)}</p>`}
   <details>
     <summary>How to read the references</summary>
     <p>Open Evidence under a Claim and select a Record to check the analyst’s interpretation.</p>

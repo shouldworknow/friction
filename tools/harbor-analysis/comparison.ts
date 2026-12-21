@@ -3,7 +3,7 @@ import changed from "./harbor-changed.json" with { type: "json" };
 
 type Records = typeof harbor.records | typeof changed;
 
-function investigation(prefix: string, label: string, source: Records) {
+function qualify(prefix: string, source: Records) {
   const entries = Object.entries(source).map(([id, record]) => {
     const value =
       typeof record === "object" && "result" in record
@@ -11,14 +11,24 @@ function investigation(prefix: string, label: string, source: Records) {
         : record;
     return [prefix + id, value] as const;
   });
+  return Object.fromEntries(entries);
+}
+
+function issueLookups(records: ReturnType<typeof qualify>) {
   const lookups = new Map<string, string>();
-  for (const [id, value] of entries) {
+  for (const [id, value] of Object.entries(records)) {
     if (typeof value !== "object" || !("tool" in value) || value.tool !== "get_issue") continue;
     if ("issueId" in value.arguments && typeof value.arguments.issueId === "string") {
       lookups.set(id, value.arguments.issueId);
     }
   }
 
+  return lookups;
+}
+
+function investigation(prefix: string, label: string, source: Records) {
+  const records = qualify(prefix, source);
+  const lookups = issueLookups(records);
   const runs = [1, 2, 3, 4, 5].map((number) => {
     const start = prefix + "R" + number + ".";
     const calls = [...lookups.keys()].filter((id) => id.startsWith(start));
@@ -48,12 +58,11 @@ function investigation(prefix: string, label: string, source: Records) {
       shared,
       byRun,
       lookups,
-      count: refs.length,
       cited: byRun.reduce((sum, run) => sum + run.cited, 0),
     };
   }
 
-  return { records: Object.fromEntries(entries), evidence, draft: draftTotals(source.AFTER) };
+  return { records, evidence, draft: draftTotals(source.AFTER) };
 }
 
 const capacity = 30;
@@ -71,7 +80,7 @@ const baseline = investigation("B.", "Baseline", harbor.records);
 const after = investigation("C.", "After the Change", changed);
 
 function groupEvidence(ids: readonly string[]) {
-  return [baseline.evidence(ids), after.evidence(ids)].filter((group) => group.count > 0);
+  return [baseline.evidence(ids), after.evidence(ids)].filter((group) => group.refs.length > 0);
 }
 
 export type EvidenceGroup = ReturnType<typeof groupEvidence>[number];

@@ -8,21 +8,27 @@ import sample from "./sample.json" with { type: "json" };
 import { harborComparison } from "./comparison.ts";
 import comparisonSample from "./comparison.sample.json" with { type: "json" };
 
+const experiments = {
+  analyze: { input: harbor, saved: sample, source: "Saved analysis" },
+  compare: { input: harborComparison, saved: comparisonSample, source: "Saved comparison" },
+};
+
 async function loadAnalysis(args: string[]) {
-  const compare = args[0] === "compare";
-  const input = compare ? harborComparison : harbor;
-  const options = compare ? args.slice(1) : args;
+  const command = args[0] === "compare" ? "compare" : "analyze";
+  const options = command === "compare" ? args.slice(1) : args;
+  const { input, saved, source } = experiments[command];
 
   if (options.length === 0) {
-    const analysis = validateAnalysis(compare ? comparisonSample : sample, input.records);
-    const source = compare ? "Saved comparison" : "Saved analysis";
+    const analysis = validateAnalysis(saved, input.records);
     return { input, analysis, source, trace: undefined };
   }
+
   if (options.length === 1 && options[0] === "--codex") {
     const result = await analyze(input);
     return { input, ...result, source: "Codex CLI" };
   }
-  throw new Error(`Usage: vp run ${compare ? "compare" : "analyze"} [--codex]`);
+
+  throw new Error(`Usage: vp run ${command} [--codex]`);
 }
 
 function saveJson(path: string, value: unknown) {
