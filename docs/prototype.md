@@ -58,7 +58,7 @@ Defer hosted deployment, authentication providers, multi-tenancy and distributio
 
 Use two independently implemented project management MCP servers to evaluate Friction.
 
-**Controlled evaluation.** Start with [Harbor](../tools/project-management-mcp/README.md) and deliberately introduce problems to investigate. Use automated evaluations to assess detection of known issues, accuracy of Evidence references and support for Recommendations.
+**Controlled evaluation.** Start with [Harbor](../examples/harbor/README.md) and deliberately introduce problems to investigate. Use automated evaluations to assess detection of known issues, accuracy of Evidence references and support for Recommendations.
 
 **Blind evaluation.** Have an independent coding agent build a second server from a realistic product brief, without deliberately introducing problems. Keep Friction’s detection logic, evaluation criteria and known problems from the controlled evaluation hidden from the agent. Freeze the initial version of Friction before investigating this server.
 

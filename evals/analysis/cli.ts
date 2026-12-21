@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import curated from "../sample.json" with { type: "json" };
+import curated from "@friction/harbor/sample.json" with { type: "json" };
 import curatedReview from "./cases/curated.review.json" with { type: "json" };
 import original from "./cases/original.json" with { type: "json" };
 import originalReview from "./cases/original.review.json" with { type: "json" };

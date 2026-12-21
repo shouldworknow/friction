@@ -1,9 +1,10 @@
 {
-  "name": "@friction/harbor-analysis",
+  "name": "@friction/evals",
   "private": true,
   "type": "module",
   "devDependencies": {
     "@friction/analysis": "workspace:*",
+    "@friction/harbor": "workspace:*",
     "effect": "catalog:"
   }
 }

@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
-import { harbor } from "../harbor.ts";
-import sample from "../sample.json" with { type: "json" };
+import { harbor } from "@friction/harbor/analysis";
+import sample from "@friction/harbor/sample.json" with { type: "json" };
 import curatedReview from "./cases/curated.review.json" with { type: "json" };
 import original from "./cases/original.json" with { type: "json" };
 import originalReview from "./cases/original.review.json" with { type: "json" };

@@ -14,6 +14,6 @@ Run `./setup` from the repository root. If it installs Vite+ locally, run `sourc
 
 See the [development guide](docs/development.md) for prerequisites, Git hooks and focused checks.
 
-## Try the Harbor analysis
+## Try Harbor offline
 
-After setup, run `vp run analyze` and open the printed file URL. The [offline example](tools/harbor-analysis/README.md) shows Findings from five saved Harbor Runs. Expand Evidence under a Claim to inspect the cited Records.
+After setup, run `vp run analyze` to explore five saved Runs of the [Harbor example](examples/harbor/README.md). Run `vp run compare` to see what changed when Harbor exposed remaining estimates. Each command prints a file URL. Open it and expand Evidence under a Claim to inspect its sources.

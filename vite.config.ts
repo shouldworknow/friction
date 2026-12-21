@@ -21,7 +21,7 @@ export default defineConfig({
       "typescript/no-unsafe-member-access": "error",
       "typescript/no-unsafe-return": "error",
       "typescript/switch-exhaustiveness-check": "error",
-      // Vitest needs DOM declarations, but these tools run in Node.js.
+      // Vitest needs DOM declarations, but this code runs in Node.js.
       "no-restricted-globals": ["error", "document", "window"],
       "vitest/no-conditional-in-test": "error",
       complexity: ["error", 10],
@@ -32,7 +32,7 @@ export default defineConfig({
   test: {
     allowOnly: false,
     coverage: {
-      include: ["capabilities/**/*.ts", "tools/**/*.ts"],
+      include: ["capabilities/**/*.ts", "evals/**/*.ts", "examples/**/*.ts", "tools/**/*.ts"],
       reporter: ["text"],
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },

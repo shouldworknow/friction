@@ -23,3 +23,4 @@ node_modules/
 # Local analysis reports
 /tools/analysis/output/
 /tools/harbor-analysis/output/
+/examples/harbor/output/
