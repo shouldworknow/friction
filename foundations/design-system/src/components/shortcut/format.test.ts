@@ -11,9 +11,21 @@ describe("shortcutLabel", () => {
     ["Alt+ArrowUp", true, "⌥↑"],
     ["Escape", false, "Esc"],
     ["Enter", true, "↵"],
+    ["Mod+Space", true, "⌘Space"],
+    ["Shift+Tab", false, "Shift Tab"],
+    ["Shift+Tab", true, "⇧⇥"],
+    ["Backspace", false, "Backspace"],
+    ["Mod+Backspace", true, "⌘⌫"],
+    ["Mod++", false, "Ctrl +"],
+    ["Mod+k", true, "⌘K"],
   ])("%s on a Mac (%s) reads as %s", (keys, mac, label) => {
     expect(shortcutLabel(keys, mac)).toBe(label);
   });
+});
+
+test("refuses a modifier it doesn't know, rather than drop it", () => {
+  expect(() => shortcutLabel("Ctrl+K", false)).toThrow(/Ctrl/);
+  expect(() => shortcutLabel("Cmd+K", true)).toThrow(/Cmd/);
 });
 
 describe("ariaKeyShortcuts", () => {
@@ -22,6 +34,7 @@ describe("ariaKeyShortcuts", () => {
     ["Mod+K", false, "Control+K"],
     ["Shift+Mod+P", false, "Control+Shift+P"],
     ["Escape", true, "Escape"],
+    ["Mod+Space", false, "Control+Space"],
   ])("%s on a Mac (%s) is %s", (keys, mac, aria) => {
     expect(ariaKeyShortcuts(keys, mac)).toBe(aria);
   });
@@ -33,6 +46,8 @@ describe("spokenShortcut", () => {
     ["Mod+K", false, "Control K"],
     ["Alt+ArrowUp", true, "Option Up arrow"],
     ["Escape", false, "Escape"],
+    ["Shift+Tab", false, "Shift Tab"],
+    ["Mod+Backspace", true, "Command Backspace"],
   ])("%s on a Mac (%s) is said as %s", (keys, mac, spoken) => {
     expect(spokenShortcut(keys, mac)).toBe(spoken);
   });

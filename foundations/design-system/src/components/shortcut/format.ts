@@ -13,6 +13,7 @@ const appleSymbols: Record<string, string> = {
   Meta: "⌘",
 };
 const names: Record<string, string> = { Control: "Ctrl", Alt: "Alt", Shift: "Shift", Meta: "Win" };
+// Keys named alike everywhere, then those Apple's platforms show as symbols.
 const keyNames: Record<string, string> = {
   ArrowUp: "↑",
   ArrowDown: "↓",
@@ -20,13 +21,34 @@ const keyNames: Record<string, string> = {
   ArrowRight: "→",
   Enter: "↵",
   Escape: "Esc",
+  Space: "Space",
+  Tab: "Tab",
+  Backspace: "Backspace",
+  Delete: "Del",
 };
+const appleKeyNames: Record<string, string> = { Tab: "⇥", Backspace: "⌫", Delete: "⌦" };
 
-/** A shortcut's keys, with `Mod` resolved and modifiers in the platform's order. */
+const isModifier = (part: string): part is (typeof modifiers)[number] =>
+  (modifiers as readonly string[]).includes(part);
+
+/**
+ * A shortcut's keys, with `Mod` resolved and modifiers in the platform's
+ * order. A modifier it doesn't know, such as "Ctrl", is a mistake, so it
+ * throws rather than drop it.
+ */
 function parse(keys: string, mac: boolean) {
-  const parts = keys.split("+").map((part) => (part === "Mod" ? (mac ? "Meta" : "Control") : part));
+  // A final "+" is the plus key, as in "Mod++".
+  const parts = keys
+    .split(/\+(?!$)/u)
+    .map((part) => (part === "Mod" ? (mac ? "Meta" : "Control") : part));
   const key = parts.at(-1) ?? "";
   const held = parts.slice(0, -1);
+  const unknown = held.find((part) => !isModifier(part));
+  if (unknown !== undefined) {
+    throw new Error(
+      `"${unknown}" in "${keys}" isn't a modifier: use Mod, Control, Alt, Shift or Meta.`,
+    );
+  }
   // Apple's order puts ⌘ last; others name Ctrl first.
   const order = mac ? ["Control", "Alt", "Shift", "Meta"] : ["Control", "Shift", "Alt", "Meta"];
   const sorted = order.filter((modifier) => held.includes(modifier));
@@ -36,7 +58,10 @@ function parse(keys: string, mac: boolean) {
 /** How a shortcut reads, such as "⇧⌘P" or "Ctrl Shift P". */
 export function shortcutLabel(keys: string, mac: boolean): string {
   const { held, key } = parse(keys, mac);
-  const name = keyNames[key] ?? key.toUpperCase();
+  const name =
+    (mac ? appleKeyNames[key] : undefined) ??
+    keyNames[key] ??
+    (key.length === 1 ? key.toUpperCase() : key);
   return mac
     ? [...held.map((modifier) => appleSymbols[modifier]), name].join("")
     : [...held.map((modifier) => names[modifier]), name].join(" ");
@@ -46,7 +71,7 @@ export function shortcutLabel(keys: string, mac: boolean): string {
 export function ariaKeyShortcuts(keys: string, mac: boolean): string {
   const { held, key } = parse(keys, mac);
   const ordered = modifiers.filter((modifier) => held.includes(modifier));
-  return [...ordered, key].join("+");
+  return [...ordered, key.length === 1 ? key.toUpperCase() : key].join("+");
 }
 
 const spokenModifiers: Record<string, [apple: string, other: string]> = {

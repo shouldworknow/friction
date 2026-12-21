@@ -16,18 +16,22 @@ describe("formatDuration", () => {
     expect(formatDuration(milliseconds)).toEqual({ text, iso });
   });
 
-  test("leaves out seconds past an hour, where they no longer help", () => {
-    expect(formatDuration(3_661_000).text).toBe("1 h 1 min");
+  test("leaves out seconds past an hour, where they no longer help, but not for machines", () => {
+    expect(formatDuration(3_661_000)).toEqual({ text: "1 h 1 min", iso: "PT1H1M1S" });
   });
 
-  test("rounds to the precision it shows", () => {
-    expect(formatDuration(4249).text).toBe("4.2 s");
-    expect(formatDuration(59_600).text).toBe("1 min");
+  test("rounds to the precision it shows, and tells machines the exact length", () => {
+    expect(formatDuration(4249)).toEqual({ text: "4.2 s", iso: "PT4.249S" });
+    expect(formatDuration(59_600)).toEqual({ text: "1 min", iso: "PT59.6S" });
   });
 
-  test("refuses a negative or unknown length", () => {
-    expect(() => formatDuration(-1)).toThrow(RangeError);
+  test("reads a negative length, as from clocks that disagree, as none", () => {
+    expect(formatDuration(-3)).toEqual({ text: "0 ms", iso: "PT0S" });
+  });
+
+  test("refuses an unknown length", () => {
     expect(() => formatDuration(Number.NaN)).toThrow(RangeError);
+    expect(() => formatDuration(Number.POSITIVE_INFINITY)).toThrow(RangeError);
   });
 });
 
@@ -38,7 +42,7 @@ describe("formatCount", () => {
     [5, "5 Runs"],
     [1234, "1,234 Runs"],
   ])("%i reads as %s", (count, text) => {
-    expect(formatCount(count, "Run")).toBe(text);
+    expect(formatCount(count, "Run", "Runs")).toBe(text);
   });
 
   test("takes an irregular plural", () => {
@@ -70,6 +74,8 @@ describe("formatRelative", () => {
 
   test.each([
     [10, "just now"],
+    [50, "just now"],
+    [60, "1 minute ago"],
     [90, "1 minute ago"],
     [45 * 60, "45 minutes ago"],
     [3 * 3600, "3 hours ago"],
@@ -77,6 +83,17 @@ describe("formatRelative", () => {
     [5 * 86_400, "5 days ago"],
   ])("%i seconds before reads as %s", (seconds, text) => {
     expect(formatRelative(before(seconds), now)).toBe(text);
+  });
+
+  test("counts days by the calendar, in the time zone", () => {
+    const early = new Date("2027-01-04T01:00:00Z");
+    expect(formatRelative(new Date("2027-01-02T23:00:00Z"), early, "UTC")).toBe("2 days ago");
+    expect(formatRelative(new Date("2027-01-03T00:30:00Z"), early, "UTC")).toBe("yesterday");
+    // Already 4 January in Vilnius, two hours ahead.
+    const evening = new Date("2027-01-03T23:00:00Z");
+    expect(formatRelative(new Date("2027-01-02T21:00:00Z"), evening, "Europe/Vilnius")).toBe(
+      "2 days ago",
+    );
   });
 
   test("says when something is still to come", () => {

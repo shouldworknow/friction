@@ -1,10 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, screen, waitFor } from "storybook/test";
 
 import { Table } from "../table/Table.tsx";
 import { Text } from "../text/Text.tsx";
 import { Count, Duration, Time } from "./Figures.tsx";
-import { formatTime } from "./format.ts";
 
 const meta = {
   title: "Components/Figures",
@@ -46,7 +45,7 @@ export const InATable: Story = {
               <Duration milliseconds={took!} />
             </Table.Cell>
             <Table.Cell align="end">
-              <Count count={steps!} unit="Step" />
+              <Count count={steps!} unit="Step" plural="Steps" />
             </Table.Cell>
           </Table.Row>
         ))}
@@ -54,7 +53,8 @@ export const InATable: Story = {
     </Table.Root>
   ),
   play: async ({ canvas }) => {
-    const [time] = canvas.getAllByText(formatTime(new Date(started), "precise"));
+    // Tests run in London, where January keeps UTC.
+    const [time] = canvas.getAllByText("4 Jan 2027, 14:01:40");
     await expect(time!.tagName).toBe("TIME");
     await expect(time).toHaveAttribute("datetime", "2027-01-04T14:01:40.000Z");
     await expect(canvas.getByText("1 min 12 s")).toHaveAttribute("datetime", "PT1M12S");
@@ -74,9 +74,28 @@ export const Relative: Story = {
       <Time value={new Date(Date.now() - 3 * 3600 * 1000)} shows="relative" />
     </Text>
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const time = canvas.getByText("3 hours ago");
-    await expect(time).toHaveAttribute("title");
-    await expect(time.getAttribute("title")).toMatch(/\d{2}:\d{2}:\d{2}$/);
+    await expect(time.tagName).toBe("TIME");
+    await userEvent.hover(time);
+    const exact = await screen.findByText(/^\d{1,2} \w+ \d{4}, \d{2}:\d{2}:\d{2}$/u);
+    await waitFor(() => expect(exact).toBeVisible());
+    // The exact moment changes with every run, so it's put away before the screenshot.
+    await userEvent.unhover(time);
+    await waitFor(() => expect(screen.queryByText(exact.textContent)).toBeNull());
+  },
+};
+
+/** A moment or length that can't be read shows as unknown, rather than break the page. */
+export const Unknown: Story = {
+  render: () => (
+    <Text as="p" variant="supporting">
+      Started <Time value="not a date" />, took <Duration milliseconds={Number.NaN} />, ran{" "}
+      <Duration milliseconds={-3} />
+    </Text>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText("—")).toHaveLength(2);
+    await expect(canvas.getByText("0 ms")).toHaveAttribute("datetime", "PT0S");
   },
 };
