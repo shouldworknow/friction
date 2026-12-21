@@ -51,6 +51,8 @@ async function run(
       Effect.provide(actorLayer(key, records.request)),
       Effect.timeout(limits.timeoutMs),
     );
+    // Effect can start the first request before it checks the signal.
+    signal?.throwIfAborted();
     const reflection = await Effect.runPromise(program, { signal });
     records.finish(snapshot(), reflection);
   } catch (error) {
