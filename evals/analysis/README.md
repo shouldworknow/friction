@@ -18,6 +18,6 @@ Friction compares citations wherever the same Claim statement appears exactly on
 
 The two coverage checks follow the Claims reviewers selected about manual arithmetic and saved fixes. Friction checks the reported gaps against those Claims’ own citations. A Record missing from a Claim may appear elsewhere, including in the reviewer’s Evidence.
 
-The numeric comparisons use reviewer-selected excerpts. Friction checks that the quoted number appears, but a reviewer could mistake eight points of CSV fixes for eight points of work underway. Only explicit counts are compared. “All five” counts. “Every Run” implies a number. “Not extracted” means the reviewer supplied no number. The reference includes repeated calls in the total, uses distinct issues for exhaustive retrieval, sums estimates for in-progress issues in the draft and uses reviewed reflections for manual arithmetic.
+The numeric comparisons use reviewer-selected excerpts. Friction checks that the quoted number appears, but a reviewer could still misattribute a figure (such as mistaking eight points of CSV fixes for eight points of work underway). See [criteria.ts](criteria.ts) for the exact count extraction rules and reference calculations.
 
 Repeat a review when a decision depends on a disputed judgment. This familiar Scenario can reveal regressions in these cases. It cannot establish a model ranking or how well a change generalizes.

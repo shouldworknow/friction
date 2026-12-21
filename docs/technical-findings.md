@@ -20,9 +20,9 @@ For Friction’s server, Effect MCP reused application schemas and handled a con
 
 The initial Effect 4.2.1 adapter rejected session deletion and allowed a change of identity within a session. Enabling `allowSessionTermination` and binding each session to its authenticated owner resolved both issues. Retest these behaviors and permission changes on upgrades. The server API was unstable in that version. Both MCP trials used controlled fixtures.
 
-## Observation storage
+## Record storage
 
-PostgreSQL served indexed Run timelines fastest. DuckDB attached to PostgreSQL delegated all three queries back to it by default. At one million narrow Observations, retry analysis took 197 ms in PostgreSQL and 23 ms on Parquet, but exporting the snapshot took 175 ms. Repeated analysis justified the export in this workload. Show the snapshot’s scope and freshness. Recheck with realistic payloads and concurrent writes before investing in a separate analytics pipeline.
+PostgreSQL served indexed Run timelines fastest. DuckDB attached to PostgreSQL delegated all three queries back to it by default. At one million narrow Records, retry analysis took 197 ms in PostgreSQL and 23 ms on Parquet, but exporting the snapshot took 175 ms. Repeated analysis justified the export in this workload. Show the snapshot’s scope and freshness. Recheck with realistic payloads and concurrent writes before investing in a separate analytics pipeline.
 
 ## Queries and migrations
 
@@ -32,7 +32,7 @@ Keep the Kysely bridge private. Test bound parameters against PostgreSQL and acc
 
 Drizzle Kit caught diverging schema snapshots and kept one migration history. Version 0.31.11 exited successfully without writing a migration when a rename needed interactive input. Check generated output and compare the replayed schema with the declaration.
 
-Drizzle Kit, pgschema and pg-delta all omitted a necessary backfill. Test fresh installs and upgrades with existing data. A direct rename broke older workers. Stage changes when versions overlap. Squawk missed a loss of Workspace isolation, so exercise row-level security with the application role, missing Workspace context and overlapping IDs across Workspaces.
+Drizzle Kit, pgschema and pg-delta all omitted a necessary backfill. Test fresh installs and upgrades with existing data. A direct rename broke older workers. Stage changes when versions overlap. Squawk missed a loss of workspace isolation, so exercise row-level security with the application role, missing workspace context and overlapping IDs across workspaces.
 
 ## Local execution and recovery
 
@@ -44,7 +44,7 @@ An Effect supervisor avoided a separate process manager. Process Compose handled
 
 ## Web application
 
-With 50,000 cached Observations, filtering the timeline and updating counts took a median 1.1 ms with TanStack Query and 5.7 ms with an indexed TanStack DB collection in Redact. React gave the same ordering. The test excluded network and rendering to screen. Revisit collections for joins across views or coordinated optimistic edits.
+With 50,000 cached Records, filtering the timeline and updating counts took a median 1.1 ms with TanStack Query and 5.7 ms with an indexed TanStack DB collection in Redact. React gave the same ordering. The test excluded network and rendering to screen. Revisit collections for joins across views or coordinated optimistic edits.
 
 Shared component APIs kept feature code free of CSS with both Panda CSS and CSS Modules. Panda also rejected a spacing token used as a color, though raw CSS variables escaped its checks. Keep those references in the theme. Both Redact and React passed the tested SSR, keyboard and hot reload flows with Base UI in Chrome. Computed style checks caught cascade issues that builds missed. Other browsers and screen readers remain unverified.
 

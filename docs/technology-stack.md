@@ -28,9 +28,9 @@ Build the shared design system with Base UI for behavior and Panda CSS for styli
 
 ## Identity and access
 
-Use embedded authentication with support for external identity providers through OAuth and OpenID Connect. Provide an implicit local identity and personal Workspace so developers can use Friction without signing in.
+Use embedded authentication with support for external identity providers through OAuth and OpenID Connect. Provide an implicit local identity and personal workspace so developers can use Friction without signing in.
 
-Friction owns authorization. Workspaces define ownership and isolation boundaries. Use Workspace-level roles with independently configurable Project access.
+Friction owns authorization. Workspaces define ownership and isolation boundaries. Use workspace-level roles with independently configurable project access.
 
 Allow coding agents to act on behalf of developers with delegated permissions. Support independent service accounts for CI and autonomous processes later.
 
@@ -42,21 +42,21 @@ Friction owns the agent loop. Use Effect AI for model interaction and the [offic
 
 For the [local Harbor analysis prototype](../examples/harbor/README.md#generate-a-fresh-analysis), Codex CLI manages its own analysis loop over saved Records. Friction prepares the inputs, limits execution, validates the result and renders the report. This exception is limited to the prototype analyst.
 
-Use Playwright for investigating web applications. Start with semantic interaction and capture screenshots as Evidence. Support visual interaction and Playwright MCP later.
+Use Playwright for investigating web applications. Start with semantic interaction and capture screenshots as Records. Support visual interaction and Playwright MCP later.
 
-## Data and Evidence
+## Data and Records
 
-Use [PostgreSQL](technical-findings.md#observation-storage) as the source of truth for application state and structured Observations.
+Use [PostgreSQL](technical-findings.md#record-storage) as the source of truth for application state and structured Records.
 
 Define schemas with Drizzle, manage migrations with [Drizzle Kit](technical-findings.md#queries-and-migrations) and lint them with Squawk. Generate Kysely types from the migrated database. Use Kysely for query construction and Effect SQL for execution and transactions.
 
 Store large artifacts such as screenshots and recordings behind a shared storage interface, backed by the local filesystem or S3-compatible object storage.
 
-Redact sensitive data before persistence by default. Allow explicit exceptions for trusted environments and support different retention policies for different kinds of Evidence.
+Redact sensitive data before persistence by default. Allow explicit exceptions for trusted environments and support different retention policies for different kinds of Records.
 
 ## Observability
 
-Instrument Friction with OpenTelemetry. Keep credentials and raw Evidence out of operational telemetry.
+Instrument Friction with OpenTelemetry. Keep credentials and raw Records out of operational telemetry.
 
 Use structured terminal logs by default and provide [OpenObserve](technical-findings.md#evaluations-and-observability) on demand for local observability.
 
@@ -68,7 +68,7 @@ Distribute Friction through npm, with support for `npx`. Target macOS and Linux 
 
 Manage local services with an [Effect supervisor](technical-findings.md#local-execution-and-recovery). Pin native dependencies to each release, bundle PostgreSQL and download Temporal and OpenObserve on demand. Support existing PostgreSQL instances. Run browsers on the developer’s machine.
 
-When using Friction locally, share one instance per repository across worktrees. Keep Investigation history and Evidence available across worktrees while isolating execution environments.
+When using Friction locally, share one instance per repository across worktrees. Keep Investigation history and Records available across worktrees while isolating execution environments.
 
 Deploy the application and workers separately on managed containers. Use managed PostgreSQL, Temporal, S3-compatible object storage and browser infrastructure.
 
@@ -81,5 +81,3 @@ The [development environment](development-environment.md) defines workspace orga
 Use Vitest for automated tests, Vitest Browser Mode for frontend behavior and Playwright for end-to-end testing. Develop and document components in Storybook, with automated accessibility and visual regression checks.
 
 Use [Vitest and Effect for evaluations](technical-findings.md#evaluations-and-observability), starting with analysis quality. Keep evaluation criteria, results and CI decisions independent of experiment tracking.
-
-[Product vision](product.md) · [Strategy](strategy.md) · [Experience principles](experience.md) · [Engineering principles](engineering.md) · [Architecture](architecture.md)

@@ -10,11 +10,11 @@ Build Friction as a modular monolith organized around domain capabilities. Each 
 
 Keep the domain model independent of interface frameworks, protocols, storage and execution infrastructure.
 
-### Separate evidence collection from analysis
+### Separate Record collection from analysis
 
-An Investigation can draw on Evidence from agent exploration, production usage and other sources. Keep analysis independent of how that Evidence was collected.
+An Investigation can draw on Records from agent exploration, production usage and other sources. Keep analysis independent of how those Records were collected.
 
-Preserve the origin and Context of each Observation. Keep Findings linked to their supporting Evidence so developers can trace an interpretation back to what Friction observed.
+Preserve the origin and Context of each Record. Keep Findings and Claims linked to their supporting Evidence so developers can trace an interpretation back to the underlying Records.
 
 ### Separate agent execution from interface integrations
 
@@ -44,9 +44,9 @@ Keep restricted Actions discoverable so we can observe what the agent chooses. W
 
 ### Preserve interrupted Runs
 
-Persist Observations as a Run progresses. Treat failures in the System under investigation as part of the Experience.
+Persist Records as a Run progresses. Treat failures in the System under investigation as part of the Experience.
 
-When an infrastructure failure interrupts a Run, retain its Evidence and continue the Investigation with a new Run. The interrupted Run may already have changed the System, so start a replacement automatically only when it is safe to do so. Otherwise, require confirmation.
+When an infrastructure failure interrupts a Run, retain its Records and continue the Investigation with a new Run. The interrupted Run may already have changed the System, so start a replacement automatically only when it is safe to do so. Otherwise, require confirmation.
 
 ## Deployment and infrastructure
 
@@ -62,9 +62,9 @@ Hosted Investigations run independently of user sessions.
 
 ### Separate transactional and analytical storage
 
-Keep transactional and analytical storage logically separate from the beginning. Use separate interfaces for recording and querying Observations so storage can evolve independently for each access pattern.
+Keep transactional and analytical storage logically separate from the beginning. Use separate interfaces for storing and querying Records so storage can evolve independently for each access pattern.
 
-Start with [PostgreSQL](technical-findings.md#observation-storage) for both. Bundle PostgreSQL locally, support existing instances and use managed PostgreSQL when hosted. Add Parquet snapshots for exploration with DuckDB when repeated analysis of the same data warrants it.
+Start with [PostgreSQL](technical-findings.md#record-storage) for both. Bundle PostgreSQL locally, support existing instances and use managed PostgreSQL when hosted. Add Parquet snapshots for exploration with DuckDB when repeated analysis of the same data warrants it.
 
 ### Use Temporal for durable Investigations
 
@@ -73,5 +73,3 @@ Investigations run in the background and can survive interruptions. Use [Tempora
 Model each Investigation as a Workflow and each Run as a child Workflow. Execute the agent loop as a single Activity without automatic retries.
 
 Start Temporal and its workers on demand locally. Reviewing existing Findings should require neither.
-
-[Product vision](product.md) · [Strategy](strategy.md) · [Experience principles](experience.md) · [Engineering principles](engineering.md)

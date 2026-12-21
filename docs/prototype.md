@@ -72,6 +72,6 @@ The prototype must demonstrate both product and technical success.
 
 **Product success.** Friction discovers a meaningful problem the developer hadn’t anticipated during the blind evaluation. The Evidence motivates a Change, and the Comparison helps the developer determine whether the Experience improved.
 
-**Technical success.** Developers and coding agents can complete the workflow through their respective interfaces. Investigations have reproducible starting conditions, survive interruptions and preserve Evidence from interrupted Runs. Every Finding can be traced back to its supporting Evidence.
+**Technical success.** Developers and coding agents can complete the workflow through their respective interfaces. Investigations have reproducible starting conditions, survive interruptions and preserve Records from interrupted Runs. Every Finding can be traced back to its supporting Evidence.
 
 **Exceptional success.** Friction uncovers something conventional testing or code review would likely have missed, changes how we think about designing software and makes us want to use it on another project.

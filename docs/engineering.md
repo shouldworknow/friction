@@ -51,5 +51,3 @@ When mistakes recur, address them through architecture, types, tooling, or autom
 ## Leave things better than you found them
 
 Look for opportunities to improve the codebase, the tools, and the experience of working with them. Keep changes focused. When an improvement deserves separate attention, record the friction while the context is fresh.
-
-[Product vision](product.md) · [Strategy](strategy.md) · [Experience principles](experience.md) · [Architecture](architecture.md) · [Development workflow](development-workflow.md)
