@@ -6,7 +6,7 @@ Before requiring a new status check, confirm it passes on the PR and comes from 
 
 ## Manual GitHub settings
 
-- Install [Renovate](https://github.com/apps/renovate/installations/new) for `shouldworknow/friction` once [its configuration](../../.github/renovate.json) is on `main`, and grant it read access to Dependabot alerts.
+- Keep [Renovate](https://github.com/apps/renovate/installations/new) installed for `shouldworknow/friction` with read access to Dependabot alerts, using [its configuration](../../.github/renovate.json).
 - Set pull request creation to collaborators only and enable private vulnerability reporting in GitHub. Planning verifies both settings; investigate any unreadable policy before applying.
 
 ## Validate a change

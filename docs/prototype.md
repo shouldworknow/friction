@@ -1,5 +1,7 @@
 # End-to-end prototype
 
+This document describes the planned end-to-end prototype. See [Harbor](../examples/harbor/README.md) for the CLI prototype that runs today.
+
 ## Objective
 
 Can Friction help a developer [discover a meaningful problem they were previously unaware of](product.md#success-criterion), make a change and determine whether the experience improved?
