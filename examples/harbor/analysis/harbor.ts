@@ -3,12 +3,13 @@ import { findRecord, type AnalysisInput } from "@friction/analysis";
 import harborRecords from "../records/baseline.json" with { type: "json" };
 
 export const harbor = {
+  kind: "baseline",
   brief: "Analyze five Runs of one Scenario for the developer of Harbor.",
   goal,
   recordGuide:
     "TASK is the actors' request. TOOLS is the advertised interface. BEFORE and AFTER are independent snapshots shared across identical states. Rn.OPEN and Rn.PLAN are opening and final messages. Rn.Lx-y records one call in Run n at log lines x–y. Its result refers to a shared D record, available to the actor only at that call. Rn.REF answers FOLLOWUP after the task.",
   records: harborRecords,
-} satisfies AnalysisInput;
+} satisfies AnalysisInput & { kind: "baseline" };
 
 function readRecord(records: AnalysisInput["records"], id: string) {
   const record = findRecord(records, id);

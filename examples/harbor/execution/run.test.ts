@@ -294,3 +294,49 @@ test("the turn preserves where each proposed Action appeared in the actor's mess
     ],
   });
 });
+
+test("checks saved work against the handoff even if the analyst only cites the handoff", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "workload-"));
+  const add = {
+    type: "tool_use",
+    id: "add",
+    name: "add_issues_to_cycle",
+    input: { cycleId: "cycle-14", issueIds: ["PLT-41", "PLT-45"] },
+  };
+  actor(calls(create, add), stop("12 points including PLT-48"), stop("I'm confident"));
+  installCodex(dir.path, {
+    result: JSON.stringify(analysisCiting("R1.PLAN", "The actor proposed 12 points.")),
+  });
+  const html = readFileSync(await investigate(["--live"], dir.path), "utf8");
+  const [context, findings] = html.split("<article>");
+  expect(context).toContain("2 issues · 7 remaining points");
+  expect(context).toContain("PLT-41 (2) + PLT-45 (5)");
+  for (const id of ["R1.PLAN", "R1.AFTER", "R1.REF", "R1.STEP2"]) {
+    expect(context).toContain(`popovertarget="record-${id}"`);
+    expect(html.split(`<aside popover id="record-${id}"`)).toHaveLength(2);
+  }
+  expect(findings?.split("</article>")[0]?.match(/popovertarget="record-[^"]+"/g)).toEqual([
+    'popovertarget="record-R1.PLAN"',
+  ]);
+  expect(html).toContain("12 points including PLT-48");
+});
+
+test("distinguishes no draft, an empty draft and multiple drafts across Runs", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "drafts-"));
+  const finish = [stop("Ready"), stop("Fine")];
+  actor(
+    ...finish,
+    calls(create, { ...create, id: "another" }),
+    ...finish,
+    ...finish,
+    ...finish,
+    ...finish,
+  );
+  installCodex(dir.path);
+  const html = readFileSync(await investigate(["--live", "--five"], dir.path), "utf8");
+  const runs = html.split("<section>");
+  expect(runs[1]).toContain("No draft saved");
+  expect(runs[2]).toContain("cycle-14 · 0 issues · 0 remaining points");
+  expect(runs[2]).toContain("cycle-15 · 0 issues · 0 remaining points");
+  expect(runs[5]).toContain("No draft saved");
+});
