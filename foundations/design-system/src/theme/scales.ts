@@ -25,6 +25,8 @@ export const scales = defineTokens({
     pane: { value: "22rem" },
     // A dialog's width, enough for a short form and its explanation.
     dialog: { value: "30rem" },
+    // A toast's width, enough for a sentence and its action.
+    toast: { value: "22.5rem" },
     // A command palette's width, enough for a result and where it sits, and
     // its results' height, enough for about ten.
     commandPalette: { value: "36rem" },
@@ -44,6 +46,8 @@ export const scales = defineTokens({
   zIndex: {
     // Above a link stretched over its row, such as a row's checkbox.
     above: { value: "1" },
+    // Toasts, above dialogs and their backdrops, which open after them.
+    toast: { value: "10" },
   },
   aspectRatios: {
     square: { value: "1 / 1" },
@@ -53,6 +57,9 @@ export const scales = defineTokens({
     focus: { value: "2px" },
     // Marks a region along its leading edge, such as Friction's interpretation.
     bar: { value: "2px" },
+    // Half a progress bar's height inside its edge, so the edges of what's
+    // done meet and fill it in forced colors, which paint borders but not fills.
+    progress: { value: "2px" },
   },
   opacity: {
     // Fades a control that isn't available, in forced colors too.

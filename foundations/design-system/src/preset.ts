@@ -19,11 +19,13 @@ import { filterBar } from "./components/filter/recipe.ts";
 import { textLink } from "./components/link/recipe.ts";
 import { menu } from "./components/menu/recipe.ts";
 import { pageHeader } from "./components/page/recipe.ts";
+import { progress } from "./components/progress/recipe.ts";
 import { popover } from "./components/popover/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
 import { table, tableCell } from "./components/table/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
 import { icon } from "./components/icon/recipe.ts";
+import { toast } from "./components/toast/recipe.ts";
 import { tooltip } from "./components/tooltip/recipe.ts";
 import { navigation } from "./components/navigation/recipe.ts";
 import { notice } from "./components/notice/recipe.ts";
@@ -148,6 +150,7 @@ export const friction = definePreset({
       observationList,
       pageHeader,
       popover,
+      progress,
       recommendation,
       record,
       recurrence,
@@ -161,6 +164,7 @@ export const friction = definePreset({
       tabs,
       textLink,
       timeline,
+      toast,
       tooltip,
     },
   },

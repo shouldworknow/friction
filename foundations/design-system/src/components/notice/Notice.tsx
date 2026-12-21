@@ -21,7 +21,7 @@ export interface NoticeProps {
   action?: ReactNode;
 }
 
-const tones = {
+export const tones = {
   neutral: { label: "Note", icon: Info },
   success: { label: "Success", icon: CircleCheck },
   warning: { label: "Warning", icon: TriangleAlert },

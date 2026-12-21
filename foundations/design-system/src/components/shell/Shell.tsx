@@ -15,6 +15,7 @@ import { dialog, shell } from "../../../styled-system/recipes";
 import { Announcer } from "../announcer/Announcer.tsx";
 import { Button } from "../button/Button.tsx";
 import { plainClick } from "../link/Link.tsx";
+import { ToastProvider } from "../toast/Toast.tsx";
 import { TooltipGroup } from "../tooltip/Tooltip.tsx";
 import { InDrawer, Search, Sidebar, Workspace } from "./Sidebar.tsx";
 
@@ -137,6 +138,7 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
   );
 }
 
+/** The application's frame. Within it, `useAnnounce` and `useToast` work. */
 function Root({ sidebar, children }: ShellRootProps) {
   const mainId = useId();
   const [drawer] = useState(() => BaseDialog.createHandle());
@@ -147,21 +149,23 @@ function Root({ sidebar, children }: ShellRootProps) {
     <MainId value={mainId}>
       <DrawerHandle value={drawer}>
         <Announcer>
-          <TooltipGroup>
-            <div className={styles.root}>
-              <a href={`#${mainId}`} className={styles.skip}>
-                Skip to content
-              </a>
-              {/* The sidebar renders here and, when it doesn't fit, in the drawer. */}
-              <div ref={setSidebarElement} className={styles.sidebar}>
-                {sidebar}
+          <ToastProvider>
+            <TooltipGroup>
+              <div className={styles.root}>
+                <a href={`#${mainId}`} className={styles.skip}>
+                  Skip to content
+                </a>
+                {/* The sidebar renders here and, when it doesn't fit, in the drawer. */}
+                <div ref={setSidebarElement} className={styles.sidebar}>
+                  {sidebar}
+                </div>
+                <div className={styles.column}>{children}</div>
               </div>
-              <div className={styles.column}>{children}</div>
-            </div>
-            <Drawer handle={drawer} open={open} setOpen={setOpen}>
-              {sidebar}
-            </Drawer>
-          </TooltipGroup>
+              <Drawer handle={drawer} open={open} setOpen={setOpen}>
+                {sidebar}
+              </Drawer>
+            </TooltipGroup>
+          </ToastProvider>
         </Announcer>
       </DrawerHandle>
     </MainId>

@@ -1,0 +1,277 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type ReactNode, useRef } from "react";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
+
+import { Button } from "../button/Button.tsx";
+import { Dialog } from "../dialog/Dialog.tsx";
+import { Inline } from "../layout/Layout.tsx";
+import { resolvedColor, resolvedLength, systemColor, whenForced } from "../testing.ts";
+import { ToastProvider, type ToastOptions, useToast } from "./Toast.tsx";
+
+const meta = {
+  title: "Components/Toast",
+  tags: ["draft"],
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+/** A button that shows toasts, in order. */
+function Show({ toasts, children = "Show" }: { toasts: ToastOptions[]; children?: ReactNode }) {
+  const { show } = useToast();
+  return (
+    <Button
+      onClick={() => {
+        for (const toast of toasts) show(toast);
+      }}
+    >
+      {children}
+    </Button>
+  );
+}
+
+const toastNamed = (name: string) => screen.findByRole("dialog", { name });
+const gone = (name: string) =>
+  waitFor(() => expect(screen.queryByRole("dialog", { name })).toBeNull());
+
+const tones = [
+  { title: "Run started", description: "Friction will say when it finishes." },
+  {
+    title: "Investigation archived",
+    tone: "success",
+    action: { label: "Undo", onClick: () => {} },
+  },
+  {
+    title: "Run interrupted",
+    description: "The Actor stopped after 12 Steps.",
+    tone: "warning",
+  },
+] as const satisfies ToastOptions[];
+
+/**
+ * Toasts in the window's corner, each with its tone's icon, as on a notice:
+ * neutral to inform, success for something that went as intended and warning
+ * for something that needs attention. The newest is at the bottom, and one
+ * can offer an action, such as undoing what a person just did.
+ */
+export const Tones: Story = {
+  render: () => (
+    <ToastProvider>
+      <Show toasts={tones} />
+    </ToastProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show" }));
+    const shown = await Promise.all(tones.map(({ title }) => toastNamed(title)));
+    const icons = [
+      ["Note", "text.muted"],
+      ["Success", "success.text"],
+      ["Warning", "warning.text"],
+    ] as const;
+    for (const [index, toast] of shown.entries()) {
+      const [label, color] = icons[index]!;
+      const icon = within(toast).getByRole("img", { name: label });
+      await expect(getComputedStyle(icon).color).toBe(
+        whenForced(systemColor("CanvasText"), resolvedColor(color, toast)),
+      );
+    }
+    // Newest at the bottom.
+    const tops = shown.map((toast) => toast.getBoundingClientRect().top);
+    await expect(tops).toEqual(tops.toSorted((a, b) => a - b));
+    // In the corner, a gap from the window's edges.
+    const viewport = screen.getByRole("region", { name: "Notifications" });
+    const { right, bottom, width } = viewport.getBoundingClientRect();
+    const gap = Number.parseFloat(resolvedLength("spacing.4", viewport));
+    await expect({ right: innerWidth - right, bottom: innerHeight - bottom, width }).toEqual({
+      right: gap,
+      bottom: gap,
+      width: Number.parseFloat(resolvedLength("sizes.toast", viewport)),
+    });
+  },
+};
+
+/**
+ * Something that failed, such as a Run that couldn't start. Assistive
+ * technologies hear it in turn, like any toast: an error a person must act on
+ * stays on the page, in a notice.
+ */
+export const AnError: Story = {
+  render: () => (
+    <ToastProvider>
+      <Show
+        toasts={[
+          {
+            title: "Couldn't start the Run",
+            description: "The Actor's model isn't available. Try again later.",
+            tone: "error",
+          },
+        ]}
+      />
+    </ToastProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show" }));
+    const toasts = screen.getByRole("region", { name: "Notifications" });
+    await expect(toasts).toHaveAttribute("aria-live", "polite");
+    const toast = await within(toasts).findByRole("dialog", { name: "Couldn't start the Run" });
+    await expect(toast).toHaveAccessibleDescription(
+      "The Actor's model isn't available. Try again later.",
+    );
+    const icon = within(toast).getByRole("img", { name: "Error" });
+    await expect(getComputedStyle(icon).color).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("error.text", icon)),
+    );
+  },
+};
+
+const restored = fn();
+
+/**
+ * Something that can be undone says so from its toast, which goes once it's
+ * undone. Something that can't asks first, with a confirmation.
+ */
+export const Undo: Story = {
+  render: () => (
+    <ToastProvider>
+      <Show
+        toasts={[
+          {
+            title: "Investigation archived",
+            tone: "success",
+            action: { label: "Undo", onClick: restored },
+          },
+        ]}
+      />
+    </ToastProvider>
+  ),
+  play: async ({ canvas, userEvent, step }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show" }));
+    const toast = await toastNamed("Investigation archived");
+    // Its Dismiss button joins in once it's hovered or focused.
+    await userEvent.hover(toast);
+    const undo = within(toast).getByRole("button", { name: "Undo" });
+    const dismiss = within(toast).getByRole("button", { name: "Dismiss" });
+
+    await step("the action is a small button, like its neighbor", async () => {
+      await expect(undo.getBoundingClientRect().height).toBe(
+        dismiss.getBoundingClientRect().height,
+      );
+    });
+
+    await step("undoing takes the toast away", async () => {
+      await userEvent.click(undo);
+      await expect(restored).toHaveBeenCalledOnce();
+      await gone("Investigation archived");
+    });
+  },
+};
+
+// Says when a Run starts, and takes that away once it finishes.
+function RunToast() {
+  const { show, dismiss } = useToast();
+  const started = useRef<string | null>(null);
+  return (
+    <Inline>
+      <Button
+        onClick={() => {
+          started.current = show({ title: "Run started" });
+        }}
+      >
+        Start
+      </Button>
+      <Button
+        onClick={() => {
+          if (started.current !== null) dismiss(started.current);
+        }}
+      >
+        Finish
+      </Button>
+    </Inline>
+  );
+}
+
+/** A person can take a toast away, and so can the page, once it no longer applies. */
+export const Dismissed: Story = {
+  render: () => (
+    <ToastProvider>
+      <RunToast />
+    </ToastProvider>
+  ),
+  play: async ({ canvas, userEvent, step }) => {
+    const start = canvas.getByRole("button", { name: "Start" });
+
+    await step("by a person, from the keyboard", async () => {
+      await userEvent.click(start);
+      const toast = await toastNamed("Run started");
+      // F6 reaches the toasts, and Tab moves through them.
+      await userEvent.keyboard("{F6}");
+      await userEvent.tab();
+      await userEvent.tab();
+      const dismiss = within(toast).getByRole("button", { name: "Dismiss" });
+      await expect(dismiss).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      await gone("Run started");
+    });
+
+    await step("by the page", async () => {
+      await userEvent.click(start);
+      await toastNamed("Run started");
+      await userEvent.click(canvas.getByRole("button", { name: "Finish" }));
+      await gone("Run started");
+    });
+  },
+};
+
+/** A toast shown from a dialog sits above it, where it can be read and used. */
+export const AboveADialog: Story = {
+  render: () => (
+    <ToastProvider>
+      <Dialog.Root>
+        <Dialog.Trigger>Rename</Dialog.Trigger>
+        <Dialog.Popup
+          title="Rename the Investigation"
+          description="Its name shows in the sidebar and in links to it."
+        >
+          <Dialog.Actions>
+            <Show toasts={[{ title: "Investigation renamed", tone: "success" }]}>Save</Show>
+          </Dialog.Actions>
+        </Dialog.Popup>
+      </Dialog.Root>
+    </ToastProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Rename" }));
+    const dialog = await screen.findByRole("dialog", { name: "Rename the Investigation" });
+    await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+    const toast = await toastNamed("Investigation renamed");
+    const { left, top, width, height } = toast.getBoundingClientRect();
+    await expect(
+      toast.contains(document.elementFromPoint(left + width / 2, top + height / 2)),
+    ).toBe(true);
+  },
+};
+
+/**
+ * Three at a time: beyond that, the oldest makes way for the newest until
+ * there's room.
+ */
+export const AtMostThree: Story = {
+  render: () => (
+    <ToastProvider>
+      <Show
+        toasts={[
+          { title: "Run 1 finished" },
+          { title: "Run 2 finished" },
+          { title: "Run 3 finished" },
+          { title: "Run 4 finished" },
+        ]}
+      />
+    </ToastProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show" }));
+    await toastNamed("Run 4 finished");
+    await expect(screen.queryByRole("dialog", { name: "Run 1 finished" })).toBeNull();
+    await expect(screen.getAllByRole("dialog")).toHaveLength(3);
+  },
+};

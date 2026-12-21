@@ -126,6 +126,18 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.white}", _dark: "{colors.gray.dark.1}" },
     },
   },
+  // How much of a task is done. Neutral, since progress says nothing about
+  // how well it's going.
+  progress: {
+    track: {
+      description: "The whole of a progress bar, behind what's done.",
+      value: { base: "{colors.gray.light.4}", _dark: "{colors.gray.dark.5}" },
+    },
+    fill: {
+      description: "What's done of a progress bar.",
+      value: { base: "{colors.gray.light.12}", _dark: "{colors.gray.dark.12}" },
+    },
+  },
   // An edge identifies something, such as an invalid field, with 3:1
   // contrast. A border only sets a notice apart, so needs none.
   error: {

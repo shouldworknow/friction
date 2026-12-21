@@ -54,16 +54,20 @@ const requirements = [
       "error.edge",
       "destructive.edge",
       "choice.checked",
+      "progress.fill",
     ],
     background: ["surface"],
     minimum: 3,
   },
+  { foreground: ["progress.fill"], background: ["progress.track"], minimum: 3 },
 ];
 // Roles that only separate or decorate, so need no minimum contrast.
 const decorative = [
   "backdrop",
   "border.default",
   "border.strong",
+  // What's done shows against it; the track itself only sets the bar's extent.
+  "progress.track",
   "link.underline",
   "error.border",
   "warning.border",
