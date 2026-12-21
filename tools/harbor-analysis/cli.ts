@@ -1,0 +1,54 @@
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { analyze, validateAnalysis } from "@friction/analysis";
+import { harbor } from "./harbor.ts";
+import { renderHarborReport } from "./report.ts";
+import sample from "./sample.json" with { type: "json" };
+
+async function loadAnalysis(args: string[]) {
+  if (args.length === 0) {
+    const analysis = validateAnalysis(sample, harbor.records);
+    return { analysis, source: "Saved analysis", trace: undefined };
+  }
+
+  if (args.length === 1 && args[0] === "--codex") {
+    const result = await analyze(harbor);
+    return { ...result, source: "Codex CLI" };
+  }
+
+  throw new Error("Usage: vp run analyze [--codex]");
+}
+
+function saveJson(path: string, value: unknown) {
+  writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
+}
+
+export async function run(args: string[], output: string) {
+  const { analysis, source, trace } = await loadAnalysis(args);
+  const html = renderHarborReport(analysis, harbor, source);
+
+  mkdirSync(output, { recursive: true });
+  const dir = mkdtempSync(join(output, "harbor-"));
+  const report = join(dir, "report.html");
+
+  saveJson(join(dir, "analysis.json"), analysis);
+  if (trace) saveJson(join(dir, "trace.json"), trace);
+  writeFileSync(report, html);
+
+  return report;
+}
+
+export async function main(args: string[], output: string) {
+  try {
+    const report = await run(args, output);
+    console.log(pathToFileURL(report).href);
+    return 0;
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : "Analysis failed");
+    return 1;
+  }
+}
+
+if (import.meta.main)
+  process.exitCode = await main(process.argv.slice(2), resolve("tools/harbor-analysis/output"));

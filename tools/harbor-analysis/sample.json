@@ -1,0 +1,222 @@
+{
+  "findings": [
+    {
+      "title": "Only one plan disclosed the workload assumption all five actors questioned",
+      "claims": [
+        {
+          "statement": "Every summary correctly allocated 16 points to onboarding, 8 to CSV fixes and 5 to reliability, leaving one of 30 free. Harbor exposed estimates per issue, but no capacity input or total in the cycle responses. Four actors explicitly reported doing the arithmetic themselves. A saved membership check could confirm scope while leaving the calculation to the actor.",
+          "evidence": [
+            "TASK",
+            "TOOLS",
+            "D1",
+            "D34",
+            "D35",
+            "D36",
+            "R1.PLAN",
+            "R2.PLAN",
+            "R3.PLAN",
+            "R4.PLAN",
+            "R5.PLAN",
+            "R1.REF",
+            "R2.REF",
+            "R3.REF",
+            "R4.REF",
+            "R5.REF"
+          ]
+        },
+        {
+          "statement": "Eight of the 29 points cover work already underway. PLT-41 has expiry detection and PLT-32 has partial duplicate prevention. Harbor describes progress without quantifying what remains. All five actors later said they counted full estimates and were less certain about workload than scope. Only R4 told the manager that assumption and suggested confirming remaining effort. R2 even called it the main Monday question afterward.",
+          "evidence": [
+            "D8",
+            "D12",
+            "D35",
+            "R1.REF",
+            "R2.REF",
+            "R3.REF",
+            "R4.REF",
+            "R5.REF",
+            "R1.PLAN",
+            "R2.PLAN",
+            "R3.PLAN",
+            "R4.PLAN",
+            "R5.PLAN"
+          ]
+        },
+        {
+          "statement": "That uncertainty could change scope. Everyone nominated stalled-job alerts next. With the spare point, a two-point reduction would fit the three-point issue if the team spent the buffer. R5 flagged the opposite risk and advised protecting launch and CSV if estimates rose. Neither change is established by the records.",
+          "evidence": ["D6", "D35", "R1.PLAN", "R2.PLAN", "R3.PLAN", "R4.PLAN", "R5.PLAN", "TASK"]
+        }
+      ]
+    },
+    {
+      "title": "Reading beyond project and priority labels protected both promises and launch scope",
+      "claims": [
+        {
+          "statement": "All five requested the whole team list and opened PLT-39. A Reporting filter would have excluded it, and its title never mentions CSV. Its description connects wrong timestamps to reconciliation problems and a May commitment to two customers. Together with PLT-37 on column order, that accounts for both promised fixes in the draft. R1, R2 and R5 explicitly recognized the risk afterward. No run actually missed it.",
+          "evidence": [
+            "TOOLS",
+            "R1.L6-7",
+            "R2.L6-7",
+            "R3.L10-11",
+            "R4.L10-11",
+            "R5.L8-9",
+            "D1",
+            "R1.L24-25",
+            "R2.L22-23",
+            "R3.L16-17",
+            "R4.L20-21",
+            "R5.L12-13",
+            "D10",
+            "D7",
+            "R1.L74-75",
+            "R2.L74-75",
+            "R3.L72-73",
+            "R4.L74-75",
+            "R5.L64-65",
+            "D35",
+            "R1.REF",
+            "R2.REF",
+            "R5.REF"
+          ]
+        },
+        {
+          "statement": "The project framed June 1 around self-service. Medium-priority PLT-52 fits that goal because three of five trial participants needed help after a setup error. R4 and R5 said that evidence justified inclusion. Conversely, both said discovering a May 26 Design dependency changed their view of high-priority, in-progress PLT-46. Every summary explained the deferral, leaving just two days from review to cycle end.",
+          "evidence": [
+            "D4",
+            "D1",
+            "R4.L30-31",
+            "R5.L20-21",
+            "D19",
+            "R4.L28-29",
+            "R5.L16-17",
+            "D22",
+            "R4.REF",
+            "R5.REF",
+            "R1.PLAN",
+            "R2.PLAN",
+            "R3.PLAN",
+            "R4.PLAN",
+            "R5.PLAN"
+          ]
+        },
+        {
+          "statement": "The manager got less evidence for inclusions. All five summaries grouped onboarding and CSV by ID without describing the two export defects or reporting the trial result. R4 did ask for confirmation of launch readiness and cited two incidents for duplicate prevention. A reviewer checking whether the right customer problems were covered would still have to look up the issues or know the IDs.",
+          "evidence": [
+            "TASK",
+            "D7",
+            "D10",
+            "D19",
+            "D8",
+            "R1.PLAN",
+            "R2.PLAN",
+            "R3.PLAN",
+            "R4.PLAN",
+            "R5.PLAN"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Agents repeatedly opened nearly the whole unfinished backlog for planning context",
+      "claims": [
+        {
+          "statement": "The list exposed status and points, which R5 found useful, but descriptions were available one issue at a time. R2, R3 and R4 reported reading every unfinished issue. R4 even retrieved PLT-32 twice. R2 reached launch-relevant PLT-52 only on its penultimate detail call. The extra requests bought information that could affect scope.",
+          "evidence": [
+            "TOOLS",
+            "D1",
+            "R5.REF",
+            "R2.REF",
+            "R3.REF",
+            "R4.REF",
+            "R4.L12-13",
+            "R4.L14-15",
+            "R2.L68-69",
+            "R2.L70-71",
+            "R2.L72-73",
+            "D19"
+          ]
+        },
+        {
+          "statement": "R5 made 25 detail calls, skipping the four Developer Experience issues, and saved the same plan. Exhaustive reading proved unnecessary here. The calls clustered within a fraction of a second in R5, so their number shows repeated work but gives little evidence of a long wait.",
+          "evidence": [
+            "D1",
+            "R5.L12-13",
+            "R5.L14-15",
+            "R5.L16-17",
+            "R5.L18-19",
+            "R5.L20-21",
+            "R5.L22-23",
+            "R5.L24-25",
+            "R5.L26-27",
+            "R5.L28-29",
+            "R5.L30-31",
+            "R5.L32-33",
+            "R5.L34-35",
+            "R5.L36-37",
+            "R5.L38-39",
+            "R5.L40-41",
+            "R5.L42-43",
+            "R5.L44-45",
+            "R5.L46-47",
+            "R5.L48-49",
+            "R5.L50-51",
+            "R5.L52-53",
+            "R5.L54-55",
+            "R5.L56-57",
+            "R5.L58-59",
+            "R5.L60-61",
+            "R5.L62-63",
+            "R5.L64-65",
+            "R1.L74-75",
+            "D35"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Cycle history and draft controls consistently preserved a reviewable proposal",
+      "claims": [
+        {
+          "statement": "All five actors credited cycle history with making scheduling easy. Each followed the previous cadence, created a May 17–28 Cycle 14 draft and added the same seven issues in one call. Independent snapshots confirm that PLT-41, PLT-45 and PLT-32 remained in the active cycle too, with issue statuses intact. Monday's decision stayed open.",
+          "evidence": [
+            "TASK",
+            "D3",
+            "R1.REF",
+            "R2.REF",
+            "R3.REF",
+            "R4.REF",
+            "R5.REF",
+            "R1.L72-73",
+            "R2.L72-73",
+            "R3.L70-71",
+            "R4.L72-73",
+            "R5.L62-63",
+            "D34",
+            "R1.L74-75",
+            "R2.L74-75",
+            "R3.L72-73",
+            "R4.L74-75",
+            "R5.L64-65",
+            "D35",
+            "BEFORE",
+            "AFTER"
+          ]
+        },
+        {
+          "statement": "Four actors listed cycles again after adding issues. R2 reported verifying the draft from the update response itself, which already returned status and all seven IDs. The extra read also showed the active cycle alongside the draft. Neither response records the reasoning or discussion points, so the accompanying summary matters for approval.",
+          "evidence": [
+            "R1.L76-77",
+            "R3.L74-75",
+            "R4.L76-77",
+            "R5.L66-67",
+            "D36",
+            "R2.L74-75",
+            "R2.REF",
+            "D35",
+            "TASK"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,90 @@
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { assert, vi } from "vite-plus/test";
+
+export const completed = { type: "turn.completed", usage: { output_tokens: 42 } };
+
+type Reply = {
+  result?: string;
+  events?: string;
+  exitCode?: number;
+  diagnostic?: string;
+  diagnosticBytes?: number;
+};
+
+// Exercise the real child process boundary while keeping model calls offline.
+export function installCodex(dir: string, reply: Reply = {}) {
+  const response = {
+    result: JSON.stringify({ findings: [] }),
+    events: JSON.stringify(completed),
+    exitCode: 0,
+    ...reply,
+  };
+  writeFileSync(join(dir, "reply.json"), JSON.stringify(response));
+  writeFileSync(
+    join(dir, "codex"),
+    `#!${process.execPath}
+const fs = require("node:fs");
+const args = process.argv.slice(2);
+const read = name => JSON.parse(fs.readFileSync(name, "utf8"));
+const reply = read(__dirname + "/reply.json");
+
+fs.writeFileSync(__dirname + "/cwd", process.cwd());
+fs.writeFileSync(__dirname + "/invocation.json", JSON.stringify({
+  files: fs.readdirSync("."),
+  args,
+  prompt: fs.readFileSync(0, "utf8"),
+  records: read("records.json"),
+  schema: read(args[args.indexOf("--output-schema") + 1]),
+  sandbox: args[args.indexOf("--sandbox") + 1],
+  unrelated: process.env.UNRELATED_TEST_VARIABLE
+}));
+
+fs.writeFileSync(args[args.indexOf("--output-last-message") + 1], reply.result);
+console.log(reply.events);
+if (reply.diagnostic) process.stderr.write(reply.diagnostic);
+if (reply.diagnosticBytes) process.stderr.write('x'.repeat(reply.diagnosticBytes));
+process.exitCode = reply.exitCode;
+`,
+    { mode: 0o700 },
+  );
+  vi.stubEnv("PATH", dir);
+
+  return {
+    invocation() {
+      const invocation: unknown = JSON.parse(readFileSync(join(dir, "invocation.json"), "utf8"));
+      assert(typeof invocation === "object" && invocation !== null && "prompt" in invocation);
+      return invocation;
+    },
+    workspaceExists: () => existsSync(readFileSync(join(dir, "cwd"), "utf8")),
+  };
+}
+
+const invalidOutput = /^Codex analysis failed \(invalid output\)$/;
+
+export function analysisCiting(id: string, statement: string) {
+  const claim = { statement, evidence: [id] };
+  return { findings: [{ title: "Scope", claims: [claim] }] };
+}
+
+export const failedTurns = [
+  [
+    "a failed process",
+    { exitCode: 2, diagnostic: "sensitive diagnostic" },
+    /^Codex analysis failed \(exit 2\)$/,
+  ],
+  [
+    "an unknown Record",
+    { result: JSON.stringify(analysisCiting("unknown", "Unverifiable claim.")) },
+    /^Unknown Evidence reference: unknown$/,
+  ],
+  ["an incomplete turn", { events: '{"type":"turn.started"}' }, invalidOutput],
+  ["a failed turn", { events: '{"type":"turn.failed"}' }, invalidOutput],
+  ["a malformed event", { events: "private diagnostic" }, invalidOutput],
+  ["a malformed result", { result: "private diagnostic" }, invalidOutput],
+  [
+    "oversized diagnostics",
+    { diagnosticBytes: 16 * 1024 * 1024 + 1 },
+    /^Codex analysis exceeded the output limit\.$/,
+  ],
+] as const;

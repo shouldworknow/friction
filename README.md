@@ -13,3 +13,7 @@ The [first prototype](docs/prototype.md) will explore how AI agents experience M
 Run `./setup` from the repository root. If it installs Vite+ locally, run `source .vite-plus/env` in each new shell. Check the workspace with `vp run verify`.
 
 See the [development guide](docs/development.md) for prerequisites, Git hooks and focused checks.
+
+## Try the Harbor analysis
+
+After setup, run `vp run analyze` and open the printed file URL. The [offline example](tools/harbor-analysis/README.md) shows Findings from five saved Harbor Runs. Expand Evidence under a Claim to inspect the cited Records.

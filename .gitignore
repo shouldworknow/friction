@@ -19,3 +19,7 @@ node_modules/
 
 # Local Vite+ toolchain
 .vite-plus/
+
+# Local analysis reports
+/tools/analysis/output/
+/tools/harbor-analysis/output/
