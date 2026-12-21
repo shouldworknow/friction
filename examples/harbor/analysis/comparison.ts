@@ -91,6 +91,7 @@ const intent =
   "Help agents account for partially completed work when planning capacity and communicate a more reliable workload forecast.";
 
 export const harborComparison = {
+  kind: "comparison" as const,
   brief: `Compare two Investigations of the same Harbor planning Scenario for the developer. Each has five independent Runs. The task and agent configuration were held fixed. Runs with the same number are not paired.
 Change · ${change}
 Intended effect · ${intent}

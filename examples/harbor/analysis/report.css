@@ -139,3 +139,15 @@ tbody tr:last-child {
     padding: 0.4rem 0.25rem;
   }
 }
+
+.drafts {
+  margin-bottom: 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.drafts p {
+  margin: 0.3rem 0;
+}
+.drafts button {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}

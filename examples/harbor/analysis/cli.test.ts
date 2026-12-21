@@ -44,7 +44,9 @@ test("the command reports a usage error without writing a report", async () => {
   const out = join(dir.path, "reports");
   using error = vi.spyOn(console, "error").mockImplementation(() => {});
   expect(await main(["--unknown"], out)).toBe(1);
-  expect(error).toHaveBeenCalledExactlyOnceWith("Usage: vp run analyze [--codex]");
+  expect(error).toHaveBeenCalledExactlyOnceWith(
+    "Usage: vp run analyze [--codex [--investigation <directory>]]",
+  );
   expect(existsSync(out)).toBe(false);
 });
 

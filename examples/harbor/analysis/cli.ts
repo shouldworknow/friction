@@ -1,9 +1,11 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { analyze, validateAnalysis } from "@friction/analysis";
+import { loadCompleted } from "../execution/records.ts";
+import { liveInvestigation } from "./live.ts";
 import { harbor } from "./harbor.ts";
-import { renderHarborReport } from "./report.ts";
+import { saveReport } from "./report.ts";
 import sample from "./sample.json" with { type: "json" };
 import { harborComparison } from "./comparison.ts";
 import comparisonSample from "./comparison.sample.json" with { type: "json" };
@@ -28,26 +30,22 @@ async function loadAnalysis(args: string[]) {
     return { input, ...result, source: "Codex CLI" };
   }
 
-  throw new Error(`Usage: vp run ${command} [--codex]`);
-}
-
-function saveJson(path: string, value: unknown) {
-  writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
+  if (command === "compare") throw new Error("Usage: vp run compare [--codex]");
+  throw new Error("Usage: vp run analyze [--codex [--investigation <directory>]]");
 }
 
 export async function run(args: string[], output: string) {
-  const { input, analysis, source, trace } = await loadAnalysis(args);
-  const html = renderHarborReport(analysis, input, source);
+  if (args.length === 3 && args[0] === "--codex" && args[1] === "--investigation" && args[2]) {
+    const input = liveInvestigation(loadCompleted(args[2]));
+    const { analysis, trace } = await analyze(input);
+    const dir = mkdtempSync(join(args[2], "analysis-"));
+    return saveReport(dir, input, analysis, "Codex CLI", trace);
+  }
 
+  const { input, analysis, source, trace } = await loadAnalysis(args);
   mkdirSync(output, { recursive: true });
   const dir = mkdtempSync(join(output, "harbor-"));
-  const report = join(dir, "report.html");
-
-  saveJson(join(dir, "analysis.json"), analysis);
-  if (trace) saveJson(join(dir, "trace.json"), trace);
-  writeFileSync(report, html);
-
-  return report;
+  return saveReport(dir, input, analysis, source, trace);
 }
 
 export async function main(args: string[], output: string) {
