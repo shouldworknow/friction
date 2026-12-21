@@ -20,7 +20,7 @@ Friction starts a fresh, ephemeral session outside the repository. The working d
 
 Use this prototype only with trusted synthetic data. Read-only mode restricts writes but allows reads outside the temporary directory. Friction buffers up to 16 MiB per output stream and sends a termination signal to the process it launches after six minutes. If `codex` is a launcher, child processes can continue past this limit. Friction removes the temporary workspace when the command ends.
 
-Successful generation also saves `trace.json` with instructions, elapsed time, commands, outputs and usage events. Keep traces private.
+Successful generation also saves `trace.json` with instructions, elapsed time, commands, outputs and usage events. `elapsedMs` covers workspace setup, Codex execution, cleanup and validation. Keep traces private.
 
 ## Checks
 

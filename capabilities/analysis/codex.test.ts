@@ -64,7 +64,7 @@ test("explains how to resolve a missing executable", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
   vi.stubEnv("PATH", dir.path);
 
-  await expect(analyze(input)).rejects.toThrow("Install Codex CLI");
+  await expect(analyze(input)).rejects.toThrow(/^Install Codex CLI to generate an analysis\.$/);
 });
 
 test.each(failedTurns)(

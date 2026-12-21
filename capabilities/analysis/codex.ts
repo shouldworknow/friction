@@ -29,7 +29,7 @@ const args = [
 // execFile embeds stderr in the message, which can include Record contents.
 function processFailure(error: unknown, killed: boolean) {
   const code = error instanceof Error && "code" in error ? error.code : undefined;
-  if (code === "ENOENT") return new Error("Install Codex CLI to run --codex.");
+  if (code === "ENOENT") return new Error("Install Codex CLI to generate an analysis.");
   if (code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") {
     return new Error("Codex analysis exceeded the output limit.");
   }

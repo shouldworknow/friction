@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { analysisCiting, completed, failedTurns, installCodex } from "@friction/analysis/testing";
-import { run } from "./cli.ts";
+import { main, run } from "./cli.ts";
 import { harbor } from "./harbor.ts";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -38,6 +38,17 @@ test("a completed turn publishes the validated Findings, report and trace togeth
   expect(trace).toHaveProperty("prompt", invocation.prompt);
   expect(trace).toHaveProperty("elapsedMs", expect.any(Number));
   expect(trace).toHaveProperty("events", events);
+});
+
+test("the CLI explains how to enable generation when Codex is missing", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  vi.stubEnv("PATH", dir.path);
+  using error = vi.spyOn(console, "error").mockImplementation(() => {});
+  const reports = join(dir.path, "reports");
+
+  expect(await main(["--codex"], reports)).toBe(1);
+  expect(error).toHaveBeenCalledExactlyOnceWith("Install Codex CLI to generate an analysis.");
+  expect(existsSync(reports)).toBe(false);
 });
 
 test.each(failedTurns)("does not publish a report after %s", async (_case, reply, message) => {
