@@ -9,44 +9,73 @@ afterEach(() => vi.unstubAllEnvs());
 
 const read = (file: string): unknown => JSON.parse(readFileSync(file, "utf8"));
 
-function installCodex(dir: string, program: string) {
+const completed = { type: "turn.completed", usage: { output_tokens: 42 } };
+
+function analysisCiting(id: string) {
+  const claim = { statement: "A draft was requested.", evidence: [id] };
+  return { findings: [{ title: "Scope", claims: [claim] }] };
+}
+
+type Reply = {
+  result?: string;
+  event?: string;
+  exitCode?: number;
+  diagnostic?: string;
+  diagnosticBytes?: number;
+};
+
+// Exercise the real child process boundary while keeping model calls offline.
+function installCodex(dir: string, reply: Reply = {}) {
+  const response = {
+    result: JSON.stringify({ findings: [] }),
+    event: JSON.stringify(completed),
+    exitCode: 0,
+    ...reply,
+  };
+  writeFileSync(join(dir, "reply.json"), JSON.stringify(response));
   writeFileSync(
     join(dir, "codex"),
     `#!${process.execPath}
 const fs = require("node:fs");
 const args = process.argv.slice(2);
-const output = args[args.indexOf("--output-last-message")+1];
-${program}`,
+const read = name => JSON.parse(fs.readFileSync(name, "utf8"));
+const reply = read(__dirname + "/reply.json");
+
+fs.writeFileSync(__dirname + "/cwd", process.cwd());
+fs.writeFileSync(__dirname + "/invocation.json", JSON.stringify({
+  files: fs.readdirSync("."),
+  args,
+  prompt: fs.readFileSync(0, "utf8"),
+  records: read("records.json"),
+  schema: read(args[args.indexOf("--output-schema") + 1]),
+  sandbox: args[args.indexOf("--sandbox") + 1],
+  unrelated: process.env.UNRELATED_TEST_VARIABLE
+}));
+
+fs.writeFileSync(args[args.indexOf("--output-last-message") + 1], reply.result);
+console.log(reply.event);
+if (reply.diagnostic) process.stderr.write(reply.diagnostic);
+if (reply.diagnosticBytes) process.stderr.write('x'.repeat(reply.diagnosticBytes));
+process.exitCode = reply.exitCode;
+`,
     { mode: 0o700 },
   );
   vi.stubEnv("PATH", dir);
+
+  return {
+    invocation: () => read(join(dir, "invocation.json")),
+    workspaceExists: () => existsSync(readFileSync(join(dir, "cwd"), "utf8")),
+  };
 }
 
-test("Codex gets a fresh Records workspace and its validated Findings and events are saved", async () => {
+test("Codex receives only the brief, Records and schema in a fresh read-only session", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
   vi.stubEnv("UNRELATED_TEST_VARIABLE", "unrelated");
-  const result = {
-    findings: [
-      { title: "Scope", claims: [{ statement: "A draft was requested.", evidence: ["TASK"] }] },
-    ],
-  };
-  installCodex(
-    dir.path,
-    `
-    const read = name => JSON.parse(fs.readFileSync(name,"utf8"));
-    fs.writeFileSync(__dirname+"/invocation.json",JSON.stringify({
-      files:fs.readdirSync("."), args, prompt:fs.readFileSync(0,"utf8"),
-      records:read("records.json"),schema:read("analysis.schema.json"),
-      unrelated:process.env.UNRELATED_TEST_VARIABLE
-    }));
-    fs.writeFileSync(__dirname+"/cwd",process.cwd());
-    require("node:assert/strict").equal(args[args.indexOf("--sandbox")+1],"read-only");
-    console.log(JSON.stringify({type:"turn.completed",usage:{output_tokens:42}}));
-    fs.writeFileSync(output, ${JSON.stringify(JSON.stringify(result))});
-  `,
-  );
-  const report = await run(["--codex"], dir.path);
-  const invocation = read(join(dir.path, "invocation.json"));
+  const codex = installCodex(dir.path);
+
+  await run(["--codex"], dir.path);
+
+  const invocation = codex.invocation();
   expect(invocation).toMatchObject({
     files: ["analysis.schema.json", "records.json"],
     records: harbor.records,
@@ -63,82 +92,65 @@ test("Codex gets a fresh Records workspace and its validated Findings and events
       "--output-schema",
     ]),
   );
+  expect(invocation).toHaveProperty("args", expect.arrayContaining(["--sandbox"]));
+  expect(invocation).toHaveProperty("sandbox", "read-only");
   expect(invocation).toHaveProperty("prompt", expect.stringContaining(harbor.goal));
   expect(invocation).toHaveProperty("prompt", expect.stringContaining(harbor.recordGuide));
   expect(invocation).toHaveProperty("prompt", expect.stringContaining("records.json"));
   expect(invocation).toHaveProperty("prompt", expect.not.stringContaining("R4.REF"));
-  expect(existsSync(readFileSync(join(dir.path, "cwd"), "utf8"))).toBe(false);
-  expect(read(join(dirname(report), "analysis.json"))).toEqual(result);
-  expect(read(join(dirname(report), "trace.json"))).toMatchObject({
-    events: [{ type: "turn.completed", usage: { output_tokens: 42 } }],
-  });
+  expect(codex.workspaceExists()).toBe(false);
+});
+
+test("a completed turn publishes the validated Findings, report and trace together", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  const analysis = analysisCiting("TASK");
+  installCodex(dir.path, { result: JSON.stringify(analysis) });
+
+  const report = await run(["--codex"], dir.path);
+
+  expect(read(join(dirname(report), "analysis.json"))).toEqual(analysis);
+  expect(read(join(dirname(report), "trace.json"))).toMatchObject({ events: [completed] });
   expect(readFileSync(report, "utf8")).toContain("A draft was requested.");
-});
-
-test("a failed Codex process cannot publish a partial result or leak diagnostics", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  installCodex(
-    dir.path,
-    `
-    fs.writeFileSync(__dirname+"/cwd",process.cwd());
-    fs.writeFileSync(output,'{"findings":[]}');
-    console.error("sensitive diagnostic");
-    process.exitCode = 2;
-  `,
-  );
-  const reports = join(dir.path, "reports");
-  await expect(run(["--codex"], reports)).rejects.toThrow(/^Codex analysis failed \(exit 2\)$/);
-  expect(existsSync(readFileSync(join(dir.path, "cwd"), "utf8"))).toBe(false);
-  expect(existsSync(reports)).toBe(false);
-});
-
-test("rejects unknown Record references and cleans up before publishing", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  installCodex(
-    dir.path,
-    `
-    fs.writeFileSync(__dirname+"/cwd",process.cwd());
-    console.log(JSON.stringify({type:"turn.completed"}));
-    fs.writeFileSync(output, JSON.stringify({findings:[{title:"Scope",claims:[{statement:"A draft",evidence:["unknown"]}]}]}));
-  `,
-  );
-  const reports = join(dir.path, "reports");
-  await expect(run(["--codex"], reports)).rejects.toThrow("Unknown Evidence reference: unknown");
-  expect(existsSync(readFileSync(join(dir.path, "cwd"), "utf8"))).toBe(false);
-  expect(existsSync(reports)).toBe(false);
 });
 
 test("explains how to resolve a missing executable", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
   vi.stubEnv("PATH", dir.path);
+
   await expect(run(["--codex"], dir.path)).rejects.toThrow("Install Codex CLI");
 });
 
-test.each([
-  ["incomplete turn", '{"type":"turn.started"}', '{"findings":[]}'],
-  ["failed turn", '{"type":"turn.failed"}', '{"findings":[]}'],
-  ["malformed event", "private diagnostic", '{"findings":[]}'],
-  ["malformed result", '{"type":"turn.completed"}', "private diagnostic"],
-])("does not publish an analysis after a %s", async (_case, event, result) => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  installCodex(
-    dir.path,
-    `console.log(${JSON.stringify(event)});
-     fs.writeFileSync(output, ${JSON.stringify(result)});`,
-  );
-  const reports = join(dir.path, "reports");
-  await expect(run(["--codex"], reports)).rejects.toThrow(
-    /^Codex analysis failed \(invalid output\)$/,
-  );
-  expect(existsSync(reports)).toBe(false);
-});
+const invalidOutput = /^Codex analysis failed \(invalid output\)$/;
 
-test("distinguishes oversized diagnostics from a timeout without printing them", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  installCodex(dir.path, 'process.stderr.write("x".repeat(16 * 1024 * 1024 + 1));');
-  const reports = join(dir.path, "reports");
-  await expect(run(["--codex"], reports)).rejects.toThrow(
+test.each([
+  [
+    "a failed process",
+    { exitCode: 2, diagnostic: "sensitive diagnostic" },
+    /^Codex analysis failed \(exit 2\)$/,
+  ],
+  [
+    "an unknown Record",
+    { result: JSON.stringify(analysisCiting("unknown")) },
+    /^Unknown Evidence reference: unknown$/,
+  ],
+  ["an incomplete turn", { event: '{"type":"turn.started"}' }, invalidOutput],
+  ["a failed turn", { event: '{"type":"turn.failed"}' }, invalidOutput],
+  ["a malformed event", { event: "private diagnostic" }, invalidOutput],
+  ["a malformed result", { result: "private diagnostic" }, invalidOutput],
+  [
+    "oversized diagnostics",
+    { diagnosticBytes: 16 * 1024 * 1024 + 1 },
     /^Codex analysis exceeded the output limit\.$/,
-  );
-  expect(existsSync(reports)).toBe(false);
-});
+  ],
+] as const)(
+  "cleans up without publishing or leaking diagnostics after %s",
+  async (_case, reply, message) => {
+    using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+    const codex = installCodex(dir.path, reply);
+    const reports = join(dir.path, "reports");
+
+    await expect(run(["--codex"], reports)).rejects.toThrow(message);
+    expect(codex.workspaceExists()).toBe(false);
+    expect(existsSync(reports)).toBe(false);
+  },
+);
