@@ -37,6 +37,7 @@ export class Harbor {
     const { cycles, projects, issues } = this.#state;
     const cycle = cycleId && byId(cycles, cycleId, "cycle");
     if (projectId) byId(projects, projectId, "project");
+
     return issues
       .filter(
         (issue) =>
@@ -49,6 +50,7 @@ export class Harbor {
 
   getIssue(issueId: string) {
     const { cycles, issues } = this.#state;
+
     return {
       ...byId(issues, issueId, "issue"),
       cycleIds: cycles.filter((cycle) => cycle.issueIds.includes(issueId)).map((cycle) => cycle.id),
@@ -58,12 +60,14 @@ export class Harbor {
   createCycle(input: Pick<Cycle, "teamId" | "name" | "startDate" | "endDate">) {
     if (input.startDate > input.endDate)
       throw new Error("The end date must be on or after the start date.");
+
     const draft: Cycle = {
       ...input,
       id: `cycle-${this.#nextCycleNumber++}`,
       status: "draft",
       issueIds: [],
     };
+
     this.#state.cycles.push(draft);
     return structuredClone(draft);
   }
@@ -81,12 +85,14 @@ export class Harbor {
     const draft = byId(cycles, cycleId, "cycle");
     if (draft.status !== "draft")
       throw new Error(`${draft.name} is ${draft.status}. Only draft cycles can be edited.`);
+
     const members = new Set(draft.issueIds);
     for (const id of issueIds) {
       byId(issues, id, "issue");
       if (action === "add") members.add(id);
       else members.delete(id);
     }
+
     draft.issueIds = [...members];
     return structuredClone(draft);
   }

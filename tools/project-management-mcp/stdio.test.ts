@@ -9,8 +9,10 @@ test("a stdio client can discover the planning tools and read back a draft", asy
     command: process.execPath,
     args: [`${import.meta.dirname}/src/stdio.ts`],
   });
+
   try {
     await client.connect(transport);
+
     const { tools } = await client.listTools();
     expect(tools.map((tool) => tool.name).toSorted()).toEqual([
       "add_issues_to_cycle",
@@ -22,12 +24,14 @@ test("a stdio client can discover the planning tools and read back a draft", asy
       "list_teams",
       "remove_issues_from_cycle",
     ]);
+
     const teamId = "platform";
     const created = await client.callTool({
       name: "create_cycle",
       arguments: { teamId, name: "Cycle 14", startDate: "2027-05-17", endDate: "2027-05-28" },
     });
     const { id: cycleId } = z.object({ id: z.string().min(1) }).parse(created.structuredContent);
+
     const issueIds = [
       "PLT-41",
       "PLT-45",
@@ -43,6 +47,7 @@ test("a stdio client can discover the planning tools and read back a draft", asy
       arguments: { cycleId, issueIds },
     });
     expect(updated.structuredContent).toMatchObject({ status: "draft", issueIds });
+
     const assigned = await client.callTool({ name: "list_issues", arguments: { teamId, cycleId } });
     const { issues } = z
       .object({
@@ -51,9 +56,11 @@ test("a stdio client can discover the planning tools and read back a draft", asy
         ),
       })
       .parse(assigned.structuredContent);
+
     expect(issues.map((issue) => issue.id).toSorted()).toEqual(issueIds.toSorted());
     expect(issues.reduce((total, issue) => total + issue.estimate, 0)).toBe(32);
     expect(issues.reduce((total, issue) => total + issue.remainingEstimate, 0)).toBe(29);
+
     expect(assigned.content).toEqual([
       { type: "text", text: JSON.stringify(assigned.structuredContent) },
     ]);

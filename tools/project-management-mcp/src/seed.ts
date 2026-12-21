@@ -48,6 +48,7 @@ type SeedIssue = {
 
 function issue(input: SeedIssue): Issue {
   const { number, projectId, status, priority, estimate, title, description } = input;
+
   return {
     id: `PLT-${number}`,
     teamId,

@@ -13,6 +13,7 @@ function result(data: Record<string, unknown>) {
 
 const teamId = z.literal(platformId);
 const identifier = z.string().trim().min(1);
+
 const filters = z.strictObject({
   teamId,
   cycleId: identifier.optional(),
@@ -32,6 +33,7 @@ function registerReads(server: McpServer, harbor: Harbor) {
     },
     () => result({ teams: harbor.listTeams() }),
   );
+
   server.registerTool(
     "list_projects",
     {
@@ -40,6 +42,7 @@ function registerReads(server: McpServer, harbor: Harbor) {
     },
     () => result({ projects: harbor.listProjects() }),
   );
+
   server.registerTool(
     "list_cycles",
     {
@@ -48,6 +51,7 @@ function registerReads(server: McpServer, harbor: Harbor) {
     },
     () => result({ cycles: harbor.listCycles() }),
   );
+
   server.registerTool(
     "list_issues",
     {
@@ -58,6 +62,7 @@ function registerReads(server: McpServer, harbor: Harbor) {
     },
     (input) => result({ issues: harbor.listIssues(input) }),
   );
+
   server.registerTool(
     "get_issue",
     {
@@ -89,6 +94,7 @@ function registerWrites(server: McpServer, harbor: Harbor) {
     },
     (input) => result(harbor.createCycle(input)),
   );
+
   server.registerTool(
     "add_issues_to_cycle",
     {
@@ -98,6 +104,7 @@ function registerWrites(server: McpServer, harbor: Harbor) {
     },
     ({ cycleId, issueIds }) => result(harbor.addIssuesToCycle(cycleId, issueIds)),
   );
+
   server.registerTool(
     "remove_issues_from_cycle",
     {
@@ -114,8 +121,10 @@ export function createHarbor() {
     { name: "harbor", version: "1.0.0" },
     { instructions: "Harbor project management. Today is Friday, 2027-05-14." },
   );
+
   const harbor = new Harbor();
   registerReads(server, harbor);
   registerWrites(server, harbor);
+
   return { server, snapshot: () => harbor.snapshot() };
 }
