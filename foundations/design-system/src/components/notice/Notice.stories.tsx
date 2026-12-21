@@ -9,11 +9,20 @@ import { Notice, type NoticeTone } from "./Notice.tsx";
 const meta = {
   title: "Components/Notice",
   component: Notice,
-  tags: ["draft"],
+  tags: ["draft", "autodocs"],
 } satisfies Meta<typeof Notice>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** Try each prop. */
+export const Playground: Story = {
+  args: {
+    tone: "warning",
+    title: "Run 3 was interrupted after Step 9.",
+    children: "The connection to the server closed. The Evidence up to Step 9 is kept.",
+  },
+};
 
 const tones = {
   neutral: "surface.sunken",

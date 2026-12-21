@@ -19,12 +19,22 @@ import { Button } from "./Button.tsx";
 const meta = {
   title: "Components/Button",
   component: Button,
-  tags: ["draft"],
+  tags: ["draft", "autodocs"],
   args: { children: "Start Investigation", onClick: fn() },
+  argTypes: {
+    icon: {
+      control: "select",
+      options: ["None", "GitCompareArrows", "ChevronRight"],
+      mapping: { None: undefined, GitCompareArrows, ChevronRight },
+    },
+  },
 } satisfies Meta<typeof Button>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** Try each prop. */
+export const Playground: Story = {};
 
 /** The one action that completes a dialog or form. Views use secondary actions. */
 export const Primary: Story = {
@@ -54,20 +64,25 @@ export const Secondary: Story = {
   },
 };
 
-/** An action that isn't available yet. It fades and ignores clicks. */
-export const Disabled: Story = {
-  args: { tone: "primary", disabled: true },
-  play: async ({ args, canvas, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Start Investigation" });
-    await expect(button).toBeDisabled();
-    await expect(getComputedStyle(button).opacity).toBe(token("opacity.disabled"));
+/**
+ * Confirms an action that can't be undone, such as deleting an
+ * Investigation, in place of a primary one.
+ */
+export const Destructive: Story = {
+  args: { tone: "destructive", children: "Delete Investigation" },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Delete Investigation" });
+    await expect(getComputedStyle(button).backgroundColor).toBe(
+      whenForced(systemColor("ButtonFace"), resolvedColor("destructive.solid", canvasElement)),
+    );
     await userEvent.click(button);
-    await expect(args.onClick).not.toHaveBeenCalled();
+    await expect(args.onClick).toHaveBeenCalledOnce();
   },
 };
 
 /** An icon leads the label when it helps recognize the action at a glance. */
 export const WithIcon: Story = {
+  name: "With an icon",
   args: { children: "Compare after a Change", icon: GitCompareArrows },
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Compare after a Change" });
@@ -82,6 +97,7 @@ export const WithIcon: Story = {
  * next Finding. Its label names it for assistive technologies.
  */
 export const IconOnly: Story = {
+  name: "Icon only",
   render: () => <Button icon={ChevronRight} label="Next Finding" />,
   play: async ({ canvas, canvasElement, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Next Finding" });
@@ -110,6 +126,7 @@ export const IconOnly: Story = {
  * them, and assistive technologies hear them with its name.
  */
 export const IconOnlyWithShortcut: Story = {
+  name: "Icon only, with a shortcut",
   beforeEach: onPlatform("mac"),
   render: () => <Button icon={ChevronRight} label="Next Finding" shortcut="Mod+]" />,
   play: async ({ canvas, userEvent }) => {
@@ -119,21 +136,6 @@ export const IconOnlyWithShortcut: Story = {
     const tooltip = await screen.findByText("Next Finding");
     await waitFor(() => expect(tooltip).toBeVisible());
     await expect(tooltip).toHaveTextContent("Next Finding⌘]");
-  },
-};
-
-/** Hovering an icon-only button shows its name after a moment, and leaving hides it. */
-export const IconOnlyHovered: Story = {
-  render: () => <Button icon={ChevronRight} label="Next Finding" />,
-  play: async ({ canvas, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Next Finding" });
-    await userEvent.hover(button);
-    const tooltip = await screen.findByText("Next Finding");
-    await waitFor(() => expect(tooltip).toBeVisible());
-    await userEvent.unhover(button);
-    await waitFor(() => expect(screen.queryByText("Next Finding")).toBeNull());
-    await userEvent.hover(button);
-    await waitFor(() => expect(screen.getByText("Next Finding")).toBeVisible());
   },
 };
 
@@ -156,22 +158,6 @@ export const Small: Story = {
 };
 
 /**
- * Confirms an action that can't be undone, such as deleting an
- * Investigation, in place of a primary one.
- */
-export const Destructive: Story = {
-  args: { tone: "destructive", children: "Delete Investigation" },
-  play: async ({ args, canvas, canvasElement, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Delete Investigation" });
-    await expect(getComputedStyle(button).backgroundColor).toBe(
-      whenForced(systemColor("ButtonFace"), resolvedColor("destructive.solid", canvasElement)),
-    );
-    await userEvent.click(button);
-    await expect(args.onClick).toHaveBeenCalledOnce();
-  },
-};
-
-/**
  * While the action it started is under way, it says so, turns in place of
  * its icon and ignores clicks, without fading. It keeps focus, so a person
  * pressing Enter doesn't lose their place.
@@ -189,5 +175,34 @@ export const Pending: Story = {
     await expect(args.onClick).not.toHaveBeenCalled();
     await userEvent.tab();
     await expect(button).toHaveFocus();
+  },
+};
+
+/** An action that isn't available yet. It fades and ignores clicks. */
+export const Disabled: Story = {
+  args: { tone: "primary", disabled: true },
+  play: async ({ args, canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Start Investigation" });
+    await expect(button).toBeDisabled();
+    await expect(getComputedStyle(button).opacity).toBe(token("opacity.disabled"));
+    await userEvent.click(button);
+    await expect(args.onClick).not.toHaveBeenCalled();
+  },
+};
+
+/** Hovering an icon-only button shows its name after a moment, and leaving hides it. */
+export const IconOnlyHovered: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  render: () => <Button icon={ChevronRight} label="Next Finding" />,
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Next Finding" });
+    await userEvent.hover(button);
+    const tooltip = await screen.findByText("Next Finding");
+    await waitFor(() => expect(tooltip).toBeVisible());
+    await userEvent.unhover(button);
+    await waitFor(() => expect(screen.queryByText("Next Finding")).toBeNull());
+    await userEvent.hover(button);
+    await waitFor(() => expect(screen.getByText("Next Finding")).toBeVisible());
   },
 };

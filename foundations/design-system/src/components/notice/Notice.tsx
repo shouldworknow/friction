@@ -23,10 +23,33 @@ export interface NoticeProps {
 
 /**
  * Tells a person something about the page or what they did, such as a Run
- * that was interrupted, and what they can do about it. Its icon, named for
- * assistive technologies, says what kind of notice it is; its color repeats
- * it. An error that appears interrupts assistive technologies. Other notices
- * stay quiet: announcing them is up to the page.
+ * that was interrupted, and what they can do about it. It stays while it
+ * applies.
+ *
+ * ## When to use
+ *
+ * - **Neutral** to inform, such as how Runs keep their Evidence.
+ * - **Success** for something that went as intended, where it matters later.
+ * - **Warning** for something that needs attention, such as an interrupted Run.
+ * - **Error** for something a person can fix, saying how.
+ *
+ * Say what happened in its title, in a sentence. Below it, say what it means
+ * or what a person can do, and offer that as its action where there is one.
+ *
+ * ## Avoid
+ *
+ * - Confirming what a person just did, such as starting an Investigation:
+ *   show a toast with `useToast`, which goes by itself.
+ * - Standing in for a page that has nothing to show, or that failed to load:
+ *   use `Empty` or `ErrorState`.
+ *
+ * ## Accessibility
+ *
+ * - Its icon names its tone, such as "Warning", and its color repeats it.
+ * - An error is an alert, which assistive technologies announce when it
+ *   appears. Other notices stay quiet: where one appears after something a
+ *   person did, the page announces it with `useAnnounce`.
+ * - Forced colors keep its edge.
  */
 export function Notice({ tone = "neutral", title, children, action }: NoticeProps) {
   const styles = notice({ tone });

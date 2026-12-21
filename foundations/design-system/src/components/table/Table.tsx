@@ -82,6 +82,39 @@ export interface TableDataProps extends TableCellProps {
   numeric?: boolean;
 }
 
+/**
+ * Values to compare across rows, such as a Finding in each Run. Build it
+ * from its parts: a `Head` and a `Body` of `Row`s, with a `Header` naming
+ * each column, a `RowHeader` naming each row and a `Cell` for each value.
+ *
+ * ## When to use
+ *
+ * - Comparing the same values across several things, such as the Runs of an
+ *   Investigation.
+ * - Sorting by a column, where people look for the most or least of
+ *   something.
+ * - Selecting rows for an action on several at once.
+ * - Leading from each row to the thing it describes, from its row header.
+ *
+ * Name it in its caption. Set figures as `numeric`, aligned to the end, so
+ * they line up. While the rows load, show `Loading` in the body; where there
+ * are none, show a `Message`, such as an `Empty` one.
+ *
+ * ## Avoid
+ *
+ * - Labelled values that describe one thing: use `Properties`.
+ * - Arranging things that aren't values to compare: use layout components.
+ *
+ * ## Accessibility
+ *
+ * - Its caption names it. Column headers and row headers name each cell's
+ *   column and row, which assistive technologies announce with it.
+ * - A sortable column's header is a button, and the column says which way
+ *   it's sorted.
+ * - Each row's checkbox is named by its label, such as "Select Run 2". The
+ *   checkbox for every row is partly checked while only some are.
+ * - While the rows load, assistive technologies hear what's loading.
+ */
 function Root({ caption, children }: TableRootProps) {
   return (
     <div className={styles.root}>
@@ -254,13 +287,7 @@ function Message({ columns, children }: TableMessageProps) {
   );
 }
 
-/**
- * Values to compare across rows, such as a Finding in each Run. Its caption
- * names it, a row header can name each row and lead to it, figures can line
- * up and the current row stands out. Columns can sort the rows, and rows
- * can be selected for an action on several at once. While the rows load,
- * or when there are none, something stands in for them.
- */
+/** Values to compare across rows, such as a Finding in each Run. `Root` says how to use it. */
 export const Table = {
   Root,
   Head,

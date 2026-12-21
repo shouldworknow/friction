@@ -1,5 +1,7 @@
 import type { Decorator, Preview } from "@storybook/react-vite";
 
+import { DocsPage, ThemedDocsContainer, docsComponents } from "./DocsPage.tsx";
+import { css } from "../styled-system/css";
 import { Announcer } from "../src/components/announcer/Announcer.tsx";
 import { forcedColors } from "../src/components/testing.ts";
 import "../src/fonts.ts";
@@ -17,6 +19,17 @@ const withTheme: Decorator = (Story, context) => {
   return <Story />;
 };
 
+// On a docs page, each story sits on the page surface it would have in an app.
+const onPage = css({ layerStyle: "page", textStyle: "interface.14", padding: "8" });
+const withPage: Decorator = (Story, context) =>
+  context.viewMode === "docs" ? (
+    <div className={onPage}>
+      <Story />
+    </div>
+  ) : (
+    <Story />
+  );
+
 // Components announce through the Announcer an app's shell provides, so every story has one.
 const withAnnouncer: Decorator = (Story) => (
   <Announcer>
@@ -30,7 +43,7 @@ const withAnnouncer: Decorator = (Story) => (
 const a11yConfig = forcedColors() ? { rules: [{ id: "color-contrast", enabled: false }] } : {};
 
 const preview: Preview = {
-  decorators: [withTheme, withAnnouncer],
+  decorators: [withPage, withTheme, withAnnouncer],
   globalTypes: {
     theme: {
       description: "Color theme",
@@ -50,6 +63,12 @@ const preview: Preview = {
   parameters: {
     layout: "fullscreen",
     a11y: { test: "error", config: a11yConfig },
+    docs: {
+      page: DocsPage,
+      components: docsComponents,
+      container: ThemedDocsContainer,
+      toc: { headingSelector: "h2, h3" },
+    },
   },
 };
 

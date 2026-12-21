@@ -69,7 +69,36 @@ export type TriggerProps =
   | Omit<Labelled, "tone" | "onClick" | "type">
   | Omit<IconOnly, "tone" | "onClick" | "type">;
 
-/** An action a person can take. Views use secondary buttons; a primary one completes a dialog or form. */
+/**
+ * An action a person can take, such as starting an Investigation.
+ *
+ * ## When to use
+ *
+ * - **Secondary**, the default, for actions in views, headers and toolbars.
+ *   Views have no primary button.
+ * - **Primary** for the one action that completes a dialog or form.
+ * - **Destructive** in place of the primary button, to confirm something that
+ *   can't be undone, such as deleting an Investigation.
+ * - **An icon alone** for familiar actions in a toolbar, such as moving to the
+ *   next Finding. Its label shows in a tooltip.
+ * - **Small** in a dense header or toolbar.
+ *
+ * ## Avoid
+ *
+ * - Leading to another page: use a `Link`, which a person can open in a new tab.
+ * - More than one primary button in a dialog or form.
+ * - An icon alone for an action people wouldn't recognize from its shape.
+ *
+ * ## Accessibility
+ *
+ * - A native button, which Enter and Space press.
+ * - Focus underlines its label and tints a button without a fill of its own,
+ *   without a ring. Forced colors restore the system's ring.
+ * - A button with an icon alone is named by its label, and keeps focus while
+ *   disabled, so its name can still be read. Its shortcut is announced with it.
+ * - A pending button keeps focus and is announced as unavailable. Say what's
+ *   under way in its label, such as "Starting…".
+ */
 export function Button({
   tone = "secondary",
   size = "default",

@@ -14,6 +14,7 @@ catalog:
   "@pandacss/dev": 2.7.0
   "@pandacss/preset-base": 2.7.0
   "@storybook/addon-a11y": 11.0.7
+  "@storybook/addon-docs": 11.0.7
   "@storybook/addon-vitest": 11.0.7
   "@storybook/react-vite": 11.0.7
   "@types/node": 26.6.12

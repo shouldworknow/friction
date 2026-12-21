@@ -21,7 +21,17 @@ import { Table } from "./Table.tsx";
 const meta = {
   title: "Components/Table",
   component: Table.Root,
-  tags: ["draft"],
+  subcomponents: {
+    "Table.Header": Table.Header,
+    "Table.RowHeader": Table.RowHeader,
+    "Table.Cell": Table.Cell,
+    "Table.Row": Table.Row,
+    "Table.SelectCell": Table.SelectCell,
+    "Table.SelectAll": Table.SelectAll,
+    "Table.Loading": Table.Loading,
+    "Table.Message": Table.Message,
+  },
+  tags: ["draft", "autodocs"],
 } satisfies Meta<typeof Table.Root>;
 
 export default meta;
@@ -39,6 +49,7 @@ const runs = [
  * up, and the row a person is looking at stands out.
  */
 export const FindingInEachRun: StoryObj = {
+  name: "A Finding in each Run",
   render: () => (
     <Table.Root caption="In each Run">
       <Table.Head>
@@ -279,6 +290,7 @@ export const Selection: StoryObj = {
  * checkbox and other controls still respond.
  */
 export const RowLinks: StoryObj = {
+  name: "Row links",
   render: () => <RunsTable actions />,
   play: async ({ canvas, userEvent }) => {
     const link = canvas.getByRole("link", { name: "Run 3" });
@@ -339,6 +351,7 @@ export const Loading: StoryObj = {
 
 /** Without rows, a message spans the table, such as before any Run has started. */
 export const NoRows: StoryObj = {
+  name: "No rows",
   render: () => (
     <RunsInstead>
       <Table.Message columns={4}>
