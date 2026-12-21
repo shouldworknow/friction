@@ -101,6 +101,47 @@ test("compares completed Investigations once with independent draft checks and c
   }
 });
 
+test("cited turns and reflections expose the request settings even when conditions match", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "requests-"));
+  const { args } = await investigations(dir.path);
+  const claim = { statement: "The actors responded.", evidence: ["B.R1.REFLECTION", "C.R1.TURN1"] };
+  const comparison = { ...result, findings: [{ title: "Responses", claims: [claim] }] };
+  installCodex(dir.path, { result: JSON.stringify(comparison) });
+
+  const html = readFileSync(await run(args, dir.path), "utf8");
+  for (const [source, request] of [
+    ["B.R1.REFLECTION", "B.R1.REQUEST2"],
+    ["C.R1.TURN1", "C.R1.REQUEST1"],
+  ]) {
+    const popover = html.split(`<aside popover id="record-${source}">`)[1]?.split("</aside>")[0];
+    expect(popover).toContain(`<summary>Request settings · ${request}</summary>`);
+    expect(popover).toContain("max_tokens");
+  }
+});
+
+test("keeps the Change and original Records hashes with the report, local to the developer", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "sources-"));
+  const { args, baseline, after } = await investigations(dir.path);
+  const codex = installCodex(dir.path, { result: JSON.stringify(result) });
+  const report = await run(
+    [...args, "--intent", "Fewer errors", "--finding", "Missing drafts"],
+    dir.path,
+  );
+
+  const beforeHash = loadCompleted(baseline).sha256;
+  const afterHash = loadCompleted(after).sha256;
+  expect(JSON.parse(readFileSync(join(dirname(report), "comparison.json"), "utf8"))).toEqual({
+    change: "Clarify <create>",
+    intent: "Fewer errors",
+    finding: "Missing drafts",
+    baseline: { prefix: "B.", sha256: beforeHash },
+    after: { prefix: "C.", sha256: afterHash },
+  });
+  const invocation = JSON.stringify(codex.invocation());
+  expect(invocation).not.toContain(beforeHash);
+  expect(invocation).not.toContain(afterHash);
+});
+
 test("warns both readers about differing conditions across all Runs without blocking analysis", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "conditions-"));
   const { args, after } = await investigations(dir.path);
@@ -245,8 +286,11 @@ test("marks missing initial settings as unknown and links only available Records
   const remaining = Object.entries(records).filter(([id]) => id !== "R1.REQUEST1");
   writeFileSync(join(after, "records.json"), JSON.stringify(Object.fromEntries(remaining)));
   complete(after, 1);
-  const codex = installCodex(dir.path, { result: JSON.stringify(result) });
+  const claim = { statement: "Draft proposed.", evidence: ["C.R1.TURN1"] };
+  const comparison = { ...result, findings: [{ title: "Draft", claims: [claim] }] };
+  const codex = installCodex(dir.path, { result: JSON.stringify(comparison) });
   const html = readFileSync(await run(args, dir.path), "utf8");
+  expect(html).toContain("Request settings unavailable · C.R1.REQUEST1");
   expect(codex.invocation().prompt).toContain("Missing C.R1.REQUEST1");
   expect(html).toContain("Missing C.R1.REQUEST1");
   expect(html).not.toContain('popovertarget="record-C.R1.REQUEST1"');

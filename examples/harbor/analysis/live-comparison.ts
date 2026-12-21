@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from "node:util";
 import type { AnalysisInput } from "@friction/analysis";
 import { loadPair } from "../execution/records.ts";
-import { liveInvestigation } from "./live.ts";
+import { liveInvestigation, requestId } from "./live.ts";
 
 function qualify(
   investigation: ReturnType<typeof liveInvestigation>,
@@ -9,19 +9,9 @@ function qualify(
   label: string,
 ) {
   const entries = Object.entries(investigation.records).map(([id, value]) => {
-    // Keep references from turns and reflections to the corresponding provider request.
-    if (
-      value &&
-      typeof value === "object" &&
-      "request" in value &&
-      typeof value["request"] === "string"
-    ) {
-      return [
-        prefix + id,
-        Object.assign({}, value, { request: prefix + value["request"] }),
-      ] as const;
-    }
-    return [prefix + id, value] as const;
+    const request = requestId(value);
+    const record = request ? Object.assign({}, value, { request: prefix + request }) : value;
+    return [prefix + id, record] as const;
   });
   return {
     runs: investigation.runs,
@@ -97,7 +87,11 @@ export function liveComparison(baseline: string, after: string, context: Context
     assessmentSources: [before.prefix, later.prefix] as const,
     goal: before.goal,
     groups,
-    context,
+    manifest: {
+      ...context,
+      baseline: { prefix: before.prefix, sha256: pair.before.sha256 },
+      after: { prefix: later.prefix, sha256: pair.later.sha256 },
+    },
     records,
     warnings,
     conditions,

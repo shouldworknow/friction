@@ -31,6 +31,18 @@ function savedDrafts(value: unknown) {
 
 const readStep = Schema.decodeUnknownSync(Schema.Struct({ name: Schema.String }));
 
+export function requestId(record: Schema.Json | undefined) {
+  if (
+    record &&
+    typeof record === "object" &&
+    "request" in record &&
+    typeof record["request"] === "string"
+  ) {
+    return record["request"];
+  }
+  return undefined;
+}
+
 function reviewRun(records: AnalysisInput["records"], number: number) {
   const prefix = "R" + number + ".";
   const after = prefix + "AFTER";

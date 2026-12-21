@@ -10,7 +10,7 @@ import {
 import { evidenceText } from "./harbor.ts";
 import type { EvidenceGroup, harborComparison } from "./comparison.ts";
 import type { liveComparison } from "./live-comparison.ts";
-import type { liveInvestigation } from "./live.ts";
+import { type liveInvestigation, requestId } from "./live.ts";
 
 type Comparison = typeof harborComparison.comparison;
 type Live = ReturnType<typeof liveInvestigation>;
@@ -33,6 +33,15 @@ function escape(text: string) {
     .replaceAll('"', "&quot;");
 }
 
+function renderRequest(id: string, records: AnalysisInput["records"]) {
+  const request = requestId(records[id]);
+  if (!request) return "";
+  if (!Object.hasOwn(records, request))
+    return `<p>Request settings unavailable · ${escape(request)}</p>`;
+  return `<details><summary>Request settings · ${escape(request)}</summary>
+    <pre>${escape(evidenceText(records, request))}</pre></details>`;
+}
+
 function renderEvidence(id: string, records: AnalysisInput["records"]) {
   const target = "record-" + escape(id);
   const text = evidenceText(records, id);
@@ -43,6 +52,7 @@ function renderEvidence(id: string, records: AnalysisInput["records"]) {
     <button popovertargetaction="hide" popovertarget="${target}">Close</button>
   </header>
   <pre>${escape(text)}</pre>
+  ${renderRequest(id, records)}
 </aside>`;
 }
 
@@ -163,7 +173,7 @@ function renderDecision(analysis: AnalysisResult) {
 }
 
 function renderLiveComparison(input: ReturnType<typeof liveComparison>, link: typeof recordButton) {
-  const { change, intent, finding } = input.context;
+  const { change, intent, finding } = input.manifest;
   const groups = input.groups.map(({ label, runs, prefix }) => {
     const button = (id: string, text: string) => link(prefix + id, text);
     return `<details class="drafts"><summary>${label} · ${runCount(runs.length)}</summary>
@@ -277,6 +287,7 @@ export function saveReport(
   const report = join(dir, "report.html");
 
   saveJson(join(dir, "analysis.json"), analysis);
+  if (input.kind === "live-comparison") saveJson(join(dir, "comparison.json"), input.manifest);
   if (trace) saveJson(join(dir, "trace.json"), trace);
   writeFileSync(report, html);
 
