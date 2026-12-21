@@ -5,7 +5,11 @@ export const spacingSteps = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16] as const;
 const space = Object.fromEntries(spacingSteps.map((step) => [step, { value: `${step / 4}rem` }]));
 
 export const scales = defineTokens({
-  spacing: space,
+  spacing: {
+    ...space,
+    // Centers a line of text in a target, while a second line can follow.
+    lineInTarget: { value: "calc(({sizes.targetMin} - 1lh) / 2)" },
+  },
   sizes: {
     ...space,
     full: { value: "100%" },

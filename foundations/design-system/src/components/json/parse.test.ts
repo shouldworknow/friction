@@ -41,7 +41,9 @@ describe("parseJson", () => {
       ],
     });
   });
+});
 
+describe("parseJson's limits", () => {
   test.each([
     "",
     "{a: 1}",
@@ -61,6 +63,13 @@ describe("parseJson", () => {
     "tru",
   ])("isn't fooled by %j", (text) => {
     expect(parseJson(text)).toBeNull();
+  });
+
+  test("reads strings of millions of characters, escaped or not", () => {
+    const plain = `"${"a".repeat(10_000_000)}"`;
+    const escaped = `"${String.raw`\n`.repeat(5_000_000)}"`;
+    expect(parseJson(plain)).toMatchObject({ kind: "string" });
+    expect(parseJson(escaped)).toMatchObject({ kind: "string", value: "\n".repeat(5_000_000) });
   });
 
   test("gives up, rather than overflowing, on very deep nesting", () => {

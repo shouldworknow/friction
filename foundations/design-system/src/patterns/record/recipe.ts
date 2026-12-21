@@ -63,8 +63,9 @@ export const record = defineSlotRecipe({
       overflowWrap: "anywhere",
     },
     long: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1" },
-    // Its own line, so the lines it holds start on theirs.
-    rest: { display: "block" },
+    // Hidden as a block, since inline text can't be. Once shown, it carries
+    // on from where the text was cut, on its line or the next.
+    rest: { display: "block", "&[data-open]": { display: "inline" } },
     // Shows the rest of long text, or only its first lines again.
     more: {
       minHeight: "targetMin",

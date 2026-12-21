@@ -223,10 +223,15 @@ function Cell({ align = "start", numeric, children }: TableDataProps) {
  */
 function Loading({ label, columns, rows = 5 }: TableLoadingProps) {
   const shown = useNoticeable();
-  return Array.from({ length: rows }, (_, row) => (
-    <tr key={row} className={styles.row}>
-      {Array.from({ length: columns }, (__, column) => (
-        <td key={column} className={tableCell({ kind: "data" })}>
+  // Until then, a row holds its status alone, with nothing to see.
+  return Array.from({ length: shown ? rows : 1 }, (_, row) => (
+    <tr key={row} className={shown ? styles.row : undefined}>
+      {Array.from({ length: shown ? columns : 1 }, (__, column) => (
+        <td
+          key={column}
+          colSpan={shown ? undefined : columns}
+          className={shown ? tableCell({ kind: "data" }) : styles.status}
+        >
           {/* There from the start, so its message is announced when it appears. */}
           {row === 0 && column === 0 && (
             <span role="status" className={styles.status}>

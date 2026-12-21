@@ -1,17 +1,22 @@
-import { Collapsible } from "@base-ui/react/collapsible";
 import { ChevronRight } from "lucide-react";
-import { useMemo } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { jsonTree } from "../../../styled-system/recipes";
+import { Badge } from "../badge/Badge.tsx";
 import { Icon } from "../icon/Icon.tsx";
 import { type JsonNode, parseJson } from "./parse.ts";
 
 const styles = jsonTree();
 
-// Objects and arrays this deep start open: the value and what it holds.
+// Objects and arrays start open this deep, when they're short enough to read at a glance.
 const openBelow = 2;
-// How many of an object's members its summary names, before it trails off.
-const previewed = 6;
+const openUpTo = 20;
+// How many members show at a time, so a long array stays quick to show and to pass.
+export const shownAtOnce = 100;
+// Longer strings, and any with line breaks, show decoded beneath their key.
+const longString = 80;
+// How much of a string a preview names.
+const shortened = { members: 6, characters: 40 };
 
 export interface JsonTreeProps {
   /** The JSON, as captured. Text that isn't JSON shows as it is. */
@@ -21,17 +26,25 @@ export interface JsonTreeProps {
 }
 
 /**
- * A JSON value as written, such as a tool's response. Its objects and arrays
- * open and close: the outer two levels start open, a closed object names its
- * first members, and an open one says how many it has. Keys keep their order and numbers their digits.
- * The browser's find-in-page reaches closed contents, and opens them.
+ * A JSON value, such as a tool's response. Its objects and arrays open and
+ * close: the outer two levels start open when they're short, a closed object
+ * names its first members, and an open one says how many it has. A long
+ * array shows a hundred members at a time. Keys keep their order and numbers
+ * their digits. A long string shows decoded beneath its key, and one that
+ * holds JSON shows it as a tree. The browser's find-in-page reaches closed
+ * contents, and opens them.
  */
 export function JsonTree({ json, label }: JsonTreeProps) {
   const node = useMemo(() => parseJson(json), [json]);
   if (node === null) return <pre className={styles.text}>{json}</pre>;
+  return <JsonNodeTree node={node} label={label} />;
+}
+
+/** A value already read, such as a Record's, as a tree. */
+export function JsonNodeTree({ node, label }: { node: JsonNode; label: string }) {
   return (
     <ul aria-label={label} className={styles.root}>
-      <Member node={node} name={null} depth={0} />
+      <Member node={node} name={null} depth={0} label={label} />
     </ul>
   );
 }
@@ -41,35 +54,134 @@ interface MemberProps {
   /** Its key, or its index in an array; nothing for the value itself. */
   name: string | null;
   depth: number;
+  /** Names the value itself, for assistive technologies. */
+  label?: string;
 }
 
-function Member({ node, name, depth }: MemberProps) {
+function Member({ node, name, depth, label }: MemberProps) {
+  if (node.kind === "string") return <StringMember node={node} name={name} depth={depth} />;
   const members = contents(node);
   if (members === null || members.length === 0) {
-    return (
-      <li className={styles.item}>
-        {name !== null && <span className={styles.name}>{name}:</span>}
-        <span className={styles.value}>{written(node)}</span>
-      </li>
-    );
+    return <Leaf name={name}>{written(node)}</Leaf>;
   }
   return (
-    <Collapsible.Root defaultOpen={depth < openBelow} render={<li />}>
-      <Collapsible.Trigger className={styles.trigger}>
-        <span className={styles.icon}>
-          <Icon icon={ChevronRight} size={12} />
-        </span>
-        {name !== null && <span className={styles.name}>{name}:</span>}
-        <span className={styles.preview}>{preview(node, members.length)}</span>
-        <span className={styles.count}>{count(node, members.length)}</span>
-      </Collapsible.Trigger>
-      <Collapsible.Panel hiddenUntilFound render={<ul />} className={styles.group}>
-        {members.map(([key, member], index) => (
-          // Keys can repeat, so their place tells them apart.
-          <Member key={index} node={member} name={key} depth={depth + 1} />
-        ))}
-      </Collapsible.Panel>
-    </Collapsible.Root>
+    <Branch
+      name={name}
+      label={label}
+      open={depth < openBelow && members.length <= openUpTo}
+      preview={previewed(node)}
+      count={counted(node.kind, members.length)}
+    >
+      <Members members={members} depth={depth} />
+    </Branch>
+  );
+}
+
+function StringMember({
+  node,
+  name,
+  depth,
+}: MemberProps & { node: { value: string; source: string } }) {
+  const embedded = useMemo(() => embeddedJson(node.value), [node.value]);
+  if (embedded !== null) {
+    const members = contents(embedded) ?? [];
+    return (
+      <Branch
+        name={name}
+        tag="JSON in a string"
+        open={depth < openBelow && members.length <= openUpTo}
+        preview={previewed(embedded)}
+        count={counted(embedded.kind, members.length)}
+      >
+        <Members members={members} depth={depth} />
+      </Branch>
+    );
+  }
+  if (node.value.length <= longString && !node.value.includes("\n")) {
+    return <Leaf name={name}>{node.source}</Leaf>;
+  }
+  return (
+    <Branch
+      name={name}
+      open={false}
+      preview={brief(node.source)}
+      count={`${node.value.length.toLocaleString("en")} characters`}
+    >
+      <pre className={styles.string}>{node.value}</pre>
+    </Branch>
+  );
+}
+
+function Leaf({ name, children }: { name: string | null; children: string }) {
+  return (
+    <li className={styles.leaf}>
+      {name !== null && <Name name={name} />}
+      <span className={styles.value}>{children}</span>
+    </li>
+  );
+}
+
+interface BranchProps {
+  name: string | null;
+  label?: string | undefined;
+  tag?: string;
+  open: boolean;
+  /** What it holds, in brief, while it's closed. */
+  preview: string;
+  /** How much it holds, once it's open. */
+  count: string;
+  children: ReactNode;
+}
+
+// The browser's own disclosure, which find-in-page opens.
+function Branch({ name, label, tag, open, preview, count, children }: BranchProps) {
+  return (
+    <li>
+      <details open={open} className={styles.branch}>
+        <summary className={styles.trigger}>
+          <span className={styles.icon}>
+            <Icon icon={ChevronRight} size={12} />
+          </span>
+          {label !== undefined && <span className={styles.hidden}>{label}</span>}
+          {name !== null && <Name name={name} />}
+          {tag !== undefined && <Badge>{tag}</Badge>}
+          <span className={styles.preview}>{preview}</span>
+          <span className={styles.count}>{count}</span>
+        </summary>
+        {children}
+      </details>
+    </li>
+  );
+}
+
+function Name({ name }: { name: string }) {
+  return <span className={styles.name}>{name === "" ? '""' : name}:</span>;
+}
+
+// A hundred members at a time, and a button that shows more.
+function Members({ members, depth }: { members: [string, JsonNode][]; depth: number }) {
+  const [shown, setShown] = useState(shownAtOnce);
+  const rest = members.length - shown;
+  return (
+    <ul className={styles.group}>
+      {members.slice(0, shown).map(([key, member], index) => (
+        // Keys can repeat, so their place tells them apart.
+        <Member key={index} node={member} name={key} depth={depth + 1} />
+      ))}
+      {rest > 0 && (
+        <li className={styles.leaf}>
+          <button
+            type="button"
+            className={styles.more}
+            onClick={() => setShown(shown + shownAtOnce)}
+          >
+            {rest > shownAtOnce
+              ? `Show ${shownAtOnce} more of ${rest.toLocaleString("en")}`
+              : `Show the last ${rest}`}
+          </button>
+        </li>
+      )}
+    </ul>
   );
 }
 
@@ -80,27 +192,45 @@ function contents(node: JsonNode): [string, JsonNode][] | null {
   return null;
 }
 
+// An object or array a string holds, such as a tool's result as text.
+function embeddedJson(value: string): JsonNode | null {
+  const first = value.trimStart()[0];
+  if (first !== "{" && first !== "[") return null;
+  const node = parseJson(value);
+  const members = node && contents(node);
+  return members && members.length > 0 ? node : null;
+}
+
 function written(node: JsonNode): string {
   if (node.kind === "object") return "{}";
   if (node.kind === "array") return "[]";
   return node.source;
 }
 
-// How many members an object or array has, once it's open.
-function count(node: JsonNode, length: number): string {
-  if (node.kind === "array") return `[${length} ${length === 1 ? "item" : "items"}]`;
+function counted(kind: JsonNode["kind"], length: number): string {
+  if (kind === "array") return `[${length} ${length === 1 ? "item" : "items"}]`;
   return `{${length} ${length === 1 ? "key" : "keys"}}`;
 }
 
 // While it's closed, an array by its length, and an object by its first members.
-function preview(node: JsonNode, length: number): string {
-  if (node.kind !== "object") return count(node, length);
-  const named = node.entries.slice(0, previewed).map(({ key, value }) => `${key}: ${brief(value)}`);
-  return `{${named.join(", ")}${node.entries.length > previewed ? ", …" : ""}}`;
+function previewed(node: JsonNode): string {
+  if (node.kind !== "object") return counted(node.kind, contents(node)?.length ?? 0);
+  const named = node.entries
+    .slice(0, shortened.members)
+    .map(({ key, value }) => `${key}: ${briefly(value)}`);
+  return `{${named.join(", ")}${node.entries.length > shortened.members ? ", …" : ""}}`;
 }
 
-function brief(node: JsonNode): string {
+function briefly(node: JsonNode): string {
   if (node.kind === "object") return node.entries.length === 0 ? "{}" : "{…}";
   if (node.kind === "array") return node.items.length === 0 ? "[]" : "[…]";
-  return node.source;
+  return brief(node.source);
+}
+
+// The start of a long value, so a preview stays short.
+function brief(source: string): string {
+  const firstLine = source.split("\\n", 1)[0]!;
+  return firstLine.length > shortened.characters || firstLine !== source
+    ? `${firstLine.slice(0, shortened.characters - 1)}…`
+    : source;
 }

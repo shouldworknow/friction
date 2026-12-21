@@ -323,13 +323,17 @@ export const Loading: StoryObj = {
   play: async ({ canvas, canvasElement }) => {
     const status = canvas.getByRole("status");
     await expect(status).toBeEmptyDOMElement();
+    // Nothing to see before then: no placeholders, and no room for them.
     await expect(canvasElement.querySelectorAll(".table__placeholder")).toHaveLength(0);
+    await expect(status.closest("tr")!.getBoundingClientRect().height).toBeLessThan(1);
     await waitFor(() => expect(status).toHaveTextContent("Loading Runs"), {
       timeout: loadingDelay * 3,
     });
     // A value in each cell, beneath the headers.
     await expect(canvas.getAllByRole("row")).toHaveLength(4);
     await expect(canvasElement.querySelectorAll(".table__placeholder")).toHaveLength(12);
+    // The same status, so its message is announced.
+    await expect(canvas.getByRole("status")).toBe(status);
   },
 };
 

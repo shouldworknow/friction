@@ -1,9 +1,10 @@
 import { Collapsible } from "@base-ui/react/collapsible";
-import { type ReactNode, useId } from "react";
+import { type ReactNode, useId, useMemo } from "react";
 
 import { record } from "../../../styled-system/recipes";
 import { CopyButton } from "../../components/copy/CopyButton.tsx";
-import { JsonTree } from "../../components/json/JsonTree.tsx";
+import { JsonNodeTree } from "../../components/json/JsonTree.tsx";
+import { parseJson } from "../../components/json/parse.ts";
 
 export interface RecordProps {
   /** What the Record captures, such as "Request" or "Message". */
@@ -25,15 +26,18 @@ export interface RecordProps {
 
 const styles = record();
 
-// Longer text shows this many lines until a person shows the rest.
+// Longer text shows this many lines, or this many characters of a long
+// line, until a person shows the rest.
 export const linesShown = 12;
+export const charactersShown = 2000;
 
 /**
  * Part of an Experience, exactly as captured, such as a request or the
  * response it received. Its caption says what it is and where it came from,
  * and copies it as captured. Text keeps its line breaks and spacing, and
- * long text shows its first lines until a person shows the rest, which the
- * browser's find-in-page reaches too. JSON shows as a tree.
+ * long text shows its first lines, or the start of a long line, until a
+ * person shows the rest, which the browser's find-in-page reaches too. JSON
+ * shows as a tree.
  */
 export function Record({ label, origin, format = "text", children }: RecordProps) {
   const id = useId();
@@ -53,36 +57,60 @@ export function Record({ label, origin, format = "text", children }: RecordProps
         <CopyButton text={children} label={`Copy ${label}`} />
       </figcaption>
       <div className={styles.content}>
-        {format === "json" ? <JsonTree json={children} label={label} /> : <Text text={children} />}
+        {format === "json" ? <Json json={children} label={label} /> : <Text text={children} />}
       </div>
     </figure>
   );
 }
 
+// Shows as text when it isn't JSON, such as a truncated response.
+function Json({ json, label }: { json: string; label: string }) {
+  const node = useMemo(() => parseJson(json), [json]);
+  return node === null ? <Text text={json} /> : <JsonNodeTree node={node} label={label} />;
+}
+
 function Text({ text }: { text: string }) {
-  const lines = text.split("\n");
-  // A few more lines show anyway, rather than a button to show them.
-  if (lines.length <= linesShown + 3) {
+  const end = shownUntil(text);
+  if (end === null) {
     return (
       <pre className={styles.text}>
         <code>{text}</code>
       </pre>
     );
   }
+  const lines = text.split("\n").length;
   return (
     <Collapsible.Root className={styles.long}>
       <pre className={styles.text}>
         <code>
-          {lines.slice(0, linesShown).join("\n")}
+          {text.slice(0, end)}
           <Collapsible.Panel hiddenUntilFound render={<span />} className={styles.rest}>
-            {lines.slice(linesShown).join("\n")}
+            {text.slice(end)}
           </Collapsible.Panel>
         </code>
       </pre>
       <Collapsible.Trigger className={styles.more}>
-        <span className={styles.closed}>Show all {lines.length} lines</span>
-        <span className={styles.opened}>Show fewer lines</span>
+        <span className={styles.closed}>
+          {lines > 1
+            ? `Show all ${lines.toLocaleString("en")} lines`
+            : `Show all ${text.length.toLocaleString("en")} characters`}
+        </span>
+        <span className={styles.opened}>Show less</span>
       </Collapsible.Trigger>
     </Collapsible.Root>
   );
+}
+
+// Where shown text ends: after its first lines, or partway through a long
+// line. Nothing when a little more would show it all.
+function shownUntil(text: string): number | null {
+  let end = -1;
+  for (let line = 0; line < linesShown && end < charactersShown; line += 1) {
+    end = text.indexOf("\n", end + 1);
+    if (end === -1) break;
+  }
+  const shown = end === -1 ? charactersShown : Math.min(end, charactersShown);
+  const rest = text.slice(shown);
+  const short = rest.split("\n").length - 1 <= 3 && rest.length < charactersShown / 4;
+  return short ? null : shown;
 }

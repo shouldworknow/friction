@@ -14,9 +14,8 @@ const deepest = 256;
 
 const literals = { true: "boolean", false: "boolean", null: "null" } as const;
 const number = /-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
-// Any character but a quote, a backslash or a control character, or an escape.
-// oxlint-disable-next-line no-control-regex -- JSON strings can't hold control characters.
-const string = /"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[\da-fA-F]{4}))*"/y;
+const escaped = new Set(['"', "\\", "/", "b", "f", "n", "r", "t"]);
+const hex = /^[\da-fA-F]{4}$/;
 const space = /[ \t\n\r]*/y;
 
 class Invalid extends Error {}
@@ -91,11 +90,31 @@ class Reader {
   }
 
   #string(): { kind: "string"; source: string; value: string } {
-    const source = this.#match(string);
+    const start = this.#at;
+    this.#expect('"');
+    // Character by character, since a pattern overflows on long strings.
+    while (!this.#take('"')) this.#character();
+    const source = this.text.slice(start, this.#at);
     // The source is valid JSON, so the platform decodes its escapes.
     const value: unknown = JSON.parse(source);
     if (typeof value !== "string") throw new Invalid();
     return { kind: "string", source, value };
+  }
+
+  // One character of a string, or an escape: never a control character.
+  #character(): void {
+    const next = this.text[this.#at];
+    if (next === undefined || next < " ") throw new Invalid();
+    this.#at += 1;
+    if (next !== "\\") return;
+    const kind = this.text[this.#at] ?? "";
+    if (escaped.has(kind)) {
+      this.#at += 1;
+    } else if (kind === "u" && hex.test(this.text.slice(this.#at + 1, this.#at + 5))) {
+      this.#at += 5;
+    } else {
+      throw new Invalid();
+    }
   }
 
   #scalar(): JsonNode {

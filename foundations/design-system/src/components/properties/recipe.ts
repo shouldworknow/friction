@@ -10,7 +10,8 @@ export const properties = defineSlotRecipe({
     // Labels in a column as wide as the longest, values beside them.
     root: {
       display: "grid",
-      gridTemplateColumns: "max-content 1fr",
+      // Labels take the room they need, up to a point, past which they wrap.
+      gridTemplateColumns: "fit-content({sizes.shortened}) 1fr",
       columnGap: "6",
       rowGap: "2",
       margin: "0",

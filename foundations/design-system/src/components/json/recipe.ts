@@ -6,28 +6,52 @@ import type { StrictSlotRecipe } from "../../theme/strict.ts";
 type Slot =
   | "root"
   | "group"
-  | "item"
+  | "leaf"
+  | "branch"
   | "trigger"
   | "icon"
+  | "hidden"
   | "name"
   | "preview"
   | "count"
   | "value"
+  | "string"
+  | "more"
   | "text";
 
 const row = {
   display: "flex",
-  alignItems: "center",
+  // Wrapped names and values start level with their chevron.
+  alignItems: "flex-start",
   gap: "1",
   // Large enough to press, as close together as that allows.
   minHeight: "targetMin",
   minWidth: "0",
+  paddingBlock: "lineInTarget",
 } as const;
+
+const open = "details[open] > summary > &";
+const closed = "details:not([open]) > summary > &";
 
 export const jsonTree = defineSlotRecipe({
   className: "jsonTree",
-  description: "A JSON value as written, whose objects and arrays open and close.",
-  slots: ["root", "group", "item", "trigger", "icon", "name", "preview", "count", "value", "text"],
+  description: "A JSON value, whose objects, arrays and long strings open and close.",
+  slots: [
+    "root",
+    "group",
+    "leaf",
+    "branch",
+    "trigger",
+    "icon",
+    "hidden",
+    "name",
+    "preview",
+    "count",
+    "value",
+    "string",
+    "more",
+    "text",
+  ],
   base: {
     root: { margin: "0", padding: "0", listStyle: "none", textStyle: "record.13" },
     // What an object or array holds, set in along a guide.
@@ -41,47 +65,67 @@ export const jsonTree = defineSlotRecipe({
       borderInlineStartColor: "border.default",
     },
     // A value without contents lines up with the names past the chevrons.
-    item: { "&:not(:has(> button))": { ...row, paddingInlineStart: "4" } },
+    leaf: { ...row, paddingInlineStart: "4" },
+    branch: { minWidth: "0" },
     trigger: {
       ...row,
-      width: "full",
-      padding: "0",
-      font: "inherit",
+      listStyle: "none",
       color: "text.default",
-      textAlign: "start",
-      background: "transparent",
-      borderStyle: "none",
       cursor: "pointer",
-      // Its name shows focus, with a ring of its own in forced colors.
-      _focusVisible: { outlineStyle: "none" },
+      "&::-webkit-details-marker": { display: "none" },
+      // The whole row shows focus, with a ring of its own in forced colors.
+      _focusVisible: { ...focusUnderline, ...focusTint },
     },
     // Points at the contents: across while hidden, down once shown.
     icon: {
       display: "flex",
       flexShrink: "0",
+      alignItems: "center",
+      height: "line",
       color: "text.muted",
       transitionProperty: "transform",
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
-      "[data-panel-open] > &": { transform: "rotate(90deg)" },
+      [open]: { transform: "rotate(90deg)" },
     },
-    name: {
-      flexShrink: "0",
-      color: "text.default",
-      "button:focus-visible > &": { ...focusUnderline, ...focusTint },
-    },
-    // What a closed object or array holds, in brief, on one line.
+    hidden: { srOnly: true },
+    // Long keys wrap, leaving room for what they name.
+    name: { flexShrink: "0", maxWidth: "1/2", overflowWrap: "anywhere", color: "text.default" },
+    // What a closed one holds, in brief, on one line.
     preview: {
       minWidth: "0",
       overflow: "hidden",
       textOverflow: "ellipsis",
       whiteSpace: "nowrap",
       color: "text.muted",
-      "[data-panel-open] > &": { display: "none" },
+      [open]: { display: "none" },
     },
-    // How many members an open one has, as they show beneath it.
-    count: { color: "text.muted", "button:not([data-panel-open]) > &": { display: "none" } },
+    // How much an open one holds, as it shows beneath it.
+    count: { color: "text.muted", [closed]: { display: "none" } },
     value: { minWidth: "0", color: "text.default", overflowWrap: "anywhere" },
+    // A long string, decoded, set in like members.
+    string: {
+      margin: "0",
+      marginInlineStart: "2",
+      paddingInlineStart: "4",
+      paddingBlock: "1",
+      whiteSpace: "pre-wrap",
+      overflowWrap: "anywhere",
+      borderInlineStartWidth: "thin",
+      borderInlineStartStyle: "solid",
+      borderInlineStartColor: "border.default",
+    },
+    // Shows the next members of a long object or array.
+    more: {
+      padding: "0",
+      font: "inherit",
+      color: "text.muted",
+      background: "transparent",
+      borderStyle: "none",
+      cursor: "pointer",
+      _hover: { color: "text.default", textDecorationLine: "underline" },
+      _focusVisible: { ...focusUnderline, ...focusTint },
+    },
     // Text that isn't JSON, as it is.
     text: { margin: "0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
   },

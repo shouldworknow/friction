@@ -69,3 +69,25 @@ export const ActorConfiguration: StoryObj = {
     await expect(instructions.scrollWidth).toBe(instructions.clientWidth);
   },
 };
+
+/** A long label wraps, leaving its value the room. */
+export const LongLabel: StoryObj = {
+  render: () => (
+    <Reading>
+      <Properties.Root>
+        <Properties.Item label="Model">claude-sonnet</Properties.Item>
+        <Properties.Item label="Most tool calls in a Step">
+          <Count count={20} unit="call" plural="calls" />
+        </Properties.Item>
+      </Properties.Root>
+    </Reading>
+  ),
+  play: async ({ canvas }) => {
+    const label = canvas.getByText("Most tool calls in a Step");
+    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+    await expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(8 * rem);
+    await expect(label.getBoundingClientRect().height).toBeGreaterThan(
+      Number.parseFloat(getComputedStyle(label).lineHeight),
+    );
+  },
+};

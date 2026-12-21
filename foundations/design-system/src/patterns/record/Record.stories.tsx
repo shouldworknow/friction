@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, spyOn, waitFor, within } from "storybook/test";
 
 import { Reading, Stack } from "../../components/layout/Layout.tsx";
-import { linesShown, Record } from "./Record.tsx";
+import { charactersShown, linesShown, Record } from "./Record.tsx";
 
 const meta = {
   title: "Patterns/Record",
@@ -96,7 +96,9 @@ export const Long: Story = {
     await step("shows the rest, and hides it again", async () => {
       await userEvent.click(more);
       await expect(last).toBeVisible();
-      await expect(more).toHaveAccessibleName("Show fewer lines");
+      await expect(more).toHaveAccessibleName("Show less");
+      // As captured, carrying on from its first lines.
+      await expect(canvas.getByRole("figure").querySelector("pre")?.innerText).toBe(log);
       await userEvent.click(more);
       await waitFor(() => expect(last).not.toBeVisible());
     });
@@ -118,6 +120,24 @@ export const Long: Story = {
   },
 };
 
+// A single line of minified output, longer than a Record shows at first.
+const minified = Array.from({ length: 300 }, (_, index) => `ENG-${1000 + index}:planned`).join(";");
+
+/** A long line shows its start until a person shows the rest. */
+export const LongSingleLine: Story = {
+  args: { label: "Output", origin: "Run 3", children: minified },
+  play: async ({ canvas, userEvent }) => {
+    const pre = canvas.getByRole("figure").querySelector("pre")!;
+    const more = canvas.getByRole("button", {
+      name: `Show all ${minified.length.toLocaleString("en")} characters`,
+    });
+    await expect(pre.innerText).toBe(minified.slice(0, charactersShown));
+    await userEvent.click(more);
+    // The rest carries on along the same line.
+    await expect(pre.innerText).toBe(minified);
+  },
+};
+
 /** A tool's response, as a tree whose objects and arrays open and close. */
 export const Json: Story = {
   args: {
@@ -129,7 +149,23 @@ export const Json: Story = {
   play: async ({ canvas }) => {
     const record = canvas.getByRole("figure", { name: "Response · Run 2, Step 15" });
     const tree = within(record).getByRole("list", { name: "Response" });
-    await expect(within(tree).getByRole("button", { name: "cycle: {2 keys}" })).toBeVisible();
+    await expect(within(tree).getByText("cycle:")).toBeVisible();
     await expect(within(tree).getByText('"cyc_31"')).toBeVisible();
+  },
+};
+
+/** JSON that doesn't parse, such as a response cut short, shows as text. */
+export const JsonCutShort: Story = {
+  args: {
+    label: "Response",
+    origin: "Run 2, Step 15",
+    format: "json",
+    children: `{"cycle": {"id": "cyc_31", "status": "dr`,
+  },
+  play: async ({ canvas }) => {
+    await expect(canvas.queryByRole("list")).toBeNull();
+    await expect(canvas.getByRole("figure").querySelector("pre")?.textContent).toBe(
+      `{"cycle": {"id": "cyc_31", "status": "dr`,
+    );
   },
 };
