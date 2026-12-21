@@ -6,19 +6,23 @@ import {
   Footprints,
   GitCommitHorizontal,
   GitCompareArrows,
+  Link,
   Microscope,
   Settings,
   Users,
 } from "lucide-react";
-import { expect } from "storybook/test";
+import { useState } from "react";
+import { expect, screen } from "storybook/test";
 
 import { Breadcrumbs } from "../components/breadcrumbs/Breadcrumbs.tsx";
 import { Button } from "../components/button/Button.tsx";
+import { type CommandGroup, CommandPalette } from "../components/command/CommandPalette.tsx";
 import { Reading, Stack } from "../components/layout/Layout.tsx";
 import { Menu } from "../components/menu/Menu.tsx";
 import { Navigation } from "../components/navigation/Navigation.tsx";
 import { Shell } from "../components/shell/Shell.tsx";
 import { Table } from "../components/table/Table.tsx";
+import { settled } from "../components/testing.ts";
 import { Heading, Text } from "../components/text/Text.tsx";
 import { Citation } from "../patterns/citation/Citation.tsx";
 import { ExampleEvidence } from "../patterns/timeline/example.tsx";
@@ -37,7 +41,7 @@ type Story = StoryObj<typeof meta>;
 
 const finding = "Agents plan against an end date the server quietly changed";
 
-const sidebar = (
+const sidebar = (onSearch: () => void) => (
   <Shell.Sidebar
     header={
       <>
@@ -49,7 +53,7 @@ const sidebar = (
             Members
           </Menu.LinkItem>
         </Shell.Workspace>
-        <Shell.Search onSearch={() => undefined} />
+        <Shell.Search onSearch={onSearch} />
       </>
     }
     footer={
@@ -136,9 +140,38 @@ const summary = (
   </Reading>
 );
 
+const nothing = () => undefined;
+
+const commands: CommandGroup[] = [
+  {
+    label: "Go to",
+    commands: [
+      { id: "findings", label: "Findings", concept: "Finding", onSelect: nothing },
+      { id: "experiences", label: "Experiences", icon: Footprints, onSelect: nothing },
+      { id: "investigations", label: "Investigations", icon: Microscope, onSelect: nothing },
+      { id: "changes", label: "Changes", icon: GitCommitHorizontal, onSelect: nothing },
+    ],
+  },
+  {
+    label: "This Finding",
+    commands: [
+      { id: "link", label: "Copy link", icon: Link, onSelect: nothing },
+      { id: "compare", label: "Compare after a Change", icon: GitCompareArrows, onSelect: nothing },
+    ],
+  },
+];
+
 function FindingScreen() {
+  const [searching, setSearching] = useState(false);
   return (
-    <Shell.Root sidebar={sidebar}>
+    <Shell.Root sidebar={sidebar(() => setSearching(true))}>
+      <CommandPalette
+        open={searching}
+        onOpenChange={setSearching}
+        label="Search Acme"
+        placeholder="Findings, Investigations and more"
+        groups={commands}
+      />
       <Shell.Header actions={actions}>{breadcrumbs}</Shell.Header>
       <Shell.Content>
         <Shell.Main>{summary}</Shell.Main>
@@ -164,5 +197,19 @@ export const BesideItsEvidence: Story = {
     const [box, view] = [cited, pane].map((element) => element.getBoundingClientRect());
     await expect(box!.top).toBeGreaterThanOrEqual(view!.top);
     await expect(box!.top).toBeLessThan(view!.bottom);
+  },
+};
+
+/** Search opens over the screen, from the sidebar or with its shortcut, with what the page offers. */
+export const Searching: Story = {
+  render: () => <FindingScreen />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Search" }));
+    const field = await screen.findByRole("combobox", { name: "Search Acme" });
+    // Dialogs within the shell aren't nested in its drawer's, which would hide their backdrops.
+    await expect(document.querySelector("[class*=dialog__backdrop]")).toBeInTheDocument();
+    await userEvent.type(field, "compare");
+    await expect(screen.getAllByRole("option")).toHaveLength(1);
+    await settled();
   },
 };
