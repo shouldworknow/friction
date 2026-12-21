@@ -1,0 +1,144 @@
+import { expect, test } from "vite-plus/test";
+import { checkDocs, checkRepositoryDocs, formatDocIssues, type DocsSnapshot } from "./docs.ts";
+
+function snapshot(files: Record<string, string>, extraPaths: readonly string[] = []): DocsSnapshot {
+  const markdown = new Map(Object.entries(files));
+  const paths = new Set([...markdown.keys(), ...extraPaths]);
+  return { markdown, exists: (relativePath) => paths.has(relativePath) };
+}
+
+test("accepts valid links, anchors, duplicate headings, reachability and observations", () => {
+  const docs = snapshot(
+    {
+      "README.md": [
+        "# Friction",
+        "See [start](docs/a.md#section-1), [external](https://example.com), [mail](mailto:test@example.com) and [dir](docs/).",
+        'Also [titled](docs/a.md "Guide"), [angle](<docs/a.md>), and `[code](missing.md)`.',
+        "```md",
+        "[ignored](does-not-exist.md)",
+        "# Not a heading",
+        "```",
+      ].join("\n"),
+      "AGENTS.md": "Read [B](docs/b.md) and [obs](docs/observations/2026-12-19-example.md).",
+      "docs/a.md": [
+        "# A",
+        "## Section",
+        "## Section",
+        "See [local](#section-1), [next](b.md), [link heading](#hello-world) and [code](#backtick).",
+        "## [Hello](https://example.com) World!",
+        "## `Backtick`",
+      ].join("\n"),
+      "docs/b.md": "# B\nSee [entry](../README.md) and [self](#b).",
+      "docs/observations/2026-12-19-example.md": "# Observation\nValid.",
+    },
+    ["docs"],
+  );
+
+  expect(checkDocs(docs)).toEqual([]);
+});
+
+test("reports missing link targets and paths escaping the repository root", () => {
+  const docs = snapshot({
+    "README.md": "[missing](docs/missing.md)\n[escape](../outside.md)\n",
+    "AGENTS.md": "# Agents\n",
+  });
+
+  expect(checkDocs(docs)).toEqual([
+    {
+      rule: "docs/broken-link",
+      file: "README.md",
+      line: 1,
+      message: 'Link target "docs/missing.md" does not exist.',
+    },
+    {
+      rule: "docs/broken-link",
+      file: "README.md",
+      line: 2,
+      message: 'Link target "../outside.md" escapes the repository root.',
+    },
+  ]);
+});
+
+test("reports missing heading anchors in other files and in the same file", () => {
+  const docs = snapshot({
+    "README.md": "[bad](docs/a.md#nope)\n[self](#missing)\n",
+    "AGENTS.md": "# Agents\n",
+    "docs/a.md": "# Present\n",
+  });
+
+  expect(checkDocs(docs)).toEqual([
+    {
+      rule: "docs/broken-anchor",
+      file: "README.md",
+      line: 1,
+      message: 'Heading anchor "#nope" does not exist in docs/a.md.',
+    },
+    {
+      rule: "docs/broken-anchor",
+      file: "README.md",
+      line: 2,
+      message: 'Heading anchor "#missing" does not exist in README.md.',
+    },
+  ]);
+});
+
+test("reports docs not reachable from README.md or AGENTS.md", () => {
+  const docs = snapshot({
+    "README.md": "See [linked](docs/linked.md).\n",
+    "AGENTS.md": "# Agents\n",
+    "docs/linked.md": "# Linked\n",
+    "docs/orphan.md": "# Orphan\n",
+  });
+
+  expect(checkDocs(docs)).toEqual([
+    {
+      rule: "docs/unlinked-doc",
+      file: "docs/orphan.md",
+      message: "Document is not reachable from README.md or AGENTS.md.",
+    },
+  ]);
+});
+
+test("reports observation files without a YYYY-MM-DD-topic.md name", () => {
+  const docs = snapshot({
+    "README.md": "# Friction\n",
+    "AGENTS.md": "# Agents\n",
+    "docs/observations/undated-note.md": "# Note\n",
+  });
+
+  expect(checkDocs(docs)).toEqual([
+    {
+      rule: "docs/observation-name",
+      file: "docs/observations/undated-note.md",
+      message: "Observation filename must match YYYY-MM-DD-<topic>.md.",
+    },
+  ]);
+});
+
+test("formats issues with rule ids, locations and the verification command", () => {
+  const formatted = formatDocIssues([
+    {
+      rule: "docs/broken-link",
+      file: "README.md",
+      line: 3,
+      message: 'Link target "gone.md" does not exist.',
+    },
+    {
+      rule: "docs/unlinked-doc",
+      file: "docs/orphan.md",
+      message: "Document is not reachable from README.md or AGENTS.md.",
+    },
+  ]);
+
+  expect(formatted).toContain(
+    '[docs/broken-link] README.md:3: Link target "gone.md" does not exist.',
+  );
+  expect(formatted).toContain(
+    "[docs/unlinked-doc] docs/orphan.md: Document is not reachable from README.md or AGENTS.md.",
+  );
+  expect(formatted).toContain("Run `vp test run tools/docs.test.ts` to verify fixes.");
+});
+
+test("the repository documentation passes all deterministic checks", () => {
+  expect(formatDocIssues(checkRepositoryDocs())).toBe("");
+});
