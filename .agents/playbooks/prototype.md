@@ -26,7 +26,9 @@ Use [evaluations](../skills/evaluations/SKILL.md) and [verification](../skills/v
 
 Compare approaches against the same criteria. [Investigate](investigate.md) surprising results. Before attributing a limitation to an approach, check whether a shortcut or the experimental setup caused it.
 
-Stop when the evidence supports a decision or repeating the experiment would teach little. Recommend a course of action or explain why the result remains inconclusive and what would resolve it.
+Stop when the evidence supports a decision or repeating the experiment would teach little. Recommend what to do about the original goal, or explain why the result remains inconclusive and what would resolve it.
+
+Before proposing another experiment, identify the unresolved decision and how different results would affect it. If the next question serves a different goal, keep it separate and return to the original work.
 
 ## Preserve the learning
 
