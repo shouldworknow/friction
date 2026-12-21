@@ -6,6 +6,8 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+fnox.local.toml
+.fnox.local.toml
 !.env.*.example
 .claude/settings.local.json
 .secrets/

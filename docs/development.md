@@ -6,6 +6,14 @@ Run `./setup` from the root of each checkout. The first run needs network access
 
 The installer supports macOS and glibc-based Linux on ARM64 and x64. It needs Bash, curl, tar and either shasum or GNU coreutils. On minimal Debian or Ubuntu images, install `ca-certificates`, `curl` and `libatomic1`.
 
+## Use a local secret across worktrees
+
+Setup, verification and the Harbor examples run without fnox. For experiments that need the Friction Anthropic key, install [fnox](https://fnox.jdx.dev/) and run `fnox check --strict --all` from the checkout root. It checks access without printing the key.
+
+Every checkout containing [fnox.toml](../fnox.toml) uses the same [OS keychain](https://fnox.jdx.dev/providers/keychain) entry for your local account. If the entry already exists, skip setup. To create or rotate it, run `fnox set FRICTION_ANTHROPIC_API_KEY --provider keychain` at the repository root and enter the key at the hidden prompt. Rotation affects all worktrees using that entry.
+
+Use `fnox exec -- <command>` only for a trusted command that needs the key. It receives `FRICTION_ANTHROPIC_API_KEY` in its environment. Keep values out of Git and use `fnox.local.toml` for checkout-specific overrides.
+
 ## Check your changes
 
 While editing, use `vp check` for static checks, `vp fmt <path>` to format a file and `vp test` to run tests without coverage.
