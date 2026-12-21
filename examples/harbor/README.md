@@ -12,11 +12,15 @@ Run `vp run investigate --live` for one Run or `vp run investigate --live --five
 
 Each Run starts a fresh Harbor server in memory. Claude Haiku 4.5 receives the planning request, server instructions, available tools and response text. After the handoff, Friction asks for a reflection with tools disabled. The Codex analyst also sees independent snapshots taken before and after each Run.
 
-Open the printed report URL to check Claims against Evidence. In the output directory, compare `R1.PLAN` in `records.json` with the saved draft in `R1.AFTER` and the actor’s account in `R1.REF`. A finished Run can still leave an incomplete plan.
+Open **Check saved drafts** in the report. Friction adds up the remaining estimates of the issues in each saved draft, even when the analyst makes no Claim about workload. Compare the handoff with the saved state. If they differ, open **Actions and Feedback** to see what the actor asked Harbor to change and what Harbor confirmed. The reflection shows what the actor said afterward.
 
 Each Run allows five minutes for up to 40 planning turns and one reflection, with up to 2,048 output tokens per request. Friction checks cumulative usage after each response and interrupts the Run at 550,000 input or 32,000 output tokens. The last request can take usage past these thresholds.
 
-An interruption stops the Investigation. The directory printed at startup retains earlier Records, including Actions saved before their responses arrived. A missing response leaves the Outcome uncertain. A forced exit can leave a Run marked as running. Starting the command again creates a new Investigation and incurs new charges.
+### If the command stops
+
+If collection finished but Analysis failed, retry with `vp run analyze --codex --investigation <directory>`, using the Investigation directory printed at startup. This uses your Codex allowance without contacting Anthropic or repeating any Runs. Each retry saves its report and trace in a new `analysis-*` subdirectory. Use only your own trusted Harbor output with the original `records.json` and `harbor.json` together.
+
+If a Run was interrupted, the Investigation stops and retains partial Records. Friction saves each attempted Action before calling Harbor. A missing response leaves the Outcome uncertain. A forced exit can leave a Run marked as running. Starting another live Investigation incurs new charges.
 
 ## What the Records cover
 
