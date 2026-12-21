@@ -18,7 +18,23 @@ Use `fnox exec -- <command>` only for a trusted command that needs the key. It r
 
 While editing, use `vp check` for static checks, `vp fmt <path>` to format a file, `vp test` to run tests in watch mode and `vp test run` for a single run without coverage.
 
-Before requesting review, run `vp run verify`. It checks formatting, lint and types, then runs tests with [coverage](../vite.config.ts). It leaves source files unchanged. [CI](../.github/workflows/verify.yml) runs the same command.
+Before requesting review, run `vp run verify`. It checks formatting, lint, types and dependency cycles, then runs tests with [coverage](../vite.config.ts). It leaves source files unchanged. [CI](../.github/workflows/verify.yml) runs the same command.
+
+### Work across module boundaries
+
+Use relative imports inside a package. To use another package, declare a workspace dependency and import its public `@friction/…` entry point. Installation rejects cycles between packages, including development dependencies.
+
+List each public entry point under `exports` in `package.json` and point it directly at a file. The [import rules](../boundaries.config.ts) apply to types and values. They cover new packages under `capabilities/` automatically.
+
+- A domain model in `core/` can use other domain models. To share one, point a package export directly at a file in `core/`. Keep orchestration and I/O out of that entry point. Use focused Effect imports such as `effect/Schema`.
+- Put reusable test helpers in `testing.ts` or `testing/`. Only tests and test helpers can import them. Expose them to other packages through `./testing`.
+
+Use `import type` declarations so lint can see type dependencies. To investigate a failure, run the relevant check on its own.
+
+- `vp lint` checks import permissions and static file cycles.
+- `vp exec fallow architecture --only-rules cycles --fail-on-issues` checks runtime cycles, re-exports and cycles between packages.
+- `vp test run tools/dynamic-imports.test.ts` checks for paths back from a dynamic import, including through types.
+- `vp test run tools/package-exports.test.ts` checks public entry points and test helper exports.
 
 ## Commit and open a pull request
 
@@ -42,6 +58,6 @@ Setup installs [Vite+ hooks](../.vite-hooks/) unless Git already uses other hook
 
 - Test setup and hooks with `./tools/test-setup.sh`. It needs network access and uses a clean checkout of the last commit, so commit your changes first.
 - Run `vp test run tools/docs.test.ts` to check local Markdown links, heading anchors and observation filenames. Guides under `docs/` must be reachable by following links from `README.md` or `AGENTS.md`. Individual [observations](observations/) are exempt.
-- Run `vp test run tools/safeguards.test.ts` to check how Vite+ handles passing and failing examples in temporary workspaces. These tests also run during `vp run verify`.
+- Run `vp test run tools/safeguards.test.ts tools/module-boundaries.test.ts` to exercise verification and import rules in disposable workspaces.
 - Test commit and PR title rules with `vp test run tools/commit-message.test.ts`.
 - When updating Vite+, update `vite-plus` and match `@vitest/coverage-v8` in the [dependency catalog](../pnpm-workspace.yaml) to the Vitest version shown by `vp --version`, and update `VP_VERSION` and its installer SHA-256 `checksum` in [`setup`](../setup).
