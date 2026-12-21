@@ -155,12 +155,12 @@ test("rejects an interrupted Investigation before invoking the analyst", async (
   using dir = mkdtempDisposableSync(join(tmpdir(), "incomplete-"));
   actor(stop("Done"), stop("Fine"), { content: [text("Partial")], stop_reason: "max_tokens" });
   await expect(collect(dir.path, 5)).rejects.toThrow("Incomplete actor turn");
-  installCodex(dir.path);
+  const codex = installCodex(dir.path);
 
   await expect(analyzeHarbor(["--codex", "--investigation", dir.path], dir.path)).rejects.toThrow(
     /completed Harbor Investigation/,
   );
-  expect(existsSync(join(dir.path, "invocation.json"))).toBe(false);
+  expect(codex.invocations()).toHaveLength(0);
 });
 
 test("does not send replaced Records to Codex", async () => {
@@ -168,12 +168,12 @@ test("does not send replaced Records to Codex", async () => {
   actor(stop("Done"), stop("Fine"));
   await collect(dir.path);
   writeFileSync(join(dir.path, "records.json"), '{"private":"unrelated"}');
-  installCodex(dir.path);
+  const codex = installCodex(dir.path);
 
   await expect(analyzeHarbor(["--codex", "--investigation", dir.path], dir.path)).rejects.toThrow(
     /original records.json/,
   );
-  expect(existsSync(join(dir.path, "invocation.json"))).toBe(false);
+  expect(codex.invocations()).toHaveLength(0);
 });
 
 test("rejects a Run count that would hide four finished Runs in the report", async () => {
@@ -186,10 +186,10 @@ test("rejects a Run count that would hide four finished Runs in the report", asy
     readFileSync(marker, "utf8"),
   );
   writeFileSync(marker, JSON.stringify({ ...summary, count: 1 }));
-  installCodex(dir.path);
+  const codex = installCodex(dir.path);
 
   await expect(analyzeHarbor(["--codex", "--investigation", dir.path], dir.path)).rejects.toThrow(
     /completed Harbor Investigation/,
   );
-  expect(existsSync(join(dir.path, "invocation.json"))).toBe(false);
+  expect(codex.invocations()).toHaveLength(0);
 });

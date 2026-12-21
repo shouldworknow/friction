@@ -30,7 +30,7 @@ const read = name => JSON.parse(fs.readFileSync(name, "utf8"));
 const reply = read(__dirname + "/reply.json");
 
 fs.writeFileSync(__dirname + "/cwd", process.cwd());
-fs.writeFileSync(__dirname + "/invocation.json", JSON.stringify({
+fs.appendFileSync(__dirname + "/invocations.jsonl", JSON.stringify({
   files: fs.readdirSync("."),
   args,
   prompt: fs.readFileSync(0, "utf8"),
@@ -38,7 +38,7 @@ fs.writeFileSync(__dirname + "/invocation.json", JSON.stringify({
   schema: read(args[args.indexOf("--output-schema") + 1]),
   sandbox: args[args.indexOf("--sandbox") + 1],
   unrelated: process.env.UNRELATED_TEST_VARIABLE
-}));
+}) + "\\n");
 
 fs.writeFileSync(args[args.indexOf("--output-last-message") + 1], reply.result);
 console.log(reply.events);
@@ -50,9 +50,19 @@ process.exitCode = reply.exitCode;
   );
   vi.stubEnv("PATH", dir);
 
+  function invocations() {
+    const path = join(dir, "invocations.jsonl");
+    if (!existsSync(path)) return [];
+    return readFileSync(path, "utf8")
+      .trimEnd()
+      .split("\n")
+      .map((line): unknown => JSON.parse(line));
+  }
+
   return {
+    invocations,
     invocation() {
-      const invocation: unknown = JSON.parse(readFileSync(join(dir, "invocation.json"), "utf8"));
+      const invocation = invocations().at(-1);
       assert(typeof invocation === "object" && invocation !== null && "prompt" in invocation);
       return invocation;
     },

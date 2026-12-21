@@ -67,6 +67,7 @@ test("compares completed Investigations once with independent draft checks and c
   const comparison = { ...result, findings };
   const codex = installCodex(dir.path, { result: JSON.stringify(comparison) });
   const report = await run(args, dir.path);
+  expect(codex.invocations()).toHaveLength(1);
   const invocation = codex.invocation();
   expect(requests).toHaveLength(5);
   expect(invocation).toMatchObject({
@@ -157,12 +158,12 @@ test("warns both readers about differing conditions across all Runs without bloc
 test("refuses a repeated directory or replaced Records before calling Codex", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "invalid-"));
   const { args, baseline, after } = await investigations(dir.path);
-  installCodex(dir.path);
+  const codex = installCodex(dir.path);
   const repeated = args.with(args.indexOf(after), baseline + "/.");
   await expect(run(repeated, dir.path)).rejects.toThrow("two different");
   writeFileSync(join(after, "records.json"), "{}");
   await expect(run(args, dir.path)).rejects.toThrow("completed Harbor Investigation");
-  expect(existsSync(join(dir.path, "invocation.json"))).toBe(false);
+  expect(codex.invocations()).toHaveLength(0);
 });
 
 test.each([
@@ -206,14 +207,20 @@ test.each([
 test("warns when distinct inputs may be copies of the same Investigation", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "copies-"));
   const { args, baseline, after } = await investigations(dir.path);
+  const { records } = loadCompleted(baseline);
+  const { ["R1.REQUEST1"]: _settings, ...withoutSettings } = records;
+  writeFileSync(join(baseline, "records.json"), JSON.stringify(withoutSettings));
+  complete(baseline, 1);
   for (const file of ["records.json", "harbor.json"])
     copyFileSync(join(baseline, file), join(after, file));
   const codex = installCodex(dir.path, {
     result: JSON.stringify({ ...result, assessment: { ...assessment, statement: "Inconclusive" } }),
   });
   const html = readFileSync(await run(args, dir.path), "utf8");
-  expect(html).toContain("identical Records");
-  expect(codex.invocation().prompt).toContain("identical Records");
+  for (const text of [html, codex.invocation().prompt]) {
+    expect(text).toContain("identical Records");
+    expect(text).toContain("Missing B.R1.REQUEST1, C.R1.REQUEST1");
+  }
   expect(html).not.toContain("Runs are independent");
 });
 
@@ -224,11 +231,11 @@ test("two directories sharing one Records file cannot stand for separate Investi
   mkdirSync(linked);
   linkSync(join(baseline, "records.json"), join(linked, "records.json"));
   copyFileSync(join(baseline, "harbor.json"), join(linked, "harbor.json"));
-  installCodex(dir.path);
+  const codex = installCodex(dir.path);
   await expect(run(args.with(args.indexOf(after), linked), dir.path)).rejects.toThrow(
     "two different",
   );
-  expect(existsSync(join(dir.path, "invocation.json"))).toBe(false);
+  expect(codex.invocations()).toHaveLength(0);
 });
 
 test("marks missing initial settings as unknown and links only available Records", async () => {

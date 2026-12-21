@@ -67,14 +67,19 @@ function differences(groups: Group[], records: AnalysisInput["records"]) {
 }
 
 function describeConditions(identical: boolean, warnings: Warning[]) {
-  if (identical)
-    return "These Investigations have identical Records. Check for a copied Investigation before drawing conclusions. Do not assume independent observations.";
-  if (!warnings.length) return "No differences detected in the starting conditions checked.";
-  return (
-    "Differences or gaps across Runs and Investigations include " +
-    warnings.map((warning) => warning.label).join(", ") +
-    ". Check whether factors beyond the Change could explain the results."
-  );
+  const messages = [];
+  if (identical) {
+    messages.push(
+      "These Investigations have identical Records. Check for a copied Investigation before drawing conclusions. Do not assume independent observations.",
+    );
+  }
+  if (warnings.length) {
+    const labels = warnings.map((warning) => warning.label).join(", ");
+    messages.push(
+      `Differences or gaps across Runs and Investigations include ${labels}. Check whether factors beyond the Change could explain the results.`,
+    );
+  }
+  return messages.join(" ") || "No differences detected in the starting conditions checked.";
 }
 
 type Context = { change: string; intent: string | undefined; finding: string | undefined };
