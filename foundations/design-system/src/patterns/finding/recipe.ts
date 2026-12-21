@@ -20,6 +20,10 @@ export const recurrence = defineSlotRecipe({
     runs: { flexShrink: "0" },
     count: { fontWeight: "medium", color: "text.default" },
   },
+  variants: {
+    // Its squares and count become cells of the grid around it.
+    aligned: { true: { root: { display: "contents" } } },
+  },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<"root" | "runs" | "count">);
 

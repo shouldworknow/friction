@@ -8,15 +8,24 @@ export interface RecurrenceProps {
    * enough, such as in a list of Findings.
    */
   brief?: boolean;
+  /**
+   * Whether to draw a square for each Run. By default, only up to ten Runs,
+   * past which squares grow too wide to compare at a glance. Recurrences
+   * shown together, such as before and after a Change, should agree.
+   */
+  squares?: boolean;
+  /**
+   * Places the squares and the count in the columns of a surrounding grid,
+   * so Recurrences shown one above another line up on both.
+   */
+  aligned?: boolean;
 }
-
-const styles = recurrence();
 
 // Each Run is a square: filled where it showed what recurs, outlined where it didn't.
 const square = 8;
 const gap = 2;
 // Past this many Runs, squares grow too wide to compare at a glance, so the count stands alone.
-const mostSquares = 10;
+export const mostSquares = 10;
 
 const list = new Intl.ListFormat("en", { type: "conjunction" });
 
@@ -31,13 +40,19 @@ function seenIn(runs: string[]): string {
  * words. Assistive technologies hear which Runs showed it. Past ten Runs, the
  * count stands alone.
  */
-export function Recurrence({ runs, brief = false }: RecurrenceProps) {
+export function Recurrence({
+  runs,
+  brief = false,
+  squares = runs.length <= mostSquares,
+  aligned = false,
+}: RecurrenceProps) {
   if (runs.length === 0) return null;
+  const styles = recurrence({ aligned });
   const seen = runs.flatMap((shown, index) => (shown ? [`${index + 1}`] : []));
   return (
     <span className={styles.root}>
-      {runs.length <= mostSquares && (
-        <Squares runs={runs} label={brief ? undefined : seenIn(seen)} />
+      {squares && (
+        <Squares runs={runs} label={brief ? undefined : seenIn(seen)} className={styles.runs} />
       )}
       <span>
         <span className={styles.count}>
@@ -49,7 +64,15 @@ export function Recurrence({ runs, brief = false }: RecurrenceProps) {
   );
 }
 
-function Squares({ runs, label }: { runs: boolean[]; label: string | undefined }) {
+function Squares({
+  runs,
+  label,
+  className,
+}: {
+  runs: boolean[];
+  label: string | undefined;
+  className: string | undefined;
+}) {
   const width = runs.length * square + (runs.length - 1) * gap;
   return (
     <svg
@@ -57,7 +80,7 @@ function Squares({ runs, label }: { runs: boolean[]; label: string | undefined }
       viewBox={`0 0 ${width} ${square}`}
       width={width}
       height={square}
-      className={styles.runs}
+      className={className}
     >
       {runs.map((shown, index) => {
         const x = index * (square + gap);

@@ -1,6 +1,5 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
-import { focusLink } from "../../theme/focus.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 type Slot =
@@ -13,6 +12,7 @@ type Slot =
   | "recurrence"
   | "term"
   | "detail"
+  | "none"
   | "explanation";
 
 const divider = {
@@ -35,6 +35,7 @@ export const comparisonList = defineSlotRecipe({
     "recurrence",
     "term",
     "detail",
+    "none",
     "explanation",
   ],
   base: {
@@ -49,15 +50,8 @@ export const comparisonList = defineSlotRecipe({
       "& + &": divider,
     },
     header: { display: "flex", flexDirection: "column", gap: "1" },
-    aspect: {
-      fontWeight: "medium",
-      color: "text.default",
-      "a&": {
-        textDecorationLine: "none",
-        _hover: { textDecorationLine: "underline", textDecorationColor: "link.underline" },
-        _focusVisible: focusLink,
-      },
-    },
+    // A link where it leads to a Finding, in the document's link style.
+    aspect: { fontWeight: "medium" },
     facts: {
       display: "flex",
       flexWrap: "wrap",
@@ -67,10 +61,11 @@ export const comparisonList = defineSlotRecipe({
       color: "text.muted",
     },
     figure: { fontWeight: "medium", color: "text.default" },
-    // The Baseline above the Experience with the Change, their Runs lined up.
+    // The Baseline above the Experience with the Change: their terms, squares
+    // and counts each share an edge.
     recurrence: {
       display: "grid",
-      gridTemplateColumns: "max-content max-content",
+      gridTemplateColumns: "repeat(3, max-content)",
       columnGap: "4",
       rowGap: "1",
       alignItems: "center",
@@ -79,8 +74,15 @@ export const comparisonList = defineSlotRecipe({
       fontVariantNumeric: "tabular-nums",
     },
     term: { color: "text.muted" },
-    detail: { margin: "0" },
-    explanation: { color: "text.muted" },
+    detail: {
+      display: "grid",
+      gridColumn: "2 / -1",
+      gridTemplateColumns: "subgrid",
+      alignItems: "center",
+      margin: "0",
+    },
+    none: { color: "text.muted" },
+    explanation: { color: "text.default" },
   },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<Slot>);

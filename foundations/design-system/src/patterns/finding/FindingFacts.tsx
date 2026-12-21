@@ -14,7 +14,8 @@ export interface FindingFactsProps {
   size?: "regular" | "compact";
 }
 
-const strengths = { strong: "Strong", moderate: "Moderate", weak: "Weak" } as const;
+/** How each strength of Evidence reads, before "evidence". */
+export const evidenceStrengths = { strong: "Strong", moderate: "Moderate", weak: "Weak" } as const;
 
 /**
  * How widespread a Finding is and how strong its Evidence, side by side:
@@ -38,7 +39,7 @@ export function FindingFacts({
       )}
       <li className={styles.fact}>
         <span>
-          <span className={styles.figure}>{strengths[strength]}</span> evidence
+          <span className={styles.figure}>{evidenceStrengths[strength]}</span> evidence
         </span>
       </li>
       {observations !== undefined && (

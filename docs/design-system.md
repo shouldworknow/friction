@@ -52,7 +52,7 @@ Use plain language and the terms in the [glossary](glossary.md). Name actions by
 
 **Recommendations** are marked as Friction's and link to the Findings that motivate them, with how widespread and well supported each is.
 
-**Comparisons** distinguish Improvements, Regressions and inconclusive differences with a label, shape and color. Each difference shows how strong its Evidence is, the Runs that showed it in the Baseline and with the Change, and how it affected different Actors.
+**Comparisons** distinguish Improvements, Regressions and inconclusive differences with a label, shape and color. Each difference shows how strong its Evidence is and the Runs that showed it in the Baseline and with the Change. Without its frame, a Difference fits a table of how each Actor fared.
 
 **Actors** show whether they are a person or an AI agent, with the agent configuration where it matters.
 

@@ -45,7 +45,7 @@ export function Notice({ tone = "neutral", title, children, action }: NoticeProp
       </span>
       <div className={styles.content}>
         <p className={styles.title}>{title}</p>
-        {children && <div className={styles.description}>{children}</div>}
+        {children != null && <div className={styles.description}>{children}</div>}
       </div>
       {action && <div className={styles.action}>{action}</div>}
     </div>

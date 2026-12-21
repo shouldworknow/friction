@@ -70,7 +70,7 @@ function Step({
           {time}
         </time>
       </Row>
-      {current && children && <div className={styles.details}>{children}</div>}
+      {current && children != null && <div className={styles.details}>{children}</div>}
     </li>
   );
 }

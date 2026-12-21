@@ -95,3 +95,34 @@ export const InATable: Story = {
     }
   },
 };
+
+/**
+ * A Comparison's summary counts each kind of difference. Inconclusive isn't
+ * a kind of thing to count, so it stays an adjective: "2 inconclusive".
+ */
+export const Counted: Story = {
+  args: { kind: "improvement", count: 2 },
+  render: () => (
+    <Inline gap={2} align="center">
+      {kinds.flatMap((kind) =>
+        [0, 1, 2].map((count) => <Difference key={`${kind}${count}`} kind={kind} count={count} />),
+      )}
+    </Inline>
+  ),
+  play: async ({ canvasElement }) => {
+    const labels = [...canvasElement.querySelectorAll("[class*=badge]")].map(
+      (badge) => badge.textContent,
+    );
+    await expect(labels).toEqual([
+      "0 Improvements",
+      "1 Improvement",
+      "2 Improvements",
+      "0 Regressions",
+      "1 Regression",
+      "2 Regressions",
+      "0 inconclusive",
+      "1 inconclusive",
+      "2 inconclusive",
+    ]);
+  },
+};
