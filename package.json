@@ -13,7 +13,11 @@
     "@commitlint/config-conventional": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "github-slugger": "catalog:",
+    "mdast-util-from-markdown": "catalog:",
+    "mdast-util-to-string": "catalog:",
     "typescript": "catalog:",
+    "unist-util-visit": "catalog:",
     "vite-plus": "catalog:"
   },
   "packageManager": "pnpm@12.30.1"

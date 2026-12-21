@@ -1,6 +1,11 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { join, posix } from "node:path";
+import { unescape as decode } from "node:querystring";
+import GithubSlugger from "github-slugger";
+import { fromMarkdown } from "mdast-util-from-markdown";
+import { toString } from "mdast-util-to-string";
+import { visit } from "unist-util-visit";
 
 export type DocRule =
   | "docs/broken-link"
@@ -30,105 +35,61 @@ type ResolvedTarget = {
   readonly anchor: string | undefined;
 };
 
-const fencePattern = /^\s*(`{3,}|~{3,})/;
-const headingPattern = /^#{1,6}\s+(.+?)\s*#*$/;
-const linkPattern = /\[[^\]]*\]\(([^)]+)\)/g;
-const inlineCodePattern = /`[^`]*`/g;
-const inlineLinkPattern = /\[([^\]]+)\]\([^)]+\)/g;
-const externalPattern = /^(?:https?|mailto):/i;
 const observationPattern = /^docs\/observations\/\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 const entryPoints = ["README.md", "AGENTS.md"] as const;
 
-function slugifyHeading(text: string): string {
-  return text
-    .replace(inlineLinkPattern, "$1")
-    .replace(/[`*]/g, "")
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s_-]/gu, "")
-    .trim()
-    .replace(/\s+/g, "-");
-}
-
-function scanOutsideFences(content: string, visit: (line: string, lineNumber: number) => void) {
-  let inFence = false;
-  const lines = content.split(/\r?\n/);
-
-  for (let index = 0; index < lines.length; index++) {
-    const line = lines[index] ?? "";
-    if (fencePattern.test(line)) {
-      inFence = !inFence;
-      continue;
-    }
-    if (!inFence) visit(line, index + 1);
-  }
-}
-
-function extractAnchors(content: string): Set<string> {
+function parseDocument(content: string) {
+  const tree = fromMarkdown(content);
+  const slugger = new GithubSlugger();
   const anchors = new Set<string>();
-  const counts = new Map<string, number>();
+  const links: LinkRef[] = [];
+  const references = new Set<string>();
 
-  scanOutsideFences(content, (line) => {
-    const match = headingPattern.exec(line);
-    if (!match?.[1]) return;
-
-    const base = slugifyHeading(match[1]);
-    const seen = counts.get(base) ?? 0;
-    counts.set(base, seen + 1);
-    anchors.add(seen === 0 ? base : `${base}-${seen}`);
-  });
-
-  return anchors;
-}
-
-function cleanLinkTarget(raw: string): string | undefined {
-  const token = raw.trim().split(/\s+/)[0];
-  if (!token) return undefined;
-
-  const unwrapped = token.startsWith("<") && token.endsWith(">") ? token.slice(1, -1) : token;
-  if (!unwrapped || externalPattern.test(unwrapped)) return undefined;
-  return unwrapped;
-}
-
-function extractLinks(content: string): LinkRef[] {
-  const refs: LinkRef[] = [];
-
-  scanOutsideFences(content, (line, lineNumber) => {
-    const withoutCode = line.replace(inlineCodePattern, "");
-    for (const match of withoutCode.matchAll(linkPattern)) {
-      const target = match[1] ? cleanLinkTarget(match[1]) : undefined;
-      if (target) refs.push({ line: lineNumber, target });
+  visit(tree, (node) => {
+    if (node.type === "heading") anchors.add(slugger.slug(toString(node, { includeHtml: false })));
+    if (node.type === "linkReference" || node.type === "imageReference") {
+      references.add(node.identifier);
     }
   });
 
-  return refs;
+  // Only the first definition of a used reference supplies a destination.
+  visit(tree, (node) => {
+    if (node.type === "definition" && !references.delete(node.identifier)) return;
+    if (node.type !== "definition" && node.type !== "link" && node.type !== "image") return;
+    if (/^(?:[a-z][\w+.-]*:|\/\/)/i.test(node.url)) return;
+    links.push({ line: node.position!.start.line, target: node.url });
+  });
+
+  return { anchors, links };
 }
 
 function resolveTarget(sourceFile: string, target: string): ResolvedTarget | undefined {
-  const hashIndex = target.indexOf("#");
-  const rawPath = hashIndex === -1 ? target : target.slice(0, hashIndex);
-  const anchor = hashIndex === -1 ? undefined : target.slice(hashIndex + 1);
+  const hash = target.indexOf("#");
+  const path = hash === -1 ? target : target.slice(0, hash);
+  const anchor = hash === -1 ? undefined : decode(target.slice(hash + 1));
+  const destination = decode(path.split("?", 1)[0]!);
+  if (!destination) return { path: sourceFile, anchor };
 
-  if (rawPath === "") return { path: sourceFile, anchor };
+  const relative = destination.startsWith("/")
+    ? posix.normalize(destination.slice(1) || ".")
+    : posix.join(posix.dirname(sourceFile), destination);
+  if (relative === ".." || relative.startsWith("../")) return undefined;
 
-  const normalized = posix.normalize(posix.join(posix.dirname(sourceFile), rawPath));
-  const stripped = normalized.endsWith("/") ? normalized.slice(0, -1) || "." : normalized;
-  if (stripped.startsWith("..") || stripped.startsWith("/")) return undefined;
-
-  return { path: stripped, anchor };
+  return { path: relative.replace(/\/$/, ""), anchor };
 }
 
 function checkFileLinks(
   file: string,
-  content: string,
+  links: LinkRef[],
   snapshot: DocsSnapshot,
-  anchorsByFile: ReadonlyMap<string, Set<string>>,
+  documents: ReadonlyMap<string, ReturnType<typeof parseDocument>>,
   edges: Map<string, Set<string>>,
 ): DocIssue[] {
   const issues: DocIssue[] = [];
   const targets = new Set<string>();
   edges.set(file, targets);
 
-  for (const ref of extractLinks(content)) {
+  for (const ref of links) {
     const resolved = resolveTarget(file, ref.target);
     if (!resolved) {
       issues.push({
@@ -152,7 +113,7 @@ function checkFileLinks(
 
     if (snapshot.markdown.has(resolved.path)) targets.add(resolved.path);
 
-    const anchors = resolved.path.endsWith(".md") ? anchorsByFile.get(resolved.path) : undefined;
+    const anchors = documents.get(resolved.path)?.anchors;
     if (resolved.anchor !== undefined && anchors && !anchors.has(resolved.anchor)) {
       issues.push({
         rule: "docs/broken-anchor",
@@ -217,15 +178,15 @@ function checkDocumentGraphAndNames(
 }
 
 export function checkDocs(snapshot: DocsSnapshot): DocIssue[] {
-  const anchorsByFile = new Map<string, Set<string>>();
+  const documents = new Map<string, ReturnType<typeof parseDocument>>();
   for (const [file, content] of snapshot.markdown) {
-    anchorsByFile.set(file, extractAnchors(content));
+    documents.set(file, parseDocument(content));
   }
 
   const edges = new Map<string, Set<string>>();
   const issues: DocIssue[] = [];
-  for (const [file, content] of snapshot.markdown) {
-    issues.push(...checkFileLinks(file, content, snapshot, anchorsByFile, edges));
+  for (const [file, doc] of documents) {
+    issues.push(...checkFileLinks(file, doc.links, snapshot, documents, edges));
   }
 
   const reachable = reachableDocs(snapshot.markdown, edges);

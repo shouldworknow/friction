@@ -142,3 +142,45 @@ test("formats issues with rule ids, locations and the verification command", () 
 test("the repository documentation passes all deterministic checks", () => {
   expect(formatDocIssues(checkRepositoryDocs())).toBe("");
 });
+
+test("follows a reference link and reports the stale heading at its definition", () => {
+  const docs = snapshot({
+    "README.md": "Read the [guide][start].\n\n[start]: docs/guide.md#old-name",
+    "docs/guide.md": "# New name",
+  });
+
+  expect(checkDocs(docs)).toEqual([
+    {
+      rule: "docs/broken-anchor",
+      file: "README.md",
+      line: 3,
+      message: 'Heading anchor "#old-name" does not exist in docs/guide.md.',
+    },
+  ]);
+});
+
+test("follows filenames with spaces, encoded characters and a repository-root link", () => {
+  const docs = snapshot({
+    "README.md": "[Guide](<docs/my guide.md>) and [setup](docs/my%20guide.md#caf%C3%A9)",
+    "docs/my guide.md": "# Café\n\n[Back](/README.md)",
+  });
+
+  expect(checkDocs(docs)).toEqual([]);
+});
+
+test("ignores unused definitions and code examples, including a nested fence", () => {
+  const docs = snapshot({
+    "README.md": [
+      "[unused]: missing.md",
+      "",
+      "````markdown",
+      "```",
+      "[sample](missing.md)",
+      "```",
+      "````",
+    ].join("\n"),
+    "docs/orphan.md": "# Orphan",
+  });
+
+  expect(checkDocs(docs)).toMatchObject([{ rule: "docs/unlinked-doc", file: "docs/orphan.md" }]);
+});
