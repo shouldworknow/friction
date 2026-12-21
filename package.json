@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "storybook": "vp run --filter @friction/design-system storybook",
     "verify": "vp run -r prepare && vp check --continue-on-error --deny-warnings && vp test run --coverage"
   },
   "devDependencies": {
