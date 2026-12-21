@@ -13,7 +13,7 @@ const requirements = [
     foreground: [
       "text",
       "link.text",
-      "difference",
+      "change",
       "focus.text",
       "interpretation.text",
       "error.text",

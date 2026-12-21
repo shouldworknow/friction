@@ -52,7 +52,7 @@ Use plain language and the terms in the [glossary](glossary.md). Name actions by
 
 **Recommendations** are marked as Friction's and link to the Findings that motivate them, with how widespread and well supported each is.
 
-**Comparisons** distinguish Improvements, Regressions and inconclusive differences with a label, shape and color. Each difference shows how strong its Evidence is and the Runs that showed it in the Baseline and with the Change. Without its frame, a Difference fits a table of how each Actor fared.
+**Comparisons** distinguish Improvements, Regressions and inconclusive differences with a label, shape and color. Each difference shows how strong its Evidence is and the Runs that showed it in the Baseline and with the Change. Without their frames, differences fit a table of how each Actor fared.
 
 **Actors** show whether they are a person or an AI agent, with the agent configuration where it matters.
 
@@ -102,9 +102,9 @@ The design system is a [foundation package](development-environment.md#workspace
 
 - **Tokens and themes** define shared values, text styles and document defaults.
 - **Components** build on Base UI and own their presentation, states, interaction and accessibility.
-- **Patterns** are recurring interactions and presentations, including Findings, Evidence and Comparisons.
+- **Patterns** present what several capabilities show the same way, such as Records, citations of Evidence and Friction’s interpretation.
 
-Patterns accept presentation props rather than domain types, so the design system never depends on a capability. Compositions used by a single capability stay with it.
+Patterns accept presentation props rather than domain types, so the design system never depends on a capability. Build compositions used by a single capability, such as a Finding’s page, with that capability from components and patterns. When one needs a presentation the design system lacks, add it as a generic component, such as a status, rather than adding the composition.
 
 Public components accept no `className` or `style`. Features arrange them with layout components and write styles only for arrangements those can’t express. When several features need a new presentation, add it to the design system.
 

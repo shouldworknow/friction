@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { expect } from "storybook/test";
 
 import { Inline } from "../layout/Layout.tsx";
@@ -50,5 +51,41 @@ export const Hypothesis: Story = {
     await expect(getComputedStyle(hypothesis).borderTopColor).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("interpretation.edge", canvasElement)),
     );
+  },
+};
+
+/**
+ * A change for better or worse, such as an Improvement or a Regression, takes
+ * a color of its own and an icon whose shape says which way, so the color
+ * never says it alone. In a dense view, such as a table, it drops its frame.
+ */
+export const Change: Story = {
+  args: { children: "Improvement" },
+  render: () => (
+    <Inline gap={2} align="center">
+      <Badge tone="better" icon={TrendingUp}>
+        Improvement
+      </Badge>
+      <Badge tone="worse" icon={TrendingDown}>
+        Regression
+      </Badge>
+      <Badge tone="better" icon={TrendingUp} plain>
+        2 Improvements
+      </Badge>
+    </Inline>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const better = canvas.getByText("Improvement");
+    const worse = canvas.getByText("Regression");
+    await expect(getComputedStyle(better).color).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("change.better", canvasElement)),
+    );
+    await expect(getComputedStyle(worse).color).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("change.worse", canvasElement)),
+    );
+    // Told apart by shape too, which assistive technologies skip.
+    const shapes = [better, worse].map((badge) => badge.querySelector("svg[aria-hidden=true]"));
+    await expect(shapes[0]?.innerHTML).not.toBe(shapes[1]?.innerHTML);
+    await expect(getComputedStyle(canvas.getByText("2 Improvements")).borderTopStyle).toBe("none");
   },
 };

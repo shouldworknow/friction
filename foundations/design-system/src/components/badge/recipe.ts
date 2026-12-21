@@ -4,7 +4,7 @@ import type { StrictRecipe } from "../../theme/strict.ts";
 
 export const badge = defineRecipe({
   className: "badge",
-  description: "A short label that classifies something, such as a Regression.",
+  description: "A short label that classifies something, such as an Actor's kind.",
   base: {
     display: "inline-flex",
     alignItems: "center",
@@ -26,10 +26,9 @@ export const badge = defineRecipe({
     tone: {
       neutral: { color: "text.muted" },
       interpretation: { color: "interpretation.text", borderColor: "interpretation.edge" },
-      // For a Difference only, which always pairs them with its shape.
-      improvement: { color: "difference.improvement" },
-      regression: { color: "difference.regression" },
-      inconclusive: { color: "difference.inconclusive" },
+      // Always with an icon, whose shape says which way.
+      better: { color: "change.better" },
+      worse: { color: "change.worse" },
     },
     // Something not yet settled, such as a Hypothesis, has a dashed edge.
     tentative: { true: { borderStyle: "dashed" } },

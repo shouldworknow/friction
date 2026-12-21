@@ -1,26 +1,41 @@
-import { type BadgeVariant, badge } from "../../../styled-system/recipes";
+import { badge } from "../../../styled-system/recipes";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 
-export interface BadgeProps {
-  /**
-   * What the color means. The label says the same in words. A Difference has
-   * its own tones, which it always pairs with a shape.
-   */
-  tone?: Extract<BadgeVariant["tone"], "neutral" | "interpretation">;
+type BadgeTone =
+  | {
+      /** What the color means. The label says the same in words. */
+      tone?: "neutral" | "interpretation";
+      /** A shape that tells kinds apart without relying on color. */
+      icon?: LucideIcon;
+    }
+  | {
+      /** A change for better or worse, such as an Improvement or a Regression. */
+      tone: "better" | "worse";
+      /** The shape that says which way, so the color never says it alone. */
+      icon: LucideIcon;
+    };
+
+export type BadgeProps = BadgeTone & {
   /** Marks something not yet settled, such as a Hypothesis, with a dashed edge. */
   tentative?: boolean;
-  /** A shape that tells kinds apart without relying on color. */
-  icon?: LucideIcon;
+  /** Drops the frame, for dense views such as a table, where frames pile up. */
+  plain?: boolean;
   children: string;
-}
+};
 
 /**
  * A short label that classifies something, such as an Actor's kind or a
  * Hypothesis. Its words carry the meaning; color and an icon reinforce them.
  */
-export function Badge({ tone = "neutral", tentative = false, icon, children }: BadgeProps) {
+export function Badge({
+  tone = "neutral",
+  tentative = false,
+  plain = false,
+  icon,
+  children,
+}: BadgeProps) {
   return (
-    <span className={badge({ tone, tentative })}>
+    <span className={badge({ tone, tentative, plain })}>
       {icon && <Icon icon={icon} size={12} />}
       {children}
     </span>

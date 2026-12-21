@@ -160,49 +160,12 @@ export {
   Interpretation,
   type InterpretationProps,
 } from "./patterns/interpretation/Interpretation.tsx";
-export { Hypothesis, type HypothesisProps } from "./patterns/interpretation/Hypothesis.tsx";
 export { Actor, type ActorKind, type ActorProps } from "./patterns/actor/Actor.tsx";
 export { Citation, type CitationProps } from "./patterns/citation/Citation.tsx";
-export {
-  Finding,
-  FindingSection,
-  type FindingProps,
-  type FindingSectionProps,
-} from "./patterns/finding/Finding.tsx";
-export {
-  type EvidenceStrength,
-  FindingFacts,
-  type FindingFactsProps,
-} from "./patterns/finding/FindingFacts.tsx";
-export {
-  FindingList,
-  type FindingListItemProps,
-  type FindingListRootProps,
-} from "./patterns/finding/FindingList.tsx";
-export { Recurrence, type RecurrenceProps } from "./patterns/finding/Recurrence.tsx";
-export {
-  Difference,
-  type DifferenceKind,
-  type DifferenceProps,
-} from "./patterns/difference/Difference.tsx";
 export { Record, type RecordProps } from "./patterns/record/Record.tsx";
 export {
-  Timeline,
-  type TimelineRootProps,
-  type TimelineStepProps,
-} from "./patterns/timeline/Timeline.tsx";
-export { RunStatus, type RunStatusKind, type RunStatusProps } from "./patterns/run/RunStatus.tsx";
-export {
-  ObservationList,
-  type ObservationListItemProps,
-  type ObservationListRootProps,
-} from "./patterns/observation/ObservationList.tsx";
-export {
-  Recommendation,
-  type RecommendationProps,
-} from "./patterns/recommendation/Recommendation.tsx";
-export {
-  ComparisonList,
-  type ComparisonListItemProps,
-  type ComparisonListRootProps,
-} from "./patterns/comparison/ComparisonList.tsx";
+  mostSquares,
+  Occurrences,
+  type OccurrencesProps,
+} from "./components/occurrences/Occurrences.tsx";
+export { Status, type StatusKind, type StatusProps } from "./components/status/Status.tsx";

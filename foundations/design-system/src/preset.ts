@@ -31,17 +31,13 @@ import { toast } from "./components/toast/recipe.ts";
 import { tooltip } from "./components/tooltip/recipe.ts";
 import { navigation } from "./components/navigation/recipe.ts";
 import { notice } from "./components/notice/recipe.ts";
+import { occurrences } from "./components/occurrences/recipe.ts";
+import { status } from "./components/status/recipe.ts";
 import { heading, text } from "./components/text/recipe.ts";
 import { actor } from "./patterns/actor/recipe.ts";
 import { citation } from "./patterns/citation/recipe.ts";
-import { comparisonList } from "./patterns/comparison/recipe.ts";
-import { finding, findingFacts, findingList, recurrence } from "./patterns/finding/recipe.ts";
-import { hypothesis, interpretation } from "./patterns/interpretation/recipe.ts";
-import { observationList } from "./patterns/observation/recipe.ts";
-import { recommendation } from "./patterns/recommendation/recipe.ts";
+import { interpretation } from "./patterns/interpretation/recipe.ts";
 import { record } from "./patterns/record/recipe.ts";
-import { runStatus } from "./patterns/run/recipe.ts";
-import { timeline } from "./patterns/timeline/recipe.ts";
 import { colors } from "./theme/colors.ts";
 import { documentStyles } from "./theme/document.ts";
 import { focusShadows, focusSpacing } from "./theme/focus.ts";
@@ -133,41 +129,33 @@ export const friction = definePreset({
       breadcrumbs,
       choice,
       commandPalette,
-      comparisonList,
       dialog,
       disclosure,
       empty,
       field,
       filterBar,
-      finding,
-      findingFacts,
-      findingList,
       formSection,
-      hypothesis,
       interpretation,
       jsonTree,
       loading,
       menu,
       navigation,
       notice,
-      observationList,
+      occurrences,
       pageHeader,
       popover,
       progress,
       properties,
-      recommendation,
       record,
-      recurrence,
-      runStatus,
       select,
       shell,
       shortcut,
       sidebar,
       skeleton,
+      status,
       table,
       tabs,
       textLink,
-      timeline,
       toast,
       tooltip,
     },

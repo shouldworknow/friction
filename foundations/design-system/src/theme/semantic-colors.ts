@@ -236,19 +236,16 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" },
     },
   },
-  // Differences a Comparison finds.
-  difference: {
-    improvement: {
+  // A change for better or worse, such as how an Experience differs after a
+  // Change. Apart from success and error, since a change isn't an outcome.
+  change: {
+    better: {
       description: "A change for the better.",
       value: { base: "{colors.teal.light.11}", _dark: "{colors.teal.dark.11}" },
     },
-    regression: {
+    worse: {
       description: "A change for the worse.",
       value: { base: "{colors.orange.light.11}", _dark: "{colors.orange.dark.11}" },
-    },
-    inconclusive: {
-      description: "A difference the evidence cannot settle.",
-      value: { base: "{colors.gray.light.11}", _dark: "{colors.gray.dark.11}" },
     },
   },
 });
