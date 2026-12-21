@@ -5,7 +5,7 @@ import { Reading } from "../layout/Layout.tsx";
 import { SecretField } from "./SecretField.tsx";
 
 const meta = {
-  title: "Components/SecretField",
+  title: "Components/Secret field",
   component: SecretField,
   tags: ["draft"],
   args: {

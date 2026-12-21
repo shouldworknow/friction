@@ -19,7 +19,7 @@ import { Button } from "./Button.tsx";
 const meta = {
   title: "Components/Button",
   component: Button,
-  tags: ["draft", "autodocs"],
+  tags: ["draft"],
   args: { children: "Start Investigation", onClick: fn() },
   argTypes: {
     icon: {

@@ -8,7 +8,7 @@ import { settled } from "../testing.ts";
 import { type Command, type CommandGroup, CommandPalette } from "./CommandPalette.tsx";
 
 const meta = {
-  title: "Components/CommandPalette",
+  title: "Components/Command palette",
   component: CommandPalette,
   tags: ["draft"],
 } satisfies Meta<typeof CommandPalette>;

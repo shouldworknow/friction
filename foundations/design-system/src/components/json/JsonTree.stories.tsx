@@ -6,7 +6,7 @@ import { computedStyle, focusedControlStyle, settled } from "../testing.ts";
 import { JsonTree, shownAtOnce } from "./JsonTree.tsx";
 
 const meta = {
-  title: "Components/JsonTree",
+  title: "Components/JSON tree",
   component: JsonTree,
   tags: ["draft"],
 } satisfies Meta<typeof JsonTree>;

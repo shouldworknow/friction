@@ -81,6 +81,8 @@ function ColorRoles() {
 
 const meta = {
   title: "Foundations/Color",
+  // A page of its own, without a generated docs page.
+  tags: ["!autodocs"],
   component: ColorRoles,
 } satisfies Meta<typeof ColorRoles>;
 

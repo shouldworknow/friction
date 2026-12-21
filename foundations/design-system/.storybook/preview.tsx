@@ -43,6 +43,8 @@ const withAnnouncer: Decorator = (Story) => (
 const a11yConfig = forcedColors() ? { rules: [{ id: "color-contrast", enabled: false }] } : {};
 
 const preview: Preview = {
+  // Every component gets a docs page.
+  tags: ["autodocs"],
   decorators: [withPage, withTheme, withAnnouncer],
   globalTypes: {
     theme: {

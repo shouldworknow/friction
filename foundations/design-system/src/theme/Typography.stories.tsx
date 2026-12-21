@@ -95,6 +95,8 @@ function TextStyles() {
 
 const meta = {
   title: "Foundations/Typography",
+  // A page of its own, without a generated docs page.
+  tags: ["!autodocs"],
   component: TextStyles,
 } satisfies Meta<typeof TextStyles>;
 

@@ -6,7 +6,7 @@ import { computedStyle, resolvedColor, settled, systemColor, whenForced } from "
 import { TextField } from "./TextField.tsx";
 
 const meta = {
-  title: "Components/TextField",
+  title: "Components/Text field",
   component: TextField,
   tags: ["draft"],
   args: {

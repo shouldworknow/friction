@@ -10,7 +10,7 @@ import { Inline } from "../layout/Layout.tsx";
 import { FormSection } from "./FormSection.tsx";
 
 const meta = {
-  title: "Components/FormSection",
+  title: "Components/Form section",
   tags: ["draft"],
 } satisfies Meta;
 

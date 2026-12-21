@@ -6,7 +6,7 @@ import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { RadioGroup } from "./RadioGroup.tsx";
 
 const meta = {
-  title: "Components/RadioGroup",
+  title: "Components/Radio group",
   component: RadioGroup,
   tags: ["draft"],
   args: {

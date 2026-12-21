@@ -5,7 +5,7 @@ import { Dialog } from "../dialog/Dialog.tsx";
 import { CopyButton, resultFor } from "./CopyButton.tsx";
 
 const meta = {
-  title: "Components/CopyButton",
+  title: "Components/Copy button",
   component: CopyButton,
   tags: ["draft"],
 } satisfies Meta<typeof CopyButton>;
