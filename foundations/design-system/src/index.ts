@@ -32,6 +32,7 @@ export {
 } from "./components/figures/Figures.tsx";
 export type { MomentShown } from "./components/figures/format.ts";
 export { Checkbox, type CheckboxProps } from "./components/field/Checkbox.tsx";
+export { Combobox, type ComboboxProps } from "./components/field/Combobox.tsx";
 export { Loading, type LoadingProps } from "./components/loading/Loading.tsx";
 export {
   RadioGroup,

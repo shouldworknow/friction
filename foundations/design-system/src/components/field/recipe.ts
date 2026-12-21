@@ -231,11 +231,15 @@ export const choice = defineSlotRecipe({
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<ChoiceSlot>);
 
-/** A field's button that opens a select's options, beside the field's own edge and focus. */
+/**
+ * The parts of a select or combobox beside the field's own edge and focus:
+ * what opens its options, and what it says when none match.
+ */
 export const select = defineSlotRecipe({
   className: "select",
-  description: "The button of a select field, which shows its value and opens its options.",
-  slots: ["trigger", "value", "icon"],
+  description:
+    "The button of a select field, which shows its value and opens its options, and a combobox's.",
+  slots: ["trigger", "value", "icon", "toggle", "empty"],
   base: {
     trigger: {
       display: "flex",
@@ -254,6 +258,26 @@ export const select = defineSlotRecipe({
       "&[data-placeholder]": { color: "text.muted" },
     },
     icon: { display: "flex", flexShrink: "0", color: "text.muted" },
+    // A combobox's button, inside its edge, which shows focus for both.
+    toggle: {
+      display: "flex",
+      alignItems: "center",
+      alignSelf: "stretch",
+      flexShrink: "0",
+      paddingInline: "2",
+      color: "text.muted",
+      background: "transparent",
+      borderStyle: "none",
+      cursor: "pointer",
+      outlineStyle: "none",
+      _disabled: { cursor: "not-allowed" },
+    },
+    // Stays in place while options match, to be announced once none do.
+    empty: {
+      textStyle: "interface.14",
+      color: "text.muted",
+      "&:not(:empty)": { paddingBlock: "1", paddingInline: "2" },
+    },
   },
   staticCss: ["*"],
-} satisfies StrictSlotRecipe<"trigger" | "value" | "icon">);
+} satisfies StrictSlotRecipe<"trigger" | "value" | "icon" | "toggle" | "empty">);
