@@ -13,7 +13,7 @@ const projectList = z.object({
 const cycle = z.looseObject({ id: z.string().min(1), issueIds: z.array(z.string()) });
 const cycleList = z.object({ cycles: z.array(cycle) });
 const summary = z.looseObject({
-  id: z.string(),
+  id: z.string().min(1),
   estimate: z.number(),
   remainingEstimate: z.number(),
 });
@@ -170,6 +170,7 @@ test("repeating the same creation request makes two independently editable draft
   const first = await harbor.createCycle(next);
   const second = await harbor.createCycle(next);
   expect(second.id).not.toBe(first.id);
+  expect(second).toEqual({ ...first, id: second.id });
   await harbor.addIssues(second.id, ["PLT-39"]);
   const cycles = await harbor.listCycles();
   expect(cycles).toContainEqual(first);
@@ -214,13 +215,15 @@ test("removing issues returns the updated draft on the first request and on retr
   expect(ids(await harbor.listIssues({ cycleId: draft.id }))).toEqual(["PLT-39"]);
 });
 
-test("draft edits preserve the current cycle and the issue's status", async () => {
+test("retrying draft edits preserves the current cycle and the issue's status", async () => {
   const harbor = await connect();
   const draft = await harbor.createCycle(next);
+  await harbor.addIssues(draft.id, ["PLT-41"]);
   await harbor.addIssues(draft.id, ["PLT-41"]);
   const issue = await harbor.getIssue("PLT-41");
   expect(issue.status).toBe("in_progress");
   expect(issue.cycleIds.toSorted()).toEqual(["cycle-13", draft.id].toSorted());
+  await harbor.removeIssues(draft.id, ["PLT-41"]);
   await harbor.removeIssues(draft.id, ["PLT-41"]);
   expect(await harbor.getIssue("PLT-41")).toMatchObject({
     status: "in_progress",
