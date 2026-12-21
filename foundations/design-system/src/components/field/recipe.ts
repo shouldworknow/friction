@@ -119,12 +119,13 @@ type ChoiceSlot =
   | "control"
   | "indicator"
   | "labelText"
-  | "hint";
+  | "hint"
+  | "thumb";
 
 export const choice = defineSlotRecipe({
   className: "choice",
-  description: "A checkbox or radio button, with its label beside it.",
-  slots: ["group", "legend", "item", "label", "control", "indicator", "labelText", "hint"],
+  description: "A checkbox, radio button or switch, with its label beside it.",
+  slots: ["group", "legend", "item", "label", "control", "indicator", "labelText", "hint", "thumb"],
   base: {
     group: { display: "flex", flexDirection: "column", gap: "2", margin: "0", padding: "0" },
     legend: {
@@ -175,11 +176,56 @@ export const choice = defineSlotRecipe({
     labelText: { "label:has(:focus-visible) > &": focusUnderline },
     // Hints sit beneath the label, past the control.
     hint: { ...note, paddingInlineStart: "6" },
+    // A switch's thumb, edged in its own fill, which forced colors paint as text, so it shows there too.
+    thumb: {
+      width: "3",
+      height: "3",
+      borderRadius: "full",
+      background: "border.control",
+      borderWidth: "thin",
+      borderStyle: "solid",
+      borderColor: "border.control",
+      transitionProperty: "margin-inline-start",
+      transitionDuration: "fast",
+      transitionTimingFunction: "standard",
+      "&[data-checked]": {
+        marginInlineStart: "5",
+        background: "choice.onChecked",
+        borderColor: "choice.onChecked",
+      },
+    },
   },
   variants: {
     kind: {
       checkbox: { control: { borderRadius: "sm" } },
       radio: { control: { borderRadius: "full" } },
+      // A track whose thumb slides to the end when on. Its size excludes its
+      // edge and padding, so the thumb sits as far from each side.
+      switch: {
+        control: {
+          boxSizing: "content-box",
+          justifyContent: "flex-start",
+          width: "8",
+          height: "5",
+          paddingInline: "1",
+          borderRadius: "full",
+        },
+        // The hint sits under the label, past the control, whatever its width.
+        item: {
+          display: "grid",
+          gridTemplateColumns: "auto 1fr",
+          alignItems: "center",
+          columnGap: "2",
+          rowGap: "1",
+        },
+        label: { display: "contents" },
+        labelText: {
+          justifySelf: "start",
+          cursor: "pointer",
+          _disabled: { cursor: "not-allowed" },
+        },
+        hint: { gridColumn: "2", paddingInlineStart: "0" },
+      },
     },
   },
   staticCss: ["*"],
