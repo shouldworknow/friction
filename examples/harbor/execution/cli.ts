@@ -3,6 +3,7 @@ import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { analyze } from "@friction/analysis";
 import { saveReport } from "../analysis/report.ts";
+import { liveInvestigation } from "../analysis/live.ts";
 import { collect } from "./run.ts";
 
 async function collectRuns(dir: string, count: 1 | 5) {
@@ -25,7 +26,7 @@ export async function investigate(args: string[], output: string) {
   mkdirSync(output, { recursive: true });
   const dir = mkdtempSync(join(output, "investigation-"));
   console.log("Investigation", dir);
-  const input = await collectRuns(dir, args[1] === "--five" ? 5 : 1);
+  const input = liveInvestigation(await collectRuns(dir, args[1] === "--five" ? 5 : 1));
   console.log("Analyzing Records");
   const { analysis, trace } = await analyze(input);
   return saveReport(dir, input, analysis, "Codex CLI", trace);

@@ -6,9 +6,10 @@ import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Effect, Redacted, Schema } from "effect";
 import { AiError } from "effect/ai";
 import { FetchHttpClient } from "effect/http";
-import { discover, execute, type RecordEntry } from "@friction/execution";
+import { discover, execute, type ExecutionRecord } from "@friction/execution";
 import { createHarbor } from "../server/src/server.ts";
-import { harbor } from "../analysis/harbor.ts";
+import { followup } from "../scenarios/cycle-planning.ts";
+import type { HarborState } from "../server/src/model.ts";
 
 const model = "claude-haiku-4-5-20251001";
 const limits = { turns: 40, input: 550000, output: 32000 };
@@ -16,10 +17,19 @@ const task = readFileSync(
   new URL("../scenarios/cycle-planning.md", import.meta.url),
   "utf8",
 ).trim();
-const followup = harbor.records.FOLLOWUP;
+
 const readJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Json));
 
-async function run(key: string, signal: AbortSignal | undefined, record: RecordEntry) {
+type RunRecord =
+  | ExecutionRecord
+  | ["STATUS", "running" | "finished" | "interrupted"]
+  | ["BEFORE" | "AFTER", HarborState];
+
+async function run(
+  key: string,
+  signal: AbortSignal | undefined,
+  record: (...entry: RunRecord) => void,
+) {
   const { server, snapshot } = createHarbor();
   const client = new Client({ name: "friction", version: "1" });
   const [planner, environment] = InMemoryTransport.createLinkedPair();
@@ -73,15 +83,5 @@ export async function collect(dir: string, count: 1 | 5 = 1, signal?: AbortSigna
       renameSync(tmp, join(dir, "records.json"));
     });
   }
-  return {
-    goal: harbor.goal,
-    runCount: count,
-    brief:
-      count === 1
-        ? "Analyze one fresh Run for the developer of Harbor."
-        : "Analyze five independent Runs of one Scenario for the developer of Harbor.",
-    recordGuide:
-      "TASK is the planning request. Rn identifies a Run. INTERFACE describes the available tools and server instructions. TURN entries contain actor messages and proposed calls. STEP entries show each attempted call in order, the MCP response and the text sent back as feedback. PLAN is the handoff. REF answers FOLLOWUP afterward. BEFORE and AFTER are independent snapshots hidden from the actor. STATUS describes execution, not planning success.",
-    records,
-  };
+  return { records, count };
 }
