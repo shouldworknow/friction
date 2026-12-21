@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { assert, vi } from "vite-plus/test";
 
@@ -20,10 +20,14 @@ export function installCodex(dir: string, reply: Reply = {}) {
     exitCode: 0,
     ...reply,
   };
+  // A checkout-local Node path can contain spaces, which break a direct shebang.
+  const node = join(dir, "node");
+  if (!existsSync(node)) symlinkSync(process.execPath, node);
+
   writeFileSync(join(dir, "reply.json"), JSON.stringify(response));
   writeFileSync(
     join(dir, "codex"),
-    `#!${process.execPath}
+    `#!/usr/bin/env node
 const fs = require("node:fs");
 const args = process.argv.slice(2);
 const read = name => JSON.parse(fs.readFileSync(name, "utf8"));
