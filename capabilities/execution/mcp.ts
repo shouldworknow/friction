@@ -8,7 +8,7 @@ function blocked(reason: "unknown-tool" | "permission") {
   return {
     state: "blocked",
     reason,
-    message: "Friction blocked this action.",
+    intervention: "Friction blocked this action.",
     isError: true,
   } as const;
 }
