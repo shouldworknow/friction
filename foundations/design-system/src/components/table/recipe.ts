@@ -7,7 +7,18 @@ import type { StrictRecipe, StrictSlotRecipe } from "../../theme/strict.ts";
 export const table = defineSlotRecipe({
   className: "table",
   description: "Values to compare across rows.",
-  slots: ["root", "table", "caption", "row", "link", "sort", "sortIcon", "select"],
+  slots: [
+    "root",
+    "table",
+    "caption",
+    "row",
+    "link",
+    "sort",
+    "sortIcon",
+    "select",
+    "status",
+    "placeholder",
+  ],
   base: {
     // Scrolls sideways rather than squeezing columns when space runs out.
     root: { overflowX: "auto" },
@@ -86,10 +97,36 @@ export const table = defineSlotRecipe({
       // Without words beside it, the box shows focus itself.
       "& > [role=checkbox]:focus-visible": { outlineStyle: "solid" },
     },
+    status: { srOnly: true },
+    // A value of a line's height, of different lengths as real ones are.
+    placeholder: {
+      display: "block",
+      height: "3",
+      marginBlock: "1",
+      width: "2/3",
+      borderRadius: "sm",
+      background: "surface.hover",
+      // Forced colors drop the fill and show the transparent edge instead.
+      borderWidth: "thin",
+      borderStyle: "solid",
+      borderColor: "transparent",
+      animation: "skeleton",
+      "tr:nth-of-type(3n + 2) > td > &": { width: "1/2" },
+      "tr:nth-of-type(3n + 3) > td > &": { width: "3/4" },
+    },
   },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<
-  "root" | "table" | "caption" | "row" | "link" | "sort" | "sortIcon" | "select"
+  | "root"
+  | "table"
+  | "caption"
+  | "row"
+  | "link"
+  | "sort"
+  | "sortIcon"
+  | "select"
+  | "status"
+  | "placeholder"
 >);
 
 export const tableCell = defineRecipe({

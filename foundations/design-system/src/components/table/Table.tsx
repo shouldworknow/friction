@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { choice, table, tableCell } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
+import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";
 
 const styles = table();
@@ -58,6 +59,22 @@ export interface TableSelectAllProps {
   onSelectedChange: (selected: boolean) => void;
   /** Such as "Select all Runs". */
   label: string;
+}
+
+export interface TableLoadingProps {
+  /** What's loading, such as "Loading Runs", for assistive technologies. */
+  label: string;
+  /** How many columns the table has, so each row fills them. */
+  columns: number;
+  /** About as many rows as the table will have, so little moves when they arrive. */
+  rows?: number;
+}
+
+export interface TableMessageProps {
+  /** How many columns the table has, so the message spans them. */
+  columns: number;
+  /** Why there are no rows, such as `Empty` or `ErrorState`. */
+  children: ReactNode;
 }
 
 export interface TableDataProps extends TableCellProps {
@@ -200,9 +217,55 @@ function Cell({ align = "start", numeric, children }: TableDataProps) {
 }
 
 /**
+ * Stands in for the rows while they load, in the table's shape, so nothing
+ * jumps when they arrive. Like `Skeleton`, it shows only once loading takes
+ * long enough to notice, and assistive technologies hear what's loading.
+ */
+function Loading({ label, columns, rows = 5 }: TableLoadingProps) {
+  const shown = useNoticeable();
+  return Array.from({ length: rows }, (_, row) => (
+    <tr key={row} className={styles.row}>
+      {Array.from({ length: columns }, (__, column) => (
+        <td key={column} className={tableCell({ kind: "data" })}>
+          {/* There from the start, so its message is announced when it appears. */}
+          {row === 0 && column === 0 && (
+            <span role="status" className={styles.status}>
+              {shown && label}
+            </span>
+          )}
+          {shown && <span aria-hidden className={styles.placeholder} />}
+        </td>
+      ))}
+    </tr>
+  ));
+}
+
+/** Stands in for the rows when there are none, such as before any Run has finished. */
+function Message({ columns, children }: TableMessageProps) {
+  return (
+    <tr className={styles.row}>
+      <td colSpan={columns}>{children}</td>
+    </tr>
+  );
+}
+
+/**
  * Values to compare across rows, such as a Finding in each Run. Its caption
  * names it, a row header can name each row and lead to it, figures can line
  * up and the current row stands out. Columns can sort the rows, and rows
- * can be selected for an action on several at once.
+ * can be selected for an action on several at once. While the rows load,
+ * or when there are none, something stands in for them.
  */
-export const Table = { Root, Head, Body, Row, Header, RowHeader, Cell, SelectCell, SelectAll };
+export const Table = {
+  Root,
+  Head,
+  Body,
+  Row,
+  Header,
+  RowHeader,
+  Cell,
+  SelectCell,
+  SelectAll,
+  Loading,
+  Message,
+};

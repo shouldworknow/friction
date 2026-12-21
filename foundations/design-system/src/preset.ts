@@ -16,10 +16,12 @@ import { shortcut } from "./components/shortcut/recipe.ts";
 import { choice, field, select } from "./components/field/recipe.ts";
 import { formSection } from "./components/form/recipe.ts";
 import { filterBar } from "./components/filter/recipe.ts";
+import { jsonTree } from "./components/json/recipe.ts";
 import { textLink } from "./components/link/recipe.ts";
 import { menu } from "./components/menu/recipe.ts";
 import { pageHeader } from "./components/page/recipe.ts";
 import { progress } from "./components/progress/recipe.ts";
+import { properties } from "./components/properties/recipe.ts";
 import { popover } from "./components/popover/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
 import { table, tableCell } from "./components/table/recipe.ts";
@@ -143,6 +145,7 @@ export const friction = definePreset({
       formSection,
       hypothesis,
       interpretation,
+      jsonTree,
       loading,
       menu,
       navigation,
@@ -151,6 +154,7 @@ export const friction = definePreset({
       pageHeader,
       popover,
       progress,
+      properties,
       recommendation,
       record,
       recurrence,

@@ -1,11 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
-import { expect } from "storybook/test";
+import { type ReactNode, useState } from "react";
+import { expect, waitFor } from "storybook/test";
 
-import { RotateCcw } from "lucide-react";
+import { Play, RotateCcw } from "lucide-react";
 
 import { Button } from "../button/Button.tsx";
+import { Empty } from "../empty/Empty.tsx";
 import { Duration } from "../figures/Figures.tsx";
+import { loadingDelay } from "../loading/Loading.tsx";
 import {
   computedStyle,
   focusedControlStyle,
@@ -288,5 +290,65 @@ export const RowLinks: StoryObj = {
     await expect(select).toBeChecked();
     const retry = canvas.getByRole("button", { name: "Retry Run 3" });
     await expect(retry.contains(elementAtCenter(retry))).toBe(true);
+  },
+};
+
+// A table of Runs, with something standing in for its rows.
+function RunsInstead({ children }: { children: ReactNode }) {
+  return (
+    <Table.Root caption="Runs">
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>Run</Table.Header>
+          <Table.Header>Status</Table.Header>
+          <Table.Header align="end">Steps</Table.Header>
+          <Table.Header align="end">Duration</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>{children}</Table.Body>
+    </Table.Root>
+  );
+}
+
+/**
+ * While its rows load, the table keeps its shape, once loading takes long
+ * enough to notice, and assistive technologies hear what's loading.
+ */
+export const Loading: StoryObj = {
+  render: () => (
+    <RunsInstead>
+      <Table.Loading label="Loading Runs" columns={4} rows={3} />
+    </RunsInstead>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    const status = canvas.getByRole("status");
+    await expect(status).toBeEmptyDOMElement();
+    await expect(canvasElement.querySelectorAll(".table__placeholder")).toHaveLength(0);
+    await waitFor(() => expect(status).toHaveTextContent("Loading Runs"), {
+      timeout: loadingDelay * 3,
+    });
+    // A value in each cell, beneath the headers.
+    await expect(canvas.getAllByRole("row")).toHaveLength(4);
+    await expect(canvasElement.querySelectorAll(".table__placeholder")).toHaveLength(12);
+  },
+};
+
+/** Without rows, a message spans the table, such as before any Run has started. */
+export const NoRows: StoryObj = {
+  render: () => (
+    <RunsInstead>
+      <Table.Message columns={4}>
+        <Empty
+          icon={Play}
+          title="No Runs yet"
+          description="Runs appear here once the Investigation starts."
+        />
+      </Table.Message>
+    </RunsInstead>
+  ),
+  play: async ({ canvas }) => {
+    const message = canvas.getByRole("cell", { name: /No Runs yet/ });
+    const header = canvas.getByRole("row", { name: /Run Status Steps Duration/ });
+    await expect(message.getBoundingClientRect().width).toBe(header.getBoundingClientRect().width);
   },
 };

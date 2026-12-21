@@ -15,8 +15,8 @@ export interface LoadingProps {
   label: string;
 }
 
-// Shows something only once loading takes long enough to notice.
-function useNoticeable() {
+/** Whether loading has taken long enough to notice, so something shows. */
+export function useNoticeable(): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setShown(true), loadingDelay);

@@ -57,6 +57,7 @@ export {
   type FilterBarFilterProps,
   type FilterBarRootProps,
 } from "./components/filter/FilterBar.tsx";
+export { JsonTree, type JsonTreeProps } from "./components/json/JsonTree.tsx";
 export {
   Link,
   LinkProvider,
@@ -122,10 +123,17 @@ export {
   type NavigationRootProps,
 } from "./components/navigation/Navigation.tsx";
 export {
+  Properties,
+  type PropertiesItemProps,
+  type PropertiesRootProps,
+} from "./components/properties/Properties.tsx";
+export {
   Table,
   type TableCellProps,
   type TableDataProps,
   type TableHeaderProps,
+  type TableLoadingProps,
+  type TableMessageProps,
   type TableRootProps,
   type TableRowHeaderProps,
   type TableRowProps,

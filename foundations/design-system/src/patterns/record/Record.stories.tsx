@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, spyOn, waitFor, within } from "storybook/test";
 
 import { Reading, Stack } from "../../components/layout/Layout.tsx";
-import { Record } from "./Record.tsx";
+import { linesShown, Record } from "./Record.tsx";
 
 const meta = {
   title: "Patterns/Record",
@@ -31,11 +31,19 @@ export const RequestAndResponse: Story = {
       </Record>
     </Stack>
   ),
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
     const record = canvas.getByRole("figure", { name: "Request · Run 2, Step 14" });
     // Verbatim: line breaks and indentation stay as captured.
     await expect(record.querySelector("pre")?.textContent).toBe(request);
     await expect(canvas.getByRole("figure", { name: "Response · Run 2, Step 14" })).toBeVisible();
+    // Copied as captured.
+    const write = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+    try {
+      await userEvent.click(within(record).getByRole("button", { name: "Copy Request" }));
+      await expect(write).toHaveBeenCalledWith(request);
+    } finally {
+      write.mockRestore();
+    }
   },
 };
 
@@ -60,5 +68,68 @@ export const LongLine: Story = {
     await expect(code!.getClientRects().length).toBeGreaterThan(1);
     await expect(code!.getBoundingClientRect().height).toBeGreaterThan(lineHeight);
     await expect(pre?.scrollWidth).toBe(pre?.clientWidth);
+  },
+};
+
+// A server's log, longer than a Record shows at first.
+const log = Array.from(
+  { length: 40 },
+  (_, line) => `12:04:${String(line).padStart(2, "0")} plan_cycle: assigned ENG-${100 + line}`,
+).join("\n");
+
+/**
+ * Long text shows its first lines until a person shows the rest, which the
+ * browser's find-in-page reaches too.
+ */
+export const Long: Story = {
+  args: { label: "Log", origin: "Run 3", children: log },
+  play: async ({ canvas, userEvent, step }) => {
+    const last = canvas.getByText(/ENG-139/);
+    const more = canvas.getByRole("button", { name: "Show all 40 lines" });
+
+    await step(`shows the first ${linesShown} lines`, async () => {
+      await expect(canvas.getByText(/ENG-100/)).toBeVisible();
+      await expect(last).not.toBeVisible();
+      await expect(last.closest("[hidden]")).toHaveAttribute("hidden", "until-found");
+    });
+
+    await step("shows the rest, and hides it again", async () => {
+      await userEvent.click(more);
+      await expect(last).toBeVisible();
+      await expect(more).toHaveAccessibleName("Show fewer lines");
+      await userEvent.click(more);
+      await waitFor(() => expect(last).not.toBeVisible());
+    });
+
+    await step("shows the rest once the browser finds text in it", async () => {
+      last.closest("[hidden]")!.dispatchEvent(new Event("beforematch", { bubbles: true }));
+      await waitFor(() => expect(last).toBeVisible());
+    });
+
+    await step("copies all of it", async () => {
+      const write = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+      try {
+        await userEvent.click(canvas.getByRole("button", { name: "Copy Log" }));
+        await expect(write).toHaveBeenCalledWith(log);
+      } finally {
+        write.mockRestore();
+      }
+    });
+  },
+};
+
+/** A tool's response, as a tree whose objects and arrays open and close. */
+export const Json: Story = {
+  args: {
+    label: "Response",
+    origin: "Run 2, Step 15",
+    format: "json",
+    children: `{"cycle": {"id": "cyc_31", "status": "draft"}, "assigned": ["ENG-142", "ENG-157"], "points": 42}`,
+  },
+  play: async ({ canvas }) => {
+    const record = canvas.getByRole("figure", { name: "Response · Run 2, Step 15" });
+    const tree = within(record).getByRole("list", { name: "Response" });
+    await expect(within(tree).getByRole("button", { name: "cycle: {2 keys}" })).toBeVisible();
+    await expect(within(tree).getByText('"cyc_31"')).toBeVisible();
   },
 };

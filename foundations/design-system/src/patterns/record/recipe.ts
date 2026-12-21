@@ -1,11 +1,35 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
+import { focusTint, focusUnderline } from "../../theme/focus.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
+
+type Slot =
+  | "root"
+  | "caption"
+  | "label"
+  | "content"
+  | "text"
+  | "long"
+  | "rest"
+  | "more"
+  | "closed"
+  | "opened";
 
 export const record = defineSlotRecipe({
   className: "record",
   description: "Part of an Experience, exactly as captured.",
-  slots: ["root", "caption", "label", "content"],
+  slots: [
+    "root",
+    "caption",
+    "label",
+    "content",
+    "text",
+    "long",
+    "rest",
+    "more",
+    "closed",
+    "opened",
+  ],
   base: {
     // Set into its surroundings rather than framed. Forced colors drop the
     // fill and show the transparent border instead.
@@ -18,21 +42,44 @@ export const record = defineSlotRecipe({
       borderColor: "transparent",
       borderRadius: "md",
     },
+    // What it is and where it came from, with its copy button at the end.
     caption: {
-      paddingBlockStart: "2",
-      paddingInline: "3",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: "2",
+      paddingBlockStart: "1",
+      paddingInlineStart: "3",
+      paddingInlineEnd: "1",
       textStyle: "interface.12",
       color: "text.muted",
     },
     label: { color: "text.default" },
-    content: {
+    content: { paddingBlockEnd: "2", paddingInline: "3" },
+    text: {
       margin: "0",
-      paddingBlock: "2",
-      paddingInline: "3",
       textStyle: "record.13",
       whiteSpace: "pre-wrap",
       overflowWrap: "anywhere",
     },
+    long: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1" },
+    // Its own line, so the lines it holds start on theirs.
+    rest: { display: "block" },
+    // Shows the rest of long text, or only its first lines again.
+    more: {
+      minHeight: "targetMin",
+      padding: "0",
+      textStyle: "interface.12",
+      fontWeight: "medium",
+      color: "text.default",
+      background: "transparent",
+      borderStyle: "none",
+      cursor: "pointer",
+      _hover: { textDecorationLine: "underline" },
+      _focusVisible: { ...focusUnderline, ...focusTint },
+    },
+    closed: { "[data-panel-open] > &": { display: "none" } },
+    opened: { "button:not([data-panel-open]) > &": { display: "none" } },
   },
   staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "caption" | "label" | "content">);
+} satisfies StrictSlotRecipe<Slot>);
