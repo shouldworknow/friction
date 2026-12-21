@@ -1,6 +1,6 @@
 # Development environment
 
-Developers and coding agents should be able to make and verify changes quickly, confidently and consistently across development environments.
+These decisions describe how we intend to shape Friction’s development environment so developers and coding agents can make and verify changes quickly, confidently and consistently. See the [development guide](development.md) and workspace configuration for what is active today.
 
 ## Setup and toolchain
 
@@ -36,7 +36,7 @@ Share a PostgreSQL cluster and Temporal Server across compatible worktrees. Give
 
 Isolate processes and artifacts by worktree. Clean up only resources the worktree owns, with the option to retain them for debugging.
 
-For development and demos, seed a Project in the regular Friction application with version-controlled synthetic data from an example. Developers should be able to explore saved Investigations without running agents or making model calls. Each test controls its own data.
+For development and demos, seed a project in the regular Friction application with version-controlled synthetic data from an example. Developers should be able to explore saved Investigations without running agents or making model calls. Each test controls its own data.
 
 ## Workspace organization
 
@@ -99,5 +99,3 @@ Summarize failures, warnings and skipped checks while preserving native diagnost
 Measure setup time, incremental and full verification times, and resource usage across clean checkouts and concurrent worktrees.
 
 Evaluate the development environment with independent coding agents performing realistic tasks. Check whether they can discover commands, understand failures, correct mistakes and verify their work without weakening safeguards.
-
-[Engineering principles](engineering.md) · [Technology stack](technology-stack.md) · [Development workflow](development-workflow.md)

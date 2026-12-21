@@ -1,6 +1,6 @@
 # Development workflow
 
-This workflow describes how developers and coding agents collaborate, verify changes and integrate them into Friction. It puts our [engineering principles](engineering.md) into practice.
+This workflow describes how we intend developers and coding agents to collaborate, verify changes and integrate them into Friction, putting our [engineering principles](engineering.md) into practice. See the [development guide](development.md), [CI workflow](../.github/workflows/verify.yml) and [GitHub configuration](../infrastructure/github/README.md) for what is enforced today.
 
 ## Organizing work
 
@@ -83,5 +83,3 @@ Use Renovate to group routine dependency updates weekly, handle major upgrades s
 Require explicit acknowledgment of changes to agent guidance, verification tooling and policies. Evaluate changes under the existing rules. Before weakening a safeguard, obtain explicit agreement and submit a separate pull request for individual approval.
 
 Determine required checks and detect changes to safeguards independently of the pull request under review. Authorize changes to repository rules, privileged access and the approval mechanism separately.
-
-[Engineering principles](engineering.md) · [Technology stack](technology-stack.md) · [Development environment](development-environment.md) · [Agent guidance](../AGENTS.md)

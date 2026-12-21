@@ -16,15 +16,15 @@ Use `fnox exec -- <command>` only for a trusted command that needs the key. It r
 
 ## Check your changes
 
-While editing, use `vp check` for static checks, `vp fmt <path>` to format a file and `vp test` to run tests without coverage.
+While editing, use `vp check` for static checks, `vp fmt <path>` to format a file, `vp test` to run tests in watch mode and `vp test run` for a single run without coverage.
 
 Before requesting review, run `vp run verify`. It checks formatting, lint and types, then runs tests with [coverage](../vite.config.ts). It leaves source files unchanged. [CI](../.github/workflows/verify.yml) runs the same command.
 
 ## Commit and open a pull request
 
-The [pre-commit hook](../.vite-hooks/pre-commit) formats staged files. If lint fails, fix the violations and stage the changes again.
+The [pre-commit hook](../.vite-hooks/pre-commit) formats staged files and runs lint. If lint fails, fix the violations and stage the changes again. The [commit-msg hook](../.vite-hooks/commit-msg) checks commit messages against [commitlint.config.ts](../commitlint.config.ts) with `FRICTION_LOCAL_COMMIT=1`, allowing `wip:`, `fixup!` and `squash!` checkpoints locally.
 
-Follow the [commit and PR title conventions](development-workflow.md#managing-changes). Scopes are optional. Preserve the capitalization of names like GitHub. Test a title against the [commitlint rules](../commitlint.config.ts) locally.
+Follow the [commit and PR title conventions](development-workflow.md#managing-changes). Scopes are optional. Preserve the capitalization of names like GitHub. Test a PR title against the [commitlint rules](../commitlint.config.ts) locally without the local checkpoint exemptions:
 
 ```sh
 printf '%s\n' 'docs: simplify the development guide' | vp exec commitlint
@@ -42,6 +42,4 @@ Setup installs [Vite+ hooks](../.vite-hooks/) unless Git already uses other hook
 
 - Test setup and hooks with `./tools/test-setup.sh`. It needs network access and uses a clean checkout of the last commit, so commit your changes first.
 - Test commit and PR title rules with `vp test run tools/commit-message.test.ts`.
-- When updating Vite+, match `@vitest/coverage-v8` in the [dependency catalog](../pnpm-workspace.yaml) to the Vitest version shown by `vp --version`.
-
-[Development environment](development-environment.md) · [Development workflow](development-workflow.md)
+- When updating Vite+, update `vite-plus` and match `@vitest/coverage-v8` in the [dependency catalog](../pnpm-workspace.yaml) to the Vitest version shown by `vp --version`, and update `VP_VERSION` and its installer SHA-256 `checksum` in [`setup`](../setup).

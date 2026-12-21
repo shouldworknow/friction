@@ -1,4 +1,4 @@
-# Harbor
+# Harbor MCP server
 
 Harbor is the local project management MCP server for Friction’s [cycle planning experiment](../../../docs/prototype.md).
 
