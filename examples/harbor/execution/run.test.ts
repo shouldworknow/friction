@@ -52,6 +52,7 @@ test("preserves partial work when a later turn is truncated and never executes t
   using dir = mkdtempDisposableSync(join(tmpdir(), "partial-"));
   actor(calls(create), { content: [{ ...create, id: "again" }], stop_reason: "max_tokens" });
   await expect(collect(dir.path)).rejects.toThrow("Incomplete actor turn");
+  expect(saved(dir.path)).toHaveProperty(["R1.INTERRUPTION"], "incomplete-turn");
   expect(saved(dir.path)).toMatchObject({
     "R1.STATUS": "interrupted",
     "R1.TURN2": { finish: "length" },
@@ -88,6 +89,7 @@ test("stops before the next request when the Run reaches its token limit", async
   const expensive = { ...calls(create), usage: { input_tokens: 190000, output_tokens: 1 } };
   const requests = actor(expensive, expensive, expensive, stop("done"), stop("fine"));
   await expect(collect(dir.path)).rejects.toThrow("limit");
+  expect(saved(dir.path)).toHaveProperty(["R1.INTERRUPTION"], "token-limit");
   expect(requests).toHaveLength(3);
   expect(saved(dir.path)).toHaveProperty(["R1.STATUS"], "interrupted");
 });
@@ -119,6 +121,7 @@ test("keeps the handoff and distinguishes a truncated reflection", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "reflection-"));
   actor(stop("No draft"), { content: [text("Partial answer")], stop_reason: "max_tokens" });
   await expect(collect(dir.path)).rejects.toThrow("Incomplete reflection");
+  expect(saved(dir.path)).toHaveProperty(["R1.INTERRUPTION"], "incomplete-reflection");
   expect(saved(dir.path)).toMatchObject({
     "R1.PLAN": "No draft",
     "R1.REFLECTION": { finish: "length", text: "Partial answer" },
@@ -137,6 +140,7 @@ test("records an interruption without leaking a provider error to the terminal o
     ),
   );
   await expect(collect(dir.path)).rejects.toThrow(/^Actor request failed/);
+  expect(saved(dir.path)).toHaveProperty(["R1.INTERRUPTION"], "provider");
   expect(saved(dir.path)).toHaveProperty(["R1.STATUS"], "interrupted");
   expect(JSON.stringify(saved(dir.path))).not.toMatch(/private details|test-key/);
 });
@@ -159,6 +163,7 @@ test("cancelling an active Run keeps the last write and skips subsequent Runs", 
       }),
   );
   await expect(collect(dir.path, 5, controller.signal)).rejects.toThrow("cancelled");
+  expect(saved(dir.path)).toHaveProperty(["R1.INTERRUPTION"], "cancelled");
   expect(saved(dir.path)).toHaveProperty(["R1.STATUS"], "interrupted");
   expect(saved(dir.path)).toHaveProperty(
     ["R1.AFTER", "cycles"],

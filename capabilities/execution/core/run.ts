@@ -43,3 +43,19 @@ export function interpretTurn(turn: Turn) {
   }
   return { kind: "incomplete" } as const;
 }
+
+const interruptions = {
+  "token-limit": "Run token limit reached",
+  "turn-limit": "Turn limit reached",
+  "incomplete-turn": "Incomplete actor turn",
+  "incomplete-reflection": "Incomplete reflection",
+  interface: "Interface request interrupted",
+};
+
+export class RunInterrupted extends Error {
+  readonly reason: keyof typeof interruptions;
+  constructor(reason: keyof typeof interruptions, message = interruptions[reason]) {
+    super(message);
+    this.reason = reason;
+  }
+}

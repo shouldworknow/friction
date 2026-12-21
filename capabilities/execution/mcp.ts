@@ -1,6 +1,7 @@
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
 import type { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { Effect, Schema } from "effect";
+import { RunInterrupted } from "./core/run.ts";
 import type { Interface } from "./execute.ts";
 
 function blocked(reason: "unknown-tool" | "permission") {
@@ -40,7 +41,7 @@ export async function discover(
             isError: response.isError === true,
           };
         },
-        catch: () => new Error("MCP request interrupted"),
+        catch: () => new RunInterrupted("interface", "MCP request interrupted"),
       }),
   };
 }

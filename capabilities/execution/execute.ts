@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { LanguageModel, Prompt, Tool, Toolkit, type Response } from "effect/ai";
 import {
+  RunInterrupted,
   interpretTurn,
   remainingTokens,
   type Action,
@@ -20,7 +21,7 @@ export type Interface = {
     description?: string | undefined;
     inputSchema: Record<string, unknown>;
   }[];
-  perform: (action: Action) => Effect.Effect<ActionResult, Error>;
+  perform: (action: Action) => Effect.Effect<ActionResult, RunInterrupted>;
 };
 
 export type Recorder = {
@@ -79,9 +80,9 @@ function reflect(history: Prompt.Prompt, followup: string, budget: Tokens, recor
     record.reflection({ text: reply.text, finish: reply.finishReason, usage });
 
     if (!remainingTokens(budget, usage))
-      return yield* Effect.fail(new Error("Run token limit reached"));
+      return yield* Effect.fail(new RunInterrupted("token-limit"));
     if (reply.finishReason !== "stop" || !reply.text.trim())
-      return yield* Effect.fail(new Error("Incomplete reflection"));
+      return yield* Effect.fail(new RunInterrupted("incomplete-reflection"));
     return reply.text;
   });
 }
@@ -114,12 +115,13 @@ export function execute(scenario: Scenario, system: Interface, record: Recorder)
       record.turn(number, turn);
 
       const remaining = remainingTokens(budget, turn.usage);
-      if (!remaining) return yield* Effect.fail(new Error("Run token limit reached"));
+      if (!remaining) return yield* Effect.fail(new RunInterrupted("token-limit"));
       budget = remaining;
 
       prompt = Prompt.concat(prompt, Prompt.fromResponseParts(reply.content));
       const next = interpretTurn(turn);
-      if (next.kind === "incomplete") return yield* Effect.fail(new Error("Incomplete actor turn"));
+      if (next.kind === "incomplete")
+        return yield* Effect.fail(new RunInterrupted("incomplete-turn"));
       if (next.kind === "handoff") {
         record.handoff(next.text);
         return yield* reflect(prompt, scenario.followup, budget, record);
@@ -129,6 +131,6 @@ export function execute(scenario: Scenario, system: Interface, record: Recorder)
       steps += results.length;
       prompt = Prompt.concat(prompt, Prompt.make([{ role: "tool", content: results }]));
     }
-    return yield* Effect.fail(new Error("Turn limit reached"));
+    return yield* Effect.fail(new RunInterrupted("turn-limit"));
   });
 }
