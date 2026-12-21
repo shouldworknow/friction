@@ -1,0 +1,118 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
+import { expect, screen, waitFor } from "storybook/test";
+
+import { Menu } from "../menu/Menu.tsx";
+import { FilterBar } from "./FilterBar.tsx";
+
+const meta = {
+  title: "Components/Filter bar",
+} satisfies Meta;
+
+export default meta;
+
+const fields = {
+  Strength: ["Strong", "Moderate", "Weak"],
+  Run: ["Run 1", "Run 2", "Run 3"],
+} as const;
+
+type Field = keyof typeof fields;
+type Chosen = Partial<Record<Field, readonly string[]>>;
+
+const fieldNames: readonly Field[] = ["Strength", "Run"];
+
+// A checkbox item for each of a field's values.
+function Values({
+  field,
+  chosen,
+  onChange,
+}: {
+  field: Field;
+  chosen: Chosen;
+  onChange: (values: readonly string[]) => void;
+}) {
+  const values = chosen[field] ?? [];
+  return fields[field].map((value) => (
+    <Menu.CheckboxItem
+      key={value}
+      checked={values.includes(value)}
+      onCheckedChange={(on) =>
+        onChange(on ? [...values, value] : values.filter((kept) => kept !== value))
+      }
+    >
+      {value}
+    </Menu.CheckboxItem>
+  ));
+}
+
+function FindingFilters({ initial = {} }: { initial?: Chosen }) {
+  const [chosen, setChosen] = useState<Chosen>(initial);
+  const choose = (field: Field) => (values: readonly string[]) =>
+    setChosen((now) => ({ ...now, [field]: values }));
+  const applied = fieldNames.filter((field) => (chosen[field] ?? []).length > 0);
+  return (
+    <FilterBar.Root
+      label="Filter Findings"
+      menu={fieldNames.map((field) => (
+        <Menu.Group key={field} label={field}>
+          <Values field={field} chosen={chosen} onChange={choose(field)} />
+        </Menu.Group>
+      ))}
+      onClear={applied.length > 0 ? () => setChosen({}) : undefined}
+    >
+      {applied.map((field) => (
+        <FilterBar.Filter
+          key={field}
+          field={field}
+          value={(chosen[field] ?? []).join(" or ")}
+          onRemove={choose(field).bind(null, [])}
+        >
+          <Values field={field} chosen={chosen} onChange={choose(field)} />
+        </FilterBar.Filter>
+      ))}
+    </FilterBar.Root>
+  );
+}
+
+/**
+ * The menu adds a filter for a field's values. Each filter says what it
+ * keeps, and can change or go.
+ */
+export const Filtering: StoryObj = {
+  render: () => <FindingFilters />,
+  play: async ({ canvas, userEvent }) => {
+    await expect(canvas.queryByRole("button", { name: "Clear" })).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Strong" }));
+    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Moderate" }));
+    await userEvent.keyboard("{Escape}");
+    const strength = canvas.getByRole("group", { name: "Strength filter" });
+    await expect(strength).toHaveTextContent("StrengthStrong or Moderate");
+    // A filter's values change from the filter itself.
+    await userEvent.click(canvas.getByRole("button", { name: /^Strength/u }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Strong" }));
+    await userEvent.keyboard("{Escape}");
+    await expect(strength).toHaveTextContent("StrengthModerate");
+    await expect(canvas.getByRole("button", { name: "Clear" })).toBeVisible();
+  },
+};
+
+/** Once the filter focus was on is gone, focus moves to the menu that adds one. */
+export const Removing: StoryObj = {
+  render: () => <FindingFilters initial={{ Strength: ["Strong"], Run: ["Run 2", "Run 3"] }} />,
+  play: async ({ canvas, userEvent }) => {
+    const add = canvas.getByRole("button", { name: "Filter" });
+    await userEvent.click(canvas.getByRole("button", { name: "Remove Strength filter" }));
+    await expect(canvas.queryByRole("group", { name: "Strength filter" })).toBeNull();
+    await waitFor(() => expect(add).toHaveFocus());
+    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+    await expect(canvas.queryByRole("group", { name: "Run filter" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Clear" })).toBeNull();
+    await expect(add).toHaveFocus();
+  },
+};
+
+/** Filters that apply, as a list shows them. */
+export const Applied: StoryObj = {
+  render: () => <FindingFilters initial={{ Strength: ["Strong", "Moderate"], Run: ["Run 2"] }} />,
+};

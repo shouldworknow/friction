@@ -15,6 +15,7 @@ import { shell, sidebar } from "./components/shell/recipe.ts";
 import { shortcut } from "./components/shortcut/recipe.ts";
 import { choice, field, select } from "./components/field/recipe.ts";
 import { formSection } from "./components/form/recipe.ts";
+import { filterBar } from "./components/filter/recipe.ts";
 import { menu } from "./components/menu/recipe.ts";
 import { popover } from "./components/popover/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
@@ -131,6 +132,7 @@ export const friction = definePreset({
       disclosure,
       empty,
       field,
+      filterBar,
       finding,
       findingFacts,
       findingList,

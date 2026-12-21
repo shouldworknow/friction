@@ -52,6 +52,11 @@ export { FormSection, type FormSectionProps } from "./components/form/FormSectio
 export { Switch, type SwitchProps } from "./components/field/Switch.tsx";
 export { TextField, type TextFieldProps } from "./components/field/TextField.tsx";
 export {
+  FilterBar,
+  type FilterBarFilterProps,
+  type FilterBarRootProps,
+} from "./components/filter/FilterBar.tsx";
+export {
   Menu,
   type MenuCheckboxItemProps,
   type MenuGroupProps,
