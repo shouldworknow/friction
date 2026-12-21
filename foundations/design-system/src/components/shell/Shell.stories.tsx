@@ -1,15 +1,12 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { ChevronLeft, ChevronRight, GitCompareArrows } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { expect, screen, waitFor } from "storybook/test";
 
 import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
 import { Button } from "../button/Button.tsx";
 import { Reading, Stack } from "../layout/Layout.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
-import { Table } from "../table/Table.tsx";
 import { Heading, Text } from "../text/Text.tsx";
-import { Citation } from "../../patterns/citation/Citation.tsx";
-import { ExampleEvidence } from "../../patterns/timeline/example.tsx";
 import { Shell } from "./Shell.tsx";
 
 const meta = {
@@ -20,8 +17,6 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
-
-const finding = "Agents plan against an end date the server quietly changed";
 
 const sidebar = (
   <Navigation.Root aria-label="Investigation">
@@ -42,70 +37,58 @@ const sidebar = (
   </Navigation.Root>
 );
 
-const runs = ["1", "2", "3", "4", "5"];
-
 const actions = (
   <>
-    <Button size="small" icon={ChevronLeft} label="Previous Finding" />
-    <Button size="small" icon={ChevronRight} label="Next Finding" />
-    <Button size="small" icon={GitCompareArrows}>
-      Compare after a Change
-    </Button>
+    <Button size="small" icon={ChevronLeft} label="Previous" />
+    <Button size="small" icon={ChevronRight} label="Next" />
+    <Button size="small">An action with a longer name</Button>
   </>
 );
 
+// Long enough to shorten where space runs out.
 const breadcrumbs = (
   <Breadcrumbs
     trail={[
-      { label: "Plan the next cycle", href: "#investigation" },
-      { label: "Findings", href: "#findings" },
+      { label: "Place", href: "#place" },
+      { label: "Section", href: "#section" },
     ]}
-    current={finding}
+    current="A page with a name long enough to shorten when the header runs out of room"
   />
 );
 
-const summary = (
+const mainContent = (
   <Reading>
-    <Stack gap={6}>
-      <Heading level={1}>{finding}</Heading>
+    <Stack gap={4}>
+      <Heading level={1}>Main content</Heading>
       <Text as="p" variant="supporting">
-        The server stored a later end date than the agents asked for{" "}
-        <Citation label="2·14" name="Run 2, Step 14" href="#run-2-step-14" current />, and its reply
-        didn’t say so. The agents planned two weeks of a three-week cycle.
+        The page itself, such as a Finding, in a column a comfortable width to read. It scrolls on
+        its own.
       </Text>
-      <Table.Root caption="In each Run">
-        <Table.Head>
-          <Table.Row>
-            <Table.Header>Run</Table.Header>
-            <Table.Header>Stored</Table.Header>
-            <Table.Header align="end">Planned weeks</Table.Header>
-          </Table.Row>
-        </Table.Head>
-        <Table.Body>
-          {runs.map((run) => (
-            <Table.Row key={run} current={run === "2"}>
-              <Table.RowHeader>Run {run}</Table.RowHeader>
-              <Table.Cell numeric>4–22 Jan</Table.Cell>
-              <Table.Cell numeric align="end">
-                2 of 3
-              </Table.Cell>
-            </Table.Row>
-          ))}
-        </Table.Body>
-      </Table.Root>
     </Stack>
   </Reading>
 );
 
-function FindingScreen() {
+// Taller than the window, so the pane scrolls.
+const paneContent = (
+  <Stack gap={3}>
+    <Heading level={2} size={14}>
+      Pane
+    </Heading>
+    {Array.from({ length: 40 }, (_, index) => (
+      <Text key={index} as="p" variant="supporting">
+        What the page refers to, such as Evidence, line {index + 1}.
+      </Text>
+    ))}
+  </Stack>
+);
+
+function Screen() {
   return (
     <Shell.Root sidebar={sidebar}>
       <Shell.Header actions={actions}>{breadcrumbs}</Shell.Header>
       <Shell.Content>
-        <Shell.Main>{summary}</Shell.Main>
-        <Shell.Pane aria-label="Evidence">
-          <ExampleEvidence />
-        </Shell.Pane>
+        <Shell.Main>{mainContent}</Shell.Main>
+        <Shell.Pane aria-label="Details">{paneContent}</Shell.Pane>
       </Shell.Content>
     </Shell.Root>
   );
@@ -125,32 +108,23 @@ const width =
   );
 
 /**
- * A Finding in a wide window: the sidebar, the Finding and its Evidence side
- * by side, each scrolling on its own. A skip link, the first stop for the
- * keyboard, passes the sidebar.
+ * In a wide window: the sidebar, the main content and a pane beside it, each
+ * scrolling on its own. A skip link, the first stop for the keyboard, passes
+ * the sidebar.
  */
 export const Wide: Story = {
   args: { sidebar, children: null },
-  render: () => <FindingScreen />,
+  render: () => <Screen />,
   play: async ({ canvas, userEvent, step }) => {
     const nav = canvas.getByRole("navigation", { name: "Investigation" });
     const main = canvas.getByRole("main");
-    const pane = canvas.getByRole("complementary", { name: "Evidence" });
+    const pane = canvas.getByRole("complementary", { name: "Details" });
 
     await step("sets the sidebar, the main content and the pane side by side", async () => {
       const [n, m, p] = [nav, main, pane].map((region) => region.getBoundingClientRect());
       await expect(n!.right).toBeLessThanOrEqual(m!.left);
       await expect(m!.right).toBeLessThanOrEqual(p!.left);
       await expect(canvas.queryByRole("button", { name: "Open navigation" })).toBeNull();
-    });
-
-    await step("shows the cited Step open in the pane", async () => {
-      const citation = canvas.getByRole("link", { name: "2·14, Run 2, Step 14" });
-      const cited = pane.querySelector(citation.getAttribute("href")!)!;
-      await expect(cited.querySelector("[aria-current=true]")).toBeInTheDocument();
-      const [box, view] = [cited, pane].map((element) => element.getBoundingClientRect());
-      await expect(box!.top).toBeGreaterThanOrEqual(view!.top);
-      await expect(box!.top).toBeLessThan(view!.bottom);
     });
 
     await step("scrolls the pane from the keyboard", async () => {
@@ -178,19 +152,19 @@ export const Wide: Story = {
   },
 };
 
-/** With less room, the Evidence follows the Finding in one scrolling column. */
+/** With less room, the pane follows the main content in one scrolling column. */
 export const Medium: Story = {
   args: { sidebar, children: null },
   decorators: [width(960)],
-  render: () => <FindingScreen />,
+  render: () => <Screen />,
   play: async ({ canvas }) => {
     const main = canvas.getByRole("main").getBoundingClientRect();
-    const pane = canvas.getByRole("complementary", { name: "Evidence" }).getBoundingClientRect();
+    const pane = canvas.getByRole("complementary", { name: "Details" }).getBoundingClientRect();
     await expect(pane.top).toBeGreaterThanOrEqual(main.bottom);
     // Where the page sits shortens to leave the actions beside it.
     const trail = canvas.getByRole("navigation", { name: "Breadcrumb" }).getBoundingClientRect();
-    const compare = canvas.getByRole("button", { name: "Compare after a Change" });
-    await expect(compare.getBoundingClientRect().top).toBeLessThan(trail.bottom);
+    const action = canvas.getByRole("button", { name: "An action with a longer name" });
+    await expect(action.getBoundingClientRect().top).toBeLessThan(trail.bottom);
     await expect(canvas.getByRole("navigation", { name: "Investigation" })).toBeVisible();
   },
 };
@@ -203,14 +177,14 @@ export const Medium: Story = {
 export const Narrow: Story = {
   args: { sidebar, children: null },
   decorators: [width(375)],
-  render: () => <FindingScreen />,
+  render: () => <Screen />,
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.queryByRole("navigation", { name: "Investigation" })).toBeNull();
     // Where the page sits shortens, and the actions move beneath it.
     const trail = canvas.getByRole("navigation", { name: "Breadcrumb" });
     await expect(trail.scrollWidth).toBe(trail.clientWidth);
-    const compare = canvas.getByRole("button", { name: "Compare after a Change" });
-    await expect(compare.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+    const action = canvas.getByRole("button", { name: "An action with a longer name" });
+    await expect(action.getBoundingClientRect().top).toBeGreaterThanOrEqual(
       trail.getBoundingClientRect().bottom,
     );
     const menu = canvas.getByRole("button", { name: "Open navigation" });
@@ -237,7 +211,7 @@ export const Narrow: Story = {
 export const Drawer: Story = {
   args: { sidebar, children: null },
   decorators: [width(375)],
-  render: () => <FindingScreen />,
+  render: () => <Screen />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Open navigation" }));
     const drawer = await screen.findByRole("dialog", { name: "Navigation" });
@@ -252,7 +226,7 @@ export const Drawer: Story = {
 export const Widened: Story = {
   args: { sidebar, children: null },
   decorators: [width(375)],
-  render: () => <FindingScreen />,
+  render: () => <Screen />,
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Open navigation" }));
     await screen.findByRole("dialog", { name: "Navigation" });

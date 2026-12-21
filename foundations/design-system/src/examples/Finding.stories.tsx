@@ -1,0 +1,132 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { ChevronLeft, ChevronRight, GitCompareArrows } from "lucide-react";
+import { expect } from "storybook/test";
+
+import { Breadcrumbs } from "../components/breadcrumbs/Breadcrumbs.tsx";
+import { Button } from "../components/button/Button.tsx";
+import { Reading, Stack } from "../components/layout/Layout.tsx";
+import { Navigation } from "../components/navigation/Navigation.tsx";
+import { Shell } from "../components/shell/Shell.tsx";
+import { Table } from "../components/table/Table.tsx";
+import { Heading, Text } from "../components/text/Text.tsx";
+import { Citation } from "../patterns/citation/Citation.tsx";
+import { ExampleEvidence } from "../patterns/timeline/example.tsx";
+
+/**
+ * How components and patterns compose into a screen. Not a component: the
+ * screen itself belongs to the app, which will build its own.
+ */
+const meta = {
+  title: "Examples/Finding",
+  tags: ["draft"],
+} satisfies Meta;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+const finding = "Agents plan against an end date the server quietly changed";
+
+const sidebar = (
+  <Navigation.Root aria-label="Investigation">
+    <Navigation.List>
+      <Navigation.Item href="#findings" concept="Finding" count={8}>
+        Findings
+      </Navigation.Item>
+      <Navigation.Item href="#runs" concept="Run" count={5}>
+        Runs
+      </Navigation.Item>
+      <Navigation.Item href="#scenario" concept="Scenario">
+        Scenario
+      </Navigation.Item>
+      <Navigation.Item href="#comparisons" concept="Comparison">
+        Comparisons
+      </Navigation.Item>
+    </Navigation.List>
+  </Navigation.Root>
+);
+
+const runs = ["1", "2", "3", "4", "5"];
+
+const actions = (
+  <>
+    <Button size="small" icon={ChevronLeft} label="Previous Finding" />
+    <Button size="small" icon={ChevronRight} label="Next Finding" />
+    <Button size="small" icon={GitCompareArrows}>
+      Compare after a Change
+    </Button>
+  </>
+);
+
+const breadcrumbs = (
+  <Breadcrumbs
+    trail={[
+      { label: "Plan the next cycle", href: "#investigation" },
+      { label: "Findings", href: "#findings" },
+    ]}
+    current={finding}
+  />
+);
+
+const summary = (
+  <Reading>
+    <Stack gap={6}>
+      <Heading level={1}>{finding}</Heading>
+      <Text as="p" variant="supporting">
+        The server stored a later end date than the agents asked for{" "}
+        <Citation label="2·14" name="Run 2, Step 14" href="#run-2-step-14" current />, and its reply
+        didn’t say so. The agents planned two weeks of a three-week cycle.
+      </Text>
+      <Table.Root caption="In each Run">
+        <Table.Head>
+          <Table.Row>
+            <Table.Header>Run</Table.Header>
+            <Table.Header>Stored</Table.Header>
+            <Table.Header align="end">Planned weeks</Table.Header>
+          </Table.Row>
+        </Table.Head>
+        <Table.Body>
+          {runs.map((run) => (
+            <Table.Row key={run} current={run === "2"}>
+              <Table.RowHeader>Run {run}</Table.RowHeader>
+              <Table.Cell numeric>4–22 Jan</Table.Cell>
+              <Table.Cell numeric align="end">
+                2 of 3
+              </Table.Cell>
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </Table.Root>
+    </Stack>
+  </Reading>
+);
+
+function FindingScreen() {
+  return (
+    <Shell.Root sidebar={sidebar}>
+      <Shell.Header actions={actions}>{breadcrumbs}</Shell.Header>
+      <Shell.Content>
+        <Shell.Main>{summary}</Shell.Main>
+        <Shell.Pane aria-label="Evidence">
+          <ExampleEvidence />
+        </Shell.Pane>
+      </Shell.Content>
+    </Shell.Root>
+  );
+}
+
+/**
+ * A Finding beside its Evidence, in the shell: its summary cites a Step, which
+ * is open in the Evidence pane.
+ */
+export const BesideItsEvidence: Story = {
+  render: () => <FindingScreen />,
+  play: async ({ canvas }) => {
+    const pane = canvas.getByRole("complementary", { name: "Evidence" });
+    const citation = canvas.getByRole("link", { name: "2·14, Run 2, Step 14" });
+    const cited = pane.querySelector(citation.getAttribute("href")!)!;
+    await expect(cited.querySelector("[aria-current=true]")).toBeInTheDocument();
+    const [box, view] = [cited, pane].map((element) => element.getBoundingClientRect());
+    await expect(box!.top).toBeGreaterThanOrEqual(view!.top);
+    await expect(box!.top).toBeLessThan(view!.bottom);
+  },
+};
