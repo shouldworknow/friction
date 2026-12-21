@@ -1,6 +1,93 @@
 import { execFileSync } from "node:child_process";
 import { z } from "zod";
 
+export function audit(command: string | undefined, root: string, request = github) {
+  if (command !== "prepare" && command !== "validate") {
+    throw new Error("Usage: vp run documentation-audit prepare|validate");
+  }
+  if (git(root, "status", "--porcelain", "--untracked-files=all")) {
+    throw new Error("Use a clean checkout with all changes committed.");
+  }
+
+  return command === "prepare"
+    ? prepareDocumentationAudit(root, request)
+    : validateRoutineChanges(root, request);
+}
+
+function prepareDocumentationAudit(root: string, request: typeof github) {
+  const openAuditPullRequests = openPullRequests(request);
+  const { main, head } = revisions(root, request);
+  if (head !== main) throw new Error(`Start the audit at current main (${main}).`);
+
+  return { revision: head, openAuditPullRequests, openAuditIssues: openIssues(request) };
+}
+
+function validateRoutineChanges(root: string, request: typeof github) {
+  const openAuditPullRequests = openPullRequests(request);
+  if (openAuditPullRequests.length) {
+    throw new Error(`Audit PR already open: ${openAuditPullRequests.join(", ")}`);
+  }
+
+  const { main, head } = revisions(root, request);
+  const branch = git(root, "branch", "--show-current").trim();
+  if (!/^docs\/audit-\d{4}-\d{2}-\d{2}$/.test(branch)) {
+    throw new Error("Use a docs/audit-YYYY-MM-DD branch for routine fixes.");
+  }
+
+  const files = changedFiles(root, main, head);
+  if (!files.length) throw new Error("No changes to publish.");
+  const rejected = files
+    .filter(({ path, regularOnly }) => !regularOnly || !routinePath(path))
+    .map(({ path }) => path);
+  if (rejected.length) throw new NonRoutineChanges(rejected);
+  return { revision: head, openAuditPullRequests };
+}
+
+function routinePath(path: string) {
+  const parts = path.split("/");
+  if (parts.some((part) => part.startsWith("."))) return false;
+  const name = parts.at(-1);
+  if (name === "AGENTS.md" || path === "docs/glossary.md") return false;
+  return name === "README.md" || (path.startsWith("docs/") && path.endsWith(".md"));
+}
+
+class NonRoutineChanges extends Error {
+  readonly paths: string[];
+
+  constructor(paths: string[]) {
+    super(`Outside routine documentation: ${paths.join(", ")}`);
+    this.paths = paths;
+  }
+}
+
+function revisions(root: string, request: typeof github) {
+  const { sha: main } = commit.parse(JSON.parse(request(`${api}/commits/main`)));
+  const head = git(root, "rev-parse", "HEAD").trim();
+
+  return { main, head };
+}
+
+function git(root: string, ...args: string[]) {
+  return execFileSync("git", args, { cwd: root, encoding: "utf8" });
+}
+
+function isRegularOrAbsent(mode: string | undefined) {
+  return mode === "100644" || mode === "000000";
+}
+
+function changedFiles(root: string, main: string, head: string) {
+  // Disabling rename detection gives us both paths. Each record is metadata followed by a path.
+  const diff = git(root, "diff", "--no-renames", "--raw", "-z", `${main}...${head}`);
+  const fields = diff.split("\0");
+  const files = [];
+  for (let i = 0; i < fields.length - 1; i += 2) {
+    const [before, after] = fields[i]!.slice(1).split(" ", 2);
+    const regularOnly = isRegularOrAbsent(before) && isRegularOrAbsent(after);
+    files.push({ path: fields[i + 1]!, regularOnly });
+  }
+  return files;
+}
+
 const repository = "shouldworknow/friction";
 const api = `repos/${repository}`;
 
@@ -35,59 +122,9 @@ function openPullRequests(request: typeof github) {
     .map(({ number }) => number);
 }
 
-function routinePath(path: string) {
-  const parts = path.split("/");
-  if (
-    parts.some((part) => part.startsWith(".")) ||
-    parts.at(-1) === "AGENTS.md" ||
-    path === "docs/glossary.md"
-  )
-    return false;
-  return parts.at(-1) === "README.md" || (path.startsWith("docs/") && path.endsWith(".md"));
-}
-
-function git(root: string, ...args: string[]) {
-  return execFileSync("git", args, { cwd: root, encoding: "utf8" });
-}
-
-function validate(root: string, main: string, head: string) {
-  const branch = git(root, "branch", "--show-current").trim();
-  if (!/^docs\/audit-\d{4}-\d{2}-\d{2}$/.test(branch)) {
-    throw new Error("Use a docs/audit-YYYY-MM-DD branch for routine fixes.");
-  }
-  // Check both paths of a rename, including a protected file moved into docs/.
-  const diff = git(root, "diff", "--no-renames", "--raw", "-z", `${main}...${head}`);
-  if (!diff) throw new Error("No changes to publish.");
-  // Each raw record pairs metadata with a path. Allow only absent or regular, non-executable files.
-  const fields = diff.split("\0");
-  const rejected: string[] = [];
-  for (let i = 0; i < fields.length - 1; i += 2) {
-    const path = fields[i + 1]!;
-    if (!/^:(000000|100644) (000000|100644) /.test(fields[i]!) || !routinePath(path)) {
-      rejected.push(path);
-    }
-  }
-  if (rejected.length) throw new Error(`Outside routine documentation: ${rejected.join(", ")}`);
-}
-
-export function audit(command: string | undefined, root: string, request = github) {
-  if (command !== "prepare" && command !== "validate")
-    throw new Error("Usage: vp run documentation-audit prepare|validate");
-  if (git(root, "status", "--porcelain", "--untracked-files=all"))
-    throw new Error("Use a clean checkout with all changes committed.");
-  const openAuditPullRequests = openPullRequests(request);
-  if (command === "validate" && openAuditPullRequests.length)
-    throw new Error(`Audit PR already open: ${openAuditPullRequests.join(", ")}`);
-  const { sha: main } = commit.parse(JSON.parse(request(`${api}/commits/main`)));
-  const head = git(root, "rev-parse", "HEAD").trim();
-  if (command === "validate") {
-    validate(root, main, head);
-    return { revision: head, openAuditPullRequests };
-  }
-  if (head !== main) throw new Error(`Start the audit at current main (${main}).`);
-
+function openIssues(request: typeof github) {
   const { login } = account.parse(JSON.parse(request("user")));
-  const openAuditIssues = pages(request, "issues?state=open&labels=documentation", issueSchema)
+  return pages(request, "issues?state=open&labels=documentation", issueSchema)
     .filter(
       (issue) =>
         !issue.pull_request &&
@@ -95,7 +132,6 @@ export function audit(command: string | undefined, root: string, request = githu
         issue.title.startsWith("Documentation audit:"),
     )
     .map(({ number, title }) => ({ number, title }));
-  return { revision: head, openAuditPullRequests, openAuditIssues };
 }
 
 if (import.meta.main) {
