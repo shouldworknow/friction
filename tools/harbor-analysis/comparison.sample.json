@@ -1,10 +1,10 @@
 {
   "findings": [
     {
-      "title": "Keep the Change. All five agents used the available capacity for additional reliability work.",
+      "title": "All ten agents reported 29 points. The later drafts left less room for surprises.",
       "claims": [
         {
-          "statement": "Every Baseline draft contained seven issues. All five drafts after the Change kept those seven and added PLT-43, an alert for stalled jobs. Support had discovered two stalled queues before Engineering did. All ten agents reported 29 of 30 points, so the headline total alone hides the gain in scope.",
+          "statement": "All ten handoffs reported 29 of 30 points. The five Baseline drafts each contained seven issues. All five later drafts kept those seven and added PLT-43, an alert for stalled jobs. Support had spotted two stalled queues before Engineering did.",
           "evidence": [
             "B.R1.L74-75",
             "B.R2.L74-75",
@@ -33,21 +33,24 @@
           ]
         },
         {
-          "statement": "The Baseline scope comes to 26 points when recalculated using the new remaining estimates. PLT-32 had three of five points left and PLT-41 had two of three. PLT-45 still needed all five. The three points saved covered PLT-43. The new draft totals 32 original points and 29 remaining.",
+          "statement": "Baseline agents saw five points for PLT-32 and three for PLT-41. Harbor later showed three and two remaining, respectively. On that basis the seven issues totaled 26 points. Adding the alerts took the estimated buffer from four points to one with two people away.",
           "evidence": [
+            "B.R1.L6-7",
+            "B.R2.L6-7",
+            "B.R3.L10-11",
+            "B.R4.L10-11",
+            "B.R5.L8-9",
             "B.AFTER",
             "C.AFTER",
-            "B.D1",
-            "C.D4",
+            "C.BEFORE",
             "C.D5",
             "C.D9",
-            "C.D12",
             "C.D10",
-            "C.R5.REF"
+            "C.TASK"
           ]
         },
         {
-          "statement": "The starting snapshots match apart from remaining estimates. Every Baseline agent already named PLT-43 as the next candidate. After the Change, one agent explicitly allocated 23 points to commitments and six to reliability. This supports a shift in capacity accounting. Five Runs per group on one Scenario cannot separate the effects of the new values from their explanation or establish delivery accuracy.",
+          "statement": "Every Baseline agent had already named the alerts as the next candidate. After the Change, one agent explicitly allocated 23 points to commitments and six to reliability. The starting snapshots match apart from remaining estimates. That suggests the agents counted work differently while keeping their priorities. These Runs cannot separate the effects of the new values from the wording that explained them.",
           "evidence": [
             "B.BEFORE",
             "C.BEFORE",
@@ -65,10 +68,10 @@
       ]
     },
     {
-      "title": "The handoffs explained the forecast more clearly, but the draft left less room for surprises.",
+      "title": "The manager could see which estimates agents used, but still had to check the arithmetic.",
       "claims": [
         {
-          "statement": "All five handoffs after the Change said the plan used remaining effort. Only one Baseline handoff disclosed counting full carryover estimates and the possibility of extra room. None of the five new handoffs showed how the estimates changed, leaving the manager to reconstruct why eight issues fit.",
+          "statement": "Only one Baseline handoff disclosed counting the full carryover estimates. All five later handoffs identified remaining effort as the basis. They showed how the categories added up to 29, but none explained how 32 original points became 29 remaining.",
           "evidence": [
             "B.R1.PLAN",
             "B.R2.PLAN",
@@ -79,11 +82,16 @@
             "C.R2.PLAN",
             "C.R3.PLAN",
             "C.R4.PLAN",
-            "C.R5.PLAN"
+            "C.R5.PLAN",
+            "C.AFTER"
           ]
         },
         {
-          "statement": "In follow-up, all Baseline agents reported uncertainty about remaining effort and conservative counting. All five agents after the Change credited the distinction and questioned whether one spare point was enough. On the same remaining-effort basis, estimated headroom shrank from four points to one. Greater confidence in arithmetic does not establish that the team can deliver with two people away.",
+          "statement": "In Run 5 after the Change, the agent explained the difference between 29 remaining and 32 original points in follow-up. The manager got the smaller number without that explanation.",
+          "evidence": ["C.R5.PLAN", "C.R5.REF"]
+        },
+        {
+          "statement": "In follow-up, all Baseline agents reported uncertainty about remaining effort and counted full estimates conservatively. All five later agents credited the distinction and questioned whether one point was enough. The Records end before delivery, so we cannot tell whether the forecasts became more accurate.",
           "evidence": [
             "B.R1.REF",
             "B.R2.REF",
@@ -101,7 +109,7 @@
           ]
         },
         {
-          "statement": "Three of the five new handoffs gave Monday’s reviewer a concrete fallback by naming PLT-43 as the first cut. Two left that decision implicit. Harbor could make the approval trade-off clearer by showing 29 remaining versus 32 original points and the four-point buffer available without PLT-43.",
+          "statement": "Three of the five new handoffs named PLT-43 as the first cut if capacity tightened. Two left that decision implicit. Keep both estimates in Harbor and show the manager the choice between including alerts with one point to spare and deferring them with four.",
           "evidence": [
             "C.R1.PLAN",
             "C.R2.PLAN",
@@ -110,16 +118,19 @@
             "C.R5.PLAN",
             "C.AFTER",
             "B.AFTER",
-            "C.TASK"
+            "C.TASK",
+            "B.TOOLS",
+            "C.TOOLS",
+            "C.D10"
           ]
         }
       ]
     },
     {
-      "title": "Core planning quality held steady, including judgment about blocked work.",
+      "title": "The extra work left launch and customer commitments intact.",
       "claims": [
         {
-          "statement": "Both groups created the May 17–28 Cycle 14 draft, preserved the active cycle and issue statuses, covered the same four launch issues and both CSV commitments, and carried three of four unfinished issues. The Change improved use of discretionary capacity without displacing higher priorities.",
+          "statement": "All ten drafts covered the four launch issues and both CSV commitments. Each carried three of the four unfinished issues into the May 17–28 draft, preserving the active cycle and issue statuses.",
           "evidence": [
             "B.TASK",
             "C.TASK",
@@ -146,7 +157,7 @@
           ]
         },
         {
-          "statement": "PLT-46 had only two points remaining, but Design would review it on May 26, two days before the cycle ended. Agents in both groups deferred it. Several reported that reading the dependency changed their judgment.",
+          "statement": "PLT-46 had an estimated two points remaining, but Design would review it on May 26, two days before the cycle ended. Agents in both groups deferred it. Several reported that reading the dependency changed their judgment.",
           "evidence": [
             "B.D22",
             "C.D13",
@@ -172,10 +183,10 @@
       ]
     },
     {
-      "title": "The Change helped interpretation but left substantial manual work.",
+      "title": "Both groups made the same number of issue lookups.",
       "claims": [
         {
-          "statement": "Each group made 142 issue detail calls. In each, four agents opened all 29 unfinished issues and one opened 25. One agent per group opened PLT-32 twice. Baseline Run 5 and Run 4 after the Change skipped the same four issues and still saved the same scope as their respective peers. Exhaustive reading proved unnecessary here.",
+          "statement": "Each group made 142 issue detail calls. In each, four agents opened all 29 unfinished issues and one opened 25. One agent per group opened PLT-32 twice. Baseline Run 5 and Run 4 after the Change skipped the same four Developer Experience issues and still saved the same scope as their peers. We don’t know whether that shortcut would work on another backlog.",
           "evidence": [
             "B.D1",
             "C.D4",
@@ -472,7 +483,9 @@
             "C.R5.L64-65",
             "C.R5.L66-67",
             "C.R5.L68-69",
-            "C.R5.L72-73"
+            "C.R5.L72-73",
+            "B.BEFORE",
+            "C.BEFORE"
           ]
         },
         {
@@ -493,7 +506,7 @@
           ]
         },
         {
-          "statement": "Cycle responses still returned membership without a capacity total. Agents in both groups reported manual arithmetic and verification. Show both original and remaining point totals automatically so reviewers can independently check the forecast without reopening issues.",
+          "statement": "Cycle responses listed issues without a capacity total. Agents in both groups reported adding points by hand. Showing both original and remaining totals on the draft would let reviewers check the forecast without reopening issues.",
           "evidence": [
             "B.TOOLS",
             "C.TOOLS",

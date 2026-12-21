@@ -121,7 +121,8 @@ test("long Evidence lists can be explored by Run without losing any references",
   const html = renderHarborReport(comparisonSample, harborComparison, "Test");
   expect(html).toMatch(/<summary>Run 5 · 25 lookups[^<]+<span>\(26 Records\)<\/span><\/summary>/);
   const references = comparisonSample.findings.flatMap((f) => f.claims.flatMap((c) => c.evidence));
-  const buttons = [...html.matchAll(/<button popovertarget="record-([^"]+)">/g)].map(
+  const articles = html.slice(html.indexOf("<article>"));
+  const buttons = [...articles.matchAll(/<button popovertarget="record-([^"]+)">/g)].map(
     ([, id]) => id,
   );
   expect(buttons.toSorted((a, b) => a!.localeCompare(b!))).toEqual(
@@ -147,6 +148,10 @@ test("compares saved drafts on the same basis even when no analyst reports the t
     "Buffer out of 30 4 1",
   ]);
   expect(html).toContain("Baseline agents could only see original estimates");
+  for (const id of ["B.AFTER", "C.AFTER", "C.BEFORE", "C.TASK"]) {
+    expect(html).toContain(`popovertarget="record-${id}"`);
+    expect(html).toContain(`<aside popover id="record-${id}"`);
+  }
   expect(html).toContain("No Findings");
   expect(renderHarborReport({ findings: [] }, harbor, "Test")).not.toContain("<table");
 });
@@ -170,6 +175,7 @@ test("partially cited lookup histories never masquerade as shorter searches", ()
   const analysis = { findings: [{ title: "Work", claims: [claim] }] };
   const html = renderHarborReport(analysis, harborComparison, "Test");
   expect(html).toContain("29 of 142 lookups cited");
+  expect(html).toContain("29 lookups cited");
   expect(html).toContain("Run 1 · 30 lookups · 29 distinct issues · Repeated PLT-32");
   expect(html).not.toContain('popovertarget="record-C.R1.L16-17"');
 });

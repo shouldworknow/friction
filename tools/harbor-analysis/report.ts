@@ -35,8 +35,12 @@ function renderEvidence(id: string, records: AnalysisInput["records"]) {
 </aside>`;
 }
 
+function recordButton(id: string, label: string) {
+  return `<button popovertarget="record-${escape(id)}">${escape(label)}</button>`;
+}
+
 function renderCitation(id: string) {
-  return `<button popovertarget="record-${escape(id)}">${escape(id)}</button>`;
+  return recordButton(id, id);
 }
 
 function lookupSummary(run: EvidenceGroup["byRun"][number]) {
@@ -54,7 +58,7 @@ function renderGroup(group: EvidenceGroup) {
   const { label, count, shared, byRun, lookups, cited } = group;
   const showHistory = cited > 8;
   const coverage = showHistory ? ` · ${cited} of ${lookups.size} lookups cited` : "";
-  const heading = `<h3>${label} · ${count}${coverage}</h3>`;
+  const heading = `<h3>${label} · ${count} Records${coverage}</h3>`;
   if (!showHistory && byRun.every((run) => run.ids.length <= 8)) {
     return `<section>${heading}${group.refs.map(renderCitation).join("")}</section>`;
   }
@@ -63,16 +67,16 @@ function renderGroup(group: EvidenceGroup) {
     const buttons = run.ids
       .map((id) => {
         const issue = lookups.get(id);
-        return issue
-          ? `<button popovertarget="record-${escape(id)}">${escape(issue)} · ${escape(id)}</button>`
-          : renderCitation(id);
+        return issue ? recordButton(id, issue + " · " + id) : renderCitation(id);
       })
       .join("");
     if (!showHistory && run.ids.length <= 8) return buttons;
     const records = `${run.ids.length} Records`;
+    const runCoverage =
+      showHistory && run.cited < run.calls.length ? ` · ${run.cited} lookups cited` : "";
     const summary = showHistory ? lookupSummary(run) : `Run ${run.number}`;
     if (!buttons) return `<p class="note">${summary} · No citations</p>`;
-    return `<details><summary>${summary} <span>(${records})</span></summary>${buttons}</details>`;
+    return `<details><summary>${summary} <span>(${records}${runCoverage})</span></summary>${buttons}</details>`;
   });
 
   return `<section>${heading}${shared.map(renderCitation).join("")}${runs.join("")}</section>`;
@@ -92,7 +96,10 @@ function renderFinding(finding: Finding, index: number, comparison?: Comparison)
   return `<article><h2><span>${index + 1}</span> ${escape(finding.title)}</h2>${claims}</article>`;
 }
 
-function renderComparison({ change, intent, capacity, baseline, after }: Comparison) {
+function renderComparison({ change, intent, capacity, baseline, after, sources }: Comparison) {
+  const buttons = Object.entries(sources).map(([id, label]) =>
+    recordButton(id, label + " · " + id),
+  );
   return `<p><strong>Change</strong> · ${escape(change)}</p>
     <p><strong>Intended effect</strong> · ${escape(intent)}</p>
     <table>
@@ -105,7 +112,12 @@ function renderComparison({ change, intent, capacity, baseline, after }: Compari
         <tr><th scope="row">Buffer out of ${capacity}</th><td>${baseline.buffer}</td><td>${after.buffer}</td></tr>
       </tbody>
     </table>
-    <p class="note">Friction recalculated both drafts using the new remaining estimates. Baseline agents could only see original estimates. Matching Run numbers do not identify pairs.</p>`;
+    <p class="note">Friction recalculated both drafts using the new remaining estimates. Baseline agents could only see original estimates.</p>
+    <details>
+      <summary>Check the calculation</summary>
+      <p>For each draft, add the remaining estimates of its assigned issues and subtract that total from the team’s capacity. The two groups used the same backlog. Matching Run numbers do not identify pairs.</p>
+      ${buttons.join("")}
+    </details>`;
 }
 
 export function renderHarborReport(analysis: AnalysisResult, input: HarborInput, source: string) {
@@ -119,14 +131,15 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
   const findings = analysis.findings
     .map((finding, index) => renderFinding(finding, index, comparison))
     .join("\n");
-  const evidence = Array.from(citedRecordIds(analysis), (id) =>
-    renderEvidence(id, input.records),
-  ).join("\n");
+  const ids = citedRecordIds(analysis);
+  for (const id of Object.keys(comparison?.sources ?? {})) ids.add(id);
+  const evidence = Array.from(ids, (id) => renderEvidence(id, input.records)).join("\n");
 
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <link rel="icon" href="data:,">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${title} · Friction</title>
   <style>${styles}</style>
@@ -136,9 +149,9 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
   <h1>${title}</h1>
   ${context}
   ${comparison ? "" : `<p>${escape(input.goal)}</p>`}
-  <p>Open Evidence under a Claim and select a Record to check the analyst’s interpretation.</p>
   <details>
     <summary>How to read the references</summary>
+    <p>Open Evidence under a Claim and select a Record to check the analyst’s interpretation.</p>
     ${comparison ? `<p>${escape(input.goal)}</p>` : ""}
     <p>${escape(input.recordGuide)}</p>
     <p>Friction checked that each reference exists. Check the cited Records to assess whether they support the Claim.</p>

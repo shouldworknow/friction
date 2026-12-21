@@ -103,6 +103,12 @@ Support comparative Claims with Records from both Investigations. For group-wide
     capacity,
     baseline: baseline.draft,
     after: after.draft,
+    sources: {
+      "B.AFTER": "Baseline draft",
+      "C.AFTER": "Later draft",
+      "C.BEFORE": "Issue estimates",
+      "C.TASK": "Capacity",
+    },
     groupEvidence,
   },
 };
