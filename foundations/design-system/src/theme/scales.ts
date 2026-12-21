@@ -61,6 +61,8 @@ export const scales = defineTokens({
     // One turn as something advances, such as a Run taking a Step. It ends,
     // so nothing moves for long beside what a person is reading.
     spin: { value: "spin 0.8s {easings.standard}" },
+    // Turns steadily while something loads. With reduced motion, it stays still.
+    loading: { value: "spin 1s linear infinite" },
   },
 });
 

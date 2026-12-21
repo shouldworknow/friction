@@ -5,6 +5,8 @@ import { badge } from "./components/badge/recipe.ts";
 import { breadcrumbs } from "./components/breadcrumbs/recipe.ts";
 import { button } from "./components/button/recipe.ts";
 import { dialog } from "./components/dialog/recipe.ts";
+import { empty } from "./components/empty/recipe.ts";
+import { loading } from "./components/loading/recipe.ts";
 import { shell } from "./components/shell/recipe.ts";
 import { choice, field, select } from "./components/field/recipe.ts";
 import { menu } from "./components/menu/recipe.ts";
@@ -105,12 +107,14 @@ export const friction = definePreset({
       choice,
       comparisonList,
       dialog,
+      empty,
       field,
       finding,
       findingFacts,
       findingList,
       hypothesis,
       interpretation,
+      loading,
       menu,
       navigation,
       notice,
