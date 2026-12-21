@@ -15,12 +15,13 @@ import { dialog, shell } from "../../../styled-system/recipes";
 import { Announcer } from "../announcer/Announcer.tsx";
 import { Button } from "../button/Button.tsx";
 import { TooltipGroup } from "../tooltip/Tooltip.tsx";
+import { InDrawer, Search, Sidebar, Workspace } from "./Sidebar.tsx";
 
 const styles = shell();
 const { backdrop } = dialog();
 
 export interface ShellRootProps {
-  /** The sidebar's content, such as a `Navigation`. */
+  /** The sidebar's content: a `Shell.Sidebar`. */
   sidebar: ReactNode;
   /** A `Shell.Header`, then `Shell.Content`. */
   children: ReactNode;
@@ -120,7 +121,7 @@ function Root({ sidebar, children }: ShellRootProps) {
                     render={<Button size="small" icon={X} label="Close navigation" />}
                   />
                 </div>
-                {sidebar}
+                <InDrawer value={true}>{sidebar}</InDrawer>
               </BaseDialog.Popup>
             </BaseDialog.Portal>
           </BaseDialog.Root>
@@ -174,4 +175,4 @@ function Pane({ children, ...props }: ShellPaneProps) {
  * an optional pane beside the main content. It adapts to the space it has: the
  * pane moves beneath the main content, then the sidebar into a drawer.
  */
-export const Shell = { Root, Header, Content, Main, Pane };
+export const Shell = { Root, Sidebar, Workspace, Search, Header, Content, Main, Pane };

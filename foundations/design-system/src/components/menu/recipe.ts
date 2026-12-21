@@ -32,6 +32,8 @@ export const menu = defineSlotRecipe({
       borderRadius: "sm",
       textStyle: "interface.14",
       color: "text.default",
+      // Link items read as items, not as links in text.
+      textDecorationLine: "none",
       cursor: "pointer",
       userSelect: "none",
       outlineStyle: "none",

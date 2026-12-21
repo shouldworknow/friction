@@ -1,6 +1,6 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
-import { focusEdge, focusUnderline } from "../../theme/focus.ts";
+import { focusEdge, focusTint, focusUnderline } from "../../theme/focus.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 type Slot =
@@ -163,3 +163,81 @@ export const shell = defineSlotRecipe({
   },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<Slot>);
+
+type SidebarSlot = "root" | "header" | "footer" | "row" | "mark" | "name" | "icon" | "shortcut";
+
+/** What frames a sidebar's navigation: the workspace's menu and search above, help below. */
+export const sidebar = defineSlotRecipe({
+  className: "sidebar",
+  description: "The workspace's menu and search above a sidebar's navigation, and help below it.",
+  slots: ["root", "header", "footer", "row", "mark", "name", "icon", "shortcut"],
+  base: {
+    root: { display: "flex", flexDirection: "column", gap: "3", flex: "1" },
+    header: { display: "flex", flexDirection: "column", gap: "1" },
+    footer: { marginBlockStart: "auto" },
+    // A button the size and shape of a navigation link, so the sidebar reads as one list.
+    row: {
+      display: "flex",
+      alignItems: "center",
+      gap: "2",
+      width: "full",
+      minHeight: "8",
+      paddingBlock: "1",
+      paddingInline: "2",
+      borderStyle: "none",
+      borderRadius: "md",
+      background: "transparent",
+      textStyle: "interface.14",
+      color: "text.muted",
+      textAlign: "start",
+      cursor: "pointer",
+      transitionProperty: "background-color, color",
+      transitionDuration: "fast",
+      transitionTimingFunction: "standard",
+      _hover: { color: "text.default", background: "surface.hover" },
+      _focusVisible: { ...focusUnderline, ...focusTint },
+      "&[data-popup-open]": { color: "text.default", background: "surface.hover" },
+    },
+    // The workspace's initial, in place of an icon and centred on its column,
+    // a little wider. A transparent border keeps its shape in forced colors,
+    // which drop the fill.
+    mark: {
+      display: "grid",
+      placeItems: "center",
+      flexShrink: "0",
+      width: "5",
+      height: "5",
+      borderWidth: "thin",
+      borderStyle: "solid",
+      borderColor: "transparent",
+      borderRadius: "sm",
+      background: "accent.solid",
+      color: "accent.onSolid",
+      textStyle: "interface.12",
+      fontWeight: "medium",
+    },
+    name: {
+      flex: "1",
+      minWidth: "0",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      whiteSpace: "nowrap",
+      fontWeight: "medium",
+      color: "text.default",
+    },
+    icon: {
+      display: "flex",
+      justifyContent: "center",
+      flexShrink: "0",
+      width: "4",
+      color: "text.muted",
+    },
+    shortcut: {
+      marginInlineStart: "auto",
+      fontFamily: "inherit",
+      textStyle: "interface.12",
+      color: "text.muted",
+    },
+  },
+  staticCss: ["*"],
+} satisfies StrictSlotRecipe<SidebarSlot>);

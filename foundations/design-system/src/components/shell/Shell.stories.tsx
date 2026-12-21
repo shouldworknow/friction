@@ -2,17 +2,23 @@ import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import {
   ChevronLeft,
   ChevronRight,
+  CircleHelp,
   Footprints,
   GitCommitHorizontal,
+  LogOut,
   Microscope,
+  Settings,
+  Users,
 } from "lucide-react";
-import { expect, screen, waitFor } from "storybook/test";
+import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
 import { Button } from "../button/Button.tsx";
 import { Reading, Stack } from "../layout/Layout.tsx";
+import { Menu } from "../menu/Menu.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
 import { Heading, Text } from "../text/Text.tsx";
+import { settled } from "../testing.ts";
 import { Shell } from "./Shell.tsx";
 
 const meta = {
@@ -24,23 +30,67 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const sidebar = (
-  <Navigation.Root aria-label="Acme">
+const searched = fn();
+
+const workspaceMenu = (
+  <Shell.Workspace name="Acme">
+    <Menu.Group label="Acme">
+      <Menu.LinkItem href="#settings" icon={Settings}>
+        Settings
+      </Menu.LinkItem>
+      <Menu.LinkItem href="#members" icon={Users}>
+        Members
+      </Menu.LinkItem>
+    </Menu.Group>
+    <Menu.Separator />
+    <Menu.Group label="Switch workspace">
+      <Menu.LinkItem href="#side-project">Side project</Menu.LinkItem>
+    </Menu.Group>
+    <Menu.Separator />
+    <Menu.Group label="Your account">
+      <Menu.LinkItem href="#preferences">Preferences</Menu.LinkItem>
+      <Menu.Item icon={LogOut}>Sign out</Menu.Item>
+    </Menu.Group>
+  </Shell.Workspace>
+);
+
+const help = (
+  <Navigation.Root aria-label="Help">
     <Navigation.List>
-      <Navigation.Item href="#findings" concept="Finding" count={8}>
-        Findings
-      </Navigation.Item>
-      <Navigation.Item href="#experiences" icon={Footprints}>
-        Experiences
-      </Navigation.Item>
-      <Navigation.Item href="#investigations" icon={Microscope} count={3}>
-        Investigations
-      </Navigation.Item>
-      <Navigation.Item href="#changes" icon={GitCommitHorizontal}>
-        Changes
+      <Navigation.Item href="#help" icon={CircleHelp}>
+        Help
       </Navigation.Item>
     </Navigation.List>
   </Navigation.Root>
+);
+
+const sidebar = (
+  <Shell.Sidebar
+    header={
+      <>
+        {workspaceMenu}
+        <Shell.Search onSearch={searched} />
+      </>
+    }
+    footer={help}
+  >
+    <Navigation.Root aria-label="Acme">
+      <Navigation.List>
+        <Navigation.Item href="#findings" concept="Finding" count={8}>
+          Findings
+        </Navigation.Item>
+        <Navigation.Item href="#experiences" icon={Footprints}>
+          Experiences
+        </Navigation.Item>
+        <Navigation.Item href="#investigations" icon={Microscope} count={3}>
+          Investigations
+        </Navigation.Item>
+        <Navigation.Item href="#changes" icon={GitCommitHorizontal}>
+          Changes
+        </Navigation.Item>
+      </Navigation.List>
+    </Navigation.Root>
+  </Shell.Sidebar>
 );
 
 const actions = (
@@ -225,6 +275,10 @@ export const Drawer: Story = {
     await expect(screen.getByRole("navigation", { name: "Acme" }).closest("[role=dialog]")).toBe(
       drawer,
     );
+    // The sidebar is in the page and in the drawer, but searches once.
+    searched.mockClear();
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await expect(searched).toHaveBeenCalledOnce();
   },
 };
 
@@ -240,5 +294,64 @@ export const Widened: Story = {
     frame.style.width = "1000px";
     await closed();
     await expect(canvas.getAllByRole("navigation", { name: "Acme" })).toHaveLength(1);
+  },
+};
+
+/**
+ * The sidebar opens with the workspace a person is in: its menu leads to the
+ * workspace's settings, to other workspaces and to their own account.
+ */
+export const WorkspaceMenu: Story = {
+  args: { sidebar, children: null },
+  render: () => <Screen />,
+  play: async ({ canvas, userEvent, step }) => {
+    const trigger = canvas.getByRole("button", { name: "Acme" });
+
+    await step("lines the workspace's name up with the views' names", async () => {
+      const name = canvas.getByText("Acme", { selector: "span" }).getBoundingClientRect().left;
+      const view = canvas.getByText("Findings").getBoundingClientRect().left;
+      await expect(name).toBe(view);
+    });
+
+    await step("leads to places from the menu", async () => {
+      await userEvent.click(trigger);
+      const menu = await screen.findByRole("menu");
+      await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      await expect(screen.getByRole("menuitem", { name: "Members" })).toHaveAttribute(
+        "href",
+        "#members",
+      );
+      await expect(screen.getByRole("group", { name: "Switch workspace" })).toBeInTheDocument();
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(menu).not.toBeInTheDocument());
+      await expect(trigger).toHaveFocus();
+    });
+
+    await userEvent.click(trigger);
+    await screen.findByRole("menu");
+    await settled();
+  },
+};
+
+/**
+ * Search opens from the sidebar, or from anywhere on the page with ⌘K, or
+ * Ctrl K beyond Apple's platforms.
+ */
+export const Search: Story = {
+  args: { sidebar, children: null },
+  render: () => <Screen />,
+  play: async ({ canvas, userEvent }) => {
+    searched.mockClear();
+    const search = canvas.getByRole("button", { name: "Search" });
+    await expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K");
+    await userEvent.click(search);
+    await expect(searched).toHaveBeenCalledTimes(1);
+    await userEvent.click(canvas.getByRole("main"));
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await expect(searched).toHaveBeenCalledTimes(2);
+    // Not with another modifier, nor another platform's, which may mean something else.
+    await userEvent.keyboard("{Control>}{Shift>}k{/Shift}{/Control}");
+    await userEvent.keyboard("{Meta>}k{/Meta}");
+    await expect(searched).toHaveBeenCalledTimes(2);
   },
 };

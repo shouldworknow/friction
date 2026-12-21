@@ -2,16 +2,20 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   ChevronLeft,
   ChevronRight,
+  CircleHelp,
   Footprints,
   GitCommitHorizontal,
   GitCompareArrows,
   Microscope,
+  Settings,
+  Users,
 } from "lucide-react";
 import { expect } from "storybook/test";
 
 import { Breadcrumbs } from "../components/breadcrumbs/Breadcrumbs.tsx";
 import { Button } from "../components/button/Button.tsx";
 import { Reading, Stack } from "../components/layout/Layout.tsx";
+import { Menu } from "../components/menu/Menu.tsx";
 import { Navigation } from "../components/navigation/Navigation.tsx";
 import { Shell } from "../components/shell/Shell.tsx";
 import { Table } from "../components/table/Table.tsx";
@@ -34,22 +38,47 @@ type Story = StoryObj<typeof meta>;
 const finding = "Agents plan against an end date the server quietly changed";
 
 const sidebar = (
-  <Navigation.Root aria-label="Acme">
-    <Navigation.List>
-      <Navigation.Item href="#findings" concept="Finding" count={8}>
-        Findings
-      </Navigation.Item>
-      <Navigation.Item href="#experiences" icon={Footprints}>
-        Experiences
-      </Navigation.Item>
-      <Navigation.Item href="#investigations" icon={Microscope} count={3}>
-        Investigations
-      </Navigation.Item>
-      <Navigation.Item href="#changes" icon={GitCommitHorizontal}>
-        Changes
-      </Navigation.Item>
-    </Navigation.List>
-  </Navigation.Root>
+  <Shell.Sidebar
+    header={
+      <>
+        <Shell.Workspace name="Acme">
+          <Menu.LinkItem href="#settings" icon={Settings}>
+            Settings
+          </Menu.LinkItem>
+          <Menu.LinkItem href="#members" icon={Users}>
+            Members
+          </Menu.LinkItem>
+        </Shell.Workspace>
+        <Shell.Search onSearch={() => undefined} />
+      </>
+    }
+    footer={
+      <Navigation.Root aria-label="Help">
+        <Navigation.List>
+          <Navigation.Item href="#help" icon={CircleHelp}>
+            Help
+          </Navigation.Item>
+        </Navigation.List>
+      </Navigation.Root>
+    }
+  >
+    <Navigation.Root aria-label="Acme">
+      <Navigation.List>
+        <Navigation.Item href="#findings" concept="Finding" count={8} current>
+          Findings
+        </Navigation.Item>
+        <Navigation.Item href="#experiences" icon={Footprints}>
+          Experiences
+        </Navigation.Item>
+        <Navigation.Item href="#investigations" icon={Microscope} count={3}>
+          Investigations
+        </Navigation.Item>
+        <Navigation.Item href="#changes" icon={GitCommitHorizontal}>
+          Changes
+        </Navigation.Item>
+      </Navigation.List>
+    </Navigation.Root>
+  </Shell.Sidebar>
 );
 
 const runs = ["1", "2", "3", "4", "5"];

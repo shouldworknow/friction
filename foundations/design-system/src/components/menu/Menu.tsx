@@ -30,6 +30,15 @@ export interface MenuItemProps {
   disabled?: boolean;
 }
 
+export interface MenuLinkItemProps {
+  /** Where the item leads, such as a workspace's settings. */
+  href: string;
+  /** Where it leads, such as "Members". */
+  children: ReactNode;
+  /** Leads the label, when it helps recognize the place at a glance. */
+  icon?: LucideIcon;
+}
+
 export interface MenuGroupProps {
   /** Names the group, above its items. */
   label: string;
@@ -101,6 +110,15 @@ function Item({ children, icon, onClick, disabled }: MenuItemProps) {
   );
 }
 
+function LinkItem({ href, children, icon }: MenuLinkItemProps) {
+  return (
+    <BaseMenu.LinkItem href={href} closeOnClick className={styles.item}>
+      <Glyph>{icon && <Icon icon={icon} />}</Glyph>
+      <span className={styles.label}>{children}</span>
+    </BaseMenu.LinkItem>
+  );
+}
+
 function Group({ label, children }: MenuGroupProps) {
   return (
     <BaseMenu.Group>
@@ -165,8 +183,9 @@ function Separator() {
 }
 
 /**
- * Actions or choices that would crowd a view, behind a button: such as how
- * to sort a list, or whether to show interrupted Runs. Arrow keys move
+ * Actions, choices or places that would crowd a view, behind a button: such
+ * as how to sort a list, whether to show interrupted Runs, or a workspace's
+ * settings. Arrow keys move
  * through its items, typing jumps to one, and Escape closes it.
  */
 export const Menu = {
@@ -174,6 +193,7 @@ export const Menu = {
   Trigger,
   Popup,
   Item,
+  LinkItem,
   Group,
   RadioGroup,
   CheckboxItem,

@@ -29,6 +29,7 @@ export {
   type MenuCheckboxItemProps,
   type MenuGroupProps,
   type MenuItemProps,
+  type MenuLinkItemProps,
   type MenuOption,
   type MenuPopupProps,
   type MenuRadioGroupProps,
@@ -49,6 +50,11 @@ export {
   type ShellPaneProps,
   type ShellRootProps,
 } from "./components/shell/Shell.tsx";
+export type {
+  ShellSearchProps,
+  ShellSidebarProps,
+  ShellWorkspaceProps,
+} from "./components/shell/Sidebar.tsx";
 export {
   type Breadcrumb,
   Breadcrumbs,
