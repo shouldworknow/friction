@@ -1,3 +1,4 @@
+import { Schema } from "effect";
 import { mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -211,4 +212,25 @@ test("the turn preserves where each proposed Action appeared in the actor's mess
       text("Then"),
     ],
   });
+});
+
+test("links each turn and the reflection to what the actor was offered after adaptation", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "context-"));
+  const requests = actor(calls(create), stop("Done"), stop("Fine"));
+  const { records } = await collect(dir.path);
+
+  expect(records["LIMITS"]).toMatchObject({ timeoutMs: 300000, maxOutputPerRequest: 2048 });
+  expect(records["R1.INTERFACE"]).toHaveProperty(["tools", 0, "inputSchema"]);
+  expect(records["R1.REQUEST1"]).toHaveProperty(["tools", 0, "strict"], true);
+  expect(records["R1.TURN1"]).toHaveProperty("request", "R1.REQUEST1");
+  expect(records["R1.TURN2"]).toHaveProperty("request", "R1.REQUEST2");
+  expect(records["R1.REFLECTION"]).toHaveProperty("request", "R1.REQUEST3");
+  for (const [i, request] of requests.entries()) {
+    const { messages: _history, ...settings } = Schema.decodeUnknownSync(
+      Schema.fromJsonString(Schema.JsonObject),
+    )(request);
+    expect(records[`R1.REQUEST${i + 1}`]).toEqual(settings);
+  }
+  expect(records["R1.REQUEST3"]).not.toHaveProperty("tools");
+  expect(JSON.stringify(saved(dir.path))).not.toContain("test-key");
 });

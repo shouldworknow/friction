@@ -28,15 +28,22 @@ export function recordRun(dir: string, records: Record<string, Schema.Json>, run
     checkpoint(dir, records);
   }
 
+  let requests = 0;
+  const latestRequest = () => prefix + "REQUEST" + requests;
+
   const actor: Recorder = {
-    turn: (number, turn) => save(`TURN${number}`, turn),
+    turn: (number, turn) => save(`TURN${number}`, { ...turn, request: latestRequest() }),
     step: (number, step) => save(`STEP${number}`, step),
     handoff: (text) => save("PLAN", text),
-    reflection: (reflection) => save("REFLECTION", reflection),
+    reflection: (reflection) => save("REFLECTION", { ...reflection, request: latestRequest() }),
   };
 
   return {
     actor,
+    request: (settings: Schema.JsonObject) => {
+      requests += 1;
+      save(`REQUEST${requests}`, settings);
+    },
     start(before: HarborState) {
       records[prefix + "STATUS"] = "running";
       save("BEFORE", before);
