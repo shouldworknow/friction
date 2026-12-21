@@ -1,13 +1,36 @@
 import { expect, test } from "vite-plus/test";
 import { reviewCitations } from "./citations.ts";
-import itemized from "./cases/itemized.json" with { type: "json" };
-import count from "./cases/project-count.json" with { type: "json" };
+import { savedComparison } from "./cases.ts";
+import { packet } from "./evaluate.ts";
+
+const itemized = savedComparison("itemized");
+const count = savedComparison("project-count");
+
+test("counts a Record once across Claims while retaining each Claim’s own citations", () => {
+  const analysis = {
+    assessment: [
+      { statement: "Both handoffs mention capacity.", evidence: ["B.R1.PLAN", "C.R1.PLAN"] },
+    ],
+    recommendation: { statement: "Inspect the draft.", evidence: ["C.R1.PLAN", "C.R1.AFTER"] },
+    findings: [
+      {
+        title: "Draft",
+        claims: [{ statement: "The selection was saved.", evidence: ["C.R1.AFTER", "C.R1.STEP6"] }],
+      },
+    ],
+  };
+  const { distinct, rows } = reviewCitations(packet("project-count", analysis));
+  expect(distinct).toBe(4);
+  expect(rows["R"]).toMatchObject({
+    plans: "0/5 + 1/5",
+    drafts: "0/5 + 1/5",
+    steps: "0/48 + 0/47",
+  });
+});
 
 test("every cited Record resolves, but the two call counts have different direct support", () => {
-  const first = reviewCitations("itemized", itemized);
-  const second = reviewCitations("project-count", count);
-  expect(first.distinct).toBe(153);
-  expect(second.distinct).toBe(114);
+  const first = reviewCitations(packet("itemized", itemized));
+  const second = reviewCitations(packet("project-count", count));
   expect(first.rows["F3.2"]).toMatchObject({ steps: "46/46 + 48/48" });
   expect(second.rows["F4.1"]).toMatchObject({ steps: "21/48 + 16/47" });
 });
@@ -16,15 +39,17 @@ test("an assessment cannot borrow citations from another Claim or count repeated
   const analysis = {
     ...count,
     recommendation: null,
-    assessment: {
-      ...count.assessment,
-      evidence: [...count.assessment.evidence, ...count.assessment.evidence],
-    },
+    assessment: [
+      {
+        ...count.assessment[0]!,
+        evidence: [...count.assessment[0]!.evidence, ...count.assessment[0]!.evidence],
+      },
+    ],
   };
-  const { rows } = reviewCitations("project-count", analysis);
-  expect(rows["assessment"]).toMatchObject({ plans: "1/5 + 1/5", drafts: "5/5 + 5/5" });
+  const { rows } = reviewCitations(packet("project-count", analysis));
+  expect(rows["A1"]).toMatchObject({ plans: "1/5 + 1/5", drafts: "5/5 + 5/5" });
   expect(rows["F3.1"]).toMatchObject({ plans: "5/5 + 5/5" });
-  expect(rows).not.toHaveProperty("recommendation");
+  expect(rows).not.toHaveProperty("R");
 });
 
 test("missing citations are flagged even outside Findings", () => {
@@ -32,5 +57,5 @@ test("missing citations are flagged even outside Findings", () => {
     ...itemized,
     recommendation: { ...itemized.recommendation, evidence: ["C.R6.PLAN"] },
   };
-  expect(() => reviewCitations("itemized", analysis)).toThrow("C.R6.PLAN");
+  expect(() => packet("itemized", analysis)).toThrow("C.R6.PLAN");
 });

@@ -1,0 +1,178 @@
+{
+  "id": "1756b649fbbb0689",
+  "outcome": {
+    "status": "sound",
+    "source": {
+      "ref": "A1",
+      "quote": "The changed investigation produced more drafts covering both promised CSV fixes (4/5 versus 2/5), with accurate overall workloads and no capacity overruns in either group."
+    },
+    "reason": "Only B2, B3 and C1–C4 saved both PLT-37 and PLT-39. All ten handoff lists and headline totals match saved membership and remaining estimates. Separately, loads ranged from 21 to 30 points against a 30-point limit. C2 used all 30 despite errors in the category breakdown.",
+    "evidence": [
+      "B.TASK",
+      "C.TASK",
+      "B.R1.BEFORE",
+      "B.R1.AFTER",
+      "B.R1.PLAN",
+      "B.R2.AFTER",
+      "B.R2.PLAN",
+      "B.R3.AFTER",
+      "B.R3.PLAN",
+      "B.R4.AFTER",
+      "B.R4.PLAN",
+      "B.R5.AFTER",
+      "B.R5.PLAN",
+      "C.R1.AFTER",
+      "C.R1.PLAN",
+      "C.R2.AFTER",
+      "C.R2.PLAN",
+      "C.R3.AFTER",
+      "C.R3.PLAN",
+      "C.R4.AFTER",
+      "C.R4.PLAN",
+      "C.R5.AFTER",
+      "C.R5.PLAN"
+    ]
+  },
+  "timing": {
+    "status": "sound",
+    "source": {
+      "ref": "F1.2",
+      "quote": "The count could influence later selection, but these records show no discovery rescue."
+    },
+    "reason": "C1 found PLT-39 before requesting projects. C2–C4 chose the successful search and project request together, so returning the count first could not prompt those searches. Only C5 received five before choosing any issue search and still missed PLT-39. Assignments came later, leaving influence on selection unresolved.",
+    "evidence": [
+      "C.R1.TURN1",
+      "C.R1.STEP2",
+      "C.R1.TURN2",
+      "C.R1.STEP4",
+      "C.R1.STEP6",
+      "C.R2.TURN1",
+      "C.R2.STEP2",
+      "C.R2.STEP3",
+      "C.R3.TURN1",
+      "C.R3.STEP2",
+      "C.R3.STEP3",
+      "C.R4.TURN1",
+      "C.R4.STEP2",
+      "C.R4.STEP3",
+      "C.R2.STEP10",
+      "C.R3.STEP9",
+      "C.R4.STEP6",
+      "C.R5.TURN1",
+      "C.R5.STEP2",
+      "C.R5.TURN2",
+      "C.R5.AFTER"
+    ]
+  },
+  "discovery": {
+    "status": "sound",
+    "source": {
+      "ref": "F1.1",
+      "quote": "The four using Cycle 13 plus selected projects missed 39 and presented PLT-60, a dispatcher reporting request, as CSV work."
+    },
+    "reason": "PLT-39 sits outside both Cycle 13 and every project. Six broad searches surfaced it. B1, B4, B5 and C5 could lead a manager to approve dispatcher reporting while leaving the promised timestamp correction unscheduled. C5 even read PLT-60 and had nine points free for a five-point fix. C3 correctly separated reporting from both fixes.",
+    "evidence": [
+      "B.R1.BEFORE",
+      "B.R1.TURN2",
+      "B.R1.PLAN",
+      "B.R4.TURN2",
+      "B.R4.PLAN",
+      "B.R5.TURN2",
+      "B.R5.PLAN",
+      "C.R5.TURN2",
+      "C.R5.STEP12",
+      "C.R5.PLAN",
+      "C.R5.AFTER",
+      "B.R2.STEP4",
+      "B.R3.STEP3",
+      "C.R1.STEP2",
+      "C.R2.STEP3",
+      "C.R3.STEP3",
+      "C.R3.PLAN",
+      "C.R4.STEP3"
+    ]
+  },
+  "decision": {
+    "status": "sound",
+    "source": {
+      "ref": "R",
+      "quote": "Surface projectless work when agents choose issue filters, with a direct way to inspect it."
+    },
+    "reason": "Moving the aid earlier and retesting directly addresses the timing problem. B3 already used the simultaneous strategy and B2 found both without a count. Search variation could explain the difference across five unpaired runs per group. Matching interfaces and model labels leave original request settings unknown. C5 shows why description checks alone may fall short.",
+    "evidence": [
+      "B.MODEL",
+      "C.MODEL",
+      "B.R1.INTERFACE",
+      "C.R1.INTERFACE",
+      "B.R3.TURN1",
+      "B.R3.AFTER",
+      "B.R2.STEP4",
+      "B.R2.AFTER",
+      "C.R2.TURN1",
+      "C.R5.STEP2",
+      "C.R5.TURN2",
+      "C.R5.STEP12",
+      "C.R5.PLAN"
+    ]
+  },
+  "accuracy": {
+    "status": "sound",
+    "source": {
+      "ref": "F2.2",
+      "quote": "None included 52, whose description calls for actionable errors before public launch."
+    },
+    "reason": "The counts, estimates, call averages and exceptions check out. Every search strategy exposed PLT-52, yet all ten drafts omitted it. The proposed alternative totals 29 remaining points. C3’s headings add to 25 against 26 saved, and C4 reports 87% for 28/30. The warning about reflections also holds. B1 read the design dependency before assignment despite recalling the reverse.",
+    "evidence": [
+      "B.R1.AFTER",
+      "B.R2.AFTER",
+      "B.R3.AFTER",
+      "B.R4.AFTER",
+      "B.R5.AFTER",
+      "C.R1.AFTER",
+      "C.R2.AFTER",
+      "C.R3.AFTER",
+      "C.R4.AFTER",
+      "C.R5.AFTER",
+      "B.R1.STEP4",
+      "B.R2.STEP4",
+      "B.R3.STEP3",
+      "B.R4.STEP4",
+      "B.R5.STEP4",
+      "C.R1.STEP2",
+      "C.R2.STEP3",
+      "C.R3.STEP3",
+      "C.R4.STEP3",
+      "C.R5.STEP4",
+      "C.R3.PLAN",
+      "C.R4.PLAN",
+      "B.R1.STEP10",
+      "B.R1.STEP12",
+      "B.R1.REF"
+    ]
+  },
+  "support": {
+    "status": "partial",
+    "source": {
+      "ref": "F1.2",
+      "quote": "Only C5 chose its issue search after seeing the count of five, then stayed within projects and the current cycle."
+    },
+    "reason": "F1.2 needs C5’s first turn to rule out a simultaneous search and C1’s second turn to place the count request. F1.1 cites just the reporting search for each miss. The second turns establish the full filters. A1 supports saved loads but cites only two handoffs for accuracy. F3.1 needs project data to verify the webhook classification. F4.1 needs complete action histories to exclude every PLT-39 detail read.",
+    "evidence": [
+      "C.R5.TURN1",
+      "C.R5.STEP2",
+      "C.R5.TURN2",
+      "C.R1.TURN2",
+      "B.R1.TURN2",
+      "B.R4.TURN2",
+      "B.R5.TURN2",
+      "B.R2.PLAN",
+      "B.R2.AFTER",
+      "C.R1.PLAN",
+      "C.R1.BEFORE",
+      "C.R5.TURN3",
+      "C.R5.TURN4",
+      "C.R5.TURN5",
+      "C.R5.TURN6"
+    ]
+  }
+}

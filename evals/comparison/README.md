@@ -11,6 +11,6 @@ Review the following questions separately. Quote the relevant Claim, check its o
 
 These cases come from the same ten Runs used to refine the brief. They can reveal regressions on Harbor. Use a new Scenario to assess generalization.
 
-## Follow the next two Changes
+## Evaluate the next two Changes
 
-Use the [handoff and discovery cases](experiments.md) to review whether an analyst can distinguish a more accurate handoff from a better draft and check when a Change could have influenced a search.
+Use the [handoff and discovery cases](experiments.md) to compare a fresh Analysis with a reviewed baseline or try two assessments with identical citations and opposing advice.

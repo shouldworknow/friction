@@ -4,8 +4,12 @@ import { loadCompleted } from "@friction/harbor/records";
 import { Schema } from "effect";
 import handoffs from "./cases/handoffs.json" with { type: "json" };
 
+export function directory(group: string) {
+  return join(import.meta.dirname, "../../examples/harbor/records", group);
+}
+
 export function archive(group: keyof typeof handoffs) {
-  const dir = join(import.meta.dirname, "../../examples/harbor/records", group);
+  const dir = directory(group);
   const { count, records } = loadCompleted(dir);
   if (count !== handoffs[group].length) throw new Error("Missing handoff labels");
   return records;
@@ -76,8 +80,7 @@ function history(records: Schema.JsonObject, prefix: string) {
   };
 }
 
-export function reviewRuns(group: keyof typeof handoffs) {
-  const records = archive(group);
+export function reviewRuns(group: keyof typeof handoffs, records = archive(group)) {
   return handoffs[group].map((label, index) => {
     const prefix = "R" + (index + 1) + ".";
     const plan = records[prefix + "PLAN"];
