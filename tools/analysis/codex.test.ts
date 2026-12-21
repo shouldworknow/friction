@@ -1,7 +1,7 @@
 import { existsSync, mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, assert, expect, test, vi } from "vite-plus/test";
 import { run } from "./cli.ts";
 import { harbor } from "./harbor.ts";
 
@@ -18,7 +18,7 @@ function analysisCiting(id: string) {
 
 type Reply = {
   result?: string;
-  event?: string;
+  events?: string;
   exitCode?: number;
   diagnostic?: string;
   diagnosticBytes?: number;
@@ -28,7 +28,7 @@ type Reply = {
 function installCodex(dir: string, reply: Reply = {}) {
   const response = {
     result: JSON.stringify({ findings: [] }),
-    event: JSON.stringify(completed),
+    events: JSON.stringify(completed),
     exitCode: 0,
     ...reply,
   };
@@ -53,7 +53,7 @@ fs.writeFileSync(__dirname + "/invocation.json", JSON.stringify({
 }));
 
 fs.writeFileSync(args[args.indexOf("--output-last-message") + 1], reply.result);
-console.log(reply.event);
+console.log(reply.events);
 if (reply.diagnostic) process.stderr.write(reply.diagnostic);
 if (reply.diagnosticBytes) process.stderr.write('x'.repeat(reply.diagnosticBytes));
 process.exitCode = reply.exitCode;
@@ -63,7 +63,11 @@ process.exitCode = reply.exitCode;
   vi.stubEnv("PATH", dir);
 
   return {
-    invocation: () => read(join(dir, "invocation.json")),
+    invocation() {
+      const invocation = read(join(dir, "invocation.json"));
+      assert(typeof invocation === "object" && invocation !== null && "prompt" in invocation);
+      return invocation;
+    },
     workspaceExists: () => existsSync(readFileSync(join(dir, "cwd"), "utf8")),
   };
 }
@@ -104,13 +108,26 @@ test("Codex receives only the brief, Records and schema in a fresh read-only ses
 test("a completed turn publishes the validated Findings, report and trace together", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
   const analysis = analysisCiting("TASK");
-  installCodex(dir.path, { result: JSON.stringify(analysis) });
+  const command = {
+    type: "item.completed",
+    item: { type: "command_execution", command: "cat records.json" },
+  };
+  const events = [command, completed];
+  const codex = installCodex(dir.path, {
+    result: JSON.stringify(analysis),
+    events: events.map((event) => JSON.stringify(event)).join("\n"),
+  });
 
   const report = await run(["--codex"], dir.path);
 
   expect(read(join(dirname(report), "analysis.json"))).toEqual(analysis);
-  expect(read(join(dirname(report), "trace.json"))).toMatchObject({ events: [completed] });
   expect(readFileSync(report, "utf8")).toContain("A draft was requested.");
+
+  const invocation = codex.invocation();
+  const trace = read(join(dirname(report), "trace.json"));
+  expect(trace).toHaveProperty("prompt", invocation.prompt);
+  expect(trace).toHaveProperty("elapsedMs", expect.any(Number));
+  expect(trace).toHaveProperty("events", events);
 });
 
 test("explains how to resolve a missing executable", async () => {
@@ -133,9 +150,9 @@ test.each([
     { result: JSON.stringify(analysisCiting("unknown")) },
     /^Unknown Evidence reference: unknown$/,
   ],
-  ["an incomplete turn", { event: '{"type":"turn.started"}' }, invalidOutput],
-  ["a failed turn", { event: '{"type":"turn.failed"}' }, invalidOutput],
-  ["a malformed event", { event: "private diagnostic" }, invalidOutput],
+  ["an incomplete turn", { events: '{"type":"turn.started"}' }, invalidOutput],
+  ["a failed turn", { events: '{"type":"turn.failed"}' }, invalidOutput],
+  ["a malformed event", { events: "private diagnostic" }, invalidOutput],
   ["a malformed result", { result: "private diagnostic" }, invalidOutput],
   [
     "oversized diagnostics",
