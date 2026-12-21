@@ -8,7 +8,7 @@
     "compare": "node examples/harbor/analysis/cli.ts compare",
     "documentation-audit": "node tools/documentation-audit.ts",
     "evaluate": "node evals/analysis/cli.ts",
-    "verify": "vp check --continue-on-error --deny-warnings && fallow architecture --cycles --fail-on-issues && vp test run --coverage"
+    "verify": "vp check --continue-on-error --deny-warnings && fallow architecture --only-rules cycles --fail-on-issues && vp test run --coverage"
   },
   "devDependencies": {
     "@commitlint/cli": "catalog:",

@@ -9,11 +9,42 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, delimiter, dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, matchesGlob, resolve } from "node:path";
 import { assert, expect, test, vi } from "vite-plus/test";
+import { z } from "zod";
+import { testHelperPatterns } from "../boundaries.config.ts";
+import project from "../package.json" with { type: "json" };
 
 // Let the subprocess report its own timeout first on cold CI workers.
 vi.setConfig({ testTimeout: 20_000 });
+
+const workspacePackage = z.object({
+  name: z.string(),
+  dependencies: z.record(z.string(), z.string()).optional(),
+  devDependencies: z.record(z.string(), z.string()).optional(),
+});
+
+// Model pnpm's package-local links, including deliberately cyclic fixtures.
+function linkWorkspacePackages(cwd: string, files: Record<string, string>) {
+  const packages = new Map<string, { root: string; dependencies: string[] }>();
+  for (const [file, contents] of Object.entries(files)) {
+    if (!file.endsWith("/package.json")) continue;
+    const manifest = workspacePackage.parse(JSON.parse(contents));
+    packages.set(manifest.name, {
+      root: join(cwd, dirname(file)),
+      dependencies: Object.keys({ ...manifest.dependencies, ...manifest.devDependencies }),
+    });
+  }
+  for (const { root, dependencies } of packages.values()) {
+    for (const name of dependencies) {
+      const target = packages.get(name);
+      if (!target) continue;
+      const link = join(root, "node_modules", name);
+      mkdirSync(dirname(link), { recursive: true });
+      symlinkSync(target.root, link, "dir");
+    }
+  }
+}
 
 function run(args: string[], files: Record<string, string>) {
   using temp = mkdtempDisposableSync(join(tmpdir(), "friction-safeguards-"));
@@ -42,12 +73,12 @@ function run(args: string[], files: Record<string, string>) {
     const path = join(cwd, file);
     mkdirSync(dirname(path), { recursive: true });
     writeFileSync(path, contents);
-    // Reproduce pnpm workspace links without installing anything in the fixture.
-    if (file.endsWith("/package.json")) {
-      const scope = join(cwd, "node_modules/@friction");
-      mkdirSync(scope, { recursive: true });
-      symlinkSync(dirname(path), join(scope, basename(dirname(path))), "dir");
-    }
+  }
+  if (args[0] === "install") {
+    // The lockfile lets pnpm resolve its pinned version offline.
+    copyFileSync("pnpm-lock.yaml", join(cwd, "pnpm-lock.yaml"));
+  } else {
+    linkWorkspacePackages(cwd, files);
   }
 
   const result = spawnSync("vp", args, {
@@ -262,38 +293,127 @@ test("lint rejects cycles through types as well as values", () => {
   expect(result.output).toMatch(/c\.ts:.*import\(no-cycle\)/);
 });
 
-// Without an exports field, Node exposes every file in a package.
-test.each(globSync("{capabilities,examples}/*/package.json"))(
-  "%s declares its public exports",
-  (file) => {
-    const manifest: unknown = JSON.parse(readFileSync(file, "utf8"));
-    expect(manifest).toHaveProperty("exports", expect.anything());
-  },
-);
+test("verification rejects a dynamic import with a type-only path back", () => {
+  const result = verify({
+    "tools/dynamic-imports.test.ts": readFileSync("tools/dynamic-imports.test.ts", "utf8"),
+    "capabilities/one/a.test.ts": `import { expect, test } from "vite-plus/test";
+import { load } from "./a.ts";
 
-function capability(name: string) {
-  const root = `capabilities/${name}`;
-  return {
-    [`${root}/package.json`]: `{
-  "name": "@friction/${name}",
-  "type": "module",
-  "exports": {
-    ".": "./index.ts",
-    "./model": "./core/model.ts",
-    "./testing": "./testing.ts"
+test("load", async () => expect((await load()).b).toBe(""));
+`,
+    "capabilities/one/a.ts":
+      'export type A = string;\nexport const load = () => import("./b.ts");\n',
+    "capabilities/one/b.ts": 'import type { A } from "./a.ts";\nexport const b: A = "";\n',
+  });
+  assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toContain("[imports/dynamic-cycle]");
+  expect(result.output).toContain(
+    "capabilities/one/a.ts → capabilities/one/b.ts → capabilities/one/a.ts",
+  );
+});
+
+// Without an exports field, Node exposes every file in a package.
+// Require direct targets so lint and consumers agree on which file an export exposes.
+function checkExports(manifest: unknown) {
+  const entry = z.string().startsWith("./");
+  const { exports } = z
+    .object({
+      exports: z.union([entry, z.record(z.string(), entry.nullable())]),
+    })
+    .parse(manifest);
+  const entries = typeof exports === "string" ? { ".": exports } : exports;
+  for (const [subpath, target] of Object.entries(entries)) {
+    if (target === null) continue;
+    if (subpath.includes("*")) {
+      throw new Error(
+        `Declare explicit exports instead of ${subpath} to keep test helpers private.`,
+      );
+    }
+    const packagePath = target.slice("./".length);
+    const helper = testHelperPatterns.some((pattern) => matchesGlob(packagePath, pattern));
+    if (helper !== (subpath === "./testing")) {
+      throw new Error(
+        `Invalid export ${subpath} → ${target}. Pair ./testing with testing.ts or testing/.`,
+      );
+    }
   }
 }
-`,
+
+test.each(globSync("{capabilities,examples}/*/package.json"))(
+  "%s declares its public exports",
+  (file) => expect(() => checkExports(JSON.parse(readFileSync(file, "utf8")))).not.toThrow(),
+);
+
+test("only ./testing exposes test helpers and it must point at test code", () => {
+  expect(() => checkExports({ exports: { "./testing": "./helpers.ts" } })).toThrow(/testing/);
+  expect(() => checkExports({ exports: { "./fixtures": "./testing.ts" } })).toThrow(/testing/);
+  expect(() => checkExports({ exports: { "./fixtures": "./testing.mts" } })).toThrow(/testing/);
+  expect(() => checkExports({ exports: { "./*": "./*.ts" } })).toThrow(/explicit/);
+  expect(() => checkExports({ exports: "./testing.ts" })).toThrow(/testing/);
+  expect(() => checkExports({ exports: { "./testing": "./testing/index.ts" } })).not.toThrow();
+});
+
+function fixtureManifest(
+  name: string,
+  exports: string | Record<string, string>,
+  dependencies: string[] = [],
+) {
+  const pkg = {
+    name: `@friction/${name}`,
+    type: "module",
+    exports,
+    dependencies: Object.fromEntries(
+      dependencies.map((dep) => [`@friction/${dep}`, "workspace:*"]),
+    ),
+  };
+  return JSON.stringify(pkg, null, 2) + "\n";
+}
+
+function capability(name: string, dependencies: string[] = []) {
+  const root = `capabilities/${name}`;
+  return {
+    [`${root}/package.json`]: fixtureManifest(
+      name,
+      {
+        ".": "./index.ts",
+        "./model": "./core/model.ts",
+        "./testing": "./testing.ts",
+      },
+      dependencies,
+    ),
     [`${root}/index.ts`]: "export const run = () => 1;\n",
     [`${root}/core/model.ts`]: 'export type Id = string;\nexport const empty = "";\n',
     [`${root}/testing.ts`]: "export const sample = 1;\n",
   };
 }
 
-test("verification rejects a package cycle even when individual files are acyclic", () => {
-  const result = verify({
+test("fixtures resolve workspace packages only for consumers that declare them", () => {
+  const result = run(["lint", "--format", "unix"], {
     ...capability("one"),
     ...capability("two"),
+    "capabilities/two/index.ts": 'export { run } from "@friction/one";',
+  });
+  assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toMatch(/two\/index\.ts:.*typescript\(TS2307\)/);
+});
+
+test("installation rejects package cycles through test dependencies", () => {
+  const result = run(["install", "--offline", "--ignore-scripts", "--lockfile-only"], {
+    "package.json": JSON.stringify({ private: true, packageManager: project.packageManager }),
+    ...capability("one", ["two"]),
+    "capabilities/two/package.json": JSON.stringify({
+      name: "@friction/two",
+      devDependencies: { "@friction/one": "workspace:*" },
+    }),
+  });
+  assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toContain("ERR_PNPM_DISALLOW_WORKSPACE_CYCLES");
+});
+
+test("verification rejects a package cycle even when individual files are acyclic", () => {
+  const result = verify({
+    ...capability("one", ["two"]),
+    ...capability("two", ["one"]),
     "capabilities/one/index.ts": 'export type { Id } from "@friction/two/model";\n',
     "capabilities/two/index.ts": 'export type { Id } from "@friction/one/model";\n',
   });
@@ -303,21 +423,15 @@ test("verification rejects a package cycle even when individual files are acycli
   expect(result.output).toContain("@friction/two");
 });
 
-const demoManifest = `{
-  "name": "@friction/demo",
-  "type": "module",
-  "exports": "./demo.ts"
-}
-`;
-
 test("capabilities, examples and evaluations can use public package exports", () => {
   const result = run(["check"], {
     ...capability("one"),
-    ...capability("two"),
+    ...capability("two", ["one"]),
     "capabilities/two/core/id.ts": 'export { empty, type Id } from "@friction/one/model";\n',
     "capabilities/two/core/value.ts": 'export { empty } from "./model.ts";\n',
     "capabilities/two/execute.ts": 'export { run } from "@friction/one";\n',
-    "examples/demo/package.json": demoManifest,
+    "examples/demo/package.json": fixtureManifest("demo", "./demo.ts", ["two"]),
+    "evals/package.json": fixtureManifest("evals", "./demo.ts", ["demo"]),
     "examples/demo/demo.ts": 'export { run } from "@friction/two";\n',
     "evals/demo.ts": 'export { run } from "@friction/demo";\n',
   });
@@ -336,8 +450,8 @@ function expectBoundaryErrors(output: string, file: string, lines: number[]) {
 test("package boundaries apply to tests, re-exports, types and dynamic imports", () => {
   const result = run(["lint", "--format", "unix"], {
     ...capability("one"),
-    ...capability("two"),
-    "examples/demo/package.json": demoManifest,
+    ...capability("two", ["one", "demo"]),
+    "examples/demo/package.json": fixtureManifest("demo", "./demo.ts"),
     "examples/demo/demo.ts": sign,
     "evals/demo.ts": sign,
     "tools/demo.ts": sign,
@@ -361,7 +475,8 @@ export type { Id as Private } from "@friction/one/core/model.ts";
 test("domain models cannot reach orchestration or I/O even through a public export", () => {
   const result = run(["lint", "--format", "unix"], {
     ...capability("one"),
-    ...capability("two"),
+    ...capability("two", ["one"]),
+    "capabilities/testing/core/production.ts": 'export { readFile } from "node:fs";',
     "capabilities/two/core/rule.ts": `export { run } from "../index.ts";
 export { run as other } from "@friction/one";
 export type { Stats } from "node:fs";
@@ -371,13 +486,14 @@ export type { Id } from "../../one/core/model.ts";
 `,
   });
   assert.strictEqual(result.status, 1, result.output);
+  expectBoundaryErrors(result.output, "production.ts", [1]);
   expectBoundaryErrors(result.output, "rule.ts", [1, 2, 3, 4, 5, 6]);
 });
 
 test("tests can use local helpers and another capability's testing export", () => {
   const result = run(["check"], {
     ...capability("one"),
-    ...capability("two"),
+    ...capability("two", ["one"]),
     "capabilities/two/core/model.test.ts": `import { expect, test } from "vite-plus/test";
 import { sample } from "@friction/one/testing";
 import { sample as local } from "../testing.ts";
@@ -391,18 +507,21 @@ test("samples", () => expect(sample).toBe(local));
 test("production code cannot import test code or expose it through a public entry", () => {
   const result = run(["lint", "--format", "unix"], {
     ...capability("one"),
-    ...capability("two"),
+    ...capability("two", ["one"]),
+    "capabilities/two/testing/nested.ts": sign,
     "capabilities/two/model.test.ts": sign,
     "examples/demo/package.json":
       '{"name":"@friction/demo","exports":{"./testing":"./helpers.ts"}}',
     "examples/demo/helpers.ts": sign,
+    "evals/package.json": fixtureManifest("evals", "./runner.ts", ["demo"]),
     "evals/runner.ts": 'export { sign } from "@friction/demo/testing";',
     "capabilities/two/index.ts": `export { sample } from "./testing.ts";
 export { sample as other } from "@friction/one/testing";
 export { sign } from "./model.test.ts";
+export { sign as nested } from "./testing/nested.ts";
 `,
   });
   assert.strictEqual(result.status, 1, result.output);
-  expectBoundaryErrors(result.output, "index.ts", [1, 2, 3]);
+  expectBoundaryErrors(result.output, "index.ts", [1, 2, 3, 4]);
   expectBoundaryErrors(result.output, "runner.ts", [1]);
 });

@@ -1,5 +1,7 @@
 import type { DependenciesPolicy } from "eslint-plugin-boundaries";
 
+export const testHelperPatterns = ["**/testing.*", "**/testing/**"];
+
 export const settings = {
   // Resolve the runtime export. The MCP SDK’s wildcard types mapping appends .d.ts to .js.
   "import/resolver": { typescript: { conditionNames: ["import", "node", "default"] } },
@@ -14,7 +16,12 @@ export const settings = {
     { category: "config", pattern: ["*.config.ts", "package.json"] },
     {
       category: "test",
-      pattern: ["**/*.{test,spec}.*", "**/testing.*", "**/testing/**"],
+      pattern: [
+        "**/*.{test,spec}.*",
+        ...testHelperPatterns.map(
+          (pattern) => `{capabilities/*,examples/*,evals,tools}/${pattern}`,
+        ),
+      ],
       exclusive: true,
     },
     { category: "domain", pattern: "capabilities/*/core/**", exclusive: true },

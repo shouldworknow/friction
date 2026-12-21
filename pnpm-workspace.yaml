@@ -26,6 +26,7 @@ catalog:
   zod: 4.6.7
 
 catalogMode: strict
+disallowWorkspaceCycles: true
 saveExact: true
 minimumReleaseAge: 1440
 blockExoticSubdeps: true
