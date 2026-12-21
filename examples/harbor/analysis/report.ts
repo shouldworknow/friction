@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
 import {
   citedRecordIds,
   type AnalysisInput,
@@ -8,9 +9,13 @@ import {
 } from "@friction/analysis";
 import { evidenceText } from "./harbor.ts";
 import type { EvidenceGroup, harborComparison } from "./comparison.ts";
+import type { liveInvestigation } from "./live.ts";
 
 type Comparison = typeof harborComparison.comparison;
-type HarborInput = AnalysisInput & { comparison?: Comparison };
+type Live = ReturnType<typeof liveInvestigation>;
+type LiveRun = Live["runs"][number];
+type HarborInput = AnalysisInput &
+  ({ kind: "baseline" } | { kind: "comparison"; comparison: Comparison } | Live);
 
 const styles = readFileSync(new URL("./report.css", import.meta.url), "utf8");
 
@@ -122,21 +127,65 @@ function renderComparison({ change, intent, capacity, baseline, after, sources }
     </details>`;
 }
 
+function renderDraft({ id, work, total }: LiveRun["drafts"][number]) {
+  const count = work.length === 1 ? "1 issue" : work.length + " issues";
+  const points = total === 1 ? "1 remaining point" : total + " remaining points";
+  const calculation = work.map((issue) => escape(issue.id) + " (" + issue.points + ")").join(" + ");
+  return `<p><strong>${escape(id)} · ${count} · ${points}</strong></p>
+    ${calculation ? `<p class="note">${calculation}</p>` : ""}`;
+}
+
+function renderRun(run: LiveRun, link: typeof recordButton) {
+  const actions = run.steps.map(({ id, name }) => link(id, name + " · " + id));
+  return `<section>
+    <h3>Run ${run.number}</h3>
+    ${run.drafts.map(renderDraft).join("") || "<p>No draft saved</p>"}
+    ${link(run.plan, "Handoff")} ${link(run.after, "Saved state")} ${link(run.reflection, "Reflection")}
+    ${actions.length ? `<details><summary>Actions and Feedback · ${actions.length}</summary>${actions.join("")}</details>` : ""}
+    </section>`;
+}
+
+function reportContext(input: HarborInput, ids: Set<string>) {
+  const goal = `<p>${escape(input.goal)}</p>`;
+  if (input.kind === "comparison") {
+    for (const id of Object.keys(input.comparison.sources)) ids.add(id);
+    return { runs: "10 Runs", context: renderComparison(input.comparison) };
+  }
+  if (input.kind === "baseline") {
+    return {
+      runs: "5 Runs",
+      context:
+        "<p>These five Runs took place before Harbor exposed remaining estimates.</p>" + goal,
+    };
+  }
+
+  function link(id: string, label: string) {
+    ids.add(id);
+    return recordButton(id, label);
+  }
+
+  const runs = input.runs.length === 1 ? "1 Run" : input.runs.length + " Runs";
+  const context = `${goal}<details class="drafts">
+    <summary>Check saved drafts · ${runs}</summary>
+    <p class="note">Friction added the remaining estimates of the issues in each saved draft. Compare them with the handoff and the manager’s request.</p>
+    ${link("TASK", "Manager’s request")}
+    ${input.runs.map((run) => renderRun(run, link)).join("")}
+  </details>`;
+  return { runs, context };
+}
+
 export function renderHarborReport(analysis: AnalysisResult, input: HarborInput, source: string) {
-  const { comparison } = input;
+  const comparison = input.kind === "comparison" ? input.comparison : undefined;
   const title = comparison
     ? "Planning with remaining estimates in Harbor"
     : "Planning a cycle in Harbor";
-  const context = comparison
-    ? renderComparison(comparison)
-    : `<p>These five Runs took place before Harbor exposed remaining estimates.</p><p>${escape(input.goal)}</p>`;
+  const ids = citedRecordIds(analysis);
+  const { runs, context } = reportContext(input, ids);
 
   const findings = analysis.findings
     .map((finding, index) => renderFinding(finding, index, comparison))
     .join("\n");
 
-  const ids = citedRecordIds(analysis);
-  for (const id of Object.keys(comparison?.sources ?? {})) ids.add(id);
   const evidence = Array.from(ids, (id) => renderEvidence(id, input.records)).join("\n");
 
   return `<!doctype html>
@@ -149,7 +198,7 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
   <style>${styles}</style>
 </head>
 <body>
-  <small>Friction · ${comparison ? 10 : 5} Runs · ${escape(source)}</small>
+  <small>Friction · ${runs} · ${escape(source)}</small>
   <h1>${title}</h1>
   ${context}
   <details>
@@ -163,4 +212,25 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
   ${evidence}
 </body>
 </html>`;
+}
+
+function saveJson(path: string, value: unknown) {
+  writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
+}
+
+export function saveReport(
+  dir: string,
+  input: HarborInput,
+  analysis: AnalysisResult,
+  source: string,
+  trace: unknown,
+) {
+  const html = renderHarborReport(analysis, input, source);
+  const report = join(dir, "report.html");
+
+  saveJson(join(dir, "analysis.json"), analysis);
+  if (trace) saveJson(join(dir, "trace.json"), trace);
+  writeFileSync(report, html);
+
+  return report;
 }

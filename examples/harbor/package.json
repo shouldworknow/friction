@@ -10,8 +10,11 @@
     "./sample.json": "./analysis/sample.json"
   },
   "devDependencies": {
+    "@effect/ai-anthropic": "catalog:",
     "@friction/analysis": "workspace:*",
+    "@friction/execution": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:",
+    "effect": "catalog:",
     "zod": "catalog:"
   }
 }

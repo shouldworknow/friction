@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "investigate": "node examples/harbor/execution/cli.ts",
     "analyze": "node examples/harbor/analysis/cli.ts",
     "compare": "node examples/harbor/analysis/cli.ts compare",
     "documentation-audit": "node tools/documentation-audit.ts",
