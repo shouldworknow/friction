@@ -1,5 +1,5 @@
 {
-  "name": "@friction/analysis-cli",
+  "name": "@friction/harbor-analysis",
   "private": true,
   "type": "module",
   "devDependencies": {

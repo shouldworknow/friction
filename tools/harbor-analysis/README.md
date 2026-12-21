@@ -2,7 +2,7 @@
 
 From the repository root, [set up the checkout](../../docs/development.md#set-up-a-checkout), then run `vp run analyze` and open the printed file URL. This validates and displays a [saved Analysis](sample.json) offline. It needs no model account or running Harbor server.
 
-Each invocation writes `analysis.json` and a standalone `report.html` in a new directory under `tools/analysis/output/`. Findings appear in the analyst’s order. Expand Evidence under a Claim to inspect its sources. A citation to a tool call also shows the response the actor received.
+Each invocation writes `analysis.json` and a standalone `report.html` in a new directory under `tools/harbor-analysis/output/`. Findings appear in the analyst’s order. Expand Evidence under a Claim to inspect its sources. A citation to a tool call also shows the response the actor received.
 
 ## What the Records cover
 
@@ -24,6 +24,6 @@ Successful generation also saves `trace.json` with instructions, elapsed time, c
 
 ## Checks
 
-Run `vp test run capabilities/analysis tools/analysis` for offline tests. They use a local stand-in for the Codex executable.
+Run `vp test run capabilities/analysis tools/harbor-analysis` for offline tests. They use a local stand-in for the Codex executable.
 
 Friction checks the shape of the result and that every citation resolves. Each Finding must have at least one Claim and each Claim must cite at least one Record. An Analysis can return no Findings. Read the cited material to judge whether it supports a statement, especially when a count or omission requires checking several Runs.

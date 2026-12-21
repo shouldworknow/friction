@@ -16,4 +16,4 @@ See the [development guide](docs/development.md) for prerequisites, Git hooks an
 
 ## Try the Harbor analysis
 
-After setup, run `vp run analyze` and open the printed file URL. The [offline example](tools/analysis/README.md) shows Findings from five saved Harbor Runs. Expand Evidence under a Claim to inspect the cited Records.
+After setup, run `vp run analyze` and open the printed file URL. The [offline example](tools/harbor-analysis/README.md) shows Findings from five saved Harbor Runs. Expand Evidence under a Claim to inspect the cited Records.

@@ -240,7 +240,7 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
 
-  tools/analysis:
+  tools/harbor-analysis:
     devDependencies:
       '@friction/analysis':
         specifier: workspace:*
