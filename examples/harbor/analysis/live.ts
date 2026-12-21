@@ -29,13 +29,15 @@ function savedDrafts(value: unknown) {
     });
 }
 
+const readStep = Schema.decodeUnknownSync(Schema.Struct({ name: Schema.String }));
+
 function reviewRun(records: AnalysisInput["records"], number: number) {
   const prefix = "R" + number + ".";
   const after = prefix + "AFTER";
   const steps = Object.keys(records)
     .filter((id) => id.startsWith(prefix + "STEP"))
     .map((id) => {
-      const step = Schema.decodeUnknownSync(Schema.Struct({ name: Schema.String }))(records[id]);
+      const step = readStep(records[id]);
       return { id, name: step.name };
     });
   return {

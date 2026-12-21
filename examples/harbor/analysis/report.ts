@@ -9,7 +9,6 @@ import {
 } from "@friction/analysis";
 import { evidenceText } from "./harbor.ts";
 import type { EvidenceGroup, harborComparison } from "./comparison.ts";
-
 import type { liveInvestigation } from "./live.ts";
 
 type Comparison = typeof harborComparison.comparison;

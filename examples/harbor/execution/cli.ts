@@ -1,5 +1,5 @@
 import { mkdirSync, mkdtempSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { analyze } from "@friction/analysis";
 import { saveReport } from "../analysis/report.ts";
@@ -23,13 +23,15 @@ export async function investigate(args: string[], output: string) {
   if (args[0] !== "--live" || args.length > 2 || (args.length === 2 && args[1] !== "--five")) {
     throw new Error("Usage: vp run investigate --live [--five]");
   }
+
   mkdirSync(output, { recursive: true });
   const dir = mkdtempSync(join(output, "investigation-"));
   console.log("Investigation", dir);
+
   const input = liveInvestigation(await collectRuns(dir, args[1] === "--five" ? 5 : 1));
   console.log(
     "Analyzing Records. To retry Analysis only, run vp run analyze --codex --investigation",
-    JSON.stringify(dir),
+    JSON.stringify(relative(process.cwd(), dir)),
   );
   const { analysis, trace } = await analyze(input);
   return saveReport(dir, input, analysis, "Codex CLI", trace);

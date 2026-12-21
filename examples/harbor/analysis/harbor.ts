@@ -1,5 +1,5 @@
-import { goal } from "../scenarios/cycle-planning.ts";
 import { findRecord, type AnalysisInput } from "@friction/analysis";
+import { goal } from "../scenarios/cycle-planning.ts";
 import harborRecords from "../records/baseline.json" with { type: "json" };
 
 export const harbor = {

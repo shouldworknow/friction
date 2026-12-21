@@ -1,55 +1,14 @@
-import { Schema } from "effect";
-import {
-  mkdtempDisposableSync,
-  readFileSync,
-  readdirSync,
-  writeFileSync,
-  existsSync,
-} from "node:fs";
+import { mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analysisCiting, installCodex } from "@friction/analysis/testing";
-import { run as analyzeHarbor } from "../analysis/cli.ts";
-import { investigate } from "./cli.ts";
 import { collect } from "./run.ts";
+import { actor, calls, create, saved, stop, text } from "./testing.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
-
-const create = {
-  type: "tool_use",
-  id: "create",
-  name: "create_cycle",
-  input: { teamId: "platform", name: "Proposed", startDate: "2027-05-17", endDate: "2027-05-28" },
-};
-const text = (value: string) => ({ type: "text", text: value });
-
-function actor(
-  ...turns: {
-    content: object[];
-    stop_reason: string;
-    usage?: { input_tokens: number; output_tokens: number };
-  }[]
-) {
-  vi.stubEnv("FRICTION_ANTHROPIC_API_KEY", "test-key");
-  const requests: string[] = [];
-  vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
-    requests.push(await new Response(init.body).text());
-    return Response.json({
-      id: "msg_" + requests.length,
-      role: "assistant",
-      type: "message",
-      model: "claude-haiku-4-5-20251001",
-      stop_sequence: null,
-      usage: { input_tokens: 100, output_tokens: 10 },
-      ...turns.shift(),
-    });
-  });
-  return requests;
-}
 
 test("records what the actor saw separately from the saved plan and reflection", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "run-"));
@@ -86,12 +45,6 @@ test("records what the actor saw separately from the saved plan and reflection",
   expect(JSON.stringify(input.records["R1.BEFORE"])).not.toContain("cycle-14");
   expect(JSON.parse(readFileSync(join(dir.path, "records.json"), "utf8"))).toEqual(input.records);
 });
-
-const stop = (message: string) => ({ content: [text(message)], stop_reason: "end_turn" });
-const calls = (...content: object[]) => ({ content, stop_reason: "tool_use" });
-function saved(dir: string): unknown {
-  return JSON.parse(readFileSync(join(dir, "records.json"), "utf8"));
-}
 
 test("preserves partial work when a later turn is truncated and never executes the partial request", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "partial-"));
@@ -136,55 +89,6 @@ test("stops before the next request when the Run reaches its token limit", async
   expect(requests).toHaveLength(3);
   expect(saved(dir.path)).toHaveProperty(["R1.STATUS"], "interrupted");
 });
-
-test("starts each of five Runs with fresh Harbor state and no prior conversation", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "five-"));
-  const requests = actor(
-    ...Array.from({ length: 5 }, () => [
-      calls(create),
-      stop("Private plan"),
-      stop("Private account"),
-    ]).flat(),
-  );
-  const codex = installCodex(dir.path);
-  const report = await investigate(["--live", "--five"], dir.path);
-  expect(readFileSync(report, "utf8")).toContain("5 Runs ·");
-  const { records } = Schema.decodeUnknownSync(Schema.Struct({ records: Schema.JsonObject }))(
-    codex.invocation(),
-  );
-  expect(requests).toHaveLength(15);
-  for (let n = 1; n <= 5; n++) {
-    expect(requests[(n - 1) * 3]).not.toContain("Private");
-    expect(records["R" + n + ".BEFORE"]).toEqual(records["R1.BEFORE"]);
-    expect(records["R" + n + ".AFTER"]).toEqual(records["R1.AFTER"]);
-    expect(records["R" + n + ".STATUS"]).toBe("finished");
-  }
-});
-
-test("the live command analyzes only this Run and links its Evidence in the report", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "report-"));
-  actor(calls(create), stop("Done"), stop("Fine"));
-  const codex = installCodex(dir.path, {
-    result: JSON.stringify(analysisCiting("R1.STEP1", "Created a draft.")),
-  });
-  const report = await investigate(["--live"], dir.path);
-  expect(codex.invocation()).toHaveProperty("records", saved(dirname(report)));
-  const html = readFileSync(report, "utf8");
-  expect(html).toContain("1 Run ·");
-  expect(html).not.toMatch(/before Harbor|five Runs/);
-  expect(html).toContain("Created a draft.");
-  expect(html).toContain("cycle-14");
-});
-
-test.each([[], ["--five"], ["--live", "--ten"], ["--live", "--five", "--five"]])(
-  "requires explicit live usage for %j",
-  async (...args: string[]) => {
-    using dir = mkdtempDisposableSync(join(tmpdir(), "usage-"));
-    const requests = actor();
-    await expect(investigate(args, dir.path)).rejects.toThrow("Usage");
-    expect(requests).toHaveLength(0);
-  },
-);
 
 test.each([undefined, "", "  "])(
   "refuses to use the default Anthropic key when the Friction key is %j",
@@ -300,112 +204,4 @@ test("the turn preserves where each proposed Action appeared in the actor's mess
       text("Then"),
     ],
   });
-});
-
-test("checks saved work against the handoff even if the analyst only cites the handoff", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "workload-"));
-  const add = {
-    type: "tool_use",
-    id: "add",
-    name: "add_issues_to_cycle",
-    input: { cycleId: "cycle-14", issueIds: ["PLT-41", "PLT-45"] },
-  };
-  actor(calls(create, add), stop("12 points including PLT-48"), stop("I'm confident"));
-  installCodex(dir.path, {
-    result: JSON.stringify(analysisCiting("R1.PLAN", "The actor proposed 12 points.")),
-  });
-  const html = readFileSync(await investigate(["--live"], dir.path), "utf8");
-  const [context, findings] = html.split("<article>");
-  expect(context).toContain("2 issues · 7 remaining points");
-  expect(context).toContain("PLT-41 (2) + PLT-45 (5)");
-  for (const id of ["R1.PLAN", "R1.AFTER", "R1.REF", "R1.STEP2"]) {
-    expect(context).toContain(`popovertarget="record-${id}"`);
-    expect(html.split(`<aside popover id="record-${id}"`)).toHaveLength(2);
-  }
-  expect(findings?.split("</article>")[0]?.match(/popovertarget="record-[^"]+"/g)).toEqual([
-    'popovertarget="record-R1.PLAN"',
-  ]);
-  expect(html).toContain("12 points including PLT-48");
-});
-
-test("distinguishes no draft, an empty draft and multiple drafts across Runs", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "drafts-"));
-  const finish = [stop("Ready"), stop("Fine")];
-  actor(
-    ...finish,
-    calls(create, { ...create, id: "another" }),
-    ...finish,
-    ...finish,
-    ...finish,
-    ...finish,
-  );
-  installCodex(dir.path);
-  const html = readFileSync(await investigate(["--live", "--five"], dir.path), "utf8");
-  const runs = html.split("<section>");
-  expect(runs[1]).toContain("No draft saved");
-  expect(runs[2]).toContain("cycle-14 · 0 issues · 0 remaining points");
-  expect(runs[2]).toContain("cycle-15 · 0 issues · 0 remaining points");
-  expect(runs[5]).toContain("No draft saved");
-});
-
-test("retries a failed Analysis from the completed Investigation without repeating paid Runs", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "retry-"));
-  const requests = actor(calls(create), stop("Proposed"), stop("Fine"));
-  const failed = installCodex(dir.path, { exitCode: 1 });
-  await expect(investigate(["--live"], dir.path)).rejects.toThrow("Codex analysis failed");
-  const original = failed.invocation();
-  const source = join(
-    dir.path,
-    readdirSync(dir.path).find((name) => name.startsWith("investigation-"))!,
-  );
-  vi.stubEnv("FRICTION_ANTHROPIC_API_KEY", undefined);
-  const retry = installCodex(dir.path);
-  const args = ["--codex", "--investigation", source];
-  const report = await analyzeHarbor(args, dir.path);
-  expect(retry.invocation()).toEqual(original);
-  expect(readFileSync(report, "utf8")).toContain("cycle-14 · 0 issues");
-  expect(dirname(dirname(report))).toBe(source);
-  expect(await analyzeHarbor(args, dir.path)).not.toBe(report);
-  expect(existsSync(report)).toBe(true);
-  expect(requests).toHaveLength(3);
-  expect(original).toHaveProperty("records", saved(source));
-});
-
-test("rejects an interrupted Investigation before invoking the analyst", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "incomplete-"));
-  actor(stop("Done"), stop("Fine"), { content: [text("Partial")], stop_reason: "max_tokens" });
-  await expect(collect(dir.path, 5)).rejects.toThrow("Incomplete actor turn");
-  installCodex(dir.path);
-  await expect(analyzeHarbor(["--codex", "--investigation", dir.path], dir.path)).rejects.toThrow(
-    /completed Harbor Investigation/,
-  );
-  expect(existsSync(join(dir.path, "invocation.json"))).toBe(false);
-});
-
-test("does not send replaced Records to Codex", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "changed-"));
-  actor(stop("Done"), stop("Fine"));
-  await collect(dir.path);
-  writeFileSync(join(dir.path, "records.json"), '{"private":"unrelated"}');
-  installCodex(dir.path);
-  await expect(analyzeHarbor(["--codex", "--investigation", dir.path], dir.path)).rejects.toThrow(
-    /original records.json/,
-  );
-  expect(existsSync(join(dir.path, "invocation.json"))).toBe(false);
-});
-
-test("rejects a Run count that would hide four finished Runs in the report", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "count-"));
-  actor(...Array.from({ length: 5 }, () => [stop("Done"), stop("Fine")]).flat());
-  await collect(dir.path, 5);
-  const marker = join(dir.path, "harbor.json");
-  const summary = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.JsonObject))(
-    readFileSync(marker, "utf8"),
-  );
-  writeFileSync(marker, JSON.stringify({ ...summary, count: 1 }));
-  installCodex(dir.path);
-  await expect(analyzeHarbor(["--codex", "--investigation", dir.path], dir.path)).rejects.toThrow(
-    /completed Harbor Investigation/,
-  );
-  expect(existsSync(join(dir.path, "invocation.json"))).toBe(false);
 });
