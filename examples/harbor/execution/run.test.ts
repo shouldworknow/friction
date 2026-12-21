@@ -161,26 +161,58 @@ test("records an interruption without leaking a provider error to the terminal o
   expect(JSON.stringify(saved(dir.path))).not.toMatch(/private details|test-key/);
 });
 
+test("an already cancelled collection saves the interruption without contacting the actor", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "cancel-"));
+  const requests = actor();
+
+  await expect(collect(dir.path, 5, AbortSignal.abort())).rejects.toThrow("Run cancelled");
+
+  expect(requests).toHaveLength(0);
+  const records = saved(dir.path);
+  expect(records).toMatchObject({ "R1.STATUS": "interrupted", "R1.INTERRUPTION": "cancelled" });
+  expect(records).not.toHaveProperty(["R1.REQUEST1"]);
+  expect(records).not.toHaveProperty(["R2.BEFORE"]);
+});
+
+test("cancelling during Run setup prevents the first actor request", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "cancel-"));
+  const requests = actor();
+  const controller = new AbortController();
+
+  const collection = collect(dir.path, 5, controller.signal);
+  controller.abort();
+
+  await expect(collection).rejects.toThrow("Run cancelled");
+  expect(requests).toHaveLength(0);
+  expect(saved(dir.path)).toHaveProperty(["R1.INTERRUPTION"], "cancelled");
+});
+
 test("cancelling an active Run keeps the last write and skips subsequent Runs", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "cancel-"));
   const controller = new AbortController();
   actor(calls(create));
   const respond = globalThis.fetch;
-  let checkpoint: unknown;
+  const started = Promise.withResolvers<RequestInit | undefined>();
   vi.stubGlobal(
     "fetch",
     vi
       .fn<typeof fetch>()
       .mockImplementationOnce(respond)
-      .mockImplementationOnce(async () => {
-        checkpoint = saved(dir.path);
-        controller.abort();
-        throw new Error("cancelled");
+      .mockImplementationOnce((_url, init) => {
+        started.resolve(init);
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+        });
       }),
   );
 
-  await expect(collect(dir.path, 5, controller.signal)).rejects.toThrow("cancelled");
+  const collection = collect(dir.path, 5, controller.signal);
+  const request = await started.promise;
+  const checkpoint = saved(dir.path);
+  controller.abort();
 
+  await expect(collection).rejects.toThrow("Run cancelled");
+  expect(request?.signal?.aborted).toBe(true);
   expect(saved(dir.path)).toHaveProperty(["R1.INTERRUPTION"], "cancelled");
   expect(saved(dir.path)).toHaveProperty(["R1.STATUS"], "interrupted");
   expect(saved(dir.path)).toHaveProperty(
