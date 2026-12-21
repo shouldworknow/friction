@@ -38,6 +38,6 @@ Run `vp run compare --codex` to compare both saved Investigations without rerunn
 
 ## Evaluate the Findings
 
-Open **Check saved drafts** in the report to compare the agent’s handoff with what Harbor saved.
+In a live Investigation report, open **Check saved drafts** to compare each agent’s handoff with what Harbor saved. In a Comparison report, open **Check the calculation** to inspect the Records behind the draft totals.
 
 Follow the [Analysis Evaluation](../../evals/analysis/README.md) or the [Comparison cases](../../evals/comparison/README.md) to check what the analyst discovered and whether the Evidence supports its Claims.
