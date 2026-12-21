@@ -40,7 +40,7 @@ Use [Temporal](technical-findings.md#local-execution-and-recovery) for durable e
 
 Friction owns the agent loop. Use Effect AI for model interaction and the [official MCP TypeScript SDK](technical-findings.md#models-and-mcp) behind an Effect service for investigating MCP servers.
 
-For the [local Harbor analysis prototype](../examples/harbor/README.md#generate-a-fresh-analysis), Codex CLI manages its own analysis loop over saved Records. Friction prepares the inputs, limits execution, validates the result and renders the report. This exception is limited to the prototype analyst.
+Only the prototype analyst in [`@friction/analysis`](../capabilities/analysis/analyze.ts) delegates its loop to Codex CLI. It analyzes Records from both saved and live Harbor Investigations. Friction prepares the inputs, limits execution, validates the result and renders the report.
 
 Use Playwright for investigating web applications. Start with semantic interaction and capture screenshots as Records. Support visual interaction and Playwright MCP later.
 
