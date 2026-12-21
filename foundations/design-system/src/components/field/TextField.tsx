@@ -37,7 +37,8 @@ export interface TextFieldProps extends AffixesProps {
  *   that can grow.
  * - Words inside its edge, such as a scheme before an address or a unit
  *   after a value. A multiline field takes none.
- * - An error that says why the value can't be used, and how to fix it.
+ *
+ * When the value can't be used, say why in its error, and how to fix it.
  *
  * ## Avoid
  *

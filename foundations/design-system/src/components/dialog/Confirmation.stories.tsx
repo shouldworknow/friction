@@ -7,6 +7,7 @@ import { Menu } from "../menu/Menu.tsx";
 import { Notice } from "../notice/Notice.tsx";
 import { resolvedColor, systemColor, whenForced } from "../testing.ts";
 import { Confirmation } from "./Confirmation.tsx";
+import { framed } from "../docs.ts";
 
 const meta = {
   title: "Components/Confirmation",
@@ -20,21 +21,25 @@ type Story = StoryObj;
 
 const deleted = fn();
 
+type Shown = "closed" | "open" | "pending" | "failed";
+
 interface DeleteProps {
   fails?: boolean;
-  /** How long deleting takes, in milliseconds; forever, to show it under way. */
+  /** How long deleting takes, in milliseconds. */
   takes?: number;
+  /** How it starts, so a docs page shows the state without a play function. */
+  starts?: Shown;
 }
 
 // Deleting takes a moment, during which the confirmation says so, then
 // closes, or says why it couldn't.
-function DeleteInvestigation({ fails = false, takes = 200 }: DeleteProps) {
-  const [open, setOpen] = useState(false);
-  const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+function DeleteInvestigation({ fails = false, takes = 200, starts = "closed" }: DeleteProps) {
+  const [open, setOpen] = useState(starts !== "closed");
+  const [pending, setPending] = useState(starts === "pending");
+  const [failed, setFailed] = useState(starts === "failed");
   const remove = () => {
     setPending(true);
-    if (!Number.isFinite(takes)) return;
+    setFailed(false);
     setTimeout(() => {
       setPending(false);
       if (fails) {
@@ -95,25 +100,69 @@ const staysOpen = async (confirmation: HTMLElement) => {
   await expect(confirmation).not.toHaveAttribute("data-ending-style");
 };
 
+const shown = () => screen.findByRole("alertdialog", { name: "Delete this Investigation?" });
+
 /**
- * Confirms an action that can't be undone, opened from a menu. Focus starts
- * on cancel, so a hurried Enter is harmless, and returns to the menu's
- * button when it closes.
+ * Confirms an action that can't be undone, such as deleting an
+ * Investigation. Focus starts on cancel, so a hurried Enter is harmless.
  */
 export const Delete: Story = {
-  render: () => <DeleteInvestigation />,
-  play: async ({ canvasElement, userEvent }) => {
-    const confirmation = await openFromTheMenu(userEvent);
+  parameters: framed("20rem"),
+  render: () => <DeleteInvestigation starts="open" />,
+  play: async ({ canvasElement }) => {
+    const confirmation = await shown();
     const dialog = within(confirmation);
     await expect(confirmation).toHaveAccessibleDescription(
       "Its 3 Runs and their Evidence go with it. You can't undo this.",
     );
-    const cancel = dialog.getByRole("button", { name: "Cancel" });
-    await waitFor(() => expect(cancel).toHaveFocus());
+    await waitFor(() => expect(dialog.getByRole("button", { name: "Cancel" })).toHaveFocus());
     const remove = dialog.getByRole("button", { name: "Delete Investigation" });
     await expect(getComputedStyle(remove).backgroundColor).toBe(
       whenForced(systemColor("ButtonFace"), resolvedColor("destructive.solid", canvasElement)),
     );
+  },
+};
+
+/** While the action is under way, it says so, and it can no longer be cancelled. */
+export const UnderWay: Story = {
+  name: "Under way",
+  parameters: framed("20rem"),
+  render: () => <DeleteInvestigation starts="pending" />,
+  play: async () => {
+    const dialog = within(await shown());
+    await expect(dialog.getByRole("button", { name: "Deleting…" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+  },
+};
+
+/** When the action fails, it stays open and says why, so a person can try again. */
+export const Failed: Story = {
+  parameters: framed("20rem"),
+  render: () => <DeleteInvestigation starts="failed" />,
+  play: async () => {
+    const dialog = within(await shown());
+    await expect(dialog.getByText("Couldn't delete the Investigation")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Delete Investigation" })).toBeEnabled();
+  },
+};
+
+/**
+ * Opened from a menu, Enter on cancel closes it without the action, and
+ * focus returns to the menu's button.
+ */
+export const FromAMenu: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  render: () => <DeleteInvestigation />,
+  play: async ({ userEvent }) => {
+    deleted.mockClear();
+    const cancel = within(await openFromTheMenu(userEvent)).getByRole("button", {
+      name: "Cancel",
+    });
+    await waitFor(() => expect(cancel).toHaveFocus());
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     await expect(deleted).not.toHaveBeenCalled();
@@ -121,23 +170,13 @@ export const Delete: Story = {
   },
 };
 
-/** While the action is under way, it says so, with focus on it. */
-export const UnderWay: Story = {
-  name: "Under way",
-  render: () => <DeleteInvestigation takes={Number.POSITIVE_INFINITY} />,
-  play: async ({ userEvent }) => {
-    const dialog = within(await openFromTheMenu(userEvent));
-    await userEvent.click(dialog.getByRole("button", { name: "Delete Investigation" }));
-    await expect(dialog.getByRole("button", { name: "Deleting…" })).toHaveFocus();
-  },
-};
-
-/** When the action fails, it stays open and says why, so a person can try again. */
-export const Failed: Story = {
+/** An action that fails leaves it open, saying why, ready to try again. */
+export const Failing: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   render: () => <DeleteInvestigation fails />,
   play: async ({ userEvent }) => {
-    const confirmation = await openFromTheMenu(userEvent);
-    const dialog = within(confirmation);
+    const dialog = within(await openFromTheMenu(userEvent));
     await userEvent.click(dialog.getByRole("button", { name: "Delete Investigation" }));
     await expect(await dialog.findByText("Couldn't delete the Investigation")).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Delete Investigation" })).toBeEnabled();

@@ -24,11 +24,11 @@ export interface PropertiesItemProps {
  * ## When to use
  *
  * - Describing one thing by its values, such as an Actor's configuration.
- * - Values of any kind, such as a name, a `Count` or a `Duration`, in the
- *   order a person looks for them.
  *
- * Labels line up in a column, so values are easy to find. A long value wraps
- * beside its label, and a long label wraps, leaving its value the room.
+ * Its values can be of any kind, such as a name, a `Count` or a `Duration`.
+ * Put them in the order a person looks for them. Labels line up in a column,
+ * so values are easy to find. A long value wraps beside its label, and a long
+ * label wraps, leaving its value the room.
  *
  * ## Avoid
  *

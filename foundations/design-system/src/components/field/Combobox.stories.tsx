@@ -41,8 +41,9 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 /**
- * Typing narrows the options, the first match is ready for Enter, and the
- * field then reads as the option chosen.
+ * Typing narrows the options, such as "pass", the first match is ready for
+ * Enter, and the field then reads as the option chosen. When nothing
+ * matches, it says so.
  */
 export const Search: Story = {
   play: async ({ args, canvas, userEvent }) => {
@@ -82,7 +83,8 @@ export const Browse: Story = {
 
 /** When nothing matches, it says so, and assistive technologies hear it. */
 export const NoMatches: Story = {
-  name: "No matches",
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("combobox", { name: "Scenario" }));
     await userEvent.keyboard("deploy");

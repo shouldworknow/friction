@@ -43,8 +43,10 @@ export interface SelectProps<Value extends string> {
  *
  * - Choosing one of several options, such as the Scenario an Investigation
  *   repeats, where showing them all at once would take too much room.
- * - A placeholder, such as "Choose a Scenario", until a person chooses.
- * - An error that says why the choice can't be used, and how to fix it.
+ *
+ * Give it a placeholder, such as "Choose a Scenario", until a person
+ * chooses. When the choice can't be used, say why in its error, and how to
+ * fix it.
  *
  * ## Avoid
  *

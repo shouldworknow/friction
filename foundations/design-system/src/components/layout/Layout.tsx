@@ -22,15 +22,14 @@ export interface StackProps extends Semantics {
 }
 
 /**
- * Arranges children vertically. Choose the element with `as`; Stack adds no
- * headings or landmarks of its own. With `Inline` and `Reading`, it arranges
- * components into a view, so features write styles only for arrangements
- * these can't express.
+ * Arranges components into a view: `Stack` vertically, `Inline` side by side
+ * and `Reading` as prose. Features write styles only for arrangements these
+ * can't express.
  *
  * ## When to use
  *
- * - **Stack** for a vertical flow, such as a list of Findings. Keep an action
- *   after content at its natural width with `align="start"`.
+ * - **`Stack`** for a vertical flow, such as a list of Findings. Keep an
+ *   action after content at its natural width with `align="start"`.
  * - **`Inline`** for things side by side, such as context and its action,
  *   separated with `justify="between"`. They wrap when they don't fit.
  * - **`Reading`** for prose, such as a Finding's explanation, at a
@@ -48,9 +47,9 @@ export interface StackProps extends Semantics {
  *
  * ## Accessibility
  *
- * - The element chosen with `as` owns the semantics. A list takes `li`
- *   children, and stays a list for assistive technologies without its
- *   markers.
+ * - The element chosen with `as` owns the semantics; none of them adds
+ *   headings or landmarks of its own. A list takes `li` children, and stays a
+ *   list for assistive technologies without its markers.
  * - `Inline` wraps children in reading order, so the order people see is the
  *   order they're read and focused in. Alignment applies to each line, so
  *   check the wrapped result too.

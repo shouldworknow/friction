@@ -4,6 +4,7 @@ import { expect, screen, waitFor } from "storybook/test";
 
 import { computedStyle, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Popover, type PopoverRootProps } from "./Popover.tsx";
+import { framed } from "../docs.ts";
 
 const meta = {
   title: "Components/Popover",
@@ -75,8 +76,7 @@ export const ExplainATerm: Story = {
 
 /** Open, beside what opened it. */
 export const Open: Story = {
-  // Open from the start, so on the docs page it has a frame of its own.
-  parameters: { docs: { story: { inline: false, height: "12rem" } } },
+  parameters: framed("12rem"),
   render: () => (
     <div style={{ minHeight: "8rem" }}>
       <Baseline defaultOpen />

@@ -63,8 +63,8 @@ export interface ConfirmationProps {
  *   what opened it when it closes.
  * - Escape and its cancel action close it. Unlike a dialog, a click outside
  *   doesn't, since it asks for a decision.
- * - While the action is under way, focus moves to it, since cancel no longer
- *   can be, and it's announced as unavailable. Escape no longer closes it.
+ * - While the action is under way, focus moves to it, since cancel is then
+ *   disabled, and it's announced as unavailable. Escape no longer closes it.
  */
 export function Confirmation({
   open,

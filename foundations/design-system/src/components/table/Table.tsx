@@ -96,9 +96,11 @@ export interface TableDataProps extends TableCellProps {
  * - Selecting rows for an action on several at once.
  * - Leading from each row to the thing it describes, from its row header.
  *
- * Name it in its caption. Set figures as `numeric`, aligned to the end, so
- * they line up. While the rows load, show `Loading` in the body; where there
- * are none, show a `Message`, such as an `Empty` one.
+ * Name it in its caption. Give a column of figures `align="end"` on its
+ * `Header` and each `Cell`, and make each `Cell` `numeric`, which gives the
+ * figures a fixed width, so they line up. While the rows load, show
+ * `Table.Loading` in the body; where there are none, show a `Message`, such
+ * as an `Empty` one.
  *
  * ## Avoid
  *

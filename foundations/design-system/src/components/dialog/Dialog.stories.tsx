@@ -9,6 +9,7 @@ import { TextField } from "../field/TextField.tsx";
 import { Stack } from "../layout/Layout.tsx";
 import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Dialog, type DialogRootProps } from "./Dialog.tsx";
+import { framed } from "../docs.ts";
 
 const meta = {
   title: "Components/Dialog",
@@ -59,9 +60,6 @@ function Compare({ defaultOpen = false, children }: CompareProps) {
     </Dialog.Root>
   );
 }
-
-// Open from the start, over the page, so on the docs page it has a frame of its own.
-const framed = { docs: { story: { inline: false, height: "36rem" } } };
 
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
@@ -120,7 +118,7 @@ export const CompareAfterAChange: Story = {
 
 /** Open, above the dimmed page. */
 export const Open: Story = {
-  parameters: framed,
+  parameters: framed("36rem"),
   render: () => <Compare defaultOpen />,
   play: async () => {
     await screen.findByRole("dialog", { name: "Compare after a Change" });
@@ -131,7 +129,7 @@ export const Open: Story = {
 /** Asks only for what the task needs, such as which Runs to repeat and what changed. */
 export const WithFields: Story = {
   name: "With fields",
-  parameters: framed,
+  parameters: framed("36rem"),
   render: () => (
     <Compare defaultOpen>
       <Stack gap={5}>

@@ -2,28 +2,26 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Check, GitCompareArrows, TriangleAlert } from "lucide-react";
 
 import { css } from "../../styled-system/css";
+import { foundation } from "./foundation.ts";
 import { Badge } from "../components/badge/Badge.tsx";
 import { conceptIcons } from "../components/icon/concepts.ts";
 import { Icon } from "../components/icon/Icon.tsx";
 
 const styles = {
-  page: css({ layerStyle: "page", padding: "8", display: "grid", gap: "10" }),
-  heading: css({ textStyle: "interface.14", fontWeight: "medium", margin: "0" }),
-  text: css({ textStyle: "interface.13", color: "text.muted", maxWidth: "measure", margin: "0" }),
   row: css({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8" }),
   item: css({ display: "inline-flex", alignItems: "center", gap: "2", textStyle: "interface.14" }),
 };
 
 function Icons() {
   return (
-    <div className={styles.page}>
-      <p className={styles.text}>
+    <div className={foundation.page}>
+      <p className={foundation.text}>
         Lucide icons with a one-pixel stroke support a label rather than replace it. An icon alone
         suits only familiar actions in a toolbar, named in a tooltip.
       </p>
-      <section>
-        <h2 className={styles.heading}>Concepts</h2>
-        <p className={styles.text}>
+      <section className={foundation.section}>
+        <h2 className={foundation.heading}>Concepts</h2>
+        <p className={foundation.text}>
           Each concept a person navigates to looks the same wherever it appears.
         </p>
         <div className={styles.row}>
@@ -35,9 +33,9 @@ function Icons() {
           ))}
         </div>
       </section>
-      <section>
-        <h2 className={styles.heading}>Sizes</h2>
-        <p className={styles.text}>16px beside interface text, 12px in badges.</p>
+      <section className={foundation.section}>
+        <h2 className={foundation.heading}>Sizes</h2>
+        <p className={foundation.text}>16px beside interface text, 12px in badges.</p>
         <div className={styles.row}>
           <span className={styles.item}>
             <Icon icon={GitCompareArrows} />

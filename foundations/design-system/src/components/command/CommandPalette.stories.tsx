@@ -6,6 +6,7 @@ import { expect, fn, screen, waitFor } from "storybook/test";
 import { Button } from "../button/Button.tsx";
 import { settled } from "../testing.ts";
 import { type Command, type CommandGroup, CommandPalette } from "./CommandPalette.tsx";
+import { framed } from "../docs.ts";
 
 const meta = {
   title: "Components/Command palette",
@@ -98,16 +99,13 @@ function Palette({ defaultOpen = false }: { defaultOpen?: boolean }) {
   );
 }
 
-// Open from the start, over the page, so on the docs page it has a frame of its own.
-const framed = { docs: { story: { inline: false, height: "36rem" } } };
-
 const options = () => screen.getAllByRole("option");
 const highlighted = () => options().find((option) => option.hasAttribute("data-highlighted"));
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
 /**
- * A person types to narrow the commands, by name or by where they sit, such
- * as a Finding's Investigation. The first match is highlighted, so Enter runs
+ * Press Search, then type to narrow the commands, by name or by where they
+ * sit, such as a Finding's Investigation. The first match is highlighted, so Enter runs
  * it; arrow keys move to another.
  */
 export const SearchAndGo: Story = {
@@ -167,9 +165,13 @@ export const SearchAndGo: Story = {
   },
 };
 
-/** Open over the page, near the top, with its commands in groups. */
+/**
+ * Open over the page, near the top, with its commands in groups. Type to
+ * narrow them, such as "plan", by name or by where they sit: what matches is
+ * marked.
+ */
 export const Open: Story = {
-  parameters: framed,
+  parameters: framed("36rem"),
   args: { open: true, onOpenChange: () => undefined, label: "", groups },
   render: () => <Palette defaultOpen />,
   play: async () => {
@@ -180,7 +182,8 @@ export const Open: Story = {
 
 /** A Finding found by where it sits, as a person narrows the commands. */
 export const Narrowed: Story = {
-  parameters: framed,
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   args: { open: true, onOpenChange: () => undefined, label: "", groups },
   render: () => <Palette defaultOpen />,
   play: async ({ userEvent }) => {
@@ -240,10 +243,12 @@ function SearchedOnAServer() {
  * When something else searches, such as a server, the palette shows its
  * results as they are, without narrowing them again, and says while they're
  * on their way. It says nothing matches only once a search has found nothing.
+ * Here a server finds Findings whose names start with the query, such as
+ * "the".
  */
 export const SearchedElsewhere: Story = {
   name: "Searched elsewhere",
-  parameters: framed,
+  parameters: framed("36rem"),
   args: { open: true, onOpenChange: () => undefined, label: "", groups },
   render: () => <SearchedOnAServer />,
   play: async ({ canvas, userEvent, step }) => {

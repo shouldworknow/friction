@@ -37,7 +37,8 @@ const turned = (trigger: HTMLElement) => {
  * Space. Its chevron turns to point at it, and focus tints and underlines
  * the summary.
  */
-export const Toggle: Story = {
+export const ShownAndHidden: Story = {
+  name: "Shown and hidden",
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const trigger = canvas.getByRole("button", { name: "Run configuration" });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
@@ -87,7 +88,7 @@ export const Open: Story = {
   },
 };
 
-/** The browser's find-in-page reaches hidden detail, and shows it. */
+/** In browsers that support it, find-in-page reaches hidden detail, and shows it. */
 export const FoundInPage: Story = {
   name: "Found in the page",
   play: async ({ canvas, canvasElement }) => {

@@ -20,11 +20,11 @@ export interface CitationProps {
  *
  * - Citing the Evidence for a statement, such as an Observation or a
  *   Finding, right after what it supports.
- * - Its label briefly, such as "2·14" for Step 14 of Run 2, and its name in
- *   full, such as "Run 2, Step 14".
  * - **Current** for the Evidence shown beside the statement.
  *
- * Copying the statement copies only what's shown.
+ * Give its label briefly, such as "2·14" for Step 14 of Run 2, and its name
+ * in full, such as "Run 2, Step 14". Copying the statement copies only
+ * what's shown.
  *
  * ## Avoid
  *

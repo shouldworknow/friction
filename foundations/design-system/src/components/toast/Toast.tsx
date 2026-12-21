@@ -47,7 +47,7 @@ const { viewport } = toast();
  *
  * ## When to use
  *
- * - **Neutral** to inform, such as a Run that started.
+ * - **Neutral**, the default, to inform, such as a Run that started.
  * - **Success** for something that went as intended, such as an archived
  *   Investigation.
  * - **Warning** for something that needs attention, such as an interrupted
@@ -57,10 +57,10 @@ const { viewport } = toast();
  *   what they just did. Since the toast goes, the page offers the same action
  *   too.
  *
- * `show` takes a `title`, and a `description`, `tone` and `action` when they
- * help, as `ToastOptions` describes, and returns an id.
- * Say what just happened in its title, in a sentence. Take a toast away with
- * `dismiss` once it no longer applies, such as when the Run it announced
+ * Show one with `show({ title, description, tone, action })`, which returns
+ * its id. Its title says what just happened, in a sentence; a description, a
+ * tone and an action are there when they help. Take it away with
+ * `dismiss(id)` once it no longer applies, such as when the Run it announced
  * finishes. Three show at a time: beyond that, the oldest makes way for the
  * newest.
  *

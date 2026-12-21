@@ -24,7 +24,8 @@ function Refresh() {
  * browsing the page later comes across it. Stories have one around them, as
  * an app's shell does.
  */
-export const Announces: Story = {
+export const AnnouncedAfterARefresh: Story = {
+  name: "Announced after a refresh",
   args: { children: null },
   render: () => <Refresh />,
   play: async ({ canvas, userEvent }) => {

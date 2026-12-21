@@ -26,7 +26,8 @@ export const Playground: Story = {
  * Its edge strengthens under the pointer, and focus underlines the label, as
  * on other controls. The space beside the label doesn't respond.
  */
-export const Toggle: Story = {
+export const TurnedOnAndOff: Story = {
+  name: "Turned on and off",
   args: { description: "4 of the 5 Runs. The others didn’t show it." },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const checkbox = canvas.getByRole("checkbox", { name: args.label });

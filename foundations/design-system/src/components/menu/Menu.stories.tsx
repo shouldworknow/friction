@@ -5,6 +5,7 @@ import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { onPlatform, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Menu, type MenuOption, type MenuRootProps } from "./Menu.tsx";
+import { framed } from "../docs.ts";
 
 const meta = {
   title: "Components/Menu",
@@ -58,9 +59,6 @@ function SortFindings({ defaultOpen = false }: Pick<MenuRootProps, "defaultOpen"
     </Menu.Root>
   );
 }
-
-// Open from the start, and modal, so on the docs page it has a frame of its own.
-const framed = { docs: { story: { inline: false, height: "16rem" } } };
 
 const closed = () => waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
 
@@ -241,7 +239,7 @@ export const Places: Story = {
  */
 export const ShortcutsAndDelete: Story = {
   name: "Shortcuts, and a destructive action",
-  parameters: framed,
+  parameters: framed("16rem"),
   beforeEach: onPlatform("windows"),
   render: () => (
     <div style={{ minHeight: "12rem" }}>
@@ -278,7 +276,7 @@ export const ShortcutsAndDelete: Story = {
 
 /** Open, with its choices beneath the button. */
 export const Open: Story = {
-  parameters: framed,
+  parameters: framed("16rem"),
   render: () => (
     <div style={{ minHeight: "14rem" }}>
       <SortFindings defaultOpen />

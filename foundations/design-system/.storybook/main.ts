@@ -4,6 +4,7 @@ const config: StorybookConfig = {
   framework: "@storybook/react-vite",
   stories: ["../src/**/*.mdx", "../src/**/*.stories.tsx"],
   addons: ["@storybook/addon-a11y", "@storybook/addon-docs"],
+  storySorts: [{ order: ["Introduction", "Foundations", "Components", "Patterns"] }],
   core: {
     disableTelemetry: true,
     // The workspace's Vite config holds checks and tests, not build settings.

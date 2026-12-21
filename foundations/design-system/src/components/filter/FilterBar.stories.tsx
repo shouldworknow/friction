@@ -83,8 +83,8 @@ export const Applied: StoryObj = {
 };
 
 /**
- * The menu adds a filter for a field's values. Each filter says what it
- * keeps, and can change or go.
+ * Filter adds a filter for a field's values, such as Strong Findings. Each
+ * filter says what it keeps, and can change or go.
  */
 export const Filtering: StoryObj = {
   render: () => <FindingFilters />,
@@ -107,6 +107,8 @@ export const Filtering: StoryObj = {
 
 /** Once the filter focus was on is gone, focus moves to the menu that adds one. */
 export const Removing: StoryObj = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   render: () => <FindingFilters initial={{ Strength: ["Strong"], Run: ["Run 2", "Run 3"] }} />,
   play: async ({ canvas, userEvent }) => {
     const add = canvas.getByRole("button", { name: "Filter" });

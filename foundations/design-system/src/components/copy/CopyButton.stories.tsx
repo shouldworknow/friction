@@ -34,7 +34,8 @@ const wait = (milliseconds: number) =>
  * Copies text, such as a Record. A check confirms it worked for a moment, and
  * assistive technologies hear "Copied", each time.
  */
-export const Copies: Story = {
+export const CopyingARecord: Story = {
+  name: "Copying a Record",
   args: { text: record, label: "Copy Record" },
   play: async ({ canvas, userEvent }) => {
     const write = spyOn(navigator.clipboard, "writeText").mockResolvedValue();

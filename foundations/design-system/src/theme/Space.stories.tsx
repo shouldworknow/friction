@@ -1,13 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { css } from "../../styled-system/css";
+import { foundation } from "./foundation.ts";
 import { toCssVar } from "../../styled-system/helpers";
 import { scales, spacingSteps } from "./scales.ts";
 
 const styles = {
-  page: css({ layerStyle: "page", padding: "8", display: "grid", gap: "10" }),
-  heading: css({ textStyle: "interface.14", fontWeight: "medium", margin: "0" }),
-  text: css({ textStyle: "interface.13", color: "text.muted", maxWidth: "measure", margin: "0" }),
   list: css({
     display: "grid",
     gridTemplateColumns: "10rem 6rem 1fr",
@@ -16,8 +14,6 @@ const styles = {
     rowGap: "2",
     margin: "0",
   }),
-  name: css({ textStyle: "record.12", color: "text.default" }),
-  value: css({ textStyle: "record.12", color: "text.muted", margin: "0" }),
   bar: css({ height: "2", background: "text.muted", maxWidth: "full" }),
 };
 
@@ -32,8 +28,8 @@ function Scale({ entries }: { entries: [string, string, string][] }) {
     <dl className={styles.list}>
       {entries.map(([name, value, variable]) => (
         <div key={name} className={css({ display: "contents" })}>
-          <dt className={styles.name}>{name}</dt>
-          <dd className={styles.value}>{value}</dd>
+          <dt className={foundation.name}>{name}</dt>
+          <dd className={foundation.value}>{value}</dd>
           <dd className={css({ margin: "0" })}>
             <div aria-hidden className={styles.bar} style={{ width: variable }} />
           </dd>
@@ -45,13 +41,13 @@ function Scale({ entries }: { entries: [string, string, string][] }) {
 
 function Space() {
   return (
-    <div className={styles.page}>
-      <p className={styles.text}>
+    <div className={foundation.page}>
+      <p className={foundation.text}>
         Layout components space things with the steps; components carry their own sizes. Choose a
         layout component rather than a step where one fits.
       </p>
-      <section>
-        <h2 className={styles.heading}>Spacing, on a 4px scale</h2>
+      <section className={foundation.section}>
+        <h2 className={foundation.heading}>Spacing, on a 4px scale</h2>
         <Scale
           entries={spacingSteps.map((step) => [
             `${step}`,
@@ -60,8 +56,8 @@ function Space() {
           ])}
         />
       </section>
-      <section>
-        <h2 className={styles.heading}>Named sizes</h2>
+      <section className={foundation.section}>
+        <h2 className={foundation.heading}>Named sizes</h2>
         <Scale
           entries={sizes.map(([name, { value }]) => [name, value, toCssVar(`sizes.${name}`)])}
         />

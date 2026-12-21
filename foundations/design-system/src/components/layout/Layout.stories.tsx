@@ -36,7 +36,8 @@ export const Vertical: Story = {
 };
 
 /** An action after content keeps its natural width with `align="start"`. */
-export const Action: Story = {
+export const ActionAtNaturalWidth: Story = {
+  name: "An action at its natural width",
   render: () => (
     <Stack align="start" gap={3}>
       <Text as="p" variant="supporting">

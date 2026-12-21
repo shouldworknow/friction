@@ -123,11 +123,11 @@ Extend the [quality safeguards](development-environment.md#quality-safeguards) w
 
 Use Storybook as the reference for the design system, for people reading about a component and checking how it looks. Show its states with realistic synthetic data and keep the guidance readable as text for coding agents. Mark components that are still settling as drafts.
 
-Give each component a docs page generated from its code, so the page and the code can't disagree:
+Give each component a docs page generated from its code, so its props stay accurate and its guidance sits beside what it describes:
 
 - Write its guidance in the component’s description, its root’s for a compound component, or the stories’ for a family such as the figures: what it is, then **When to use**, **Avoid** and **Accessibility**.
-- Start its stories with a **Playground** that a person can try every prop in. A compound component lists the props of each part instead.
-- Make each other story an example worth reading, with a sentence-case name and a description. Tag stories that only test behaviour `!dev` and `!autodocs`, which keeps them off the sidebar and the page while they still run.
+- Start its stories with a **Playground** that a person can try every prop in. A compound component lists the props of each part instead, and one opened and closed by its caller, such as a confirmation, lists its props.
+- Make each other story an example worth reading, with a sentence-case name and a description. Render the state it shows, since play functions don't run on docs pages: they check it. Tag stories that only test behaviour `!dev` and `!autodocs`, which keeps them off the sidebar and the page while they still run.
 
 The design system lives in `foundations/design-system`. Run its Storybook with `vp run storybook` from the root. `vp test` runs every story as a test, with accessibility checks, under the light and dark system settings and with forced colors. It compares each story's final state with a reference screenshot in `screenshots/`. References come from Linux, as in CI, and other systems skip the comparison. After an intended visual change, run `vp test run --update` on Linux and review the changed images. When a comparison fails in CI, the run's `screenshot-diffs` artifact holds the actual and diff images, or the new reference for a story that has none.
 

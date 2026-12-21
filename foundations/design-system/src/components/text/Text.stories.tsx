@@ -20,7 +20,7 @@ export const Playground: StoryObj<typeof meta> = {
 };
 
 /**
- * Roles for runs of copy within surrounding text: a record and an emphasis
+ * Roles for text within its surroundings: a record and an emphasis
  * within a line, then supporting text with numeric figures, and a caption.
  */
 export const Roles: StoryObj = {

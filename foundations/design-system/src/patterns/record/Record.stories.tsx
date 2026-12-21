@@ -85,8 +85,8 @@ const log = Array.from(
 ).join("\n");
 
 /**
- * Long text shows its first lines until a person shows the rest, which the
- * browser's find-in-page reaches too.
+ * Long text shows its first lines until a person shows the rest, which
+ * find-in-page reaches too, in browsers that support it.
  */
 export const Long: Story = {
   name: "Long text",

@@ -11,6 +11,7 @@ import {
   Users,
 } from "lucide-react";
 import { expect, fn, screen, waitFor } from "storybook/test";
+import type { ReactNode } from "react";
 
 import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
 import { Button } from "../button/Button.tsx";
@@ -149,9 +150,9 @@ const paneContent = (
   </Stack>
 );
 
-function Screen() {
+function Screen({ withSidebar = sidebar }: { withSidebar?: ReactNode }) {
   return (
-    <Shell.Root sidebar={sidebar}>
+    <Shell.Root sidebar={withSidebar}>
       <Shell.Header actions={actions}>{breadcrumbs}</Shell.Header>
       <Shell.Content>
         <Shell.Main>{mainContent}</Shell.Main>
@@ -177,10 +178,12 @@ const width =
 /**
  * In a wide window: the sidebar, the main content and a pane beside it, each
  * scrolling on its own. A skip link, the first stop for the keyboard, passes
- * the sidebar.
+ * the sidebar. The pane sits beside the content from 1200 pixels, wider than
+ * a docs page, where it scrolls sideways.
  */
 export const Wide: Story = {
   args: { sidebar, children: null },
+  decorators: [width(1200)],
   render: () => <Screen />,
   play: async ({ canvas, userEvent, step }) => {
     const nav = canvas.getByRole("navigation", { name: "Acme" });
@@ -239,7 +242,7 @@ export const Medium: Story = {
 /**
  * In a narrow window, the sidebar opens in a drawer from the header. It closes
  * when a person follows one of its links, leaving focus to the new page, or
- * with its close button, returning focus to the menu.
+ * with its close button, returning focus to the button that opened it.
  */
 export const Narrow: Story = {
   args: { sidebar, children: null },
@@ -306,6 +309,38 @@ export const DrawerEscape: Story = {
     const button = canvas.getByRole("button", { name: "Open navigation" });
     await userEvent.click(button);
     await screen.findByRole("dialog", { name: "Navigation" });
+    await userEvent.keyboard("{Escape}");
+    await closed();
+    await expect(button).toHaveFocus();
+  },
+};
+
+/** Without a link to the current page, focus starts on the drawer itself, and Escape still closes it at once. */
+export const DrawerWithoutACurrentPage: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  args: { sidebar, children: null },
+  decorators: [width(375)],
+  render: () => (
+    <Screen
+      withSidebar={
+        <Shell.Sidebar>
+          <Navigation.Root aria-label="Acme">
+            <Navigation.List>
+              <Navigation.Item href="#findings" concept="Finding">
+                Findings
+              </Navigation.Item>
+            </Navigation.List>
+          </Navigation.Root>
+        </Shell.Sidebar>
+      }
+    />
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Open navigation" });
+    await userEvent.click(button);
+    const drawer = await screen.findByRole("dialog", { name: "Navigation" });
+    await waitFor(() => expect(drawer).toHaveFocus());
     await userEvent.keyboard("{Escape}");
     await closed();
     await expect(button).toHaveFocus();

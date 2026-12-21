@@ -117,7 +117,7 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
   // tooltip would take the first Escape.
   const popup = useRef<HTMLDivElement>(null);
   const initialFocus = () =>
-    popup.current?.querySelector<HTMLElement>("[aria-current=page]") ?? popup.current;
+    popup.current?.querySelector<HTMLElement>("a[aria-current=page]") ?? popup.current;
   return (
     <BaseDialog.Root
       handle={handle}

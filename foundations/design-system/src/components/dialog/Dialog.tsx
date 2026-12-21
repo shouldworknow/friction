@@ -37,12 +37,11 @@ export interface DialogSectionProps {
  *
  * - A task a person completes, or cancels, before returning to the page,
  *   such as starting a Comparison.
- * - Asking only for what the task needs, such as which Runs to repeat and
- *   what changed.
  *
- * End it with its `Actions`: a `Close`, such as "Cancel", then the one
- * primary button that completes the task. That button closes the dialog once
- * its task has started, by controlling `open`.
+ * Ask only for what the task needs, such as which Runs to repeat and what
+ * changed. End it with its `Actions`: a `Close`, such as "Cancel", then the
+ * one primary button that completes the task. That button closes the dialog
+ * once its task has started, by controlling `open`.
  *
  * ## Avoid
  *

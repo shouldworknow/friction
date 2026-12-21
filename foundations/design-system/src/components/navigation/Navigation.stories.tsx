@@ -33,7 +33,8 @@ const findings = [
  * beneath it, such as the most pressing Findings, and the current page stands
  * out. A view's name lines up with the others whether or not it has an icon.
  */
-export const Workspace: StoryObj = {
+export const WorkspaceViews: StoryObj = {
+  name: "A workspace's views",
   render: () => (
     <div style={{ width: 264 }}>
       <Navigation.Root aria-label="Acme">

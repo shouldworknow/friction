@@ -64,8 +64,8 @@ export const charactersShown = 2000;
  *   not every assistive technology names it unprompted.
  * - Its copy button is named after it, such as "Copy Request".
  * - The button that shows the rest of long text says how much there is,
- *   such as "Show all 40 lines", and whether it's open. The browser's
- *   find-in-page reaches the rest too, and shows it.
+ *   such as "Show all 40 lines", and whether it's open. In browsers that
+ *   support it, find-in-page reaches the rest too, and shows it.
  */
 export function Record({ label, origin, format = "text", children }: RecordProps) {
   const id = useId();

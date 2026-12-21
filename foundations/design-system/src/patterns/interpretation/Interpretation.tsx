@@ -30,7 +30,8 @@ export interface InterpretationProps {
  *
  * - What Friction observed, such as a request and its response: show it as
  *   a `Record`.
- * - An Observation, which states plainly what happened, without the accent.
+ * - An Observation, which states plainly what happened: set it in `Reading`,
+ *   without the accent.
  *
  * ## Accessibility
  *

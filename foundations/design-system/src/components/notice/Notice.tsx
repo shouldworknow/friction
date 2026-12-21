@@ -28,7 +28,7 @@ export interface NoticeProps {
  *
  * ## When to use
  *
- * - **Neutral** to inform, such as how Runs keep their Evidence.
+ * - **Neutral**, the default, to inform, such as how Runs keep their Evidence.
  * - **Success** for something that went as intended, where it matters later.
  * - **Warning** for something that needs attention, such as an interrupted Run.
  * - **Error** for something a person can fix, saying how.

@@ -42,7 +42,8 @@ export interface DisclosureProps {
  *   whether the detail is shown.
  * - Focus tints and underlines its summary. Forced colors restore the
  *   system's ring.
- * - The browser's find-in-page still reaches hidden detail, and shows it.
+ * - In browsers that support it, find-in-page still reaches hidden detail,
+ *   and shows it.
  */
 export function Disclosure({ summary, children, onOpenChange, ...state }: DisclosureProps) {
   return (

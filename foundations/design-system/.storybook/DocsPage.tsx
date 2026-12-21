@@ -1,7 +1,6 @@
-import { type ComponentProps, type PropsWithChildren, useEffect, useState } from "react";
+import { type PropsWithChildren, useEffect, useState } from "react";
 import {
   ArgTypes,
-  Canvas,
   Controls,
   Description,
   DocsContainer,
@@ -47,14 +46,6 @@ export function DocsPage() {
     </>
   );
 }
-
-// A story on a docs page fills its canvas with the page surface, which
-// pads it, as `withPage` in the preview does.
-function PageCanvas(props: ComponentProps<typeof Canvas>) {
-  return <Canvas layout="fullscreen" {...props} />;
-}
-
-export const docsComponents = { Canvas: PageCanvas };
 
 // Docs pages set their text in Friction's typefaces.
 const fonts = { fontBase: token("fonts.sans"), fontCode: token("fonts.mono") };

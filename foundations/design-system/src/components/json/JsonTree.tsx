@@ -53,7 +53,8 @@ export interface JsonTreeProps {
  * - Each object and array is the browser's own disclosure: Tab reaches it,
  *   and Enter or Space opens and closes it. Focus tints and underlines its
  *   row, and forced colors give it a ring.
- * - The browser's find-in-page reaches closed contents, and opens them.
+ * - In browsers that support it, find-in-page reaches closed contents, and
+ *   opens them.
  */
 export function JsonTree({ json, label }: JsonTreeProps) {
   const node = useMemo(() => parseJson(json), [json]);

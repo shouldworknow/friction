@@ -71,7 +71,8 @@ export const Hypothesis: Story = {
  * a color of its own and an icon whose shape says which way, so the color
  * never says it alone. In a dense view, such as a table, it drops its frame.
  */
-export const Change: Story = {
+export const ImprovementOrRegression: Story = {
+  name: "Improvement or Regression",
   args: { children: "Improvement" },
   render: () => (
     <Inline gap={2} align="center">

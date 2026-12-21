@@ -60,8 +60,9 @@ export interface AnnouncerProps {
  * - Announcing what happened where nothing visible changes that a person
  *   would notice, such as Findings refreshed or a copy that succeeded, with
  *   `useAnnounce`.
- * - **Urgent** for what a person must hear now, such as an action that
- *   failed. Otherwise a message waits its turn.
+ * - Urgent, with `announce(message, { urgent: true })`, for what a person
+ *   must hear now, such as an action that failed. Otherwise a message waits
+ *   its turn.
  * - Around a page only where there's no shell, which has one already.
  *
  * ## Avoid

@@ -89,8 +89,12 @@ export const ChooseAScenario: Story = {
   },
 };
 
-/** Open, its options beneath it, the chosen one checked. */
+/**
+ * Its options open beneath it, hanging from its edge and at least as wide,
+ * with the chosen one checked.
+ */
 export const Open: Story = {
+  name: "Options",
   args: { label: "Scenario", options: scenarios, defaultValue: "triage" },
   render: (args) => (
     <div style={{ minHeight: "12rem", maxWidth: "20rem", padding: "1rem" }}>

@@ -29,8 +29,9 @@ import { Count, Duration, Time } from "./Figures.tsx";
  *
  * - How widespread something is across a set, such as a Finding across
  *   Runs: use `Occurrences`.
- * - Relative times down a long list, such as a table of Runs: each is a stop
- *   for the keyboard, so show exact ones.
+ * - Relative times down a long list, such as a table of Runs, or within a
+ *   link: each takes focus of its own, a stop too many in a list and one
+ *   that can't be inside a link. Show exact ones there.
  *
  * ## Accessibility
  *

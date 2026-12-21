@@ -46,7 +46,8 @@ function FindingTabs() {
  * Views of a Finding, underlined. Arrow keys move between tabs, and Enter
  * selects one; a disabled tab can be focused but not selected.
  */
-export const Finding: Story = {
+export const ViewsOfAFinding: Story = {
+  name: "Views of a Finding",
   render: FindingTabs,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     const summary = canvas.getByRole("tab", { name: "Summary" });

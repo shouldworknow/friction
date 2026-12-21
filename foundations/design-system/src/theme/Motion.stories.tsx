@@ -1,12 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 import { css } from "../../styled-system/css";
+import { foundation } from "./foundation.ts";
 import { scales } from "./scales.ts";
 
 const styles = {
-  page: css({ layerStyle: "page", padding: "8", display: "grid", gap: "10" }),
-  heading: css({ textStyle: "interface.14", fontWeight: "medium", margin: "0" }),
-  text: css({ textStyle: "interface.13", color: "text.muted", maxWidth: "measure", margin: "0" }),
   list: css({
     display: "grid",
     gridTemplateColumns: "10rem 1fr",
@@ -14,8 +12,6 @@ const styles = {
     rowGap: "2",
     margin: "0",
   }),
-  name: css({ textStyle: "record.12", color: "text.default" }),
-  value: css({ textStyle: "record.12", color: "text.muted", margin: "0" }),
 };
 
 const groups = [
@@ -26,20 +22,20 @@ const groups = [
 
 function Motion() {
   return (
-    <div className={styles.page}>
-      <p className={styles.text}>
+    <div className={foundation.page}>
+      <p className={foundation.text}>
         Short, quiet transitions show where something came from and where it went. Each can be
         interrupted. With reduced motion, things fade rather than move, and animations that repeat
         stay still.
       </p>
       {groups.map(({ heading, tokens }) => (
-        <section key={heading}>
-          <h2 className={styles.heading}>{heading}</h2>
+        <section key={heading} className={foundation.section}>
+          <h2 className={foundation.heading}>{heading}</h2>
           <dl className={styles.list}>
             {Object.entries(tokens).map(([name, { value }]) => (
               <div key={name} className={css({ display: "contents" })}>
-                <dt className={styles.name}>{name}</dt>
-                <dd className={styles.value}>{value}</dd>
+                <dt className={foundation.name}>{name}</dt>
+                <dd className={foundation.value}>{value}</dd>
               </div>
             ))}
           </dl>

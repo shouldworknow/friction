@@ -23,28 +23,29 @@ export function Heading({ level, size = sizes[level], ...props }: HeadingProps) 
 export interface TextProps extends Semantics {
   /**
    * Its role. `supporting` is secondary information, such as a description.
-   * `caption` is a small note, such as a hint or a count. `emphasis` lifts a
-   * name or figure within a line. `record` sets an identifier or code in
-   * IBM Plex Mono.
+   * `caption` is a small note, such as a hint or where Evidence came from.
+   * `emphasis` lifts a name or figure within a line. `record` sets an
+   * identifier or code in IBM Plex Mono.
    */
   variant: "supporting" | "caption" | "emphasis" | "record";
   as?: "span" | "p" | "div" | "strong" | "code" | "li";
-  /** Sets figures to a fixed width, so counts and durations line up when compared. */
+  /** Sets figures to a fixed width, so they line up when compared, such as a score. */
   numeric?: boolean;
 }
 
 /**
- * Gives a run of copy a role. Everything else comes from its surroundings.
+ * Gives text a role. Everything else comes from its surroundings.
  *
  * ## When to use
  *
  * - **Supporting** for secondary information, such as a description.
- * - **Caption** for a small note, such as a hint or a count.
+ * - **Caption** for a small note, such as a hint or where Evidence came from.
  * - **Emphasis** to lift a name or figure within a line.
  * - **Record** for an identifier or code, such as a tool's name, in IBM Plex
  *   Mono.
- * - **Numeric** figures, set to a fixed width, so counts and durations line
- *   up when compared.
+ * - **Numeric** for figures that `Count` and `Duration` don't format, such as
+ *   a score, or "4 of 5 Runs" within a sentence, set to a fixed width so they
+ *   line up when compared.
  * - A `Heading` to name a section, at the level that keeps the outline
  *   meaningful. Its size follows from its level; set `size` when it should
  *   look more or less prominent, such as a dialog's title.

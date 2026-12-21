@@ -27,7 +27,8 @@ export const Playground: Story = {};
  * label, or with Space. Its thumb slides to the end, and focus underlines the
  * label, as on other controls.
  */
-export const Toggle: Story = {
+export const TurnedOnAndOff: Story = {
+  name: "Turned on and off",
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const control = canvas.getByRole("switch", { name: args.label });
     await expect(control).toHaveAccessibleDescription(args.description!);
