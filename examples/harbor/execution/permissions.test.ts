@@ -33,7 +33,7 @@ test("a permission change keeps the Action discoverable and prevents the write",
     state: "blocked",
     reason: "permission",
     isError: true,
-    feedback: "Friction blocked this action.",
+    message: "Friction blocked this action.",
   });
   expect(snapshot()).toEqual(before);
 });

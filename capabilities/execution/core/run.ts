@@ -2,7 +2,7 @@ export type Action = { id: string; name: string; params: unknown };
 
 export type ActionResult =
   | { state: "responded"; response: unknown; feedback: string; isError: boolean }
-  | { state: "blocked"; reason: "unknown-tool" | "permission"; feedback: string; isError: true };
+  | { state: "blocked"; reason: "unknown-tool" | "permission"; message: string; isError: true };
 
 export type Step = Action & ({ state: "attempted" } | ActionResult);
 

@@ -251,6 +251,8 @@ test("keeps an unknown Action in the conversation, blocks it locally and lets th
     "R1.STATUS": "finished",
   });
   expect(records["R1.STEP1"]).not.toHaveProperty("response");
+  expect(records["R1.STEP1"]).toHaveProperty("message", "Friction blocked this action.");
+  expect(records["R1.STEP1"]).not.toHaveProperty("feedback");
   expect(requests[1]).toContain("Friction blocked this action.");
 });
 
