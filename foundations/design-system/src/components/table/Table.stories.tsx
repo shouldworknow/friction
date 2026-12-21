@@ -2,8 +2,18 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect } from "storybook/test";
 
+import { RotateCcw } from "lucide-react";
+
+import { Button } from "../button/Button.tsx";
 import { Duration } from "../figures/Figures.tsx";
-import { computedStyle, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import {
+  computedStyle,
+  focusedControlStyle,
+  resolvedColor,
+  settled,
+  systemColor,
+  whenForced,
+} from "../testing.ts";
 import { Table } from "./Table.tsx";
 
 const meta = {
@@ -113,7 +123,8 @@ function useSorting() {
   return { rows: sortedRows(sorting), sortBy, sortOf };
 }
 
-function RunsTable() {
+// With `actions`, each row also has a button of its own.
+function RunsTable({ actions = false }: { actions?: boolean }) {
   const { rows, sortBy, sortOf } = useSorting();
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const select = (run: number, on: boolean) =>
@@ -137,6 +148,7 @@ function RunsTable() {
           <Table.Header align="end" sort={sortOf("steps")} onSort={() => sortBy("steps")}>
             Steps
           </Table.Header>
+          {actions && <Table.Header>Actions</Table.Header>}
         </Table.Row>
       </Table.Head>
       <Table.Body>
@@ -154,6 +166,11 @@ function RunsTable() {
             <Table.Cell align="end" numeric>
               {steps}
             </Table.Cell>
+            {actions && (
+              <Table.Cell>
+                <Button size="small" icon={RotateCcw} label={`Retry Run ${run}`} />
+              </Table.Cell>
+            )}
           </Table.Row>
         ))}
       </Table.Body>
@@ -167,19 +184,36 @@ const elementAtCenter = (element: Element) => {
   return document.elementFromPoint(x + width / 2, y + height / 2);
 };
 
+// Whether a column's sort arrow shows.
+const arrowShown = (header: HTMLElement) =>
+  getComputedStyle(header.querySelector("span")!).visibility === "visible";
+
 const runNames = (canvas: HTMLElement) =>
   [...canvas.querySelectorAll("tbody th")].map((cell) => cell.textContent);
 
 /**
  * Pressing a column's name sorts the rows by it, then the other way, and
- * says which way they're sorted.
+ * says which way they're sorted. A column that could sort them shows an
+ * arrow while hovered or focused.
  */
 export const Sorting: StoryObj = {
   render: () => <RunsTable />,
   play: async ({ canvas, canvasElement, userEvent }) => {
     const took = canvas.getByRole("button", { name: "Took" });
     await expect(took.closest("th")).not.toHaveAttribute("aria-sort");
-    await userEvent.click(took);
+    await expect(arrowShown(took)).toBe(false);
+    // Past the box that selects all Runs.
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(took).toHaveFocus();
+    await settled();
+    await expect(arrowShown(took)).toBe(true);
+    await expect(
+      computedStyle(took, "background-color", "text-decoration-line", "outline-style"),
+    ).toEqual(focusedControlStyle(canvasElement));
+    // Large enough to press.
+    await expect(took.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+    await userEvent.keyboard("{Enter}");
     await expect(took.closest("th")).toHaveAttribute("aria-sort", "ascending");
     await expect(runNames(canvasElement)).toEqual(["Run 2", "Run 1", "Run 4", "Run 3"]);
     await userEvent.keyboard("{Enter}");
@@ -188,18 +222,24 @@ export const Sorting: StoryObj = {
     // One column sorts the rows at a time.
     await userEvent.click(canvas.getByRole("button", { name: "Steps" }));
     await expect(took.closest("th")).not.toHaveAttribute("aria-sort");
+    await settled();
+    await expect(arrowShown(took)).toBe(false);
   },
 };
 
 /**
  * Rows selected for an action on several at once stand out. Selecting all
- * is partly checked while only some are.
+ * is partly checked while only some are. A press anywhere in a box's cell
+ * selects, and a box shows focus itself, having no words beside it.
  */
 export const Selection: StoryObj = {
   render: () => <RunsTable />,
   play: async ({ canvas, canvasElement, userEvent }) => {
     const all = canvas.getByRole("checkbox", { name: "Select all Runs" });
     const second = canvas.getByRole("checkbox", { name: "Select Run 2" });
+    await userEvent.tab();
+    await expect(all).toHaveFocus();
+    await expect(getComputedStyle(all).outlineStyle).toBe("solid");
     await userEvent.click(second);
     await expect(second).toBeChecked();
     await expect(all).toHaveAttribute("aria-checked", "mixed");
@@ -221,16 +261,23 @@ export const Selection: StoryObj = {
     await userEvent.click(all);
     await expect(second).not.toBeChecked();
     await userEvent.click(second);
+    // Just beside the box still reaches it, rather than the row's link.
+    const fourth = canvas.getByRole("checkbox", { name: "Select Run 4" });
+    const { right, top, height } = fourth.getBoundingClientRect();
+    const beside = document.elementFromPoint(right + 2, top + height / 2)!;
+    await expect(beside.closest("label")).toBe(fourth.closest("label"));
+    await userEvent.click(fourth.closest("label")!);
+    await expect(fourth).toBeChecked();
   },
 };
 
 /**
  * A row that leads somewhere responds to the pointer anywhere along it, and
  * its name is the link assistive technologies and the keyboard reach. Its
- * checkbox still selects it.
+ * checkbox and other controls still respond.
  */
 export const RowLinks: StoryObj = {
-  render: () => <RunsTable />,
+  render: () => <RunsTable actions />,
   play: async ({ canvas, userEvent }) => {
     const link = canvas.getByRole("link", { name: "Run 3" });
     await expect(link).toHaveAttribute("href", "#run-3");
@@ -239,5 +286,7 @@ export const RowLinks: StoryObj = {
     await expect(select.contains(elementAtCenter(select))).toBe(true);
     await userEvent.click(select);
     await expect(select).toBeChecked();
+    const retry = canvas.getByRole("button", { name: "Retry Run 3" });
+    await expect(retry.contains(elementAtCenter(retry))).toBe(true);
   },
 };

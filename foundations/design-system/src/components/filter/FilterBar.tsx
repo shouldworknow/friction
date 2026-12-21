@@ -1,7 +1,14 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { ChevronDown, ListFilter, X } from "lucide-react";
-import { type ReactNode, type RefObject, createContext, useContext, useRef } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  createContext,
+  useContext,
+  useLayoutEffect,
+  useRef,
+} from "react";
 
 import { filterBar } from "../../../styled-system/recipes";
 import { Button } from "../button/Button.tsx";
@@ -57,23 +64,45 @@ function Root({ label, menu, onClear, children }: FilterBarRootProps) {
             add.current?.focus();
           }}
         >
-          Clear
+          Clear filters
         </Button>
       )}
     </div>
   );
 }
 
+// Moves focus to the menu that adds filters when the filter it was on goes,
+// however it goes: removed, cleared, or emptied from its own menu.
+function useFocusWhenGone() {
+  const add = useContext(AddButton);
+  // Focus events reach here from the filter's menu too, through its portal.
+  const within = useRef(false);
+  useLayoutEffect(
+    () => () => {
+      if (within.current) add?.current?.focus();
+    },
+    [add],
+  );
+  return {
+    onFocus: () => {
+      within.current = true;
+    },
+    onBlur: () => {
+      within.current = false;
+    },
+  };
+}
+
 function Filter({ field, value, onRemove, children }: FilterBarFilterProps) {
   const add = useContext(AddButton);
+  const focus = useFocusWhenGone();
   const label = (
     <>
-      <span className={styles.field}>{field}</span>
-      {value}
+      <span className={styles.field}>{field}</span> {value}
     </>
   );
   return (
-    <div role="group" aria-label={`${field} filter`} className={styles.filter}>
+    <div role="group" aria-label={`${field} filter`} {...focus} className={styles.filter}>
       {children === undefined ? (
         <span className={styles.value}>{label}</span>
       ) : (

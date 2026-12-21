@@ -5,6 +5,7 @@ import { useState } from "react";
 import { commandPalette, dialog, field, menu } from "../../../styled-system/recipes";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { type Concept, conceptIcons } from "../icon/concepts.ts";
+import { firstMatch } from "./match.ts";
 
 const styles = commandPalette();
 const items = menu();
@@ -95,10 +96,9 @@ const searchable = (command: Command) =>
  * doesn't show, and then nothing is marked.
  */
 function Marked({ text, query }: { text: string; query: string }) {
-  const sought = query.trim().toLowerCase();
-  const at = sought === "" ? -1 : text.toLowerCase().indexOf(sought);
-  if (at === -1) return text;
-  const end = at + sought.length;
+  const match = firstMatch(text, query);
+  if (match === null) return text;
+  const [at, end] = match;
   return (
     <>
       {text.slice(0, at)}

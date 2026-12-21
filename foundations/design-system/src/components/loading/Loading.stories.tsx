@@ -54,7 +54,14 @@ export const ListSkeleton: Story = {
     await expect(rows).toHaveLength(4);
     await expect(rows[0]).toHaveAttribute("aria-hidden", "true");
     // Names of different lengths, as real ones are.
-    const widths = [...rows].map((row) => row.firstElementChild!.getBoundingClientRect().width);
-    await expect(new Set(widths).size).toBe(3);
+    const widths = [...rows].map(
+      (row) =>
+        Math.round(
+          (row.firstElementChild!.getBoundingClientRect().width /
+            row.getBoundingClientRect().width) *
+            100,
+        ) / 100,
+    );
+    await expect(widths).toEqual([0.67, 0.5, 0.75, 0.67]);
   },
 };

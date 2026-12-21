@@ -1,5 +1,5 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
-import { ArrowDown, ArrowUp, Check, Minus } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, Minus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { choice, table, tableCell } from "../../../styled-system/recipes";
@@ -108,11 +108,9 @@ function Header({ align = "start", sort, onSort, children }: TableHeaderProps) {
       {onSort ? (
         <button type="button" onClick={onSort} className={styles.sort}>
           {children}
-          {sorted && (
-            <span className={styles.sortIcon}>
-              <Icon icon={sortIcons[sort]} size={12} />
-            </span>
-          )}
+          <span className={styles.sortIcon}>
+            <Icon icon={sorted ? sortIcons[sort] : ArrowUpDown} size={12} />
+          </span>
         </button>
       ) : (
         children
@@ -148,17 +146,19 @@ function SelectBox({
   label: string;
 }) {
   return (
-    <BaseCheckbox.Root
-      checked={checked}
-      indeterminate={indeterminate}
-      onCheckedChange={(next) => onCheckedChange(next)}
-      aria-label={label}
-      className={box.control}
-    >
-      <BaseCheckbox.Indicator className={box.indicator}>
-        <Icon icon={indeterminate ? Minus : Check} size={12} />
-      </BaseCheckbox.Indicator>
-    </BaseCheckbox.Root>
+    <label className={styles.select}>
+      <BaseCheckbox.Root
+        checked={checked}
+        indeterminate={indeterminate}
+        onCheckedChange={(next) => onCheckedChange(next)}
+        aria-label={label}
+        className={box.control}
+      >
+        <BaseCheckbox.Indicator className={box.indicator}>
+          <Icon icon={indeterminate ? Minus : Check} size={12} />
+        </BaseCheckbox.Indicator>
+      </BaseCheckbox.Root>
+    </label>
   );
 }
 
@@ -166,7 +166,7 @@ function SelectBox({
 function SelectCell({ selected, onSelectedChange, label }: TableSelectCellProps) {
   return (
     <td
-      data-selected={selected ? "" : undefined}
+      data-row-selected={selected ? "" : undefined}
       className={tableCell({ kind: "data", select: true })}
     >
       <SelectBox

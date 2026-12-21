@@ -7,7 +7,9 @@ import { FilterBar } from "./FilterBar.tsx";
 
 const meta = {
   title: "Components/Filter bar",
-} satisfies Meta;
+  component: FilterBar.Root,
+  tags: ["draft"],
+} satisfies Meta<typeof FilterBar.Root>;
 
 export default meta;
 
@@ -81,19 +83,19 @@ function FindingFilters({ initial = {} }: { initial?: Chosen }) {
 export const Filtering: StoryObj = {
   render: () => <FindingFilters />,
   play: async ({ canvas, userEvent }) => {
-    await expect(canvas.queryByRole("button", { name: "Clear" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Clear filters" })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
     await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Strong" }));
     await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Moderate" }));
     await userEvent.keyboard("{Escape}");
     const strength = canvas.getByRole("group", { name: "Strength filter" });
-    await expect(strength).toHaveTextContent("StrengthStrong or Moderate");
+    await expect(strength).toHaveTextContent("Strength Strong or Moderate");
     // A filter's values change from the filter itself.
-    await userEvent.click(canvas.getByRole("button", { name: /^Strength/u }));
+    await userEvent.click(canvas.getByRole("button", { name: "Strength Strong or Moderate" }));
     await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Strong" }));
     await userEvent.keyboard("{Escape}");
-    await expect(strength).toHaveTextContent("StrengthModerate");
-    await expect(canvas.getByRole("button", { name: "Clear" })).toBeVisible();
+    await expect(strength).toHaveTextContent("Strength Moderate");
+    await expect(canvas.getByRole("button", { name: "Clear filters" })).toBeVisible();
   },
 };
 
@@ -105,9 +107,9 @@ export const Removing: StoryObj = {
     await userEvent.click(canvas.getByRole("button", { name: "Remove Strength filter" }));
     await expect(canvas.queryByRole("group", { name: "Strength filter" })).toBeNull();
     await waitFor(() => expect(add).toHaveFocus());
-    await userEvent.click(canvas.getByRole("button", { name: "Clear" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));
     await expect(canvas.queryByRole("group", { name: "Run filter" })).toBeNull();
-    await expect(canvas.queryByRole("button", { name: "Clear" })).toBeNull();
+    await expect(canvas.queryByRole("button", { name: "Clear filters" })).toBeNull();
     await expect(add).toHaveFocus();
   },
 };
@@ -115,4 +117,15 @@ export const Removing: StoryObj = {
 /** Filters that apply, as a list shows them. */
 export const Applied: StoryObj = {
   render: () => <FindingFilters initial={{ Strength: ["Strong", "Moderate"], Run: ["Run 2"] }} />,
+};
+
+/** A filter emptied from its own menu goes, and focus moves to the menu that adds one. */
+export const Emptied: StoryObj = {
+  render: () => <FindingFilters initial={{ Strength: ["Strong"] }} />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Strength Strong" }));
+    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Strong" }));
+    await expect(canvas.queryByRole("group", { name: "Strength filter" })).toBeNull();
+    await waitFor(() => expect(canvas.getByRole("button", { name: "Filter" })).toHaveFocus());
+  },
 };

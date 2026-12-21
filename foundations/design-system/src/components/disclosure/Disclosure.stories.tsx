@@ -1,8 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 
 import { Text } from "../text/Text.tsx";
-import { computedStyle, settled } from "../testing.ts";
+import { computedStyle, focusedControlStyle, settled } from "../testing.ts";
 import { Disclosure } from "./Disclosure.tsx";
 
 const meta = {
@@ -23,24 +23,45 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+// How far the chevron has turned, in degrees.
+const turned = (trigger: HTMLElement) => {
+  const { a, b } = new DOMMatrix(getComputedStyle(trigger.querySelector("span")!).transform);
+  return Math.round((Math.atan2(b, a) * 180) / Math.PI);
+};
+
 /**
  * Detail shown or hidden in place, by clicking its summary or with Enter or
- * Space. Its chevron turns to point at it, and focus underlines the summary.
+ * Space. Its chevron turns to point at it, and focus tints and underlines
+ * the summary.
  */
 export const Toggle: Story = {
-  play: async ({ args, canvas, userEvent }) => {
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
     const trigger = canvas.getByRole("button", { name: "Run configuration" });
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     const detail = canvas.getByText(/Claude, with the browser tool/, { selector: "p" });
     await expect(detail).not.toBeVisible();
 
+    await userEvent.click(trigger);
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(detail).toBeVisible();
+    await settled();
+    await expect(turned(trigger)).toBe(90);
+    await userEvent.keyboard(" ");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await settled();
+    await expect(turned(trigger)).toBe(0);
+
+    trigger.blur();
     await userEvent.tab();
     await settled();
     await expect(
-      computedStyle(canvas.getByText("Run configuration"), "text-decoration-line"),
-    ).toEqual({
-      "text-decoration-line": "underline",
-    });
+      computedStyle(
+        canvas.getByText("Run configuration"),
+        "background-color",
+        "text-decoration-line",
+        "outline-style",
+      ),
+    ).toEqual(focusedControlStyle(canvasElement));
     await userEvent.keyboard("{Enter}");
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     await expect(detail).toBeVisible();
@@ -65,8 +86,16 @@ export const Open: Story = {
 
 /** The browser's find-in-page reaches hidden detail, and shows it. */
 export const FoundInPage: Story = {
-  play: async ({ canvasElement }) => {
-    const panel = canvasElement.querySelector("[hidden]");
+  play: async ({ canvas, canvasElement }) => {
+    const panel = canvasElement.querySelector("[hidden]")!;
     await expect(panel).toHaveAttribute("hidden", "until-found");
+    // What the browser does once it finds text inside.
+    panel.dispatchEvent(new Event("beforematch", { bubbles: true }));
+    await waitFor(() =>
+      expect(canvas.getByRole("button", { name: "Run configuration" })).toHaveAttribute(
+        "aria-expanded",
+        "true",
+      ),
+    );
   },
 };

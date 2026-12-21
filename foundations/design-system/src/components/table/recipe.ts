@@ -1,13 +1,13 @@
 import { defineRecipe, defineSlotRecipe } from "@pandacss/dev";
 
 import { currentItem } from "../../theme/current.ts";
-import { focusLink } from "../../theme/focus.ts";
+import { focusLink, focusTint, focusUnderline } from "../../theme/focus.ts";
 import type { StrictRecipe, StrictSlotRecipe } from "../../theme/strict.ts";
 
 export const table = defineSlotRecipe({
   className: "table",
   description: "Values to compare across rows.",
-  slots: ["root", "table", "caption", "row", "link", "sort", "sortIcon"],
+  slots: ["root", "table", "caption", "row", "link", "sort", "sortIcon", "select"],
   base: {
     // Scrolls sideways rather than squeezing columns when space runs out.
     root: { overflowX: "auto" },
@@ -35,8 +35,13 @@ export const table = defineSlotRecipe({
       "&:has([data-row-link])": {
         position: "relative",
         "&:hover:not([aria-current=true])": { background: "surface.hover" },
+        // Other controls in the row stay above its link, so they still respond.
+        "& :is(a, button, input, select, textarea, [tabindex]):not([data-row-link])": {
+          position: "relative",
+          zIndex: "above",
+        },
       },
-      "&:has([data-selected])": currentItem,
+      "&:has([data-row-selected])": currentItem,
     },
     // Its row's name, whose click area stretches over the whole row.
     link: {
@@ -50,6 +55,9 @@ export const table = defineSlotRecipe({
       display: "inline-flex",
       alignItems: "center",
       gap: "1",
+      // Large enough to press, without making the header taller.
+      minHeight: "6",
+      marginBlock: "-1",
       padding: "0",
       font: "inherit",
       color: "inherit",
@@ -57,13 +65,32 @@ export const table = defineSlotRecipe({
       borderStyle: "none",
       cursor: "pointer",
       _hover: { color: "text.default" },
-      _focusVisible: { ...focusLink, textDecorationLine: "underline" },
+      _focusVisible: { ...focusUnderline, ...focusTint },
       "th[aria-sort] > &": { color: "text.default" },
     },
-    sortIcon: { display: "flex" },
+    // Which way the rows are sorted. A column that could sort them shows
+    // that it can while hovered or focused.
+    sortIcon: {
+      display: "flex",
+      "th:not([aria-sort]) button:not(:hover, :focus-visible) > &": { visibility: "hidden" },
+    },
+    // The whole cell selects its row, so a press beside the box doesn't
+    // follow the row's link.
+    select: {
+      display: "flex",
+      alignItems: "center",
+      paddingBlock: "2",
+      paddingInlineStart: "3",
+      paddingInlineEnd: "1",
+      cursor: "pointer",
+      // Without words beside it, the box shows focus itself.
+      "& > [role=checkbox]:focus-visible": { outlineStyle: "solid" },
+    },
   },
   staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "table" | "caption" | "row" | "link" | "sort" | "sortIcon">);
+} satisfies StrictSlotRecipe<
+  "root" | "table" | "caption" | "row" | "link" | "sort" | "sortIcon" | "select"
+>);
 
 export const tableCell = defineRecipe({
   className: "table-cell",
@@ -85,15 +112,10 @@ export const tableCell = defineRecipe({
       rowHeader: { fontWeight: "regular" },
       data: {},
     },
-    // Holds a checkbox, which stays above a link stretched over its row.
+    // Holds a checkbox and the label around it, which stay above a link
+    // stretched over the row.
     select: {
-      true: {
-        width: "0",
-        paddingInlineEnd: "0",
-        position: "relative",
-        zIndex: "above",
-        verticalAlign: "middle",
-      },
+      true: { width: "0", padding: "0", position: "relative", zIndex: "above" },
     },
     align: { start: {}, end: { textAlign: "end" } },
     numeric: { true: { fontVariantNumeric: "tabular-nums" } },

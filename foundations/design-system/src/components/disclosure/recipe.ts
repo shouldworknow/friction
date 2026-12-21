@@ -1,6 +1,6 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
-import { focusUnderline, withoutRing } from "../../theme/focus.ts";
+import { focusTint, focusUnderline } from "../../theme/focus.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 type Slot = "root" | "trigger" | "icon" | "label" | "panel";
@@ -26,7 +26,8 @@ export const disclosure = defineSlotRecipe({
       borderStyle: "none",
       cursor: "pointer",
       textAlign: "start",
-      _focusVisible: withoutRing,
+      // Its label shows focus, with a ring of its own in forced colors.
+      _focusVisible: { outlineStyle: "none" },
     },
     // Points at the detail: across while hidden, down once shown.
     icon: {
@@ -37,7 +38,7 @@ export const disclosure = defineSlotRecipe({
       transitionTimingFunction: "standard",
       "[data-panel-open] > &": { transform: "rotate(90deg)" },
     },
-    label: { "button:focus-visible > &": focusUnderline },
+    label: { "button:focus-visible > &": { ...focusUnderline, ...focusTint } },
     // Lined up with the label, past the chevron.
     panel: { paddingInlineStart: "6", paddingBlockEnd: "2" },
   },
