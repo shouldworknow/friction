@@ -47,7 +47,7 @@ function Swatch({ role, theme }: { role: Definition; theme: Theme }) {
         style={{ background: toCssVar(`colors.${role.path}`) }}
       />
       <span className={styles.reference}>
-        {theme === "light" ? "Light" : "Dark"} · {referencedColor(valueIn(role, theme))}
+        {theme === "light" ? "Light" : "Dark"}: {referencedColor(valueIn(role, theme))}
       </span>
     </div>
   );

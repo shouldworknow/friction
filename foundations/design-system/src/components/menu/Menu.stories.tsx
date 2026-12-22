@@ -331,7 +331,8 @@ export const ShortcutsAndDelete: Story = {
   play: async ({ canvasElement, userEvent }) => {
     const duplicate = await screen.findByRole("menuitem", { name: "Duplicate" });
     await expect(duplicate).toHaveAttribute("aria-keyshortcuts", "Control+D");
-    await expect(duplicate).toHaveTextContent("Ctrl D");
+    const caps = [...duplicate.querySelectorAll("kbd kbd")].map((cap) => cap.textContent);
+    await expect(caps).toEqual(["Ctrl", "D"]);
     const remove = screen.getByRole("menuitem", { name: "Delete Investigation" });
     const red = resolvedColor("destructive.text", canvasElement);
     await expect(getComputedStyle(remove).color).toBe(whenForced(systemColor("CanvasText"), red));

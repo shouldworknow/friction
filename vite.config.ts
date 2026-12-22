@@ -27,6 +27,7 @@ export default defineConfig({
       "max-depth": ["error", 3],
       "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],
       "design-system/semantic-tokens": "error",
+      "design-system/no-middle-dot": "error",
     },
     overrides: [
       {

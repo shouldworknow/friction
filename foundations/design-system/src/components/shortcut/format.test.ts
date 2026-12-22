@@ -1,31 +1,31 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { ariaKeyShortcuts, shortcutLabel, spokenShortcut } from "./format.ts";
+import { ariaKeyShortcuts, shortcutKeys, spokenShortcut } from "./format.ts";
 
-describe("shortcutLabel", () => {
+describe("shortcutKeys", () => {
   test.each([
-    ["Mod+K", true, "⌘K"],
-    ["Mod+K", false, "Ctrl K"],
-    ["Shift+Mod+P", true, "⇧⌘P"],
-    ["Shift+Mod+P", false, "Ctrl Shift P"],
-    ["Alt+ArrowUp", true, "⌥↑"],
-    ["Escape", false, "Esc"],
-    ["Enter", true, "↵"],
-    ["Mod+Space", true, "⌘Space"],
-    ["Shift+Tab", false, "Shift Tab"],
-    ["Shift+Tab", true, "⇧⇥"],
-    ["Backspace", false, "Backspace"],
-    ["Mod+Backspace", true, "⌘⌫"],
-    ["Mod++", false, "Ctrl +"],
-    ["Mod+k", true, "⌘K"],
-  ])("%s on a Mac (%s) reads as %s", (keys, mac, label) => {
-    expect(shortcutLabel(keys, mac)).toBe(label);
+    ["Mod+K", true, ["⌘", "K"]],
+    ["Mod+K", false, ["Ctrl", "K"]],
+    ["Shift+Mod+P", true, ["⇧", "⌘", "P"]],
+    ["Shift+Mod+P", false, ["Ctrl", "Shift", "P"]],
+    ["Alt+ArrowUp", true, ["⌥", "↑"]],
+    ["Escape", false, ["Esc"]],
+    ["Enter", true, ["↵"]],
+    ["Mod+Space", true, ["⌘", "Space"]],
+    ["Shift+Tab", false, ["Shift", "Tab"]],
+    ["Shift+Tab", true, ["⇧", "⇥"]],
+    ["Backspace", false, ["Backspace"]],
+    ["Mod+Backspace", true, ["⌘", "⌫"]],
+    ["Mod++", false, ["Ctrl", "+"]],
+    ["Mod+k", true, ["⌘", "K"]],
+  ])("%s on a Mac (%s) shows the keys %j", (keys, mac, shown) => {
+    expect(shortcutKeys(keys, mac)).toEqual(shown);
   });
 });
 
 test("refuses a modifier it doesn't know, rather than drop it", () => {
-  expect(() => shortcutLabel("Ctrl+K", false)).toThrow(/Ctrl/);
-  expect(() => shortcutLabel("Cmd+K", true)).toThrow(/Cmd/);
+  expect(() => shortcutKeys("Ctrl+K", false)).toThrow(/Ctrl/);
+  expect(() => shortcutKeys("Cmd+K", true)).toThrow(/Cmd/);
 });
 
 describe("ariaKeyShortcuts", () => {

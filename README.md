@@ -6,7 +6,7 @@ Friction aims to help developers understand and improve how humans and AI agents
 
 The [first prototype](docs/prototype.md) will explore how AI agents experience MCP servers.
 
-[Product vision](docs/product.md) · [Engineering principles](docs/engineering.md) · [Apache 2.0](LICENSE)
+See also [Product vision](docs/product.md), [Engineering principles](docs/engineering.md) and [Apache 2.0](LICENSE).
 
 ## Development
 

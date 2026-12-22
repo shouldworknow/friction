@@ -80,4 +80,4 @@ Use Vitest for automated tests, Vitest Browser Mode for frontend behavior and Pl
 
 Use [Vitest and Effect for evaluations](technical-findings.md#evaluations-and-observability), starting with analysis quality. Keep evaluation criteria, results and CI decisions independent of experiment tracking.
 
-[Product vision](product.md) · [Strategy](strategy.md) · [Experience principles](experience.md) · [Engineering principles](engineering.md) · [Architecture](architecture.md)
+See also [Product vision](product.md), [Strategy](strategy.md), [Experience principles](experience.md), [Engineering principles](engineering.md) and [Architecture](architecture.md).

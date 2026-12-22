@@ -21,7 +21,7 @@ const part = {
 export const filterBar = defineSlotRecipe({
   className: "filter-bar",
   description: "Filters that narrow a list, and the means to add, change and clear them.",
-  slots: ["root", "filter", "value", "field", "remove"],
+  slots: ["root", "filter", "value", "icon", "field", "remove"],
   base: {
     root: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2" },
     // A quiet chip, edged like a panel rather than a control, so the filters
@@ -55,6 +55,8 @@ export const filterBar = defineSlotRecipe({
       "span&": { cursor: "default", _hover: { backgroundColor: "transparent" } },
     },
     field: { color: "text.muted", fontWeight: "regular" },
+    // Its field's icon, quiet like the field's name.
+    icon: { display: "inline-flex", color: "text.muted" },
     // Within the chip, after its values, without a line between.
     remove: {
       ...part,
@@ -69,4 +71,4 @@ export const filterBar = defineSlotRecipe({
     },
   },
   staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "filter" | "value" | "field" | "remove">);
+} satisfies StrictSlotRecipe<"root" | "filter" | "value" | "icon" | "field" | "remove">);

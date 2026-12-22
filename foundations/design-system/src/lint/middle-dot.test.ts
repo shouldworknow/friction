@@ -1,0 +1,15 @@
+import { expect, test } from "vite-plus/test";
+
+import { middleDots } from "./middle-dot.ts";
+
+// Written as an escape, so this file passes the rule it tests.
+const dot = "\u00B7";
+
+test("finds each middle dot, wherever it is", () => {
+  const text = `const a = "Request ${dot} Run 2";\n// Run 2 ${dot} Step 14\n<p>5 Runs ${dot} 2 Findings</p>`;
+  expect(middleDots(text)).toEqual([19, 38, 58]);
+});
+
+test("allows text without one, and other dots", () => {
+  expect(middleDots(`Finished in 18 Steps. R2 S14, Ctrl \u2022 K \u2219`)).toEqual([]);
+});

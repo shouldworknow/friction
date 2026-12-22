@@ -70,6 +70,7 @@ export const menu = defineSlotRecipe({
     groupLabel: {
       display: "flex",
       alignItems: "center",
+      gap: "1",
       minHeight: "control",
       paddingInline: "2",
       textStyle: "interface.12",

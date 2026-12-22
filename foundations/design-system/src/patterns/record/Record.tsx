@@ -1,5 +1,5 @@
 import { Collapsible } from "@base-ui/react/collapsible";
-import { type ReactNode, useId, useMemo } from "react";
+import { useMemo } from "react";
 
 import { record } from "../../../styled-system/recipes";
 import { CopyButton } from "../../components/copy/CopyButton.tsx";
@@ -10,11 +10,11 @@ export interface RecordProps {
   /** What the Record captures, such as "Request" or "Message". */
   label: string;
   /**
-   * Where it came from, such as "Run 2, Step 14". A link can lead to the
-   * surrounding interactions. Leave it out where the surroundings say, as
-   * within a step of a Run.
+   * Where it came from: briefly, as shown, such as "R2 S14", and in full, as
+   * assistive technologies say it, such as "Run 2, Step 14". Leave it out
+   * where the surroundings say, as within a step of a Run.
    */
-  origin?: ReactNode;
+  origin?: { label: string; name: string };
   /**
    * `json` for a JSON value, such as a tool's arguments or response, whose
    * objects and arrays open and close. Text that isn't JSON shows as it is.
@@ -47,9 +47,9 @@ export const charactersShown = 2000;
  *   tree whose objects and arrays open and close. JSON that doesn't parse,
  *   such as a response cut short, shows as text.
  *
- * Give it an origin, such as "Run 2, Step 14", which can link to the
- * surrounding interactions. Leave it out where the surroundings say, as
- * within a Step of a Run.
+ * Give it an origin, such as R2 S14 for Step 14 of Run 2, briefly as shown
+ * and in full as said. Leave it out where the surroundings say, as within a
+ * Step of a Run.
  *
  * ## Avoid
  *
@@ -60,7 +60,7 @@ export const charactersShown = 2000;
  *
  * ## Accessibility
  *
- * - A figure named by its caption, such as "Request · Run 2, Step 14", since
+ * - A figure named by its caption, such as "Request, Run 2, Step 14", since
  *   not every assistive technology names it unprompted.
  * - Its copy button is named after it, such as "Copy Request".
  * - The button that shows the rest of long text says how much there is,
@@ -68,17 +68,19 @@ export const charactersShown = 2000;
  *   support it, find-in-page reaches the rest too, and shows it.
  */
 export function Record({ label, origin, format = "text", children }: RecordProps) {
-  const id = useId();
   return (
-    // Named after its caption, which not every assistive technology does unprompted.
-    <figure aria-labelledby={id} className={styles.root}>
+    // Named after its caption, which not every assistive technology does
+    // unprompted, in words rather than from it, so the brief origin isn't said.
+    <figure aria-label={origin ? `${label}, ${origin.name}` : label} className={styles.root}>
       <figcaption className={styles.caption}>
-        <span id={id}>
+        <span>
           <span className={styles.label}>{label}</span>
           {origin && (
             <>
-              {" · "}
-              <span>{origin}</span>
+              <span aria-hidden className={styles.origin}>
+                {origin.label}
+              </span>
+              <span className={styles.spoken}>, {origin.name}</span>
             </>
           )}
         </span>

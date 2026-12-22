@@ -182,6 +182,10 @@ const width =
     </div>
   );
 
+/** The keys a shortcut shows, one for each cap. */
+const keysOf = (element: Element) =>
+  [...element.querySelectorAll("kbd kbd")].map((cap) => cap.textContent);
+
 /**
  * In a wide window: the sidebar, the main content and a pane beside it, each
  * scrolling on its own. A skip link, the first stop for the keyboard, passes
@@ -454,7 +458,7 @@ export const Search: Story = {
 
     await step("opens from the button or with Ctrl K", async () => {
       await expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K");
-      await expect(search).toHaveTextContent("Ctrl K");
+      await expect(keysOf(search)).toEqual(["Ctrl", "K"]);
       await userEvent.click(search);
       await expect(searched).toHaveBeenCalledTimes(1);
       await userEvent.click(canvas.getByRole("main"));
@@ -512,7 +516,8 @@ export const SearchOnAMac: Story = {
     searched.mockClear();
     const search = canvas.getByRole("button", { name: "Search" });
     await expect(search).toHaveAttribute("aria-keyshortcuts", "Meta+K");
-    await expect(search).toHaveTextContent("⌘K");
+    // ⌘ is drawn, so its cap holds no text.
+    await expect(keysOf(search)).toEqual(["", "K"]);
     await userEvent.keyboard("{Meta>}k{/Meta}");
     await expect(searched).toHaveBeenCalledOnce();
     await userEvent.keyboard("{Control>}k{/Control}");

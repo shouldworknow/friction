@@ -1,8 +1,39 @@
+import {
+  ArrowBigUp,
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowRightToLine,
+  ArrowUp,
+  ChevronUp,
+  Command,
+  CornerDownLeft,
+  Delete,
+  Option,
+} from "lucide-react";
+
 import { shortcut } from "../../../styled-system/recipes";
 import { useApple } from "../client.ts";
-import { shortcutLabel, spokenShortcut } from "./format.ts";
+import { Icon, type LucideIcon } from "../icon/Icon.tsx";
+import { shortcutKeys, spokenShortcut } from "./format.ts";
 
 const styles = shortcut();
+
+// Symbols drawn rather than set in type, which few fonts have, so they sit
+// level with the letters beside them.
+const drawn: Record<string, LucideIcon> = {
+  "⌘": Command,
+  "⇧": ArrowBigUp,
+  "⌥": Option,
+  "⌃": ChevronUp,
+  "↑": ArrowUp,
+  "↓": ArrowDown,
+  "←": ArrowLeft,
+  "→": ArrowRight,
+  "↵": CornerDownLeft,
+  "⇥": ArrowRightToLine,
+  "⌫": Delete,
+};
 
 export interface ShortcutProps {
   /** The keys, such as "Mod+K": `Mod` is ⌘ on Apple's platforms and Ctrl elsewhere. */
@@ -15,8 +46,8 @@ export interface ShortcutProps {
 }
 
 /**
- * A keyboard shortcut, as the person's platform shows it, such as ⌘K or
- * Ctrl K.
+ * A keyboard shortcut, as the person's platform shows it, each key on a cap
+ * of its own, such as ⌘ K or Ctrl K.
  *
  * ## When to use
  *
@@ -42,18 +73,22 @@ export interface ShortcutProps {
  */
 export function Shortcut({ keys, decorative = false }: ShortcutProps) {
   const mac = useApple();
-  const label = shortcutLabel(keys, mac);
-  if (decorative) {
-    return (
-      <kbd aria-hidden className={styles.root}>
-        {label}
-      </kbd>
-    );
-  }
+  const caps = (
+    <span aria-hidden className={styles.keys}>
+      {shortcutKeys(keys, mac).map((key) => {
+        const symbol = drawn[key];
+        return (
+          <kbd key={key} className={styles.key}>
+            {symbol ? <Icon icon={symbol} size={12} /> : key}
+          </kbd>
+        );
+      })}
+    </span>
+  );
   return (
     <kbd className={styles.root}>
-      <span aria-hidden>{label}</span>
-      <span className={styles.spoken}>{spokenShortcut(keys, mac)}</span>
+      {caps}
+      {!decorative && <span className={styles.spoken}>{spokenShortcut(keys, mac)}</span>}
     </kbd>
   );
 }

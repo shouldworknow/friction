@@ -94,4 +94,4 @@ Measure setup time, incremental and full verification times, and resource usage 
 
 Evaluate the development environment with independent coding agents performing realistic tasks. Check whether they can discover commands, understand failures, correct mistakes and verify their work without weakening safeguards.
 
-[Engineering principles](engineering.md) · [Technology stack](technology-stack.md) · [Development workflow](development-workflow.md)
+See also [Engineering principles](engineering.md), [Technology stack](technology-stack.md) and [Development workflow](development-workflow.md).

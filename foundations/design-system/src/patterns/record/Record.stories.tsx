@@ -20,7 +20,11 @@ const request = `{ "team": "web", "name": "Cycle 31",
 
 /** Try each prop. */
 export const Playground: Story = {
-  args: { label: "Request", origin: "Run 2, Step 14", children: request },
+  args: {
+    label: "Request",
+    origin: { label: "R2 S14", name: "Run 2, Step 14" },
+    children: request,
+  },
 };
 
 /**
@@ -29,20 +33,26 @@ export const Playground: Story = {
  */
 export const RequestAndResponse: Story = {
   name: "A request and its response",
-  args: { label: "Request", origin: "Run 2, Step 14", children: request },
+  args: {
+    label: "Request",
+    origin: { label: "R2 S14", name: "Run 2, Step 14" },
+    children: request,
+  },
   render: (args) => (
     <Stack gap={3}>
       <Record {...args} />
-      <Record label="Response" origin="Run 2, Step 14">
+      <Record label="Response" origin={{ label: "R2 S14", name: "Run 2, Step 14" }}>
         {`{ "id": "cyc_31", "status": "created" }`}
       </Record>
     </Stack>
   ),
   play: async ({ canvas, userEvent }) => {
-    const record = canvas.getByRole("figure", { name: "Request · Run 2, Step 14" });
+    const record = canvas.getByRole("figure", { name: "Request, Run 2, Step 14" });
+    // Its origin shows briefly, after a gap, and is said in full.
+    await expect(within(record).getByText("R2 S14")).toBeVisible();
     // Verbatim: line breaks and indentation stay as captured.
     await expect(record.querySelector("pre")?.textContent).toBe(request);
-    await expect(canvas.getByRole("figure", { name: "Response · Run 2, Step 14" })).toBeVisible();
+    await expect(canvas.getByRole("figure", { name: "Response, Run 2, Step 14" })).toBeVisible();
     // Its copy button's corners follow the Record's, as hover and focus fill it.
     const copy = within(record).getByRole("button", { name: "Copy Request" });
     await expect(radius(copy)).toBe(nestedRadius(copy, record));
@@ -62,7 +72,7 @@ export const LongLine: Story = {
   name: "A long line",
   args: {
     label: "Message",
-    origin: "Run 4, Step 9",
+    origin: { label: "R4 S9", name: "Run 4, Step 9" },
     children:
       "Cycle 31 runs 4–15 January. Assigning 42 points across 4 members: amira, jonas, priya and wen, with the rest held for the next cycle.",
   },
@@ -94,7 +104,7 @@ const log = Array.from(
  */
 export const Long: Story = {
   name: "Long text",
-  args: { label: "Log", origin: "Run 3", children: log },
+  args: { label: "Log", origin: { label: "R3", name: "Run 3" }, children: log },
   play: async ({ canvas, userEvent, step }) => {
     const last = canvas.getByText(/ENG-139/);
     const more = canvas.getByRole("button", { name: "Show all 40 lines" });
@@ -141,7 +151,7 @@ const minified = Array.from({ length: 300 }, (_, index) => `ENG-${1000 + index}:
  */
 export const LongSingleLine: Story = {
   name: "A very long line",
-  args: { label: "Output", origin: "Run 3", children: minified },
+  args: { label: "Output", origin: { label: "R3", name: "Run 3" }, children: minified },
   play: async ({ canvas, userEvent }) => {
     const pre = canvas.getByRole("figure").querySelector("pre")!;
     const more = canvas.getByRole("button", {
@@ -159,12 +169,12 @@ export const Json: Story = {
   name: "JSON",
   args: {
     label: "Response",
-    origin: "Run 2, Step 15",
+    origin: { label: "R2 S15", name: "Run 2, Step 15" },
     format: "json",
     children: `{"cycle": {"id": "cyc_31", "status": "draft"}, "assigned": ["ENG-142", "ENG-157"], "points": 42}`,
   },
   play: async ({ canvas }) => {
-    const record = canvas.getByRole("figure", { name: "Response · Run 2, Step 15" });
+    const record = canvas.getByRole("figure", { name: "Response, Run 2, Step 15" });
     const tree = within(record).getByRole("list", { name: "Response" });
     await expect(within(tree).getByText("cycle:")).toBeVisible();
     await expect(within(tree).getByText('"cyc_31"')).toBeVisible();
@@ -176,7 +186,7 @@ export const JsonCutShort: Story = {
   name: "JSON cut short",
   args: {
     label: "Response",
-    origin: "Run 2, Step 15",
+    origin: { label: "R2 S15", name: "Run 2, Step 15" },
     format: "json",
     children: `{"cycle": {"id": "cyc_31", "status": "dr`,
   },

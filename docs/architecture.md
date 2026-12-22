@@ -74,4 +74,4 @@ Model each Investigation as a Workflow and each Run as a child Workflow. Execute
 
 Start Temporal and its workers on demand locally. Reviewing existing Findings should require neither.
 
-[Product vision](product.md) · [Strategy](strategy.md) · [Experience principles](experience.md) · [Engineering principles](engineering.md)
+See also [Product vision](product.md), [Strategy](strategy.md), [Experience principles](experience.md) and [Engineering principles](engineering.md).

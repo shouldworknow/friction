@@ -180,7 +180,11 @@ export const IconOnlyWithShortcut: Story = {
     await userEvent.tab();
     const tooltip = await screen.findByText("Next Finding");
     await waitFor(() => expect(tooltip).toBeVisible());
-    await expect(tooltip).toHaveTextContent("Next Finding⌘]");
+    // Its shortcut follows, with ⌘ drawn on its cap rather than written.
+    const caps = [...tooltip.querySelectorAll("kbd kbd")];
+    await expect(
+      caps.map((cap) => (cap.querySelector("svg") === null ? cap.textContent : "⌘")),
+    ).toEqual(["⌘", "]"]);
   },
 };
 

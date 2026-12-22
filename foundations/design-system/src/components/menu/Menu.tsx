@@ -64,6 +64,8 @@ export interface MenuLinkItemProps {
 export interface MenuGroupProps {
   /** Names the group, above its items. */
   label: string;
+  /** What the group is about, before its label, such as a filter field's icon. */
+  icon?: LucideIcon | undefined;
   children: ReactNode;
 }
 
@@ -221,10 +223,13 @@ function LinkItem({ href, children, icon }: MenuLinkItemProps) {
   );
 }
 
-function Group({ label, children }: MenuGroupProps) {
+function Group({ label, icon, children }: MenuGroupProps) {
   return (
     <BaseMenu.Group>
-      <BaseMenu.GroupLabel className={styles.groupLabel}>{label}</BaseMenu.GroupLabel>
+      <BaseMenu.GroupLabel className={styles.groupLabel}>
+        {icon && <Icon icon={icon} size={12} />}
+        {label}
+      </BaseMenu.GroupLabel>
       <Glyphs value={hasGlyphs(children)}>{children}</Glyphs>
     </BaseMenu.Group>
   );

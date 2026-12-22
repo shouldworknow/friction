@@ -12,7 +12,7 @@ import {
 
 import { filterBar } from "../../../styled-system/recipes";
 import { Button } from "../button/Button.tsx";
-import { Icon } from "../icon/Icon.tsx";
+import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { Tooltip } from "../tooltip/Tooltip.tsx";
 
@@ -38,6 +38,8 @@ export interface FilterBarRootProps {
 export interface FilterBarFilterProps {
   /** What it filters by, such as "Strength". */
   field: string;
+  /** Its field's icon, as in the menu that adds it, so filters tell apart at a glance. */
+  icon?: LucideIcon | undefined;
   /** The values it keeps, such as "Strong or Moderate". */
   value: string;
   onRemove: () => void;
@@ -57,6 +59,8 @@ export interface FilterBarFilterProps {
  *   Strength or Run, with a filter for each field.
  * - Showing what each filter keeps, such as "Strength Strong or Moderate",
  *   and changing its values from the filter itself.
+ * - Telling filters apart at a glance: give each field an icon, the same on
+ *   its `Menu.Group` in the menu that adds it and on its filter.
  * - Clearing every filter at once, while any applies.
  *
  * ## Avoid
@@ -128,14 +132,21 @@ function useFocusWhenGone() {
   };
 }
 
-function Filter({ field, value, onRemove, children }: FilterBarFilterProps) {
+function Filter({ field, icon, value, onRemove, children }: FilterBarFilterProps) {
   const add = useContext(AddButton);
   const focus = useFocusWhenGone();
   // One element, so focus underlines the field and values as one.
   const label = (
-    <span>
-      <span className={styles.field}>{field}</span> {value}
-    </span>
+    <>
+      {icon && (
+        <span className={styles.icon}>
+          <Icon icon={icon} size={12} />
+        </span>
+      )}
+      <span>
+        <span className={styles.field}>{field}</span> {value}
+      </span>
+    </>
   );
   return (
     <div role="group" aria-label={`${field} filter`} {...focus} className={styles.filter}>

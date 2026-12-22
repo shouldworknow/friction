@@ -36,4 +36,4 @@ Setup installs [Vite+ hooks](../.vite-hooks/) unless Git already uses other hook
 - Test commit and PR title rules with `vp test run tools/commit-message.test.ts`.
 - When updating Vite+, match `@vitest/coverage-v8` and `@vitest/browser-playwright` in the [dependency catalog](../pnpm-workspace.yaml) to the Vitest version shown by `vp --version`.
 
-[Development environment](development-environment.md) · [Development workflow](development-workflow.md)
+See also [Development environment](development-environment.md) and [Development workflow](development-workflow.md).

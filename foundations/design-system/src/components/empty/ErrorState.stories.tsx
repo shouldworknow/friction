@@ -28,7 +28,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const detail = "GET /api/findings failed: connect ECONNREFUSED 127.0.0.1:4317 · request 7f3c9a2e";
+const detail = "GET /api/findings failed: connect ECONNREFUSED 127.0.0.1:4317 (request 7f3c9a2e)";
 
 /** Try each prop. */
 export const Playground: Story = {
@@ -36,7 +36,7 @@ export const Playground: Story = {
     title: "Couldn’t load Runs",
     description: "Friction couldn’t reach its server. Check that it’s running, then try again.",
     action: <Button icon={RotateCcw}>Try again</Button>,
-    detail: "GET /api/runs failed: connect ECONNREFUSED 127.0.0.1:4317 · request 2b81d0c4",
+    detail: "GET /api/runs failed: connect ECONNREFUSED 127.0.0.1:4317 (request 2b81d0c4)",
   },
 };
 

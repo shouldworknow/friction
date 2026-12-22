@@ -7,6 +7,8 @@ type Slot =
   | "root"
   | "caption"
   | "label"
+  | "origin"
+  | "spoken"
   | "content"
   | "text"
   | "long"
@@ -22,6 +24,8 @@ export const record = defineSlotRecipe({
     "root",
     "caption",
     "label",
+    "origin",
+    "spoken",
     "content",
     "text",
     "long",
@@ -57,6 +61,10 @@ export const record = defineSlotRecipe({
       "& button": { borderRadius: "sm" },
     },
     label: { color: "text.default" },
+    // Brief, after a gap, in place of a separator.
+    origin: { marginInlineStart: "2" },
+    // The origin in full, for assistive technologies.
+    spoken: { srOnly: true },
     content: { paddingBlockEnd: "2", paddingInline: "3" },
     text: {
       margin: "0",

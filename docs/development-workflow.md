@@ -84,4 +84,4 @@ Require explicit acknowledgment of changes to agent guidance, verification tooli
 
 Determine required checks and detect changes to safeguards independently of the pull request under review. Authorize changes to repository rules, privileged access and the approval mechanism separately.
 
-[Engineering principles](engineering.md) · [Technology stack](technology-stack.md) · [Development environment](development-environment.md) · [Agent guidance](../AGENTS.md)
+See also [Engineering principles](engineering.md), [Technology stack](technology-stack.md), [Development environment](development-environment.md) and [Agent guidance](../AGENTS.md).

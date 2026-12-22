@@ -10,7 +10,7 @@ export interface StatusProps {
   kind: StatusKind;
   /** Where it is, in a word, such as "Running". */
   children: string;
-  /** How far it got, such as "· Step 14" or "after Step 9". */
+  /** How far it got, reading on from its word, such as "at Step 14" or "after Step 9". */
   detail?: string;
   /**
    * How far something active has got, such as its Steps. Its icon turns once
@@ -36,15 +36,15 @@ const icons = {
  *
  * - **Waiting** for something yet to start, such as a Run waiting its turn.
  * - **Active** for something under way, with how far it got as its detail,
- *   such as "· Step 14". Pass its `progress` too, so its icon turns as it
+ *   such as "at Step 14". Pass its `progress` too, so its icon turns as it
  *   moves on and one that stalls stops moving.
  * - **Done** for something finished. It stays neutral, since being done says
  *   nothing about how it went, such as whether a Run's Actor reached its Goal.
  * - **Attention** for something that needs it, such as a Run interrupted
  *   before it finished, in amber.
  *
- * Say where it is in a word, such as "Running", and how far it got in its
- * detail.
+ * Say where it is in a word, such as "Running", and how far it got in a
+ * detail that reads on from it, such as "Finished in 18 Steps".
  *
  * ## Avoid
  *

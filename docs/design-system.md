@@ -38,7 +38,7 @@ Use spacious layouts for Findings and their explanations and compact layouts for
 
 ### Write clearly, with personality
 
-Use plain language and the terms in the [glossary](glossary.md). Name actions by what they do and explain consequences where someone decides. Let personality come through in the writing, small interactions and moments of delight, never in decoration.
+Use plain language and the terms in the [glossary](glossary.md). Name actions by what they do and explain consequences where someone decides. Say how the parts of a line relate in words, such as “Finished in 18 Steps”, or set them apart with space, rather than with a middle dot, which turns a line into fragments. Cite a Step briefly as R2 S14, for Step 14 of Run 2, and in full for assistive technologies. Let personality come through in the writing, small interactions and moments of delight, never in decoration.
 
 ## Presenting the domain
 
@@ -135,4 +135,4 @@ Give each component a docs page generated from its code, so its props stay accur
 
 The design system lives in `foundations/design-system`. Run its Storybook with `vp run storybook` from the root. `vp test` runs every story as a test, with accessibility checks, under the light and dark system settings and with forced colors. It compares each story's final state with a reference screenshot in `screenshots/`. References come from Linux, as in CI, and other systems skip the comparison. After an intended visual change, run `vp test run --update` on Linux and review the changed images. When a comparison fails in CI, the run's `screenshot-diffs` artifact holds the actual and diff images, or the new reference for a story that has none.
 
-[Product vision](product.md) · [Strategy](strategy.md) · [Experience principles](experience.md) · [Engineering principles](engineering.md) · [Technology stack](technology-stack.md) · [Development environment](development-environment.md)
+See also [Product vision](product.md), [Strategy](strategy.md), [Experience principles](experience.md), [Engineering principles](engineering.md), [Technology stack](technology-stack.md) and [Development environment](development-environment.md).

@@ -55,16 +55,17 @@ function parse(keys: string, mac: boolean) {
   return { held: sorted, key };
 }
 
-/** How a shortcut reads, such as "⇧⌘P" or "Ctrl Shift P". */
-export function shortcutLabel(keys: string, mac: boolean): string {
+/** The keys a shortcut shows, one for each cap, such as ⇧, ⌘ and P, or Ctrl, Shift and P. */
+export function shortcutKeys(keys: string, mac: boolean): string[] {
   const { held, key } = parse(keys, mac);
   const name =
     (mac ? appleKeyNames[key] : undefined) ??
     keyNames[key] ??
     (key.length === 1 ? key.toUpperCase() : key);
-  return mac
-    ? [...held.map((modifier) => appleSymbols[modifier]), name].join("")
-    : [...held.map((modifier) => names[modifier]), name].join(" ");
+  const shown = held.map(
+    (modifier) => (mac ? appleSymbols[modifier] : names[modifier]) ?? modifier,
+  );
+  return [...shown, name];
 }
 
 /** A shortcut as `aria-keyshortcuts` takes it, such as "Control+Shift+P". */

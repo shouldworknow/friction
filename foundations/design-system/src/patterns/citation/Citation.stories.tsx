@@ -25,7 +25,7 @@ const tooltip = (name: string) => screen.queryByText(name, { ignore: "a, a *" })
 
 /** Try each prop. */
 export const Playground: Story = {
-  args: { label: "2·14", name: "Run 2, Step 14", href: "#run-2-step-14" },
+  args: { label: "R2 S14", name: "Run 2, Step 14", href: "#run-2-step-14" },
 };
 
 /**
@@ -35,20 +35,21 @@ export const Playground: Story = {
  */
 export const InAStatement: Story = {
   name: "In a statement",
-  args: { label: "2·14", name: "Run 2, Step 14", href: "#run-2-step-14" },
+  args: { label: "R2 S14", name: "Run 2, Step 14", href: "#run-2-step-14" },
   render: () => (
     <Reading>
       <p>
         Agents asked for a cycle from 4 to 15 January{" "}
-        <Citation label="2·14" name="Run 2, Step 14" href="#run-2-step-14" current />, then assigned
-        two weeks of work <Citation label="2·15" name="Run 2, Step 15" href="#run-2-step-15" />.
+        <Citation label="R2 S14" name="Run 2, Step 14" href="#run-2-step-14" current />, then
+        assigned two weeks of work{" "}
+        <Citation label="R2 S15" name="Run 2, Step 15" href="#run-2-step-15" />.
       </p>
     </Reading>
   ),
   play: async ({ canvas, canvasElement, userEvent }) => {
     // The brief form comes first, so a person can say what they see.
-    const shown = canvas.getByRole("link", { name: "2·14, Run 2, Step 14" });
-    const next = canvas.getByRole("link", { name: "2·15, Run 2, Step 15" });
+    const shown = canvas.getByRole("link", { name: "R2 S14, Run 2, Step 14" });
+    const next = canvas.getByRole("link", { name: "R2 S15, Run 2, Step 15" });
     await expect(shown).toHaveAttribute("aria-current", "true");
     await expect(next).not.toHaveAttribute("aria-current");
     await expect(getComputedStyle(next).color).toBe(
@@ -67,7 +68,7 @@ export const InAStatement: Story = {
     const selection = getSelection()!;
     selection.selectAllChildren(canvasElement.querySelector("p")!);
     await expect(selection.toString()).toBe(
-      "Agents asked for a cycle from 4 to 15 January 2·14, then assigned two weeks of work 2·15.",
+      "Agents asked for a cycle from 4 to 15 January R2 S14, then assigned two weeks of work R2 S15.",
     );
     selection.removeAllRanges();
 

@@ -54,9 +54,10 @@ export const WhyItMatters: Story = {
   ),
   play: async ({ canvas, canvasElement }) => {
     const region = canvas.getByRole("region", {
-      name: "Why it matters · Friction’s interpretation",
+      name: "Friction’s interpretation: Why it matters",
     });
     await expect(canvas.getByRole("heading", { level: 3 })).toHaveTextContent("Why it matters");
+    await expect(canvas.getByText("Friction’s interpretation")).toBeVisible();
     await expect(region).toHaveTextContent("Nothing in the reply");
     await expect(getComputedStyle(region).borderInlineStartColor).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("interpretation.edge", canvasElement)),

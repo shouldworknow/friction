@@ -60,7 +60,7 @@ export const ActionAtNaturalWidth: Story = {
 export const Horizontal: Story = {
   render: () => (
     <Inline justify="between">
-      <Text variant="supporting">5 Runs · 2 Findings</Text>
+      <Text variant="supporting">5 Runs and 2 Findings</Text>
       <Button tone="primary">Start Investigation</Button>
     </Inline>
   ),

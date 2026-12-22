@@ -2,7 +2,7 @@ import { citation } from "../../../styled-system/recipes";
 import { Tooltip } from "../../components/tooltip/Tooltip.tsx";
 
 export interface CitationProps {
-  /** The Evidence briefly, as shown, such as "2·14" for Step 14 of Run 2. */
+  /** The Evidence briefly, as shown, such as "R2 S14" for Step 14 of Run 2. */
   label: string;
   /** The Evidence in full, such as "Run 2, Step 14", shown while it's hovered or focused. */
   name: string;
@@ -22,7 +22,7 @@ export interface CitationProps {
  *   Finding, right after what it supports.
  * - **Current** for the Evidence shown beside the statement.
  *
- * Give its label briefly, such as "2·14" for Step 14 of Run 2, and its name
+ * Give its label briefly, such as "R2 S14" for Step 14 of Run 2, and its name
  * in full, such as "Run 2, Step 14". Copying the statement copies only
  * what's shown.
  *
@@ -32,7 +32,7 @@ export interface CitationProps {
  *
  * ## Accessibility
  *
- * - A link named by both forms, the brief one first, such as "2·14, Run 2,
+ * - A link named by both forms, the brief one first, such as "R2 S14, Run 2,
  *   Step 14", so a person can say what they see.
  * - Its tooltip shows its full name while it's hovered or focused, and is
  *   hidden from assistive technologies, which hear the name on the link.

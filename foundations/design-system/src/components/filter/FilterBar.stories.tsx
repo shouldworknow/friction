@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { SignalHigh } from "lucide-react";
 import { useState } from "react";
 import { expect, screen, waitFor, within } from "storybook/test";
 
@@ -11,6 +12,7 @@ import {
   whenForced,
 } from "../testing.ts";
 
+import { conceptIcons } from "../icon/concepts.ts";
 import { Menu } from "../menu/Menu.tsx";
 import { FilterBar } from "./FilterBar.tsx";
 
@@ -27,6 +29,9 @@ const fields = {
   Strength: ["Strong", "Moderate", "Weak"],
   Run: ["Run 1", "Run 2", "Run 3"],
 } as const;
+
+// Each field's icon, the same in the menu that adds a filter and on the filter.
+const icons = { Strength: SignalHigh, Run: conceptIcons.Run } as const;
 
 type Field = keyof typeof fields;
 type Chosen = Partial<Record<Field, readonly string[]>>;
@@ -66,7 +71,7 @@ function FindingFilters({ initial = {} }: { initial?: Chosen }) {
     <FilterBar.Root
       label="Filter Findings"
       menu={fieldNames.map((field) => (
-        <Menu.Group key={field} label={field}>
+        <Menu.Group key={field} label={field} icon={icons[field]}>
           <Values field={field} chosen={chosen} onChange={choose(field)} />
         </Menu.Group>
       ))}
@@ -76,6 +81,7 @@ function FindingFilters({ initial = {} }: { initial?: Chosen }) {
         <FilterBar.Filter
           key={field}
           field={field}
+          icon={icons[field]}
           value={(chosen[field] ?? []).join(" or ")}
           onRemove={choose(field).bind(null, [])}
         >
@@ -112,6 +118,14 @@ export const Applied: StoryObj = {
     await expect(getComputedStyle(strength).borderTopColor).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("border.default", canvasElement)),
     );
+    // Its field's icon leads it, quiet beside the words.
+    const icon = strength.querySelector("svg");
+    await expect(icon?.compareDocumentPosition(within(strength).getByText("Strength"))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+    await expect(getComputedStyle(icon!).color).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
+    );
     const remove = canvas.getByRole("button", { name: "Remove Strength filter" });
     await expect(getComputedStyle(remove).borderInlineStartStyle).toBe("none");
     await expect(remove.getBoundingClientRect().width).toBeGreaterThanOrEqual(
@@ -135,6 +149,10 @@ export const Filtering: StoryObj = {
     await expect(canvas.queryByRole("button", { name: "Clear filters" })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
     const adding = await opened();
+    // Each field shows the icon its filter will.
+    await expect(
+      adding.getByRole("group", { name: "Strength" }).querySelector("svg"),
+    ).not.toBeNull();
     await userEvent.click(adding.getByRole("menuitemcheckbox", { name: "Strong" }));
     await userEvent.click(adding.getByRole("menuitemcheckbox", { name: "Moderate" }));
     await userEvent.keyboard("{Escape}");

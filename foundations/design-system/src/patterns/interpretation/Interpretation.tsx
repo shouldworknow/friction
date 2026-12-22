@@ -1,4 +1,4 @@
-import { type ReactNode, createElement, useId } from "react";
+import { type ReactNode, createElement } from "react";
 
 import { interpretation } from "../../../styled-system/recipes";
 
@@ -35,8 +35,8 @@ export interface InterpretationProps {
  *
  * ## Accessibility
  *
- * - A region named by its heading, with its author, such as "Why it matters
- *   · Friction’s interpretation".
+ * - A region named by its heading, author first, as shown above it, such as
+ *   "Friction’s interpretation: Why it matters".
  * - Forced colors keep its edge.
  */
 export function Interpretation({
@@ -45,18 +45,16 @@ export function Interpretation({
   tentative = false,
   children,
 }: InterpretationProps) {
-  const id = useId();
   const styles = interpretation({ tentative });
+  const author = tentative ? "Friction’s hypothesis" : "Friction’s interpretation";
   return (
-    <section aria-labelledby={id} className={styles.root}>
+    // Named in words, author first as shown, rather than from its heading's lines.
+    <section aria-label={`${author}: ${heading}`} className={styles.root}>
       {createElement(
         `h${level}`,
-        { id, className: styles.heading },
+        { className: styles.heading },
+        <span className={styles.author}>{author}</span>,
         heading,
-        " · ",
-        <span className={styles.author}>
-          {tentative ? "Friction’s hypothesis" : "Friction’s interpretation"}
-        </span>,
       )}
       {children}
     </section>

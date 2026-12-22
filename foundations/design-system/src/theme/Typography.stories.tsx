@@ -50,7 +50,7 @@ const samples = [
     style: "interface.13",
     sample: (
       <p className={css({ textStyle: "interface.13", color: "text.muted", margin: "0" })}>
-        5 Runs · AI agent · planner configuration 3 · Completed 18 Dec, 14:32
+        5 Runs by the AI agent with planner configuration 3, completed 18 Dec, 14:32
       </p>
     ),
   },
@@ -74,7 +74,7 @@ const samples = [
     style: "record.12",
     sample: (
       <p className={css({ textStyle: "record.12", margin: "0" })}>
-        Il1| O0o · cyc_48 · 2026-11-14 · 14:21:07
+        Il1| O0o cyc_48 2026-11-14 14:21:07
       </p>
     ),
   },
