@@ -10,8 +10,11 @@ const styles = tooltip();
 const delay = 400;
 
 export interface TooltipProps {
-  /** The control's name, which it also carries for assistive technologies. */
-  label: string;
+  /**
+   * The control's name, which it also carries for assistive technologies.
+   * Without one, where its name is shown already, it shows the shortcut alone.
+   */
+  label?: string | undefined;
   /** Keys that do the same, such as "Mod+K", which the control carries too, in `aria-keyshortcuts`. */
   shortcut?: string | undefined;
   /** The control, which receives the trigger's props. */

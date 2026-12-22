@@ -245,13 +245,21 @@ export const Dismissed: Story = {
     await step("by a person, from the keyboard", async () => {
       await userEvent.click(start);
       const toast = await toastNamed("Run started");
-      // F6 reaches the toasts, marking their edge, and Tab moves through them.
+      // F6 is the browser's, which moves to its address bar, so it's left alone.
       await userEvent.keyboard("{F6}");
+      await expect(start).toHaveFocus();
+      // F8 reaches the toasts, marking their edge, and Tab moves through them.
+      await userEvent.keyboard("{F8}");
       await settled();
       const toasts = screen.getByRole("region", { name: "Notifications" });
       await expect(toasts).toHaveFocus();
       const focused = focusedRegionStyle(toasts);
       await expect(computedStyle(toasts, ...Object.keys(focused))).toEqual(focused);
+      // F8 again goes back to where focus was.
+      await userEvent.keyboard("{F8}");
+      await expect(start).toHaveFocus();
+      await userEvent.keyboard("{F8}");
+      await expect(toasts).toHaveFocus();
       await userEvent.tab();
       await userEvent.tab();
       const dismiss = within(toast).getByRole("button", { name: "Dismiss" });
@@ -331,7 +339,7 @@ export const Stacked: Story = {
 };
 
 /**
- * F6 reaches a stack of toasts, fanning it out and marking the whole of it,
+ * F8 reaches a stack of toasts, fanning it out and marking the whole of it,
  * and Tab moves through each toast and its buttons, newest first.
  */
 export const StackedFromTheKeyboard: Story = {
@@ -340,7 +348,7 @@ export const StackedFromTheKeyboard: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show" }));
     const [oldest, before, newest] = await Promise.all(runs.map(toastNamed));
-    await userEvent.keyboard("{F6}");
+    await userEvent.keyboard("{F8}");
     await settled();
     const toasts = screen.getByRole("region", { name: "Notifications" });
     await expect(toasts).toHaveFocus();

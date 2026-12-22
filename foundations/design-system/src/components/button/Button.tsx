@@ -1,6 +1,6 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import { LoaderCircle } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import { button } from "../../../styled-system/recipes";
 import type { Contract } from "../contract.ts";
@@ -28,7 +28,11 @@ interface Labelled extends Shared {
    * can't be undone, such as deleting an Investigation.
    */
   tone?: "primary" | "secondary" | "plain" | "destructive";
-  shortcut?: never;
+  /**
+   * Keys that do the same from anywhere, such as "/", shown in a tooltip of
+   * their own and announced. The page handles them.
+   */
+  shortcut?: string | undefined;
   /**
    * Whether the action it started is under way, such as an Investigation
    * starting. It turns in place of its icon, ignores clicks and keeps focus;
@@ -58,7 +62,7 @@ interface IconOnly extends Shared {
    * Keys that do the same from anywhere, such as "Mod+]", shown in its
    * tooltip and announced. The page handles them.
    */
-  shortcut?: string;
+  shortcut?: string | undefined;
 }
 
 export type ButtonProps = Labelled | IconOnly;
@@ -73,6 +77,16 @@ export type TriggerProps =
 
 // An icon alone usually sits in a toolbar, among other things.
 const defaultTone = (iconOnly: boolean) => (iconOnly ? "plain" : "secondary");
+
+// An icon alone shows its name in a tooltip, and any button its shortcut.
+function withTooltip(element: ReactElement, label?: string, shortcut?: string) {
+  if (label === undefined && shortcut === undefined) return element;
+  return (
+    <Tooltip label={label} shortcut={shortcut}>
+      {element}
+    </Tooltip>
+  );
+}
 
 /**
  * An action a person can take, such as starting an Investigation.
@@ -105,7 +119,8 @@ const defaultTone = (iconOnly: boolean) => (iconOnly ? "plain" : "secondary");
  * - Focus underlines its label and tints a button without a fill of its own,
  *   without a ring. Forced colors restore the system's ring.
  * - A button with an icon alone is named by its label, and keeps focus while
- *   disabled, so its name can still be read. Its shortcut is announced with it.
+ *   disabled, so its name can still be read.
+ * - A shortcut is announced with its name.
  * - A pending button keeps focus and is announced as unavailable. Say what's
  *   under way in its label, such as "Starting…".
  */
@@ -142,11 +157,5 @@ export function Button({
       {children}
     </BaseButton>
   );
-  return iconOnly ? (
-    <Tooltip label={label} shortcut={shortcut}>
-      {element}
-    </Tooltip>
-  ) : (
-    element
-  );
+  return withTooltip(element, label, shortcut);
 }

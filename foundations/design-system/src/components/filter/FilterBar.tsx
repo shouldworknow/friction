@@ -8,15 +8,20 @@ import {
   useContext,
   useLayoutEffect,
   useRef,
+  useState,
 } from "react";
 
 import { filterBar } from "../../../styled-system/recipes";
 import { Button } from "../button/Button.tsx";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { Menu } from "../menu/Menu.tsx";
+import { useComponentShortcut } from "../shortcut/ShortcutProvider.tsx";
 import { Tooltip } from "../tooltip/Tooltip.tsx";
 
 const styles = filterBar();
+
+// Opens the menu that adds a filter, as in many tools that filter a list.
+const addKeys = "/";
 
 // Where focus goes once the filter it was on is gone.
 const AddButton = createContext<RefObject<HTMLButtonElement | null> | null>(null);
@@ -84,11 +89,18 @@ export interface FilterBarFilterProps {
  */
 function Root({ label, menu, onClear, children }: FilterBarRootProps) {
   const add = useRef<HTMLButtonElement>(null);
+  const [adding, setAdding] = useState(false);
+  const works = useComponentShortcut(addKeys, () => setAdding(true), { label });
   return (
     <div role="group" aria-label={label} className={styles.root}>
       {/* First, so it stays put as filters come and go. */}
-      <Menu.Root>
-        <Menu.Trigger ref={add} size="small" icon={ListFilter}>
+      <Menu.Root open={adding} onOpenChange={setAdding}>
+        <Menu.Trigger
+          ref={add}
+          size="small"
+          icon={ListFilter}
+          shortcut={works ? addKeys : undefined}
+        >
           Filter
         </Menu.Trigger>
         <Menu.Popup>{menu}</Menu.Popup>

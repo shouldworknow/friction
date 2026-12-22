@@ -6,7 +6,9 @@ import { Button } from "../button/Button.tsx";
 import { Confirmation } from "../dialog/Confirmation.tsx";
 import { Dialog } from "../dialog/Dialog.tsx";
 import { TextField } from "../field/TextField.tsx";
+import { JsonTree } from "../json/JsonTree.tsx";
 import { Inline, Stack } from "../layout/Layout.tsx";
+import { Table } from "../table/Table.tsx";
 import { keysShown, onPlatform, settled } from "../testing.ts";
 import { ShortcutProvider, useShortcut, useShortcuts } from "./ShortcutProvider.tsx";
 
@@ -287,5 +289,53 @@ export const OnAMac: Story = {
     const shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
     const search = within(shortcuts).getByText("Search", { selector: "dt" });
     await expect(keysShown(search.nextElementSibling!)).toEqual(["icon:command", "K"]);
+  },
+};
+
+/**
+ * Below the page's own, the list names the keys of what's on it, such as a
+ * table's or a JSON tree's, which work while it has focus.
+ */
+export const ListedWithWhatsOnThePage: Story = {
+  name: "Listed with what's on the page",
+  args: {
+    children: (
+      <Stack gap={4}>
+        <Page />
+        <Table.Root caption="Runs">
+          <Table.Head>
+            <Table.Row>
+              <Table.Header>Run</Table.Header>
+            </Table.Row>
+          </Table.Head>
+          <Table.Body>
+            <Table.Row>
+              <Table.RowHeader>Run 1</Table.RowHeader>
+            </Table.Row>
+          </Table.Body>
+        </Table.Root>
+        <JsonTree label="Response" json='{"team": {"name": "Platform"}}' />
+      </Stack>
+    ),
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Keyboard shortcuts" }));
+    const shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    const sections = within(shortcuts)
+      .getAllByRole("heading", { level: 3 })
+      .map((heading) => heading.textContent);
+    await expect(sections).toEqual(["Anywhere", "Tables", "JSON trees"]);
+    const tables = within(shortcuts).getByRole("heading", { name: "Tables" }).closest("section")!;
+    await expect(
+      within(tables)
+        .getAllByRole("term")
+        .map((term) => [term.textContent, keysShown(term.nextElementSibling!)]),
+    ).toEqual([
+      ["Next row", ["icon:arrow-down", "J"]],
+      ["Previous row", ["icon:arrow-up", "K"]],
+      ["Across a row", ["icon:arrow-left", "icon:arrow-right"]],
+      ["First or last row", ["Home", "End"]],
+    ]);
+    await settled();
   },
 };

@@ -8,7 +8,11 @@ import { Properties } from "./Properties.tsx";
 const meta = {
   title: "Components/Properties",
   component: Properties.Root,
-  subcomponents: { "Properties.Item": Properties.Item },
+  subcomponents: {
+    "Properties.Item": Properties.Item,
+    "Properties.Sections": Properties.Sections,
+    "Properties.Section": Properties.Section,
+  },
   tags: ["draft"],
 } satisfies Meta<typeof Properties.Root>;
 
@@ -92,5 +96,41 @@ export const LongLabel: StoryObj = {
     await expect(label.getBoundingClientRect().height).toBeGreaterThan(
       Number.parseFloat(getComputedStyle(label).lineHeight),
     );
+  },
+};
+
+/**
+ * Values in groups, each under its title, with labels in one column
+ * throughout, so values line up from one group to the next.
+ */
+export const InSections: StoryObj = {
+  name: "In sections",
+  render: () => (
+    <Reading>
+      <Properties.Sections>
+        <Properties.Section title="Actor">
+          <Properties.Item label="Model">claude-sonnet</Properties.Item>
+          <Properties.Item label="Tools">
+            <Count count={14} unit="tool" plural="tools" />
+          </Properties.Item>
+        </Properties.Section>
+        <Properties.Section title="Run">
+          <Properties.Item label="Duration">
+            <Duration milliseconds={252_000} />
+          </Properties.Item>
+          <Properties.Item label="Steps">
+            <Count count={38} unit="step" plural="steps" />
+          </Properties.Item>
+        </Properties.Section>
+      </Properties.Sections>
+    </Reading>
+  ),
+  play: async ({ canvas }) => {
+    await expect(
+      canvas.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent),
+    ).toEqual(["Actor", "Run"]);
+    await expect(canvas.getAllByRole("term")).toHaveLength(4);
+    // Values line up across sections.
+    await expect(lefts(canvas.getAllByRole("definition")).size).toBe(1);
   },
 };

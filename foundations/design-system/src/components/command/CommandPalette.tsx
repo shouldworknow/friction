@@ -4,8 +4,10 @@ import { Search } from "lucide-react";
 import { useId, useState } from "react";
 
 import { commandPalette, dialog, menu } from "../../../styled-system/recipes";
+import { useApple } from "../client.ts";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { type Concept, conceptIcons } from "../icon/concepts.ts";
+import { ariaKeyShortcuts } from "../shortcut/format.ts";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
 import { ShortcutLayer } from "../shortcut/ShortcutProvider.tsx";
 import { firstMatch } from "./match.ts";
@@ -23,6 +25,11 @@ interface CommandShared {
   within?: string;
   /** Runs as the palette closes, such as by following a link. */
   onSelect: () => void;
+  /**
+   * Keys that do the same from anywhere, such as "Mod+/", shown at the end of
+   * its row, so people learn them. The page handles them.
+   */
+  shortcut?: string | undefined;
 }
 
 interface ConceptCommand extends CommandShared {
@@ -123,9 +130,12 @@ interface ResultProps {
 
 function Result({ command, query, onChosen }: ResultProps) {
   const glyph = command.concept ? conceptIcons[command.concept] : command.icon;
+  const mac = useApple();
+  const { shortcut } = command;
   return (
     <Autocomplete.Item
       value={command}
+      aria-keyshortcuts={shortcut === undefined ? undefined : ariaKeyShortcuts(shortcut, mac)}
       onClick={() => onChosen(command)}
       className={`${items.item} ${styles.result}`}
     >
@@ -136,6 +146,11 @@ function Result({ command, query, onChosen }: ResultProps) {
       {command.within && (
         <span className={styles.within}>
           <Marked text={command.within} query={query} />
+        </span>
+      )}
+      {shortcut && (
+        <span className={items.shortcut}>
+          <Shortcut keys={shortcut} decorative />
         </span>
       )}
     </Autocomplete.Item>
@@ -260,6 +275,7 @@ function Keys() {
  *   opened it.
  * - Commands are options, in groups named by their labels. What matches the
  *   query is marked, so a person sees why a result is there.
+ * - A command's shortcut shows at the end of its row and is announced with it.
  * - While results found elsewhere are on their way, it says "Searching…",
  *   which assistive technologies hear politely, and the list is busy. It says
  *   "No matches" once a search has found nothing.

@@ -5,7 +5,8 @@ import { jsonTree } from "../../../styled-system/recipes";
 import { Badge } from "../badge/Badge.tsx";
 import { useApple } from "../client.ts";
 import { Icon } from "../icon/Icon.tsx";
-import { onTreeKeyDown } from "./keyboard.ts";
+import { useKeyHints } from "../shortcut/ShortcutProvider.tsx";
+import { onTreeKeyDown, treeHints } from "./keyboard.ts";
 import { type JsonNode, parseJson } from "./parse.ts";
 
 const styles = jsonTree();
@@ -70,6 +71,7 @@ export function JsonTree({ json, label }: JsonTreeProps) {
 /** A value already read, such as a Record's, as a tree. */
 export function JsonNodeTree({ node, label }: { node: JsonNode; label: string }) {
   const mac = useApple();
+  useKeyHints("JSON trees", treeHints);
   return (
     <ul aria-label={label} className={styles.root} onKeyDown={(event) => onTreeKeyDown(event, mac)}>
       <Member node={node} name={null} depth={0} label={label} />

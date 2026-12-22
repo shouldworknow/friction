@@ -14,6 +14,7 @@ import {
 
 import { conceptIcons } from "../icon/concepts.ts";
 import { Menu } from "../menu/Menu.tsx";
+import { ShortcutProvider } from "../shortcut/ShortcutProvider.tsx";
 import { FilterBar } from "./FilterBar.tsx";
 
 const meta = {
@@ -161,6 +162,33 @@ export const Filtering: StoryObj = {
     await userEvent.keyboard("{Escape}");
     await expect(strength).toHaveTextContent("Strength Moderate");
     await expect(canvas.getByRole("button", { name: "Clear filters" })).toBeVisible();
+  },
+};
+
+/**
+ * Within a `ShortcutProvider`, such as the Shell's, / opens Filter's menu
+ * from anywhere on the page, and the list of shortcuts names it.
+ */
+export const FromTheKeyboard: StoryObj = {
+  name: "From the keyboard",
+  render: () => (
+    <ShortcutProvider>
+      <FindingFilters />
+    </ShortcutProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const filter = canvas.getByRole("button", { name: "Filter" });
+    await expect(filter).toHaveAttribute("aria-keyshortcuts", "/");
+    await userEvent.click(canvas.getByRole("group", { name: "Filter Findings" }));
+    await userEvent.keyboard("/");
+    await opened();
+    // Down reaches the first value, Strong, and Enter keeps it.
+    await userEvent.keyboard("{ArrowDown}{Enter}{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+    await expect(canvas.getByRole("group", { name: "Strength filter" })).toHaveTextContent(
+      "Strength Strong",
+    );
+    await expect(filter).toHaveFocus();
   },
 };
 

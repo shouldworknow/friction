@@ -104,6 +104,7 @@ export {
   ShortcutProvider,
   type ShortcutOptions,
   type ShortcutProviderProps,
+  useKeyHints,
   useShortcut,
   useShortcuts,
 } from "./components/shortcut/ShortcutProvider.tsx";
@@ -134,6 +135,8 @@ export {
   Properties,
   type PropertiesItemProps,
   type PropertiesRootProps,
+  type PropertiesSectionProps,
+  type PropertiesSectionsProps,
 } from "./components/properties/Properties.tsx";
 export {
   Table,

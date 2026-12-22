@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Footprints, GitCommitHorizontal, GitCompareArrows, Link, Microscope } from "lucide-react";
+import {
+  Footprints,
+  GitCommitHorizontal,
+  GitCompareArrows,
+  Keyboard,
+  Link,
+  Microscope,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
@@ -88,6 +95,18 @@ const groups: CommandGroup[] = [
       },
     ],
   },
+  {
+    label: "Help",
+    commands: [
+      {
+        id: "shortcuts",
+        label: "Keyboard shortcuts",
+        icon: Keyboard,
+        shortcut: "Mod+/",
+        onSelect: select("shortcuts"),
+      },
+    ],
+  },
 ];
 
 function Palette({ defaultOpen = false }: { defaultOpen?: boolean }) {
@@ -128,7 +147,7 @@ export const SearchAndGo: Story = {
 
     await step("opens on the field, with the first command highlighted", async () => {
       await waitFor(() => expect(field).toHaveFocus());
-      await expect(options()).toHaveLength(9);
+      await expect(options()).toHaveLength(10);
       await expect(highlighted()).toHaveTextContent("Findings");
       await userEvent.keyboard("{ArrowDown}");
       await expect(highlighted()).toHaveTextContent("Experiences");
@@ -216,6 +235,24 @@ export const Open: Story = {
       dialog.getBoundingClientRect().bottom - 1,
       0,
     );
+  },
+};
+
+/** A command's shortcut shows at the end of its row, so people learn it. */
+export const WithAShortcut: Story = {
+  name: "With a shortcut",
+  parameters: framed("16rem"),
+  args: { open: true, onOpenChange: () => undefined, label: "", groups },
+  render: () => <Palette defaultOpen />,
+  play: async ({ userEvent }) => {
+    await screen.findByRole("dialog");
+    await userEvent.keyboard("keyboard");
+    const shortcuts = await screen.findByRole("option", { name: /Keyboard shortcuts/u });
+    await expect(options()).toHaveLength(1);
+    // Announced with its name.
+    await expect(shortcuts).toHaveAttribute("aria-keyshortcuts", "Control+/");
+    await expect(keysShown(shortcuts.lastElementChild!)).toEqual(["Ctrl", "/"]);
+    await settled();
   },
 };
 

@@ -8,7 +8,8 @@ import { Icon } from "../icon/Icon.tsx";
 import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";
 import { useApple } from "../client.ts";
-import { onRowsKeyDown, selectAllRows, selectRow } from "./keyboard.ts";
+import { useKeyHints } from "../shortcut/ShortcutProvider.tsx";
+import { onRowsKeyDown, rowHints, selectAllRows, selectionHints, selectRow } from "./keyboard.ts";
 
 const styles = table();
 const box = choice({ kind: "checkbox" });
@@ -147,6 +148,7 @@ function Head({ children }: TableSectionProps) {
 
 function Body({ children }: TableSectionProps) {
   const mac = useApple();
+  useKeyHints("Tables", rowHints);
   return <tbody onKeyDown={(event) => onRowsKeyDown(event, mac)}>{children}</tbody>;
 }
 
@@ -254,6 +256,7 @@ function SelectCell({ selected, onSelectedChange, label }: TableSelectCellProps)
 
 /** Selects every row, or none; partly checked while only some are. */
 function SelectAll({ selected, onSelectedChange, label }: TableSelectAllProps) {
+  useKeyHints("Tables", selectionHints);
   return (
     <th scope="col" className={tableCell({ kind: "header", select: true })}>
       <SelectBox

@@ -5,6 +5,7 @@ import {
   CircleHelp,
   Footprints,
   GitCommitHorizontal,
+  Keyboard,
   LogOut,
   Microscope,
   Settings,
@@ -19,6 +20,7 @@ import { Dialog } from "../dialog/Dialog.tsx";
 import { Reading, Stack } from "../layout/Layout.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
+import { useShortcuts } from "../shortcut/ShortcutProvider.tsx";
 import { Heading, Text } from "../text/Text.tsx";
 import {
   keysShown,
@@ -52,6 +54,16 @@ type Story = StoryObj<typeof meta>;
 
 const searched = fn();
 
+// The list of shortcuts, from where a person finds their own preferences.
+function ShortcutsItem() {
+  const { showAll } = useShortcuts();
+  return (
+    <Menu.Item icon={Keyboard} shortcut="?" onClick={showAll}>
+      Keyboard shortcuts
+    </Menu.Item>
+  );
+}
+
 const workspaceMenu = (
   <Shell.Workspace name="Acme">
     <Menu.Group label="Acme">
@@ -69,6 +81,7 @@ const workspaceMenu = (
     <Menu.Separator />
     <Menu.Group label="Your account">
       <Menu.LinkItem href="#preferences">Preferences</Menu.LinkItem>
+      <ShortcutsItem />
       <Menu.Item icon={LogOut}>Sign out</Menu.Item>
     </Menu.Group>
   </Shell.Workspace>
@@ -530,10 +543,19 @@ export const Shortcuts: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("main"));
     await userEvent.keyboard("?");
-    const shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    let shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
     await settled();
     const search = within(shortcuts).getByText("Search", { selector: "dt" });
     await expect(keysShown(search.nextElementSibling!)).toEqual(["Ctrl", "K"]);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    // The workspace menu lists them too, beside the person's own preferences.
+    await userEvent.click(canvas.getByRole("button", { name: /Acme/u }));
+    await userEvent.click(await screen.findByRole("menuitem", { name: /Keyboard shortcuts/u }));
+    shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    await settled();
+    await expect(shortcuts).toHaveFocus();
   },
 };
 

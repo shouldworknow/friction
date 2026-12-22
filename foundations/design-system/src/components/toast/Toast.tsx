@@ -7,6 +7,7 @@ import { token } from "../../../styled-system/tokens";
 import { Button } from "../button/Button.tsx";
 import { Icon } from "../icon/Icon.tsx";
 import { type NoticeTone, tones } from "../notice/tones.ts";
+import { useToastKeys } from "./keyboard.ts";
 
 export interface ToastOptions {
   /** What just happened, in a sentence, such as "Investigation deleted". */
@@ -81,8 +82,10 @@ const { viewport } = toast();
  * - Each toast goes by itself after long enough to read it, and one with an
  *   action stays longer. Every toast pauses while the pointer or focus is
  *   on the stack.
- * - F6 reaches the toasts from the keyboard, marking their edge and fanning
+ * - F8 reaches the toasts from the keyboard, marking their edge and fanning
  *   them out, and Tab moves through them and their buttons, newest first.
+ *   F8 again goes back. F6, which Base UI uses, is left to the browser,
+ *   which moves to its address bar with it.
  * - Assistive technologies hear each toast in turn, without interrupting,
  *   an error too.
  * - Its icon names its tone, such as "Warning", and its tint repeats it.
@@ -135,6 +138,7 @@ function toastsOf(manager: ToastManager): Toasts {
 // so its focus edge marks every one.
 function Stack() {
   const { toasts } = BaseToast.useToastManager();
+  useToastKeys();
   const staying = toasts.filter(
     ({ limited, transitionStatus }) => !limited && transitionStatus !== "ending",
   );

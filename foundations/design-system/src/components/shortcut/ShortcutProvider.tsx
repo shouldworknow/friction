@@ -24,8 +24,22 @@ interface Entry {
   onPress: () => void;
 }
 
+/** Keys that work while something has focus, such as a table, listed under its name. */
+interface Hint {
+  group: string;
+  label: string;
+  keys: readonly string[];
+}
+
+interface Listed {
+  entries: Entry[];
+  hints: Hint[];
+}
+
 interface Shortcuts {
   register: (entry: Entry) => () => void;
+  /** Lists keys that work while something has focus, until the function it returns is called. */
+  hint: (hint: Hint) => () => void;
   /** Opens a layer, pausing those beneath, until the function it returns is called. */
   open: (layer: number) => () => void;
   showAll: () => void;
@@ -89,7 +103,14 @@ const isTyping = (event: KeyboardEvent) =>
 function createRegistry() {
   let entries: Entry[] = [];
   let layers: number[] = [];
+  let hints: Hint[] = [];
   return {
+    hint: (hint: Hint) => {
+      hints = [...hints, hint];
+      return () => {
+        hints = hints.filter((each) => each !== hint);
+      };
+    },
     register: (entry: Entry) => {
       const clash = entries.find(
         ({ keys, layer }) => layer === entry.layer && sameKeys(keys) === sameKeys(entry.keys),
@@ -108,7 +129,10 @@ function createRegistry() {
         layers = layers.filter((_, index) => index !== layers.indexOf(layer));
       };
     },
-    labelled: () => entries.filter(({ label }) => label !== undefined),
+    listed: (): Listed => ({
+      entries: entries.filter(({ label }) => label !== undefined),
+      hints,
+    }),
     find: (event: KeyboardEvent, mac: boolean) => {
       const matched = entries.filter(({ keys }) => matches(event, keys, mac));
       if (matched.length === 0) return undefined;
@@ -138,7 +162,8 @@ function createRegistry() {
  * ## Avoid
  *
  * - Keys that only work where something has focus, such as the arrows in a
- *   list: the component that has focus handles them.
+ *   list: the component that has focus handles them, and lists them under
+ *   its name with `useKeyHints`.
  * - Sequences of keys, the browser's own shortcuts, such as ⌘L or ⌘F, and
  *   keys some layouts can't type without AltGr, such as [ or \.
  * - Alt or Option, which type characters on many layouts, such as ł or @.
@@ -153,7 +178,8 @@ function createRegistry() {
  *   shortcuts while it's open, to keep them out of its task. Shortcuts
  *   within it work.
  * - ⌘/ opens the list even with single keys off.
- * - The list names each shortcut and says its keys in words.
+ * - The list names each shortcut and says its keys in words, the page's
+ *   first, then those of what's on it, such as a table's, under its name.
  */
 export function ShortcutProvider({
   children,
@@ -163,11 +189,11 @@ export function ShortcutProvider({
   const mac = useApple();
   const [own, setOwn] = useState(true);
   const on = characterKeys ?? own;
-  const [listed, setListed] = useState<Entry[] | null>(null);
+  const [listed, setListed] = useState<Listed | null>(null);
   const [registry] = useState(createRegistry);
   const context = useMemo(
     () => ({
-      shortcuts: { ...registry, showAll: () => setListed(registry.labelled()) },
+      shortcuts: { ...registry, showAll: () => setListed(registry.listed()) },
       layer: 0,
     }),
     [registry],
@@ -218,10 +244,62 @@ function useListShortcuts({ register, showAll }: Shortcuts) {
 
 interface ListProps {
   /** The shortcuts listed, or none while the list is closed. */
-  listed: Entry[] | null;
+  listed: Listed | null;
   onClose: () => void;
   characterKeys: boolean;
   onCharacterKeysChange: (on: boolean) => void;
+}
+
+type Row = readonly [label: string, keys: readonly string[]];
+
+// Rows by name, each named once, with each of their keys once.
+const merged = (rows: Row[]): Row[] =>
+  [...Map.groupBy(rows, ([label]) => label)].map(([label, each]) => [
+    label,
+    [...new Set(each.flatMap(([, keys]) => keys))],
+  ]);
+
+// The page's shortcuts, then the keys of what's on it, under its name.
+function sectionsOf(listed: Listed | null) {
+  if (listed === null) return [];
+  const anywhere = merged(listed.entries.map(({ label, keys }) => [label ?? keys, [keys]]));
+  return [
+    { title: "Anywhere", rows: anywhere },
+    ...[...Map.groupBy(listed.hints, ({ group }) => group)].map(([title, hints]) => ({
+      title,
+      rows: merged(hints.map(({ label, keys }) => [label, keys])),
+    })),
+  ];
+}
+
+type Section = ReturnType<typeof sectionsOf>[number];
+
+// Each row's keys, joined.
+const rowsOf = (rows: readonly Row[]) =>
+  rows.map(([label, keys]) => (
+    <Properties.Item key={label} label={label}>
+      {keys.map((each, index) => (
+        <Fragment key={each}>
+          {index > 0 && " or "}
+          <Shortcut keys={each} />
+        </Fragment>
+      ))}
+    </Properties.Item>
+  ));
+
+// The page's shortcuts alone, or in sections beside those of what's on it.
+function Keys({ sections }: { sections: Section[] }) {
+  if (sections.length <= 1)
+    return <Properties.Root>{rowsOf(sections[0]?.rows ?? [])}</Properties.Root>;
+  return (
+    <Properties.Sections>
+      {sections.map(({ title, rows }) => (
+        <Properties.Section key={title} title={title}>
+          {rowsOf(rows)}
+        </Properties.Section>
+      ))}
+    </Properties.Sections>
+  );
 }
 
 // Every shortcut on the page, by name, and the setting for single keys.
@@ -231,18 +309,7 @@ function List({ listed, onClose, characterKeys, onCharacterKeysChange }: ListPro
     <Dialog.Root open={listed !== null} onOpenChange={(open) => open || onClose()}>
       {/* Starts at the top, rather than on the switch, which a stray Space would turn. */}
       <Dialog.Popup title="Keyboard shortcuts" initialFocus="dialog">
-        <Properties.Root>
-          {[...Map.groupBy(listed ?? [], ({ label }) => label!)].map(([label, each]) => (
-            <Properties.Item key={label} label={label}>
-              {each.map(({ keys }, index) => (
-                <Fragment key={keys}>
-                  {index > 0 && " or "}
-                  <Shortcut keys={keys} />
-                </Fragment>
-              ))}
-            </Properties.Item>
-          ))}
-        </Properties.Root>
+        <Keys sections={sectionsOf(listed)} />
         <Switch
           label="Single-key shortcuts"
           description={`Turn them off if you press them by accident. Those with ${mac ? "⌘" : "Ctrl"} always work.`}
@@ -279,15 +346,52 @@ function useShortcutsContext() {
  * from anywhere, such as Alt K or Enter alone, throw.
  */
 export function useShortcut(keys: string, onPress: () => void, options: ShortcutOptions = {}) {
-  const { label, enabled = true } = options;
+  useShortcutsContext();
+  useComponentShortcut(keys, onPress, options);
+}
+
+/**
+ * A component's shortcut, such as the filter bar's /, which it works
+ * without: without a `ShortcutProvider`, it does nothing. Returns whether it
+ * works, so the component shows it only then.
+ */
+export function useComponentShortcut(
+  keys: string,
+  onPress: () => void,
+  { label, enabled = true }: ShortcutOptions = {},
+): boolean {
   checkShortcut(keys);
-  const { shortcuts, layer } = useShortcutsContext();
+  const context = use(ShortcutsContext);
   const pressed = useEffectEvent(onPress);
+  const shortcuts = context?.shortcuts;
+  const layer = context?.layer ?? 0;
   useEffect(
     () =>
-      enabled ? shortcuts.register({ keys, label, layer, onPress: () => pressed() }) : undefined,
+      enabled && shortcuts
+        ? shortcuts.register({ keys, label, layer, onPress: () => pressed() })
+        : undefined,
     [shortcuts, keys, label, layer, enabled],
   );
+  return shortcuts !== undefined && enabled;
+}
+
+/**
+ * Lists keys that work while something has focus, such as a table's, under
+ * its name, while it's on the page. Without a `ShortcutProvider`, it does
+ * nothing.
+ */
+export function useKeyHints(
+  group: string,
+  hints: readonly (readonly [label: string, keys: readonly string[]])[],
+) {
+  const shortcuts = use(ShortcutsContext)?.shortcuts;
+  useEffect(() => {
+    if (shortcuts === undefined) return undefined;
+    const undo = hints.map(([label, keys]) => shortcuts.hint({ group, label, keys }));
+    return () => {
+      for (const each of undo) each();
+    };
+  }, [shortcuts, group, hints]);
 }
 
 /** Opens the list of shortcuts, such as from help. */
