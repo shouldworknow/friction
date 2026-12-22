@@ -222,6 +222,9 @@ catalogs:
     mdast-util-to-string:
       specifier: 4.0.0
       version: 4.0.0
+    opensrc:
+      specifier: 0.7.3
+      version: 0.7.3
     typescript:
       specifier: 7.1.2
       version: 7.1.2
@@ -269,6 +272,9 @@ importers:
       mdast-util-to-string:
         specifier: 'catalog:'
         version: 4.0.0
+      opensrc:
+        specifier: 'catalog:'
+        version: 0.7.3
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
@@ -2272,6 +2278,11 @@ packages:
 
   once@1.4.0:
     resolution: {integrity: sha512-lNaJgI+2Q5URQBkccEKHTQOPaXdUxnZZElQTZY0MFUAuaEqe1E+Nyvgdz/aIyNi6Z9MzO5dv1H8n58/GELp3+w==}
+
+  opensrc@0.7.3:
+    resolution: {integrity: sha512-REvdS9CG2q1KW6fiyLQkZgrhvNykARJCbigDF7vJOskGwqamwF74OzHRbgblZ7YlRkaLc7CTOsUMfnxw+NW83A==}
+    engines: {node: '>=24'}
+    hasBin: true
 
   optionator@0.9.4:
     resolution: {integrity: sha512-6IpQ7mKUxRcZNLIObR0hz7lxsapSSIYNZJwXPGeF0mTVqGKFIXj1DQcMoT22S3ROcLyY/rz0PWaWZ9ayWmad9g==}
@@ -4384,6 +4395,8 @@ snapshots:
   once@1.4.0:
     dependencies:
       wrappy: 1.0.2
+
+  opensrc@0.7.3: {}
 
   optionator@0.9.4:
     dependencies:

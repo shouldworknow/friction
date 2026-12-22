@@ -21,6 +21,7 @@
     "github-slugger": "catalog:",
     "mdast-util-from-markdown": "catalog:",
     "mdast-util-to-string": "catalog:",
+    "opensrc": "catalog:",
     "typescript": "catalog:",
     "unist-util-visit": "catalog:",
     "vite-plus": "catalog:",
