@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, waitFor, within } from "storybook/test";
 
 import { Reading } from "../layout/Layout.tsx";
 import { computedStyle, focusedControlStyle, settled } from "../testing.ts";
+import { ShortcutProvider } from "../shortcut/ShortcutProvider.tsx";
 import { JsonTree, shownAtOnce } from "./JsonTree.tsx";
 
 const meta = {
@@ -250,10 +251,9 @@ export const FromTheKeyboard: Story = {
     await userEvent.keyboard("{ArrowRight}");
     await expect(isOpen(row(canvasElement, "0:"))).toBe(true);
     await at("0:");
-    // Its members can take focus once they've started to show.
-    await settled();
+    // At once, before its members have started to show: focus follows as they do.
     await userEvent.keyboard("{ArrowRight}");
-    await at("labels:");
+    await waitFor(() => at("labels:"));
     await userEvent.keyboard("{ArrowLeft}");
     await at("0:");
     await userEvent.keyboard("{ArrowLeft}");
@@ -268,5 +268,35 @@ export const FromTheKeyboard: Story = {
     await at("0:");
     await userEvent.keyboard("{Home}");
     await expect(document.activeElement).toBe(canvasElement.querySelector("summary"));
+
+    // Holding values alone, an open one keeps focus on Right.
+    const last = row(canvasElement, "2:");
+    last.focus();
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    await waitFor(() => expect(row(last.parentElement!, "labels:")).toHaveFocus());
+    await userEvent.keyboard("{ArrowDown}{ArrowRight}");
+    await expect(isOpen(row(canvasElement, "parent:"))).toBe(true);
+    await userEvent.keyboard("{ArrowRight}");
+    await at("parent:");
+  },
+};
+
+/** With single-key shortcuts off, j and k rest, and the arrows still move. */
+export const SingleKeysOff: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  name: "Single keys off",
+  args: { label: "Response", json: issues },
+  render: (args) => (
+    <ShortcutProvider characterKeys={false}>
+      <JsonTree {...args} />
+    </ShortcutProvider>
+  ),
+  play: async ({ canvasElement, userEvent }) => {
+    row(canvasElement, "issues:").focus();
+    await userEvent.keyboard("j");
+    await expect(row(canvasElement, "issues:")).toHaveFocus();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(row(canvasElement, "0:")).toHaveFocus();
   },
 };

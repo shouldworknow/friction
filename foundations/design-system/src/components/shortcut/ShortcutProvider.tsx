@@ -24,9 +24,13 @@ interface Entry {
   onPress: () => void;
 }
 
-/** Keys that work while something has focus, such as a table, listed under its name. */
+/**
+ * Keys handled outside the registry: those that work while something has
+ * focus, such as a table, listed under its name, or, without one, from
+ * anywhere.
+ */
 interface Hint {
-  group: string;
+  group: string | null;
   label: string;
   keys: readonly string[];
 }
@@ -46,6 +50,8 @@ interface Shortcuts {
 }
 
 const ShortcutsContext = createContext<{ shortcuts: Shortcuts; layer: number } | null>(null);
+// Whether single keys work, as a person chose, for components' own keys too.
+const CharacterKeys = createContext(true);
 
 export interface ShortcutProviderProps {
   children: ReactNode;
@@ -217,7 +223,7 @@ export function ShortcutProvider({
 
   return (
     <ShortcutsContext value={context}>
-      {children}
+      <CharacterKeys value={on}>{children}</CharacterKeys>
       <List
         listed={listed}
         onClose={() => setListed(null)}
@@ -259,16 +265,20 @@ const merged = (rows: Row[]): Row[] =>
     [...new Set(each.flatMap(([, keys]) => keys))],
   ]);
 
+const hinted = (hints: Hint[]): Row[] => hints.map(({ label, keys }) => [label, keys]);
+
 // The page's shortcuts, then the keys of what's on it, under its name.
 function sectionsOf(listed: Listed | null) {
   if (listed === null) return [];
-  const anywhere = merged(listed.entries.map(({ label, keys }) => [label ?? keys, [keys]]));
+  const groups = Map.groupBy(listed.hints, ({ group }) => group);
+  const anywhere = merged([
+    ...listed.entries.map(({ label, keys }): Row => [label!, [keys]]),
+    ...hinted(groups.get(null) ?? []),
+  ]);
+  groups.delete(null);
   return [
     { title: "Anywhere", rows: anywhere },
-    ...[...Map.groupBy(listed.hints, ({ group }) => group)].map(([title, hints]) => ({
-      title,
-      rows: merged(hints.map(({ label, keys }) => [label, keys])),
-    })),
+    ...[...groups].map(([title, hints]) => ({ title: title!, rows: merged(hinted(hints)) })),
   ];
 }
 
@@ -376,14 +386,12 @@ export function useComponentShortcut(
 }
 
 /**
- * Lists keys that work while something has focus, such as a table's, under
- * its name, while it's on the page. Without a `ShortcutProvider`, it does
- * nothing.
+ * Lists keys a component handles itself while it's on the page: those that
+ * work while it has focus, such as a table's, under its name, or with
+ * `null`, those that work from anywhere. Pass a constant list, so it's
+ * listed once, in its place. Without a `ShortcutProvider`, it does nothing.
  */
-export function useKeyHints(
-  group: string,
-  hints: readonly (readonly [label: string, keys: readonly string[]])[],
-) {
+export function useKeyHints(group: string | null, hints: readonly Row[]) {
   const shortcuts = use(ShortcutsContext)?.shortcuts;
   useEffect(() => {
     if (shortcuts === undefined) return undefined;
@@ -392,6 +400,16 @@ export function useKeyHints(
       for (const each of undo) each();
     };
   }, [shortcuts, group, hints]);
+}
+
+/**
+ * What a component's own keys need: the platform, for ⌘ or Ctrl, and
+ * whether single keys work, as a person chose. See `actionFor`.
+ */
+export function useKeyOptions(): { mac: boolean; characterKeys: boolean } {
+  const mac = useApple();
+  const characterKeys = use(CharacterKeys);
+  return useMemo(() => ({ mac, characterKeys }), [mac, characterKeys]);
 }
 
 /** Opens the list of shortcuts, such as from help. */

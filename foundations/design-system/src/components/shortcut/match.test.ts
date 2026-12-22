@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { checkShortcut, isCharacterShortcut, matches, type Pressed, sameKeys } from "./match.ts";
+import {
+  actionFor,
+  checkShortcut,
+  isCharacterShortcut,
+  matches,
+  type Pressed,
+  sameKeys,
+} from "./match.ts";
 
 // A key press, with nothing held unless given.
 const press = (key: string, held: Partial<Pressed> = {}): Pressed => ({
@@ -126,5 +133,26 @@ describe("checkShortcut", () => {
     ["Ctrl+K", /Ctrl/],
   ])("refuses %s", (keys, reason) => {
     expect(() => checkShortcut(keys)).toThrow(reason);
+  });
+});
+
+describe("a component's own keys", () => {
+  const actions = [
+    [["ArrowDown", "j"], "next"],
+    [["Mod+A"], "every"],
+  ] as const;
+  const on = { mac: false, characterKeys: true };
+  const off = { mac: false, characterKeys: false };
+
+  test("find the action for the key pressed", () => {
+    expect(actionFor(actions, press("j"), on)).toBe("next");
+    expect(actionFor(actions, press("a", { ctrlKey: true }), on)).toBe("every");
+    expect(actionFor(actions, press("x"), on)).toBeUndefined();
+  });
+
+  test("leave single keys alone while they're off, and keep the rest", () => {
+    expect(actionFor(actions, press("j"), off)).toBeUndefined();
+    expect(actionFor(actions, press("ArrowDown"), off)).toBe("next");
+    expect(actionFor(actions, press("a", { ctrlKey: true }), off)).toBe("every");
   });
 });

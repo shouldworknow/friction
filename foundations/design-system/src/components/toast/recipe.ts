@@ -44,7 +44,7 @@ export const toast = defineSlotRecipe({
       width: "toast",
       maxWidth: "full",
       height: front,
-      // F6 brings focus here, before Tab moves through the toasts.
+      // F8 brings focus here, before Tab moves through the toasts.
       _focusVisible: focusEdge,
     },
     // Stacked: the newest in front, each before it a step above the one in

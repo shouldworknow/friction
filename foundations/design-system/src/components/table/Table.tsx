@@ -7,8 +7,7 @@ import { DefaultLayout } from "../empty/View.tsx";
 import { Icon } from "../icon/Icon.tsx";
 import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";
-import { useApple } from "../client.ts";
-import { useKeyHints } from "../shortcut/ShortcutProvider.tsx";
+import { useKeyHints, useKeyOptions } from "../shortcut/ShortcutProvider.tsx";
 import { onRowsKeyDown, rowHints, selectAllRows, selectionHints, selectRow } from "./keyboard.ts";
 
 const styles = table();
@@ -128,6 +127,9 @@ export interface TableDataProps extends TableCellProps {
  *   or Down selects as it moves, and unselects moving back. ⌘A, or Ctrl A
  *   beyond Apple's platforms, selects every row: within the rows, it takes
  *   the place of selecting the page's text.
+ * - Single keys, such as j and x, rest while a person has turned single-key
+ *   shortcuts off. The list of shortcuts names these keys while a table is
+ *   on the page.
  * - It stays a table, so screen readers' own table commands still reach
  *   every cell and control.
  */
@@ -147,9 +149,9 @@ function Head({ children }: TableSectionProps) {
 }
 
 function Body({ children }: TableSectionProps) {
-  const mac = useApple();
+  const keys = useKeyOptions();
   useKeyHints("Tables", rowHints);
-  return <tbody onKeyDown={(event) => onRowsKeyDown(event, mac)}>{children}</tbody>;
+  return <tbody onKeyDown={(event) => onRowsKeyDown(event, keys)}>{children}</tbody>;
 }
 
 function Row({ current, children }: TableRowProps) {
@@ -256,6 +258,7 @@ function SelectCell({ selected, onSelectedChange, label }: TableSelectCellProps)
 
 /** Selects every row, or none; partly checked while only some are. */
 function SelectAll({ selected, onSelectedChange, label }: TableSelectAllProps) {
+  // Moving and selecting together, in order, since its head registers before the body.
   useKeyHints("Tables", selectionHints);
   return (
     <th scope="col" className={tableCell({ kind: "header", select: true })}>

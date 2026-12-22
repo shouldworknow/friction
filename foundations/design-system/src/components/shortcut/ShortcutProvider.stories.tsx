@@ -305,11 +305,21 @@ export const ListedWithWhatsOnThePage: Story = {
         <Table.Root caption="Runs">
           <Table.Head>
             <Table.Row>
+              <Table.SelectAll
+                selected="none"
+                onSelectedChange={() => undefined}
+                label="Select all Runs"
+              />
               <Table.Header>Run</Table.Header>
             </Table.Row>
           </Table.Head>
           <Table.Body>
             <Table.Row>
+              <Table.SelectCell
+                selected={false}
+                onSelectedChange={() => undefined}
+                label="Select Run 1"
+              />
               <Table.RowHeader>Run 1</Table.RowHeader>
             </Table.Row>
           </Table.Body>
@@ -335,6 +345,11 @@ export const ListedWithWhatsOnThePage: Story = {
       ["Previous row", ["icon:arrow-up", "K"]],
       ["Across a row", ["icon:arrow-left", "icon:arrow-right"]],
       ["First or last row", ["Home", "End"]],
+      // Then selecting, though its head lists them before the rows mount.
+      ["Select a row", ["X", "Space"]],
+      ["Select down", ["Shift", "icon:arrow-down", "Shift", "J"]],
+      ["Select up", ["Shift", "icon:arrow-up", "Shift", "K"]],
+      ["Select every row", ["Ctrl", "A"]],
     ]);
     await settled();
   },

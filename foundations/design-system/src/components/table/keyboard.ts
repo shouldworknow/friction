@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from "react";
 
-import { matches } from "../shortcut/match.ts";
+import { actionFor } from "../shortcut/match.ts";
 
 /*
  * Moving through a table's rows from the keyboard, and selecting them, as a
@@ -27,7 +27,6 @@ const unavailable = ":disabled, [aria-disabled=true], [data-disabled]";
 // Where a person types, so keys are theirs.
 const typing = "input:not([type=checkbox], [type=radio]), select, textarea, [contenteditable]";
 
-/** Marks the box that selects a row, and the box that selects them all. */
 /** The keys that move through rows, as the list of shortcuts names them. */
 export const rowHints = [
   ["Next row", ["ArrowDown", "j"]],
@@ -36,13 +35,16 @@ export const rowHints = [
   ["First or last row", ["Home", "End"]],
 ] as const;
 
-/** The keys that select rows, as the list of shortcuts names them. */
+/** The keys that move through and select rows, in the order the list names them. */
 export const selectionHints = [
-  ["Select a row", ["x"]],
-  ["Select the next or previous too", ["Shift+ArrowDown", "Shift+ArrowUp"]],
+  ...rowHints,
+  ["Select a row", ["x", "Space"]],
+  ["Select down", ["Shift+ArrowDown", "Shift+J"]],
+  ["Select up", ["Shift+ArrowUp", "Shift+K"]],
   ["Select every row", ["Mod+A"]],
 ] as const;
 
+/** Marks the box that selects a row, and the box that selects them all. */
 export const selectRow = "data-row-select";
 export const selectAllRows = "data-select-all";
 
@@ -150,15 +152,16 @@ function placeOf(body: HTMLTableSectionElement, target: HTMLElement): Place | un
 }
 
 /** Moves through the rows, and selects them, as a key press asks. */
-export function onRowsKeyDown(event: KeyboardEvent<HTMLTableSectionElement>, mac: boolean) {
+export function onRowsKeyDown(
+  event: KeyboardEvent<HTMLTableSectionElement>,
+  options: { mac: boolean; characterKeys: boolean },
+) {
   const target = event.target instanceof HTMLElement ? event.target : null;
   if (target === null || target.closest(typing)) return;
   // A control that's unavailable, but can still be focused for its name,
   // claims every key; others may have their own use for one.
   if (event.defaultPrevented && !target.matches(unavailable)) return;
   const place = placeOf(event.currentTarget, target);
-  const found = actions.find(([keys]) =>
-    keys.some((each) => matches(event.nativeEvent, each, mac)),
-  );
-  if (place !== undefined && found !== undefined && found[1](place)) event.preventDefault();
+  const action = actionFor(actions, event.nativeEvent, options);
+  if (place !== undefined && action !== undefined && action(place)) event.preventDefault();
 }

@@ -5,6 +5,7 @@ import { expect, screen, waitFor, within } from "storybook/test";
 
 import {
   focusBarImage,
+  keysShown,
   resolvedColor,
   resolvedLength,
   settled,
@@ -188,6 +189,15 @@ export const FromTheKeyboard: StoryObj = {
     await expect(canvas.getByRole("group", { name: "Strength filter" })).toHaveTextContent(
       "Strength Strong",
     );
+    await expect(filter).toHaveFocus();
+
+    // The list of shortcuts names it after the filter bar.
+    await userEvent.keyboard("?");
+    const list = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    const named = within(list).getByText("Filter Findings", { selector: "dt" });
+    await expect(keysShown(named.nextElementSibling!)).toEqual(["/"]);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await expect(filter).toHaveFocus();
   },
 };

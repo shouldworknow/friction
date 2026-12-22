@@ -83,3 +83,17 @@ export function checkShortcut(keys: string): void {
     );
   }
 }
+
+/**
+ * The action for a key press, among a component's own, such as a list's
+ * arrow keys. Single keys, such as j, count only while they're on.
+ */
+export function actionFor<Action>(
+  actions: readonly (readonly [keys: readonly string[], action: Action])[],
+  event: Pressed,
+  { mac, characterKeys }: { mac: boolean; characterKeys: boolean },
+): Action | undefined {
+  return actions.find(([keys]) =>
+    keys.some((each) => (characterKeys || !isCharacterShortcut(each)) && matches(event, each, mac)),
+  )?.[1];
+}

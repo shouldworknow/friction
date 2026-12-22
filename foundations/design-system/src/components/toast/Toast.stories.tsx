@@ -248,7 +248,9 @@ export const Dismissed: Story = {
       // F6 is the browser's, which moves to its address bar, so it's left alone.
       await userEvent.keyboard("{F6}");
       await expect(start).toHaveFocus();
-      // F8 reaches the toasts, marking their edge, and Tab moves through them.
+      // F8 alone reaches the toasts, marking their edge, and Tab moves through them.
+      await userEvent.keyboard("{Control>}{F8}{/Control}");
+      await expect(start).toHaveFocus();
       await userEvent.keyboard("{F8}");
       await settled();
       const toasts = screen.getByRole("region", { name: "Notifications" });

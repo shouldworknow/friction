@@ -193,9 +193,9 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
  *   a shortcut something else on the page has already claimed, and one
  *   pressed while a dialog is open are left alone. The drawer, which holds
  *   search, isn't such a dialog.
- * - ? or ⌘/ lists the page's shortcuts, as does an item in the workspace
- *   menu, beside the person's own preferences, which `useShortcuts` opens.
- *   See `ShortcutProvider`.
+ * - ? or ⌘/ lists the page's shortcuts. Offer the list from the workspace
+ *   menu too, beside the person's own preferences: an item that calls
+ *   `useShortcuts().showAll`, showing ⌘/. See `ShortcutProvider`.
  */
 function Root({ sidebar, children, characterKeys, onCharacterKeysChange }: ShellRootProps) {
   const mainId = useId();

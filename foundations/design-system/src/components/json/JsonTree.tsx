@@ -3,9 +3,8 @@ import { type ReactNode, useMemo, useState } from "react";
 
 import { jsonTree } from "../../../styled-system/recipes";
 import { Badge } from "../badge/Badge.tsx";
-import { useApple } from "../client.ts";
 import { Icon } from "../icon/Icon.tsx";
-import { useKeyHints } from "../shortcut/ShortcutProvider.tsx";
+import { useKeyHints, useKeyOptions } from "../shortcut/ShortcutProvider.tsx";
 import { onTreeKeyDown, treeHints } from "./keyboard.ts";
 import { type JsonNode, parseJson } from "./parse.ts";
 
@@ -58,7 +57,8 @@ export interface JsonTreeProps {
  *   row, and forced colors give it a ring.
  * - Beside Tab, Up and Down, or j and k, move between the objects and arrays
  *   shown. Right opens one, then moves into it; Left closes it, then moves
- *   to the one around it. Home and End go to the first and last.
+ *   to the one around it. Home and End go to the first and last. j and k
+ *   rest while a person has turned single-key shortcuts off.
  * - In browsers that support it, find-in-page reaches closed contents, and
  *   opens them.
  */
@@ -70,10 +70,14 @@ export function JsonTree({ json, label }: JsonTreeProps) {
 
 /** A value already read, such as a Record's, as a tree. */
 export function JsonNodeTree({ node, label }: { node: JsonNode; label: string }) {
-  const mac = useApple();
+  const keys = useKeyOptions();
   useKeyHints("JSON trees", treeHints);
   return (
-    <ul aria-label={label} className={styles.root} onKeyDown={(event) => onTreeKeyDown(event, mac)}>
+    <ul
+      aria-label={label}
+      className={styles.root}
+      onKeyDown={(event) => onTreeKeyDown(event, keys)}
+    >
       <Member node={node} name={null} depth={0} label={label} />
     </ul>
   );

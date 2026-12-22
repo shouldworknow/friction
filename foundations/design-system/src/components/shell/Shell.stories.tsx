@@ -54,11 +54,12 @@ type Story = StoryObj<typeof meta>;
 
 const searched = fn();
 
-// The list of shortcuts, from where a person finds their own preferences.
+// The list of shortcuts, from where a person finds their own preferences,
+// showing the keys that open it even with single keys off.
 function ShortcutsItem() {
   const { showAll } = useShortcuts();
   return (
-    <Menu.Item icon={Keyboard} shortcut="?" onClick={showAll}>
+    <Menu.Item icon={Keyboard} shortcut="Mod+/" onClick={showAll}>
       Keyboard shortcuts
     </Menu.Item>
   );
