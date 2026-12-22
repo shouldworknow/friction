@@ -157,6 +157,13 @@ export const ManyMembers: Story = {
     await userEvent.click(value);
     const members = () => canvasElement.querySelectorAll("ul ul > li > details");
     await expect(members()).toHaveLength(shownAtOnce);
+    // From the keyboard, End reaches the button, and Left the array around it.
+    await settled();
+    value.focus();
+    await userEvent.keyboard("{End}");
+    await expect(canvas.getByRole("button", { name: "Show 100 more of 150" })).toHaveFocus();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(value).toHaveFocus();
 
     await userEvent.click(canvas.getByRole("button", { name: "Show 100 more of 150" }));
     await expect(members()).toHaveLength(200);
@@ -219,5 +226,47 @@ export const ByKeyboard: Story = {
     await expect(
       computedStyle(list, "background-color", "text-decoration-line", "outline-style"),
     ).toEqual(focusedControlStyle(canvasElement));
+  },
+};
+
+/**
+ * Beside Tab, Up and Down, or j and k, move between the objects and arrays
+ * shown. Right opens one, then moves into it; Left closes it, then moves to
+ * the one around it. Home and End go to the first and last.
+ */
+export const FromTheKeyboard: Story = {
+  name: "From the keyboard",
+  args: { label: "Response", json: issues },
+  play: async ({ canvasElement, userEvent }) => {
+    const at = (name: string) => expect(row(canvasElement, name)).toHaveFocus();
+    row(canvasElement, "issues:").focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await at("0:");
+    await userEvent.keyboard("j");
+    await at("1:");
+    await userEvent.keyboard("k");
+    await at("0:");
+
+    await userEvent.keyboard("{ArrowRight}");
+    await expect(isOpen(row(canvasElement, "0:"))).toBe(true);
+    await at("0:");
+    // Its members can take focus once they've started to show.
+    await settled();
+    await userEvent.keyboard("{ArrowRight}");
+    await at("labels:");
+    await userEvent.keyboard("{ArrowLeft}");
+    await at("0:");
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(isOpen(row(canvasElement, "0:"))).toBe(false);
+    await userEvent.keyboard("{ArrowLeft}");
+    await at("issues:");
+
+    await userEvent.keyboard("{End}");
+    await at("2:");
+    // Closed, its members are passed over.
+    await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+    await at("0:");
+    await userEvent.keyboard("{Home}");
+    await expect(document.activeElement).toBe(canvasElement.querySelector("summary"));
   },
 };

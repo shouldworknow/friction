@@ -3,7 +3,9 @@ import { type ReactNode, useMemo, useState } from "react";
 
 import { jsonTree } from "../../../styled-system/recipes";
 import { Badge } from "../badge/Badge.tsx";
+import { useApple } from "../client.ts";
 import { Icon } from "../icon/Icon.tsx";
+import { onTreeKeyDown } from "./keyboard.ts";
 import { type JsonNode, parseJson } from "./parse.ts";
 
 const styles = jsonTree();
@@ -53,6 +55,9 @@ export interface JsonTreeProps {
  * - Each object and array is the browser's own disclosure: Tab reaches it,
  *   and Enter or Space opens and closes it. Focus tints and underlines its
  *   row, and forced colors give it a ring.
+ * - Beside Tab, Up and Down, or j and k, move between the objects and arrays
+ *   shown. Right opens one, then moves into it; Left closes it, then moves
+ *   to the one around it. Home and End go to the first and last.
  * - In browsers that support it, find-in-page reaches closed contents, and
  *   opens them.
  */
@@ -64,8 +69,9 @@ export function JsonTree({ json, label }: JsonTreeProps) {
 
 /** A value already read, such as a Record's, as a tree. */
 export function JsonNodeTree({ node, label }: { node: JsonNode; label: string }) {
+  const mac = useApple();
   return (
-    <ul aria-label={label} className={styles.root}>
+    <ul aria-label={label} className={styles.root} onKeyDown={(event) => onTreeKeyDown(event, mac)}>
       <Member node={node} name={null} depth={0} label={label} />
     </ul>
   );
