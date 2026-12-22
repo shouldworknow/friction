@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, screen, waitFor, within } from "storybook/test";
 
-import { settled } from "../testing.ts";
+import { resolvedColor, resolvedLength, settled, systemColor, whenForced } from "../testing.ts";
 
 import { Menu } from "../menu/Menu.tsx";
 import { FilterBar } from "./FilterBar.tsx";
@@ -87,9 +87,31 @@ async function opened() {
   return within(menu);
 }
 
-/** Filters that apply, each saying what it keeps, and a button that clears them all. */
+/**
+ * Filter comes first, then the filters that apply, each a quiet pill saying
+ * what it keeps, then a plain button that clears them all.
+ */
 export const Applied: StoryObj = {
   render: () => <FindingFilters initial={{ Strength: ["Strong", "Moderate"], Run: ["Run 2"] }} />,
+  play: async ({ canvas, canvasElement }) => {
+    const bar = canvas.getByRole("group", { name: "Filter Findings" });
+    await expect(bar.querySelector("button")).toHaveAccessibleName("Filter");
+    // Edged like a panel, not a control, with its remove button inside.
+    const strength = canvas.getByRole("group", { name: "Strength filter" });
+    await expect(getComputedStyle(strength).borderTopColor).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("border.default", canvasElement)),
+    );
+    const remove = canvas.getByRole("button", { name: "Remove Strength filter" });
+    await expect(getComputedStyle(remove).borderInlineStartStyle).toBe("none");
+    await expect(remove.getBoundingClientRect().width).toBeGreaterThanOrEqual(
+      Number.parseFloat(resolvedLength("sizes.targetMin", canvasElement)),
+    );
+    // Clearing is plain. Forced colors draw every button's edge.
+    const clear = canvas.getByRole("button", { name: "Clear filters" });
+    await expect(getComputedStyle(clear).borderTopColor).toBe(
+      whenForced(systemColor("CanvasText"), "rgba(0, 0, 0, 0)"),
+    );
+  },
 };
 
 /**

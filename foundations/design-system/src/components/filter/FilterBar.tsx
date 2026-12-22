@@ -1,6 +1,6 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
-import { ChevronDown, ListFilter, X } from "lucide-react";
+import { ListFilter, X } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
@@ -47,8 +47,9 @@ export interface FilterBarFilterProps {
 
 /**
  * Filters that narrow a list, such as Findings by Strength, each showing
- * what it keeps. A filter's values can change, it can be removed, and a menu
- * adds more. Give it a `Filter` for each filter that applies.
+ * what it keeps. Filter comes first and adds one from a menu. Each filter is
+ * a quiet pill: pressing it changes its values, and its cross removes it.
+ * Give it a `Filter` for each filter that applies.
  *
  * ## When to use
  *
@@ -78,16 +79,18 @@ function Root({ label, menu, onClear, children }: FilterBarRootProps) {
   const add = useRef<HTMLButtonElement>(null);
   return (
     <div role="group" aria-label={label} className={styles.root}>
-      <AddButton.Provider value={add}>{children}</AddButton.Provider>
+      {/* First, so it stays put as filters come and go. */}
       <Menu.Root>
         <Menu.Trigger ref={add} size="small" icon={ListFilter}>
           Filter
         </Menu.Trigger>
         <Menu.Popup>{menu}</Menu.Popup>
       </Menu.Root>
+      <AddButton.Provider value={add}>{children}</AddButton.Provider>
       {onClear && (
         <Button
           size="small"
+          tone="plain"
           onClick={() => {
             onClear();
             add.current?.focus();
@@ -136,10 +139,7 @@ function Filter({ field, value, onRemove, children }: FilterBarFilterProps) {
         <span className={styles.value}>{label}</span>
       ) : (
         <Menu.Root>
-          <BaseMenu.Trigger className={styles.value}>
-            {label}
-            <Icon icon={ChevronDown} size={12} />
-          </BaseMenu.Trigger>
+          <BaseMenu.Trigger className={styles.value}>{label}</BaseMenu.Trigger>
           <Menu.Popup>{children}</Menu.Popup>
         </Menu.Root>
       )}
