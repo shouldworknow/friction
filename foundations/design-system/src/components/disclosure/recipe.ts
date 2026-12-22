@@ -30,7 +30,8 @@ export const disclosure = defineSlotRecipe({
       // Its label shows focus, with a ring of its own in forced colors.
       _focusVisible: { outlineStyle: "none" },
     },
-    // Points across while hidden, and down at the detail once shown.
+    // Points across while hidden, and down at the detail once shown, turning
+    // as long as the detail takes to grow or shrink.
     icon: {
       display: "flex",
       color: "text.muted",
@@ -38,7 +39,7 @@ export const disclosure = defineSlotRecipe({
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
       transform: "rotate(-90deg)",
-      "[data-panel-open] > &": { transform: "rotate(0deg)" },
+      "[data-panel-open] > &": { transform: "rotate(0deg)", transitionDuration: "normal" },
     },
     label: { "button:focus-visible > &": { ...focusUnderline, ...focusTint } },
     panel: reveal,

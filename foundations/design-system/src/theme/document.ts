@@ -43,8 +43,9 @@ export const documentStyles = defineGlobalStyles({
   // Overrides every element's motion, which no token expresses: Panda doesn't
   // resolve a token marked important here. Transitions still end and fire
   // events, and an endless animation, such as a spin, plays once and stops.
+  // A disclosure's contents move on a part of their own.
   "@media (prefers-reduced-motion: reduce)": {
-    "*, *::before, *::after": {
+    "*, *::before, *::after, *::details-content": {
       animationDuration: "0.01ms !important",
       animationIterationCount: "1 !important",
       transitionDuration: "0.01ms !important",

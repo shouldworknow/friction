@@ -59,7 +59,7 @@ export const commandPalette = defineSlotRecipe({
       maxWidth: "commandPalette",
       maxHeight: "full",
       overflow: "hidden",
-      ...appear("fromCentre"),
+      ...appear("fromTop"),
     },
     // A launcher's field: large, without an edge of its own, after a search
     // icon, with a strong line beneath, its only structure. Focus stays in it

@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import { createContext, type ReactNode, use, useState } from "react";
 
 import { button, toast } from "../../../styled-system/recipes";
+import { token } from "../../../styled-system/tokens";
 import { Button } from "../button/Button.tsx";
 import { Icon } from "../icon/Icon.tsx";
 import { type NoticeTone, tones } from "../notice/tones.ts";
@@ -81,7 +82,7 @@ const { viewport } = toast();
  *   action stays longer. Every toast pauses while the pointer or focus is
  *   on the stack.
  * - F6 reaches the toasts from the keyboard, marking their edge and fanning
- *   them out, and Tab moves through them and their buttons, oldest first.
+ *   them out, and Tab moves through them and their buttons, newest first.
  * - Assistive technologies hear each toast in turn, without interrupting,
  *   an error too.
  * - Its icon names its tone, such as "Warning", and its tint repeats it.
@@ -94,9 +95,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       <BaseToast.Provider toastManager={manager}>
         {children}
         <BaseToast.Portal>
-          <BaseToast.Viewport className={viewport}>
-            <Shown />
-          </BaseToast.Viewport>
+          <Stack />
         </BaseToast.Portal>
       </BaseToast.Provider>
     </ToastContext>
@@ -132,24 +131,42 @@ function toastsOf(manager: ToastManager): Toasts {
   return { show, dismiss: (id) => manager.close(id) };
 }
 
-function Shown() {
+// The toasts in the corner. Fanned out, the stack is as tall as all of them,
+// so its focus edge marks every one.
+function Stack() {
   const { toasts } = BaseToast.useToastManager();
-  // Oldest first, so the newest is drawn in front and Tab follows the order
-  // the stack fans out in.
-  return toasts.toReversed().map((shown) => <Item key={shown.id} toast={shown} />);
+  const staying = toasts.filter(
+    ({ limited, transitionStatus }) => !limited && transitionStatus !== "ending",
+  );
+  const tall = staying.reduce((sum, { height = 0 }) => sum + height, 0);
+  const fanned = { height: `calc(${tall}px + ${staying.length - 1} * ${token.var("spacing.2")})` };
+  return (
+    <BaseToast.Viewport className={viewport} style={({ expanded }) => (expanded ? fanned : {})}>
+      {/* Newest first, where Base UI sends focus, with each drawn in front of
+          the ones before it. */}
+      {toasts.map((shown, index) => (
+        <Item key={shown.id} toast={shown} layer={toasts.length - index} />
+      ))}
+    </BaseToast.Viewport>
+  );
 }
 
 function isTone(type: string | undefined): type is NoticeTone {
   return type !== undefined && Object.hasOwn(tones, type);
 }
 
-function Item({ toast: shown }: { toast: BaseToast.Root.ToastObject }) {
+function Item({ toast: shown, layer }: { toast: BaseToast.Root.ToastObject; layer: number }) {
   const tone = isTone(shown.type) ? shown.type : "neutral";
   const styles = toast({ tone });
   const { label, icon } = tones[tone];
   return (
     // Not swiped away: a pointer on a desktop drags to select text instead.
-    <BaseToast.Root toast={shown} swipeDirection={[]} className={styles.toast}>
+    <BaseToast.Root
+      toast={shown}
+      swipeDirection={[]}
+      className={styles.toast}
+      style={{ zIndex: layer }}
+    >
       {/* Hidden whole behind the newest, until the stack fans out. */}
       <BaseToast.Content className={styles.content}>
         <span className={styles.icon}>

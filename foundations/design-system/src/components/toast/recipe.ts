@@ -18,6 +18,16 @@ type Slot =
 const step = "{spacing.2}";
 // How much smaller each is than the one in front of it.
 const shrink = 0.05;
+// As tall as the newest, or, while the newest goes, as tall as itself. Base
+// UI measures neither for a toast on its way out, which keeps its height.
+const front = "var(--toast-frontmost-height, var(--toast-height, auto))";
+// The same, as a length a calculation can use.
+const frontLength = "var(--toast-frontmost-height, var(--toast-height, 0px))";
+// Where each sits: stacked, raised by what shrinking takes off its top as
+// well, so it peeks a whole step; or fanned out above the ones in front.
+const stacked = `calc(var(--toast-index) * (${step} + ${frontLength} * ${shrink}) * -1)`;
+const fanned = `calc(var(--toast-offset-y) * -1 - var(--toast-index) * ${step})`;
+const smaller = `scale(calc(1 - var(--toast-index) * ${shrink}))`;
 
 export const toast = defineSlotRecipe({
   className: "toast",
@@ -33,14 +43,14 @@ export const toast = defineSlotRecipe({
       zIndex: "toast",
       width: "toast",
       maxWidth: "full",
-      height: "var(--toast-frontmost-height)",
+      height: front,
       // F6 brings focus here, before Tab moves through the toasts.
       _focusVisible: focusEdge,
     },
     // Stacked: the newest in front, each before it a step above the one in
-    // front of it, a little smaller and as tall as the newest. Fanned out
-    // while pointed at or focused, newest at the bottom, each at its own
-    // height. Arrives from below and fades as it goes.
+    // front of it, a little smaller and as tall as the newest, its overflow
+    // hidden. Fanned out while pointed at or focused, newest at the bottom,
+    // each at its own height. Arrives from below and drops away as it goes.
     toast: {
       layerStyle: "popover",
       position: "absolute",
@@ -50,20 +60,28 @@ export const toast = defineSlotRecipe({
       padding: "3",
       textStyle: "interface.14",
       transformOrigin: "bottom",
-      height: "var(--toast-frontmost-height)",
-      // Raised by what shrinking takes off its top as well, so it peeks a whole step.
-      transform: `translateY(calc(var(--toast-index) * (${step} + var(--toast-frontmost-height) * ${shrink}) * -1)) scale(calc(1 - var(--toast-index) * ${shrink}))`,
-      transitionProperty: "transform, height, opacity",
+      height: front,
+      overflow: "hidden",
+      transform: `translateY(${stacked}) ${smaller}`,
+      transitionProperty: "transform, height, opacity, visibility",
       transitionDuration: "slow",
       transitionTimingFunction: "standard",
       "&[data-expanded]": {
         height: "var(--toast-height)",
-        transform: `translateY(calc(var(--toast-offset-y) * -1 - var(--toast-index) * ${step}))`,
+        overflow: "visible",
+        transform: `translateY(${fanned})`,
       },
       "&[data-starting-style]": { opacity: "hidden", transform: "translateY(100%)" },
-      "&[data-ending-style]": { opacity: "hidden", transitionDuration: "normal" },
-      // Beyond the limit, the oldest wait until there's room.
-      "&[data-limited]": { display: "none" },
+      // Drops by its own height as it fades, rather than fading over the one
+      // taking its place.
+      "&[data-ending-style]": {
+        opacity: "hidden",
+        transform: `translateY(calc(${stacked} + 100%)) ${smaller}`,
+        transitionDuration: "normal",
+      },
+      "&[data-expanded][data-ending-style]": { transform: `translateY(calc(${fanned} + 100%))` },
+      // Beyond the limit, the oldest fade away until there's room.
+      "&[data-limited]": { opacity: "hidden", visibility: "hidden" },
       // The gap beneath it belongs to it, so a pointer crossing from one
       // toast to the next keeps the stack fanned out.
       _after: {
@@ -80,11 +98,13 @@ export const toast = defineSlotRecipe({
       display: "flex",
       alignItems: "flex-start",
       gap: "3",
-      height: "full",
       transitionProperty: "opacity",
       transitionDuration: "normal",
       transitionTimingFunction: "standard",
-      "&[data-behind]:not([data-expanded])": { opacity: "hidden", overflow: "hidden" },
+      // Hidden behind the newest. Coming to the front, its words wait for
+      // the toast that was there to go.
+      "&[data-behind]:not([data-expanded])": { opacity: "hidden" },
+      "&:not([data-behind])": { transitionDelay: "fast" },
     },
     // Centred on the title's first line.
     icon: { display: "flex", alignItems: "center", height: "line" },

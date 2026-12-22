@@ -110,8 +110,13 @@ export async function settled(): Promise<void> {
   // Changes that reach the DOM a frame later start their transitions then,
   // as does something opening, once Base UI lifts its starting style. A
   // hidden panel keeps it, ready to grow from it once shown.
-  do await new Promise((resolve) => requestAnimationFrame(resolve));
-  while (document.querySelector("[data-starting-style]:not([hidden])") !== null);
+  for (let frame = 0; ; frame += 1) {
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    const starting = document.querySelector("[data-starting-style]:not([hidden])");
+    if (starting === null) break;
+    if (frame === 60)
+      throw new Error(`Still starting to open after a second: ${starting.outerHTML.slice(0, 120)}`);
+  }
   // Reading animations applies pending style changes, which start transitions.
   const transitions = document
     .getAnimations()

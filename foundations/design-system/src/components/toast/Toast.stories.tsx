@@ -75,6 +75,11 @@ export const Tones: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show" }));
     const shown = await Promise.all(tones.map(({ title }) => toastNamed(title)));
+    // Fanned out, so each shows in full.
+    await userEvent.hover(shown.at(-1)!);
+    await settled();
+    for (const toast of shown) await expect(toast).toBeVisible();
+    for (const { title } of tones) await expect(screen.getByText(title)).toBeVisible();
     // Each tinted with its tone, as a notice is, with its tone's icon.
     const looks = [
       ["Note", "text.muted", "surface.raised"],
@@ -264,12 +269,16 @@ export const Dismissed: Story = {
   },
 };
 
-/**
- * Three at a time: beyond that, the oldest makes way for the newest until
- * there's room.
- */
 const runs = ["Run 1 finished", "Run 2 finished", "Run 3 finished"];
 const box = (element: Element) => element.getBoundingClientRect();
+const stackOfThree = () => (
+  <ToastProvider>
+    <Show toasts={runs.map((title) => ({ title, description: "No Findings changed." }))} />
+  </ToastProvider>
+);
+// Where each sits, as plain numbers that compare.
+const places = (toasts: HTMLElement[]) =>
+  toasts.map((toast) => ({ top: box(toast).top, width: box(toast).width }));
 
 /**
  * Toasts that arrive together, such as three Runs finishing, stack in the
@@ -278,11 +287,7 @@ const box = (element: Element) => element.getBoundingClientRect();
  * at the bottom, and pauses every toast's timer.
  */
 export const Stacked: Story = {
-  render: () => (
-    <ToastProvider>
-      <Show toasts={runs.map((title) => ({ title, description: "No Findings changed." }))} />
-    </ToastProvider>
-  ),
+  render: stackOfThree,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show" }));
     const [oldest, before, newest] = await Promise.all(runs.map(toastNamed));
@@ -319,10 +324,44 @@ export const Stacked: Story = {
 
     await userEvent.unhover(newest!);
     await settled();
-    await expect(stacked()).toEqual([back, between, front]);
+    await expect(places([oldest!, before!, newest!])).toEqual(
+      [back, between, front].map((each) => ({ top: each!.top, width: each!.width })),
+    );
   },
 };
 
+/**
+ * F6 reaches a stack of toasts, fanning it out and marking the whole of it,
+ * and Tab moves through each toast and its buttons, newest first.
+ */
+export const StackedFromTheKeyboard: Story = {
+  name: "Stacked, from the keyboard",
+  render: stackOfThree,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show" }));
+    const [oldest, before, newest] = await Promise.all(runs.map(toastNamed));
+    await userEvent.keyboard("{F6}");
+    await settled();
+    const toasts = screen.getByRole("region", { name: "Notifications" });
+    await expect(toasts).toHaveFocus();
+    // Fanned out, each in full, and the focus edge runs the whole stack.
+    await expect(within(oldest!).getByText("Run 1 finished")).toBeVisible();
+    await expect(box(toasts).top).toBeLessThanOrEqual(box(oldest!).top);
+    await expect(box(toasts).bottom).toBeGreaterThanOrEqual(box(newest!).bottom);
+    // Each toast, then its button, newest first.
+    for (const toast of [newest!, before!, oldest!]) {
+      await userEvent.tab();
+      await expect(toast).toHaveFocus();
+      await userEvent.tab();
+      await expect(within(toast).getByRole("button", { name: "Dismiss" })).toHaveFocus();
+    }
+  },
+};
+
+/**
+ * Three at a time: beyond that, the oldest makes way for the newest until
+ * there's room.
+ */
 export const AtMostThree: Story = {
   name: "At most three",
   render: () => (

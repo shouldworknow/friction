@@ -23,14 +23,22 @@ const grown = {
   "&[data-ending-style]": { transitionDuration: "fast" },
 } as const;
 
+const origins = {
+  // What opened it, which Base UI measures.
+  fromTrigger: "var(--transform-origin)",
+  fromCentre: "center",
+  // Its top, so what's at the top, such as a launcher's field, stays still.
+  fromTop: "top",
+} as const;
+
 /**
  * Fades something in as it opens over the page, growing a little, and back
  * as it closes, a little faster. A menu or popover grows from what opened it,
- * which Base UI measures; a dialog from its middle. With reduced motion,
+ * a dialog from its middle and a launcher from its top. With reduced motion,
  * every transition is instant.
  */
-export function appear(from: "fromTrigger" | "fromCentre") {
-  return from === "fromTrigger" ? { ...grown, transformOrigin: "var(--transform-origin)" } : grown;
+export function appear(from: keyof typeof origins) {
+  return { ...grown, transformOrigin: origins[from] };
 }
 
 /**
@@ -40,7 +48,9 @@ export function appear(from: "fromTrigger" | "fromCentre") {
  * spacing belongs to what's inside, since the panel shrinks to nothing.
  */
 export const reveal = {
-  overflow: "hidden",
+  // Clipped as it grows, but not the focus rings and shadows at its edge.
+  overflow: "clip",
+  overflowClipMargin: "{spacing.1}",
   height: "var(--collapsible-panel-height)",
   transitionProperty: "height, opacity",
   transitionDuration: "normal",

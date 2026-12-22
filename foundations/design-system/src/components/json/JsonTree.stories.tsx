@@ -75,6 +75,8 @@ export const ToolResponse: Story = {
     // Its members grow into place as they fade in, as a disclosure's do.
     const contents = getComputedStyle(first.closest("details")!, "::details-content");
     await expect(contents.transitionProperty).toBe("height, opacity, content-visibility");
+    // At once, since these stories ask for reduced motion.
+    await expect(Number.parseFloat(contents.transitionDuration)).toBeLessThan(0.001);
     await settled();
     await expect(canvas.getByText('"Retry failed exports"')).toBeVisible();
     await expect(canvas.getByText("3.50")).toBeVisible();

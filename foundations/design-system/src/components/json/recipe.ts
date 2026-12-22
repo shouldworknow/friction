@@ -67,8 +67,9 @@ export const jsonTree = defineSlotRecipe({
     // A value without contents lines up with the names past the chevrons.
     leaf: { ...row, paddingInlineStart: "4" },
     // Its members grow into place as they fade in, and back as they're
-    // hidden, as a disclosure's detail does. Browsers that can't grow to a
-    // height of its contents show and hide them at once.
+    // hidden, as a disclosure's detail does. Browsers that can't grow to the
+    // height of its contents still fade them, and those that can't animate
+    // its contents at all show and hide them at once.
     branch: {
       minWidth: "0",
       interpolateSize: "allow-keywords",
