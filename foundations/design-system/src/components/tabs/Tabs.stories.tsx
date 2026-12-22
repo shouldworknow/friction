@@ -118,8 +118,8 @@ export const Segmented: Story = {
           "border-top-color": systemColor("ButtonText"),
         },
         {
-          "background-color": resolvedColor("surface.panel", canvasElement),
-          "border-top-color": resolvedColor("border.control", canvasElement),
+          "background-color": resolvedColor("surface.raised", canvasElement),
+          "border-top-color": resolvedColor("border.default", canvasElement),
         },
       ),
     );

@@ -7,7 +7,14 @@ import { Button } from "../button/Button.tsx";
 import { RadioGroup } from "../field/RadioGroup.tsx";
 import { TextField } from "../field/TextField.tsx";
 import { Stack } from "../layout/Layout.tsx";
-import { middle, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import {
+  middle,
+  resolvedColor,
+  resolvedLength,
+  settled,
+  systemColor,
+  whenForced,
+} from "../testing.ts";
 import { Dialog, type DialogRootProps } from "./Dialog.tsx";
 import { framed } from "../docs.ts";
 
@@ -27,6 +34,8 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const start = fn();
+
+const radius = (element: Element) => getComputedStyle(element).borderTopLeftRadius;
 
 interface CompareProps extends Pick<DialogRootProps, "defaultOpen"> {
   children?: ReactNode;
@@ -163,6 +172,11 @@ export const WithFields: Story = {
       part.getBoundingClientRect(),
     );
     await expect(fields!.top - header!.bottom).toBe(actions!.top - fields!.bottom);
+    // Corners soften with size: a dialog's most, and a field's as much as the button beside it.
+    await expect(radius(dialog)).toBe(resolvedLength("radii.xl", dialog));
+    await expect(radius(within(dialog).getByRole("textbox", { name: "What changed" }))).toBe(
+      radius(within(dialog).getByRole("button", { name: "Start Comparison" })),
+    );
   },
 };
 

@@ -17,7 +17,7 @@ export const notice = defineSlotRecipe({
       paddingInline: "4",
       borderWidth: "thin",
       borderStyle: "solid",
-      borderRadius: "md",
+      borderRadius: "lg",
       textStyle: "interface.14",
       color: "text.default",
     },

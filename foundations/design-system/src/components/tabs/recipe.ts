@@ -80,7 +80,7 @@ export const tabs = defineSlotRecipe({
           borderWidth: "thin",
           borderStyle: "solid",
           borderColor: "border.default",
-          borderRadius: "md",
+          borderRadius: "lg",
         },
         tab: {
           minHeight: "6",
@@ -91,7 +91,12 @@ export const tabs = defineSlotRecipe({
           borderStyle: "solid",
           borderColor: "transparent",
           borderRadius: "sm",
-          _selected: { background: "surface.panel", borderColor: "border.control" },
+          // Raised like a button, among the others set into the track.
+          _selected: {
+            background: "surface.raised",
+            borderColor: "border.default",
+            boxShadow: "control",
+          },
           _highContrast: {
             borderStyle: "hidden",
             _selected: { borderStyle: "solid" },

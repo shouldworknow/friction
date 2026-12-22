@@ -28,7 +28,7 @@ const box = {
   borderWidth: "thin",
   borderStyle: "solid",
   borderColor: "border.control",
-  borderRadius: "sm",
+  borderRadius: "md",
   transitionProperty: "border-color, box-shadow",
   transitionDuration: "fast",
   transitionTimingFunction: "standard",

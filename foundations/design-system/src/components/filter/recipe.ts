@@ -35,7 +35,7 @@ export const filterBar = defineSlotRecipe({
       borderWidth: "thin",
       borderStyle: "solid",
       borderColor: "border.default",
-      borderRadius: "sm",
+      borderRadius: "md",
     },
     // The field and its values, which open a menu to change them.
     value: {
@@ -46,8 +46,8 @@ export const filterBar = defineSlotRecipe({
       fontWeight: "medium",
       whiteSpace: "nowrap",
       // Its hover and focus fills follow the filter's rounded start.
-      borderStartStartRadius: "sm",
-      borderEndStartRadius: "sm",
+      borderStartStartRadius: "md",
+      borderEndStartRadius: "md",
       _focusVisible: { ...focusUnderline, ...focusTint },
       // Says it opens a menu, as a menu's trigger does, without competing with the values.
       "& > svg": { color: "text.muted" },
@@ -61,8 +61,8 @@ export const filterBar = defineSlotRecipe({
       minWidth: "targetMin",
       color: "text.muted",
       _hover: { background: "text.default/6", color: "text.default" },
-      borderStartEndRadius: "sm",
-      borderEndEndRadius: "sm",
+      borderStartEndRadius: "md",
+      borderEndEndRadius: "md",
       // An icon has no text to underline, so a bar beneath it stands in.
       _focusVisible: { ...withoutRing, ...focusTint, boxShadow: "focusBar" },
     },

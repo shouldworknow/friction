@@ -13,6 +13,8 @@ export const tooltip = defineSlotRecipe({
     positioner: { zIndex: "popup" },
     popup: {
       layerStyle: "popover",
+      // A single line, rounded like a control rather than a panel.
+      borderRadius: "md",
       paddingBlock: "1",
       paddingInline: "2",
       display: "flex",

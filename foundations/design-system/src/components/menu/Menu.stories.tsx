@@ -113,6 +113,12 @@ export const Actions: Story = {
     const edges = [...menu.querySelectorAll("[role=menuitem], [class*=menu__groupLabel]")];
     await expect(edges).toHaveLength(4);
     await expect(lefts(edges).size).toBe(1);
+    // An item's corners follow the popup's, less the space between them.
+    const popup = getComputedStyle(menu);
+    const item = getComputedStyle(screen.getByRole("menuitem", { name: "Copy Record" }));
+    await expect(parseFloat(item.borderTopLeftRadius)).toBe(
+      parseFloat(popup.borderTopLeftRadius) - parseFloat(popup.paddingTop),
+    );
 
     await userEvent.click(screen.getByRole("menuitem", { name: "Copy Record" }));
     await expect(copied).toHaveBeenCalledOnce();

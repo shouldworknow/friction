@@ -60,8 +60,16 @@ export const scales = defineTokens({
   },
   radii: {
     none: { value: "0" },
-    sm: { value: "3px" },
-    md: { value: "4px" },
+    // Corners soften as things grow, and what sits inside something is never
+    // rounder than it, less the space between: a menu's items inside its popup.
+    // A badge, checkbox or keycap.
+    sm: { value: "4px" },
+    // A control: a button, field, chip or navigation link.
+    md: { value: "6px" },
+    // A panel, popover, notice or Record.
+    lg: { value: "8px" },
+    // A dialog, the largest thing on the page.
+    xl: { value: "12px" },
     // A circle, such as a radio button.
     full: { value: "9999px" },
   },

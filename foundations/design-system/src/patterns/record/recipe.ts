@@ -40,7 +40,7 @@ export const record = defineSlotRecipe({
       borderWidth: "thin",
       borderStyle: "solid",
       borderColor: "transparent",
-      borderRadius: "md",
+      borderRadius: "lg",
     },
     // What it is and where it came from, with its copy button at the end.
     caption: {

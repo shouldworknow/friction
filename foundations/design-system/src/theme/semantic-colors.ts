@@ -22,7 +22,7 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     raised: {
       description:
-        "A popover or dialog above the page. Lighter in dark, where shadows barely show.",
+        "A popover, dialog or button above what it sits on. Lighter in dark, where shadows barely show.",
       value: { base: "{colors.white}", _dark: "{colors.gray.dark.4}" },
     },
     selected: {
@@ -33,6 +33,11 @@ export const semanticColors = defineSemanticTokens.colors({
     hover: {
       description: "A control under the pointer.",
       value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.4}" },
+    },
+    raisedHover: {
+      description:
+        "A raised control under the pointer, such as a button. Lighter still in dark, past the raised fill.",
+      value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.5}" },
     },
     emphasis: {
       description: "Content Friction highlights for attention. Distinct from selection.",
@@ -55,7 +60,7 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     control: {
       description:
-        "The edge of a control, such as a field, checkbox or button. 3:1 on every surface.",
+        "The edge of a control that shows where to type or choose, such as a field or checkbox. 3:1 on every surface.",
       value: { base: "{colors.gray.light.9}", _dark: "{colors.gray.dark.9}" },
     },
     hover: {

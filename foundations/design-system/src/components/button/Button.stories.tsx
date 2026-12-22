@@ -50,11 +50,25 @@ export const Primary: Story = {
   },
 };
 
-/** Every other action. The default. Focus tints it and underlines its label. */
+/**
+ * Every other action. The default. A fill a step lighter than what it sits
+ * on raises it, with a quiet edge and a soft shadow, since its label already
+ * says what it is. Focus tints it and underlines its label.
+ */
 export const Secondary: Story = {
   args: { children: "Compare" },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Compare" });
+    await expect(getComputedStyle(button).borderRadius).toBe(
+      resolvedLength("radii.md", canvasElement),
+    );
+    // Forced colors draw every button's edge in the system's colors, without shadows.
+    if (!forcedColors()) {
+      await expect(getComputedStyle(button).borderTopColor).toBe(
+        resolvedColor("border.default", canvasElement),
+      );
+      await expect(getComputedStyle(button).boxShadow).not.toBe("none");
+    }
     await userEvent.tab();
     await expect(button).toHaveFocus();
     await settled();

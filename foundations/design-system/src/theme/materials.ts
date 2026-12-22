@@ -9,6 +9,13 @@ export const shadows = defineSemanticTokens.shadows({
       _dark: "0 4px 12px oklch(0 0 0 / 0.5), 0 1px 2px oklch(0 0 0 / 0.4)",
     },
   },
+  control: {
+    description: "Lifts a button a little off what it sits on.",
+    value: {
+      base: "0 1px 2px oklch(0.2 0 0 / 0.06)",
+      _dark: "0 1px 2px oklch(0 0 0 / 0.4)",
+    },
+  },
   modal: {
     description: "Lifts a dialog above everything else.",
     value: {
@@ -30,7 +37,7 @@ const material = {
   borderWidth: "thin",
   borderStyle: "solid",
   borderColor: "border.default",
-  borderRadius: "md",
+  borderRadius: "lg",
 } as const;
 
 /** The named materials: the page, a panel, a popover and a modal. */
@@ -38,5 +45,7 @@ export const materials = defineLayerStyles({
   page: { value: { background: "surface.page", color: "text.default" } },
   panel: { value: material },
   popover: { value: { ...material, background: "surface.raised", boxShadow: "popover" } },
-  modal: { value: { ...material, background: "surface.raised", boxShadow: "modal" } },
+  modal: {
+    value: { ...material, background: "surface.raised", boxShadow: "modal", borderRadius: "xl" },
+  },
 });
