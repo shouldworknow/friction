@@ -1,12 +1,13 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, Minus } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useRef } from "react";
 
 import { choice, table, tableCell } from "../../../styled-system/recipes";
 import { DefaultLayout } from "../empty/View.tsx";
 import { Icon } from "../icon/Icon.tsx";
 import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";
+import { onRowsKeyDown, useRows } from "./keyboard.ts";
 
 const styles = table();
 const box = choice({ kind: "checkbox" });
@@ -117,6 +118,15 @@ export interface TableDataProps extends TableCellProps {
  * - Each row's checkbox is named by its label, such as "Select Run 2". The
  *   checkbox for every row is partly checked while only some are.
  * - While the rows load, assistive technologies hear what's loading.
+ * - The rows' controls are one stop for Tab, which returns where it left,
+ *   or starts on the current row. Up and Down, or j and k, move between
+ *   rows, keeping the place across them; Left and Right move between a
+ *   row's controls; Home and End go to the first and last row. Enter
+ *   follows a row's link.
+ * - x or Space selects the row focus is on, Shift with Up or Down selects
+ *   as it moves, ⌘A or Ctrl A selects every row and Escape none.
+ * - It stays a table, so screen readers' own table commands still reach
+ *   every cell and control.
  */
 function Root({ caption, children }: TableRootProps) {
   return (
@@ -134,7 +144,13 @@ function Head({ children }: TableSectionProps) {
 }
 
 function Body({ children }: TableSectionProps) {
-  return <tbody>{children}</tbody>;
+  const body = useRef<HTMLTableSectionElement>(null);
+  useRows(body);
+  return (
+    <tbody ref={body} onKeyDown={onRowsKeyDown}>
+      {children}
+    </tbody>
+  );
 }
 
 function Row({ current, children }: TableRowProps) {

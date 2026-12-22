@@ -305,6 +305,119 @@ export const RowLinks: StoryObj = {
   },
 };
 
+// The control that has focus, by its name.
+const focused = () =>
+  document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent;
+
+/**
+ * The rows are one stop for Tab. Up and Down, or j and k, move between
+ * rows, keeping the place across them; Left and Right move between a row's
+ * controls, and Home and End go to the first and last row. Tab leaves, and
+ * returns where it left.
+ */
+export const FromTheKeyboard: StoryObj = {
+  name: "From the keyboard",
+  render: () => <RunsTable actions />,
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    // Past the box that selects all Runs and the columns that sort.
+    canvas.getByRole("button", { name: "Steps" }).focus();
+    await userEvent.tab();
+    await expect(focused()).toBe("Run 1");
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(focused()).toBe("Run 2");
+    await userEvent.keyboard("j");
+    await expect(focused()).toBe("Run 3");
+    await userEvent.keyboard("k");
+    await expect(focused()).toBe("Run 2");
+    await userEvent.keyboard("{End}");
+    await expect(focused()).toBe("Run 4");
+    await userEvent.keyboard("{Home}");
+    await expect(focused()).toBe("Run 1");
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(focused()).toBe("Select Run 1");
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(focused()).toBe("Select Run 2");
+    await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+    await expect(focused()).toBe("Retry Run 2");
+    // Space presses the button, rather than selecting its row.
+    await userEvent.keyboard(" ");
+    await expect(canvas.getByRole("checkbox", { name: "Select Run 2" })).not.toBeChecked();
+    // The row focus is on stands out, as under the pointer.
+    await settled();
+    await expect(getComputedStyle(document.activeElement!.closest("tr")!).backgroundColor).toBe(
+      whenForced(systemColor("Canvas"), resolvedColor("surface.hover", canvasElement)),
+    );
+
+    // One stop: Tab leaves the rows, and Shift Tab returns where it left.
+    await userEvent.tab();
+    await expect(canvas.getByRole("table").contains(document.activeElement)).toBe(false);
+    await userEvent.tab({ shift: true });
+    await expect(focused()).toBe("Retry Run 2");
+    await userEvent.tab({ shift: true });
+    await expect(focused()).toBe("Steps");
+
+    // Its place stays with the Run as the rows sort.
+    await userEvent.tab();
+    await userEvent.keyboard("{ArrowLeft}");
+    await expect(focused()).toBe("Run 2");
+    await userEvent.click(canvas.getByRole("button", { name: "Steps" }));
+    await userEvent.tab();
+    await expect(focused()).toBe("Run 2");
+  },
+};
+
+/** Without a place yet, focus starts on the current row, such as the Run shown beside the table. */
+export const FromTheCurrentRow: StoryObj = {
+  name: "From the current row",
+  tags: ["!dev", "!autodocs"],
+  render: () => (
+    <Table.Root caption="Runs">
+      <Table.Body>
+        {[1, 2, 3].map((run) => (
+          <Table.Row key={run} current={run === 2}>
+            <Table.RowHeader href={`#run-${run}`}>Run {run}</Table.RowHeader>
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table.Root>
+  ),
+  play: async ({ userEvent }) => {
+    await userEvent.tab();
+    await expect(focused()).toBe("Run 2");
+  },
+};
+
+/**
+ * x or Space selects the row focus is on, Shift with Up or Down selects as
+ * it moves, Ctrl A or ⌘A selects every row and Escape none.
+ */
+export const SelectionFromTheKeyboard: StoryObj = {
+  name: "Selection from the keyboard",
+  render: () => <RunsTable />,
+  play: async ({ canvas, userEvent }) => {
+    const checked = () =>
+      canvas
+        .getAllByRole("checkbox")
+        .slice(1)
+        .map((box) => box.getAttribute("aria-checked"));
+    canvas.getByRole("button", { name: "Steps" }).focus();
+    await userEvent.tab();
+    await userEvent.keyboard("x");
+    await expect(checked()).toEqual(["true", "false", "false", "false"]);
+    await userEvent.keyboard("{Shift>}{ArrowDown}{ArrowDown}{/Shift}");
+    await expect(focused()).toBe("Run 3");
+    await expect(checked()).toEqual(["true", "true", "true", "false"]);
+    await userEvent.keyboard(" ");
+    await expect(checked()).toEqual(["true", "true", "false", "false"]);
+    await userEvent.keyboard("{Control>}a{/Control}");
+    await expect(checked()).toEqual(["true", "true", "true", "true"]);
+    await userEvent.keyboard("{Escape}");
+    await expect(checked()).toEqual(["false", "false", "false", "false"]);
+    // Space on a row's link selects rather than scrolls the page.
+    await expect(focused()).toBe("Run 3");
+  },
+};
+
 // A table of Runs, with something standing in for its rows.
 function RunsInstead({ children }: { children: ReactNode }) {
   return (

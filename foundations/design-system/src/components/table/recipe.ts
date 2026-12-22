@@ -42,6 +42,11 @@ export const table = defineSlotRecipe({
         borderBlockStartColor: "border.default",
       },
       "&[aria-current=true]": currentItem,
+      // Moving through the rows from the keyboard, the row focus is on stands
+      // out as it would under the pointer.
+      "&:has(:focus-visible):not(thead > *, [aria-current=true], :has([data-row-selected]))": {
+        background: "surface.hover",
+      },
       // A row that leads somewhere responds to the pointer anywhere along it.
       "&:has([data-row-link])": {
         position: "relative",
