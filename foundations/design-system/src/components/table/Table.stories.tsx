@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
 import { expect, waitFor } from "storybook/test";
 
-import { Play, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 
 import { Button } from "../button/Button.tsx";
 import { Empty } from "../empty/Empty.tsx";
@@ -349,17 +349,16 @@ export const Loading: StoryObj = {
   },
 };
 
-/** Without rows, a message spans the table, such as before any Run has started. */
+/**
+ * Without rows, a message spans the table, such as before any Run has
+ * started. An `Empty` or `ErrorState` within it says so in a row.
+ */
 export const NoRows: StoryObj = {
   name: "No rows",
   render: () => (
     <RunsInstead>
       <Table.Message columns={4}>
-        <Empty
-          icon={Play}
-          title="No Runs yet"
-          description="Runs appear here once the Investigation starts."
-        />
+        <Empty title="No Runs yet" description="Runs appear here once the Investigation starts." />
       </Table.Message>
     </RunsInstead>
   ),
@@ -367,5 +366,7 @@ export const NoRows: StoryObj = {
     const message = canvas.getByRole("cell", { name: /No Runs yet/ });
     const header = canvas.getByRole("row", { name: /Run Status Steps Duration/ });
     await expect(message.getBoundingClientRect().width).toBe(header.getBoundingClientRect().width);
+    // A panel, without a drawing.
+    await expect(message.querySelector("svg")).toBeNull();
   },
 };

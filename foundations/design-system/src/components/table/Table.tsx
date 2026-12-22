@@ -3,6 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Check, Minus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { choice, table, tableCell } from "../../../styled-system/recipes";
+import { DefaultSize } from "../empty/View.tsx";
 import { Icon } from "../icon/Icon.tsx";
 import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";
@@ -73,7 +74,7 @@ export interface TableLoadingProps {
 export interface TableMessageProps {
   /** How many columns the table has, so the message spans them. */
   columns: number;
-  /** Why there are no rows, such as `Empty` or `ErrorState`. */
+  /** Why there are no rows, such as `Empty` or `ErrorState`, which say it in a row. */
   children: ReactNode;
 }
 
@@ -284,7 +285,9 @@ function Loading({ label, columns, rows = 5 }: TableLoadingProps) {
 function Message({ columns, children }: TableMessageProps) {
   return (
     <tr className={styles.row}>
-      <td colSpan={columns}>{children}</td>
+      <td colSpan={columns}>
+        <DefaultSize value="panel">{children}</DefaultSize>
+      </td>
     </tr>
   );
 }

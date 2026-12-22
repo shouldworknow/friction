@@ -80,6 +80,10 @@ Use IBM Plex Sans for interface and reading text and IBM Plex Mono for Records. 
 
 Use Lucide icons with a one-pixel stroke, at 16px beside interface text and 12px in badges. Let an icon support a label rather than replace it. Show an icon alone only for familiar actions in a toolbar, and name the action in a tooltip and for assistive technologies.
 
+### Drawings
+
+Draw a whole view that has nothing to show with a line drawing of why: nothing yet, no results for its filters, failed to load or not found. A view with nothing yet marks its drawing with the view's icon. Drawings share one stroke, draw lines in the muted text color and faint lines in a border's, and fill faces with the page's surfaces, so they follow the theme and forced colors. Only an error's sparks take its color. Within part of a view, such as a table, say it in words alone.
+
 ### Space and surfaces
 
 Use a 4px spacing scale, a comfortable reading measure for prose and targets that meet the WCAG 2.2 minimum size. Keep small controls in proportion with the text beside them: a checkbox, radio button or switch no taller than 16px.

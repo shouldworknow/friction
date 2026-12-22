@@ -4,7 +4,7 @@ import { expect } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
 import { Link } from "../link/Link.tsx";
-import { resolvedColor, systemColor, whenForced } from "../testing.ts";
+import { middle, resolvedColor, systemColor, whenForced } from "../testing.ts";
 import { ErrorState } from "./ErrorState.tsx";
 
 const meta = {
@@ -52,7 +52,9 @@ export const FailedToLoad: Story = {
     detail,
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expect(getComputedStyle(canvasElement.querySelector("svg")!).color).toBe(
+    // Only the sparks where the cable comes apart take the error's color.
+    const sparks = canvasElement.querySelector(".empty__drawing [data-accent]")!;
+    await expect(getComputedStyle(sparks).stroke).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("error.text", canvasElement)),
     );
     await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
@@ -61,6 +63,10 @@ export const FailedToLoad: Story = {
     await userEvent.click(details);
     await expect(canvas.getByText(detail)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Copy details" })).toBeVisible();
+    // Details open on the same edge as the words.
+    await expect(details.getBoundingClientRect().left).toBe(
+      canvas.getByText("Couldn’t load Findings").getBoundingClientRect().left,
+    );
   },
 };
 
@@ -77,10 +83,42 @@ export const NotFound: Story = {
     action: <Link href="/findings">Go to Findings</Link>,
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(getComputedStyle(canvasElement.querySelector("svg")!).color).toBe(
+    await expect(getComputedStyle(canvasElement.querySelector(".empty__drawing")!).color).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
     );
     await expect(canvas.getByRole("link", { name: "Go to Findings" })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: "Details" })).toBeNull();
+  },
+};
+
+/**
+ * Within part of a view, such as a panel, it says what failed in a row, with
+ * its action at the end, marked as an error by its icon. Its details open
+ * beneath, across the row.
+ */
+export const InAPanel: Story = {
+  name: "In a panel",
+  args: {
+    size: "panel",
+    title: "Couldn’t load Runs",
+    description: "Friction couldn’t reach its server.",
+    action: (
+      <Button size="small" icon={RotateCcw}>
+        Try again
+      </Button>
+    ),
+    detail,
+  },
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvasElement.querySelector(".empty__drawing")).toBeNull();
+    const icon = canvasElement.querySelector(".empty__icon svg")!;
+    await expect(getComputedStyle(icon).color).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("error.text", canvasElement)),
+    );
+    const title = canvas.getByText("Couldn’t load Runs");
+    await expect(Math.abs(middle(icon) - middle(title))).toBeLessThan(1);
+    await expect(canvas.getByRole("button", { name: "Details" }).getBoundingClientRect().left).toBe(
+      icon.getBoundingClientRect().left,
+    );
   },
 };

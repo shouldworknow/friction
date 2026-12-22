@@ -26,6 +26,7 @@ test.each([
   ["a semantic reference", literal("{colors.border.default}")],
   ["transparent", literal("transparent")],
   ["currentColor", literal("currentColor")],
+  ["the system color Canvas", literal("Canvas")],
   ["a number", literal(4)],
   ["a variable", identifier("gray")],
   ["a computed value", { type: "CallExpression" }],

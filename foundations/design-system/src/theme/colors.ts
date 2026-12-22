@@ -14,6 +14,8 @@ export const colors = defineTokens.colors({
   black: { value: "oklch(0 0 0)" },
   transparent: { value: "transparent" },
   currentColor: { value: "currentColor" },
+  // The window's background in forced colors, such as the faces of a drawing.
+  Canvas: { value: "Canvas" },
   gray: {
     light: {
       1: { value: "oklch(0.993 0 0)" },

@@ -2,31 +2,30 @@ import { defineSlotRecipe } from "@pandacss/dev";
 
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "root" | "icon" | "title" | "description" | "action" | "detail" | "report";
+type Slot =
+  | "root"
+  | "drawing"
+  | "icon"
+  | "words"
+  | "title"
+  | "description"
+  | "action"
+  | "detail"
+  | "report";
 
 export const empty = defineSlotRecipe({
   className: "empty",
   description: "Stands in for a view with nothing to show: nothing yet, or because of an error.",
-  slots: ["root", "icon", "title", "description", "action", "detail", "report"],
+  slots: ["root", "drawing", "icon", "words", "title", "description", "action", "detail", "report"],
   base: {
-    // Centered in the view it stands in for, and quiet.
-    root: {
-      display: "flex",
-      flexDirection: "column",
-      alignItems: "center",
-      gap: "1",
-      maxWidth: "measure",
-      marginInline: "auto",
-      paddingBlock: "12",
-      paddingInline: "4",
-      textAlign: "center",
-    },
-    icon: { display: "flex", marginBlockEnd: "2", color: "text.muted" },
+    // Each size lays out its own.
+    root: {},
+    words: {},
     title: { margin: "0", textStyle: "interface.14", fontWeight: "medium", color: "text.default" },
-    description: { margin: "0", textStyle: "interface.14", color: "text.muted" },
-    action: { marginBlockStart: "3" },
+    description: { margin: "0", color: "text.muted" },
+    action: { display: "flex", flexWrap: "wrap", gap: "2" },
     // Technical detail, for a report, set apart beneath.
-    detail: { alignSelf: "stretch", marginBlockStart: "6", textAlign: "start" },
+    detail: { textAlign: "start" },
     // The detail, with the button that copies it at the end of its first line.
     report: {
       display: "grid",
@@ -35,11 +34,74 @@ export const empty = defineSlotRecipe({
       gap: "2",
       overflowWrap: "anywhere",
     },
+    // Lines in the drawing's color, faint lines and faces in theirs.
+    drawing: {
+      width: "drawing",
+      height: "drawing",
+      color: "text.muted",
+      "& [data-fill]": { fill: "surface.page" },
+      "& [data-sunken]": { fill: "surface.sunken" },
+      "& [data-faint]": { stroke: "border.strong" },
+      "& [data-accent]": { stroke: "error.text" },
+      // In forced colors, it draws in the color of the text around it, on the
+      // canvas behind it.
+      _highContrast: {
+        color: "inherit",
+        "& [data-fill], & [data-sunken]": { fill: "Canvas" },
+        "& [data-faint], & [data-accent]": { stroke: "currentColor" },
+      },
+    },
+    icon: { display: "flex", color: "text.muted" },
   },
   variants: {
+    size: {
+      // A whole view: a drawing above what it says, in a block centered in
+      // the view that reads from its leading edge.
+      page: {
+        root: {
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "flex-start",
+          width: "emptyState",
+          maxWidth: "full",
+          marginInline: "auto",
+          paddingBlock: "16",
+          paddingInline: "4",
+        },
+        drawing: { marginBlockEnd: "4" },
+        words: { display: "flex", flexDirection: "column", gap: "1" },
+        description: { textStyle: "interface.14" },
+        action: { marginBlockStart: "5" },
+        detail: { alignSelf: "stretch", marginBlockStart: "5" },
+      },
+      // Part of a view, such as a table: what it says in a row, with its
+      // action at the end, so it stays as short as a few rows.
+      panel: {
+        root: {
+          display: "grid",
+          gridTemplateColumns: "auto 1fr auto",
+          gridTemplateAreas: '"icon words action" "detail detail detail"',
+          alignItems: "start",
+          paddingBlock: "5",
+          paddingInline: "4",
+          textAlign: "start",
+        },
+        icon: {
+          gridArea: "icon",
+          height: "line",
+          alignItems: "center",
+          marginInlineEnd: "2",
+          textStyle: "interface.14",
+        },
+        words: { gridArea: "words", display: "flex", flexDirection: "column" },
+        description: { textStyle: "interface.13" },
+        action: { gridArea: "action", alignSelf: "center", marginInlineStart: "4" },
+        detail: { gridArea: "detail", marginBlockStart: "3" },
+      },
+    },
     // An error marks its icon, which says what kind of view it is.
     tone: { quiet: {}, error: { icon: { color: "error.text" } } },
   },
-  defaultVariants: { tone: "quiet" as const },
+  defaultVariants: { size: "page" as const, tone: "quiet" as const },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<Slot>);

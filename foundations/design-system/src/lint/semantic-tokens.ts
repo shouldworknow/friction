@@ -3,9 +3,8 @@ import { ancestors, keyName, stringLiteral } from "./nodes.ts";
 
 // Primitive colors by name, such as gray.light.5. Keywords that look the same
 // in every theme stay available.
-const primitives = new Set(
-  [...primitiveColors.keys()].filter((name) => name !== "transparent" && name !== "currentColor"),
-);
+const keywords = new Set(["transparent", "currentColor", "Canvas"]);
+const primitives = new Set([...primitiveColors.keys()].filter((name) => !keywords.has(name)));
 // What Base UI measures and sets on a popup as it positions it, such as the
 // width of what opened it. No token can stand in for them, since a token is
 // resolved where it's defined, on the root.
