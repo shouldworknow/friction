@@ -94,6 +94,10 @@ Define a few named materials, each combining fill, border, radius and shadow: th
 
 Show keyboard focus on the control itself rather than with a ring around it. Underline a focused control's label, or put a bar beneath its icon when it has only an icon, and tint controls without a fill of their own in slate, the link color, so focus stays distinct from hover. Thicken a focused field's edge in slate, inside the field. Mark a focused region, such as a tab panel, with a bar on its leading edge, and thicken a focused link's underline. Keep the system outline in forced colors.
 
+### Keyboard
+
+Follow the keyboard patterns people already know for each kind of control, such as arrow keys in a tree or a list, and borrow common keys from other tools rather than inventing new ones. Make single-letter shortcuts work only where they apply, such as within a focused list, or let people turn them off. Avoid sequences of keys, leave the browser’s own shortcuts alone, and prefer keys that are easy to type on any keyboard layout. Show a shortcut wherever its action appears, and make every action reachable from the command palette, with or without one.
+
 ### Motion
 
 Use short, quiet transitions to show where something came from and where it went. Grow detail shown in place to its height, so what follows moves with it. Fade what opens over the page in as it grows a little, from what opened it, from its middle for a dialog, or from its top for a launcher such as the command palette. Fade tooltips without growing them, since they come and go as the pointer moves. Stack toasts that arrive together, and fan them out when pointed at or focused. Close a little faster than you open, keep the slow duration for movement across a distance, and keep animations interruptible. With reduced motion, everything changes at once.

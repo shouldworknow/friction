@@ -26,6 +26,10 @@ A developer should be able to move effortlessly between the bigger picture and i
 
 Preserve the nuance. An improvement for one person might make things harder for another.
 
+## Work from the keyboard
+
+Everything should be usable from the keyboard. Keep the shortcuts everyone needs few, familiar and easy to discover, and go further where developers spend their time: moving through evidence without losing their place.
+
 ## Make exploration a pleasure
 
 Friction should be a pleasure to use, even when there’s no particular question to answer.
