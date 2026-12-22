@@ -74,6 +74,8 @@ export const shell = defineSlotRecipe({
       _focusVisible: {
         srOnly: false,
         layerStyle: "popover",
+        // A single line, rounded like a control, as a tooltip is.
+        borderRadius: "md",
         position: "absolute",
         insetBlockStart: "2",
         insetInlineStart: "2",

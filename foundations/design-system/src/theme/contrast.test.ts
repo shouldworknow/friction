@@ -68,6 +68,8 @@ const decorative = [
   "backdrop",
   "border.default",
   "border.quiet",
+  // A button's label identifies it, so its edge only adds to its fill.
+  "border.button",
   "border.strong",
   // What's done shows against it; the track itself only sets the bar's extent.
   "progress.track",
@@ -151,4 +153,17 @@ describe.each(["light", "dark"] as const)("%s theme", (theme) => {
       expect(ratio).toBeGreaterThanOrEqual(minimum);
     },
   );
+});
+
+/** How light a role is in dark. */
+function darkLuminance(path: string): number {
+  const role = roles.find((candidate) => candidate.path === path)!;
+  return luminance(resolve(valueIn(role, "dark")));
+}
+
+// Shadows barely show in dark, so a button's fill alone raises it in a dialog.
+test("in dark, a button's fill is lighter than a dialog's", () => {
+  const fill = darkLuminance;
+  expect(fill("surface.button")).toBeGreaterThan(fill("surface.raised"));
+  expect(fill("surface.buttonHover")).toBeGreaterThan(fill("surface.button"));
 });

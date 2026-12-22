@@ -6,6 +6,7 @@ import { token } from "../../../styled-system/tokens";
 import { Inline } from "../layout/Layout.tsx";
 import {
   computedStyle,
+  focusBarImage,
   focusedControlStyle,
   forcedColors,
   onPlatform,
@@ -51,9 +52,9 @@ export const Primary: Story = {
 };
 
 /**
- * Every other action. The default. A fill a step lighter than what it sits
- * on raises it, with a quiet edge and a soft shadow, since its label already
- * says what it is. Focus tints it and underlines its label.
+ * Every other action. The default. Its own fill raises it, with a quiet edge
+ * and a soft shadow, since its label already says what it is: in dark, a
+ * step lighter than a dialog's. Focus tints it and underlines its label.
  */
 export const Secondary: Story = {
   args: { children: "Compare" },
@@ -65,10 +66,13 @@ export const Secondary: Story = {
     // Forced colors draw every button's edge in the system's colors, without shadows.
     if (!forcedColors()) {
       await expect(getComputedStyle(button).borderTopColor).toBe(
-        resolvedColor("border.default", canvasElement),
+        resolvedColor("border.button", canvasElement),
       );
       await expect(getComputedStyle(button).boxShadow).not.toBe("none");
     }
+    await expect(getComputedStyle(button).backgroundColor).toBe(
+      whenForced(systemColor("ButtonFace"), resolvedColor("surface.button", canvasElement)),
+    );
     await userEvent.tab();
     await expect(button).toHaveFocus();
     await settled();
@@ -153,11 +157,7 @@ export const IconOnly: Story = {
     await settled();
     const focused = focusedControlStyle(canvasElement);
     await expect(computedStyle(button, ...Object.keys(focused))).toEqual(focused);
-    if (!forcedColors()) {
-      await expect(getComputedStyle(button).boxShadow).toContain(
-        resolvedColor("focus.ring", canvasElement),
-      );
-    }
+    await expect(getComputedStyle(button).backgroundImage).toBe(focusBarImage(canvasElement));
     await expect(tooltip.getBoundingClientRect().top).toBeGreaterThan(
       button.getBoundingClientRect().bottom,
     );

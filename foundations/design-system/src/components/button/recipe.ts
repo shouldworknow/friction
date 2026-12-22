@@ -2,7 +2,7 @@ import { defineRecipe } from "@pandacss/dev";
 
 import type { StrictRecipe } from "../../theme/strict.ts";
 
-import { focusTint, focusUnderline } from "../../theme/focus.ts";
+import { focusBar, focusTint, focusUnderline } from "../../theme/focus.ts";
 
 export const button = defineRecipe({
   className: "button",
@@ -45,44 +45,44 @@ export const button = defineRecipe({
     // A square holding just an icon. With no label to underline, a bar
     // beneath the icon shows focus with the tint.
     iconOnly: {
-      true: { paddingInline: "0", aspectRatio: "square", _focusVisible: { boxShadow: "focusBar" } },
+      true: { paddingInline: "0", aspectRatio: "square", _focusVisible: focusBar },
     },
     tone: {
       primary: {
         color: "accent.onSolid",
-        background: "accent.solid",
+        backgroundColor: "accent.solid",
         borderColor: "accent.edge",
         boxShadow: "control",
-        _hoverEnabled: { background: "accent.hover" },
+        _hoverEnabled: { backgroundColor: "accent.hover" },
       },
       // Raised by its fill, a quiet edge and a soft shadow rather than drawn
       // around, since its label says what it is.
       secondary: {
         color: "text.default",
-        background: "surface.raised",
-        borderColor: "border.default",
+        backgroundColor: "surface.button",
+        borderColor: "border.button",
         boxShadow: "control",
-        _hoverEnabled: { background: "surface.raisedHover" },
+        _hoverEnabled: { backgroundColor: "surface.buttonHover" },
         _focusVisible: focusTint,
       },
       // Within something else, such as a toast or a field: no edge or fill
       // until hovered, since its label or icon already shows it.
       plain: {
         color: "text.default",
-        background: "transparent",
+        backgroundColor: "transparent",
         borderColor: "transparent",
         // A shade of what it sits on, tinted or raised, rather than a gray of
         // its own, which would muddy a tint and vanish on a raised surface in dark.
         // Focus outlasts hover, since there's no edge to show it instead.
-        _hoverEnabled: { background: "text.default/6", _focusVisible: focusTint },
+        _hoverEnabled: { backgroundColor: "text.default/6", _focusVisible: focusTint },
         _focusVisible: focusTint,
       },
       destructive: {
         color: "destructive.onSolid",
-        background: "destructive.solid",
+        backgroundColor: "destructive.solid",
         borderColor: "destructive.edge",
         boxShadow: "control",
-        _hoverEnabled: { background: "destructive.hover" },
+        _hoverEnabled: { backgroundColor: "destructive.hover" },
       },
     },
     // A pending button is under way rather than unavailable, so it doesn't

@@ -42,19 +42,48 @@ export function focusedControlStyle(within: HTMLElement): Record<string, string>
 }
 
 /**
+ * A focus bar, beneath an icon or along a region's leading edge: a strip of
+ * the ring's color, which forced colors drop along with other gradients.
+ */
+export function focusBarImage(within: HTMLElement): string {
+  const ring = resolvedColor("focus.ring", within);
+  return whenForced("none", `linear-gradient(${ring}, ${ring})`);
+}
+
+/**
  * How a focused region shows it: a bar along its leading edge, or an outline
- * inside it in forced colors, which drop shadows.
+ * inside it in forced colors.
  */
 export function focusedRegionStyle(within: HTMLElement): Record<string, string> {
   const width = resolvedLength("borderWidths.focus", within);
-  return whenForced(
-    { "box-shadow": "none", "outline-style": "solid", "outline-offset": `-${width}` },
-    {
-      "box-shadow": `${resolvedColor("focus.ring", within)} ${width} 0px 0px 0px inset`,
-      "outline-style": "none",
-      "outline-offset": width,
-    },
+  return {
+    "background-image": focusBarImage(within),
+    ...whenForced(
+      { "outline-style": "solid", "outline-offset": `-${width}` },
+      { "outline-style": "none", "outline-offset": width },
+    ),
+  };
+}
+
+/**
+ * How round something close inside a container's corner should be: the
+ * container's radius, less the space between them inside its edge, so their
+ * curves run parallel.
+ */
+export function nestedRadius(inner: Element, outer: Element): number {
+  const [a, b] = [inner.getBoundingClientRect(), outer.getBoundingClientRect()];
+  const edge = getComputedStyle(outer);
+  const inset = Math.min(
+    a.top - b.top - parseFloat(edge.borderTopWidth),
+    a.left - b.left - parseFloat(edge.borderLeftWidth),
+    b.right - a.right - parseFloat(edge.borderRightWidth),
   );
+  return parseFloat(edge.borderTopLeftRadius) - inset;
+}
+
+/** An element's corner radius, in pixels. */
+export function radius(element: Element): number {
+  return parseFloat(getComputedStyle(element).borderTopRightRadius);
 }
 
 function resolved(property: "color" | "width", value: string, within: HTMLElement): string {

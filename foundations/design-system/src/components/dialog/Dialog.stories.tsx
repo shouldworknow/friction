@@ -9,6 +9,7 @@ import { TextField } from "../field/TextField.tsx";
 import { Stack } from "../layout/Layout.tsx";
 import {
   middle,
+  radius,
   resolvedColor,
   resolvedLength,
   settled,
@@ -34,8 +35,6 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const start = fn();
-
-const radius = (element: Element) => getComputedStyle(element).borderTopLeftRadius;
 
 interface CompareProps extends Pick<DialogRootProps, "defaultOpen"> {
   children?: ReactNode;
@@ -173,9 +172,14 @@ export const WithFields: Story = {
     );
     await expect(fields!.top - header!.bottom).toBe(actions!.top - fields!.bottom);
     // Corners soften with size: a dialog's most, and a field's as much as the button beside it.
-    await expect(radius(dialog)).toBe(resolvedLength("radii.xl", dialog));
+    await expect(`${radius(dialog)}px`).toBe(resolvedLength("radii.xl", dialog));
     await expect(radius(within(dialog).getByRole("textbox", { name: "What changed" }))).toBe(
       radius(within(dialog).getByRole("button", { name: "Start Comparison" })),
+    );
+    // A secondary action keeps a button's own fill, which stays raised in a dialog.
+    const cancel = within(dialog).getByRole("button", { name: "Cancel" });
+    await expect(getComputedStyle(cancel).backgroundColor).toBe(
+      whenForced(systemColor("ButtonFace"), resolvedColor("surface.button", dialog)),
     );
   },
 };

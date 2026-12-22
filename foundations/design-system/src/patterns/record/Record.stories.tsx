@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, spyOn, waitFor, within } from "storybook/test";
 
+import { nestedRadius, radius } from "../../components/testing.ts";
 import { Reading, Stack } from "../../components/layout/Layout.tsx";
 import { charactersShown, linesShown, Record } from "./Record.tsx";
 
@@ -42,6 +43,9 @@ export const RequestAndResponse: Story = {
     // Verbatim: line breaks and indentation stay as captured.
     await expect(record.querySelector("pre")?.textContent).toBe(request);
     await expect(canvas.getByRole("figure", { name: "Response · Run 2, Step 14" })).toBeVisible();
+    // Its copy button's corners follow the Record's, as hover and focus fill it.
+    const copy = within(record).getByRole("button", { name: "Copy Request" });
+    await expect(radius(copy)).toBe(nestedRadius(copy, record));
     // Copied as captured.
     const write = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     try {

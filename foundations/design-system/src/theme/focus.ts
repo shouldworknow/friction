@@ -15,7 +15,8 @@ export const focusUnderline = {
 } as const;
 
 /** Tints a focused control without a fill of its own, distinct from hover. */
-export const focusTint = { color: "focus.text", background: "focus.background" } as const;
+// The fill's color alone, so a focus bar's image can join it.
+export const focusTint = { color: "focus.text", backgroundColor: "focus.background" } as const;
 
 /**
  * A ring drawn inside an element, where the edges of a scrolling or clipping
@@ -27,11 +28,28 @@ export const insetRing = {
   outlineOffset: "focus.inset",
 } as const;
 
-/** Marks the leading edge of a focused region, such as a tab panel. */
+// A bar is a strip of background rather than an inset shadow, which would
+// curl around rounded corners: they clip its ends instead. Forced colors drop
+// it, as they drop every gradient.
+const bar = {
+  backgroundImage: "token(gradients.focusBar)",
+  backgroundRepeat: "no-repeat",
+} as const;
+
+/** Marks the leading edge of a focused region, such as a tab panel or popover. */
 export const focusEdge = {
   outlineStyle: "none",
-  boxShadow: "focusEdge",
+  ...bar,
+  backgroundSize: "token(borderWidths.focus) 100%",
+  backgroundPosition: "left",
   _highContrast: insetRing,
+} as const;
+
+/** Underlines a focused icon, as focus underlines text. */
+export const focusBar = {
+  ...bar,
+  backgroundSize: "100% token(borderWidths.focus)",
+  backgroundPosition: "bottom",
 } as const;
 
 /** Thickens a focused field's edge in slate, inside it, so the field doesn't move. */
@@ -48,10 +66,12 @@ export const focusLink = {
 } as const;
 
 export const focusShadows = defineTokens.shadows({
-  focusEdge: { value: "inset {borderWidths.focus} 0 {colors.focus.ring}" },
   focusField: { value: "inset 0 0 0 {borderWidths.thin} {colors.focus.ring}" },
-  // Underlines a focused icon, as focus underlines text.
-  focusBar: { value: "inset 0 calc({borderWidths.focus} * -1) {colors.focus.ring}" },
+});
+
+/** The ring's color as an image, sized into a bar by what draws it. */
+export const focusGradients = defineTokens.gradients({
+  focusBar: { value: "linear-gradient({colors.focus.ring}, {colors.focus.ring})" },
 });
 
 /** Where a focus ring sits: outside a control, or inside a region. */

@@ -53,6 +53,8 @@ export const record = defineSlotRecipe({
       paddingInlineEnd: "1",
       textStyle: "interface.12",
       color: "text.muted",
+      // Its copy button follows the Record's corner, less the space between.
+      "& button": { borderRadius: "sm" },
     },
     label: { color: "text.default" },
     content: { paddingBlockEnd: "2", paddingInline: "3" },

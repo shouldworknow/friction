@@ -40,7 +40,7 @@ import { interpretation } from "./patterns/interpretation/recipe.ts";
 import { record } from "./patterns/record/recipe.ts";
 import { colors } from "./theme/colors.ts";
 import { documentStyles } from "./theme/document.ts";
-import { focusShadows, focusSpacing } from "./theme/focus.ts";
+import { focusGradients, focusShadows, focusSpacing } from "./theme/focus.ts";
 import { materials, opacities, shadows } from "./theme/materials.ts";
 import { keyframes, scales } from "./theme/scales.ts";
 import { semanticColors } from "./theme/semantic-colors.ts";
@@ -105,6 +105,7 @@ export const friction = definePreset({
       ...scales,
       spacing: { ...scales.spacing, ...focusSpacing },
       shadows: focusShadows,
+      gradients: focusGradients,
     },
     semanticTokens: { colors: semanticColors, opacity: opacities, shadows },
     textStyles,

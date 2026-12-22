@@ -3,7 +3,7 @@ import { useState } from "react";
 import { expect, screen, waitFor, within } from "storybook/test";
 
 import {
-  forcedColors,
+  focusBarImage,
   resolvedColor,
   resolvedLength,
   settled,
@@ -105,6 +105,10 @@ export const Applied: StoryObj = {
     await expect(bar.querySelector("button")).toHaveAccessibleName("Filter");
     // Edged like a panel, not a control, with its remove button inside.
     const strength = canvas.getByRole("group", { name: "Strength filter" });
+    // Set into the list, apart from Filter, which is raised like a button.
+    await expect(getComputedStyle(strength).backgroundColor).toBe(
+      whenForced(systemColor("Canvas"), resolvedColor("surface.sunken", canvasElement)),
+    );
     await expect(getComputedStyle(strength).borderTopColor).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("border.default", canvasElement)),
     );
@@ -160,11 +164,7 @@ export const Removing: StoryObj = {
     await userEvent.tab();
     await expect(remove).toHaveFocus();
     await settled();
-    if (!forcedColors()) {
-      await expect(getComputedStyle(remove).boxShadow).toContain(
-        resolvedColor("focus.ring", canvasElement),
-      );
-    }
+    await expect(getComputedStyle(remove).backgroundImage).toBe(focusBarImage(canvasElement));
     await userEvent.click(remove);
     await expect(canvas.queryByRole("group", { name: "Strength filter" })).toBeNull();
     await waitFor(() => expect(add).toHaveFocus());

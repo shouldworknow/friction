@@ -3,7 +3,15 @@ import { Copy, CopyPlus, Ellipsis, Link, Pencil, Settings, Trash2, Users } from 
 import { useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
-import { onPlatform, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import {
+  nestedRadius,
+  onPlatform,
+  radius,
+  resolvedColor,
+  settled,
+  systemColor,
+  whenForced,
+} from "../testing.ts";
 import { Menu, type MenuOption, type MenuRootProps } from "./Menu.tsx";
 import { framed } from "../docs.ts";
 
@@ -113,12 +121,9 @@ export const Actions: Story = {
     const edges = [...menu.querySelectorAll("[role=menuitem], [class*=menu__groupLabel]")];
     await expect(edges).toHaveLength(4);
     await expect(lefts(edges).size).toBe(1);
-    // An item's corners follow the popup's, less the space between them.
-    const popup = getComputedStyle(menu);
-    const item = getComputedStyle(screen.getByRole("menuitem", { name: "Copy Record" }));
-    await expect(parseFloat(item.borderTopLeftRadius)).toBe(
-      parseFloat(popup.borderTopLeftRadius) - parseFloat(popup.paddingTop),
-    );
+    // An item's corners follow the popup's.
+    const first = screen.getByRole("menuitem", { name: "Copy Record" });
+    await expect(radius(first)).toBe(nestedRadius(first, menu));
 
     await userEvent.click(screen.getByRole("menuitem", { name: "Copy Record" }));
     await expect(copied).toHaveBeenCalledOnce();

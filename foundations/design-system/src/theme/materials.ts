@@ -10,7 +10,7 @@ export const shadows = defineSemanticTokens.shadows({
     },
   },
   control: {
-    description: "Lifts a button a little off what it sits on.",
+    description: "Lifts a button, or a selected segment, a little off what it sits on.",
     value: {
       base: "0 1px 2px oklch(0.2 0 0 / 0.06)",
       _dark: "0 1px 2px oklch(0 0 0 / 0.4)",

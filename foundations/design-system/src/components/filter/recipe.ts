@@ -1,6 +1,6 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
-import { focusTint, focusUnderline, withoutRing } from "../../theme/focus.ts";
+import { focusBar, focusTint, focusUnderline, withoutRing } from "../../theme/focus.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 // A part of a filter that can be pressed, inside the filter's edge.
@@ -15,7 +15,7 @@ const part = {
   cursor: "pointer",
   // A shade of what the filter sits on, which a raised surface's own gray
   // would hide in dark.
-  _hover: { background: "text.default/6" },
+  _hover: { backgroundColor: "text.default/6" },
 } as const;
 
 export const filterBar = defineSlotRecipe({
@@ -36,6 +36,7 @@ export const filterBar = defineSlotRecipe({
       borderStyle: "solid",
       borderColor: "border.default",
       borderRadius: "md",
+      background: "surface.sunken",
     },
     // The field and its values, which open a menu to change them.
     value: {
@@ -51,7 +52,7 @@ export const filterBar = defineSlotRecipe({
       _focusVisible: { ...focusUnderline, ...focusTint },
       // Says it opens a menu, as a menu's trigger does, without competing with the values.
       "& > svg": { color: "text.muted" },
-      "span&": { cursor: "default", _hover: { background: "transparent" } },
+      "span&": { cursor: "default", _hover: { backgroundColor: "transparent" } },
     },
     field: { color: "text.muted", fontWeight: "regular" },
     // Within the chip, after its values, without a line between.
@@ -60,11 +61,11 @@ export const filterBar = defineSlotRecipe({
       justifyContent: "center",
       minWidth: "targetMin",
       color: "text.muted",
-      _hover: { background: "text.default/6", color: "text.default" },
+      _hover: { backgroundColor: "text.default/6", color: "text.default" },
       borderStartEndRadius: "md",
       borderEndEndRadius: "md",
       // An icon has no text to underline, so a bar beneath it stands in.
-      _focusVisible: { ...withoutRing, ...focusTint, boxShadow: "focusBar" },
+      _focusVisible: { ...withoutRing, ...focusTint, ...focusBar },
     },
   },
   staticCss: ["*"],

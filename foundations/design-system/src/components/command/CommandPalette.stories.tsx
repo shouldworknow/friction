@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
-import { settled } from "../testing.ts";
+import { nestedRadius, radius, settled } from "../testing.ts";
 import { type Command, type CommandGroup, CommandPalette } from "./CommandPalette.tsx";
 import { framed } from "../docs.ts";
 
@@ -175,8 +175,11 @@ export const Open: Story = {
   args: { open: true, onOpenChange: () => undefined, label: "", groups },
   render: () => <Palette defaultOpen />,
   play: async () => {
-    await screen.findByRole("dialog");
+    const dialog = await screen.findByRole("dialog");
     await settled();
+    // The search field's corners follow the dialog's.
+    const search = screen.getByRole("combobox");
+    await expect(radius(search)).toBe(nestedRadius(search, dialog));
   },
 };
 

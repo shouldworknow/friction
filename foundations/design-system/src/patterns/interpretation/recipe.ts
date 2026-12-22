@@ -12,8 +12,8 @@ export const interpretationFrame = {
   borderInlineStartWidth: "bar",
   borderInlineStartStyle: "solid",
   borderInlineStartColor: "interpretation.edge",
-  borderStartEndRadius: "md",
-  borderEndEndRadius: "md",
+  borderStartEndRadius: "lg",
+  borderEndEndRadius: "lg",
 } as const;
 
 export const interpretation = defineSlotRecipe({

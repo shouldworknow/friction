@@ -22,7 +22,7 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     raised: {
       description:
-        "A popover, dialog or button above what it sits on. Lighter in dark, where shadows barely show.",
+        "A popover or dialog above the page. Lighter in dark, where shadows barely show.",
       value: { base: "{colors.white}", _dark: "{colors.gray.dark.4}" },
     },
     selected: {
@@ -34,10 +34,14 @@ export const semanticColors = defineSemanticTokens.colors({
       description: "A control under the pointer.",
       value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.4}" },
     },
-    raisedHover: {
+    button: {
       description:
-        "A raised control under the pointer, such as a button. Lighter still in dark, past the raised fill.",
-      value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.5}" },
+        "A button raised off what it sits on. In dark, a step past the raised fill, so it stays raised in a dialog.",
+      value: { base: "{colors.white}", _dark: "{colors.gray.dark.5}" },
+    },
+    buttonHover: {
+      description: "A raised button under the pointer.",
+      value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.6}" },
     },
     emphasis: {
       description: "Content Friction highlights for attention. Distinct from selection.",
@@ -54,13 +58,18 @@ export const semanticColors = defineSemanticTokens.colors({
       // About two thirds of the way from the page to a panel's edge, in each theme.
       value: { base: "{colors.gray.light.4}", _dark: "{colors.gray.dark.4}" },
     },
+    button: {
+      description:
+        "The quiet edge of a raised button, which its label identifies. Clearer in dark, where its shadow barely shows.",
+      value: { base: "{colors.gray.light.6}", _dark: "{colors.gray.dark.7}" },
+    },
     strong: {
       description: "Edges that need more weight than a panel's, such as a table header.",
       value: { base: "{colors.gray.light.7}", _dark: "{colors.gray.dark.7}" },
     },
     control: {
       description:
-        "The edge of a control that shows where to type or choose, such as a field or checkbox. 3:1 on every surface.",
+        "The edge that shows where to type or choose, such as a field's or checkbox's, and a hovered citation's. 3:1 on every surface.",
       value: { base: "{colors.gray.light.9}", _dark: "{colors.gray.dark.9}" },
     },
     hover: {

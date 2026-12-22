@@ -29,6 +29,8 @@ export const commandPalette = defineSlotRecipe({
       maxWidth: "commandPalette",
       maxHeight: "full",
       padding: "2",
+      // Its search field follows the dialog's corners, less the space between.
+      "& input": { borderRadius: "sm" },
       ...fade("fast"),
     },
     // Spaced from the field by their own margin rather than a gap, which

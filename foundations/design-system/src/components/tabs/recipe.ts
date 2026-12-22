@@ -93,8 +93,8 @@ export const tabs = defineSlotRecipe({
           borderRadius: "sm",
           // Raised like a button, among the others set into the track.
           _selected: {
-            background: "surface.raised",
-            borderColor: "border.default",
+            background: "surface.button",
+            borderColor: "border.button",
             boxShadow: "control",
           },
           _highContrast: {

@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CircleHelp } from "lucide-react";
 import { expect, screen, waitFor } from "storybook/test";
 
-import { computedStyle, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import {
+  computedStyle,
+  focusedRegionStyle,
+  resolvedColor,
+  settled,
+  systemColor,
+  whenForced,
+} from "../testing.ts";
 import { Popover, type PopoverRootProps } from "./Popover.tsx";
 import { framed } from "../docs.ts";
 
@@ -52,11 +59,8 @@ export const ExplainATerm: Story = {
         whenForced(systemColor("Canvas"), resolvedColor("surface.raised", canvasElement)),
       );
       // Focused itself, it marks its leading edge, or shows a ring with forced colors.
-      const focus = computedStyle(popover, "outline-style", "box-shadow");
-      await expect(focus["outline-style"]).toBe(whenForced("solid", "none"));
-      if (!matchMedia("(forced-colors: active)").matches) {
-        await expect(focus["box-shadow"]).toContain("inset");
-      }
+      const focused = focusedRegionStyle(canvasElement);
+      await expect(computedStyle(popover, ...Object.keys(focused))).toEqual(focused);
     });
 
     await step("closes on Escape, returning focus", async () => {

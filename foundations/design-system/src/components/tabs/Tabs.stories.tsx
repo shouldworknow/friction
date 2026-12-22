@@ -6,6 +6,8 @@ import {
   computedStyle,
   focusedControlStyle,
   focusedRegionStyle,
+  nestedRadius,
+  radius,
   resolvedColor,
   settled,
   systemColor,
@@ -118,11 +120,13 @@ export const Segmented: Story = {
           "border-top-color": systemColor("ButtonText"),
         },
         {
-          "background-color": resolvedColor("surface.raised", canvasElement),
-          "border-top-color": resolvedColor("border.default", canvasElement),
+          "background-color": resolvedColor("surface.button", canvasElement),
+          "border-top-color": resolvedColor("border.button", canvasElement),
         },
       ),
     );
+    // A segment's corners follow the track's.
+    await expect(radius(selected)).toBe(nestedRadius(selected, list));
     await userEvent.click(canvas.getByRole("tab", { name: "Run 3" }));
     await settled();
     await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Run 3");
