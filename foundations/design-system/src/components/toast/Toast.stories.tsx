@@ -9,6 +9,7 @@ import { Shell } from "../shell/Shell.tsx";
 import {
   computedStyle,
   focusedRegionStyle,
+  middle,
   resolvedColor,
   resolvedLength,
   settled,
@@ -74,18 +75,27 @@ export const Tones: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Show" }));
     const shown = await Promise.all(tones.map(({ title }) => toastNamed(title)));
-    const icons = [
-      ["Note", "text.muted"],
-      ["Success", "success.text"],
-      ["Warning", "warning.text"],
+    // Each tinted with its tone, as a notice is, with its tone's icon.
+    const looks = [
+      ["Note", "text.muted", "surface.raised"],
+      ["Success", "success.text", "success.surface"],
+      ["Warning", "warning.text", "warning.surface"],
     ] as const;
     for (const [index, toast] of shown.entries()) {
-      const [label, color] = icons[index]!;
+      const [label, color, surface] = looks[index]!;
       const icon = within(toast).getByRole("img", { name: label });
       await expect(getComputedStyle(icon).color).toBe(
         whenForced(systemColor("CanvasText"), resolvedColor(color, toast)),
       );
+      await expect(getComputedStyle(toast).backgroundColor).toBe(
+        whenForced(systemColor("Canvas"), resolvedColor(surface, toast)),
+      );
     }
+    // An action sits level with the title's first line, as the icon does.
+    const archived = shown[1]!;
+    const undo = within(archived).getByRole("button", { name: "Undo" });
+    const title = within(archived).getByText("Investigation archived");
+    await expect(Math.abs(middle(undo) - middle(title))).toBeLessThanOrEqual(1);
     // Newest at the bottom.
     const tops = shown.map((toast) => toast.getBoundingClientRect().top);
     await expect(tops).toEqual(tops.toSorted((a, b) => a - b));

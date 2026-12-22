@@ -22,6 +22,9 @@ export const button = defineRecipe({
     transitionDuration: "fast",
     transitionTimingFunction: "standard",
     _focusVisible: focusUnderline,
+    // In the base, so what it sits in can undo the fade when it fades
+    // already, such as a disabled field's.
+    _disabled: { cursor: "not-allowed", opacity: "disabled" },
   },
   variants: {
     size: {
@@ -61,7 +64,10 @@ export const button = defineRecipe({
         color: "text.default",
         background: "transparent",
         borderColor: "transparent",
-        _hoverEnabled: { background: "surface.hover" },
+        // A shade of what it sits on, tinted or raised, rather than a gray of
+        // its own, which would muddy a tint and vanish on a raised surface in dark.
+        // Focus outlasts hover, since there's no edge to show it instead.
+        _hoverEnabled: { background: "text.default/6", _focusVisible: focusTint },
         _focusVisible: focusTint,
       },
       destructive: {
@@ -74,8 +80,10 @@ export const button = defineRecipe({
     // A pending button is under way rather than unavailable, so it doesn't
     // fade, and its icon turns.
     pending: {
-      false: { _disabled: { cursor: "not-allowed", opacity: "disabled" } },
-      true: { _disabled: { cursor: "progress" }, "& > svg": { animation: "loading" } },
+      true: {
+        _disabled: { cursor: "progress", opacity: "opaque" },
+        "& > svg": { animation: "loading" },
+      },
     },
   },
   compoundVariants: [

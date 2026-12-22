@@ -11,7 +11,7 @@ export type PopoverRootProps = Pick<
   "open" | "defaultOpen" | "onOpenChange" | "children"
 >;
 
-/** A secondary button that opens the popover. */
+/** A button that opens the popover: secondary with a label, or plain with an icon alone. */
 export type PopoverTriggerProps = TriggerProps;
 
 export interface PopoverPopupProps {

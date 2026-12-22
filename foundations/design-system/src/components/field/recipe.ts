@@ -112,8 +112,17 @@ export const field = defineSlotRecipe({
     },
     // A number's group, narrow enough that its unit stays near it.
     narrow: { maxWidth: "numberField" },
-    // Plain buttons inside a group's edge, after the input, such as a secret field's.
-    actions: { display: "flex", alignItems: "center", flexShrink: "0", paddingInlineEnd: "1" },
+    // Plain buttons inside a group's edge, after the input, such as a secret
+    // field's. Apart from each other and the edge, where forced colors draw
+    // theirs. A disabled group dims them already, so they don't dim again.
+    actions: {
+      display: "flex",
+      alignItems: "center",
+      gap: "1",
+      flexShrink: "0",
+      paddingInlineEnd: "1",
+      "[data-disabled] > &": { "& button": { opacity: "opaque" } },
+    },
   },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<FieldSlot>);
@@ -201,11 +210,11 @@ export const choice = defineSlotRecipe({
       transitionProperty: "margin-inline-start",
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
-      // Across the track: its width less its edges, insets and thumb.
       "&[data-checked]": {
-        marginInlineStart: "3",
+        marginInlineStart: "switchTravel",
         background: "choice.onChecked",
         borderColor: "choice.onChecked",
+        _highContrast: { borderWidth: "thumb" },
       },
     },
   },

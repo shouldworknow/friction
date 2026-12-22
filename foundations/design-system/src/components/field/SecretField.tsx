@@ -5,7 +5,7 @@ import { useState } from "react";
 import { field } from "../../../styled-system/recipes";
 import { Button } from "../button/Button.tsx";
 import { CopyButton } from "../copy/CopyButton.tsx";
-import { Frame } from "./Frame.tsx";
+import { Frame, Group } from "./Frame.tsx";
 
 const styles = field();
 
@@ -75,10 +75,24 @@ export function SecretField({
   const secret = value ?? typed;
   return (
     <Frame label={label} description={description} error={error} name={name} disabled={disabled}>
-      <div
-        className={styles.group}
-        data-invalid={error ? "" : undefined}
-        data-disabled={disabled ? "" : undefined}
+      <Group
+        invalid={Boolean(error)}
+        disabled={disabled}
+        actions={
+          <>
+            <Button
+              size="small"
+              icon={shown ? EyeOff : Eye}
+              label={showLabel}
+              aria-pressed={shown}
+              disabled={disabled}
+              onClick={() => setShown(!shown)}
+            />
+            {copyLabel && (
+              <CopyButton text={secret} label={copyLabel} disabled={disabled === true} />
+            )}
+          </>
+        }
       >
         <Field.Control
           {...control}
@@ -99,18 +113,7 @@ export function SecretField({
           data-form-type="other"
           className={styles.groupInput}
         />
-        <div className={styles.actions}>
-          <Button
-            size="small"
-            icon={shown ? EyeOff : Eye}
-            label={showLabel}
-            aria-pressed={shown}
-            disabled={disabled}
-            onClick={() => setShown(!shown)}
-          />
-          {copyLabel && <CopyButton text={secret} label={copyLabel} disabled={disabled === true} />}
-        </div>
-      </div>
+      </Group>
     </Frame>
   );
 }

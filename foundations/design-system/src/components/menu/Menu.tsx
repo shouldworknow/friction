@@ -4,6 +4,7 @@ import {
   Children,
   type ComponentProps,
   createContext,
+  Fragment,
   isValidElement,
   type ReactNode,
   use,
@@ -24,7 +25,7 @@ export type MenuRootProps = Pick<
   "open" | "defaultOpen" | "onOpenChange" | "children"
 >;
 
-/** A secondary button that opens the menu. With a visible label, a chevron follows it. */
+/** A button that opens the menu: secondary with a label, which a chevron follows, or plain with an icon alone. */
 export type MenuTriggerProps = TriggerProps;
 
 export interface MenuPopupProps {
@@ -163,21 +164,30 @@ function Popup({ children }: MenuPopupProps) {
  */
 const Glyphs = createContext(true);
 
-function hasGlyphs(children: ReactNode) {
+// Looks through fragments, but not into components that render items: an
+// item there still shows its own icon, though its label may not line up.
+function hasGlyphs(children: ReactNode): boolean {
   return Children.toArray(children).some(
     (child) =>
-      isValidElement<{ icon?: LucideIcon }>(child) &&
-      (child.props.icon !== undefined || child.type === CheckboxItem),
+      isValidElement<{ icon?: LucideIcon; children?: ReactNode }>(child) &&
+      (child.type === Fragment
+        ? hasGlyphs(child.props.children)
+        : child.props.icon !== undefined || child.type === CheckboxItem),
   );
 }
 
 /**
- * An item's leading column: its icon, or the check of a chosen one, which
- * keeps its column even while empty.
+ * An item's leading column: its icon, or the check of a chosen one. A check
+ * or an icon always keeps it; an item without either keeps it only to line
+ * up with ones that have them.
  */
-function Glyph({ children, check = false }: { children?: ReactNode; check?: boolean }) {
+function Glyph({ icon, check }: { icon?: LucideIcon | undefined; check?: ReactNode }) {
   const glyphs = use(Glyphs);
-  return (check || glyphs) && <span className={styles.glyph}>{children}</span>;
+  return (
+    (glyphs || icon !== undefined || check !== undefined) && (
+      <span className={styles.glyph}>{check ?? (icon && <Icon icon={icon} />)}</span>
+    )
+  );
 }
 
 function Item({ children, icon, tone = "default", shortcut, onClick, disabled }: MenuItemProps) {
@@ -190,7 +200,7 @@ function Item({ children, icon, tone = "default", shortcut, onClick, disabled }:
       aria-keyshortcuts={shortcut === undefined ? undefined : ariaKeyShortcuts(shortcut, mac)}
       className={styles.item}
     >
-      <Glyph>{icon && <Icon icon={icon} />}</Glyph>
+      <Glyph icon={icon} />
       <span className={styles.label}>{children}</span>
       {shortcut && (
         <span className={styles.shortcut}>
@@ -205,7 +215,7 @@ function LinkItem({ href, children, icon }: MenuLinkItemProps) {
   const follow = useFollow();
   return (
     <BaseMenu.LinkItem href={href} onClick={follow} closeOnClick className={styles.item}>
-      <Glyph>{icon && <Icon icon={icon} />}</Glyph>
+      <Glyph icon={icon} />
       <span className={styles.label}>{children}</span>
     </BaseMenu.LinkItem>
   );
@@ -240,11 +250,13 @@ function RadioGroup<Value extends string>({
           disabled={option.disabled}
           className={styles.item}
         >
-          <Glyph check>
-            <BaseMenu.RadioItemIndicator>
-              <Icon icon={Check} />
-            </BaseMenu.RadioItemIndicator>
-          </Glyph>
+          <Glyph
+            check={
+              <BaseMenu.RadioItemIndicator>
+                <Icon icon={Check} />
+              </BaseMenu.RadioItemIndicator>
+            }
+          />
           <span className={styles.label}>{option.label}</span>
         </BaseMenu.RadioItem>
       ))}
@@ -260,11 +272,13 @@ function CheckboxItem({ checked, onCheckedChange, children, disabled }: MenuChec
       disabled={disabled}
       className={styles.item}
     >
-      <Glyph check>
-        <BaseMenu.CheckboxItemIndicator>
-          <Icon icon={Check} />
-        </BaseMenu.CheckboxItemIndicator>
-      </Glyph>
+      <Glyph
+        check={
+          <BaseMenu.CheckboxItemIndicator>
+            <Icon icon={Check} />
+          </BaseMenu.CheckboxItemIndicator>
+        }
+      />
       <span className={styles.label}>{children}</span>
     </BaseMenu.CheckboxItem>
   );

@@ -20,7 +20,14 @@ import { Reading, Stack } from "../layout/Layout.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
 import { Heading, Text } from "../text/Text.tsx";
-import { computedStyle, focusedControlStyle, onPlatform, settled } from "../testing.ts";
+import {
+  computedStyle,
+  focusedControlStyle,
+  forcedColors,
+  onPlatform,
+  resolvedColor,
+  settled,
+} from "../testing.ts";
 import { Shell } from "./Shell.tsx";
 
 const meta = {
@@ -185,7 +192,7 @@ export const Wide: Story = {
   args: { sidebar, children: null },
   decorators: [width(1200)],
   render: () => <Screen />,
-  play: async ({ canvas, userEvent, step }) => {
+  play: async ({ canvas, canvasElement, userEvent, step }) => {
     const nav = canvas.getByRole("navigation", { name: "Acme" });
     const main = canvas.getByRole("main");
     const pane = canvas.getByRole("complementary", { name: "Details" });
@@ -195,6 +202,31 @@ export const Wide: Story = {
       await expect(n!.right).toBeLessThanOrEqual(m!.left);
       await expect(m!.right).toBeLessThanOrEqual(p!.left);
       await expect(canvas.queryByRole("button", { name: "Open navigation" })).toBeNull();
+    });
+
+    await step("sets the header and pane apart with quiet lines in line with content", async () => {
+      const header = canvasElement.querySelector("header")!;
+      const below = getComputedStyle(header, "::after");
+      const style = getComputedStyle(header);
+      await expect({ left: below.left, right: below.right }).toEqual({
+        left: style.paddingLeft,
+        right: style.paddingRight,
+      });
+      const line = pane.previousElementSibling!;
+      const lineBox = line.getBoundingClientRect();
+      const paneBox = pane.getBoundingClientRect();
+      const paneStyle = getComputedStyle(pane);
+      await expect(lineBox.top - paneBox.top).toBe(parseFloat(paneStyle.paddingTop));
+      await expect(paneBox.bottom - lineBox.bottom).toBe(parseFloat(paneStyle.paddingBottom));
+      // Forced colors paint every edge alike.
+      if (!forcedColors()) {
+        const quiet = resolvedColor("border.quiet", canvasElement);
+        await expect(below.borderBottomColor).toBe(quiet);
+        await expect(getComputedStyle(line).borderLeftColor).toBe(quiet);
+        await expect(
+          getComputedStyle(nav.closest("[class*=shell__sidebar]")!).borderRightColor,
+        ).toBe(resolvedColor("border.default", canvasElement));
+      }
     });
 
     await step("scrolls the pane from the keyboard", async () => {

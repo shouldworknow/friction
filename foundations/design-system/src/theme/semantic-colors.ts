@@ -46,7 +46,8 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     quiet: {
       description: "Sets parts of a page apart without dividing it, such as the shell's header.",
-      value: { base: "{colors.gray.light.4}", _dark: "{colors.gray.dark.5}" },
+      // About two thirds of the way from the page to a panel's edge, in each theme.
+      value: { base: "{colors.gray.light.4}", _dark: "{colors.gray.dark.4}" },
     },
     strong: {
       description: "Edges that need more weight than a panel's, such as a table header.",

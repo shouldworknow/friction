@@ -13,6 +13,12 @@ export const scales = defineTokens({
     switchInset: {
       value: "calc(({sizes.switchHeight} - {sizes.switchThumb}) / 2 - {borderWidths.thin})",
     },
+    // How far a switch's thumb slides when on: across its track, less its
+    // edges, insets and the thumb itself.
+    switchTravel: {
+      value:
+        "calc({sizes.switchWidth} - 2 * ({borderWidths.thin} + {spacing.switchInset}) - {sizes.switchThumb})",
+    },
   },
   sizes: {
     ...space,
@@ -76,12 +82,17 @@ export const scales = defineTokens({
     // Half a progress bar's height inside its edge, so the edges of what's
     // done meet and fill it in forced colors, which paint borders but not fills.
     progress: { value: "2px" },
+    // Half a switch's thumb, so its edge fills it when on in forced colors,
+    // where on and off then differ in more than where the thumb sits.
+    thumb: { value: "calc({sizes.switchThumb} / 2)" },
   },
   opacity: {
     // Fades a control that isn't available, in forced colors too.
     disabled: { value: "0.5" },
     // Before something fades in, and after it fades out.
     hidden: { value: "0" },
+    // Undoes a fade, such as a button's within something already faded.
+    opaque: { value: "1" },
   },
   durations: {
     fast: { value: "100ms" },

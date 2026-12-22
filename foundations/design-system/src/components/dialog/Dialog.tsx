@@ -12,7 +12,7 @@ export type DialogRootProps = Pick<
   "open" | "defaultOpen" | "onOpenChange" | "children"
 >;
 
-/** A secondary button that opens the dialog. */
+/** A button that opens the dialog: secondary with a label, or plain with an icon alone. */
 export type DialogTriggerProps = TriggerProps;
 
 export interface DialogPopupProps {
@@ -67,7 +67,7 @@ function Root(props: DialogRootProps) {
   return <BaseDialog.Root {...props} />;
 }
 
-/** A secondary button that opens the dialog. */
+/** A button that opens the dialog: secondary with a label, or plain with an icon alone. */
 function Trigger(props: DialogTriggerProps) {
   return <BaseDialog.Trigger render={<Button {...props} />} />;
 }

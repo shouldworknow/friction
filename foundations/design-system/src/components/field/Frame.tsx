@@ -54,19 +54,31 @@ interface GroupProps {
   narrow?: boolean;
   /** The input, styled with the `groupInput` slot. */
   children: ReactNode;
+  /** Plain buttons after the input, inside its edge, such as a secret field's. */
+  actions?: ReactNode;
 }
 
 const attribute = (on: boolean | undefined) => (on ? "" : undefined);
 
 /**
- * An input with words inside its edge. Assistive technologies hear them as
- * part of the field's description, and a click on them focuses the input.
+ * An input with words or buttons inside its edge. Assistive technologies hear
+ * the words as part of the field's description, and a click beside the
+ * buttons focuses the input.
  */
-export function Group({ prefix, suffix, invalid, disabled, narrow = false, children }: GroupProps) {
+export function Group({
+  prefix,
+  suffix,
+  invalid,
+  disabled,
+  narrow = false,
+  children,
+  actions,
+}: GroupProps) {
   const group = useRef<HTMLDivElement>(null);
   const focusInput = (event: PointerEvent) => {
     const input = group.current?.querySelector("input");
     if (!input || event.target === input) return;
+    if (event.target instanceof Element && event.target.closest("button")) return;
     event.preventDefault();
     input.focus();
   };
@@ -86,6 +98,7 @@ export function Group({ prefix, suffix, invalid, disabled, narrow = false, child
       {prefix && affix(prefix)}
       {children}
       {suffix && affix(suffix)}
+      {actions && <div className={styles.actions}>{actions}</div>}
     </div>
   );
 }

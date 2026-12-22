@@ -7,7 +7,7 @@ import { Button } from "../button/Button.tsx";
 import { RadioGroup } from "../field/RadioGroup.tsx";
 import { TextField } from "../field/TextField.tsx";
 import { Stack } from "../layout/Layout.tsx";
-import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import { middle, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Dialog, type DialogRootProps } from "./Dialog.tsx";
 import { framed } from "../docs.ts";
 
@@ -163,6 +163,38 @@ export const WithFields: Story = {
       part.getBoundingClientRect(),
     );
     await expect(fields!.top - header!.bottom).toBe(actions!.top - fields!.bottom);
+  },
+};
+
+/**
+ * Its close button sits in the top corner, level with the title and in line
+ * with the actions, and comes after the task for the keyboard.
+ */
+export const ClosedFromItsCorner: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  parameters: framed("36rem"),
+  render: () => <Compare />,
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole("button", { name: "Compare after a Change" });
+    await userEvent.click(trigger);
+    const dialog = await screen.findByRole("dialog", { name: "Compare after a Change" });
+    await settled();
+    const close = within(dialog).getByRole("button", { name: "Close" });
+    const complete = within(dialog).getByRole("button", { name: "Start Comparison" });
+    const title = within(dialog).getByRole("heading", { name: "Compare after a Change" });
+
+    const titleLine = parseFloat(getComputedStyle(title).lineHeight);
+    const titleTop = title.getBoundingClientRect().top;
+    await expect(Math.abs(middle(close) - (titleTop + titleLine / 2))).toBeLessThanOrEqual(1);
+    await expect(close.getBoundingClientRect().right).toBe(complete.getBoundingClientRect().right);
+
+    complete.focus();
+    await userEvent.tab();
+    await expect(close).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await closed();
+    await expect(trigger).toHaveFocus();
   },
 };
 

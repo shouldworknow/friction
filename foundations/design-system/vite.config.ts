@@ -66,6 +66,10 @@ export default defineConfig({
       },
       expect: {
         toMatchScreenshot: {
+          // Strict enough to notice a faint tint or a quiet line, which the
+          // default treats as unchanged. Rendering here is deterministic.
+          comparatorName: "pixelmatch",
+          comparatorOptions: { threshold: 0.01 },
           resolveScreenshotPath: screenshotPath("screenshots"),
           resolveDiffPath: (screenshot) => screenshotPath(screenshot.attachmentsDir)(screenshot),
         },

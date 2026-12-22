@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen, waitFor } from "storybook/test";
+import { expect, screen, waitFor, within } from "storybook/test";
+
+import { settled } from "../testing.ts";
 
 import { Menu } from "../menu/Menu.tsx";
 import { FilterBar } from "./FilterBar.tsx";
@@ -77,6 +79,14 @@ function FindingFilters({ initial = {} }: { initial?: Chosen }) {
   );
 }
 
+// A menu ignores a click on an item while it's still opening, which a person
+// is never quick enough to make, so a test waits for it to open.
+async function opened() {
+  const menu = await screen.findByRole("menu");
+  await settled();
+  return within(menu);
+}
+
 /** Filters that apply, each saying what it keeps, and a button that clears them all. */
 export const Applied: StoryObj = {
   render: () => <FindingFilters initial={{ Strength: ["Strong", "Moderate"], Run: ["Run 2"] }} />,
@@ -91,14 +101,16 @@ export const Filtering: StoryObj = {
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.queryByRole("button", { name: "Clear filters" })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
-    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Strong" }));
-    await userEvent.click(screen.getByRole("menuitemcheckbox", { name: "Moderate" }));
+    const adding = await opened();
+    await userEvent.click(adding.getByRole("menuitemcheckbox", { name: "Strong" }));
+    await userEvent.click(adding.getByRole("menuitemcheckbox", { name: "Moderate" }));
     await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
     const strength = canvas.getByRole("group", { name: "Strength filter" });
     await expect(strength).toHaveTextContent("Strength Strong or Moderate");
     // A filter's values change from the filter itself.
     await userEvent.click(canvas.getByRole("button", { name: "Strength Strong or Moderate" }));
-    await userEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Strong" }));
+    await userEvent.click((await opened()).getByRole("menuitemcheckbox", { name: "Strong" }));
     await userEvent.keyboard("{Escape}");
     await expect(strength).toHaveTextContent("Strength Moderate");
     await expect(canvas.getByRole("button", { name: "Clear filters" })).toBeVisible();

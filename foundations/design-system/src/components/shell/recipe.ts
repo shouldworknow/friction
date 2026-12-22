@@ -110,12 +110,15 @@ export const shell = defineSlotRecipe({
       paddingInlineStart: "3",
       paddingInlineEnd: "3",
       position: "relative",
-      // A quiet line beneath it, which stops short of its ends.
+      // A quiet line beneath it, from where its content starts to where it
+      // ends, short of the sidebar and the window's edge.
       _after: {
         content: '""',
         position: "absolute",
         insetBlockEnd: "0",
-        insetInline: "4",
+        insetInline: "3",
+        _sidebarBeside: { insetInlineStart: "10" },
+        _paneBeside: { insetInlineStart: "8" },
         ...quietLines.blockEnd,
       },
       // Lined up with the main content beneath it.
@@ -162,7 +165,9 @@ export const shell = defineSlotRecipe({
     // the pane scrolls.
     paneLine: {
       flexShrink: "0",
+      // In line with the pane's content, beneath the main content.
       marginInline: "4",
+      _sidebarBeside: { marginInline: "10" },
       ...quietLines.blockStart,
       _paneBeside: {
         marginInline: "0",

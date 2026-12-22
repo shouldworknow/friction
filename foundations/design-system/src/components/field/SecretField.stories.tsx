@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, spyOn, waitFor } from "storybook/test";
 
+import { token } from "../../../styled-system/tokens";
 import { Reading } from "../layout/Layout.tsx";
 import { SecretField } from "./SecretField.tsx";
 
@@ -89,9 +90,13 @@ export const Disabled: Story = {
       "aria-disabled",
       "true",
     );
-    await expect(canvas.getByRole("button", { name: "Show API key" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    const show = canvas.getByRole("button", { name: "Show API key" });
+    await expect(show).toHaveAttribute("aria-disabled", "true");
+    // Faded once, with the field, rather than again on their own.
+    let faded = 1;
+    for (let element: Element | null = show; element; element = element.parentElement) {
+      faded *= Number(getComputedStyle(element).opacity);
+    }
+    await expect(faded).toBe(Number(token("opacity.disabled")));
   },
 };

@@ -50,8 +50,17 @@ export const dialog = defineSlotRecipe({
       justifyContent: "flex-end",
       gap: "2",
     },
-    // In the top corner, level with the title.
-    close: { position: "absolute", insetBlockStart: "4", insetInlineEnd: "4" },
+    // In the top corner: centred on the title's first line, as tall as it,
+    // and in line with the actions' end.
+    close: {
+      position: "absolute",
+      insetBlockStart: "5",
+      insetInlineEnd: "5",
+      display: "flex",
+      alignItems: "center",
+      height: "line",
+      textStyle: "reading.16",
+    },
   },
   variants: {
     // A dialog a person can close from its corner, unlike a confirmation,

@@ -1,10 +1,11 @@
 import { badge } from "../../../styled-system/recipes";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
+import type { NoticeTone } from "../notice/tones.ts";
 
 type BadgeTone =
   | {
       /** What the color means. The label says the same in words. */
-      tone?: "neutral" | "success" | "warning" | "error" | "interpretation";
+      tone?: NoticeTone | "interpretation";
       /** A shape that tells kinds apart without relying on color. */
       icon?: LucideIcon;
     }
@@ -55,9 +56,9 @@ export type BadgeProps = BadgeTone & {
  *
  * - Its words carry the meaning, and assistive technologies read them as
  *   text. Its icon is hidden from them.
- * - Color never says it alone: a change for better or worse always has an
- *   icon whose shape says which way.
- * - Color never says it alone: a badge with a tone says it in words too.
+ * - Color never says it alone: a badge with a tone says it in words too,
+ *   and a change for better or worse always has an icon whose shape says
+ *   which way.
  * - Forced colors set its words and edge in the system's text color.
  */
 export function Badge({

@@ -106,3 +106,9 @@ export const onPlatform = (platform: keyof typeof userAgents) => () => {
     Reflect.deleteProperty(navigator, "userAgent");
   };
 };
+
+/** Where an element's middle is, from the window's top, to check what lines up. */
+export function middle(element: Element): number {
+  const { top, height } = element.getBoundingClientRect();
+  return top + height / 2;
+}

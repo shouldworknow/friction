@@ -116,6 +116,8 @@ export const Delete: Story = {
       "Its 3 Runs and their Evidence go with it. You can't undo this.",
     );
     await waitFor(() => expect(dialog.getByRole("button", { name: "Cancel" })).toHaveFocus());
+    // It asks for a decision, so it has no close button of its own.
+    await expect(dialog.queryByRole("button", { name: "Close" })).toBeNull();
     const remove = dialog.getByRole("button", { name: "Delete Investigation" });
     await expect(getComputedStyle(remove).backgroundColor).toBe(
       whenForced(systemColor("ButtonFace"), resolvedColor("destructive.solid", canvasElement)),

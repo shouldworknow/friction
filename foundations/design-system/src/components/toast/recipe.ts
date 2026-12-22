@@ -41,7 +41,14 @@ export const toast = defineSlotRecipe({
     content: { display: "flex", flexDirection: "column", gap: "1", flex: "1", minWidth: "0" },
     title: { margin: "0", fontWeight: "medium", color: "text.default" },
     description: { margin: "0", color: "text.muted" },
-    actions: { display: "flex", alignItems: "center", gap: "1", flexShrink: "0" },
+    // Centred on the title's first line, as the icon is.
+    actions: {
+      display: "flex",
+      alignItems: "center",
+      gap: "1",
+      flexShrink: "0",
+      height: "line",
+    },
   },
   variants: {
     // Tinted with its tone, as a notice is, so the outcome shows at a glance.

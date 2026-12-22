@@ -122,6 +122,58 @@ export const Actions: Story = {
 };
 
 /**
+ * Actions without icons start at the items' edge, with the name of their
+ * group, rather than past an empty column.
+ */
+export const WithoutIcons: Story = {
+  name: "Without icons",
+  render: () => (
+    <div style={{ minHeight: "10rem" }}>
+      <Menu.Root>
+        <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />
+        <Menu.Popup>
+          <Menu.Group label="Investigation">
+            <Menu.Item>Rename</Menu.Item>
+            <Menu.Item>Duplicate</Menu.Item>
+          </Menu.Group>
+        </Menu.Popup>
+      </Menu.Root>
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
+    const menu = await screen.findByRole("menu");
+    await expect(menu.querySelector("[class*=menu__glyph]")).toBeNull();
+    const starts = [
+      ...menu.querySelectorAll("[class*=menu__label], [role=menuitem], [class*=menu__groupLabel]"),
+    ];
+    await expect(lefts(starts).size).toBe(1);
+  },
+};
+
+/** Items in a fragment, such as ones shown only sometimes, keep their icons and line up. */
+export const InAFragment: Story = {
+  tags: ["!dev", "!autodocs"],
+  render: () => (
+    <Menu.Root defaultOpen>
+      <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />
+      <Menu.Popup>
+        <>
+          <Menu.Item icon={Copy}>Copy Record</Menu.Item>
+          <Menu.Item>Show in its Run</Menu.Item>
+        </>
+      </Menu.Popup>
+    </Menu.Root>
+  ),
+  play: async () => {
+    const menu = await screen.findByRole("menu");
+    const copy = screen.getByRole("menuitem", { name: "Copy Record" });
+    await expect(copy.querySelector("svg")).not.toBeNull();
+    await expect(lefts([...menu.querySelectorAll("[class*=menu__label]")]).size).toBe(1);
+  },
+};
+
+/**
  * Choices that would crowd a view, such as how to sort a list and whether to
  * show interrupted Runs, behind a button whose chevron says it opens a menu.
  * A check marks what's chosen.
