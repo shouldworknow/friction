@@ -1,177 +1,149 @@
-import { type KeyboardEvent, type RefObject, useEffect, useRef } from "react";
+import type { KeyboardEvent } from "react";
+
+import { matches } from "../shortcut/match.ts";
 
 /*
- * Moving through a table's rows from the keyboard, as in a grid, while the
- * table stays a table, so assistive technologies keep announcing its
- * headers and reading it as one. The rows' controls are one stop for Tab.
+ * Moving through a table's rows from the keyboard, and selecting them, as a
+ * shortcut beside Tab rather than in its place: every control keeps its
+ * stop for Tab, and the table stays a table, so assistive technologies keep
+ * reading it as one.
  */
 
-const controlSelector = [
+// What focus can land on, short of what can't take it now.
+const focusable = [
   "a[href]",
-  "button:not(:disabled)",
-  "input:not([type=hidden], :disabled)",
-  "select:not(:disabled)",
-  "textarea:not(:disabled)",
-  "[role=checkbox]:not([aria-disabled=true])",
+  "button",
+  "input:not([type=hidden])",
+  "select",
+  "textarea",
+  "summary",
+  "[role=checkbox]",
+  "[role=switch]",
+  "[role=radio]",
+  "[tabindex]:not([tabindex='-1'])",
 ].join(", ");
+const unavailable = ":disabled, [aria-disabled=true], [data-disabled]";
 
 // Where a person types, so keys are theirs.
 const typing = "input:not([type=checkbox], [type=radio]), select, textarea, [contenteditable]";
 
-const rowsOf = (body: HTMLTableSectionElement) =>
-  [...body.rows].filter((row) => controlsIn(row).length > 0);
+/** Marks the box that selects a row, and the box that selects them all. */
+export const selectRow = "data-row-select";
+export const selectAllRows = "data-select-all";
 
-const controlsIn = (row: HTMLTableRowElement) =>
-  [...row.querySelectorAll<HTMLElement>(controlSelector)].filter(
-    (control) => control.closest("[aria-hidden=true]") === null,
+const controlsIn = (element: Element) =>
+  [...element.querySelectorAll<HTMLElement>(focusable)].filter(
+    (control) => !control.matches(unavailable) && control.closest("[aria-hidden=true]") === null,
   );
 
 // The control that stands for its row: its link, or else its first.
 const mainControl = (row: HTMLTableRowElement) =>
   row.querySelector<HTMLElement>("[data-row-link]") ?? controlsIn(row)[0];
 
-const selectIn = (row: HTMLTableRowElement) => row.querySelector<HTMLElement>("td [role=checkbox]");
+const boxIn = (row: HTMLTableRowElement | undefined) =>
+  row?.querySelector<HTMLElement>(`[${selectRow}]`) ?? null;
 
 const isChecked = (box: HTMLElement | null) => box?.getAttribute("aria-checked") === "true";
-
-// Where Tab enters the rows: where it left, or the current row, or the first.
-function entry(body: HTMLTableSectionElement, last: HTMLElement | null): HTMLElement | undefined {
-  if (last !== null && body.contains(last)) return last;
-  const rows = rowsOf(body);
-  const current = rows.find((row) => row.getAttribute("aria-current") === "true");
-  const row = current ?? rows[0];
-  return row && mainControl(row);
-}
-
-// Leaves one control of the rows for Tab to reach.
-function rove(body: HTMLTableSectionElement, active: HTMLElement | undefined) {
-  for (const row of rowsOf(body)) {
-    for (const control of controlsIn(row)) control.tabIndex = control === active ? 0 : -1;
-  }
-}
-
-/** Keeps the rows one stop for Tab, at the control focus last left, as rows come and go. */
-export function useRows(body: RefObject<HTMLTableSectionElement | null>) {
-  const last = useRef<HTMLElement | null>(null);
-  useEffect(() => {
-    const element = body.current;
-    if (element === null) return undefined;
-    const update = () => rove(element, entry(element, last.current));
-    const remember = (event: FocusEvent) => {
-      if (event.target instanceof HTMLElement && event.target.matches(controlSelector)) {
-        last.current = event.target;
-        update();
-      }
-    };
-    update();
-    const observer = new MutationObserver(update);
-    observer.observe(element, { childList: true, subtree: true });
-    element.addEventListener("focusin", remember);
-    return () => {
-      observer.disconnect();
-      element.removeEventListener("focusin", remember);
-    };
-  }, [body]);
-}
 
 interface Place {
   rows: HTMLTableRowElement[];
   row: number;
-  column: number;
+  /** The cell focus is in, and which of its controls. */
+  cell: number;
+  within: number;
+  body: HTMLTableSectionElement;
 }
 
-// Focuses a row's control in the same place across, or its main one.
-function focusRow({ rows, column }: Place, index: number) {
+// Focuses a row's control in the same cell, or its main one.
+function focusRow({ rows, cell, within }: Place, index: number): boolean {
   const row = rows[Math.max(0, Math.min(index, rows.length - 1))];
-  if (row === undefined) return;
-  (controlsIn(row)[column] ?? mainControl(row))?.focus();
+  if (row === undefined) return false;
+  const inCell = row.cells[cell] ? controlsIn(row.cells[cell]) : [];
+  (inCell[within] ?? inCell[0] ?? mainControl(row))?.focus();
+  return true;
 }
 
-function focusAcross({ rows, row, column }: Place, step: number) {
+function focusAcross({ rows, row }: Place, step: number): boolean {
   const controls = controlsIn(rows[row]!);
-  controls[Math.max(0, Math.min(column + step, controls.length - 1))]?.focus();
+  const at = controls.findIndex((control) => control === document.activeElement);
+  controls[Math.max(0, Math.min(at + step, controls.length - 1))]?.focus();
+  return true;
 }
 
-// Selects a row, if it isn't already, through its own box.
-function select(row: HTMLTableRowElement | undefined) {
-  const box = row && selectIn(row);
-  if (box && !isChecked(box)) box.click();
+// Selects or unselects a row through its own box; whether it could.
+function setSelected(row: HTMLTableRowElement | undefined, on: boolean): boolean {
+  const box = boxIn(row);
+  if (box === null) return false;
+  if (isChecked(box) !== on) box.click();
+  return true;
 }
 
-function toggle(row: HTMLTableRowElement | undefined) {
-  if (row) selectIn(row)?.click();
-}
-
-// Selects every row through the box for all, or clears each row's own.
-function selectAll(body: HTMLTableSectionElement, on: boolean): boolean {
-  if (on) {
-    const all = body.closest("table")?.querySelector<HTMLElement>("thead [role=checkbox]");
-    if (all && !isChecked(all)) all.click();
-    return all != null;
-  }
-  const selected = rowsOf(body).map(selectIn).filter(isChecked);
-  for (const box of selected) box!.click();
-  return selected.length > 0;
-}
-
-type Action = (place: Place, body: HTMLTableSectionElement) => boolean | void;
-
-const moves: Record<string, Action> = {
-  ArrowDown: (place) => focusRow(place, place.row + 1),
-  ArrowUp: (place) => focusRow(place, place.row - 1),
-  j: (place) => focusRow(place, place.row + 1),
-  k: (place) => focusRow(place, place.row - 1),
-  Home: (place) => focusRow(place, 0),
-  End: (place) => focusRow(place, place.rows.length - 1),
-  ArrowLeft: (place) => focusAcross(place, -1),
-  ArrowRight: (place) => focusAcross(place, 1),
-};
-
-const selections: Record<string, Action> = {
-  x: (place) => toggle(place.rows[place.row]),
-  // On its link, where Space would scroll; a box or a button has its own use for it.
-  " ": (place) =>
-    document.activeElement?.matches("[data-row-link]") === true
-      ? toggle(place.rows[place.row])
-      : false,
-  Escape: (_, body) => selectAll(body, false),
-};
-
-const extending: Record<string, Action> = {
-  ArrowDown: (place) => extend(place, 1),
-  ArrowUp: (place) => extend(place, -1),
-  J: (place) => extend(place, 1),
-  K: (place) => extend(place, -1),
-};
-
-function extend(place: Place, step: number) {
+// Selects as focus moves, or, moving back into the selection, unselects the row it leaves.
+function extend(place: Place, step: number): boolean {
   const { rows, row } = place;
-  if (rows[row + step] === undefined) return;
-  select(rows[row]);
-  select(rows[row + step]);
-  focusRow(place, row + step);
+  const from = rows[row];
+  const to = rows[row + step];
+  if (to === undefined || boxIn(from) === null) return false;
+  if (isChecked(boxIn(to)) && isChecked(boxIn(from))) setSelected(from, false);
+  else {
+    setSelected(from, true);
+    setSelected(to, true);
+  }
+  return focusRow(place, row + step);
 }
 
-// The action a key press asks for, if any, by the keys held with it.
-function actionFor(event: KeyboardEvent): Action | undefined {
-  const modifier = event.metaKey || event.ctrlKey;
-  if (modifier && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "a") {
-    return (_, body) => selectAll(body, true);
-  }
-  if (modifier || event.altKey) return undefined;
-  if (event.shiftKey) return extending[event.key];
-  return moves[event.key] ?? selections[event.key];
+function toggle({ rows, row }: Place): boolean {
+  return setSelected(rows[row], !isChecked(boxIn(rows[row])));
+}
+
+function selectAll({ body }: Place): boolean {
+  const all = body.closest("table")?.querySelector<HTMLElement>(`[${selectAllRows}]`);
+  if (all == null) return false;
+  if (!isChecked(all)) all.click();
+  return true;
+}
+
+type Action = (place: Place) => boolean;
+
+// Each action, by the keys that ask for it. Each says whether it acted.
+const actions: [keys: string[], action: Action][] = [
+  [["ArrowDown", "j"], (place) => focusRow(place, place.row + 1)],
+  [["ArrowUp", "k"], (place) => focusRow(place, place.row - 1)],
+  [["Home"], (place) => focusRow(place, 0)],
+  [["End"], (place) => focusRow(place, place.rows.length - 1)],
+  [["ArrowLeft"], (place) => focusAcross(place, -1)],
+  [["ArrowRight"], (place) => focusAcross(place, 1)],
+  [["Shift+ArrowDown", "Shift+J"], (place) => extend(place, 1)],
+  [["Shift+ArrowUp", "Shift+K"], (place) => extend(place, -1)],
+  [["x"], toggle],
+  // On a row's link, where Space would otherwise scroll; a box or a button has its own use for it.
+  [
+    ["Space"],
+    (place) => document.activeElement?.matches("[data-row-link]") === true && toggle(place),
+  ],
+  [["Mod+A"], selectAll],
+];
+
+// Where focus is among the rows, if it's on a control in one.
+function placeOf(body: HTMLTableSectionElement, target: HTMLElement): Place | undefined {
+  const rows = [...body.rows].filter((row) => controlsIn(row).length > 0);
+  const row = rows.findIndex((each) => each.contains(target));
+  const cell = target.closest("td, th");
+  if (row === -1 || !(cell instanceof HTMLTableCellElement)) return undefined;
+  const within = Math.max(0, controlsIn(cell).indexOf(target));
+  return { rows, row, cell: cell.cellIndex, within, body };
 }
 
 /** Moves through the rows, and selects them, as a key press asks. */
-export function onRowsKeyDown(event: KeyboardEvent<HTMLTableSectionElement>) {
-  const body = event.currentTarget;
+export function onRowsKeyDown(event: KeyboardEvent<HTMLTableSectionElement>, mac: boolean) {
   const target = event.target instanceof HTMLElement ? event.target : null;
-  if (event.defaultPrevented || target === null || target.closest(typing)) return;
-  const action = actionFor(event);
-  const rows = rowsOf(body);
-  const row = rows.findIndex((each) => each.contains(target));
-  if (action === undefined || row === -1) return;
-  const column = controlsIn(rows[row]!).indexOf(target);
-  if (action({ rows, row, column: Math.max(0, column) }, body) !== false) event.preventDefault();
+  if (target === null || target.closest(typing)) return;
+  // A control that's unavailable, but can still be focused for its name,
+  // claims every key; others may have their own use for one.
+  if (event.defaultPrevented && !target.matches(unavailable)) return;
+  const place = placeOf(event.currentTarget, target);
+  const found = actions.find(([keys]) =>
+    keys.some((each) => matches(event.nativeEvent, each, mac)),
+  );
+  if (place !== undefined && found !== undefined && found[1](place)) event.preventDefault();
 }

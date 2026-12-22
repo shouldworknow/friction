@@ -1,13 +1,14 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, Minus } from "lucide-react";
-import { type ReactNode, useRef } from "react";
+import type { ReactNode } from "react";
 
 import { choice, table, tableCell } from "../../../styled-system/recipes";
 import { DefaultLayout } from "../empty/View.tsx";
 import { Icon } from "../icon/Icon.tsx";
 import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";
-import { onRowsKeyDown, useRows } from "./keyboard.ts";
+import { useApple } from "../client.ts";
+import { onRowsKeyDown, selectAllRows, selectRow } from "./keyboard.ts";
 
 const styles = table();
 const box = choice({ kind: "checkbox" });
@@ -118,13 +119,14 @@ export interface TableDataProps extends TableCellProps {
  * - Each row's checkbox is named by its label, such as "Select Run 2". The
  *   checkbox for every row is partly checked while only some are.
  * - While the rows load, assistive technologies hear what's loading.
- * - The rows' controls are one stop for Tab, which returns where it left,
- *   or starts on the current row. Up and Down, or j and k, move between
- *   rows, keeping the place across them; Left and Right move between a
- *   row's controls; Home and End go to the first and last row. Enter
- *   follows a row's link.
- * - x or Space selects the row focus is on, Shift with Up or Down selects
- *   as it moves, ⌘A or Ctrl A selects every row and Escape none.
+ * - Tab reaches each control in the rows. Beside it, while focus is on one,
+ *   Up and Down, or j and k, move to the same cell in the next row or the
+ *   one before; Left and Right move between a row's controls; Home and End
+ *   go to the first and last row. Keys in a field are its own.
+ * - x selects the row focus is on, as does Space on its link. Shift with Up
+ *   or Down selects as it moves, and unselects moving back. ⌘A, or Ctrl A
+ *   beyond Apple's platforms, selects every row: within the rows, it takes
+ *   the place of selecting the page's text.
  * - It stays a table, so screen readers' own table commands still reach
  *   every cell and control.
  */
@@ -144,13 +146,8 @@ function Head({ children }: TableSectionProps) {
 }
 
 function Body({ children }: TableSectionProps) {
-  const body = useRef<HTMLTableSectionElement>(null);
-  useRows(body);
-  return (
-    <tbody ref={body} onKeyDown={onRowsKeyDown}>
-      {children}
-    </tbody>
-  );
+  const mac = useApple();
+  return <tbody onKeyDown={(event) => onRowsKeyDown(event, mac)}>{children}</tbody>;
 }
 
 function Row({ current, children }: TableRowProps) {
@@ -210,11 +207,14 @@ function SelectBox({
   indeterminate,
   onCheckedChange,
   label,
+  marker,
 }: {
   checked: boolean;
   indeterminate: boolean;
   onCheckedChange: (checked: boolean) => void;
   label: string;
+  /** Tells the keyboard which box it is: a row's, or the box for all. */
+  marker: typeof selectRow | typeof selectAllRows;
 }) {
   return (
     <label className={styles.select}>
@@ -223,6 +223,7 @@ function SelectBox({
         indeterminate={indeterminate}
         onCheckedChange={(next) => onCheckedChange(next)}
         aria-label={label}
+        {...{ [marker]: "" }}
         className={box.control}
       >
         <BaseCheckbox.Indicator className={box.indicator}>
@@ -245,6 +246,7 @@ function SelectCell({ selected, onSelectedChange, label }: TableSelectCellProps)
         indeterminate={false}
         onCheckedChange={onSelectedChange}
         label={label}
+        marker={selectRow}
       />
     </td>
   );
@@ -259,6 +261,7 @@ function SelectAll({ selected, onSelectedChange, label }: TableSelectAllProps) {
         indeterminate={selected === "some"}
         onCheckedChange={onSelectedChange}
         label={label}
+        marker={selectAllRows}
       />
     </th>
   );

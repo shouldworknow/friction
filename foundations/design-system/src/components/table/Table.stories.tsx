@@ -6,6 +6,8 @@ import { RotateCcw } from "lucide-react";
 
 import { Button } from "../button/Button.tsx";
 import { Empty } from "../empty/Empty.tsx";
+import { Checkbox } from "../field/Checkbox.tsx";
+import { TextField } from "../field/TextField.tsx";
 import { Duration } from "../figures/Figures.tsx";
 import { loadingDelay } from "../loading/Loading.tsx";
 import {
@@ -310,19 +312,16 @@ const focused = () =>
   document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent;
 
 /**
- * The rows are one stop for Tab. Up and Down, or j and k, move between
- * rows, keeping the place across them; Left and Right move between a row's
- * controls, and Home and End go to the first and last row. Tab leaves, and
- * returns where it left.
+ * Beside Tab, while focus is on a control in the rows, Up and Down, or j
+ * and k, move to the same cell in the next row or the one before. Left and
+ * Right move between a row's controls, and Home and End go to the first and
+ * last row. The row focus is on stands out.
  */
 export const FromTheKeyboard: StoryObj = {
   name: "From the keyboard",
   render: () => <RunsTable actions />,
   play: async ({ canvas, canvasElement, userEvent }) => {
-    // Past the box that selects all Runs and the columns that sort.
-    canvas.getByRole("button", { name: "Steps" }).focus();
-    await userEvent.tab();
-    await expect(focused()).toBe("Run 1");
+    canvas.getByRole("link", { name: "Run 1" }).focus();
     await userEvent.keyboard("{ArrowDown}");
     await expect(focused()).toBe("Run 2");
     await userEvent.keyboard("j");
@@ -342,54 +341,92 @@ export const FromTheKeyboard: StoryObj = {
     // Space presses the button, rather than selecting its row.
     await userEvent.keyboard(" ");
     await expect(canvas.getByRole("checkbox", { name: "Select Run 2" })).not.toBeChecked();
-    // The row focus is on stands out, as under the pointer.
+    // The row focus is on stands out, in focus's tint.
     await settled();
     await expect(getComputedStyle(document.activeElement!.closest("tr")!).backgroundColor).toBe(
-      whenForced(systemColor("Canvas"), resolvedColor("surface.hover", canvasElement)),
+      whenForced(systemColor("Canvas"), resolvedColor("focus.background", canvasElement)),
     );
-
-    // One stop: Tab leaves the rows, and Shift Tab returns where it left.
+    // Tab still reaches every control, in order.
     await userEvent.tab();
-    await expect(canvas.getByRole("table").contains(document.activeElement)).toBe(false);
-    await userEvent.tab({ shift: true });
-    await expect(focused()).toBe("Retry Run 2");
-    await userEvent.tab({ shift: true });
-    await expect(focused()).toBe("Steps");
-
-    // Its place stays with the Run as the rows sort.
-    await userEvent.tab();
-    await userEvent.keyboard("{ArrowLeft}");
-    await expect(focused()).toBe("Run 2");
-    await userEvent.click(canvas.getByRole("button", { name: "Steps" }));
-    await userEvent.tab();
-    await expect(focused()).toBe("Run 2");
+    await expect(focused()).toBe("Select Run 3");
   },
 };
 
-/** Without a place yet, focus starts on the current row, such as the Run shown beside the table. */
-export const FromTheCurrentRow: StoryObj = {
-  name: "From the current row",
-  tags: ["!dev", "!autodocs"],
-  render: () => (
+// Rows holding other things: a field, a box that isn't selection, and a
+// button that's unavailable but keeps its name.
+function Settings() {
+  return (
     <Table.Root caption="Runs">
       <Table.Body>
         {[1, 2, 3].map((run) => (
-          <Table.Row key={run} current={run === 2}>
+          <Table.Row key={run}>
             <Table.RowHeader href={`#run-${run}`}>Run {run}</Table.RowHeader>
+            <Table.Cell>
+              <TextField label={`Note on Run ${run}`} />
+            </Table.Cell>
+            <Table.Cell>
+              <Checkbox label={`Include Run ${run}`} defaultChecked={run !== 2} />
+            </Table.Cell>
+            <Table.Cell>
+              <Button
+                size="small"
+                icon={RotateCcw}
+                label={`Retry Run ${run}`}
+                disabled={run === 2}
+              />
+            </Table.Cell>
           </Table.Row>
         ))}
       </Table.Body>
     </Table.Root>
-  ),
-  play: async ({ userEvent }) => {
+  );
+}
+
+/**
+ * Keys in a field are its own, and Tab moves on from it. A box that isn't
+ * the row's selection is left alone, and an unavailable button is passed
+ * over, or left, as any other.
+ */
+export const WithOtherControls: StoryObj = {
+  name: "With other controls",
+  tags: ["!dev", "!autodocs"],
+  render: () => <Settings />,
+  play: async ({ canvas, userEvent }) => {
+    const note = canvas.getByRole("textbox", { name: "Note on Run 1" });
+    await userEvent.click(note);
+    await userEvent.keyboard("jx{ArrowDown}");
+    await expect(note).toHaveValue("jx");
+    await expect(note).toHaveFocus();
     await userEvent.tab();
+    await expect(canvas.getByRole("checkbox", { name: "Include Run 1" })).toHaveFocus();
+
+    // Not selection: x, Space on the link and Ctrl A leave the boxes alone.
+    const boxes = () =>
+      canvas.getAllByRole("checkbox").map((box) => box.getAttribute("aria-checked"));
+    canvas.getByRole("link", { name: "Run 1" }).focus();
+    await userEvent.keyboard("x{Control>}a{/Control}");
+    await expect(boxes()).toEqual(["true", "false", "true"]);
+    // With nothing to select, Ctrl A is the browser's own.
+    await expect(getSelection()?.toString()).toContain("Run 1");
+    getSelection()?.removeAllRanges();
+
+    // The unavailable button is passed over moving down its column.
+    canvas.getByRole("button", { name: "Retry Run 1" }).focus();
+    await userEvent.keyboard("{ArrowDown}");
     await expect(focused()).toBe("Run 2");
+    // And, reached by Tab, it's left as any other.
+    const unavailable = canvas.getByRole("button", { name: "Retry Run 2" });
+    unavailable.focus();
+    await expect(unavailable).toHaveFocus();
+    await userEvent.keyboard("j");
+    await expect(focused()).toBe("Retry Run 3");
   },
 };
 
 /**
- * x or Space selects the row focus is on, Shift with Up or Down selects as
- * it moves, Ctrl A or ⌘A selects every row and Escape none.
+ * x selects the row focus is on, as does Space on its link. Shift with Up
+ * or Down selects as it moves, and unselects moving back. Ctrl A or ⌘A
+ * selects every row.
  */
 export const SelectionFromTheKeyboard: StoryObj = {
   name: "Selection from the keyboard",
@@ -400,21 +437,20 @@ export const SelectionFromTheKeyboard: StoryObj = {
         .getAllByRole("checkbox")
         .slice(1)
         .map((box) => box.getAttribute("aria-checked"));
-    canvas.getByRole("button", { name: "Steps" }).focus();
-    await userEvent.tab();
+    canvas.getByRole("link", { name: "Run 1" }).focus();
     await userEvent.keyboard("x");
     await expect(checked()).toEqual(["true", "false", "false", "false"]);
     await userEvent.keyboard("{Shift>}{ArrowDown}{ArrowDown}{/Shift}");
     await expect(focused()).toBe("Run 3");
     await expect(checked()).toEqual(["true", "true", "true", "false"]);
-    await userEvent.keyboard(" ");
+    await userEvent.keyboard("{Shift>}{ArrowUp}{/Shift}");
+    await expect(focused()).toBe("Run 2");
     await expect(checked()).toEqual(["true", "true", "false", "false"]);
+    await userEvent.keyboard(" ");
+    await expect(checked()).toEqual(["true", "false", "false", "false"]);
     await userEvent.keyboard("{Control>}a{/Control}");
     await expect(checked()).toEqual(["true", "true", "true", "true"]);
-    await userEvent.keyboard("{Escape}");
-    await expect(checked()).toEqual(["false", "false", "false", "false"]);
-    // Space on a row's link selects rather than scrolls the page.
-    await expect(focused()).toBe("Run 3");
+    await expect(focused()).toBe("Run 2");
   },
 };
 
