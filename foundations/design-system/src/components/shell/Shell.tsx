@@ -15,6 +15,7 @@ import { dialog, shell } from "../../../styled-system/recipes";
 import { Announcer } from "../announcer/Announcer.tsx";
 import { Button } from "../button/Button.tsx";
 import { plainClick } from "../link/Link.tsx";
+import { ShortcutProvider } from "../shortcut/ShortcutProvider.tsx";
 import { ToastProvider } from "../toast/Toast.tsx";
 import { TooltipGroup } from "../tooltip/Tooltip.tsx";
 import { InDrawer, Search, Sidebar, Workspace } from "./Sidebar.tsx";
@@ -149,7 +150,7 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
  * The frame of a screen: a sidebar, a header and the content beneath it, with
  * an optional pane beside the main content. It adapts to the space it has:
  * the pane moves beneath the main content, then the sidebar into a drawer.
- * Within it, `useAnnounce` and `useToast` work.
+ * Within it, `useAnnounce`, `useToast` and `useShortcut` work.
  *
  * ## When to use
  *
@@ -165,8 +166,9 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
  *
  * ## Avoid
  *
- * - Adding a `ToastProvider` or an `Announcer` within it: it provides both,
- *   and a second `ToastProvider` would show its toasts in the same corner.
+ * - Adding a `ToastProvider`, an `Announcer` or a `ShortcutProvider` within
+ *   it: it provides each, and a second `ToastProvider` would show its toasts
+ *   in the same corner.
  * - The page's name and description in its header: use a `PageHeader` in
  *   `Shell.Main`.
  *
@@ -184,8 +186,10 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
  *   new page.
  * - `Shell.Search` opens with ⌘K on Apple's platforms, or Ctrl K elsewhere,
  *   from anywhere on the page, and announces its shortcut. Ctrl K on a Mac,
- *   and a shortcut something else on the page has already claimed, are left
- *   alone.
+ *   a shortcut something else on the page has already claimed, and one
+ *   pressed while a dialog is open are left alone. The drawer, which holds
+ *   search, isn't such a dialog.
+ * - ? lists the page's shortcuts. See `ShortcutProvider`.
  */
 function Root({ sidebar, children }: ShellRootProps) {
   const mainId = useId();
@@ -198,21 +202,23 @@ function Root({ sidebar, children }: ShellRootProps) {
       <DrawerHandle value={drawer}>
         <Announcer>
           <TooltipGroup>
-            <ToastProvider>
-              <div className={styles.root}>
-                <a href={`#${mainId}`} className={styles.skip}>
-                  Skip to content
-                </a>
-                {/* The sidebar renders here and, when it doesn't fit, in the drawer. */}
-                <div ref={setSidebarElement} className={styles.sidebar}>
-                  {sidebar}
+            <ShortcutProvider>
+              <ToastProvider>
+                <div className={styles.root}>
+                  <a href={`#${mainId}`} className={styles.skip}>
+                    Skip to content
+                  </a>
+                  {/* The sidebar renders here and, when it doesn't fit, in the drawer. */}
+                  <div ref={setSidebarElement} className={styles.sidebar}>
+                    {sidebar}
+                  </div>
+                  <div className={styles.column}>{children}</div>
                 </div>
-                <div className={styles.column}>{children}</div>
-              </div>
-              <Drawer handle={drawer} open={open} setOpen={setOpen}>
-                {sidebar}
-              </Drawer>
-            </ToastProvider>
+                <Drawer handle={drawer} open={open} setOpen={setOpen}>
+                  {sidebar}
+                </Drawer>
+              </ToastProvider>
+            </ShortcutProvider>
           </TooltipGroup>
         </Announcer>
       </DrawerHandle>

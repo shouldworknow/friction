@@ -1,6 +1,6 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { ChevronsUpDown, Search as SearchIcon } from "lucide-react";
-import { createContext, type ReactNode, use, useEffect, useEffectEvent } from "react";
+import { createContext, type ReactNode, use } from "react";
 
 import { cx } from "../../../styled-system/css";
 import { sidebar } from "../../../styled-system/recipes";
@@ -9,6 +9,7 @@ import { Icon } from "../icon/Icon.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { ariaKeyShortcuts } from "../shortcut/format.ts";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
+import { useShortcut } from "../shortcut/ShortcutProvider.tsx";
 
 const styles = sidebar();
 
@@ -79,39 +80,14 @@ function Workspace({ name, children }: ShellWorkspaceProps) {
   );
 }
 
-/** Whether a key is K, by its letter, or by its place where the layout has no Latin letters. */
-const isK = (event: KeyboardEvent) =>
-  /^[a-z]$/i.test(event.key) ? event.key.toLowerCase() === "k" : event.code === "KeyK";
-
-/**
- * Calls `onShortcut` when a person presses ⌘K on Apple's platforms, or Ctrl K
- * elsewhere. Only the platform's own modifier: on a Mac, Ctrl K in a text
- * field deletes to the end of the line.
- */
-function useSearchShortcut(onShortcut: () => void, mac: boolean, enabled: boolean) {
-  const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    const [modifier, other] = mac ? [event.metaKey, event.ctrlKey] : [event.ctrlKey, event.metaKey];
-    const only = modifier && !other && !event.altKey && !event.shiftKey;
-    // A shortcut something else on the page has already claimed, such as an editor's, is left to it.
-    if (!only || !isK(event) || event.defaultPrevented) return;
-    // Browsers use the shortcut for their own search.
-    event.preventDefault();
-    if (!event.repeat) onShortcut();
-  });
-  useEffect(() => {
-    if (!enabled) return undefined;
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [enabled]);
-}
-
 const searchKeys = "Mod+K";
 
 /** Opens search, such as a command palette, also with ⌘K, or Ctrl K beyond Apple's platforms. */
 function Search({ onSearch }: ShellSearchProps) {
   const mac = useApple();
   const closeDrawer = use(InDrawer);
-  useSearchShortcut(onSearch, mac, closeDrawer === null);
+  // The sidebar beside the page holds it; the one in the drawer, a copy, doesn't.
+  useShortcut(searchKeys, onSearch, { label: "Search", enabled: closeDrawer === null });
   return (
     <button
       type="button"

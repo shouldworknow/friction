@@ -101,6 +101,13 @@ export type {
 } from "./components/shell/Sidebar.tsx";
 export { Shortcut, type ShortcutProps } from "./components/shortcut/Shortcut.tsx";
 export {
+  ShortcutProvider,
+  type ShortcutOptions,
+  type ShortcutProviderProps,
+  useShortcut,
+  useShortcuts,
+} from "./components/shortcut/ShortcutProvider.tsx";
+export {
   type Breadcrumb,
   Breadcrumbs,
   type BreadcrumbsProps,

@@ -4,8 +4,8 @@
  * `Mod` is ⌘ on Apple's platforms and Ctrl elsewhere.
  */
 
-const modifiers = ["Control", "Alt", "Shift", "Meta"] as const;
-type Modifier = (typeof modifiers)[number];
+export const modifiers = ["Control", "Alt", "Shift", "Meta"] as const;
+export type Modifier = (typeof modifiers)[number];
 
 const appleSymbols: Record<Modifier, string> = {
   Control: "⌃",
@@ -45,7 +45,7 @@ const isModifier = (part: string): part is Modifier =>
  * order. A modifier it doesn't know, such as "Ctrl", is a mistake, so it
  * throws rather than drop it.
  */
-function parse(keys: string, mac: boolean) {
+export function parseShortcut(keys: string, mac: boolean) {
   // A final "+" is the plus key, as in "Mod++".
   const parts = keys
     .split(/\+(?!$)/u)
@@ -68,7 +68,7 @@ function parse(keys: string, mac: boolean) {
 
 /** The keys a shortcut shows, one for each cap, such as ⇧, ⌘ and P, or Ctrl, Shift and P. */
 export function shortcutKeys(keys: string, mac: boolean): string[] {
-  const { held, key } = parse(keys, mac);
+  const { held, key } = parseShortcut(keys, mac);
   const name =
     (mac ? appleKeyNames[key] : undefined) ??
     keyNames[key] ??
@@ -79,7 +79,7 @@ export function shortcutKeys(keys: string, mac: boolean): string[] {
 
 /** A shortcut as `aria-keyshortcuts` takes it, such as "Control+Shift+P". */
 export function ariaKeyShortcuts(keys: string, mac: boolean): string {
-  const { held, key } = parse(keys, mac);
+  const { held, key } = parseShortcut(keys, mac);
   const ordered = modifiers.filter((modifier) => held.includes(modifier));
   return [...ordered, key.length === 1 ? key.toUpperCase() : key].join("+");
 }
@@ -99,7 +99,7 @@ const spokenKeys: Record<string, string> = {
 
 /** How a shortcut is said, such as "Command K", for when its symbols would be read out. */
 export function spokenShortcut(keys: string, mac: boolean): string {
-  const { held, key } = parse(keys, mac);
+  const { held, key } = parseShortcut(keys, mac);
   const said = held.map((modifier) => spokenModifiers[modifier][mac ? 0 : 1]);
   return [...said, spokenKeys[key] ?? (key.length === 1 ? key.toUpperCase() : key)].join(" ");
 }

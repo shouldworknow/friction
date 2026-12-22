@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from "react";
 
 import { dialog, heading } from "../../../styled-system/recipes";
 import { Button, type TriggerProps } from "../button/Button.tsx";
+import { PauseShortcuts } from "../shortcut/ShortcutProvider.tsx";
 
 const styles = dialog({ closable: true });
 
@@ -58,6 +59,7 @@ export interface DialogSectionProps {
  * - Focus moves into it, stays there while it's open, and returns to its
  *   trigger when it closes. The rest of the page is hidden from assistive
  *   technologies meanwhile.
+ * - The page's shortcuts, such as ⌘K, pause while it's open.
  * - Escape, its `Close`, the close button in its corner or a click outside
  *   closes it. The close button comes last for the keyboard, after the task.
  * - Taller than the window, such as at high zoom, it scrolls from its title
@@ -78,6 +80,7 @@ function Popup({ title, description, children }: DialogPopupProps) {
       <BaseDialog.Backdrop className={styles.backdrop} />
       <BaseDialog.Viewport className={styles.viewport}>
         <BaseDialog.Popup className={styles.popup}>
+          <PauseShortcuts />
           <div className={styles.header}>
             <BaseDialog.Title className={heading({ size: "16" })}>{title}</BaseDialog.Title>
             {description && (

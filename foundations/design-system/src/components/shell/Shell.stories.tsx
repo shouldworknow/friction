@@ -10,7 +10,7 @@ import {
   Settings,
   Users,
 } from "lucide-react";
-import { expect, fn, screen, waitFor } from "storybook/test";
+import { expect, fn, screen, waitFor, within } from "storybook/test";
 import type { ReactNode } from "react";
 
 import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
@@ -520,6 +520,20 @@ export const SearchOnAMac: Story = {
     await expect(searched).toHaveBeenCalledOnce();
     await userEvent.keyboard("{Control>}k{/Control}");
     await expect(searched).toHaveBeenCalledOnce();
+  },
+};
+
+/** ? lists the page's shortcuts, with search's among them. */
+export const Shortcuts: Story = {
+  args: { sidebar, children: null },
+  render: () => <Screen />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("main"));
+    await userEvent.keyboard("?");
+    const shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    await settled();
+    const search = within(shortcuts).getByText("Search", { selector: "dt" });
+    await expect(keysShown(search.nextElementSibling!)).toEqual(["Ctrl", "K"]);
   },
 };
 

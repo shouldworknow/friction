@@ -7,6 +7,7 @@ import { commandPalette, dialog, menu } from "../../../styled-system/recipes";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { type Concept, conceptIcons } from "../icon/concepts.ts";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
+import { PauseShortcuts } from "../shortcut/ShortcutProvider.tsx";
 import { firstMatch } from "./match.ts";
 
 const styles = commandPalette();
@@ -287,6 +288,7 @@ export function CommandPalette(props: CommandPaletteProps) {
         <BaseDialog.Backdrop className={backdrop} />
         <BaseDialog.Viewport className={styles.viewport}>
           <BaseDialog.Popup aria-label={label} className={styles.popup}>
+            <PauseShortcuts />
             <Autocomplete.Root
               inline
               open
