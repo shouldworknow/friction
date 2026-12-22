@@ -366,7 +366,13 @@ export const NoRows: StoryObj = {
     const message = canvas.getByRole("cell", { name: /No Runs yet/ });
     const header = canvas.getByRole("row", { name: /Run Status Steps Duration/ });
     await expect(message.getBoundingClientRect().width).toBe(header.getBoundingClientRect().width);
-    // A panel, without a drawing.
+    // Inline, without a drawing, its words in line with the columns' text.
     await expect(message.querySelector("svg")).toBeNull();
+    const firstHeader = canvas.getByRole("columnheader", { name: "Run" });
+    const text = document.createRange();
+    text.selectNodeContents(firstHeader);
+    await expect(canvas.getByText("No Runs yet").getBoundingClientRect().left).toBe(
+      text.getBoundingClientRect().left,
+    );
   },
 };

@@ -6,6 +6,7 @@ import { Button } from "../button/Button.tsx";
 import { Link } from "../link/Link.tsx";
 import { middle, resolvedColor, systemColor, whenForced } from "../testing.ts";
 import { ErrorState } from "./ErrorState.tsx";
+import { expectDrawingInPlace } from "./placement.ts";
 
 const meta = {
   title: "Components/Error state",
@@ -52,9 +53,10 @@ export const FailedToLoad: Story = {
     detail,
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    // Only the sparks where the cable comes apart take the error's color.
-    const sparks = canvasElement.querySelector(".empty__drawing [data-accent]")!;
-    await expect(getComputedStyle(sparks).stroke).toBe(
+    await expectDrawingInPlace(canvasElement);
+    // Only the mark takes the error's color.
+    const mark = canvasElement.querySelector(".empty__drawing [data-accent]")!;
+    await expect(getComputedStyle(mark).stroke).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("error.text", canvasElement)),
     );
     await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
@@ -86,20 +88,20 @@ export const NotFound: Story = {
     await expect(getComputedStyle(canvasElement.querySelector(".empty__drawing")!).color).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
     );
+    await expectDrawingInPlace(canvasElement);
     await expect(canvas.getByRole("link", { name: "Go to Findings" })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: "Details" })).toBeNull();
   },
 };
 
 /**
- * Within part of a view, such as a panel, it says what failed in a row, with
- * its action at the end, marked as an error by its icon. Its details open
- * beneath, across the row.
+ * Within part of a view, such as a pane or a table, it says what failed
+ * inline: in a row, with its action at the end, marked as an error by its
+ * icon. Its details open beneath, across the row.
  */
-export const InAPanel: Story = {
-  name: "In a panel",
+export const Inline: Story = {
   args: {
-    size: "panel",
+    layout: "inline",
     title: "Couldn’t load Runs",
     description: "Friction couldn’t reach its server.",
     action: (

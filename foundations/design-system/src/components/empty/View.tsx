@@ -8,18 +8,21 @@ import { Icon } from "../icon/Icon.tsx";
 import { Text } from "../text/Text.tsx";
 import { Drawing, type Situation } from "./Drawing.tsx";
 
-/** How much of a view an empty state stands in for. */
-export type EmptySize = "page" | "panel";
+/**
+ * How an empty state is laid out: a page for a whole view, with a drawing, or
+ * inline for part of one, such as a table, a pane or a tab's panel, in a row.
+ */
+export type EmptyLayout = "page" | "inline";
 
 /**
- * The size an empty state takes when none is given: a panel within a part of
- * a view, such as a table's message, otherwise a whole page.
+ * The layout an empty state takes when none is given: inline within a part of
+ * a view that says so, such as a table's message, otherwise a page.
  */
-export const DefaultSize = createContext<EmptySize>("page");
+export const DefaultLayout = createContext<EmptyLayout>("page");
 
 export interface ViewProps {
   situation: Situation;
-  size: EmptySize | undefined;
+  layout: EmptyLayout | undefined;
   icon?: LucideIcon | undefined;
   title: string;
   description?: string | undefined;
@@ -28,13 +31,13 @@ export interface ViewProps {
 }
 
 /**
- * What every empty state shows: a drawing of its situation on a whole page,
- * or, within a panel, its words alone, marked as a failure where it is one.
+ * What every empty state shows: a drawing of its situation on a page, or,
+ * inline, its words in a row, marked with an icon where it's a failure.
  */
-export function View({ situation, size, icon, title, description, action, detail }: ViewProps) {
-  const resolved = size ?? use(DefaultSize);
+export function View({ situation, layout, icon, title, description, action, detail }: ViewProps) {
+  const resolved = layout ?? use(DefaultLayout);
   const failure = situation === "failure";
-  const styles = empty({ size: resolved, tone: failure ? "error" : "quiet" });
+  const styles = empty({ layout: resolved, tone: failure ? "error" : "quiet" });
   const page = resolved === "page";
   return (
     <div className={styles.root}>

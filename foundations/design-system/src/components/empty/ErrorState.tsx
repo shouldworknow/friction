@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-import { type EmptySize, View } from "./View.tsx";
+import type { Situation } from "./Drawing.tsx";
+import { type EmptyLayout, View } from "./View.tsx";
 
 export interface ErrorStateProps {
   /**
@@ -8,7 +9,7 @@ export interface ErrorStateProps {
    * again, or something that doesn't exist, such as a page, which isn't an
    * error they can fix and stays quiet.
    */
-  kind?: "failure" | "notFound";
+  kind?: Extract<Situation, "failure" | "notFound">;
   /** What failed, such as "Couldn’t load Findings". */
   title: string;
   /** Why, if known, and what a person can do, in a sentence. */
@@ -21,10 +22,11 @@ export interface ErrorStateProps {
    */
   detail?: string;
   /**
-   * A whole page shows a drawing; a panel, such as a table's message, says
-   * it in a row. Within a table's message, a panel is the default.
+   * A page, for a whole view, shows a drawing; inline, for part of one, such
+   * as a pane, says it in a row, with an icon for a failure. Within a
+   * table's message, inline is the default.
    */
-  size?: EmptySize;
+  layout?: EmptyLayout;
 }
 
 /**
@@ -39,8 +41,9 @@ export interface ErrorStateProps {
  * - **Not found** for something that doesn't exist, such as a page, which
  *   isn't an error a person can fix. It's quiet, and leads somewhere that
  *   does exist.
- * - As a **page** for a whole view, with a drawing of what happened, or as a
- *   **panel** for part of one, such as a `Table.Message`, in a row.
+ * - As a **page** for a whole view, with a drawing of what happened, or
+ *   **inline** for part of one, such as a `Table.Message`, a pane or a tab's
+ *   panel, in a row.
  * - With `detail` for a report, such as the error and a request's
  *   identifier. It stays hidden until asked for, and can be copied.
  *
@@ -62,6 +65,6 @@ export interface ErrorStateProps {
  * - Its detail sits in a `Disclosure` named "Details", with a button to copy
  *   it named "Copy details".
  */
-export function ErrorState({ kind = "failure", size, ...words }: ErrorStateProps) {
-  return <View situation={kind} size={size} {...words} />;
+export function ErrorState({ kind = "failure", layout, ...words }: ErrorStateProps) {
+  return <View situation={kind} layout={layout} {...words} />;
 }

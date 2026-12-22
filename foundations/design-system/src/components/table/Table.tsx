@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Check, Minus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { choice, table, tableCell } from "../../../styled-system/recipes";
-import { DefaultSize } from "../empty/View.tsx";
+import { DefaultLayout } from "../empty/View.tsx";
 import { Icon } from "../icon/Icon.tsx";
 import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";
@@ -286,7 +286,7 @@ function Message({ columns, children }: TableMessageProps) {
   return (
     <tr className={styles.row}>
       <td colSpan={columns}>
-        <DefaultSize value="panel">{children}</DefaultSize>
+        <DefaultLayout value="inline">{children}</DefaultLayout>
       </td>
     </tr>
   );

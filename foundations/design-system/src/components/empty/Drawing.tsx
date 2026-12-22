@@ -14,14 +14,11 @@ const line = {
   strokeLinejoin: "round",
 } as const;
 
-function Faint({ d, dashed = false }: { d: string; dashed?: boolean }) {
-  return (
-    <path d={d} {...line} data-faint="" fill="none" strokeDasharray={dashed ? "3 3" : undefined} />
-  );
-}
+// Dashes draw what isn't there.
+const dashed = { strokeDasharray: "3 3" } as const;
 
-function Dots({ y }: { y: number }) {
-  return [19, 24, 29].map((x) => <circle key={x} cx={x} cy={y} r="1.4" fill="currentColor" />);
+function Faint({ d }: { d: string }) {
+  return <path d={d} {...line} data-faint="" fill="none" />;
 }
 
 /** Cards stacked like the things to come, the front one marked with the view's icon. */
@@ -47,28 +44,8 @@ function NothingYet({ icon: Glyph }: { icon?: LucideIcon | undefined }) {
 function NoResults() {
   return (
     <>
-      <rect
-        x="26"
-        y="12"
-        width="50"
-        height="58"
-        rx="5"
-        {...line}
-        data-faint=""
-        data-fill=""
-        strokeDasharray="3 3"
-      />
-      <rect
-        x="18"
-        y="20"
-        width="50"
-        height="58"
-        rx="5"
-        {...line}
-        data-faint=""
-        data-fill=""
-        strokeDasharray="3 3"
-      />
+      <rect x="26" y="12" width="50" height="58" rx="5" {...line} {...dashed} data-fill="" />
+      <rect x="18" y="20" width="50" height="58" rx="5" {...line} {...dashed} data-fill="" />
       <Faint d="M28 36h26" />
       <Faint d="M28 44h18" />
       <path d="M44 52h40l-14 16v12l-12 6V68Z" {...line} data-fill="" />
@@ -76,48 +53,53 @@ function NoResults() {
   );
 }
 
-/** A window whose cable has come apart. */
+/** A window that couldn't show its content, marked as an error. */
 function Failure() {
   return (
     <>
-      <rect x="12" y="10" width="72" height="54" rx="5" {...line} data-fill="" />
-      <path d="M12 22h72" {...line} />
-      <Dots y={16} />
-      <Faint d="M24 34h30" />
-      <Faint d="M24 42h40" />
-      <Faint d="M24 50h22" />
-      <path d="M48 64v6M45 79v4M51 79v4" {...line} />
-      <rect x="42" y="70" width="12" height="9" rx="2" {...line} data-sunken="" />
-      <rect x="42" y="88" width="12" height="7" rx="2" {...line} data-sunken="" />
-      <path d="M36 82l-4 1M60 82l4 1M37.5 86.5l-3.5 2M58.5 86.5l3.5 2" {...line} data-accent="" />
+      <rect x="10" y="14" width="70" height="56" rx="5" {...line} data-fill="" />
+      <path d="M10 26h70" {...line} />
+      {[17, 22, 27].map((x) => (
+        <circle key={x} cx={x} cy="20" r="1.4" fill="currentColor" />
+      ))}
+      <Faint d="M22 38h30" />
+      <Faint d="M22 46h40" />
+      <Faint d="M22 54h22" />
+      <circle cx="78" cy="70" r="12" {...line} data-fill="" data-accent="" />
+      <path d="M73.5 65.5l9 9M82.5 65.5l-9 9" {...line} data-accent="" />
     </>
   );
 }
 
-/** A page that isn't there, under a magnifying glass. */
+/** A page that isn't there, dashed, under a magnifying glass. */
 function NotFound() {
   return (
     <>
       <path
         d="M20 10h32l16 16v56a4 4 0 0 1-4 4H20a4 4 0 0 1-4-4V14a4 4 0 0 1 4-4Z"
         {...line}
-        data-faint=""
+        {...dashed}
         data-fill=""
-        strokeDasharray="3 3"
       />
-      <Faint d="M52 10v12a4 4 0 0 0 4 4h12" dashed />
+      <path d="M52 10v12a4 4 0 0 0 4 4h12" {...line} {...dashed} fill="none" />
       <circle cx="56" cy="58" r="14" {...line} data-fill="" />
-      <path d="M66 68l12 12" {...line} strokeWidth={3} />
-      <Faint d="M50 58h12" />
+      <path d="M66 68l12 12" {...line} />
     </>
   );
 }
 
-const drawings: Record<Situation, (props: { icon?: LucideIcon | undefined }) => ReactNode> = {
-  nothingYet: NothingYet,
-  noResults: NoResults,
-  failure: Failure,
-  notFound: NotFound,
+interface Picture {
+  Lines: (props: { icon?: LucideIcon | undefined }) => ReactNode;
+  // Moves the lines so they start at the leading edge, where the words
+  // beneath start, and end at the bottom, a stroke's half from each.
+  offset: [x: number, y: number];
+}
+
+const drawings: Record<Situation, Picture> = {
+  nothingYet: { Lines: NothingYet, offset: [-15.25, 11.25] },
+  noResults: { Lines: NoResults, offset: [-17.25, 9.25] },
+  failure: { Lines: Failure, offset: [-9.25, 13.25] },
+  notFound: { Lines: NotFound, offset: [-15.25, 9.25] },
 };
 
 /** A line drawing of the situation a whole view is empty in. Decorative. */
@@ -130,10 +112,12 @@ export function Drawing({
   icon?: LucideIcon | undefined;
   className: string;
 }) {
-  const Picture = drawings[situation];
+  const { Lines, offset } = drawings[situation];
   return (
     <svg aria-hidden="true" viewBox="0 0 96 96" fill="none" className={className}>
-      <Picture icon={icon} />
+      <g transform={`translate(${offset.join(" ")})`}>
+        <Lines icon={icon} />
+      </g>
     </svg>
   );
 }

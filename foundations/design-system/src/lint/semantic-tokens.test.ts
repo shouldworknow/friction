@@ -17,6 +17,7 @@ test.each([
   ["a primitive color", "gray.light.5", "primitive color gray.light.5"],
   ["a primitive reference", "{colors.slate.dark.11}", "primitive color slate.dark.11"],
   ["white", "white", "primitive color white"],
+  ["the canvas outside forced colors", "canvas", "only within _highContrast"],
 ])("rejects %s", (_, value, message) => {
   expect(property("color", literal(value))).toMatch(message);
 });
@@ -26,7 +27,6 @@ test.each([
   ["a semantic reference", literal("{colors.border.default}")],
   ["transparent", literal("transparent")],
   ["currentColor", literal("currentColor")],
-  ["the system color Canvas", literal("Canvas")],
   ["a number", literal(4)],
   ["a variable", identifier("gray")],
   ["a computed value", { type: "CallExpression" }],
@@ -83,4 +83,11 @@ test("checks properties nested within styles", () => {
   expect(
     checkProperty({ key: identifier("color"), value: literal("white"), parent: style }),
   ).toMatch("primitive color white");
+});
+
+test("allows the canvas within forced colors", () => {
+  const forced = within("_highContrast", within("drawing"));
+  expect(
+    checkProperty({ key: identifier("fill"), value: literal("canvas"), parent: forced }),
+  ).toBeUndefined();
 });

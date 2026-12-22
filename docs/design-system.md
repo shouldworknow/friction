@@ -82,7 +82,7 @@ Use Lucide icons with a one-pixel stroke, at 16px beside interface text and 12px
 
 ### Drawings
 
-Draw a whole view that has nothing to show with a line drawing of why: nothing yet, no results for its filters, failed to load or not found. A view with nothing yet marks its drawing with the view's icon. Drawings share one stroke, draw lines in the muted text color and faint lines in a border's, and fill faces with the page's surfaces, so they follow the theme and forced colors. Only an error's sparks take its color. Within part of a view, such as a table, say it in words alone.
+Draw a whole view that has nothing to show with a line drawing of why: nothing yet, no results for its filters, failed to load or not found. A view with nothing yet marks its drawing with the view's icon. Drawings share one stroke in the muted text color, dash what isn't there, keep a border's faint color for lines that stand for text, and fill faces with the page's surfaces, so they follow the theme and forced colors. Only a failure's mark takes the error's color. Start a drawing's lines where the words beneath it start. Within part of a view, such as a table, a pane or a tab's panel, say it inline, in a row, with an icon only for a failure.
 
 ### Space and surfaces
 

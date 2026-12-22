@@ -1,27 +1,32 @@
 import type { ReactNode } from "react";
 
 import type { LucideIcon } from "../icon/Icon.tsx";
-import { type EmptySize, View } from "./View.tsx";
+import type { Situation } from "./Drawing.tsx";
+import { type EmptyLayout, View } from "./View.tsx";
 
 export interface EmptyProps {
   /**
    * Nothing yet, the default, for a view of things no one has made yet, or
    * no results, for a filtered view with nothing left.
    */
-  kind?: "nothingYet" | "noResults";
+  kind?: Extract<Situation, "nothingYet" | "noResults">;
   /** What isn't there, such as "No Findings yet". */
   title: string;
   /** Why, or what will fill it, in a sentence. */
   description?: string;
-  /** What the view would show, such as a Finding's icon, drawn on a whole page. */
+  /**
+   * What the view would show, such as a Finding's icon. Only a page with
+   * nothing yet draws it.
+   */
   icon?: LucideIcon;
   /** The one action that fills it, if a person can take one, such as a Button. */
   action?: ReactNode;
   /**
-   * A whole page shows a drawing; a panel, such as a table's message, says
-   * it in a row. Within a table's message, a panel is the default.
+   * A page, for a whole view, shows a drawing; inline, for part of one, such
+   * as a pane, says it in a row. Within a table's message, inline is the
+   * default.
    */
-  size?: EmptySize;
+  layout?: EmptyLayout;
 }
 
 /**
@@ -36,8 +41,9 @@ export interface EmptyProps {
  *   an Investigation, and draw the view's icon, such as a Finding's.
  * - **No results** for a filtered view with nothing left. Offer to clear the
  *   filters, which stay in view above it.
- * - As a **page** for a whole view, with a drawing of its situation, or as a
- *   **panel** for part of one, such as a `Table.Message`, in a row.
+ * - As a **page** for a whole view, with a drawing of its situation, or
+ *   **inline** for part of one, such as a `Table.Message`, a pane or a tab's
+ *   panel, in a row.
  *
  * Say what isn't there in its title, such as "No Findings yet" or "No
  * Findings match your filters", and why, or what will fill it, in its
@@ -57,7 +63,10 @@ export interface EmptyProps {
  * - Its title is text, not a heading, so the page's outline stays the same.
  * - It isn't announced when it appears, such as after a filter changes:
  *   announcing it is up to the page, with `useAnnounce`.
+ * - Its action goes away with it, such as clearing the filters, so move focus
+ *   somewhere that stays: after clearing, the `FilterBar`'s menu that adds
+ *   filters, where its own Clear filters leaves it.
  */
-export function Empty({ kind = "nothingYet", icon, size, ...words }: EmptyProps) {
-  return <View situation={kind} icon={icon} size={size} {...words} />;
+export function Empty({ kind = "nothingYet", icon, layout, ...words }: EmptyProps) {
+  return <View situation={kind} icon={icon} layout={layout} {...words} />;
 }

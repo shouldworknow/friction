@@ -2,8 +2,10 @@ import { primitiveColors, referencedColor } from "../theme/primitive-colors.ts";
 import { ancestors, keyName, stringLiteral } from "./nodes.ts";
 
 // Primitive colors by name, such as gray.light.5. Keywords that look the same
-// in every theme stay available.
-const keywords = new Set(["transparent", "currentColor", "Canvas"]);
+// in every theme stay available, and so does the canvas within forced colors,
+// where the system decides every color.
+const keywords = new Set(["transparent", "currentColor"]);
+const forcedOnly = new Set(["canvas"]);
 const primitives = new Set([...primitiveColors.keys()].filter((name) => !keywords.has(name)));
 // What Base UI measures and sets on a popup as it positions it, such as the
 // width of what opened it. No token can stand in for them, since a token is
@@ -22,8 +24,11 @@ interface Property {
 
 /** Properties within a token's value, where primitives and themes belong, are exempt. */
 export function checkProperty(property: Property): string | undefined {
-  if (inTokenValue(property)) return undefined;
-  return checkKey(keyName(property)) ?? checkValue(stringLiteral(property.value));
+  if (within(property, "value")) return undefined;
+  return (
+    checkKey(keyName(property)) ??
+    checkValue(stringLiteral(property.value), within(property, "_highContrast"))
+  );
 }
 
 /**
@@ -48,21 +53,25 @@ function checkKey(name: string | undefined): string | undefined {
   return `Use a semantic token instead of ${name}: its value follows the nearest theme.`;
 }
 
-function checkValue(value: string | undefined): string | undefined {
+function checkValue(value: string | undefined, forced: boolean): string | undefined {
   if (value === undefined) return undefined;
   if (/^\[[\s\S]*\]$/u.test(value)) return `Use a token instead of the escape hatch ${value}.`;
   if (value.includes("var(--") && !positionerVariables.test(value))
     return `Use a token instead of the CSS variable in ${value}.`;
   const color = referencedColor(value) ?? value;
+  if (forced && forcedOnly.has(color)) return undefined;
+  if (forcedOnly.has(color))
+    return `Use ${color} only within _highContrast: elsewhere it follows the color scheme.`;
   if (primitives.has(color)) return `Use a semantic role instead of the primitive color ${color}.`;
   return undefined;
 }
 
-function inTokenValue(property: Property): boolean {
+/** Whether a property sits within another named `key`, such as a token's `value`. */
+function within(property: Property, key: string): boolean {
   for (const node of ancestors(property)) {
     if (
       node.type === "Property" &&
-      keyName({ key: node["key"], computed: node["computed"] }) === "value"
+      keyName({ key: node["key"], computed: node["computed"] }) === key
     )
       return true;
   }

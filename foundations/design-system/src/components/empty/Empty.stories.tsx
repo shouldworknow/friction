@@ -5,6 +5,7 @@ import { Button } from "../button/Button.tsx";
 import { conceptIcons } from "../icon/concepts.ts";
 import { middle, resolvedColor, systemColor, whenForced } from "../testing.ts";
 import { Empty } from "./Empty.tsx";
+import { expectDrawingInPlace } from "./placement.ts";
 
 const meta = {
   title: "Components/Empty",
@@ -51,14 +52,15 @@ export const NothingYet: Story = {
     action: <Button tone="primary">Start an Investigation</Button>,
   },
   play: async ({ canvas, canvasElement }) => {
-    const drawing = canvasElement.querySelector(".empty__drawing")!;
-    await expect(drawing).toHaveAttribute("aria-hidden", "true");
+    await expect(canvasElement.querySelector(".empty__drawing")).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
+    await expectDrawingInPlace(canvasElement);
+    // One leading edge for the words and the action.
     const title = canvas.getByText("No Findings yet");
     const action = canvas.getByRole("button", { name: "Start an Investigation" });
-    // One leading edge for the drawing, the words and the action.
-    const edge = drawing.getBoundingClientRect().left;
-    await expect(title.getBoundingClientRect().left).toBe(edge);
-    await expect(action.getBoundingClientRect().left).toBe(edge);
+    await expect(action.getBoundingClientRect().left).toBe(title.getBoundingClientRect().left);
     // The block sits in the middle of the view.
     const root = canvasElement.querySelector(".empty__root")!.getBoundingClientRect();
     const view = canvasElement.getBoundingClientRect();
@@ -77,6 +79,9 @@ export const WithoutAnIcon: Story = {
     description: "An Investigation runs a Scenario several times and finds what got in the way.",
     action: <Button>Start an Investigation</Button>,
   },
+  play: async ({ canvasElement }) => {
+    await expectDrawingInPlace(canvasElement);
+  },
 };
 
 /**
@@ -91,17 +96,19 @@ export const NoResults: Story = {
     description: "Try fewer filters, or clear them to see every Finding.",
     action: <Button>Clear filters</Button>,
   },
+  play: async ({ canvasElement }) => {
+    await expectDrawingInPlace(canvasElement);
+  },
 };
 
 /**
- * Within part of a view, such as a panel, it says so in a row, with its
- * action at the end, and draws nothing. A table's message is a panel
- * already.
+ * Within part of a view, such as a pane or a table, it says so inline: in a
+ * row, with its action at the end, and no drawing. A table's message is
+ * inline already.
  */
-export const InAPanel: Story = {
-  name: "In a panel",
+export const Inline: Story = {
   args: {
-    size: "panel",
+    layout: "inline",
     kind: "noResults",
     title: "No Runs match your filters",
     description: "Clear them to see every Run.",

@@ -15,7 +15,8 @@ type Slot =
 
 export const empty = defineSlotRecipe({
   className: "empty",
-  description: "Stands in for a view with nothing to show: nothing yet, or because of an error.",
+  description:
+    "Stands in for a view with nothing to show: nothing yet, no results, or because of an error.",
   slots: ["root", "drawing", "icon", "words", "title", "description", "action", "detail", "report"],
   base: {
     // Each size lays out its own.
@@ -47,14 +48,14 @@ export const empty = defineSlotRecipe({
       // canvas behind it.
       _highContrast: {
         color: "inherit",
-        "& [data-fill], & [data-sunken]": { fill: "Canvas" },
+        "& [data-fill], & [data-sunken]": { fill: "canvas" },
         "& [data-faint], & [data-accent]": { stroke: "currentColor" },
       },
     },
     icon: { display: "flex", color: "text.muted" },
   },
   variants: {
-    size: {
+    layout: {
       // A whole view: a drawing above what it says, in a block centered in
       // the view that reads from its leading edge.
       page: {
@@ -75,15 +76,16 @@ export const empty = defineSlotRecipe({
         detail: { alignSelf: "stretch", marginBlockStart: "5" },
       },
       // Part of a view, such as a table: what it says in a row, with its
-      // action at the end, so it stays as short as a few rows.
-      panel: {
+      // action at the end, so it stays as short as a few rows. Its words line
+      // up with a table's cells.
+      inline: {
         root: {
           display: "grid",
           gridTemplateColumns: "auto 1fr auto",
           gridTemplateAreas: '"icon words action" "detail detail detail"',
           alignItems: "start",
           paddingBlock: "5",
-          paddingInline: "4",
+          paddingInline: "3",
           textAlign: "start",
         },
         icon: {
@@ -99,9 +101,9 @@ export const empty = defineSlotRecipe({
         detail: { gridArea: "detail", marginBlockStart: "3" },
       },
     },
-    // An error marks its icon, which says what kind of view it is.
+    // A failure's icon, inline, takes the error's color.
     tone: { quiet: {}, error: { icon: { color: "error.text" } } },
   },
-  defaultVariants: { size: "page" as const, tone: "quiet" as const },
+  defaultVariants: { layout: "page" as const, tone: "quiet" as const },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<Slot>);
