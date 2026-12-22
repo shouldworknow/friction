@@ -7,7 +7,7 @@ import { commandPalette, dialog, menu } from "../../../styled-system/recipes";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { type Concept, conceptIcons } from "../icon/concepts.ts";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
-import { PauseShortcuts } from "../shortcut/ShortcutProvider.tsx";
+import { ShortcutLayer } from "../shortcut/ShortcutProvider.tsx";
 import { firstMatch } from "./match.ts";
 
 const styles = commandPalette();
@@ -265,13 +265,12 @@ function Keys() {
  *   "No matches" once a search has found nothing.
  */
 export function CommandPalette(props: CommandPaletteProps) {
-  const { open, onOpenChange, label, placeholder, hint, groups } = props;
+  const { open, onOpenChange, label, placeholder, hint, groups, searching = false } = props;
   const hintId = useId();
   const { contains } = Autocomplete.useFilter({ sensitivity: "base" });
   const [ownQuery, setOwnQuery] = useState("");
   const query = props.onQueryChange ? props.query : ownQuery;
   const setQuery = props.onQueryChange ?? setOwnQuery;
-  const searching = props.searching ?? false;
   // Until a person types.
   const shownHint = query.trim() === "" ? hint : undefined;
   const choose = (command: Command) => {
@@ -288,38 +287,39 @@ export function CommandPalette(props: CommandPaletteProps) {
         <BaseDialog.Backdrop className={backdrop} />
         <BaseDialog.Viewport className={styles.viewport}>
           <BaseDialog.Popup aria-label={label} className={styles.popup}>
-            <PauseShortcuts />
-            <Autocomplete.Root
-              inline
-              open
-              autoHighlight="always"
-              keepHighlight
-              items={toGroups(groups)}
-              itemToStringValue={(command: Command) => command.label}
-              filter={
-                props.onQueryChange
-                  ? null
-                  : (command: Command, text: string) => contains(searchable(command), text)
-              }
-              value={query}
-              onValueChange={setQuery}
-            >
-              <SearchField
-                label={label}
-                placeholder={placeholder}
-                describedBy={shownHint && hintId}
-              />
-              <div className={styles.body}>
-                <Messages query={query} searching={searching} />
-                <Results query={query} onChosen={choose} searching={searching} />
-                {shownHint && (
-                  <p id={hintId} className={styles.hint}>
-                    {shownHint}
-                  </p>
-                )}
-              </div>
-              <Keys />
-            </Autocomplete.Root>
+            <ShortcutLayer>
+              <Autocomplete.Root
+                inline
+                open
+                autoHighlight="always"
+                keepHighlight
+                items={toGroups(groups)}
+                itemToStringValue={(command: Command) => command.label}
+                filter={
+                  props.onQueryChange
+                    ? null
+                    : (command: Command, text: string) => contains(searchable(command), text)
+                }
+                value={query}
+                onValueChange={setQuery}
+              >
+                <SearchField
+                  label={label}
+                  placeholder={placeholder}
+                  describedBy={shownHint && hintId}
+                />
+                <div className={styles.body}>
+                  <Messages query={query} searching={searching} />
+                  <Results query={query} onChosen={choose} searching={searching} />
+                  {shownHint && (
+                    <p id={hintId} className={styles.hint}>
+                      {shownHint}
+                    </p>
+                  )}
+                </div>
+                <Keys />
+              </Autocomplete.Root>
+            </ShortcutLayer>
           </BaseDialog.Popup>
         </BaseDialog.Viewport>
       </BaseDialog.Portal>

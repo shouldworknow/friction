@@ -28,6 +28,8 @@ export const dialog = defineSlotRecipe({
     },
     popup: {
       layerStyle: "modal",
+      // Focused itself where it starts there, it's plainly where focus is.
+      outlineStyle: "none",
       display: "flex",
       flexDirection: "column",
       // What the dialog asks for stands apart from what it explains, and from its actions.

@@ -13,6 +13,8 @@ const held: Record<Modifier, keyof Pressed> = {
   Meta: "metaKey",
 };
 const latin = /^[a-z]$/iu;
+// A letter of another script, such as Cyrillic, typed where a layout has no Latin letters.
+const otherLetter = /^(?![a-z])\p{L}$/iu;
 // Named keys whose `key` isn't their name.
 const typed: Record<string, string> = { Space: " " };
 
@@ -22,9 +24,8 @@ const isCharacter = (key: string) => key.length === 1;
 /**
  * Whether a key press is a shortcut, such as "Mod+K" or "?". A letter
  * matches the letter typed, or the key in its place where the layout has no
- * Latin letters or Option turns it into another character. Any other
- * character matches as typed, with or without Shift, which some layouts need
- * for it, such as ? or /.
+ * Latin letters. Any other character matches as typed, with or without
+ * Shift, which some layouts need for it, such as ? or /.
  */
 export function matches(event: Pressed, keys: string, mac: boolean): boolean {
   const { held: needed, key } = parseShortcut(keys, mac);
@@ -37,9 +38,10 @@ export function matches(event: Pressed, keys: string, mac: boolean): boolean {
   // A letter is the same in either case, since Shift, held or not, is
   // already checked, and Caps Lock doesn't count.
   if (latin.test(key)) {
-    return latin.test(event.key)
-      ? event.key.toLowerCase() === key.toLowerCase()
-      : event.code === `Key${key.toUpperCase()}`;
+    if (latin.test(event.key)) return event.key.toLowerCase() === key.toLowerCase();
+    // Only another script's letter: punctuation in a letter's place, such
+    // as Dvorak's ; where QWERTY has Z, is a key of its own.
+    return otherLetter.test(event.key) && event.code === `Key${key.toUpperCase()}`;
   }
   return event.key === (typed[key] ?? key);
 }
@@ -51,4 +53,33 @@ export function matches(event: Pressed, keys: string, mac: boolean): boolean {
 export function isCharacterShortcut(keys: string): boolean {
   const { held: needed, key } = parseShortcut(keys, false);
   return isCharacter(key) && needed.every((modifier) => modifier === "Shift");
+}
+
+/**
+ * The same keys written the same way, such as "Mod+K" and "Mod+k", to tell
+ * when two shortcuts clash.
+ */
+export function sameKeys(keys: string): string {
+  const { held: needed, key } = parseShortcut(keys, false);
+  return [...modifiers.filter((modifier) => needed.includes(modifier)), key.toLowerCase()].join(
+    "+",
+  );
+}
+
+/**
+ * Refuses keys that can't work from anywhere on the page: a key it doesn't
+ * know, Alt or Option, which type characters on many layouts, such as ł or
+ * @, and a named key, such as Enter or an arrow, without ⌘ or Ctrl, which
+ * belongs to what has focus.
+ */
+export function checkShortcut(keys: string): void {
+  const { held: needed, key } = parseShortcut(keys, false);
+  if (needed.includes("Alt")) {
+    throw new Error(`"${keys}" holds Alt, which types characters on many layouts: use Mod.`);
+  }
+  if (!isCharacter(key) && !needed.includes("Control") && !needed.includes("Meta")) {
+    throw new Error(
+      `"${keys}" belongs to what has focus, such as a list: handle it there, or add Mod.`,
+    );
+  }
 }

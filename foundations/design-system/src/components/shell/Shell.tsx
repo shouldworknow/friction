@@ -28,6 +28,10 @@ export interface ShellRootProps {
   sidebar: ReactNode;
   /** A `Shell.Header`, then `Shell.Content`. */
   children: ReactNode;
+  /** Whether single-key shortcuts work, such as ?, as a person last chose. See `ShortcutProvider`. */
+  characterKeys?: boolean;
+  /** Keeps a person's choice of single-key shortcuts, such as in their settings. */
+  onCharacterKeysChange?: (on: boolean) => void;
 }
 
 export interface ShellHeaderProps {
@@ -189,9 +193,9 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
  *   a shortcut something else on the page has already claimed, and one
  *   pressed while a dialog is open are left alone. The drawer, which holds
  *   search, isn't such a dialog.
- * - ? lists the page's shortcuts. See `ShortcutProvider`.
+ * - ? or ⌘/ lists the page's shortcuts. See `ShortcutProvider`.
  */
-function Root({ sidebar, children }: ShellRootProps) {
+function Root({ sidebar, children, characterKeys, onCharacterKeysChange }: ShellRootProps) {
   const mainId = useId();
   const [drawer] = useState(() => BaseDialog.createHandle());
   const [open, setOpen] = useState(false);
@@ -202,7 +206,10 @@ function Root({ sidebar, children }: ShellRootProps) {
       <DrawerHandle value={drawer}>
         <Announcer>
           <TooltipGroup>
-            <ShortcutProvider>
+            <ShortcutProvider
+              characterKeys={characterKeys}
+              onCharacterKeysChange={onCharacterKeysChange}
+            >
               <ToastProvider>
                 <div className={styles.root}>
                   <a href={`#${mainId}`} className={styles.skip}>

@@ -1,10 +1,11 @@
 import {
   createContext,
+  Fragment,
   type ReactNode,
   use,
   useEffect,
   useEffectEvent,
-  useRef,
+  useMemo,
   useState,
 } from "react";
 
@@ -12,23 +13,25 @@ import { useApple } from "../client.ts";
 import { Dialog } from "../dialog/Dialog.tsx";
 import { Switch } from "../field/Switch.tsx";
 import { Properties } from "../properties/Properties.tsx";
-import { isCharacterShortcut, matches } from "./match.ts";
+import { checkShortcut, isCharacterShortcut, matches, sameKeys } from "./match.ts";
 import { Shortcut } from "./Shortcut.tsx";
 
 interface Entry {
   keys: string;
   label: string | undefined;
+  /** How many layers, such as dialogs, it's within: the page's are within none. */
+  layer: number;
   onPress: () => void;
 }
 
 interface Shortcuts {
   register: (entry: Entry) => () => void;
-  /** Pauses every shortcut until the function it returns is called. */
-  pause: () => () => void;
+  /** Opens a layer, pausing those beneath, until the function it returns is called. */
+  open: (layer: number) => () => void;
   showAll: () => void;
 }
 
-const ShortcutsContext = createContext<Shortcuts | null>(null);
+const ShortcutsContext = createContext<{ shortcuts: Shortcuts; layer: number } | null>(null);
 
 export interface ShortcutProviderProps {
   children: ReactNode;
@@ -37,8 +40,8 @@ export interface ShortcutProviderProps {
    * them off in the list of shortcuts; keep their choice with
    * `onCharacterKeysChange`.
    */
-  characterKeys?: boolean;
-  onCharacterKeysChange?: (on: boolean) => void;
+  characterKeys?: boolean | undefined;
+  onCharacterKeysChange?: ((on: boolean) => void) | undefined;
 }
 
 export interface ShortcutOptions {
@@ -56,6 +59,7 @@ const typing = [
   "select",
   "[contenteditable]:not([contenteditable=false])",
   ...[
+    "application",
     "textbox",
     "searchbox",
     "combobox",
@@ -68,13 +72,58 @@ const typing = [
   ].map((role) => `[role=${role}]`),
 ].join(", ");
 
+// Whether nothing else has a use for a key press: something on the page,
+// such as an editor, may have claimed it, or a person may be composing a
+// character, which Safari marks only with its key code.
+const isUnclaimed = (event: KeyboardEvent) =>
+  !event.defaultPrevented && !event.isComposing && event.keyCode !== 229;
+
 // Whether a single key is left to where it was pressed, such as a field.
 const isTyping = (event: KeyboardEvent) =>
   event.target instanceof Element && event.target.closest(typing) !== null;
 
 /**
+ * The page's shortcuts, in the layers they're within, and what a key press
+ * is for: a shortcut to run, one paused by a layer over it, or none.
+ */
+function createRegistry() {
+  let entries: Entry[] = [];
+  let layers: number[] = [];
+  return {
+    register: (entry: Entry) => {
+      const clash = entries.find(
+        ({ keys, layer }) => layer === entry.layer && sameKeys(keys) === sameKeys(entry.keys),
+      );
+      if (clash) {
+        console.error(`"${entry.keys}" is already the shortcut for "${clash.label ?? "?"}".`);
+      }
+      entries = [...entries, entry];
+      return () => {
+        entries = entries.filter((each) => each !== entry);
+      };
+    },
+    open: (layer: number) => {
+      layers = [...layers, layer];
+      return () => {
+        layers = layers.filter((_, index) => index !== layers.indexOf(layer));
+      };
+    },
+    labelled: () => entries.filter(({ label }) => label !== undefined),
+    find: (event: KeyboardEvent, mac: boolean) => {
+      const matched = entries.filter(({ keys }) => matches(event, keys, mac));
+      if (matched.length === 0) return undefined;
+      const top = Math.max(0, ...layers);
+      return {
+        entry: matched.find(({ layer }) => layer >= top),
+        character: matched.some(({ keys }) => isCharacterShortcut(keys)),
+      };
+    },
+  };
+}
+
+/**
  * Keyboard shortcuts that work from anywhere on the page, such as ⌘K to
- * search, and a list of them all, which ? opens.
+ * search, and a list of them all, which ? or ⌘/ opens.
  *
  * ## When to use
  *
@@ -92,6 +141,8 @@ const isTyping = (event: KeyboardEvent) =>
  *   list: the component that has focus handles them.
  * - Sequences of keys, the browser's own shortcuts, such as ⌘L or ⌘F, and
  *   keys some layouts can't type without AltGr, such as [ or \.
+ * - Alt or Option, which type characters on many layouts, such as ł or @.
+ * - The same keys for two shortcuts at once: the second is reported.
  *
  * ## Accessibility
  *
@@ -99,7 +150,9 @@ const isTyping = (event: KeyboardEvent) =>
  *   letters as typing, and can be turned off in the list, for people who
  *   press keys by accident, such as with speech input.
  * - A dialog, such as `Dialog` or the command palette, pauses the page's
- *   shortcuts while it's open, to keep them out of its task.
+ *   shortcuts while it's open, to keep them out of its task. Shortcuts
+ *   within it work.
+ * - ⌘/ opens the list even with single keys off.
  * - The list names each shortcut and says its keys in words.
  */
 export function ShortcutProvider({
@@ -108,51 +161,36 @@ export function ShortcutProvider({
   onCharacterKeysChange,
 }: ShortcutProviderProps) {
   const mac = useApple();
-  const entries = useRef<Entry[]>([]);
-  const paused = useRef(0);
   const [own, setOwn] = useState(true);
   const on = characterKeys ?? own;
   const [listed, setListed] = useState<Entry[] | null>(null);
-  const [shortcuts] = useState<Shortcuts>(() => ({
-    register: (entry) => {
-      entries.current = [...entries.current, entry];
-      return () => {
-        entries.current = entries.current.filter((each) => each !== entry);
-      };
-    },
-    pause: () => {
-      paused.current += 1;
-      return () => {
-        paused.current -= 1;
-      };
-    },
-    showAll: () => setListed(entries.current.filter(({ label }) => label !== undefined)),
-  }));
+  const [registry] = useState(createRegistry);
+  const context = useMemo(
+    () => ({
+      shortcuts: { ...registry, showAll: () => setListed(registry.labelled()) },
+      layer: 0,
+    }),
+    [registry],
+  );
 
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
-    // Something else on the page, such as an editor, may have claimed it.
-    if (event.defaultPrevented || event.isComposing || paused.current > 0) return;
-    // The most recent first, such as a page's over the application's.
-    const entry = entries.current.findLast(({ keys }) => matches(event, keys, mac));
-    if (entry === undefined) return;
-    const character = isCharacterShortcut(entry.keys);
-    if (character && (!on || isTyping(event))) return;
-    // Browsers have their own uses for some, such as Ctrl K.
+    if (!isUnclaimed(event)) return;
+    const found = registry.find(event, mac);
+    if (found === undefined) return;
+    const { entry, character } = found;
+    if (character && (entry === undefined || !on || isTyping(event))) return;
+    // Browsers have their own uses for some, such as Ctrl K, even while paused.
     event.preventDefault();
-    if (!event.repeat) entry.onPress();
+    if (entry && !event.repeat) entry.onPress();
   });
   useEffect(() => {
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
   }, []);
-  useEffect(
-    () =>
-      shortcuts.register({ keys: "?", label: "Keyboard shortcuts", onPress: shortcuts.showAll }),
-    [shortcuts],
-  );
+  useListShortcuts(context.shortcuts);
 
   return (
-    <ShortcutsContext value={shortcuts}>
+    <ShortcutsContext value={context}>
       {children}
       <List
         listed={listed}
@@ -165,6 +203,17 @@ export function ShortcutProvider({
       />
     </ShortcutsContext>
   );
+}
+
+// ? and ⌘/ open the list, the second even with single keys off.
+function useListShortcuts({ register, showAll }: Shortcuts) {
+  useEffect(() => {
+    const list = { label: "Keyboard shortcuts", layer: 0, onPress: showAll };
+    const unregister = ["?", "Mod+/"].map((keys) => register({ ...list, keys }));
+    return () => {
+      for (const each of unregister) each();
+    };
+  }, [register, showAll]);
 }
 
 interface ListProps {
@@ -180,11 +229,17 @@ function List({ listed, onClose, characterKeys, onCharacterKeysChange }: ListPro
   const mac = useApple();
   return (
     <Dialog.Root open={listed !== null} onOpenChange={(open) => open || onClose()}>
-      <Dialog.Popup title="Keyboard shortcuts">
+      {/* Starts at the top, rather than on the switch, which a stray Space would turn. */}
+      <Dialog.Popup title="Keyboard shortcuts" initialFocus="dialog">
         <Properties.Root>
-          {listed?.map(({ keys, label }) => (
-            <Properties.Item key={`${label} ${keys}`} label={label!}>
-              <Shortcut keys={keys} />
+          {[...Map.groupBy(listed ?? [], ({ label }) => label!)].map(([label, each]) => (
+            <Properties.Item key={label} label={label}>
+              {each.map(({ keys }, index) => (
+                <Fragment key={keys}>
+                  {index > 0 && " or "}
+                  <Shortcut keys={keys} />
+                </Fragment>
+              ))}
             </Properties.Item>
           ))}
         </Properties.Root>
@@ -200,37 +255,43 @@ function List({ listed, onClose, characterKeys, onCharacterKeysChange }: ListPro
 }
 
 /**
- * Pauses the page's shortcuts while it's on the page, such as within a
- * dialog's popup, which is there only while the dialog is open.
+ * A layer over the page, such as a dialog's popup, which is there only while
+ * the dialog is open: the page's shortcuts pause, and those within it work.
  */
-export function PauseShortcuts() {
-  const shortcuts = use(ShortcutsContext);
-  useEffect(() => shortcuts?.pause(), [shortcuts]);
-  return null;
+export function ShortcutLayer({ children }: { children: ReactNode }) {
+  const outer = use(ShortcutsContext);
+  const layer = (outer?.layer ?? 0) + 1;
+  const context = useMemo(() => outer && { shortcuts: outer.shortcuts, layer }, [outer, layer]);
+  useEffect(() => context?.shortcuts.open(layer), [context, layer]);
+  return context ? <ShortcutsContext value={context}>{children}</ShortcutsContext> : children;
 }
 
-function useShortcutsContext(): Shortcuts {
-  const shortcuts = use(ShortcutsContext);
-  if (shortcuts === null) throw new Error("Shortcuts need a ShortcutProvider, such as the Shell.");
-  return shortcuts;
+function useShortcutsContext() {
+  const context = use(ShortcutsContext);
+  if (context === null) throw new Error("Shortcuts need a ShortcutProvider, such as the Shell.");
+  return context;
 }
 
 /**
  * Does something when a person presses keys, such as "Mod+K" or "?", from
  * anywhere on the page, while the component that calls it is on the page.
+ * Within a dialog, it works while the dialog is open. Keys that can't work
+ * from anywhere, such as Alt K or Enter alone, throw.
  */
 export function useShortcut(keys: string, onPress: () => void, options: ShortcutOptions = {}) {
   const { label, enabled = true } = options;
-  const { register } = useShortcutsContext();
+  checkShortcut(keys);
+  const { shortcuts, layer } = useShortcutsContext();
   const pressed = useEffectEvent(onPress);
   useEffect(
-    () => (enabled ? register({ keys, label, onPress: () => pressed() }) : undefined),
-    [register, keys, label, enabled],
+    () =>
+      enabled ? shortcuts.register({ keys, label, layer, onPress: () => pressed() }) : undefined,
+    [shortcuts, keys, label, layer, enabled],
   );
 }
 
 /** Opens the list of shortcuts, such as from help. */
 export function useShortcuts(): Pick<Shortcuts, "showAll"> {
-  const { showAll } = useShortcutsContext();
+  const { showAll } = useShortcutsContext().shortcuts;
   return { showAll };
 }

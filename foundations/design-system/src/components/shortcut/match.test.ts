@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { isCharacterShortcut, matches, type Pressed } from "./match.ts";
+import { checkShortcut, isCharacterShortcut, matches, type Pressed, sameKeys } from "./match.ts";
 
 // A key press, with nothing held unless given.
 const press = (key: string, held: Partial<Pressed> = {}): Pressed => ({
@@ -35,8 +35,19 @@ describe("a shortcut with a modifier", () => {
     expect(matches(press("л", { metaKey: true, code: "KeyL" }), "Mod+K", true)).toBe(false);
   });
 
-  test("finds its letter by its place when Option turns it into another character", () => {
-    expect(matches(press("˚", { altKey: true, code: "KeyK" }), "Alt+K", true)).toBe(true);
+  test("leaves punctuation in a letter's place to itself", () => {
+    // Dvorak's ; sits where QWERTY's Z does, and its . where E does.
+    expect(matches(press(";", { ctrlKey: true, code: "KeyZ" }), "Mod+Z", false)).toBe(false);
+    expect(matches(press(";", { ctrlKey: true, code: "KeyZ" }), "Mod+;", false)).toBe(true);
+    expect(matches(press(".", { ctrlKey: true, code: "KeyE" }), "Mod+E", false)).toBe(false);
+    // AZERTY's , sits where QWERTY's M does.
+    expect(matches(press(",", { ctrlKey: true, code: "KeyM" }), "Mod+M", false)).toBe(false);
+  });
+
+  test("leaves AltGr, which holds Ctrl and Alt on Windows, to the characters it types", () => {
+    // Polish ł is AltGr and L.
+    const altGr = { ctrlKey: true, altKey: true, code: "KeyL" };
+    expect(matches(press("ł", altGr), "Mod+L", false)).toBe(false);
   });
 
   test("finds a letter by the character on a layout that moves letters, such as AZERTY", () => {
@@ -89,4 +100,31 @@ test.each([
   ["Mod+Enter", false],
 ])("%s is a shortcut of one character: %s", (keys, character) => {
   expect(isCharacterShortcut(keys)).toBe(character);
+});
+
+test("tells when two shortcuts are the same keys", () => {
+  expect(sameKeys("Mod+K")).toBe(sameKeys("Mod+k"));
+  expect(sameKeys("Shift+Mod+P")).toBe(sameKeys("Mod+Shift+P"));
+  expect(sameKeys("j")).not.toBe(sameKeys("Shift+J"));
+});
+
+describe("checkShortcut", () => {
+  test.each(["Mod+K", "Shift+Mod+P", "Mod+Enter", "Mod+/", "?", "/", "j", "Shift+J"])(
+    "accepts %s",
+    (keys) => {
+      expect(() => checkShortcut(keys)).not.toThrow();
+    },
+  );
+
+  test.each([
+    ["Alt+K", /Alt/],
+    ["Mod+Alt+L", /Alt/],
+    ["Space", /focus/],
+    ["Enter", /focus/],
+    ["ArrowDown", /focus/],
+    ["Shift+Enter", /focus/],
+    ["Ctrl+K", /Ctrl/],
+  ])("refuses %s", (keys, reason) => {
+    expect(() => checkShortcut(keys)).toThrow(reason);
+  });
 });

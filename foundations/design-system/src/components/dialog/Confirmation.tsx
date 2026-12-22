@@ -3,6 +3,7 @@ import { type ReactNode, useEffect, useRef } from "react";
 
 import { dialog, heading } from "../../../styled-system/recipes";
 import { Button } from "../button/Button.tsx";
+import { ShortcutLayer } from "../shortcut/ShortcutProvider.tsx";
 
 const styles = dialog();
 
@@ -63,6 +64,7 @@ export interface ConfirmationProps {
  *   what opened it when it closes.
  * - Escape and its cancel action close it. Unlike a dialog, a click outside
  *   doesn't, since it asks for a decision.
+ * - The page's shortcuts, such as ⌘K, pause while it's open.
  * - While the action is under way, focus moves to it, since cancel is then
  *   disabled, and it's announced as unavailable. Escape no longer closes it.
  */
@@ -96,23 +98,25 @@ export function Confirmation({
         <AlertDialog.Backdrop className={styles.backdrop} />
         <AlertDialog.Viewport className={styles.viewport}>
           <AlertDialog.Popup initialFocus={cancelButton} className={styles.popup}>
-            <div className={styles.header}>
-              <AlertDialog.Title className={heading({ size: "16" })}>{title}</AlertDialog.Title>
-              <AlertDialog.Description className={styles.description}>
-                {description}
-              </AlertDialog.Description>
-            </div>
-            {children}
-            <div className={styles.actions}>
-              <AlertDialog.Close
-                ref={cancelButton}
-                disabled={pending}
-                render={<Button>{cancel}</Button>}
-              />
-              <Button ref={confirmButton} tone={tone} pending={pending} onClick={onConfirm}>
-                {confirm}
-              </Button>
-            </div>
+            <ShortcutLayer>
+              <div className={styles.header}>
+                <AlertDialog.Title className={heading({ size: "16" })}>{title}</AlertDialog.Title>
+                <AlertDialog.Description className={styles.description}>
+                  {description}
+                </AlertDialog.Description>
+              </div>
+              {children}
+              <div className={styles.actions}>
+                <AlertDialog.Close
+                  ref={cancelButton}
+                  disabled={pending}
+                  render={<Button>{cancel}</Button>}
+                />
+                <Button ref={confirmButton} tone={tone} pending={pending} onClick={onConfirm}>
+                  {confirm}
+                </Button>
+              </div>
+            </ShortcutLayer>
           </AlertDialog.Popup>
         </AlertDialog.Viewport>
       </AlertDialog.Portal>

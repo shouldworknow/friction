@@ -1,10 +1,10 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useRef } from "react";
 
 import { dialog, heading } from "../../../styled-system/recipes";
 import { Button, type TriggerProps } from "../button/Button.tsx";
-import { PauseShortcuts } from "../shortcut/ShortcutProvider.tsx";
+import { ShortcutLayer } from "../shortcut/ShortcutProvider.tsx";
 
 const styles = dialog({ closable: true });
 
@@ -23,6 +23,12 @@ export interface DialogPopupProps {
   description?: string;
   /** The task's content, ending with `Dialog.Actions`. */
   children: ReactNode;
+  /**
+   * Where focus starts: on the first control, or on the dialog itself where
+   * it mostly informs and its first control is a setting a stray key would
+   * change.
+   */
+  initialFocus?: "control" | "dialog";
 }
 
 export interface DialogSectionProps {
@@ -74,26 +80,32 @@ function Trigger(props: DialogTriggerProps) {
   return <BaseDialog.Trigger render={<Button {...props} />} />;
 }
 
-function Popup({ title, description, children }: DialogPopupProps) {
+function Popup({ title, description, children, initialFocus = "control" }: DialogPopupProps) {
+  const popup = useRef<HTMLDivElement>(null);
   return (
     <BaseDialog.Portal>
       <BaseDialog.Backdrop className={styles.backdrop} />
       <BaseDialog.Viewport className={styles.viewport}>
-        <BaseDialog.Popup className={styles.popup}>
-          <PauseShortcuts />
-          <div className={styles.header}>
-            <BaseDialog.Title className={heading({ size: "16" })}>{title}</BaseDialog.Title>
-            {description && (
-              <BaseDialog.Description className={styles.description}>
-                {description}
-              </BaseDialog.Description>
-            )}
-          </div>
-          {children}
-          {/* Last, so focus reaches the task before it. */}
-          <span className={styles.close}>
-            <BaseDialog.Close render={<Button size="small" icon={X} label="Close" />} />
-          </span>
+        <BaseDialog.Popup
+          ref={popup}
+          initialFocus={initialFocus === "dialog" ? popup : true}
+          className={styles.popup}
+        >
+          <ShortcutLayer>
+            <div className={styles.header}>
+              <BaseDialog.Title className={heading({ size: "16" })}>{title}</BaseDialog.Title>
+              {description && (
+                <BaseDialog.Description className={styles.description}>
+                  {description}
+                </BaseDialog.Description>
+              )}
+            </div>
+            {children}
+            {/* Last, so focus reaches the task before it. */}
+            <span className={styles.close}>
+              <BaseDialog.Close render={<Button size="small" icon={X} label="Close" />} />
+            </span>
+          </ShortcutLayer>
         </BaseDialog.Popup>
       </BaseDialog.Viewport>
     </BaseDialog.Portal>
