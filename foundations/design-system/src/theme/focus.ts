@@ -50,6 +50,8 @@ export const focusLink = {
 export const focusShadows = defineTokens.shadows({
   focusEdge: { value: "inset {borderWidths.focus} 0 {colors.focus.ring}" },
   focusField: { value: "inset 0 0 0 {borderWidths.thin} {colors.focus.ring}" },
+  // Underlines a focused icon, as focus underlines text.
+  focusBar: { value: "inset 0 calc({borderWidths.focus} * -1) {colors.focus.ring}" },
 });
 
 /** Where a focus ring sits: outside a control, or inside a region. */

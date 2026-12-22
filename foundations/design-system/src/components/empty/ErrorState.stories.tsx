@@ -97,7 +97,7 @@ export const NotFound: Story = {
 /**
  * Within part of a view, such as a pane or a table, it says what failed
  * inline: in a row, with its action at the end, marked as an error by its
- * icon. Its details open beneath, across the row.
+ * icon. Its details open beneath its words.
  */
 export const Inline: Story = {
   args: {
@@ -120,7 +120,7 @@ export const Inline: Story = {
     const title = canvas.getByText("Couldn’t load Runs");
     await expect(Math.abs(middle(icon) - middle(title))).toBeLessThan(1);
     await expect(canvas.getByRole("button", { name: "Details" }).getBoundingClientRect().left).toBe(
-      icon.getBoundingClientRect().left,
+      title.getBoundingClientRect().left,
     );
   },
 };

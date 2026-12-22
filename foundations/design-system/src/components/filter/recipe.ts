@@ -13,7 +13,9 @@ const part = {
   background: "transparent",
   borderStyle: "none",
   cursor: "pointer",
-  _hover: { background: "surface.hover" },
+  // A shade of what the filter sits on, which a raised surface's own gray
+  // would hide in dark.
+  _hover: { background: "text.default/6" },
 } as const;
 
 export const filterBar = defineSlotRecipe({
@@ -22,7 +24,7 @@ export const filterBar = defineSlotRecipe({
   slots: ["root", "filter", "value", "field", "remove"],
   base: {
     root: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2" },
-    // A quiet pill, edged like a panel rather than a control, so the filters
+    // A quiet chip, edged like a panel rather than a control, so the filters
     // read as part of the list they narrow.
     filter: {
       display: "inline-flex",
@@ -47,19 +49,22 @@ export const filterBar = defineSlotRecipe({
       borderStartStartRadius: "sm",
       borderEndStartRadius: "sm",
       _focusVisible: { ...focusUnderline, ...focusTint },
+      // Says it opens a menu, as a menu's trigger does, without competing with the values.
+      "& > svg": { color: "text.muted" },
       "span&": { cursor: "default", _hover: { background: "transparent" } },
     },
     field: { color: "text.muted", fontWeight: "regular" },
-    // Within the pill, after its values, without a line between.
+    // Within the chip, after its values, without a line between.
     remove: {
       ...part,
       justifyContent: "center",
       minWidth: "targetMin",
       color: "text.muted",
-      _hover: { background: "surface.hover", color: "text.default" },
+      _hover: { background: "text.default/6", color: "text.default" },
       borderStartEndRadius: "sm",
       borderEndEndRadius: "sm",
-      _focusVisible: { ...withoutRing, ...focusTint },
+      // An icon has no text to underline, so a bar beneath it stands in.
+      _focusVisible: { ...withoutRing, ...focusTint, boxShadow: "focusBar" },
     },
   },
   staticCss: ["*"],

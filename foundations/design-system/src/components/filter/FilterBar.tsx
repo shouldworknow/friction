@@ -1,6 +1,6 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
-import { ListFilter, X } from "lucide-react";
+import { ChevronDown, ListFilter, X } from "lucide-react";
 import {
   type ReactNode,
   type RefObject,
@@ -48,7 +48,7 @@ export interface FilterBarFilterProps {
 /**
  * Filters that narrow a list, such as Findings by Strength, each showing
  * what it keeps. Filter comes first and adds one from a menu. Each filter is
- * a quiet pill: pressing it changes its values, and its cross removes it.
+ * a quiet chip: pressing it changes its values, and its cross removes it.
  * Give it a `Filter` for each filter that applies.
  *
  * ## When to use
@@ -74,6 +74,9 @@ export interface FilterBarFilterProps {
  * - Once the filter focus was on is gone, whether removed, cleared or emptied
  *   from its own menu, focus moves to the menu that adds filters, so a person
  *   doesn't lose their place.
+ * - The list it narrows changes out of sight of a screen reader. Announce how
+ *   many items remain once a filter changes, with `useAnnounce`, such as "3
+ *   Findings", or that none do.
  */
 function Root({ label, menu, onClear, children }: FilterBarRootProps) {
   const add = useRef<HTMLButtonElement>(null);
@@ -128,10 +131,11 @@ function useFocusWhenGone() {
 function Filter({ field, value, onRemove, children }: FilterBarFilterProps) {
   const add = useContext(AddButton);
   const focus = useFocusWhenGone();
+  // One element, so focus underlines the field and values as one.
   const label = (
-    <>
+    <span>
       <span className={styles.field}>{field}</span> {value}
-    </>
+    </span>
   );
   return (
     <div role="group" aria-label={`${field} filter`} {...focus} className={styles.filter}>
@@ -139,7 +143,10 @@ function Filter({ field, value, onRemove, children }: FilterBarFilterProps) {
         <span className={styles.value}>{label}</span>
       ) : (
         <Menu.Root>
-          <BaseMenu.Trigger className={styles.value}>{label}</BaseMenu.Trigger>
+          <BaseMenu.Trigger className={styles.value}>
+            {label}
+            <Icon icon={ChevronDown} size={12} />
+          </BaseMenu.Trigger>
           <Menu.Popup>{children}</Menu.Popup>
         </Menu.Root>
       )}

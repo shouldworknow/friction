@@ -27,7 +27,7 @@ export function checkProperty(property: Property): string | undefined {
   if (within(property, "value")) return undefined;
   return (
     checkKey(keyName(property)) ??
-    checkValue(stringLiteral(property.value), within(property, "_highContrast"))
+    checkValue(stringLiteral(property.value), inForcedColors(property))
   );
 }
 
@@ -64,6 +64,12 @@ function checkValue(value: string | undefined, forced: boolean): string | undefi
     return `Use ${color} only within _highContrast: elsewhere it follows the color scheme.`;
   if (primitives.has(color)) return `Use a semantic role instead of the primitive color ${color}.`;
   return undefined;
+}
+
+// Within forced colors, or a condition's value for them, such as
+// `fill: { base: "surface.page", _highContrast: "canvas" }`.
+function inForcedColors(property: Property): boolean {
+  return keyName(property) === "_highContrast" || within(property, "_highContrast");
 }
 
 /** Whether a property sits within another named `key`, such as a token's `value`. */

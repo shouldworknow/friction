@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, screen, waitFor, within } from "storybook/test";
 
-import { resolvedColor, resolvedLength, settled, systemColor, whenForced } from "../testing.ts";
+import {
+  forcedColors,
+  resolvedColor,
+  resolvedLength,
+  settled,
+  systemColor,
+  whenForced,
+} from "../testing.ts";
 
 import { Menu } from "../menu/Menu.tsx";
 import { FilterBar } from "./FilterBar.tsx";
@@ -88,7 +95,7 @@ async function opened() {
 }
 
 /**
- * Filter comes first, then the filters that apply, each a quiet pill saying
+ * Filter comes first, then the filters that apply, each a quiet chip saying
  * what it keeps, then a plain button that clears them all.
  */
 export const Applied: StoryObj = {
@@ -144,9 +151,21 @@ export const Removing: StoryObj = {
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => <FindingFilters initial={{ Strength: ["Strong"], Run: ["Run 2", "Run 3"] }} />,
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     const add = canvas.getByRole("button", { name: "Filter" });
-    await userEvent.click(canvas.getByRole("button", { name: "Remove Strength filter" }));
+    // A focused cross is underlined by a bar, as focused text is.
+    const remove = canvas.getByRole("button", { name: "Remove Strength filter" });
+    add.focus();
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect(remove).toHaveFocus();
+    await settled();
+    if (!forcedColors()) {
+      await expect(getComputedStyle(remove).boxShadow).toContain(
+        resolvedColor("focus.ring", canvasElement),
+      );
+    }
+    await userEvent.click(remove);
     await expect(canvas.queryByRole("group", { name: "Strength filter" })).toBeNull();
     await waitFor(() => expect(add).toHaveFocus());
     await userEvent.click(canvas.getByRole("button", { name: "Clear filters" }));

@@ -91,3 +91,13 @@ test("allows the canvas within forced colors", () => {
     checkProperty({ key: identifier("fill"), value: literal("canvas"), parent: forced }),
   ).toBeUndefined();
 });
+
+test("allows the canvas as a condition's value for forced colors", () => {
+  const fill = within("fill", within("drawing"));
+  expect(
+    checkProperty({ key: identifier("_highContrast"), value: literal("canvas"), parent: fill }),
+  ).toBeUndefined();
+  expect(
+    checkProperty({ key: identifier("base"), value: literal("canvas"), parent: fill }),
+  ).toContain("only within _highContrast");
+});

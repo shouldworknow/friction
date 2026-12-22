@@ -82,7 +82,8 @@ export const empty = defineSlotRecipe({
         root: {
           display: "grid",
           gridTemplateColumns: "auto 1fr auto",
-          gridTemplateAreas: '"icon words action" "detail detail detail"',
+          // Details open beneath the words, on their edge, as on a page.
+          gridTemplateAreas: '"icon words action" ". detail detail"',
           alignItems: "start",
           paddingBlock: "5",
           paddingInline: "3",

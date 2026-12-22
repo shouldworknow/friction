@@ -62,6 +62,8 @@ export interface ErrorStateProps {
  * - Its drawing and icon are decorative; its title says what failed.
  * - Unlike an error `Notice`, it isn't an alert: announcing it when it
  *   appears is up to the page, with `useAnnounce`.
+ * - Its title isn't a heading. A whole page that wasn't found still needs
+ *   one, such as its `PageHeader`'s, for a person who moves by headings.
  * - Its detail sits in a `Disclosure` named "Details", with a button to copy
  *   it named "Copy details".
  */
