@@ -1,7 +1,7 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
 import { focusTint, insetRing } from "../../theme/focus.ts";
-import { fade } from "../../theme/motion.ts";
+import { appear } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 type Slot =
@@ -31,7 +31,7 @@ export const menu = defineSlotRecipe({
       overflowY: "auto",
       padding: "1",
       outlineStyle: "none",
-      ...fade("fast"),
+      ...appear("fromTrigger"),
     },
     item: {
       display: "flex",

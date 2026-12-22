@@ -110,6 +110,9 @@ export const scales = defineTokens({
   durations: {
     fast: { value: "100ms" },
     normal: { value: "160ms" },
+    // For something that moves across a distance, such as a stack of toasts
+    // fanning out.
+    slow: { value: "250ms" },
   },
   easings: {
     standard: { value: "cubic-bezier(0.2, 0, 0, 1)" },

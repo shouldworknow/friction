@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Reading } from "../layout/Layout.tsx";
-import { resolvedColor, systemColor, whenForced } from "../testing.ts";
+import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Combobox } from "./Combobox.tsx";
 
 const scenarios = [
@@ -73,6 +73,7 @@ export const Browse: Story = {
       "aria-selected",
       "true",
     );
+    await settled();
     // As wide as the field's edge. Here it sits a little right of it, kept
     // off the window's edge, which the field touches.
     const edge = canvas.getByRole("combobox").parentElement!.getBoundingClientRect();

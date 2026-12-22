@@ -72,6 +72,10 @@ export const ToolResponse: Story = {
     await userEvent.click(first);
     await expect(isOpen(first)).toBe(true);
     await expect(shown(first)).toBe("0:{6 keys}");
+    // Its members grow into place as they fade in, as a disclosure's do.
+    const contents = getComputedStyle(first.closest("details")!, "::details-content");
+    await expect(contents.transitionProperty).toBe("height, opacity, content-visibility");
+    await settled();
     await expect(canvas.getByText('"Retry failed exports"')).toBeVisible();
     await expect(canvas.getByText("3.50")).toBeVisible();
   },

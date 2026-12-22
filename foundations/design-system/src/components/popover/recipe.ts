@@ -1,7 +1,7 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
 import { focusEdge } from "../../theme/focus.ts";
-import { fade } from "../../theme/motion.ts";
+import { appear } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 type Slot = "positioner" | "popup" | "title" | "description";
@@ -26,7 +26,7 @@ export const popover = defineSlotRecipe({
       textStyle: "interface.14",
       // Focused itself when it holds nothing to focus, it marks its leading edge.
       _focusVisible: focusEdge,
-      ...fade("fast"),
+      ...appear("fromTrigger"),
     },
     title: { margin: "0", textStyle: "interface.14", fontWeight: "medium" },
     description: { margin: "0", color: "text.muted" },

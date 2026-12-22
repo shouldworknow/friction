@@ -61,8 +61,12 @@ const { viewport } = toast();
  * its id. Its title says what just happened, in a sentence; a description, a
  * tone and an action are there when they help. Take it away with
  * `dismiss(id)` once it no longer applies, such as when the Run it announced
- * finishes. Three show at a time: beyond that, the oldest makes way for the
- * newest.
+ * finishes.
+ *
+ * Toasts that arrive together, such as three Runs finishing, stack in the
+ * corner: the newest in front and the two before it peeking above it. Pointing
+ * at the stack, or moving focus into it, fans it out, newest at the bottom.
+ * Three show at a time: beyond that, the oldest makes way for the newest.
  *
  * ## Avoid
  *
@@ -74,9 +78,10 @@ const { viewport } = toast();
  * ## Accessibility
  *
  * - Each toast goes by itself after long enough to read it, and one with an
- *   action stays longer. It pauses while the pointer or focus is on it.
- * - F6 reaches the toasts from the keyboard, marking their edge, and Tab
- *   moves through them and their buttons.
+ *   action stays longer. Every toast pauses while the pointer or focus is
+ *   on the stack.
+ * - F6 reaches the toasts from the keyboard, marking their edge and fanning
+ *   them out, and Tab moves through them and their buttons, oldest first.
  * - Assistive technologies hear each toast in turn, without interrupting,
  *   an error too.
  * - Its icon names its tone, such as "Warning", and its tint repeats it.
@@ -129,7 +134,9 @@ function toastsOf(manager: ToastManager): Toasts {
 
 function Shown() {
   const { toasts } = BaseToast.useToastManager();
-  return toasts.map((shown) => <Item key={shown.id} toast={shown} />);
+  // Oldest first, so the newest is drawn in front and Tab follows the order
+  // the stack fans out in.
+  return toasts.toReversed().map((shown) => <Item key={shown.id} toast={shown} />);
 }
 
 function isTone(type: string | undefined): type is NoticeTone {
@@ -143,20 +150,23 @@ function Item({ toast: shown }: { toast: BaseToast.Root.ToastObject }) {
   return (
     // Not swiped away: a pointer on a desktop drags to select text instead.
     <BaseToast.Root toast={shown} swipeDirection={[]} className={styles.toast}>
-      <span className={styles.icon}>
-        <Icon icon={icon} label={label} />
-      </span>
+      {/* Hidden whole behind the newest, until the stack fans out. */}
       <BaseToast.Content className={styles.content}>
-        {/* A paragraph, since toasts aren't part of the page's outline. */}
-        <BaseToast.Title render={<p />} className={styles.title} />
-        <BaseToast.Description className={styles.description} />
+        <span className={styles.icon}>
+          <Icon icon={icon} label={label} />
+        </span>
+        <div className={styles.text}>
+          {/* A paragraph, since toasts aren't part of the page's outline. */}
+          <BaseToast.Title render={<p />} className={styles.title} />
+          <BaseToast.Description className={styles.description} />
+        </div>
+        <div className={styles.actions}>
+          {shown.actionProps && (
+            <BaseToast.Action className={button({ tone: "plain", size: "small" })} />
+          )}
+          <BaseToast.Close render={<Button size="small" icon={X} label="Dismiss" />} />
+        </div>
       </BaseToast.Content>
-      <div className={styles.actions}>
-        {shown.actionProps && (
-          <BaseToast.Action className={button({ tone: "plain", size: "small" })} />
-        )}
-        <BaseToast.Close render={<Button size="small" icon={X} label="Dismiss" />} />
-      </div>
     </BaseToast.Root>
   );
 }

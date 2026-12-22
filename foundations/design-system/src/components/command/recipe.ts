@@ -1,7 +1,7 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
 import { withoutRing } from "../../theme/focus.ts";
-import { fade } from "../../theme/motion.ts";
+import { appear } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 type Slot =
@@ -59,7 +59,7 @@ export const commandPalette = defineSlotRecipe({
       maxWidth: "commandPalette",
       maxHeight: "full",
       overflow: "hidden",
-      ...fade("fast"),
+      ...appear("fromCentre"),
     },
     // A launcher's field: large, without an edge of its own, after a search
     // icon, with a strong line beneath, its only structure. Focus stays in it

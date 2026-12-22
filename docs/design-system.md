@@ -96,7 +96,7 @@ Show keyboard focus on the control itself rather than with a ring around it. Und
 
 ### Motion
 
-Use short, quiet transitions to show where something came from and where it went. Keep animations interruptible and respect reduced-motion preferences.
+Use short, quiet transitions to show where something came from and where it went. Grow detail shown in place to its height, so what follows moves with it. Fade what opens over the page in as it grows a little, from what opened it, or from its middle for a dialog. Stack toasts that arrive together, and fan them out when pointed at or focused. Close a little faster than you open, keep the slow duration for movement across a distance, and keep animations interruptible. With reduced motion, everything changes at once.
 
 ## Structure
 

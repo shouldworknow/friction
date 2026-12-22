@@ -1,14 +1,15 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
+import { reveal } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "root" | "trigger" | "icon" | "label" | "panel";
+type Slot = "root" | "trigger" | "icon" | "label" | "panel" | "detail";
 
 export const disclosure = defineSlotRecipe({
   className: "disclosure",
   description: "Detail a person shows or hides in place, such as a Step's Evidence.",
-  slots: ["root", "trigger", "icon", "label", "panel"],
+  slots: ["root", "trigger", "icon", "label", "panel", "detail"],
   base: {
     root: { display: "flex", flexDirection: "column" },
     // Only its words and the chevron after them respond to the pointer.
@@ -40,8 +41,9 @@ export const disclosure = defineSlotRecipe({
       "[data-panel-open] > &": { transform: "rotate(0deg)" },
     },
     label: { "button:focus-visible > &": { ...focusUnderline, ...focusTint } },
+    panel: reveal,
     // Lined up with the summary.
-    panel: { paddingBlockEnd: "2" },
+    detail: { paddingBlockEnd: "2" },
   },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<Slot>);

@@ -1,11 +1,9 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
-import { fade } from "../../theme/motion.ts";
+import { appear, fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 type Slot = "backdrop" | "viewport" | "popup" | "header" | "description" | "actions" | "close";
-
-const fadeInOut = fade("normal");
 
 export const dialog = defineSlotRecipe({
   className: "dialog",
@@ -17,7 +15,7 @@ export const dialog = defineSlotRecipe({
       inset: "0",
       background: "backdrop",
       opacity: "backdrop",
-      ...fadeInOut,
+      ...fade("normal"),
     },
     // Scrolls a dialog taller than the window, such as at high zoom.
     viewport: {
@@ -39,7 +37,7 @@ export const dialog = defineSlotRecipe({
       // Centered while it fits, and from the top once it doesn't.
       marginBlock: "auto",
       padding: "5",
-      ...fadeInOut,
+      ...appear("fromCentre"),
     },
     header: { display: "flex", flexDirection: "column", gap: "2" },
     description: { textStyle: "interface.14", color: "text.muted" },

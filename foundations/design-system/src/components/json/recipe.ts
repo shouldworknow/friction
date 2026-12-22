@@ -66,7 +66,29 @@ export const jsonTree = defineSlotRecipe({
     },
     // A value without contents lines up with the names past the chevrons.
     leaf: { ...row, paddingInlineStart: "4" },
-    branch: { minWidth: "0" },
+    // Its members grow into place as they fade in, and back as they're
+    // hidden, as a disclosure's detail does. Browsers that can't grow to a
+    // height of its contents show and hide them at once.
+    branch: {
+      minWidth: "0",
+      interpolateSize: "allow-keywords",
+      "&::details-content": {
+        height: "0",
+        opacity: "hidden",
+        // Clipped as it grows, but not the focus rings at its edge.
+        overflow: "clip",
+        overflowClipMargin: "{spacing.1}",
+        transitionProperty: "height, opacity, content-visibility",
+        transitionDuration: "fast",
+        transitionTimingFunction: "standard",
+        transitionBehavior: "allow-discrete",
+      },
+      "&[open]::details-content": {
+        height: "auto",
+        opacity: "opaque",
+        transitionDuration: "normal",
+      },
+    },
     trigger: {
       ...row,
       listStyle: "none",

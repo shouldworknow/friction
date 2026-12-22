@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor } from "storybook/test";
 
 import { Text } from "../text/Text.tsx";
-import { computedStyle, focusedControlStyle, settled } from "../testing.ts";
+import { computedStyle, focusedControlStyle, resolvedLength, settled } from "../testing.ts";
 import { Disclosure } from "./Disclosure.tsx";
 
 const meta = {
@@ -49,9 +49,17 @@ export const ShownAndHidden: Story = {
 
     await userEvent.click(trigger);
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await expect(detail).toBeVisible();
     await settled();
+    await expect(detail).toBeVisible();
     await expect(turned(trigger)).toBe(0);
+    // It grows to its detail's height as it fades in, rather than jumping,
+    // and stays that tall, with room beneath it.
+    const panel = canvasElement.querySelector<HTMLElement>("[class*=disclosure__panel]")!;
+    await expect(getComputedStyle(panel).transitionProperty).toBe("height, opacity");
+    await expect(panel.offsetHeight).toBe(panel.scrollHeight);
+    await expect(panel.getBoundingClientRect().bottom - detail.getBoundingClientRect().bottom).toBe(
+      Number.parseFloat(resolvedLength("spacing.2", canvasElement)),
+    );
     await userEvent.keyboard(" ");
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await settled();
@@ -70,6 +78,7 @@ export const ShownAndHidden: Story = {
     ).toEqual(focusedControlStyle(canvasElement));
     await userEvent.keyboard("{Enter}");
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await settled();
     await expect(detail).toBeVisible();
     await expect(args.onOpenChange).toHaveBeenLastCalledWith(true);
     // Lined up with the summary.

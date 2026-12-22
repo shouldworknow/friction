@@ -107,8 +107,11 @@ export function computedStyle(element: Element, ...properties: string[]): Record
 
 /** Waits for running style transitions to finish, which they take a frame to do even with reduced motion. */
 export async function settled(): Promise<void> {
-  // Changes that reach the DOM a frame later start their transitions then.
-  await new Promise((resolve) => requestAnimationFrame(resolve));
+  // Changes that reach the DOM a frame later start their transitions then,
+  // as does something opening, once Base UI lifts its starting style. A
+  // hidden panel keeps it, ready to grow from it once shown.
+  do await new Promise((resolve) => requestAnimationFrame(resolve));
+  while (document.querySelector("[data-starting-style]:not([hidden])") !== null);
   // Reading animations applies pending style changes, which start transitions.
   const transitions = document
     .getAnimations()

@@ -268,6 +268,61 @@ export const Dismissed: Story = {
  * Three at a time: beyond that, the oldest makes way for the newest until
  * there's room.
  */
+const runs = ["Run 1 finished", "Run 2 finished", "Run 3 finished"];
+const box = (element: Element) => element.getBoundingClientRect();
+
+/**
+ * Toasts that arrive together, such as three Runs finishing, stack in the
+ * corner: the newest in front, the two before it peeking above it, a little
+ * smaller. Pointing at the stack, or moving focus into it, fans it out, newest
+ * at the bottom, and pauses every toast's timer.
+ */
+export const Stacked: Story = {
+  render: () => (
+    <ToastProvider>
+      <Show toasts={runs.map((title) => ({ title, description: "No Findings changed." }))} />
+    </ToastProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show" }));
+    const [oldest, before, newest] = await Promise.all(runs.map(toastNamed));
+    await settled();
+    const step = Number.parseFloat(resolvedLength("spacing.2", newest!));
+    // Each peeks a step above the one in front of it, a little narrower, and
+    // only the newest's words show.
+    const stacked = () => [oldest!, before!, newest!].map(box);
+    const [back, between, front] = stacked();
+    await expect([front!.top - between!.top, between!.top - back!.top]).toEqual([step, step]);
+    await expect(front!.width).toBeGreaterThan(between!.width);
+    await expect(between!.width).toBeGreaterThan(back!.width);
+    await expect(within(newest!).getByText("Run 3 finished")).toBeVisible();
+    await expect(within(before!).getByText("Run 2 finished")).not.toBeVisible();
+    // The newest sits in front, where a pointer reaches it.
+    const { left, width, bottom } = front!;
+    await expect(newest!.contains(document.elementFromPoint(left + width / 2, bottom - 4))).toBe(
+      true,
+    );
+
+    // Fanned out, newest at the bottom, a step apart, each in full.
+    await userEvent.hover(newest!);
+    await settled();
+    const fanned = stacked();
+    await expect(fanned.map(({ width: each }) => each)).toEqual(fanned.map(() => front!.width));
+    await expect([
+      Math.round(fanned[1]!.top - fanned[0]!.bottom),
+      Math.round(fanned[2]!.top - fanned[1]!.bottom),
+    ]).toEqual([step, step]);
+    await expect(within(before!).getByText("Run 2 finished")).toBeVisible();
+    // The gap beneath each belongs to it, so crossing it keeps the stack open.
+    const gap = document.elementFromPoint(left + width / 2, fanned[1]!.bottom + step / 2);
+    await expect(before!.contains(gap)).toBe(true);
+
+    await userEvent.unhover(newest!);
+    await settled();
+    await expect(stacked()).toEqual([back, between, front]);
+  },
+};
+
 export const AtMostThree: Story = {
   name: "At most three",
   render: () => (
@@ -314,6 +369,7 @@ export const AboveADialog: Story = {
     const dialog = await screen.findByRole("dialog", { name: "Rename the Investigation" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     const toast = await toastNamed("Investigation renamed");
+    await settled();
     const { left, top, width, height } = toast.getBoundingClientRect();
     await expect(
       toast.contains(document.elementFromPoint(left + width / 2, top + height / 2)),

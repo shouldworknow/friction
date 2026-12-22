@@ -14,6 +14,8 @@ test.each([
   ["the escape hatch", "[#bada55]", "escape hatch [#bada55]"],
   ["a CSS variable", "var(--colors-gray-light-5)", "CSS variable"],
   ["a CSS variable within others", "calc(var(--anchor-width) + var(--gap))", "CSS variable"],
+  ["a measurement Base UI doesn't set", "var(--toast-width)", "CSS variable"],
+  ["a CSS variable with a fallback", "var(--gap, 4px)", "CSS variable"],
   ["a primitive color", "gray.light.5", "primitive color gray.light.5"],
   ["a primitive reference", "{colors.slate.dark.11}", "primitive color slate.dark.11"],
   ["white", "white", "primitive color white"],
@@ -32,6 +34,11 @@ test.each([
   ["a computed value", { type: "CallExpression" }],
   ["a missing value", null],
   ["a popup's measurement, which Base UI sets", literal("var(--anchor-width)")],
+  ["a panel's measured height, which Base UI sets", literal("var(--collapsible-panel-height)")],
+  [
+    "measurements combined with tokens",
+    literal("calc(var(--toast-index) * {spacing.2} - var(--toast-offset-y))"),
+  ],
 ])("allows %s", (_, value) => {
   expect(property("color", value)).toBeUndefined();
 });

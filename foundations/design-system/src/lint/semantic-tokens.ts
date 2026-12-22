@@ -7,11 +7,27 @@ import { ancestors, keyName, stringLiteral } from "./nodes.ts";
 const keywords = new Set(["transparent", "currentColor"]);
 const forcedOnly = new Set(["canvas"]);
 const primitives = new Set([...primitiveColors.keys()].filter((name) => !keywords.has(name)));
-// What Base UI measures and sets on a popup as it positions it, such as the
-// width of what opened it. No token can stand in for them, since a token is
-// resolved where it's defined, on the root.
-const positionerVariables =
-  /^var\(--(?:anchor-width|anchor-height|available-width|available-height|transform-origin)\)$/u;
+// What Base UI measures and sets on an element, such as the width of what
+// opened a popup, the height of a panel's detail or a toast's place in its
+// stack. No token can stand in for them, since a token is resolved where it's
+// defined, on the root.
+const measured = new Set([
+  "anchor-width",
+  "anchor-height",
+  "available-width",
+  "available-height",
+  "transform-origin",
+  "collapsible-panel-height",
+  "toast-index",
+  "toast-offset-y",
+  "toast-height",
+  "toast-frontmost-height",
+]);
+
+// Whether every CSS variable a value reads is one Base UI measures.
+function measuredOnly(value: string): boolean {
+  return [...value.matchAll(/var\(\s*--([\w-]+)/gu)].every(([, name]) => measured.has(name!));
+}
 // Conditions that match any themed ancestor rather than the nearest one.
 const themeConditions = new Set(["_dark", "_light", "_osDark", "_osLight"]);
 
@@ -56,7 +72,7 @@ function checkKey(name: string | undefined): string | undefined {
 function checkValue(value: string | undefined, forced: boolean): string | undefined {
   if (value === undefined) return undefined;
   if (/^\[[\s\S]*\]$/u.test(value)) return `Use a token instead of the escape hatch ${value}.`;
-  if (value.includes("var(--") && !positionerVariables.test(value))
+  if (value.includes("var(--") && !measuredOnly(value))
     return `Use a token instead of the CSS variable in ${value}.`;
   const color = referencedColor(value) ?? value;
   if (forced && forcedOnly.has(color)) return undefined;

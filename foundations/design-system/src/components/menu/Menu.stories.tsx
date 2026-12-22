@@ -122,7 +122,8 @@ export const Actions: Story = {
     const edges = [...menu.querySelectorAll("[role=menuitem], [class*=menu__groupLabel]")];
     await expect(edges).toHaveLength(4);
     await expect(lefts(edges).size).toBe(1);
-    // An item's corners follow the popup's.
+    // An item's corners follow the popup's, once it's grown to its size.
+    await settled();
     const first = screen.getByRole("menuitem", { name: "Copy Record" });
     await expect(radius(first)).toBe(nestedRadius(first, menu));
 

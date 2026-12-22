@@ -4,7 +4,14 @@ import { expect } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
 import { Link } from "../link/Link.tsx";
-import { middle, resolvedColor, resolvedLength, systemColor, whenForced } from "../testing.ts";
+import {
+  middle,
+  resolvedColor,
+  resolvedLength,
+  settled,
+  systemColor,
+  whenForced,
+} from "../testing.ts";
 import { ErrorState } from "./ErrorState.tsx";
 import { expectDrawingInPlace } from "./placement.ts";
 
@@ -80,6 +87,7 @@ export const FailedToLoad: Story = {
     const details = canvas.getByRole("button", { name: "Details" });
     await expect(canvas.getByText(detail)).not.toBeVisible();
     await userEvent.click(details);
+    await settled();
     await expect(canvas.getByText(detail)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Copy details" })).toBeVisible();
     // Details open on the same edge as the words.
