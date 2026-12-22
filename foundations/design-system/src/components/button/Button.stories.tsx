@@ -130,8 +130,8 @@ export const IconOnly: Story = {
     const { width, height } = button.getBoundingClientRect();
     await expect(width).toBe(height);
     await expect(`${height}px`).toBe(resolvedLength("sizes.control", canvasElement));
-    // Without a label to underline, the tint shows focus, and a tooltip
-    // shows the name.
+    // Without a label to underline, a bar beneath the icon shows focus, and
+    // a tooltip shows the name.
     await userEvent.tab();
     await expect(button).toHaveFocus();
     const tooltip = await screen.findByText("Next Finding");
@@ -139,6 +139,11 @@ export const IconOnly: Story = {
     await settled();
     const focused = focusedControlStyle(canvasElement);
     await expect(computedStyle(button, ...Object.keys(focused))).toEqual(focused);
+    if (!forcedColors()) {
+      await expect(getComputedStyle(button).boxShadow).toContain(
+        resolvedColor("focus.ring", canvasElement),
+      );
+    }
     await expect(tooltip.getBoundingClientRect().top).toBeGreaterThan(
       button.getBoundingClientRect().bottom,
     );

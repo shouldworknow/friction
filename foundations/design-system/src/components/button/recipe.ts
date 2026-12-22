@@ -42,8 +42,11 @@ export const button = defineRecipe({
         fontWeight: "medium",
       },
     },
-    // A square holding just an icon.
-    iconOnly: { true: { paddingInline: "0", aspectRatio: "square" } },
+    // A square holding just an icon. With no label to underline, a bar
+    // beneath the icon shows focus with the tint.
+    iconOnly: {
+      true: { paddingInline: "0", aspectRatio: "square", _focusVisible: { boxShadow: "focusBar" } },
+    },
     tone: {
       primary: {
         color: "accent.onSolid",

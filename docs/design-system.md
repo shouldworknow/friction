@@ -92,7 +92,7 @@ Define a few named materials, each combining fill, border, radius and shadow: th
 
 ### Focus
 
-Show keyboard focus on the control itself rather than with a ring around it. Underline a focused control's label, and tint controls without a fill of their own in slate, the link color, so focus stays distinct from hover. Thicken a focused field's edge in slate, inside the field. Mark a focused region, such as a tab panel, with a bar on its leading edge, and thicken a focused link's underline. Keep the system outline in forced colors.
+Show keyboard focus on the control itself rather than with a ring around it. Underline a focused control's label, or put a bar beneath its icon when it has only an icon, and tint controls without a fill of their own in slate, the link color, so focus stays distinct from hover. Thicken a focused field's edge in slate, inside the field. Mark a focused region, such as a tab panel, with a bar on its leading edge, and thicken a focused link's underline. Keep the system outline in forced colors.
 
 ### Motion
 
