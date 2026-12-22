@@ -15,10 +15,29 @@ type Slot =
   | "content"
   | "main"
   | "pane"
+  | "paneLine"
   | "drawer"
   | "drawerHeader";
 
-// Lines between regions are quiet, like other edges that organize content.
+// The quiet lines that set the header and pane apart from the page, like
+// other edges that organize content. The sidebar's is a panel's edge.
+const quietLines = {
+  blockStart: {
+    borderBlockStartWidth: "thin",
+    borderBlockStartStyle: "solid",
+    borderBlockStartColor: "border.quiet",
+  },
+  blockEnd: {
+    borderBlockEndWidth: "thin",
+    borderBlockEndStyle: "solid",
+    borderBlockEndColor: "border.quiet",
+  },
+  inlineStart: {
+    borderInlineStartWidth: "thin",
+    borderInlineStartStyle: "solid",
+    borderInlineStartColor: "border.quiet",
+  },
+} as const;
 
 export const shell = defineSlotRecipe({
   className: "shell",
@@ -35,6 +54,7 @@ export const shell = defineSlotRecipe({
     "content",
     "main",
     "pane",
+    "paneLine",
     "drawer",
     "drawerHeader",
   ],
@@ -89,9 +109,15 @@ export const shell = defineSlotRecipe({
       minHeight: "12",
       paddingInlineStart: "3",
       paddingInlineEnd: "3",
-      borderBlockEndWidth: "thin",
-      borderBlockEndStyle: "solid",
-      borderBlockEndColor: "border.default",
+      position: "relative",
+      // A quiet line beneath it, which stops short of its ends.
+      _after: {
+        content: '""',
+        position: "absolute",
+        insetBlockEnd: "0",
+        insetInline: "4",
+        ...quietLines.blockEnd,
+      },
       // Lined up with the main content beneath it.
       _sidebarBeside: { paddingInlineStart: "10" },
       _paneBeside: { paddingInlineStart: "8" },
@@ -123,20 +149,27 @@ export const shell = defineSlotRecipe({
       paddingBlock: "4",
       paddingInline: "4",
       _sidebarBeside: { paddingInline: "10" },
-      borderBlockStartWidth: "thin",
-      borderBlockStartStyle: "solid",
-      borderBlockStartColor: "border.default",
       _paneBeside: {
         flexShrink: "0",
         width: "pane",
         paddingInline: "4",
         overflowY: "auto",
-        borderBlockStartStyle: "none",
-        borderInlineStartWidth: "thin",
-        borderInlineStartStyle: "solid",
-        borderInlineStartColor: "border.default",
       },
       _focusVisible: focusEdge,
+    },
+    // A quiet line that sets the pane apart and stops short of its ends:
+    // above it, then beside it. Apart from the pane, so it stays put while
+    // the pane scrolls.
+    paneLine: {
+      flexShrink: "0",
+      marginInline: "4",
+      ...quietLines.blockStart,
+      _paneBeside: {
+        marginInline: "0",
+        marginBlock: "4",
+        borderBlockStartStyle: "none",
+        ...quietLines.inlineStart,
+      },
     },
     drawerHeader: { display: "flex", justifyContent: "flex-end", paddingBlockEnd: "2" },
     // Flush with the window's edge, so it has no border there.

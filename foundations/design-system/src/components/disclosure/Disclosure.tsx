@@ -1,5 +1,5 @@
 import { Collapsible } from "@base-ui/react/collapsible";
-import { ChevronRight } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { disclosure } from "../../../styled-system/recipes";
@@ -19,8 +19,8 @@ export interface DisclosureProps {
 
 /**
  * Detail a person shows or hides in place, such as a Step's Evidence, so a
- * view stays brief until they want more. Its chevron points at the detail
- * once it's shown.
+ * view stays brief until they want more. A chevron after its summary turns
+ * to point down at the detail once it's shown.
  *
  * ## When to use
  *
@@ -53,10 +53,10 @@ export function Disclosure({ summary, children, onOpenChange, ...state }: Disclo
       className={styles.root}
     >
       <Collapsible.Trigger className={styles.trigger}>
-        <span className={styles.icon}>
-          <Icon icon={ChevronRight} />
-        </span>
         <span className={styles.label}>{summary}</span>
+        <span className={styles.icon}>
+          <Icon icon={ChevronDown} />
+        </span>
       </Collapsible.Trigger>
       <Collapsible.Panel hiddenUntilFound className={styles.panel}>
         {children}

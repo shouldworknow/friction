@@ -3,14 +3,14 @@ import { defineSlotRecipe } from "@pandacss/dev";
 import { fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "backdrop" | "viewport" | "popup" | "header" | "description" | "actions";
+type Slot = "backdrop" | "viewport" | "popup" | "header" | "description" | "actions" | "close";
 
 const fadeInOut = fade("normal");
 
 export const dialog = defineSlotRecipe({
   className: "dialog",
   description: "A task that needs a person's attention before they return to the page.",
-  slots: ["backdrop", "viewport", "popup", "header", "description", "actions"],
+  slots: ["backdrop", "viewport", "popup", "header", "description", "actions", "close"],
   base: {
     backdrop: {
       position: "fixed",
@@ -49,6 +49,15 @@ export const dialog = defineSlotRecipe({
       flexWrap: "wrap",
       justifyContent: "flex-end",
       gap: "2",
+    },
+    // In the top corner, level with the title.
+    close: { position: "absolute", insetBlockStart: "4", insetInlineEnd: "4" },
+  },
+  variants: {
+    // A dialog a person can close from its corner, unlike a confirmation,
+    // which asks for a decision. Its title keeps clear of the close button.
+    closable: {
+      true: { popup: { position: "relative" }, header: { paddingInlineEnd: "8" } },
     },
   },
   staticCss: ["*"],

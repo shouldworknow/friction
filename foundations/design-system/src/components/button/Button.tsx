@@ -23,10 +23,11 @@ interface Shared extends Omit<BaseProps, "aria-label"> {
 interface Labelled extends Shared {
   /**
    * Primary for the one action that completes a dialog or form, secondary for
-   * every other action. Destructive completes a confirmation of something
-   * that can't be undone, such as deleting an Investigation.
+   * every other action. Plain for an action within something else, such as a
+   * toast's "Undo". Destructive completes a confirmation of something that
+   * can't be undone, such as deleting an Investigation.
    */
-  tone?: "primary" | "secondary" | "destructive";
+  tone?: "primary" | "secondary" | "plain" | "destructive";
   shortcut?: never;
   /**
    * Whether the action it started is under way, such as an Investigation
@@ -42,7 +43,8 @@ interface Labelled extends Shared {
 
 // A primary action always has a visible label, which also shows its focus.
 interface IconOnly extends Shared {
-  tone?: "secondary";
+  /** Plain, the default, in a toolbar or within something else; secondary where it stands alone. */
+  tone?: "plain" | "secondary";
   pending?: never;
   children?: never;
   /** Stands alone, for familiar actions in a toolbar, such as moving to the next Finding. */
@@ -62,25 +64,31 @@ interface IconOnly extends Shared {
 export type ButtonProps = Labelled | IconOnly;
 
 /**
- * A secondary button that opens something, such as a menu, popover or
- * dialog, which handles its click.
+ * A button that opens something, such as a menu, popover or dialog, which
+ * handles its click: secondary with a label, plain with an icon alone.
  */
 export type TriggerProps =
   | Omit<Labelled, "tone" | "onClick" | "type">
   | Omit<IconOnly, "tone" | "onClick" | "type">;
+
+// An icon alone usually sits in a toolbar, among other things.
+const defaultTone = (iconOnly: boolean) => (iconOnly ? "plain" : "secondary");
 
 /**
  * An action a person can take, such as starting an Investigation.
  *
  * ## When to use
  *
- * - **Secondary**, the default, for actions in views, headers and toolbars.
- *   Views have no primary button.
+ * - **Secondary**, the default, for actions that stand on their own, such as
+ *   in a view's header or a dialog. Views have no primary button.
  * - **Primary** for the one action that completes a dialog or form.
+ * - **Plain** for an action within something else, which already shows where
+ *   it is, such as a toast's "Undo" or a button inside a field.
  * - **Destructive** in place of the primary button, to confirm something that
  *   can't be undone, such as deleting an Investigation.
  * - **An icon alone** for familiar actions in a toolbar, such as moving to the
- *   next Finding. Its label shows in a tooltip.
+ *   next Finding. Its label shows in a tooltip. It's plain unless it stands
+ *   on its own.
  * - **Small** in a dense header or toolbar.
  *
  * ## Avoid
@@ -100,7 +108,7 @@ export type TriggerProps =
  *   under way in its label, such as "Starting…".
  */
 export function Button({
-  tone = "secondary",
+  tone,
   size = "default",
   icon,
   label,
@@ -121,7 +129,12 @@ export function Button({
       // A disabled icon-only button still shows its name on hover and focus,
       // and a pending one keeps the focus it had when pressed.
       focusableWhenDisabled={iconOnly || pending}
-      className={button({ tone, size, iconOnly, pending })}
+      className={button({
+        tone: tone ?? defaultTone(iconOnly),
+        size,
+        iconOnly,
+        pending,
+      })}
     >
       {pending ? <Icon icon={LoaderCircle} /> : icon && <Icon icon={icon} />}
       {children}

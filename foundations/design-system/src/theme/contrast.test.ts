@@ -30,6 +30,8 @@ const requirements = [
     background: ["error.surface", "warning.surface", "success.surface"],
     minimum: 4.5,
   },
+  // A change's badge.
+  { foreground: ["change"], background: ["changeSurface"], minimum: 4.5 },
   {
     foreground: ["border.control", "focus.ring"],
     background: ["error.surface", "warning.surface", "success.surface", "interpretation.surface"],
@@ -65,6 +67,7 @@ const requirements = [
 const decorative = [
   "backdrop",
   "border.default",
+  "border.quiet",
   "border.strong",
   // What's done shows against it; the track itself only sets the bar's extent.
   "progress.track",

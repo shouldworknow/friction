@@ -13,7 +13,7 @@ type FieldSlot =
   | "group"
   | "groupInput"
   | "affix"
-  | "row"
+  | "actions"
   | "narrow";
 
 // What a field says about itself, beneath its label or control.
@@ -47,7 +47,7 @@ export const field = defineSlotRecipe({
     "group",
     "groupInput",
     "affix",
-    "row",
+    "actions",
     "narrow",
   ],
   base: {
@@ -112,8 +112,8 @@ export const field = defineSlotRecipe({
     },
     // A number's group, narrow enough that its unit stays near it.
     narrow: { maxWidth: "numberField" },
-    // A control with buttons beside it, such as a secret field's.
-    row: { display: "flex", gap: "2" },
+    // Plain buttons inside a group's edge, after the input, such as a secret field's.
+    actions: { display: "flex", alignItems: "center", flexShrink: "0", paddingInlineEnd: "1" },
   },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<FieldSlot>);
@@ -191,8 +191,8 @@ export const choice = defineSlotRecipe({
     hint: { ...note, paddingInlineStart: "6" },
     // A switch's thumb, edged in its own fill, which forced colors paint as text, so it shows there too.
     thumb: {
-      width: "3",
-      height: "3",
+      width: "switchThumb",
+      height: "switchThumb",
       borderRadius: "full",
       background: "border.control",
       borderWidth: "thin",
@@ -201,8 +201,9 @@ export const choice = defineSlotRecipe({
       transitionProperty: "margin-inline-start",
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
+      // Across the track: its width less its edges, insets and thumb.
       "&[data-checked]": {
-        marginInlineStart: "5",
+        marginInlineStart: "3",
         background: "choice.onChecked",
         borderColor: "choice.onChecked",
       },
@@ -211,16 +212,21 @@ export const choice = defineSlotRecipe({
   variants: {
     kind: {
       checkbox: { control: { borderRadius: "sm" } },
-      radio: { control: { borderRadius: "full" } },
-      // A track whose thumb slides to the end when on. Its size excludes its
-      // edge and padding, so the thumb sits as far from each side.
+      // A ring with a dot when checked, lighter than a filled checkbox, since
+      // one of a group is always chosen.
+      radio: {
+        control: {
+          borderRadius: "full",
+          "&[data-checked]": { color: "choice.checked", background: "surface.panel" },
+        },
+      },
+      // A track whose thumb slides to the end when on.
       switch: {
         control: {
-          boxSizing: "content-box",
           justifyContent: "flex-start",
-          width: "8",
-          height: "5",
-          paddingInline: "1",
+          width: "switchWidth",
+          height: "switchHeight",
+          paddingInline: "switchInset",
           borderRadius: "full",
         },
         // The hint sits under the label, past the control, whatever its width.

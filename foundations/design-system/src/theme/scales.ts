@@ -9,6 +9,10 @@ export const scales = defineTokens({
     ...space,
     // Centers a line of text in a target, while a second line can follow.
     lineInTarget: { value: "calc(({sizes.targetMin} - 1lh) / 2)" },
+    // Centers a switch's thumb in its track, as far from each side.
+    switchInset: {
+      value: "calc(({sizes.switchHeight} - {sizes.switchThumb}) / 2 - {borderWidths.thin})",
+    },
   },
   sizes: {
     ...space,
@@ -37,6 +41,11 @@ export const scales = defineTokens({
     commandPaletteResults: { value: "24rem" },
     // A number field's width, enough for a long number and its unit.
     numberField: { value: "12rem" },
+    // A switch: as tall as a checkbox, so it keeps in proportion with the
+    // text beside it, and wide enough for its thumb to travel.
+    switchWidth: { value: "1.75rem" },
+    switchHeight: { value: "1rem" },
+    switchThumb: { value: "0.625rem" },
     // The least a shortened name shows before the names around it give way.
     shortened: { value: "8rem" },
   },

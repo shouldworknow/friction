@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 
 import { token } from "../../../styled-system/tokens";
-import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import { computedStyle, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { RadioGroup } from "./RadioGroup.tsx";
 
 const meta = {
@@ -49,8 +49,15 @@ export const RunsToRepeat: Story = {
     await expect(args.onValueChange).toHaveBeenLastCalledWith("affected", expect.anything());
     await expect(affected.querySelector("svg")).toBeVisible();
     await settled();
-    await expect(getComputedStyle(affected).backgroundColor).toBe(
-      whenForced(systemColor("Canvas"), resolvedColor("choice.checked", canvasElement)),
+    // A ring with a dot, both in the checked color.
+    await expect(computedStyle(affected, "border-top-color", "color")).toEqual(
+      whenForced(
+        { "border-top-color": systemColor("CanvasText"), color: systemColor("CanvasText") },
+        {
+          "border-top-color": resolvedColor("choice.checked", canvasElement),
+          color: resolvedColor("choice.checked", canvasElement),
+        },
+      ),
     );
 
     await userEvent.keyboard("{ArrowUp}");

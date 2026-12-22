@@ -9,6 +9,11 @@ export interface StrictRecipe {
   description: string;
   base: SystemStyleObject;
   variants?: Record<string, Record<string, SystemStyleObject>>;
+  /** Styles for a combination of variants, such as a plain button with an icon alone. */
+  compoundVariants?: ({ css: SystemStyleObject } & Record<
+    string,
+    string | boolean | SystemStyleObject
+  >)[];
   defaultVariants?: Record<string, string>;
   staticCss: ["*"];
 }

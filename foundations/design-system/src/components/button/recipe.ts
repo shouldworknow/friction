@@ -55,6 +55,15 @@ export const button = defineRecipe({
         _hoverEnabled: { background: "surface.hover" },
         _focusVisible: focusTint,
       },
+      // Within something else, such as a toast or a field: no edge or fill
+      // until hovered, since its label or icon already shows it.
+      plain: {
+        color: "text.default",
+        background: "transparent",
+        borderColor: "transparent",
+        _hoverEnabled: { background: "surface.hover" },
+        _focusVisible: focusTint,
+      },
       destructive: {
         color: "destructive.onSolid",
         background: "destructive.solid",
@@ -69,5 +78,13 @@ export const button = defineRecipe({
       true: { _disabled: { cursor: "progress" }, "& > svg": { animation: "loading" } },
     },
   },
+  compoundVariants: [
+    // A plain icon stays quiet beside the text it sits among until hovered.
+    {
+      tone: "plain" as const,
+      iconOnly: true as const,
+      css: { color: "text.muted", _hoverEnabled: { color: "text.default" } },
+    },
+  ],
   staticCss: ["*"],
 } satisfies StrictRecipe);

@@ -44,6 +44,10 @@ export const semanticColors = defineSemanticTokens.colors({
       description: "The edge of a panel, and dividers within it.",
       value: { base: "{colors.gray.light.6}", _dark: "{colors.gray.dark.6}" },
     },
+    quiet: {
+      description: "Sets parts of a page apart without dividing it, such as the shell's header.",
+      value: { base: "{colors.gray.light.4}", _dark: "{colors.gray.dark.5}" },
+    },
     strong: {
       description: "Edges that need more weight than a panel's, such as a table header.",
       value: { base: "{colors.gray.light.7}", _dark: "{colors.gray.dark.7}" },
@@ -246,6 +250,16 @@ export const semanticColors = defineSemanticTokens.colors({
     worse: {
       description: "A change for the worse.",
       value: { base: "{colors.orange.light.11}", _dark: "{colors.orange.dark.11}" },
+    },
+  },
+  changeSurface: {
+    better: {
+      description: "Behind a change for the better, such as an Improvement's badge.",
+      value: { base: "{colors.teal.light.2}", _dark: "{colors.teal.dark.3}" },
+    },
+    worse: {
+      description: "Behind a change for the worse, such as a Regression's badge.",
+      value: { base: "{colors.orange.light.2}", _dark: "{colors.orange.dark.3}" },
     },
   },
 });

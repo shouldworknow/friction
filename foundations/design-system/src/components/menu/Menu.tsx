@@ -1,6 +1,13 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { Check, ChevronDown } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import {
+  Children,
+  type ComponentProps,
+  createContext,
+  isValidElement,
+  type ReactNode,
+  use,
+} from "react";
 
 import { menu } from "../../../styled-system/recipes";
 import { Button, type TriggerProps } from "../button/Button.tsx";
@@ -141,18 +148,36 @@ function Popup({ children }: MenuPopupProps) {
   return (
     <BaseMenu.Portal>
       <BaseMenu.Positioner side="bottom" align="start" sideOffset={4} className={styles.positioner}>
-        <BaseMenu.Popup className={styles.popup}>{children}</BaseMenu.Popup>
+        <BaseMenu.Popup className={styles.popup}>
+          <Glyphs value={hasGlyphs(children)}>{children}</Glyphs>
+        </BaseMenu.Popup>
       </BaseMenu.Positioner>
     </BaseMenu.Portal>
   );
 }
 
 /**
- * An item's leading column: its icon, or the check of a chosen one. Every
- * item keeps it, even empty, so labels line up.
+ * Whether items keep a leading column: where one of them beside each other
+ * has an icon or a check, so their labels line up. Without one, labels start
+ * at the items' edge.
  */
-function Glyph({ children }: { children?: ReactNode }) {
-  return <span className={styles.glyph}>{children}</span>;
+const Glyphs = createContext(true);
+
+function hasGlyphs(children: ReactNode) {
+  return Children.toArray(children).some(
+    (child) =>
+      isValidElement<{ icon?: LucideIcon }>(child) &&
+      (child.props.icon !== undefined || child.type === CheckboxItem),
+  );
+}
+
+/**
+ * An item's leading column: its icon, or the check of a chosen one, which
+ * keeps its column even while empty.
+ */
+function Glyph({ children, check = false }: { children?: ReactNode; check?: boolean }) {
+  const glyphs = use(Glyphs);
+  return (check || glyphs) && <span className={styles.glyph}>{children}</span>;
 }
 
 function Item({ children, icon, tone = "default", shortcut, onClick, disabled }: MenuItemProps) {
@@ -190,7 +215,7 @@ function Group({ label, children }: MenuGroupProps) {
   return (
     <BaseMenu.Group>
       <BaseMenu.GroupLabel className={styles.groupLabel}>{label}</BaseMenu.GroupLabel>
-      {children}
+      <Glyphs value={hasGlyphs(children)}>{children}</Glyphs>
     </BaseMenu.Group>
   );
 }
@@ -215,7 +240,7 @@ function RadioGroup<Value extends string>({
           disabled={option.disabled}
           className={styles.item}
         >
-          <Glyph>
+          <Glyph check>
             <BaseMenu.RadioItemIndicator>
               <Icon icon={Check} />
             </BaseMenu.RadioItemIndicator>
@@ -235,7 +260,7 @@ function CheckboxItem({ checked, onCheckedChange, children, disabled }: MenuChec
       disabled={disabled}
       className={styles.item}
     >
-      <Glyph>
+      <Glyph check>
         <BaseMenu.CheckboxItemIndicator>
           <Icon icon={Check} />
         </BaseMenu.CheckboxItemIndicator>

@@ -79,7 +79,7 @@ const { viewport } = toast();
  *   moves through them and their buttons.
  * - Assistive technologies hear each toast in turn, without interrupting,
  *   an error too.
- * - Its icon names its tone, such as "Warning", and its color repeats it.
+ * - Its icon names its tone, such as "Warning", and its tint repeats it.
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [manager] = useState(() => BaseToast.createToastManager());
@@ -153,7 +153,7 @@ function Item({ toast: shown }: { toast: BaseToast.Root.ToastObject }) {
       </BaseToast.Content>
       <div className={styles.actions}>
         {shown.actionProps && (
-          <BaseToast.Action className={button({ tone: "secondary", size: "small" })} />
+          <BaseToast.Action className={button({ tone: "plain", size: "small" })} />
         )}
         <BaseToast.Close render={<Button size="small" icon={X} label="Dismiss" />} />
       </div>

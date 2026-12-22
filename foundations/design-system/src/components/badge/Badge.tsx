@@ -4,7 +4,7 @@ import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 type BadgeTone =
   | {
       /** What the color means. The label says the same in words. */
-      tone?: "neutral" | "interpretation";
+      tone?: "neutral" | "success" | "warning" | "error" | "interpretation";
       /** A shape that tells kinds apart without relying on color. */
       icon?: LucideIcon;
     }
@@ -18,7 +18,7 @@ type BadgeTone =
 export type BadgeProps = BadgeTone & {
   /** Marks something not yet settled, such as a Hypothesis, with a dashed edge. */
   tentative?: boolean;
-  /** Drops the frame, for dense views such as a table, where frames pile up. */
+  /** Drops the tint, for dense views such as a table, where tints pile up. */
   plain?: boolean;
   children: string;
 };
@@ -31,16 +31,19 @@ export type BadgeProps = BadgeTone & {
  *
  * - **Neutral**, the default, to classify without drawing attention, such as
  *   an Actor's kind.
+ * - **Success**, **warning** and **error**, the tones notices and toasts use,
+ *   for an outcome, such as a check that passed or failed.
  * - **Interpretation** for Friction's own classification, such as a
  *   Hypothesis, in the accent.
  * - **Tentative** for something not yet settled, such as a Hypothesis, with a
  *   dashed edge.
  * - **Better** and **worse** for a change, such as an Improvement or a
- *   Regression, always with an icon whose shape says which way.
+ *   Regression, always with an icon whose shape says which way. A change
+ *   isn't an outcome, so these have colors of their own.
  * - **An icon** where a shape helps tell kinds apart, such as a person from
  *   an AI agent.
- * - **Plain**, without its frame, in dense views such as a table, where
- *   frames pile up.
+ * - **Plain**, without its tint, in dense views such as a table, where tints
+ *   pile up.
  *
  * ## Avoid
  *
@@ -54,6 +57,7 @@ export type BadgeProps = BadgeTone & {
  *   text. Its icon is hidden from them.
  * - Color never says it alone: a change for better or worse always has an
  *   icon whose shape says which way.
+ * - Color never says it alone: a badge with a tone says it in words too.
  * - Forced colors set its words and edge in the system's text color.
  */
 export function Badge({

@@ -66,13 +66,12 @@ export const menu = defineSlotRecipe({
     label: { flex: "1", minWidth: "0" },
     // At the end of the row, apart from the label.
     shortcut: { display: "flex", marginInlineStart: "4" },
-    // In line with the labels of its items: past their padding, icon column and gap.
+    // At its items' edge, where their icons or labels start.
     groupLabel: {
       display: "flex",
       alignItems: "center",
       minHeight: "control",
-      paddingInlineStart: "8",
-      paddingInlineEnd: "2",
+      paddingInline: "2",
       textStyle: "interface.12",
       fontWeight: "medium",
       color: "text.muted",

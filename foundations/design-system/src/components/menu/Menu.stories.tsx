@@ -75,7 +75,7 @@ const lefts = (elements: Element[]) =>
 /**
  * Actions on something, such as a Record, behind a button with only an icon,
  * which names them in its tooltip. An icon can lead an action; labels line
- * up whether or not one does, and with the name of their group.
+ * up whether or not one does, and the group's name starts where its icons do.
  */
 export const Actions: Story = {
   render: () => (
@@ -105,9 +105,14 @@ export const Actions: Story = {
       "aria-disabled",
       "true",
     );
-    const labels = [...menu.querySelectorAll("[class*=menu__label], [class*=menu__groupLabel]")];
-    await expect(labels).toHaveLength(4);
+    // Labels line up whether or not an icon leads them, and the group's
+    // name starts at its items' edge, where their icons do.
+    const labels = [...menu.querySelectorAll("[class*=menu__label]")];
+    await expect(labels).toHaveLength(3);
     await expect(lefts(labels).size).toBe(1);
+    const edges = [...menu.querySelectorAll("[role=menuitem], [class*=menu__groupLabel]")];
+    await expect(edges).toHaveLength(4);
+    await expect(lefts(edges).size).toBe(1);
 
     await userEvent.click(screen.getByRole("menuitem", { name: "Copy Record" }));
     await expect(copied).toHaveBeenCalledOnce();

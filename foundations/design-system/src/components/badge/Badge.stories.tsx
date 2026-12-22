@@ -1,5 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Bot, TrendingDown, TrendingUp, UserRound } from "lucide-react";
+import {
+  Bot,
+  CircleCheck,
+  CircleX,
+  TrendingDown,
+  TrendingUp,
+  TriangleAlert,
+  UserRound,
+} from "lucide-react";
 import { expect } from "storybook/test";
 
 import { Inline } from "../layout/Layout.tsx";
@@ -61,15 +69,48 @@ export const Hypothesis: Story = {
       whenForced(systemColor("CanvasText"), resolvedColor("interpretation.text", canvasElement)),
     );
     await expect(getComputedStyle(hypothesis).borderTopColor).toBe(
-      whenForced(systemColor("CanvasText"), resolvedColor("interpretation.edge", canvasElement)),
+      whenForced(systemColor("CanvasText"), resolvedColor("interpretation.text", canvasElement)),
     );
+  },
+};
+
+/**
+ * An outcome, such as a check that passed or failed, in the tones notices and
+ * toasts use. Each has an icon, so the color never says it alone.
+ */
+export const Outcomes: Story = {
+  args: { children: "Passed" },
+  render: () => (
+    <Inline gap={2} align="center">
+      <Badge tone="success" icon={CircleCheck}>
+        Passed
+      </Badge>
+      <Badge tone="warning" icon={TriangleAlert}>
+        Interrupted
+      </Badge>
+      <Badge tone="error" icon={CircleX}>
+        Failed
+      </Badge>
+    </Inline>
+  ),
+  play: async ({ canvas, canvasElement }) => {
+    for (const [label, tone] of [
+      ["Passed", "success"],
+      ["Interrupted", "warning"],
+      ["Failed", "error"],
+    ] as const) {
+      const badge = canvas.getByText(label);
+      await expect(getComputedStyle(badge).backgroundColor).toBe(
+        whenForced(systemColor("Canvas"), resolvedColor(`${tone}.surface`, canvasElement)),
+      );
+    }
   },
 };
 
 /**
  * A change for better or worse, such as an Improvement or a Regression, takes
  * a color of its own and an icon whose shape says which way, so the color
- * never says it alone. In a dense view, such as a table, it drops its frame.
+ * never says it alone. In a dense view, such as a table, it drops its tint.
  */
 export const ImprovementOrRegression: Story = {
   name: "Improvement or Regression",

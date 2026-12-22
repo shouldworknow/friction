@@ -28,13 +28,15 @@ export const Playground: Story = {};
 
 // How far the chevron has turned, in degrees.
 const turned = (trigger: HTMLElement) => {
-  const { a, b } = new DOMMatrix(getComputedStyle(trigger.querySelector("span")!).transform);
+  const { a, b } = new DOMMatrix(
+    getComputedStyle(trigger.querySelector("span:last-child")!).transform,
+  );
   return Math.round((Math.atan2(b, a) * 180) / Math.PI);
 };
 
 /**
  * Detail shown or hidden in place, by clicking its summary or with Enter or
- * Space. Its chevron turns to point at it, and focus tints and underlines
+ * Space. Its chevron turns down to point at it, and focus tints and underlines
  * the summary.
  */
 export const ShownAndHidden: Story = {
@@ -49,11 +51,11 @@ export const ShownAndHidden: Story = {
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     await expect(detail).toBeVisible();
     await settled();
-    await expect(turned(trigger)).toBe(90);
+    await expect(turned(trigger)).toBe(0);
     await userEvent.keyboard(" ");
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await settled();
-    await expect(turned(trigger)).toBe(0);
+    await expect(turned(trigger)).toBe(-90);
 
     trigger.blur();
     await userEvent.tab();
@@ -70,7 +72,7 @@ export const ShownAndHidden: Story = {
     await expect(trigger).toHaveAttribute("aria-expanded", "true");
     await expect(detail).toBeVisible();
     await expect(args.onOpenChange).toHaveBeenLastCalledWith(true);
-    // Lined up with the summary, past the chevron.
+    // Lined up with the summary.
     await expect(detail.getBoundingClientRect().left).toBe(
       canvas.getByText("Run configuration").getBoundingClientRect().left,
     );

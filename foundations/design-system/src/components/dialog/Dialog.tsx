@@ -1,10 +1,11 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import { X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 import { dialog, heading } from "../../../styled-system/recipes";
 import { Button, type TriggerProps } from "../button/Button.tsx";
 
-const styles = dialog();
+const styles = dialog({ closable: true });
 
 export type DialogRootProps = Pick<
   ComponentProps<typeof BaseDialog.Root>,
@@ -57,7 +58,8 @@ export interface DialogSectionProps {
  * - Focus moves into it, stays there while it's open, and returns to its
  *   trigger when it closes. The rest of the page is hidden from assistive
  *   technologies meanwhile.
- * - Escape, its `Close` or a click outside closes it.
+ * - Escape, its `Close`, the close button in its corner or a click outside
+ *   closes it. The close button comes last for the keyboard, after the task.
  * - Taller than the window, such as at high zoom, it scrolls from its title
  *   down to its actions.
  */
@@ -85,6 +87,10 @@ function Popup({ title, description, children }: DialogPopupProps) {
             )}
           </div>
           {children}
+          {/* Last, so focus reaches the task before it. */}
+          <span className={styles.close}>
+            <BaseDialog.Close render={<Button size="small" icon={X} label="Close" />} />
+          </span>
         </BaseDialog.Popup>
       </BaseDialog.Viewport>
     </BaseDialog.Portal>

@@ -42,6 +42,8 @@ export interface SecretFieldProps {
  * - A secret Friction made, such as a token, which a person copies rather
  *   than types: make it read-only and offer to copy it.
  *
+ * Its buttons to show and copy the secret sit inside its edge, after it.
+ *
  * ## Avoid
  *
  * - Text that isn't secret: use a `TextField`.
@@ -73,7 +75,11 @@ export function SecretField({
   const secret = value ?? typed;
   return (
     <Frame label={label} description={description} error={error} name={name} disabled={disabled}>
-      <div className={styles.row}>
+      <div
+        className={styles.group}
+        data-invalid={error ? "" : undefined}
+        data-disabled={disabled ? "" : undefined}
+      >
         <Field.Control
           {...control}
           value={secret}
@@ -91,18 +97,19 @@ export function SecretField({
           data-lpignore="true"
           data-bwignore=""
           data-form-type="other"
-          className={styles.input}
+          className={styles.groupInput}
         />
-        <Button
-          icon={shown ? EyeOff : Eye}
-          label={showLabel}
-          aria-pressed={shown}
-          disabled={disabled}
-          onClick={() => setShown(!shown)}
-        />
-        {copyLabel && (
-          <CopyButton text={secret} label={copyLabel} size="default" disabled={disabled === true} />
-        )}
+        <div className={styles.actions}>
+          <Button
+            size="small"
+            icon={shown ? EyeOff : Eye}
+            label={showLabel}
+            aria-pressed={shown}
+            disabled={disabled}
+            onClick={() => setShown(!shown)}
+          />
+          {copyLabel && <CopyButton text={secret} label={copyLabel} disabled={disabled === true} />}
+        </div>
       </div>
     </Frame>
   );

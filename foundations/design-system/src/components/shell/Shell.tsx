@@ -255,10 +255,13 @@ function Main({ children }: ShellMainProps) {
 /** Supports the main content, such as a Finding's Evidence. */
 function Pane({ children, ...props }: ShellPaneProps) {
   return (
-    // Focusable, so a keyboard can scroll it even when it holds only text.
-    <aside {...props} tabIndex={0} className={styles.pane}>
-      {children}
-    </aside>
+    <>
+      <div className={styles.paneLine} />
+      {/* Focusable, so a keyboard can scroll it even when it holds only text. */}
+      <aside {...props} tabIndex={0} className={styles.pane}>
+        {children}
+      </aside>
+    </>
   );
 }
 

@@ -44,12 +44,22 @@ export const toast = defineSlotRecipe({
     actions: { display: "flex", alignItems: "center", gap: "1", flexShrink: "0" },
   },
   variants: {
-    // The icon carries the tone's color, as on a notice.
+    // Tinted with its tone, as a notice is, so the outcome shows at a glance.
+    // The icon's shape and the words say the same.
     tone: {
       neutral: { icon: { color: "text.muted" } },
-      success: { icon: { color: "success.text" } },
-      warning: { icon: { color: "warning.text" } },
-      error: { icon: { color: "error.text" } },
+      success: {
+        toast: { background: "success.surface", borderColor: "success.border" },
+        icon: { color: "success.text" },
+      },
+      warning: {
+        toast: { background: "warning.surface", borderColor: "warning.border" },
+        icon: { color: "warning.text" },
+      },
+      error: {
+        toast: { background: "error.surface", borderColor: "error.border" },
+        icon: { color: "error.text" },
+      },
     },
   },
   defaultVariants: { tone: "neutral" as const },

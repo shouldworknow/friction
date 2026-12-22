@@ -11,12 +11,12 @@ export const disclosure = defineSlotRecipe({
   slots: ["root", "trigger", "icon", "label", "panel"],
   base: {
     root: { display: "flex", flexDirection: "column" },
-    // Only the chevron and its words respond to the pointer, as on a checkbox.
+    // Only its words and the chevron after them respond to the pointer.
     trigger: {
       display: "flex",
       alignItems: "center",
       alignSelf: "flex-start",
-      gap: "2",
+      gap: "1",
       minHeight: "control",
       padding: "0",
       textStyle: "interface.14",
@@ -29,18 +29,19 @@ export const disclosure = defineSlotRecipe({
       // Its label shows focus, with a ring of its own in forced colors.
       _focusVisible: { outlineStyle: "none" },
     },
-    // Points at the detail: across while hidden, down once shown.
+    // Points across while hidden, and down at the detail once shown.
     icon: {
       display: "flex",
       color: "text.muted",
       transitionProperty: "transform",
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
-      "[data-panel-open] > &": { transform: "rotate(90deg)" },
+      transform: "rotate(-90deg)",
+      "[data-panel-open] > &": { transform: "rotate(0deg)" },
     },
     label: { "button:focus-visible > &": { ...focusUnderline, ...focusTint } },
-    // Lined up with the label, past the chevron.
-    panel: { paddingInlineStart: "6", paddingBlockEnd: "2" },
+    // Lined up with the summary.
+    panel: { paddingBlockEnd: "2" },
   },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<Slot>);

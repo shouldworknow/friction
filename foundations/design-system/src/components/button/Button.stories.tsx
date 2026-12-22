@@ -7,6 +7,7 @@ import { Inline } from "../layout/Layout.tsx";
 import {
   computedStyle,
   focusedControlStyle,
+  forcedColors,
   onPlatform,
   resolvedColor,
   resolvedLength,
@@ -54,6 +55,31 @@ export const Secondary: Story = {
   args: { children: "Compare" },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Compare" });
+    await userEvent.tab();
+    await expect(button).toHaveFocus();
+    await settled();
+    const focused = focusedControlStyle(canvasElement);
+    await expect(computedStyle(button, ...Object.keys(focused))).toEqual(focused);
+    await userEvent.keyboard("{Enter}");
+    await expect(args.onClick).toHaveBeenCalledOnce();
+  },
+};
+
+/**
+ * An action within something else, which already shows where it is, such as
+ * a toast's "Undo". It has no edge or fill until hovered.
+ */
+export const Plain: Story = {
+  args: { tone: "plain", children: "Undo" },
+  play: async ({ args, canvas, canvasElement, userEvent }) => {
+    const button = canvas.getByRole("button", { name: "Undo" });
+    // Forced colors draw every button's edge in the system's colors.
+    if (!forcedColors()) {
+      await expect(computedStyle(button, "background-color", "border-top-color")).toEqual({
+        "background-color": "rgba(0, 0, 0, 0)",
+        "border-top-color": "rgba(0, 0, 0, 0)",
+      });
+    }
     await userEvent.tab();
     await expect(button).toHaveFocus();
     await settled();
