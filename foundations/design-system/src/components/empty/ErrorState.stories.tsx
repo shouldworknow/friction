@@ -18,7 +18,11 @@ const meta = {
       options: ["None", "Button", "Link"],
       mapping: {
         None: undefined,
-        Button: <Button icon={RotateCcw}>Try again</Button>,
+        Button: (
+          <Button size="small" icon={RotateCcw}>
+            Try again
+          </Button>
+        ),
         Link: <Link href="/runs">Go to Runs</Link>,
       },
     },
@@ -35,7 +39,11 @@ export const Playground: Story = {
   args: {
     title: "Couldn’t load Runs",
     description: "Friction couldn’t reach its server. Check that it’s running, then try again.",
-    action: <Button icon={RotateCcw}>Try again</Button>,
+    action: (
+      <Button size="small" icon={RotateCcw}>
+        Try again
+      </Button>
+    ),
     detail: "GET /api/runs failed: connect ECONNREFUSED 127.0.0.1:4317 (request 2b81d0c4)",
   },
 };
@@ -49,7 +57,11 @@ export const FailedToLoad: Story = {
   args: {
     title: "Couldn’t load Findings",
     description: "Friction couldn’t reach its server. Check that it’s running, then try again.",
-    action: <Button icon={RotateCcw}>Try again</Button>,
+    action: (
+      <Button size="small" icon={RotateCcw}>
+        Try again
+      </Button>
+    ),
     detail,
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
@@ -109,7 +121,11 @@ export const Inline: Story = {
     layout: "inline",
     title: "Couldn’t load Runs",
     description: "Friction couldn’t reach its server.",
-    action: <Button icon={RotateCcw}>Try again</Button>,
+    action: (
+      <Button size="small" icon={RotateCcw}>
+        Try again
+      </Button>
+    ),
     detail,
   },
   play: async ({ canvas, canvasElement }) => {

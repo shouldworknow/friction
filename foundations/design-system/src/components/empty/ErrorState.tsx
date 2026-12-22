@@ -14,10 +14,7 @@ export interface ErrorStateProps {
   title: string;
   /** Why, if known, and what a person can do, in a sentence. */
   description?: string;
-  /**
-   * What a person can do about it, such as a `Button` with an icon to try
-   * again. Its buttons are small, so its words lead.
-   */
+  /** What a person can do about it, such as a small `Button` to try again. */
   action?: ReactNode;
   /**
    * Technical detail for a report, such as the error and a request's
@@ -51,7 +48,9 @@ export interface ErrorStateProps {
  *   identifier. It stays hidden until asked for, and can be copied.
  *
  * Say what failed in its title, such as "Couldn’t load Findings", and why,
- * if known, and what a person can do in its description.
+ * if known, and what a person can do in its description. Give its action as
+ * a small secondary `Button` with an icon, such as "Try again", so its words
+ * lead.
  *
  * ## Avoid
  *

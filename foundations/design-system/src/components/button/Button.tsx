@@ -1,6 +1,6 @@
 import { Button as BaseButton } from "@base-ui/react/button";
 import { LoaderCircle } from "lucide-react";
-import { type ComponentProps, type ReactNode, createContext, use } from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { button } from "../../../styled-system/recipes";
 import type { Contract } from "../contract.ts";
@@ -15,22 +15,10 @@ type BaseProps = Omit<
   "nativeButton" | "focusableWhenDisabled" | "children"
 >;
 
-type ButtonSize = "default" | "small";
-
 interface Shared extends Omit<BaseProps, "aria-label"> {
-  /**
-   * Small fits a dense header or toolbar, or follows words that explain it.
-   * Within something that sizes its actions, such as an empty state, it's
-   * that size unless given one.
-   */
-  size?: ButtonSize;
+  /** Small fits a dense header or toolbar, or follows the words that explain it. */
+  size?: "default" | "small";
 }
-
-/**
- * The size of the buttons within, unless they say otherwise, for something
- * whose actions follow its words, such as an empty state's.
- */
-export const ActionSize = createContext<ButtonSize>("default");
 
 interface Labelled extends Shared {
   /**
@@ -103,8 +91,7 @@ const defaultTone = (iconOnly: boolean) => (iconOnly ? "plain" : "secondary");
  *   on its own.
  * - **Small** in a dense header or toolbar, and after the words that explain
  *   it, such as an empty state's action, so the words lead. Keep its icon,
- *   which says what it does at a glance. An empty or error state makes its
- *   buttons small already.
+ *   which says what it does at a glance.
  *
  * ## Avoid
  *
@@ -124,7 +111,7 @@ const defaultTone = (iconOnly: boolean) => (iconOnly ? "plain" : "secondary");
  */
 export function Button({
   tone,
-  size,
+  size = "default",
   icon,
   label,
   pending = false,
@@ -135,7 +122,6 @@ export function Button({
 }: ButtonProps) {
   const iconOnly = label !== undefined;
   const mac = useApple();
-  const around = use(ActionSize);
   const element = (
     <BaseButton
       {...props}
@@ -147,7 +133,7 @@ export function Button({
       focusableWhenDisabled={iconOnly || pending}
       className={button({
         tone: tone ?? defaultTone(iconOnly),
-        size: size ?? around,
+        size,
         iconOnly,
         pending,
       })}

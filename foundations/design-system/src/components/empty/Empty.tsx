@@ -19,10 +19,7 @@ export interface EmptyProps {
    * nothing yet draws it.
    */
   icon?: LucideIcon;
-  /**
-   * The one action that fills it, if a person can take one, such as a
-   * `Button` with an icon. Its buttons are small, so its words lead.
-   */
+  /** The one action that fills it, if a person can take one, such as a small `Button`. */
   action?: ReactNode;
   /**
    * A page, for a whole view, shows a drawing; inline, for part of one, such
@@ -51,6 +48,10 @@ export interface EmptyProps {
  * Say what isn't there in its title, such as "No Findings yet" or "No
  * Findings match your filters", and why, or what will fill it, in its
  * description. Add to the title rather than repeat it.
+ *
+ * Give its action as a small secondary `Button` with an icon, such as "Start
+ * an Investigation" with a plus, so its words lead and the icon says what the
+ * action does at a glance.
  *
  * ## Avoid
  *

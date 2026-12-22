@@ -47,7 +47,7 @@ export const scales = defineTokens({
     // A command palette's width, enough for a result and where it sits, and
     // its results' height, enough for about ten.
     commandPalette: { value: "36rem" },
-    commandPaletteResults: { value: "24rem" },
+    commandPaletteResults: { value: "28rem" },
     // A command palette's result, roomier than a menu's item, as in a launcher.
     commandResult: { value: "2.25rem" },
     // A number field's width, enough for a long number and its unit.

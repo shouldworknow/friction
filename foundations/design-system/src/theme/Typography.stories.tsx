@@ -39,6 +39,15 @@ const samples = [
     ),
   },
   {
+    style: "interface.16",
+    sample: (
+      // A launcher's field, such as the command palette's.
+      <p className={css({ textStyle: "interface.16", color: "text.muted", margin: "0" })}>
+        Search or go to…
+      </p>
+    ),
+  },
+  {
     style: "interface.14",
     sample: (
       <p className={css({ textStyle: "interface.14", margin: "0" })}>

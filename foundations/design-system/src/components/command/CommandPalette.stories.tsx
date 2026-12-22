@@ -4,7 +4,14 @@ import { useEffect, useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
-import { keysShown, resolvedLength, settled } from "../testing.ts";
+import {
+  keysShown,
+  resolvedColor,
+  resolvedLength,
+  settled,
+  systemColor,
+  whenForced,
+} from "../testing.ts";
 import { type Command, type CommandGroup, CommandPalette } from "./CommandPalette.tsx";
 import { framed } from "../docs.ts";
 
@@ -185,6 +192,11 @@ export const Open: Story = {
       resolvedLength("fontSizes.16", canvasElement),
     );
     await expect(search.parentElement?.querySelector("svg")).not.toBeNull();
+    const line = getComputedStyle(search.parentElement!);
+    await expect(line.borderBottomStyle).toBe("solid");
+    await expect(line.borderBottomColor).toBe(
+      whenForced(systemColor("CanvasText"), resolvedColor("border.strong", canvasElement)),
+    );
     // Roomy results.
     await expect(`${options()[0]!.offsetHeight}px`).toBe(
       resolvedLength("sizes.commandResult", canvasElement),

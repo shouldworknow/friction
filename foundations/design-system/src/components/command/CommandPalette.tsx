@@ -123,7 +123,11 @@ interface ResultProps {
 function Result({ command, query, onChosen }: ResultProps) {
   const glyph = command.concept ? conceptIcons[command.concept] : command.icon;
   return (
-    <Autocomplete.Item value={command} onClick={() => onChosen(command)} className={items.item}>
+    <Autocomplete.Item
+      value={command}
+      onClick={() => onChosen(command)}
+      className={`${items.item} ${styles.result}`}
+    >
       <span className={items.glyph}>{glyph && <Icon icon={glyph} />}</span>
       <span className={styles.name}>
         <Marked text={command.label} query={query} />

@@ -1,5 +1,6 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
+import { withoutRing } from "../../theme/focus.ts";
 import { fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
@@ -11,6 +12,7 @@ type Slot =
   | "body"
   | "results"
   | "group"
+  | "result"
   | "name"
   | "within"
   | "match"
@@ -30,6 +32,7 @@ export const commandPalette = defineSlotRecipe({
     "body",
     "results",
     "group",
+    "result",
     "name",
     "within",
     "match",
@@ -59,21 +62,23 @@ export const commandPalette = defineSlotRecipe({
       ...fade("fast"),
     },
     // A launcher's field: large, without an edge of its own, after a search
-    // icon, with a line beneath. Focus stays in it while the palette is open,
-    // and its caret shows where.
+    // icon, with a strong line beneath, its only structure. Focus stays in it
+    // while the palette is open, and its caret shows where; forced colors
+    // keep the system outline. Its text starts where the results' names do.
     search: {
       display: "flex",
       alignItems: "center",
-      gap: "3",
+      gap: "2",
       flexShrink: "0",
       height: "12",
       paddingInline: "4",
       color: "text.muted",
       borderBlockEndWidth: "thin",
       borderBlockEndStyle: "solid",
-      borderBlockEndColor: "border.default",
+      borderBlockEndColor: "border.strong",
     },
     input: {
+      ...withoutRing,
       flex: "1",
       minWidth: "0",
       height: "full",
@@ -82,7 +87,6 @@ export const commandPalette = defineSlotRecipe({
       color: "text.default",
       background: "transparent",
       borderStyle: "none",
-      outlineStyle: "none",
       _placeholder: { color: "text.muted" },
     },
     body: { display: "flex", flexDirection: "column", minHeight: "0", padding: "2" },
@@ -90,15 +94,16 @@ export const commandPalette = defineSlotRecipe({
     // the messages would add to while empty: they stay, to be announced.
     results: {
       overflowY: "auto",
+      // Roomier than a menu's items, as in a launcher.
+      "& .commandPalette__result": { minHeight: "commandResult" },
       maxHeight: "commandPaletteResults",
       outlineStyle: "none",
       "&[data-empty]": { display: "none" },
     },
-    // Roomier than a menu's items, as in a launcher.
-    group: {
-      "& + &": { marginBlockStart: "1" },
-      "& [role=option]": { minHeight: "commandResult" },
-    },
+    group: { "& + &": { marginBlockStart: "1" } },
+    // A result, as a menu's item, made roomier from its results, which
+    // outrank the item's own height.
+    result: {},
     // A result's name comes first: where it sits takes at most a third of
     // the row, and shortens to fit.
     name: { flex: "1", minWidth: "0" },

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Plus } from "lucide-react";
+import { FilterX, Play, Plus } from "lucide-react";
 import { expect } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
@@ -21,7 +21,14 @@ const meta = {
     action: {
       control: "select",
       options: ["None", "Button"],
-      mapping: { None: undefined, Button: <Button>Start a Run</Button> },
+      mapping: {
+        None: undefined,
+        Button: (
+          <Button size="small" icon={Play}>
+            Start a Run
+          </Button>
+        ),
+      },
     },
   },
 } satisfies Meta<typeof Empty>;
@@ -50,7 +57,11 @@ export const NothingYet: Story = {
     title: "No Findings yet",
     description:
       "Friction looks for Findings once the first Run finishes. Start an Investigation to run a Scenario.",
-    action: <Button icon={Plus}>Start an Investigation</Button>,
+    action: (
+      <Button size="small" icon={Plus}>
+        Start an Investigation
+      </Button>
+    ),
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvasElement.querySelector(".empty__drawing")).toHaveAttribute(
@@ -84,7 +95,11 @@ export const WithoutAnIcon: Story = {
   args: {
     title: "No Investigations yet",
     description: "An Investigation runs a Scenario several times and finds what got in the way.",
-    action: <Button icon={Plus}>Start an Investigation</Button>,
+    action: (
+      <Button size="small" icon={Plus}>
+        Start an Investigation
+      </Button>
+    ),
   },
   play: async ({ canvasElement }) => {
     await expectDrawingInPlace(canvasElement);
@@ -101,7 +116,11 @@ export const NoResults: Story = {
     kind: "noResults",
     title: "No Findings match your filters",
     description: "Try fewer filters, or clear them to see every Finding.",
-    action: <Button>Clear filters</Button>,
+    action: (
+      <Button size="small" icon={FilterX}>
+        Clear filters
+      </Button>
+    ),
   },
   play: async ({ canvasElement }) => {
     await expectDrawingInPlace(canvasElement);
@@ -119,10 +138,15 @@ export const Inline: Story = {
     kind: "noResults",
     title: "No Runs match your filters",
     description: "Clear them to see every Run.",
-    action: <Button>Clear filters</Button>,
+    action: (
+      <Button size="small" icon={FilterX}>
+        Clear filters
+      </Button>
+    ),
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(canvasElement.querySelector("svg")).toBeNull();
+    // No drawing, and no icon of its own: only a failure has one inline.
+    await expect(canvasElement.querySelector(".empty__drawing, .empty__icon")).toBeNull();
     const title = canvas.getByText("No Runs match your filters");
     const action = canvas.getByRole("button", { name: "Clear filters" });
     const root = canvasElement.querySelector(".empty__root")!.getBoundingClientRect();
