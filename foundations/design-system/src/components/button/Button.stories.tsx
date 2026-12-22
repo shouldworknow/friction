@@ -5,6 +5,7 @@ import { expect, fn, screen, waitFor } from "storybook/test";
 import { token } from "../../../styled-system/tokens";
 import { Inline } from "../layout/Layout.tsx";
 import {
+  keysShown,
   computedStyle,
   focusBarImage,
   focusedControlStyle,
@@ -181,10 +182,7 @@ export const IconOnlyWithShortcut: Story = {
     const tooltip = await screen.findByText("Next Finding");
     await waitFor(() => expect(tooltip).toBeVisible());
     // Its shortcut follows, with ⌘ drawn on its cap rather than written.
-    const caps = [...tooltip.querySelectorAll("kbd kbd")];
-    await expect(
-      caps.map((cap) => (cap.querySelector("svg") === null ? cap.textContent : "⌘")),
-    ).toEqual(["⌘", "]"]);
+    await expect(keysShown(tooltip)).toEqual(["icon:command", "]"]);
   },
 };
 

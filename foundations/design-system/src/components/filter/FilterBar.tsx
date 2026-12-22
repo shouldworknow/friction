@@ -140,7 +140,7 @@ function Filter({ field, icon, value, onRemove, children }: FilterBarFilterProps
     <>
       {icon && (
         <span className={styles.icon}>
-          <Icon icon={icon} size={12} />
+          <Icon icon={icon} />
         </span>
       )}
       <span>

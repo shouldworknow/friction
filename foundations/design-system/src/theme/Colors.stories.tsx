@@ -34,7 +34,13 @@ const styles = {
     borderStyle: "solid",
     borderColor: "border.default",
   }),
-  reference: css({ textStyle: "record.12", color: "text.muted" }),
+  // The theme's name above its color, so every row lines up however long the color's name.
+  reference: css({
+    display: "flex",
+    flexDirection: "column",
+    textStyle: "record.12",
+    color: "text.muted",
+  }),
 };
 
 function Swatch({ role, theme }: { role: Definition; theme: Theme }) {
@@ -47,7 +53,8 @@ function Swatch({ role, theme }: { role: Definition; theme: Theme }) {
         style={{ background: toCssVar(`colors.${role.path}`) }}
       />
       <span className={styles.reference}>
-        {theme === "light" ? "Light" : "Dark"}: {referencedColor(valueIn(role, theme))}
+        <span>{theme === "light" ? "Light" : "Dark"}</span>
+        <span>{referencedColor(valueIn(role, theme))}</span>
       </span>
     </div>
   );

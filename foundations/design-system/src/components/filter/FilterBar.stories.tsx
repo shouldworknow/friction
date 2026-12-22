@@ -149,10 +149,6 @@ export const Filtering: StoryObj = {
     await expect(canvas.queryByRole("button", { name: "Clear filters" })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
     const adding = await opened();
-    // Each field shows the icon its filter will.
-    await expect(
-      adding.getByRole("group", { name: "Strength" }).querySelector("svg"),
-    ).not.toBeNull();
     await userEvent.click(adding.getByRole("menuitemcheckbox", { name: "Strong" }));
     await userEvent.click(adding.getByRole("menuitemcheckbox", { name: "Moderate" }));
     await userEvent.keyboard("{Escape}");
@@ -165,6 +161,44 @@ export const Filtering: StoryObj = {
     await userEvent.keyboard("{Escape}");
     await expect(strength).toHaveTextContent("Strength Moderate");
     await expect(canvas.getByRole("button", { name: "Clear filters" })).toBeVisible();
+  },
+};
+
+const centre = (element: Element) => {
+  const { left, width } = element.getBoundingClientRect();
+  return left + width / 2;
+};
+
+/**
+ * Filter's menu lists each field with the icon its filter shows, in the
+ * column where its values' checks go.
+ */
+export const Adding: StoryObj = {
+  name: "Adding a filter",
+  render: () => <FindingFilters initial={{ Strength: ["Strong"] }} />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
+    const adding = await opened();
+    const label = adding.getByText("Run");
+    const icon = label.querySelector("svg")!;
+    await waitFor(() => expect(icon).toBeVisible());
+    // The icon sits over its values' checks, and the field's name over theirs.
+    const value = adding.getByRole("menuitemcheckbox", { name: "Run 1" });
+    const [glyph, name] = [...value.children];
+    await expect(centre(icon)).toBeCloseTo(centre(glyph!), 0);
+    const words = document.createRange();
+    words.selectNodeContents(label.lastChild!);
+    await expect(words.getBoundingClientRect().left).toBeCloseTo(
+      name!.getBoundingClientRect().left,
+      0,
+    );
+    // The same icon leads the field's filter, at the same size.
+    const filter = canvas.getByRole("group", { name: "Strength filter" });
+    const strength = adding.getByText("Strength").querySelector("svg")!;
+    await expect(filter.querySelector("svg")?.innerHTML).toBe(strength.innerHTML);
+    await expect(filter.querySelector("svg")?.getAttribute("width")).toBe(
+      strength.getAttribute("width"),
+    );
   },
 };
 

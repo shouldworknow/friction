@@ -227,7 +227,12 @@ function Group({ label, icon, children }: MenuGroupProps) {
   return (
     <BaseMenu.Group>
       <BaseMenu.GroupLabel className={styles.groupLabel}>
-        {icon && <Icon icon={icon} size={12} />}
+        {/* In its items' glyph column, so it sits over their icons or checks. */}
+        {icon && (
+          <span className={styles.glyph}>
+            <Icon icon={icon} />
+          </span>
+        )}
         {label}
       </BaseMenu.GroupLabel>
       <Glyphs value={hasGlyphs(children)}>{children}</Glyphs>

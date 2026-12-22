@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { middle, onPlatform } from "../testing.ts";
+import { keysShown, middle, onPlatform } from "../testing.ts";
 import { Shortcut } from "./Shortcut.tsx";
 
 const meta = {
@@ -39,13 +39,15 @@ export const OnAMac: Story = {
   name: "On a Mac",
   beforeEach: onPlatform("mac"),
   play: async ({ canvas, canvasElement }) => {
-    const [shift, command, key] = caps(canvasElement);
-    await expect([shift, command].map((cap) => cap!.querySelector("svg"))).not.toContain(null);
-    await expect(key).toHaveTextContent("P");
+    await expect(keysShown(canvasElement)).toEqual(["icon:arrow-big-up", "icon:command", "P"]);
+    const [shift] = caps(canvasElement);
     await expect(canvas.getByText("Shift Command P")).toBeInTheDocument();
-    // Every cap the same height, on one line, with its symbol at its middle.
-    const heights = new Set(caps(canvasElement).map((cap) => cap.getBoundingClientRect().height));
-    await expect(heights.size).toBe(1);
+    // Every cap a square of the same size, on one line, with its symbol at its middle.
+    const sizes = caps(canvasElement).map(({ offsetWidth, offsetHeight }) => [
+      offsetWidth,
+      offsetHeight,
+    ]);
+    await expect(new Set(sizes.flat()).size).toBe(1);
     await expect(new Set(caps(canvasElement).map(middle)).size).toBe(1);
     await expect(middle(shift!.querySelector("svg")!)).toBeCloseTo(middle(shift!), 0);
   },

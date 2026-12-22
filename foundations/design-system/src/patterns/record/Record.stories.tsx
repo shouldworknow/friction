@@ -35,7 +35,7 @@ export const RequestAndResponse: Story = {
   name: "A request and its response",
   args: {
     label: "Request",
-    origin: { label: "R2 S14", name: "Run 2, Step 14" },
+    origin: { label: "R2 S14", name: "Run 2, Step 14", href: "#run-2-step-14" },
     children: request,
   },
   render: (args) => (
@@ -48,11 +48,17 @@ export const RequestAndResponse: Story = {
   ),
   play: async ({ canvas, userEvent }) => {
     const record = canvas.getByRole("figure", { name: "Request, Run 2, Step 14" });
-    // Its origin shows briefly, after a gap, and is said in full.
-    await expect(within(record).getByText("R2 S14")).toBeVisible();
+    // Its origin shows briefly, in the citations' notation, and leads to the
+    // surrounding interactions as a citation does.
+    const origin = within(record).getByRole("link", { name: "R2 S14, Run 2, Step 14" });
+    await expect(origin).toHaveAttribute("href", "#run-2-step-14");
+    // Without a link, still in the notation's monospace, and copied with a space.
+    const response = canvas.getByRole("figure", { name: "Response, Run 2, Step 14" });
+    const brief = within(response).getByText("R2 S14");
+    await expect(getComputedStyle(brief).fontFamily).toBe(getComputedStyle(origin).fontFamily);
+    await expect(response.querySelector("figcaption > span")?.textContent).toBe("Response R2 S14");
     // Verbatim: line breaks and indentation stay as captured.
     await expect(record.querySelector("pre")?.textContent).toBe(request);
-    await expect(canvas.getByRole("figure", { name: "Response, Run 2, Step 14" })).toBeVisible();
     // Its copy button's corners follow the Record's, as hover and focus fill it.
     const copy = within(record).getByRole("button", { name: "Copy Request" });
     await expect(radius(copy)).toBe(nestedRadius(copy, record));

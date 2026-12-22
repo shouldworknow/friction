@@ -2,6 +2,7 @@ import { Collapsible } from "@base-ui/react/collapsible";
 import { useMemo } from "react";
 
 import { record } from "../../../styled-system/recipes";
+import { Citation } from "../citation/Citation.tsx";
 import { CopyButton } from "../../components/copy/CopyButton.tsx";
 import { JsonNodeTree } from "../../components/json/JsonTree.tsx";
 import { parseJson } from "../../components/json/parse.ts";
@@ -10,11 +11,12 @@ export interface RecordProps {
   /** What the Record captures, such as "Request" or "Message". */
   label: string;
   /**
-   * Where it came from: briefly, as shown, such as "R2 S14", and in full, as
-   * assistive technologies say it, such as "Run 2, Step 14". Leave it out
-   * where the surroundings say, as within a step of a Run.
+   * Where it came from, as a citation gives it: briefly, as shown, such as
+   * "R2 S14", in full, such as "Run 2, Step 14", and where the surrounding
+   * interactions are. Leave it out where the surroundings say, as within a
+   * Step of a Run.
    */
-  origin?: { label: string; name: string };
+  origin?: { label: string; name: string; href?: string };
   /**
    * `json` for a JSON value, such as a tool's arguments or response, whose
    * objects and arrays open and close. Text that isn't JSON shows as it is.
@@ -47,9 +49,9 @@ export const charactersShown = 2000;
  *   tree whose objects and arrays open and close. JSON that doesn't parse,
  *   such as a response cut short, shows as text.
  *
- * Give it an origin, such as R2 S14 for Step 14 of Run 2, briefly as shown
- * and in full as said. Leave it out where the surroundings say, as within a
- * Step of a Run.
+ * Give it an origin, such as R2 S14 for Step 14 of Run 2, which cites it
+ * like a `Citation` and can lead to the surrounding interactions. Leave it
+ * out where the surroundings say, as within a Step of a Run.
  *
  * ## Avoid
  *
@@ -70,17 +72,21 @@ export const charactersShown = 2000;
 export function Record({ label, origin, format = "text", children }: RecordProps) {
   return (
     // Named after its caption, which not every assistive technology does
-    // unprompted, in words rather than from it, so the brief origin isn't said.
+    // unprompted, with its origin in full rather than as shown.
     <figure aria-label={origin ? `${label}, ${origin.name}` : label} className={styles.root}>
       <figcaption className={styles.caption}>
         <span>
           <span className={styles.label}>{label}</span>
           {origin && (
             <>
-              <span aria-hidden className={styles.origin}>
-                {origin.label}
+              {/* A space, so the caption copies as it reads. */}{" "}
+              <span className={styles.origin}>
+                {origin.href === undefined ? (
+                  origin.label
+                ) : (
+                  <Citation label={origin.label} name={origin.name} href={origin.href} />
+                )}
               </span>
-              <span className={styles.spoken}>, {origin.name}</span>
             </>
           )}
         </span>

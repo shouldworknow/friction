@@ -21,6 +21,7 @@ import { Menu } from "../menu/Menu.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
 import { Heading, Text } from "../text/Text.tsx";
 import {
+  keysShown,
   computedStyle,
   focusedControlStyle,
   forcedColors,
@@ -183,8 +184,6 @@ const width =
   );
 
 /** The keys a shortcut shows, one for each cap. */
-const keysOf = (element: Element) =>
-  [...element.querySelectorAll("kbd kbd")].map((cap) => cap.textContent);
 
 /**
  * In a wide window: the sidebar, the main content and a pane beside it, each
@@ -458,7 +457,7 @@ export const Search: Story = {
 
     await step("opens from the button or with Ctrl K", async () => {
       await expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K");
-      await expect(keysOf(search)).toEqual(["Ctrl", "K"]);
+      await expect(keysShown(search)).toEqual(["Ctrl", "K"]);
       await userEvent.click(search);
       await expect(searched).toHaveBeenCalledTimes(1);
       await userEvent.click(canvas.getByRole("main"));
@@ -516,8 +515,7 @@ export const SearchOnAMac: Story = {
     searched.mockClear();
     const search = canvas.getByRole("button", { name: "Search" });
     await expect(search).toHaveAttribute("aria-keyshortcuts", "Meta+K");
-    // ⌘ is drawn, so its cap holds no text.
-    await expect(keysOf(search)).toEqual(["", "K"]);
+    await expect(keysShown(search)).toEqual(["icon:command", "K"]);
     await userEvent.keyboard("{Meta>}k{/Meta}");
     await expect(searched).toHaveBeenCalledOnce();
     await userEvent.keyboard("{Control>}k{/Control}");

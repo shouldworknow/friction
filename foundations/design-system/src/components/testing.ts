@@ -136,6 +136,17 @@ export const onPlatform = (platform: keyof typeof userAgents) => () => {
   };
 };
 
+/**
+ * A shortcut's caps within an element, as shown: a key's text, or the name of
+ * the icon a symbol is drawn with, such as "icon:command" for ⌘.
+ */
+export function keysShown(element: Element): (string | null)[] {
+  return [...element.querySelectorAll("kbd kbd")].map((cap) => {
+    const drawn = /\blucide-([\w-]+)/u.exec(cap.querySelector("svg")?.getAttribute("class") ?? "");
+    return drawn ? `icon:${drawn[1]}` : cap.textContent;
+  });
+}
+
 /** Where an element's middle is, from the window's top, to check what lines up. */
 export function middle(element: Element): number {
   const { top, height } = element.getBoundingClientRect();

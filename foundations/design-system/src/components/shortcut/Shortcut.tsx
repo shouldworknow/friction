@@ -1,39 +1,10 @@
-import {
-  ArrowBigUp,
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowRightToLine,
-  ArrowUp,
-  ChevronUp,
-  Command,
-  CornerDownLeft,
-  Delete,
-  Option,
-} from "lucide-react";
-
 import { shortcut } from "../../../styled-system/recipes";
 import { useApple } from "../client.ts";
-import { Icon, type LucideIcon } from "../icon/Icon.tsx";
+import { Icon } from "../icon/Icon.tsx";
+import { drawnKey } from "./drawn.ts";
 import { shortcutKeys, spokenShortcut } from "./format.ts";
 
 const styles = shortcut();
-
-// Symbols drawn rather than set in type, which few fonts have, so they sit
-// level with the letters beside them.
-const drawn: Record<string, LucideIcon> = {
-  "⌘": Command,
-  "⇧": ArrowBigUp,
-  "⌥": Option,
-  "⌃": ChevronUp,
-  "↑": ArrowUp,
-  "↓": ArrowDown,
-  "←": ArrowLeft,
-  "→": ArrowRight,
-  "↵": CornerDownLeft,
-  "⇥": ArrowRightToLine,
-  "⌫": Delete,
-};
 
 export interface ShortcutProps {
   /** The keys, such as "Mod+K": `Mod` is ⌘ on Apple's platforms and Ctrl elsewhere. */
@@ -76,10 +47,10 @@ export function Shortcut({ keys, decorative = false }: ShortcutProps) {
   const caps = (
     <span aria-hidden className={styles.keys}>
       {shortcutKeys(keys, mac).map((key) => {
-        const symbol = drawn[key];
+        const symbol = drawnKey(key);
         return (
-          <kbd key={key} className={styles.key}>
-            {symbol ? <Icon icon={symbol} size={12} /> : key}
+          <kbd key={key} data-mirrored={symbol?.mirrored} className={styles.key}>
+            {symbol ? <Icon icon={symbol.icon} size={12} /> : key}
           </kbd>
         );
       })}

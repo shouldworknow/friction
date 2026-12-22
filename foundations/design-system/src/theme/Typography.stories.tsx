@@ -73,8 +73,11 @@ const samples = [
   {
     style: "record.12",
     sample: (
-      <p className={css({ textStyle: "record.12", margin: "0" })}>
-        Il1| O0o cyc_48 2026-11-14 14:21:07
+      // Apart, as an identifier, a date and a time would be in a table.
+      <p className={css({ textStyle: "record.12", margin: "0", display: "flex", gap: "4" })}>
+        {["Il1|", "O0o", "cyc_48", "2026-11-14", "14:21:07"].map((sample) => (
+          <span key={sample}>{sample}</span>
+        ))}
       </p>
     ),
   },

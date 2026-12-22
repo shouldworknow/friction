@@ -7,21 +7,21 @@ export interface InterpretationProps {
   heading: string;
   /** The heading's level, which keeps the outline meaningful. */
   level: 2 | 3 | 4;
-  /** Marks it as not yet settled: a Hypothesis, which its heading names. */
+  /** Marks it as not yet settled: a Hypothesis, which its author names. */
   tentative?: boolean;
   children: ReactNode;
 }
 
 /**
  * What Friction concluded, set apart from what it observed, such as why a
- * Finding matters. Its heading names Friction as the author, so a developer
- * can always tell interpretation from Evidence.
+ * Finding matters. Friction is named as its author above its heading, so a
+ * developer can always tell interpretation from Evidence.
  *
  * ## When to use
  *
  * - Friction's own writing about what it observed, such as why a Finding
  *   matters or what might help. Its heading says what it's about.
- * - **Tentative** for a Hypothesis, which its heading names as Friction's
+ * - **Tentative** for a Hypothesis, whose author reads Friction's
  *   hypothesis, with a dashed edge.
  *
  * Set its heading's level to fit the page's outline.
@@ -35,8 +35,9 @@ export interface InterpretationProps {
  *
  * ## Accessibility
  *
- * - A region named by its heading, author first, as shown above it, such as
- *   "Friction’s interpretation: Why it matters".
+ * - A region named by its author and heading, such as "Friction’s
+ *   interpretation: Why it matters". Its heading is only what it's about, so
+ *   moving between headings doesn't repeat the author.
  * - Forced colors keep its edge.
  */
 export function Interpretation({
@@ -48,14 +49,12 @@ export function Interpretation({
   const styles = interpretation({ tentative });
   const author = tentative ? "Friction’s hypothesis" : "Friction’s interpretation";
   return (
-    // Named in words, author first as shown, rather than from its heading's lines.
+    // Named after its author and heading, which a heading alone leaves out.
     <section aria-label={`${author}: ${heading}`} className={styles.root}>
-      {createElement(
-        `h${level}`,
-        { className: styles.heading },
-        <span className={styles.author}>{author}</span>,
-        heading,
-      )}
+      <div>
+        <p className={styles.author}>{author}</p>
+        {createElement(`h${level}`, { className: styles.heading }, heading)}
+      </div>
       {children}
     </section>
   );

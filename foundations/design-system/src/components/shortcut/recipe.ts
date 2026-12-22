@@ -29,6 +29,10 @@ export const shortcut = defineSlotRecipe({
       borderStyle: "solid",
       borderColor: "border.default",
       borderRadius: "sm",
+      // A drawn symbol's cap is square, like a letter's.
+      "&:has(> svg)": { paddingInline: "0" },
+      // Forward delete, drawn as backspace facing the other way.
+      "&[data-mirrored] > svg": { transform: "scaleX(-1)" },
     },
     // The shortcut in words, for assistive technologies, which would read its symbols out.
     spoken: { srOnly: true },

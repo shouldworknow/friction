@@ -22,9 +22,15 @@ export const interpretation = defineSlotRecipe({
   slots: ["root", "heading", "author"],
   base: {
     root: { ...interpretationFrame, gap: "2" },
-    // What it's about, beneath its author in the accent.
-    heading: { margin: "0", textStyle: "interface.14", fontWeight: "medium" },
-    author: { display: "block", textStyle: "interface.12", color: "interpretation.text" },
+    // Its author in the accent, then what it's about, set apart from the
+    // writing that follows by weight rather than size.
+    author: { margin: "0", textStyle: "interface.12", color: "interpretation.text" },
+    heading: {
+      margin: "0",
+      textStyle: "reading.16",
+      fontWeight: "medium",
+      lineHeight: "interface",
+    },
   },
   variants: {
     // Not yet settled, such as a Hypothesis, with a dashed edge like a tentative badge's.

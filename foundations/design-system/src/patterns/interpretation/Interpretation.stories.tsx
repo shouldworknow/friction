@@ -56,8 +56,16 @@ export const WhyItMatters: Story = {
     const region = canvas.getByRole("region", {
       name: "Friction’s interpretation: Why it matters",
     });
-    await expect(canvas.getByRole("heading", { level: 3 })).toHaveTextContent("Why it matters");
-    await expect(canvas.getByText("Friction’s interpretation")).toBeVisible();
+    // Its heading is only what it's about, with its author above it.
+    const heading = canvas.getByRole("heading", { level: 3, name: "Why it matters" });
+    const author = canvas.getByText("Friction’s interpretation");
+    await expect(author.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await expect(heading).not.toContainElement(author);
+    // Set no smaller than what follows it, so it reads as a heading.
+    const body = region.querySelector("p")!;
+    await expect(Number.parseFloat(getComputedStyle(heading).fontSize)).toBeGreaterThanOrEqual(
+      Number.parseFloat(getComputedStyle(body).fontSize),
+    );
     await expect(region).toHaveTextContent("Nothing in the reply");
     await expect(getComputedStyle(region).borderInlineStartColor).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("interpretation.edge", canvasElement)),
