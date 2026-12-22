@@ -25,7 +25,7 @@ Look for established practices and examples from projects facing similar constra
 
 Identify the version resolved by the package you're working on. Inspect its installed types, bundled documentation and source code.
 
-When you need upstream source, tests or examples, prefer `opensrc path <package>@<version>`. If unavailable, inspect the corresponding upstream release directly.
+When you need upstream source, tests or examples, prefer `vp exec opensrc path <package>@<version>`. If unavailable, inspect the corresponding upstream release directly.
 
 Check the version you actually retrieved and whether the findings apply to our configuration. Distinguish documented guarantees from implementation details.
 
