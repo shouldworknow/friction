@@ -1,16 +1,17 @@
 import { Autocomplete } from "@base-ui/react/autocomplete";
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
-import { useState } from "react";
+import { Search } from "lucide-react";
+import { useId, useState } from "react";
 
-import { commandPalette, dialog, field, menu } from "../../../styled-system/recipes";
+import { commandPalette, dialog, menu } from "../../../styled-system/recipes";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { type Concept, conceptIcons } from "../icon/concepts.ts";
+import { Shortcut } from "../shortcut/Shortcut.tsx";
 import { firstMatch } from "./match.ts";
 
 const styles = commandPalette();
 const items = menu();
 const { backdrop } = dialog();
-const { input } = field();
 
 interface CommandShared {
   /** Tells the command apart from the others, such as a Finding's id. */
@@ -48,8 +49,13 @@ interface PaletteShared {
   onOpenChange: (open: boolean) => void;
   /** Names the search field and the dialog, such as "Search Acme". */
   label: string;
-  /** Suggests what to search for, such as "Findings, Investigations and more". */
+  /** Suggests what to do, such as "Search or go to…". */
   placeholder?: string;
+  /**
+   * Says what typing will search, until a person types, such as "Type to
+   * search every Finding, Investigation and Run."
+   */
+  hint?: string;
   /** The commands, in groups, shown in the order given. */
   groups: readonly CommandGroup[];
 }
@@ -159,6 +165,60 @@ function Results({
   );
 }
 
+interface SearchFieldProps {
+  label: string;
+  placeholder: string | undefined;
+  describedBy: string | undefined;
+}
+
+// A launcher's field: large, without an edge, after a search icon.
+function SearchField({ label, placeholder, describedBy }: SearchFieldProps) {
+  return (
+    <div className={styles.search}>
+      <Icon icon={Search} />
+      <Autocomplete.Input
+        aria-label={label}
+        aria-describedby={describedBy}
+        placeholder={placeholder}
+        className={styles.input}
+      />
+    </div>
+  );
+}
+
+// Whether results are on their way, or none match: only once there's a
+// query, and its results are in.
+function Messages({ query, searching }: { query: string; searching: boolean }) {
+  return (
+    <>
+      <Autocomplete.Status className={styles.message}>
+        {searching && "Searching…"}
+      </Autocomplete.Status>
+      <Autocomplete.Empty className={styles.message}>
+        {query.trim() !== "" && !searching && "No matches"}
+      </Autocomplete.Empty>
+    </>
+  );
+}
+
+// How to move through the palette, at its foot, for the eye.
+function Keys() {
+  return (
+    <div aria-hidden className={styles.keys}>
+      <span>
+        <Shortcut keys="ArrowUp" decorative />
+        <Shortcut keys="ArrowDown" decorative /> to move
+      </span>
+      <span>
+        <Shortcut keys="Enter" decorative /> to open
+      </span>
+      <span>
+        <Shortcut keys="Escape" decorative /> to close
+      </span>
+    </div>
+  );
+}
+
 /**
  * Searches and commands in a dialog, such as a workspace's Findings and what
  * a person can do with the one they're on. Opened from the sidebar's search,
@@ -172,7 +232,9 @@ function Results({
  *   `onQueryChange` and `searching`, and it shows the results as they are.
  *
  * Put the commands in named groups, such as "Go to", "Findings" and "This
- * Finding". Give a command that leads to one of Friction's concepts its
+ * Finding". When something else searches, offer places to go before a query,
+ * such as a "Go to" group, and say what typing will search in its `hint`, so
+ * it never opens bare. Give a command that leads to one of Friction's concepts its
  * `concept`, which gives it its icon, and say where it sits with `within`,
  * such as a Finding's Investigation.
  *
@@ -183,7 +245,10 @@ function Results({
  * ## Accessibility
  *
  * - A dialog, named by its label, as its search field is. The rest of the
- *   page is hidden from assistive technologies while it's open.
+ *   page is hidden from assistive technologies while it's open. Its hint
+ *   describes the field.
+ * - The keys at its foot are for the eye: assistive technologies already say
+ *   how to move through a list of options.
  * - Focus starts on the field, with the first command highlighted. Typing
  *   narrows the commands, arrow keys move through them, Enter runs the
  *   highlighted one and Escape closes it. Closing returns focus to what
@@ -195,12 +260,15 @@ function Results({
  *   "No matches" once a search has found nothing.
  */
 export function CommandPalette(props: CommandPaletteProps) {
-  const { open, onOpenChange, label, placeholder, groups } = props;
+  const { open, onOpenChange, label, placeholder, hint, groups } = props;
+  const hintId = useId();
   const { contains } = Autocomplete.useFilter({ sensitivity: "base" });
   const [ownQuery, setOwnQuery] = useState("");
   const query = props.onQueryChange ? props.query : ownQuery;
   const setQuery = props.onQueryChange ?? setOwnQuery;
   const searching = props.searching ?? false;
+  // Until a person types.
+  const shownHint = query.trim() === "" ? hint : undefined;
   const choose = (command: Command) => {
     onOpenChange(false);
     command.onSelect();
@@ -230,15 +298,21 @@ export function CommandPalette(props: CommandPaletteProps) {
               value={query}
               onValueChange={setQuery}
             >
-              <Autocomplete.Input aria-label={label} placeholder={placeholder} className={input} />
-              <Autocomplete.Status className={styles.message}>
-                {searching && "Searching…"}
-              </Autocomplete.Status>
-              {/* Only once there's a query, and its results are in. */}
-              <Autocomplete.Empty className={styles.message}>
-                {query.trim() !== "" && !searching && "No matches"}
-              </Autocomplete.Empty>
-              <Results query={query} onChosen={choose} searching={searching} />
+              <SearchField
+                label={label}
+                placeholder={placeholder}
+                describedBy={shownHint && hintId}
+              />
+              <div className={styles.body}>
+                <Messages query={query} searching={searching} />
+                <Results query={query} onChosen={choose} searching={searching} />
+                {shownHint && (
+                  <p id={hintId} className={styles.hint}>
+                    {shownHint}
+                  </p>
+                )}
+              </div>
+              <Keys />
             </Autocomplete.Root>
           </BaseDialog.Popup>
         </BaseDialog.Viewport>

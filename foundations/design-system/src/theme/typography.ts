@@ -56,6 +56,15 @@ export const textStyles = defineTextStyles({
         lineHeight: "interface",
       },
     },
+    // A launcher's field, such as the command palette's.
+    16: {
+      value: {
+        fontFamily: "sans",
+        fontSize: "16",
+        fontWeight: "regular",
+        lineHeight: "interface",
+      },
+    },
   },
   reading: {
     16: {

@@ -2,6 +2,7 @@ import { CircleX, type LucideIcon } from "lucide-react";
 import { createContext, type ReactNode, use } from "react";
 
 import { empty } from "../../../styled-system/recipes";
+import { ActionSize } from "../button/Button.tsx";
 import { CopyButton } from "../copy/CopyButton.tsx";
 import { Disclosure } from "../disclosure/Disclosure.tsx";
 import { Icon } from "../icon/Icon.tsx";
@@ -51,7 +52,12 @@ export function View({ situation, layout, icon, title, description, action, deta
         <p className={styles.title}>{title}</p>
         {description && <p className={styles.description}>{description}</p>}
       </div>
-      {action && <div className={styles.action}>{action}</div>}
+      {/* Small, so the words lead and the action follows them. */}
+      {action && (
+        <div className={styles.action}>
+          <ActionSize value="small">{action}</ActionSize>
+        </div>
+      )}
       {detail && (
         <div className={styles.detail}>
           <Disclosure summary="Details">

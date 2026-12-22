@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
-import { nestedRadius, radius, settled } from "../testing.ts";
+import { keysShown, resolvedLength, settled } from "../testing.ts";
 import { type Command, type CommandGroup, CommandPalette } from "./CommandPalette.tsx";
 import { framed } from "../docs.ts";
 
@@ -92,7 +92,7 @@ function Palette({ defaultOpen = false }: { defaultOpen?: boolean }) {
         open={open}
         onOpenChange={setOpen}
         label="Search Acme"
-        placeholder="Findings, Investigations and more"
+        placeholder="Search or go to…"
         groups={groups}
       />
     </>
@@ -174,12 +174,36 @@ export const Open: Story = {
   parameters: framed("36rem"),
   args: { open: true, onOpenChange: () => undefined, label: "", groups },
   render: () => <Palette defaultOpen />,
-  play: async () => {
+  play: async ({ canvasElement }) => {
     const dialog = await screen.findByRole("dialog");
     await settled();
-    // The search field's corners follow the dialog's.
+    // A launcher rather than a form: a large field without an edge, after a
+    // search icon, with a line beneath.
     const search = screen.getByRole("combobox");
-    await expect(radius(search)).toBe(nestedRadius(search, dialog));
+    await expect(getComputedStyle(search).borderTopStyle).toBe("none");
+    await expect(getComputedStyle(search).fontSize).toBe(
+      resolvedLength("fontSizes.16", canvasElement),
+    );
+    await expect(search.parentElement?.querySelector("svg")).not.toBeNull();
+    // Roomy results.
+    await expect(`${options()[0]!.offsetHeight}px`).toBe(
+      resolvedLength("sizes.commandResult", canvasElement),
+    );
+    // The keys that move through it, at its foot, for the eye: assistive
+    // technologies already say how to use a list of options.
+    const keys = [...dialog.querySelectorAll<HTMLElement>("[aria-hidden=true]")].find((part) =>
+      part.textContent.includes("to move"),
+    )!;
+    await expect(keysShown(keys)).toEqual([
+      "icon:arrow-up",
+      "icon:arrow-down",
+      "icon:corner-down-left",
+      "Esc",
+    ]);
+    await expect(keys.getBoundingClientRect().bottom).toBeCloseTo(
+      dialog.getBoundingClientRect().bottom - 1,
+      0,
+    );
   },
 };
 
@@ -233,7 +257,9 @@ function SearchedOnAServer() {
         open={open}
         onOpenChange={setOpen}
         label="Search Acme"
-        groups={[{ label: "Findings", commands: found }]}
+        placeholder="Search or go to…"
+        groups={query.trim() === "" ? [groups[0]!] : [{ label: "Findings", commands: found }]}
+        hint="Type to search every Finding, Investigation and Run."
         query={query}
         onQueryChange={setQuery}
         searching={searching}
@@ -245,7 +271,8 @@ function SearchedOnAServer() {
 /**
  * When something else searches, such as a server, the palette shows its
  * results as they are, without narrowing them again, and says while they're
- * on their way. It says nothing matches only once a search has found nothing.
+ * on their way. Before a query, it offers places to go and says what typing
+ * will search. It says nothing matches only once a search has found nothing.
  * Here a server finds Findings whose names start with the query, such as
  * "the".
  */
@@ -258,8 +285,11 @@ export const SearchedElsewhere: Story = {
     const field = await screen.findByRole("combobox", { name: "Search Acme" });
     const listbox = screen.getByRole("listbox", { hidden: true });
 
-    await step("waits for a query before saying anything", async () => {
-      await expect(screen.queryAllByRole("option")).toHaveLength(0);
+    await step("before a query, offers places to go and says what typing searches", async () => {
+      await expect(screen.getByRole("group", { name: "Go to" })).toBeInTheDocument();
+      const hint = screen.getByText("Type to search every Finding, Investigation and Run.");
+      await expect(hint).toBeVisible();
+      await expect(field).toHaveAccessibleDescription(hint.textContent);
       await expect(screen.queryByText("No matches")).toBeNull();
     });
 
@@ -271,6 +301,7 @@ export const SearchedElsewhere: Story = {
       await expect(screen.queryByText("No matches")).toBeNull();
       // Matches the start of a name, as the server here does, not anywhere in it.
       await waitFor(() => expect(options()).toHaveLength(1));
+      await expect(screen.queryByText(/Type to search/u)).toBeNull();
       await expect(screen.queryByText("Searching…")).toBeNull();
       await expect(listbox).toHaveAttribute("aria-busy", "false");
     });
@@ -313,7 +344,7 @@ export const LongNames: Story = {
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { open: true, onOpenChange: () => undefined, label: "", groups: longGroups },
-  render: (args) => <CommandPalette {...args} label="Search Acme" />,
+  render: (args) => <CommandPalette {...args} label="Search Acme" placeholder="Search or go to…" />,
   play: async () => {
     const [option] = await screen.findAllByRole("option");
     const name = option!.querySelector("[class*=commandPalette__name]")!;

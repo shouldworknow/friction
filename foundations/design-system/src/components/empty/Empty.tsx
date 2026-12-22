@@ -19,7 +19,10 @@ export interface EmptyProps {
    * nothing yet draws it.
    */
   icon?: LucideIcon;
-  /** The one action that fills it, if a person can take one, such as a Button. */
+  /**
+   * The one action that fills it, if a person can take one, such as a
+   * `Button` with an icon. Its buttons are small, so its words lead.
+   */
   action?: ReactNode;
   /**
    * A page, for a whole view, shows a drawing; inline, for part of one, such

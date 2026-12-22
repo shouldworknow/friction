@@ -3,13 +3,40 @@ import { defineSlotRecipe } from "@pandacss/dev";
 import { fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "viewport" | "popup" | "results" | "group" | "name" | "within" | "match" | "message";
+type Slot =
+  | "viewport"
+  | "popup"
+  | "search"
+  | "input"
+  | "body"
+  | "results"
+  | "group"
+  | "name"
+  | "within"
+  | "match"
+  | "message"
+  | "hint"
+  | "keys";
 
 /** Searches and commands in a dialog, such as from the sidebar's search. */
 export const commandPalette = defineSlotRecipe({
   className: "commandPalette",
   description: "Searches and commands in a dialog, opened from anywhere with a shortcut.",
-  slots: ["viewport", "popup", "results", "group", "name", "within", "match", "message"],
+  slots: [
+    "viewport",
+    "popup",
+    "search",
+    "input",
+    "body",
+    "results",
+    "group",
+    "name",
+    "within",
+    "match",
+    "message",
+    "hint",
+    "keys",
+  ],
   base: {
     // Near the top, where the eye is, so results grow downwards without moving the field.
     viewport: {
@@ -28,21 +55,50 @@ export const commandPalette = defineSlotRecipe({
       width: "full",
       maxWidth: "commandPalette",
       maxHeight: "full",
-      padding: "2",
-      // Its search field follows the dialog's corners, less the space between.
-      "& input": { borderRadius: "sm" },
+      overflow: "hidden",
       ...fade("fast"),
     },
+    // A launcher's field: large, without an edge of its own, after a search
+    // icon, with a line beneath. Focus stays in it while the palette is open,
+    // and its caret shows where.
+    search: {
+      display: "flex",
+      alignItems: "center",
+      gap: "3",
+      flexShrink: "0",
+      height: "12",
+      paddingInline: "4",
+      color: "text.muted",
+      borderBlockEndWidth: "thin",
+      borderBlockEndStyle: "solid",
+      borderBlockEndColor: "border.default",
+    },
+    input: {
+      flex: "1",
+      minWidth: "0",
+      height: "full",
+      padding: "0",
+      textStyle: "interface.16",
+      color: "text.default",
+      background: "transparent",
+      borderStyle: "none",
+      outlineStyle: "none",
+      _placeholder: { color: "text.muted" },
+    },
+    body: { display: "flex", flexDirection: "column", minHeight: "0", padding: "2" },
     // Spaced from the field by their own margin rather than a gap, which
     // the messages would add to while empty: they stay, to be announced.
     results: {
-      marginBlockStart: "2",
       overflowY: "auto",
       maxHeight: "commandPaletteResults",
       outlineStyle: "none",
       "&[data-empty]": { display: "none" },
     },
-    group: { "& + &": { marginBlockStart: "1" } },
+    // Roomier than a menu's items, as in a launcher.
+    group: {
+      "& + &": { marginBlockStart: "1" },
+      "& [role=option]": { minHeight: "commandResult" },
+    },
     // A result's name comes first: where it sits takes at most a third of
     // the row, and shortens to fit.
     name: { flex: "1", minWidth: "0" },
@@ -68,7 +124,29 @@ export const commandPalette = defineSlotRecipe({
     message: {
       textStyle: "interface.14",
       color: "text.muted",
-      "&:not(:empty)": { paddingBlockStart: "2", paddingInline: "2" },
+      "&:not(:empty)": { paddingBlock: "2", paddingInline: "2" },
+    },
+    // What typing will search, after the places to go.
+    hint: {
+      margin: "0",
+      paddingBlock: "2",
+      paddingInline: "2",
+      textStyle: "interface.13",
+      color: "text.muted",
+    },
+    // How to move through it, at its foot.
+    keys: {
+      display: "flex",
+      gap: "4",
+      flexShrink: "0",
+      paddingBlock: "2",
+      paddingInline: "4",
+      textStyle: "interface.12",
+      color: "text.muted",
+      borderBlockStartWidth: "thin",
+      borderBlockStartStyle: "solid",
+      borderBlockStartColor: "border.default",
+      "& > span": { display: "flex", alignItems: "center", gap: "1" },
     },
   },
   staticCss: ["*"],

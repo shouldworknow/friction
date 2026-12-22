@@ -48,6 +48,8 @@ export const scales = defineTokens({
     // its results' height, enough for about ten.
     commandPalette: { value: "36rem" },
     commandPaletteResults: { value: "24rem" },
+    // A command palette's result, roomier than a menu's item, as in a launcher.
+    commandResult: { value: "2.25rem" },
     // A number field's width, enough for a long number and its unit.
     numberField: { value: "12rem" },
     // A switch: as tall as a checkbox, so it keeps in proportion with the

@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Plus } from "lucide-react";
 import { expect } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
 import { conceptIcons } from "../icon/concepts.ts";
-import { middle, resolvedColor, systemColor, whenForced } from "../testing.ts";
+import { middle, resolvedColor, resolvedLength, systemColor, whenForced } from "../testing.ts";
 import { Empty } from "./Empty.tsx";
 import { expectDrawingInPlace } from "./placement.ts";
 
@@ -49,7 +50,7 @@ export const NothingYet: Story = {
     title: "No Findings yet",
     description:
       "Friction looks for Findings once the first Run finishes. Start an Investigation to run a Scenario.",
-    action: <Button tone="primary">Start an Investigation</Button>,
+    action: <Button icon={Plus}>Start an Investigation</Button>,
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvasElement.querySelector(".empty__drawing")).toHaveAttribute(
@@ -61,6 +62,12 @@ export const NothingYet: Story = {
     const title = canvas.getByText("No Findings yet");
     const action = canvas.getByRole("button", { name: "Start an Investigation" });
     await expect(action.getBoundingClientRect().left).toBe(title.getBoundingClientRect().left);
+    // Its action follows the words rather than leading: a small button, with
+    // an icon that says what it does at a glance.
+    await expect(`${action.offsetHeight}px`).toBe(
+      resolvedLength("sizes.controlSmall", canvasElement),
+    );
+    await expect(action.querySelector("svg")).not.toBeNull();
     // The block sits in the middle of the view.
     const root = canvasElement.querySelector(".empty__root")!.getBoundingClientRect();
     const view = canvasElement.getBoundingClientRect();
@@ -77,7 +84,7 @@ export const WithoutAnIcon: Story = {
   args: {
     title: "No Investigations yet",
     description: "An Investigation runs a Scenario several times and finds what got in the way.",
-    action: <Button>Start an Investigation</Button>,
+    action: <Button icon={Plus}>Start an Investigation</Button>,
   },
   play: async ({ canvasElement }) => {
     await expectDrawingInPlace(canvasElement);
@@ -112,7 +119,7 @@ export const Inline: Story = {
     kind: "noResults",
     title: "No Runs match your filters",
     description: "Clear them to see every Run.",
-    action: <Button size="small">Clear filters</Button>,
+    action: <Button>Clear filters</Button>,
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvasElement.querySelector("svg")).toBeNull();

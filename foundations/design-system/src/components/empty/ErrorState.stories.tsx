@@ -4,7 +4,7 @@ import { expect } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
 import { Link } from "../link/Link.tsx";
-import { middle, resolvedColor, systemColor, whenForced } from "../testing.ts";
+import { middle, resolvedColor, resolvedLength, systemColor, whenForced } from "../testing.ts";
 import { ErrorState } from "./ErrorState.tsx";
 import { expectDrawingInPlace } from "./placement.ts";
 
@@ -59,7 +59,12 @@ export const FailedToLoad: Story = {
     await expect(getComputedStyle(mark).stroke).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("error.text", canvasElement)),
     );
-    await expect(canvas.getByRole("button", { name: "Try again" })).toBeVisible();
+    // Its action is small, so the words lead, and keeps its icon.
+    const retry = canvas.getByRole("button", { name: "Try again" });
+    await expect(`${retry.offsetHeight}px`).toBe(
+      resolvedLength("sizes.controlSmall", canvasElement),
+    );
+    await expect(retry.querySelector("svg")).not.toBeNull();
     const details = canvas.getByRole("button", { name: "Details" });
     await expect(canvas.getByText(detail)).not.toBeVisible();
     await userEvent.click(details);
@@ -104,11 +109,7 @@ export const Inline: Story = {
     layout: "inline",
     title: "Couldn’t load Runs",
     description: "Friction couldn’t reach its server.",
-    action: (
-      <Button size="small" icon={RotateCcw}>
-        Try again
-      </Button>
-    ),
+    action: <Button icon={RotateCcw}>Try again</Button>,
     detail,
   },
   play: async ({ canvas, canvasElement }) => {

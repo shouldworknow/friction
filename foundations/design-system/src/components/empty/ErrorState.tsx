@@ -14,7 +14,10 @@ export interface ErrorStateProps {
   title: string;
   /** Why, if known, and what a person can do, in a sentence. */
   description?: string;
-  /** What a person can do about it, such as a button to try again. */
+  /**
+   * What a person can do about it, such as a `Button` with an icon to try
+   * again. Its buttons are small, so its words lead.
+   */
   action?: ReactNode;
   /**
    * Technical detail for a report, such as the error and a request's
