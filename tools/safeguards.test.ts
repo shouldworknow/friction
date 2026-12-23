@@ -1,8 +1,9 @@
+import { readFileSync } from "node:fs";
 import { assert, expect, test, vi } from "vite-plus/test";
 import { runInWorkspace, verifyWorkspace } from "./testing.ts";
 
-// Let each subprocess report its own 15-second timeout first on cold CI workers. Tests run up to three.
-vi.setConfig({ testTimeout: 50_000 });
+// Let each subprocess report its own 15-second timeout first on cold CI workers. Tests run up to two.
+vi.setConfig({ testTimeout: 35_000 });
 
 const sign = "export const sign = (n: number) => (n < 0 ? -1 : 1);\n";
 const covered = {
@@ -195,48 +196,6 @@ test("lint rejects one extra decision, nesting level or line of code", () => {
   expect(result.output).toContain("eslint(max-lines-per-function)");
 });
 
-// Nine decisions stay within the complexity limit and leave one branch in 18 for a missed case.
-function decisions(cases: number[]) {
-  return {
-    "rule.ts": `export function label(n: number) {
-${Array.from({ length: 9 }, (_, i) => `  if (n === ${i}) return "match";`).join("\n")}
-  return "unknown";
-}
-`,
-    "rule.test.ts": `import { expect, test } from "vite-plus/test";
-import { label } from "./rule.ts";
-
-test.each(${JSON.stringify(cases).replaceAll(",", ", ")})("label %i", (n) => {
-  expect(label(n)).toBeTypeOf("string");
-});
-`,
-  };
-}
-
-function inFolder(folder: string, files: Record<string, string>) {
-  return Object.fromEntries(
-    Object.entries(files).map(([file, contents]) => [`${folder}/${file}`, contents]),
-  );
-}
-
-const everyCase = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
-const missedCase = everyCase.slice(1);
-
-test("domain rules need complete branch coverage while other code can miss a branch", () => {
-  const elsewhere = verifyWorkspace(inFolder("tools", decisions(missedCase)));
-  assert.strictEqual(elsewhere.status, 0, elsewhere.output);
-
-  const core = "capabilities/analysis/core";
-  const complete = verifyWorkspace(inFolder(core, decisions(everyCase)));
-  assert.strictEqual(complete.status, 0, complete.output);
-
-  const incomplete = verifyWorkspace(inFolder(core, decisions(missedCase)));
-  assert.strictEqual(incomplete.status, 1, incomplete.output);
-  expect(incomplete.output).toMatch(
-    /Coverage for branches \(94\.\d+%\) does not meet .*core.*100%/,
-  );
-});
-
 // Enough tested branches to keep average coverage above 90% when one function goes untested.
 const wellTested = {
   "tools/signs.ts": `export const signs = [
@@ -255,6 +214,38 @@ test("signs", () => {
 `,
 };
 
+const coverage = ["test", "run", "--coverage"];
+const core = "capabilities/analysis/core";
+const coveredCore = {
+  [`${core}/sign.ts`]: sign,
+  [`${core}/sign.test.ts`]: covered["tools/sign.test.ts"],
+};
+const partial = covered["tools/sign.test.ts"].replace("  expect(sign(-1)).toBe(-1);\n", "");
+
+test("a missed branch outside core is allowed above the global minimum", () => {
+  const result = runInWorkspace(coverage, {
+    ...wellTested,
+    ...coveredCore,
+    ...covered,
+    "tools/sign.test.ts": partial,
+  });
+  assert.strictEqual(result.status, 0, result.output);
+});
+
+test.each([
+  ["lines", { [`${core}/missed.ts`]: "export function missed() {\n  return 1;\n}\n" }],
+  ["branches", { [`${core}/sign.test.ts`]: partial }],
+] as const)("domain rules require complete coverage of %s", (metric, files) => {
+  const result = runInWorkspace(coverage, { ...wellTested, ...coveredCore, ...files });
+  assert.strictEqual(result.status, 1, result.output);
+  const failures = result.output.split("\n").filter((line) => line.includes("does not meet"));
+  expect(failures).toEqual([
+    expect.stringContaining(
+      `Coverage for ${metric} (50%) does not meet "capabilities/*/core/**/*.ts" threshold (100%)`,
+    ),
+  ]);
+});
+
 function untested(decisionCount: number) {
   return `export function fee(weight: number) {
   let total = 0;
@@ -264,10 +255,12 @@ ${Array.from({ length: decisionCount }, (_, i) => `  if (weight > ${i}) total +=
 `;
 }
 
-test("average coverage cannot hide a complex function without tests", () => {
-  const simple = verifyWorkspace({ ...wellTested, "tools/fee.ts": untested(3) });
-  assert.strictEqual(simple.status, 0, simple.output);
+test("verification accepts cognitive complexity 15 and an untested function below the CRAP limit", () => {
+  const result = verifyWorkspace({ ...wellTested, ...nestedLoops(), "tools/fee.ts": untested(3) });
+  assert.strictEqual(result.status, 0, result.output);
+});
 
+test("average coverage cannot hide a complex function without tests", () => {
   // An untested function scores complexity² + complexity, so complexity 5 reaches the limit of 30.
   const complex = verifyWorkspace({ ...wellTested, "tools/fee.ts": untested(4) });
   assert.strictEqual(complex.status, 1, complex.output);
@@ -276,11 +269,14 @@ test("average coverage cannot hide a complex function without tests", () => {
   expect(complex.output).toContain("tools/fee.ts");
 });
 
-test("verification rejects another complex function missing from the coverage report", () => {
-  // Like the lint plugin, root configuration runs outside the test suite.
-  const result = verifyWorkspace({ ...covered, "fee.config.ts": untested(4) });
+test("the lint plugin exception does not cover new unmeasured functions", () => {
+  const plugin = readFileSync("boundaries.plugin.ts", "utf8");
+  const result = verifyWorkspace({
+    ...covered,
+    "boundaries.plugin.ts": `${plugin}\n${untested(4)}`,
+  });
   assert.strictEqual(result.status, 1, result.output);
-  expect(result.output).toContain("fee.config.ts");
+  expect(result.output).toMatch(/boundaries\.plugin\.ts:\d+ fee\s+30\.0 estimated CRAP/);
   expect(result.output).toContain("Unmatched-coverage gate failed");
 });
 
@@ -312,27 +308,45 @@ test("tally", () => {
 }
 
 test("verification rejects tested code that is too nested to follow", () => {
-  const atLimit = verifyWorkspace(nestedLoops());
-  assert.strictEqual(atLimit.status, 0, atLimit.output);
-
   const overLimit = verifyWorkspace(nestedLoops("  if (limit < 0) total += 1;\n"));
   assert.strictEqual(overLimit.status, 1, overLimit.output);
   expect(overLimit.output).toMatch(/16 ! cognitive/);
 });
 
-test("verification rejects copied code but lets tests repeat themselves", () => {
-  const { "rule.ts": rule, "rule.test.ts": ruleTest } = decisions(everyCase);
-  const original = { "tools/rule.ts": rule, "tools/rule.test.ts": ruleTest };
+// Fallow counts 50 tokens across the five lines through the last return.
+const duplicate = `export function fee(n: number) {
+  if (n === 0 || n === 1) return 10;
+  if (n === 2 || n === 3) return 15;
+  if (n === 4 || n === 5) return 20;
+  return -1;
+}
+`;
 
-  const repeatedTest = verifyWorkspace({ ...original, "tools/again.test.ts": ruleTest });
-  assert.strictEqual(repeatedTest.status, 0, repeatedTest.output);
+function copies(code: string) {
+  return { "tools/fee.ts": code, "examples/harbor/fee.ts": code };
+}
 
-  const copied = verifyWorkspace({
-    ...original,
-    "examples/harbor/rule.ts": rule,
-    "examples/harbor/rule.test.ts": ruleTest,
+test("verification rejects duplicates at both minimums", () => {
+  const result = verifyWorkspace({ ...covered, ...copies(duplicate) });
+  assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toContain("Duplicates (1 clone group)");
+  expect(result.output).toContain("examples/harbor/fee.ts");
+});
+
+const dupes = ["exec", "fallow", "dupes", "--fail-on-issues"];
+
+test.each([
+  ["49 tokens", duplicate.replace("-1", "1")],
+  ["four lines", duplicate.replace("\n  return", " return")],
+])("duplication permits %s", (_, code) => {
+  const result = runInWorkspace(dupes, copies(code));
+  assert.strictEqual(result.status, 0, result.output);
+});
+
+test("duplication permits the same block in test files", () => {
+  const result = runInWorkspace(dupes, {
+    "tools/fee.test.ts": duplicate,
+    "examples/harbor/fee.test.ts": duplicate,
   });
-  assert.strictEqual(copied.status, 1, copied.output);
-  expect(copied.output).toContain("Duplicates (1 clone group)");
-  expect(copied.output).toContain("examples/harbor/rule.ts");
+  assert.strictEqual(result.status, 0, result.output);
 });
