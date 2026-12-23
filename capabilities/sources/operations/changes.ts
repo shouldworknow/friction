@@ -1,6 +1,6 @@
 import { requireDeveloper, type DeveloperAuthorization } from "@friction/access";
 import { isDeepStrictEqual } from "node:util";
-import { lockWorkspaceAccess } from "@friction/workspaces/locks";
+import { lockSelectedWorkspace } from "@friction/workspaces/locks";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -18,7 +18,7 @@ const lockDestination = Effect.fn(function* (
   selection: WorkspaceSelection,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "ingestion.importCodex");
-  const destination = yield* lockWorkspaceAccess(workspaceId, selection);
+  const destination = yield* lockSelectedWorkspace(workspaceId, selection);
   if (!destination) return yield* Effect.fail(stale);
   return destination;
 });
@@ -34,12 +34,12 @@ export const previewSource = Effect.fn(function* (
   const client = yield* SqlClient.SqlClient;
   return yield* client.withTransaction(
     Effect.gen(function* () {
-      const destination = yield* lockDestination(permission, selection);
-      const { workspace, grants } = destination;
+      const { workspace, lockAccess } = yield* lockDestination(permission, selection);
       const { change, disclosureRefs } = yield* compareSource(workspace.id, session, matches);
+      const destination = yield* lockAccess;
       return {
         workspace,
-        clients: grants.map((grant) => grant.client),
+        clients: destination.grants.map((grant) => grant.client),
         outcome: change.outcome,
         added: change.added,
         sourceId: change.existing?.id ?? null,
@@ -60,7 +60,8 @@ export const confirmSource = Effect.fn(function* (
   const client = yield* SqlClient.SqlClient;
   return yield* client.withTransaction(
     Effect.gen(function* () {
-      const current = yield* lockDestination(permission, selection);
+      const { lockAccess } = yield* lockDestination(permission, selection);
+      const current = yield* lockAccess;
       if (!isDeepStrictEqual(current, destination)) return yield* Effect.fail(stale);
       const { id } = current.workspace;
       const { change: rechecked } = yield* compareSource(id, session);

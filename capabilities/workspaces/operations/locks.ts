@@ -17,14 +17,17 @@ export const lockWorkspace = Effect.fn(function* (
   return workspace !== undefined;
 });
 
-export const lockWorkspaceAccess = Effect.fn(function* (
+export const lockSelectedWorkspace = Effect.fn(function* (
   workspaceId: string,
   selection: WorkspaceSelection,
 ) {
   const workspace = yield* lookup(selection);
-  // FOR UPDATE blocks the foreign key check for new grants while Access locks existing keys.
+  // FOR UPDATE blocks new grants. Defer locking existing grants so revocations
+  // can still complete while the caller inspects the Workspace.
   if (workspace.id !== workspaceId || !(yield* lockWorkspace(workspaceId, selection)))
     return undefined;
-  const grants = yield* lockGrants(workspace.id);
-  return { workspace, grants };
+  return {
+    workspace,
+    lockAccess: Effect.map(lockGrants(workspace.id), (grants) => ({ workspace, grants })),
+  };
 });

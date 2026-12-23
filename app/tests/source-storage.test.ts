@@ -370,6 +370,40 @@ test("preview checks unchanged Records for prior disclosure without repeating th
   );
 }, 20000);
 
+test("a paused disclosure check allows revocation and previews the remaining grants", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-disclosure-"));
+  await run(
+    data.path,
+    Effect.gen(function* () {
+      const { id, name } = yield* createWorkspace("Demo");
+      yield* grantAccess(id, "codex", "token");
+      yield* grantAccess(id, "other", "other-token");
+      yield* importSource(id, session);
+      const scanning = Promise.withResolvers<void>();
+      const resume = Promise.withResolvers<void>();
+      const preview = previewSource(authorizeImport(id), { name }, session, async () => {
+        scanning.resolve();
+        await resume.promise;
+        return false;
+      });
+      const sql = yield* SqlClient.SqlClient;
+      const revoke = Effect.gen(function* () {
+        yield* Effect.promise(() => scanning.promise);
+        yield* sql.withTransaction(
+          Effect.gen(function* () {
+            yield* sql`SET LOCAL lock_timeout = '1s'`;
+            yield* revokeAccess(id, "codex");
+          }),
+        );
+        resume.resolve();
+      });
+      const [review] = yield* Effect.all([preview, revoke], { concurrency: 2 });
+      expect(review.clients).toEqual(["other"]);
+      expect((yield* confirmSource(authorizeImport(id), review)).outcome).toBe("duplicate");
+    }),
+  );
+}, 20_000);
+
 test("preview requires a credential check and fails privately if it cannot complete", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-disclosure-"));
   await run(
