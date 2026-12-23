@@ -8,6 +8,12 @@ Practice domain-driven design. Develop a shared language and use it consistently
 
 Challenge assumptions, explore concrete scenarios, and refine the model as our understanding deepens. Make important distinctions and rules explicit in the code.
 
+## Focus on what matters most
+
+Apply the Pareto principle. Identify the few things that contribute most to the intended outcome and prioritize them.
+
+Consider the value of further work against its cost in time, complexity and maintenance. Recognize diminishing returns and know when to stop.
+
 ## Design for change
 
 Build for what we understand today. Keep decisions easy to revisit as we learn.
