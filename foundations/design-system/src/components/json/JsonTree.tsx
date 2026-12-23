@@ -4,6 +4,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { jsonTree } from "../../../styled-system/recipes";
 import { Badge } from "../badge/Badge.tsx";
 import { useApple } from "../client.ts";
+import { formatCount, formatNumber } from "../figures/format.ts";
 import { Icon } from "../icon/Icon.tsx";
 import { onTreeKeyDown } from "./keyboard.ts";
 import { type JsonNode, parseJson } from "./parse.ts";
@@ -127,7 +128,7 @@ function StringMember({
       name={name}
       open={false}
       preview={brief(node.source)}
-      count={`${node.value.length.toLocaleString("en")} characters`}
+      count={formatCount(node.value.length, "character", "characters")}
     >
       <pre className={styles.string}>{node.value}</pre>
     </Branch>
@@ -198,7 +199,7 @@ function Members({ members, depth }: { members: [string, JsonNode][]; depth: num
             onClick={() => setShown(shown + shownAtOnce)}
           >
             {rest > shownAtOnce
-              ? `Show ${shownAtOnce} more of ${rest.toLocaleString("en")}`
+              ? `Show ${shownAtOnce} more of ${formatNumber(rest)}`
               : `Show the last ${rest}`}
           </button>
         </li>

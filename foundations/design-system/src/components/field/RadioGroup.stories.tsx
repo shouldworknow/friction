@@ -8,7 +8,6 @@ import { RadioGroup } from "./RadioGroup.tsx";
 const meta = {
   title: "Components/Forms/Radio group",
   component: RadioGroup,
-  tags: ["draft"],
   args: {
     label: "Runs to repeat",
     defaultValue: "all",

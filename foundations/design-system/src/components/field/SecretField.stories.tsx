@@ -8,7 +8,6 @@ import { SecretField } from "./SecretField.tsx";
 const meta = {
   title: "Components/Forms/Secret field",
   component: SecretField,
-  tags: ["draft"],
   args: {
     label: "API key",
     showLabel: "Show API key",

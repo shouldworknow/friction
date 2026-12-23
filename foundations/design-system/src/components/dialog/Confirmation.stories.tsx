@@ -12,7 +12,6 @@ import { framed } from "../docs.ts";
 const meta = {
   title: "Components/Overlays/Confirmation",
   component: Confirmation,
-  tags: ["draft"],
 } satisfies Meta<typeof Confirmation>;
 
 export default meta;
@@ -160,7 +159,6 @@ export const Failed: Story = {
  */
 export const FromAMenu: Story = {
   name: "From a menu",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => <DeleteInvestigation />,
   play: async ({ userEvent }) => {
@@ -178,7 +176,6 @@ export const FromAMenu: Story = {
 
 /** An action that fails leaves it open, saying why, ready to try again. */
 export const Failing: Story = {
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => <DeleteInvestigation fails />,
   play: async ({ userEvent }) => {
@@ -196,7 +193,6 @@ export const Failing: Story = {
  * Escape nor its close button closes it. It closes once the action is done.
  */
 export const Deleting: Story = {
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => <DeleteInvestigation takes={800} />,
   play: async ({ userEvent }) => {
@@ -223,7 +219,6 @@ export const Deleting: Story = {
 /** A click outside doesn't dismiss it, since it asks for a decision, but Escape does. */
 export const ClickOutside: Story = {
   name: "Click outside",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => <DeleteInvestigation />,
   play: async ({ userEvent }) => {
@@ -242,7 +237,6 @@ export const ClickOutside: Story = {
  */
 export const CloseButton: Story = {
   name: "Close button",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => <DeleteInvestigation />,
   play: async ({ userEvent }) => {

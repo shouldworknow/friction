@@ -5,14 +5,13 @@ import { useEffect, useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
-import { keysShown, resolvedLength, settled } from "../testing.ts";
+import { closed, keysShown, part, resolvedLength, settled } from "../testing.ts";
 import { type Command, type CommandGroup, CommandPalette } from "./CommandPalette.tsx";
 import { framed } from "../docs.ts";
 
 const meta = {
   title: "Components/Navigation/Command palette",
   component: CommandPalette,
-  tags: ["draft"],
 } satisfies Meta<typeof CommandPalette>;
 
 export default meta;
@@ -119,8 +118,6 @@ function Palette({ defaultOpen = false }: { defaultOpen?: boolean }) {
 
 const options = () => screen.getAllByRole("option");
 const highlighted = () => options().find((option) => option.hasAttribute("data-highlighted"));
-const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-
 /**
  * Press Search, then type to narrow the commands, by name or by where they
  * sit, such as a finding's investigation. The first match is highlighted, so Enter runs
@@ -167,7 +164,7 @@ export const SearchAndGo: Story = {
       await userEvent.clear(field);
       await userEvent.type(field, "copy");
       await userEvent.keyboard("{Enter}");
-      await closed();
+      await closed("dialog");
       await expect(chosen).toHaveBeenCalledExactlyOnceWith("link");
       await expect(trigger).toHaveFocus();
     });
@@ -177,7 +174,7 @@ export const SearchAndGo: Story = {
       await screen.findByRole("dialog");
       await expect(screen.getByRole("combobox")).toHaveValue("");
       await userEvent.keyboard("{Escape}");
-      await closed();
+      await closed("dialog");
       await expect(chosen).toHaveBeenCalledOnce();
     });
   },
@@ -206,7 +203,7 @@ export const Open: Story = {
     // Nothing between the field and its results, which fade where there are
     // more to see.
     await expect(getComputedStyle(search.parentElement!).borderBottomWidth).toBe("0px");
-    await expect(dialog.querySelector("[class*=scrollArea__viewport]")).toHaveAttribute(
+    await expect(dialog.querySelector(part("scrollArea", "viewport"))).toHaveAttribute(
       "data-overflow-y-end",
     );
     // Roomy results.
@@ -215,8 +212,8 @@ export const Open: Story = {
     );
     // The keys that move through it, at its foot, for the eye: assistive
     // technologies already say how to use a list of options.
-    const keys = [...dialog.querySelectorAll<HTMLElement>("[aria-hidden=true]")].find((part) =>
-      part.textContent.includes("to move"),
+    const keys = [...dialog.querySelectorAll<HTMLElement>("[aria-hidden=true]")].find((element) =>
+      element.textContent.includes("to move"),
     )!;
     await expect(keysShown(keys)).toEqual([
       "icon:arrow-up",
@@ -251,7 +248,6 @@ export const WithAShortcut: Story = {
 
 /** A finding found by where it sits, as a person narrows the commands. */
 export const Narrowed: Story = {
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { open: true, onOpenChange: () => undefined, label: "", groups },
   render: () => <Palette defaultOpen />,
@@ -356,7 +352,7 @@ export const SearchedElsewhere: Story = {
 
     await step("starts afresh when opened again", async () => {
       await userEvent.keyboard("{Escape}");
-      await closed();
+      await closed("dialog");
       await userEvent.click(canvas.getByRole("button", { name: "Search" }));
       await expect(await screen.findByRole("combobox")).toHaveValue("");
       // Opened, before it's captured.
@@ -392,8 +388,8 @@ export const LongNames: Story = {
   render: (args) => <CommandPalette {...args} label="Search Acme" placeholder="Search or go to…" />,
   play: async () => {
     const [option] = await screen.findAllByRole("option");
-    const name = option!.querySelector("[class*=commandPalette__name]")!;
-    const within = option!.querySelector("[class*=commandPalette__within]")!;
+    const name = option!.querySelector(part("commandPalette", "name"))!;
+    const within = option!.querySelector(part("commandPalette", "within"))!;
     const row = option!.getBoundingClientRect().width;
     await expect(within.getBoundingClientRect().width).toBeLessThanOrEqual(row / 3);
     await expect(name.getBoundingClientRect().width).toBeGreaterThan(row / 2);

@@ -16,7 +16,6 @@ import { Citation } from "./Citation.tsx";
 const meta = {
   title: "Patterns/Citation",
   component: Citation,
-  tags: ["draft"],
 } satisfies Meta<typeof Citation>;
 
 export default meta;
@@ -127,7 +126,6 @@ const followed = fn();
 
 /** Following a citation goes through the app's router, as any link does. */
 export const Followed: Story = {
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { source: run2, evidence: [step(14)] },
   decorators: [

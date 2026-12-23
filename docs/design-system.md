@@ -44,7 +44,7 @@ Use plain language and the terms in the [glossary](glossary.md), in lower case l
 
 **Records** appear in monospace with a quoted treatment, and show where they came from. A step's summary is Friction's shortening, with what it leaves out marked; its records stay verbatim.
 
-**Observations** state plainly what happened, without the accent, in a compact list, and cite the records that show it.
+**Observations** state plainly what happened, without the accent, in a compact list of interface text rather than reading, and cite the records that show it.
 
 **Findings** stand on their own: what happened, why it matters and what might help. They cite their supporting evidence. Mark them with the spark, as [Color](#color) says.
 

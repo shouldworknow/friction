@@ -7,7 +7,6 @@ const meta = {
   title: "Components/Feedback/Loading",
   component: Loading,
   subcomponents: { Skeleton },
-  tags: ["draft"],
 } satisfies Meta<typeof Loading>;
 
 export default meta;

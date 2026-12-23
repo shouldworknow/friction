@@ -9,7 +9,6 @@ import { Checkbox } from "./Checkbox.tsx";
 const meta = {
   title: "Components/Forms/Checkbox",
   component: Checkbox,
-  tags: ["draft"],
   args: { label: "Repeat only the runs with this finding", onCheckedChange: fn() },
 } satisfies Meta<typeof Checkbox>;
 

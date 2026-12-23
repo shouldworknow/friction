@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { record } from "../../../styled-system/recipes";
 import { Citation } from "../citation/Citation.tsx";
 import { CopyButton } from "../../components/copy/CopyButton.tsx";
+import { formatCount } from "../../components/figures/format.ts";
 import { JsonTree } from "../../components/json/JsonTree.tsx";
 import { parseJson } from "../../components/json/parse.ts";
 import { inSentence } from "../../components/text/sentence.ts";
@@ -132,8 +133,8 @@ function Text({ text }: { text: string }) {
       <Collapsible.Trigger className={styles.more}>
         <span className={styles.closed}>
           {lines > 1
-            ? `Show all ${lines.toLocaleString("en")} lines`
-            : `Show all ${text.length.toLocaleString("en")} characters`}
+            ? `Show all ${formatCount(lines, "line", "lines")}`
+            : `Show all ${formatCount(text.length, "character", "characters")}`}
         </span>
         <span className={styles.opened}>Show less</span>
       </Collapsible.Trigger>

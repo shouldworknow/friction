@@ -18,7 +18,6 @@ import { expectDrawingInPlace } from "./placement.ts";
 const meta = {
   title: "Components/Feedback/Error state",
   component: ErrorState,
-  tags: ["draft"],
   argTypes: {
     action: {
       control: "select",

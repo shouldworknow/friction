@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Reading } from "../layout/Layout.tsx";
-import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import { part, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Combobox } from "./Combobox.tsx";
 
 const scenarios = [
@@ -17,7 +17,6 @@ const scenarios = [
 const meta = {
   title: "Components/Forms/Combobox",
   component: Combobox,
-  tags: ["draft"],
   args: {
     label: "Scenario",
     description: "What the actors try to do.",
@@ -79,7 +78,7 @@ export const Browse: Story = {
     const edge = canvas.getByRole("combobox").parentElement!.getBoundingClientRect();
     const popup = screen
       .getByRole("listbox")
-      .closest("[class*=menu__popup]")!
+      .closest(part("menu", "popup"))!
       .getBoundingClientRect();
     await expect(popup.width).toBe(edge.width);
   },
@@ -88,7 +87,6 @@ export const Browse: Story = {
 /** When nothing matches, it says so, and assistive technologies hear it. */
 export const NoMatches: Story = {
   name: "No matches",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("combobox", { name: "Scenario" }));

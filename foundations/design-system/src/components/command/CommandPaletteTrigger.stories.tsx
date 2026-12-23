@@ -3,13 +3,12 @@ import { expect, fn, waitFor } from "storybook/test";
 
 import { InRail } from "../shell/rail.ts";
 import { ShortcutProvider } from "../shortcut/ShortcutProvider.tsx";
-import { keysShown, onPlatform, settled } from "../testing.ts";
+import { keysShown, onPlatform, openTooltip, settled } from "../testing.ts";
 import { CommandPaletteTrigger } from "./CommandPaletteTrigger.tsx";
 
 const meta = {
   title: "Components/Navigation/Command palette trigger",
   component: CommandPaletteTrigger,
-  tags: ["draft"],
   args: { onOpen: fn() },
   beforeEach: onPlatform("windows"),
   decorators: [
@@ -40,8 +39,6 @@ export const Playground: Story = {
 };
 
 // Beside the rail, outside the story, for the eye alone.
-const tooltip = () => document.querySelector("[class*=tooltip__popup]");
-
 /** In the shell's rail, its icon alone, with its name and shortcut in a tooltip beside it. */
 export const InARail: Story = {
   name: "In a rail",
@@ -57,9 +54,9 @@ export const InARail: Story = {
   play: async ({ canvas, userEvent }) => {
     const search = canvas.getByRole("button", { name: "Search" });
     await userEvent.hover(search);
-    await waitFor(() => expect(tooltip()).toHaveTextContent("Search"));
-    await expect(keysShown(tooltip()!)).toEqual(["Ctrl", "K"]);
-    await expect(tooltip()!.getBoundingClientRect().left).toBeGreaterThan(
+    await waitFor(() => expect(openTooltip()).toHaveTextContent("Search"));
+    await expect(keysShown(openTooltip()!)).toEqual(["Ctrl", "K"]);
+    await expect(openTooltip()!.getBoundingClientRect().left).toBeGreaterThan(
       search.getBoundingClientRect().right,
     );
     await settled();
@@ -79,7 +76,6 @@ const claim = (event: KeyboardEvent) => event.preventDefault();
  * letters, and leaves other keys, and keys something else claimed, alone.
  */
 export const Pressed: Story = {
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   play: async ({ args, canvas, canvasElement, userEvent, step }) => {
     // Within the story, where something can claim a key before the page.

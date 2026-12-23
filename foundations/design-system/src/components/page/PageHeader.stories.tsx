@@ -13,7 +13,6 @@ import { PageHeader } from "./PageHeader.tsx";
 const meta = {
   title: "Components/Navigation/Page header",
   component: PageHeader,
-  tags: ["draft"],
 } satisfies Meta<typeof PageHeader>;
 
 export default meta;

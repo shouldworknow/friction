@@ -9,7 +9,6 @@ import { Notice, type NoticeTone } from "./Notice.tsx";
 const meta = {
   title: "Components/Feedback/Notice",
   component: Notice,
-  tags: ["draft"],
 } satisfies Meta<typeof Notice>;
 
 export default meta;

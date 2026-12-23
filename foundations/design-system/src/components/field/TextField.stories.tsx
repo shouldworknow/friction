@@ -8,7 +8,6 @@ import { TextField } from "./TextField.tsx";
 const meta = {
   title: "Components/Forms/Text field",
   component: TextField,
-  tags: ["draft"],
   args: {
     label: "What changed",
     description: "Friction uses it to explain differences between the runs.",

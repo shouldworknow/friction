@@ -19,7 +19,6 @@ const meta = {
   title: "Components/Navigation/Tabs",
   component: Tabs.Root,
   subcomponents: { "Tabs.List": Tabs.List, "Tabs.Tab": Tabs.Tab, "Tabs.Panel": Tabs.Panel },
-  tags: ["draft"],
 } satisfies Meta<typeof Tabs.Root>;
 
 export default meta;

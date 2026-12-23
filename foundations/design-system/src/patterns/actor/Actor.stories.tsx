@@ -7,7 +7,6 @@ import { Actor } from "./Actor.tsx";
 const meta = {
   title: "Patterns/Actor",
   component: Actor,
-  tags: ["draft"],
 } satisfies Meta<typeof Actor>;
 
 export default meta;

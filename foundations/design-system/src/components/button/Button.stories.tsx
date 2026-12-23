@@ -23,7 +23,6 @@ import { Button } from "./Button.tsx";
 const meta = {
   title: "Components/Actions/Button",
   component: Button,
-  tags: ["draft"],
   args: { children: "Start investigation", onClick: fn() },
   argTypes: {
     icon: {
@@ -246,7 +245,6 @@ export const Disabled: Story = {
 /** Hovering an icon-only button shows its name after a moment, and leaving hides it. */
 export const IconOnlyHovered: Story = {
   name: "Icon only hovered",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => <Button icon={ChevronRight} label="Next finding" />,
   play: async ({ canvas, userEvent }) => {

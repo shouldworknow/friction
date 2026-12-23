@@ -10,6 +10,7 @@ import {
   computedStyle,
   focusedRegionStyle,
   middle,
+  openTooltip,
   resolvedColor,
   resolvedLength,
   settled,
@@ -21,7 +22,6 @@ import { timeouts, ToastProvider, type ToastOptions, useToast } from "./Toast.ts
 const meta = {
   title: "Components/Feedback/Toast",
   component: ToastProvider,
-  tags: ["draft"],
 } satisfies Meta<typeof ToastProvider>;
 
 export default meta;
@@ -188,7 +188,7 @@ export const Undo: Story = {
     await step("its Dismiss button's name shows whole, above the toast", async () => {
       await userEvent.hover(dismiss);
       const tooltip = await waitFor(() => {
-        const popup = document.querySelector(".tooltip__popup");
+        const popup = openTooltip();
         if (popup === null) throw new Error("No tooltip yet.");
         return popup;
       });
@@ -376,7 +376,6 @@ export const StackedFromTheKeyboard: Story = {
  */
 export const AtMostThree: Story = {
   name: "At most three",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => (
     <ToastProvider>
@@ -401,7 +400,6 @@ export const AtMostThree: Story = {
 /** A toast shown from a dialog sits above it, where it can be read and used. */
 export const AboveADialog: Story = {
   name: "Above a dialog",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => (
     <ToastProvider>
@@ -437,7 +435,6 @@ export const AboveADialog: Story = {
  */
 export const GoesByItself: Story = {
   name: "Goes by itself",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => (
     <ToastProvider>
@@ -475,7 +472,6 @@ function SaveInvestigation() {
 /** Showing a toast leaves `show` as it was, so effects can depend on it. */
 export const FromAnEffect: Story = {
   name: "From an effect",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => (
     <ToastProvider>
@@ -492,7 +488,6 @@ export const FromAnEffect: Story = {
 /** The Shell shows toasts, without a provider of the page's own. */
 export const InTheShell: Story = {
   name: "In the shell",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => (
     <Shell.Root sidebar={null} header={null}>

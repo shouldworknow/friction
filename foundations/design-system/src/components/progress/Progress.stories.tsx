@@ -7,7 +7,6 @@ import { Progress } from "./Progress.tsx";
 const meta = {
   title: "Components/Feedback/Progress",
   component: Progress,
-  tags: ["draft"],
 } satisfies Meta<typeof Progress>;
 
 export default meta;
@@ -90,7 +89,6 @@ export const SaidInWords: Story = {
 /** Before anything is done, nothing of the bar is filled. */
 export const NoneDone: Story = {
   name: "None done",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { label: "Runs", value: 0, max: 8, valueText: "0 of 8 finished" },
   play: async ({ canvasElement }) => {

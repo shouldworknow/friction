@@ -8,7 +8,6 @@ import { Occurrences } from "./Occurrences.tsx";
 const meta = {
   title: "Components/Data/Occurrences",
   component: Occurrences,
-  tags: ["draft"],
 } satisfies Meta<typeof Occurrences>;
 
 export default meta;
@@ -48,8 +47,8 @@ export const AcrossRuns: Story = {
   play: async ({ canvas, canvasElement }) => {
     const squares = canvas.getAllByRole("img");
     await expect(squares.map((runs) => runs.getAttribute("aria-label"))).toEqual([
-      "Seen in runs 1, 2, 3, and 5",
-      "Seen in runs 1, 2, 3, 4, and 5",
+      "Seen in runs 1, 2, 3 and 5",
+      "Seen in runs 1, 2, 3, 4 and 5",
       "Seen in run 3",
       "Seen in no runs",
       "Seen in run 1",

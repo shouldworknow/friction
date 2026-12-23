@@ -7,7 +7,6 @@ import { Breadcrumbs } from "./Breadcrumbs.tsx";
 const meta = {
   title: "Components/Navigation/Breadcrumbs",
   component: Breadcrumbs,
-  tags: ["draft"],
   args: {
     trail: [
       { label: "Plan the next cycle", href: "#investigation" },

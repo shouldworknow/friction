@@ -8,7 +8,6 @@ import { charactersShown, linesShown, Record } from "./Record.tsx";
 const meta = {
   title: "Patterns/Record",
   component: Record,
-  tags: ["draft"],
 } satisfies Meta<typeof Record>;
 
 export default meta;

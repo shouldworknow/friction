@@ -17,7 +17,6 @@ import { Badge } from "./Badge.tsx";
 const meta = {
   title: "Components/Data/Badge",
   component: Badge,
-  tags: ["draft"],
   argTypes: {
     icon: {
       control: "select",

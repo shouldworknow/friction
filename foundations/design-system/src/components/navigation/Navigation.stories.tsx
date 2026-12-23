@@ -24,7 +24,6 @@ const meta = {
     "Navigation.Item": Navigation.Item,
     "Navigation.Help": Navigation.Help,
   },
-  tags: ["draft"],
 } satisfies Meta<typeof Navigation.Root>;
 
 export default meta;

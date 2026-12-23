@@ -7,7 +7,6 @@ import { announcedFor, Announcer, useAnnounce } from "./Announcer.tsx";
 const meta = {
   title: "Components/Feedback/Announcer",
   component: Announcer,
-  tags: ["draft"],
 } satisfies Meta<typeof Announcer>;
 
 export default meta;

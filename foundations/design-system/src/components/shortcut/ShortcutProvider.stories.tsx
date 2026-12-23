@@ -82,7 +82,6 @@ function Page() {
 const meta = {
   title: "Components/Overlays/Keyboard shortcuts",
   component: ShortcutProvider,
-  tags: ["draft"],
   args: { children: <Page /> },
   beforeEach: onPlatform("windows"),
 } satisfies Meta<typeof ShortcutProvider>;
@@ -273,7 +272,6 @@ export const OnAMac: Story = {
  */
 export const WithWhatsOnThePage: Story = {
   name: "With what's on the page",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: {
     children: (

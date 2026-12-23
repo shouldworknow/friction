@@ -17,7 +17,6 @@ const meta = {
   title: "Components/Overlays/Popover",
   component: Popover.Root,
   subcomponents: { "Popover.Trigger": Popover.Trigger, "Popover.Popup": Popover.Popup },
-  tags: ["draft"],
 } satisfies Meta<typeof Popover.Root>;
 
 export default meta;

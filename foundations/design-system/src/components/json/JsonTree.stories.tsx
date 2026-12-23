@@ -12,7 +12,6 @@ const read = (json: string) => parseJson(json)!;
 const meta = {
   title: "Patterns/Record/JSON tree",
   component: JsonTree,
-  tags: ["draft"],
 } satisfies Meta<typeof JsonTree>;
 
 export default meta;

@@ -13,12 +13,14 @@ import { Navigation } from "../navigation/Navigation.tsx";
 import { Table } from "../table/Table.tsx";
 import { Heading, Text } from "../text/Text.tsx";
 import {
-  keysShown,
   computedStyle,
   focusBarImage,
   focusedControlStyle,
   forcedColors,
+  keysShown,
   onPlatform,
+  openTooltip,
+  part,
   resolvedColor,
   resolvedLength,
   settled,
@@ -157,8 +159,6 @@ function Screen() {
 }
 
 // The tooltip a rail's row shows beside it, which assistive technologies skip.
-const tooltip = () => document.querySelector<HTMLElement>("[class*=tooltip__popup]");
-
 const width =
   (pixels: number): Decorator =>
   (Story) => (
@@ -196,10 +196,10 @@ export const Wide: Story = {
         left: style.paddingLeft,
         right: style.paddingRight,
       });
-      const line = pane.closest("[class*=shell__pane]")!.previousElementSibling!;
+      const line = pane.closest(part("shell", "pane"))!.previousElementSibling!;
       const lineBox = line.getBoundingClientRect();
       const paneBox = pane.getBoundingClientRect();
-      const paneStyle = getComputedStyle(pane.querySelector("[class*=shell__paneContent]")!);
+      const paneStyle = getComputedStyle(pane.querySelector(part("shell", "paneContent"))!);
       await expect(lineBox.top - paneBox.top).toBe(parseFloat(paneStyle.paddingTop));
       await expect(paneBox.bottom - lineBox.bottom).toBe(parseFloat(paneStyle.paddingBottom));
       // Forced colors paint every edge alike.
@@ -208,7 +208,7 @@ export const Wide: Story = {
         await expect(below.borderBottomColor).toBe(quiet);
         await expect(getComputedStyle(line).borderLeftColor).toBe(quiet);
         await expect(
-          getComputedStyle(nav.closest("[class*=shell__sidebar]")!).borderRightColor,
+          getComputedStyle(nav.closest(part("shell", "sidebar"))!).borderRightColor,
         ).toBe(resolvedColor("border.default", canvasElement));
       }
     });
@@ -276,7 +276,7 @@ export const Narrow: Story = {
     });
 
     await step("shows the sidebar's icons alone, keeping their names", async () => {
-      const rail = nav.closest<HTMLElement>("[class*=shell__sidebar]")!;
+      const rail = nav.closest<HTMLElement>(part("shell", "sidebar"))!;
       await expect(`${rail.getBoundingClientRect().width}px`).toBe(
         resolvedLength("sizes.rail", canvasElement),
       );
@@ -292,26 +292,26 @@ export const Narrow: Story = {
       link.focus();
       await expect(link).toHaveFocus();
       await expect(getComputedStyle(link).backgroundImage).toBe(focusBarImage(canvasElement));
-      await waitFor(() => expect(tooltip()).toHaveTextContent("Investigations"));
+      await waitFor(() => expect(openTooltip()).toHaveTextContent("Investigations"));
       const search = canvas.getByRole("button", { name: "Search" });
       search.focus();
       await expect(getComputedStyle(search).backgroundImage).toBe(focusBarImage(canvasElement));
       search.blur();
-      await waitFor(() => expect(tooltip()).toBeNull());
+      await waitFor(() => expect(openTooltip()).toBeNull());
     });
 
     await step("names a row in a tooltip beside it", async () => {
       const link = canvas.getByRole("link", { name: "Investigations (3 items)" });
       await userEvent.hover(link);
-      await waitFor(() => expect(tooltip()).toHaveTextContent("Investigations"));
-      await expect(tooltip()!.getBoundingClientRect().left).toBeGreaterThan(
+      await waitFor(() => expect(openTooltip()).toHaveTextContent("Investigations"));
+      await expect(openTooltip()!.getBoundingClientRect().left).toBeGreaterThan(
         link.getBoundingClientRect().right,
       );
       await userEvent.unhover(link);
-      await waitFor(() => expect(tooltip()).toBeNull());
+      await waitFor(() => expect(openTooltip()).toBeNull());
       await userEvent.hover(canvas.getByRole("button", { name: "Search" }));
-      await waitFor(() => expect(tooltip()).toHaveTextContent("Search"));
-      await expect(keysShown(tooltip()!)).toEqual(["Ctrl", "K"]);
+      await waitFor(() => expect(openTooltip()).toHaveTextContent("Search"));
+      await expect(keysShown(openTooltip()!)).toEqual(["Ctrl", "K"]);
       await settled();
     });
   },
@@ -369,7 +369,7 @@ export const ManyViews: Story = {
   ),
   play: async ({ canvas }) => {
     const nav = canvas.getByRole("navigation", { name: "Acme" });
-    const viewport = nav.closest<HTMLElement>("[class*=scrollArea__viewport]")!;
+    const viewport = nav.closest<HTMLElement>(part("scrollArea", "viewport"))!;
     await expect(viewport).toHaveAttribute("data-overflow-y-end");
     const workspace = canvas.getByRole("button", { name: "Acme" });
     const helpButton = canvas.getByRole("button", { name: "Help" });
@@ -449,7 +449,6 @@ export const WideContentInThePane: Story = {
 
 /** Once the shell widens enough, the rail becomes the sidebar, whose names need no tooltip. */
 export const Widened: Story = {
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { sidebar, header: null, children: null },
   decorators: [width(375)],
@@ -462,7 +461,7 @@ export const Widened: Story = {
     await waitFor(() => expect(label.getBoundingClientRect().width).toBeGreaterThan(1));
     await userEvent.hover(canvas.getByRole("link", { name: "Investigations (3 items)" }));
     await settled();
-    await expect(tooltip()).toBeNull();
+    await expect(openTooltip()).toBeNull();
   },
 };
 
@@ -493,7 +492,7 @@ export const WorkspaceMenu: Story = {
       );
       await expect(screen.getByRole("group", { name: "Switch workspace" })).toBeInTheDocument();
       // Every label lines up, in each group, whether or not an icon leads it.
-      const labels = [...menu.querySelectorAll("[class*=menu__label]")];
+      const labels = [...menu.querySelectorAll(part("menu", "label"))];
       const lefts = new Set(labels.map((label) => label.getBoundingClientRect().left));
       await expect(lefts.size).toBe(1);
       await userEvent.keyboard("{Escape}");
@@ -513,7 +512,6 @@ export const WorkspaceMenu: Story = {
  */
 export const SidebarFocus: Story = {
   name: "Sidebar focus",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { sidebar, header: null, children: null },
   render: () => <Screen />,
@@ -531,7 +529,7 @@ export const SidebarFocus: Story = {
         await expect(row).toHaveFocus();
         await expect(computedStyle(row, ...Object.keys(tint))).toEqual(tint);
         await expect(getComputedStyle(row).textDecorationLine).toBe("none");
-        const label = row.querySelector("[class*=sidebar-button__label]")!;
+        const label = row.querySelector(part("sidebar-button", "label"))!;
         await expect(getComputedStyle(label).textDecorationLine).toBe(underline);
       }
     });
@@ -604,7 +602,6 @@ function ScreenWithADialog() {
 /** A dialog opened from the page dims it, as it would outside the shell. */
 export const WithADialog: Story = {
   name: "With a dialog",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { sidebar, header: null, children: null },
   render: () => <ScreenWithADialog />,
@@ -615,7 +612,7 @@ export const WithADialog: Story = {
     await settled();
     // The backdrop covers the sidebar too, and a pointer there meets the
     // dialog's layer rather than the page.
-    const backdrop = document.querySelector("[class*=dialog__backdrop]")!;
+    const backdrop = document.querySelector(part("dialog", "backdrop"))!;
     const { left, top, height } = navigation.getBoundingClientRect();
     const [x, y] = [left + 8, top + height / 2];
     const covered = backdrop.getBoundingClientRect();

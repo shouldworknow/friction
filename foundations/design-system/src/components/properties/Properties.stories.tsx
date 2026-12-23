@@ -4,6 +4,7 @@ import { expect } from "storybook/test";
 import { Count, Duration } from "../figures/Figures.tsx";
 import { Reading } from "../layout/Layout.tsx";
 import { Properties } from "./Properties.tsx";
+import { lefts } from "../testing.ts";
 
 const meta = {
   title: "Components/Data/Properties",
@@ -13,15 +14,11 @@ const meta = {
     "Properties.Sections": Properties.Sections,
     "Properties.Section": Properties.Section,
   },
-  tags: ["draft"],
 } satisfies Meta<typeof Properties.Root>;
 
 export default meta;
 
 // Where each element starts, once each.
-const lefts = (elements: HTMLElement[]) =>
-  new Set(elements.map((element) => element.getBoundingClientRect().left));
-
 // The actor's configuration and a run, for an investigation.
 function Configuration() {
   return (

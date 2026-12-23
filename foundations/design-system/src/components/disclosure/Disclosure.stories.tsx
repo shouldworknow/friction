@@ -2,13 +2,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor } from "storybook/test";
 
 import { Text } from "../text/Text.tsx";
-import { computedStyle, focusedControlStyle, resolvedLength, settled } from "../testing.ts";
+import { computedStyle, focusedControlStyle, part, resolvedLength, settled } from "../testing.ts";
 import { Disclosure } from "./Disclosure.tsx";
 
 const meta = {
   title: "Components/Data/Disclosure",
   component: Disclosure,
-  tags: ["draft"],
   args: {
     summary: "Run configuration",
     onOpenChange: fn(),
@@ -54,7 +53,7 @@ export const ShownAndHidden: Story = {
     await expect(turned(trigger)).toBe(0);
     // It grows to its detail's height as it fades in, rather than jumping,
     // and stays that tall, with room beneath it.
-    const panel = canvasElement.querySelector<HTMLElement>("[class*=disclosure__panel]")!;
+    const panel = canvasElement.querySelector<HTMLElement>(part("disclosure", "panel"))!;
     await expect(getComputedStyle(panel).transitionProperty).toBe("height, opacity");
     await expect(panel.offsetHeight).toBe(panel.scrollHeight);
     await expect(panel.getBoundingClientRect().bottom - detail.getBoundingClientRect().bottom).toBe(

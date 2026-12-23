@@ -33,7 +33,6 @@ const meta = {
     "Table.Loading": Table.Loading,
     "Table.Message": Table.Message,
   },
-  tags: ["draft"],
 } satisfies Meta<typeof Table.Root>;
 
 export default meta;

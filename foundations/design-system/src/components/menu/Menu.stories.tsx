@@ -13,9 +13,12 @@ import { useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import {
+  closed,
   keysShown,
+  lefts,
   nestedRadius,
   onPlatform,
+  part,
   radius,
   resolvedColor,
   settled,
@@ -37,7 +40,6 @@ const meta = {
     "Menu.RadioGroup": Menu.RadioGroup,
     "Menu.CheckboxItem": Menu.CheckboxItem,
   },
-  tags: ["draft"],
 } satisfies Meta<typeof Menu.Root>;
 
 export default meta;
@@ -79,18 +81,6 @@ function SortFindings({ defaultOpen = false }: Pick<MenuRootProps, "defaultOpen"
   );
 }
 
-const closed = () => waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
-
-/** Where each element's content starts, past its padding, rounded. */
-const lefts = (elements: Element[]) =>
-  new Set(
-    elements.map((element) =>
-      Math.round(
-        element.getBoundingClientRect().left + parseFloat(getComputedStyle(element).paddingLeft),
-      ),
-    ),
-  );
-
 /**
  * Actions on something, such as a record, behind a button with only an icon
  * beside it, which names them in its tooltip, so they need no heading. An
@@ -122,7 +112,7 @@ export const Actions: Story = {
       "true",
     );
     // Labels line up whether or not an icon leads them.
-    const labels = [...menu.querySelectorAll("[class*=menu__label]")];
+    const labels = [...menu.querySelectorAll(part("menu", "label"))];
     await expect(labels).toHaveLength(3);
     await expect(lefts(labels).size).toBe(1);
     // An item's corners follow the popup's, once it's grown to its size.
@@ -132,7 +122,7 @@ export const Actions: Story = {
 
     await userEvent.click(screen.getByRole("menuitem", { name: "Copy record" }));
     await expect(copied).toHaveBeenCalledOnce();
-    await closed();
+    await closed("menu");
     await expect(trigger).toHaveFocus();
   },
 };
@@ -154,8 +144,8 @@ export const WithoutIcons: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
     const menu = await screen.findByRole("menu");
-    await expect(menu.querySelector("[class*=menu__glyph]")).toBeNull();
-    const starts = [...menu.querySelectorAll("[class*=menu__label], [role=menuitem]")];
+    await expect(menu.querySelector(part("menu", "glyph"))).toBeNull();
+    const starts = [...menu.querySelectorAll(`${part("menu", "label")}, [role=menuitem]`)];
     await expect(lefts(starts).size).toBe(1);
   },
 };
@@ -179,7 +169,7 @@ export const InAFragment: Story = {
     const menu = await screen.findByRole("menu");
     const copy = screen.getByRole("menuitem", { name: "Copy record" });
     await expect(copy.querySelector("svg")).not.toBeNull();
-    await expect(lefts([...menu.querySelectorAll("[class*=menu__label]")]).size).toBe(1);
+    await expect(lefts([...menu.querySelectorAll(part("menu", "label"))]).size).toBe(1);
   },
 };
 
@@ -206,7 +196,9 @@ export const SortAndShow: Story = {
       // their checks do.
       await expect(screen.getByRole("group", { name: "Sort by" })).toBeInTheDocument();
       const menu = screen.getByRole("menu");
-      const edges = [...menu.querySelectorAll("[role=menuitemradio], [class*=menu__groupLabel]")];
+      const edges = [
+        ...menu.querySelectorAll(`[role=menuitemradio], ${part("menu", "groupLabel")}`),
+      ];
       await expect(edges).toHaveLength(4);
       await expect(lefts(edges).size).toBe(1);
       await expect(screen.getByRole("menuitemradio", { name: "Consequence" })).toBeChecked();
@@ -232,7 +224,7 @@ export const SortAndShow: Story = {
       await expect(sorted).toHaveBeenLastCalledWith("recurrence");
       await expect(screen.getByRole("menuitemradio", { name: "Recurrence" })).toBeChecked();
       await userEvent.keyboard("{Escape}");
-      await closed();
+      await closed("menu");
       await expect(trigger).toHaveFocus();
     });
 
@@ -245,7 +237,7 @@ export const SortAndShow: Story = {
       await userEvent.click(interrupted);
       await expect(interrupted).toBeChecked();
       await userEvent.keyboard("{Escape}");
-      await closed();
+      await closed("menu");
     });
   },
 };
@@ -285,7 +277,7 @@ export const Places: Story = {
       await expect(getComputedStyle(members).textDecorationLine).toBe("none");
       const items = screen.getAllByRole("menuitem");
       await expect(
-        lefts(items.map((item) => item.querySelector("[class*=menu__label]")!)).size,
+        lefts(items.map((item) => item.querySelector(part("menu", "label"))!)).size,
       ).toBe(1);
     });
 
@@ -293,7 +285,7 @@ export const Places: Story = {
       document.addEventListener("click", stay);
       try {
         await userEvent.click(members);
-        await closed();
+        await closed("menu");
       } finally {
         document.removeEventListener("click", stay);
       }

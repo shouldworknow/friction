@@ -7,7 +7,6 @@ import { CopyButton, resultFor } from "./CopyButton.tsx";
 const meta = {
   title: "Components/Actions/Copy button",
   component: CopyButton,
-  tags: ["draft"],
 } satisfies Meta<typeof CopyButton>;
 
 export default meta;
@@ -98,7 +97,6 @@ export const CannotCopy: Story = {
 /** Without a clipboard, as on a page served insecurely, it fails the same way. */
 export const WithoutAClipboard: Story = {
   name: "Without a clipboard",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { text: record, label: "Copy record" },
   play: async ({ canvas, userEvent }) => {
@@ -121,7 +119,6 @@ export const WithoutAClipboard: Story = {
  */
 export const InADialog: Story = {
   name: "In a dialog",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { text: record, label: "Copy record" },
   render: (args) => (

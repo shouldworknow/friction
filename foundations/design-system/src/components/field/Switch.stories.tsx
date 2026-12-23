@@ -8,7 +8,6 @@ import { Switch } from "./Switch.tsx";
 const meta = {
   title: "Components/Forms/Switch",
   component: Switch,
-  tags: ["draft"],
   args: {
     label: "Record screenshots",
     description: "Each step keeps a screenshot as evidence. Runs take a little longer.",

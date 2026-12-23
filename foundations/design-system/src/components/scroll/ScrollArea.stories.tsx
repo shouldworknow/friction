@@ -1,14 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import { part, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { css } from "../../../styled-system/css";
 import { ScrollArea } from "./ScrollArea.tsx";
 
 const meta = {
   title: "Components/Layout and text/Scroll area",
   component: ScrollArea,
-  tags: ["draft"],
   args: { label: "Run 2's steps", children: null },
 } satisfies Meta<typeof ScrollArea>;
 
@@ -41,7 +40,7 @@ function Panel({ scroll, scrolled = false }: { scroll: Scroll; scrolled?: boolea
   return (
     <div
       ref={(panel) => {
-        const viewport = panel?.querySelector("[class*=scrollArea__viewport]");
+        const viewport = panel?.querySelector(part("scrollArea", "viewport"));
         if (scrolled && viewport) viewport.scrollTop = viewport.scrollHeight / 4;
       }}
       className={css({ layerStyle: "panel" })}

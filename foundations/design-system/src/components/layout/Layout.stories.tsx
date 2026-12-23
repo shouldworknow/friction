@@ -10,7 +10,6 @@ const meta = {
   title: "Components/Layout and text/Layout",
   component: Stack,
   subcomponents: { Inline, Reading },
-  tags: ["draft"],
 } satisfies Meta<typeof Stack>;
 
 export default meta;

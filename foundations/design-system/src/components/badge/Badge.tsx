@@ -34,10 +34,10 @@ export type BadgeProps = BadgeTone & {
  *   an actor's kind.
  * - **Success**, **warning** and **error**, the tones notices and toasts use,
  *   for an outcome, such as a check that passed or failed.
- * - **Interpretation** for Friction's own classification, such as a
- *   hypothesis, in the accent.
- * - **Tentative** for something not yet settled, such as a hypothesis, with a
- *   dashed edge.
+ * - **Interpretation** for what Friction itself classifies, such as a
+ *   finding it confirmed, in the accent.
+ * - **Tentative**, with a dashed edge, for what isn't settled yet, such as
+ *   Friction's hypothesis, alongside its interpretation tone.
  * - **Better** and **worse** for a change, such as an improvement or a
  *   regression, always with an icon whose shape says which way. A change
  *   isn't an outcome, so these have colors of their own.

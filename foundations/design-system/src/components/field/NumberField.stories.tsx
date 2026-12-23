@@ -7,7 +7,6 @@ import { NumberField } from "./NumberField.tsx";
 const meta = {
   title: "Components/Forms/Number field",
   component: NumberField,
-  tags: ["draft"],
   args: {
     label: "Timeout",
     description: "How long an actor may take over one step.",

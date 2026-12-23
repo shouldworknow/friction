@@ -6,6 +6,7 @@ import { RadioGroup } from "../field/RadioGroup.tsx";
 import { TextField } from "../field/TextField.tsx";
 import { Stack } from "../layout/Layout.tsx";
 import {
+  closed,
   middle,
   radius,
   resolvedColor,
@@ -28,7 +29,6 @@ const meta = {
     "Dialog.Close": Dialog.Close,
     "Dialog.Submit": Dialog.Submit,
   },
-  tags: ["draft"],
 } satisfies Meta<typeof Dialog.Root>;
 
 export default meta;
@@ -103,8 +103,6 @@ function Named() {
   );
 }
 
-const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-
 /**
  * A task that needs a person's attention, such as starting a comparison. The
  * dialog explains what will happen, and its one filled primary action
@@ -134,7 +132,7 @@ export const CompareAfterAChange: Story = {
       );
       await userEvent.click(primary);
       await expect(start).toHaveBeenCalledOnce();
-      await closed();
+      await closed("dialog");
       await expect(trigger).toHaveFocus();
     });
 
@@ -142,17 +140,17 @@ export const CompareAfterAChange: Story = {
       await userEvent.click(trigger);
       await screen.findByRole("dialog");
       await userEvent.keyboard("{Escape}");
-      await closed();
+      await closed("dialog");
       await expect(trigger).toHaveFocus();
 
       await userEvent.click(trigger);
       await userEvent.click(await screen.findByRole("button", { name: "Cancel" }));
-      await closed();
+      await closed("dialog");
 
       await userEvent.click(trigger);
       const dialog = await screen.findByRole("dialog");
       await userEvent.click(dialog.parentElement!);
-      await closed();
+      await closed("dialog");
       await expect(start).toHaveBeenCalledOnce();
     });
   },
@@ -228,7 +226,6 @@ export const WithFields: Story = {
  */
 export const ClosedFromItsCorner: Story = {
   name: "Closed from its corner",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   parameters: framed("36rem"),
   render: () => <Compare />,
@@ -250,7 +247,7 @@ export const ClosedFromItsCorner: Story = {
     await userEvent.tab();
     await expect(close).toHaveFocus();
     await userEvent.keyboard("{Enter}");
-    await closed();
+    await closed("dialog");
     await expect(trigger).toHaveFocus();
   },
 };
@@ -296,7 +293,6 @@ export const Tall: Story = {
  */
 export const CompletedWithEnter: Story = {
   name: "Completed with Enter",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => <Named />,
   play: async ({ userEvent }) => {
@@ -312,7 +308,7 @@ export const CompletedWithEnter: Story = {
     await expect(name).toHaveAccessibleDescription("Name it, such as by what changed.");
     await userEvent.type(name, "After the date fix{Enter}");
     await expect(start).toHaveBeenCalledExactlyOnceWith({ name: "After the date fix" });
-    await closed();
+    await closed("dialog");
     // A form on the page around it isn't submitted.
     await expect(pageSubmitted).not.toHaveBeenCalled();
   },

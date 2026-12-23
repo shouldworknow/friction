@@ -4,6 +4,7 @@ import { expect, fn, screen, waitFor } from "storybook/test";
 import { Reading, Stack } from "../layout/Layout.tsx";
 import {
   forcedColors,
+  part,
   resolvedColor,
   resolvedLength,
   settled,
@@ -16,7 +17,6 @@ import { Select } from "./Select.tsx";
 const meta = {
   title: "Components/Forms/Select",
   component: Select,
-  tags: ["draft"],
   decorators: [
     (Story) => (
       <Reading>
@@ -119,7 +119,7 @@ export const Open: Story = {
     const field = select.getBoundingClientRect();
     const list = screen
       .getByRole("listbox")
-      .closest("[class*=menu__popup]")!
+      .closest(part("menu", "popup"))!
       .getBoundingClientRect();
     await expect(Math.round(list.left)).toBe(Math.round(field.left));
     await expect(list.width).toBeGreaterThanOrEqual(field.width);
@@ -184,13 +184,13 @@ export const ManyLongOptions: Story = {
   ),
   play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("combobox", { name: "Scenario" }));
-    const list = (await screen.findByRole("listbox")).closest("[class*=menu__popup]")!;
+    const list = (await screen.findByRole("listbox")).closest(part("menu", "popup"))!;
     await settled();
     const box = list.getBoundingClientRect();
     await expect(box.right).toBeLessThanOrEqual(window.innerWidth);
     await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
     // Its options scroll within it.
-    const options = screen.getByRole("listbox").closest("[class*=scrollArea__viewport]")!;
+    const options = screen.getByRole("listbox").closest(part("scrollArea", "viewport"))!;
     await expect(options.scrollHeight).toBeGreaterThan(options.clientHeight);
     // Moving down past the fold, the highlighted option stops clear of the
     // fade beneath it.

@@ -7,7 +7,6 @@ import { Shortcut, ShortcutCap } from "./Shortcut.tsx";
 const meta = {
   title: "Components/Layout and text/Shortcut",
   component: Shortcut,
-  tags: ["draft"],
   args: { keys: "Mod+Shift+P" },
   beforeEach: onPlatform("windows"),
 } satisfies Meta<typeof Shortcut>;

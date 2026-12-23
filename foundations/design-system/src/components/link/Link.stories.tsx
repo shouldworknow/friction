@@ -13,7 +13,6 @@ const meta = {
   title: "Components/Navigation/Link",
   component: Link,
   subcomponents: { LinkProvider },
-  tags: ["draft"],
 } satisfies Meta<typeof Link>;
 
 export default meta;

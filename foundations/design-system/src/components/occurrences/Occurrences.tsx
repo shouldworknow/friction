@@ -1,4 +1,5 @@
 import { occurrences as occurrencesRecipe } from "../../../styled-system/recipes";
+import { formatNumber, locale } from "../figures/format.ts";
 
 export interface OccurrencesProps {
   /** For each of a set, in order, whether it showed something, such as a finding in each run. Without any, it shows nothing. */
@@ -31,7 +32,7 @@ const gap = 2;
 // Past this many, squares grow too wide to compare at a glance, so the count stands alone.
 export const mostSquares = 10;
 
-const list = new Intl.ListFormat("en", { type: "conjunction" });
+const list = new Intl.ListFormat(locale, { type: "conjunction" });
 
 /**
  * How widespread something is across a set, such as a finding across the
@@ -57,7 +58,7 @@ const list = new Intl.ListFormat("en", { type: "conjunction" });
  * ## Accessibility
  *
  * - Its squares are an image named by which ones showed it, such as "Seen in
- *   runs 1, 2, 3, and 5", followed by the count in words. A brief one hides
+ *   runs 1, 2, 3 and 5", followed by the count in words. A brief one hides
  *   its squares from assistive technologies, leaving the count.
  * - Its squares are filled or outlined, in the text color, so they don't rely
  *   on color and forced colors keep them.
@@ -88,7 +89,7 @@ export function Occurrences({
       )}
       <span>
         <span className={styles.count}>
-          {seen.length} of {occurrences.length}
+          {formatNumber(seen.length)} of {formatNumber(occurrences.length)}
         </span>{" "}
         {occurrences.length === 1 ? unit : plural}
       </span>

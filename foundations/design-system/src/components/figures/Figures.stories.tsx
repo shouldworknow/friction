@@ -44,7 +44,6 @@ const meta = {
   title: "Components/Data/Figures",
   component: Time,
   subcomponents: { Duration, Count },
-  tags: ["draft"],
 } satisfies Meta<typeof Time>;
 
 export default meta;

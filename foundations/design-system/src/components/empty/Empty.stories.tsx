@@ -10,7 +10,6 @@ import { expectDrawingInPlace } from "./placement.ts";
 const meta = {
   title: "Components/Feedback/Empty",
   component: Empty,
-  tags: ["draft"],
   argTypes: {
     scene: {
       control: "select",

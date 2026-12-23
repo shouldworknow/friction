@@ -8,7 +8,6 @@ import { Interpretation } from "./Interpretation.tsx";
 const meta = {
   title: "Patterns/Interpretation",
   component: Interpretation,
-  tags: ["draft"],
 } satisfies Meta<typeof Interpretation>;
 
 export default meta;

@@ -12,7 +12,6 @@ import { FormSection } from "./FormSection.tsx";
 const meta = {
   title: "Components/Forms/Form section",
   component: FormSection,
-  tags: ["draft"],
 } satisfies Meta<typeof FormSection>;
 
 export default meta;

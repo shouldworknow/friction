@@ -12,7 +12,6 @@ import { Status, type StatusKind } from "./Status.tsx";
 const meta = {
   title: "Components/Feedback/Status",
   component: Status,
-  tags: ["draft"],
 } satisfies Meta<typeof Status>;
 
 export default meta;

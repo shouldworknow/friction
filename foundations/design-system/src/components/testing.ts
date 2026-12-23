@@ -1,3 +1,5 @@
+import { expect, screen, waitFor } from "storybook/test";
+
 import { toCssVar } from "../../styled-system/helpers";
 import type { ColorToken, Token } from "../../styled-system/types";
 
@@ -184,4 +186,30 @@ export function keysShown(element: Element): (string | null)[] {
 export function middle(element: Element): number {
   const { top, height } = element.getBoundingClientRect();
   return top + height / 2;
+}
+
+/** A selector for a part of a component, by its recipe and slot, such as a menu's labels. */
+export function part(recipe: string, slot: string): string {
+  return `.${recipe}__${slot}`;
+}
+
+/** The tooltip that's open, if any. */
+export function openTooltip(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(part("tooltip", "popup"));
+}
+
+/** Waits until nothing with the role is open, such as a dialog or a menu that closes. */
+export function closed(role: "dialog" | "menu"): Promise<void> {
+  return waitFor(() => expect(screen.queryByRole(role)).toBeNull());
+}
+
+/** Where each element's content starts, past its padding, rounded: one value when they line up. */
+export function lefts(elements: Element[]): Set<number> {
+  return new Set(
+    elements.map((element) =>
+      Math.round(
+        element.getBoundingClientRect().left + parseFloat(getComputedStyle(element).paddingLeft),
+      ),
+    ),
+  );
 }
