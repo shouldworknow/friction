@@ -1,24 +1,17 @@
 import { mkdtempDisposableSync, writeFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Layer, Schema } from "effect";
+import { Schema } from "effect";
 import { expect, test } from "vite-plus/test";
-import { connect, runtime } from "../testing/mcp.ts";
+import { connect, probeRuntime, runtime } from "../testing/mcp.ts";
 import { developerAuthorization } from "../runtime/local/credentials.ts";
 
-test("the production endpoint supports discovery without exposing test tools", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-discover-"));
-  await using server = await runtime(data.path, false, Layer.empty);
-  await using session = await connect(server.url);
-  expect((await session.client.listTools()).tools).toEqual([]);
-}, 20_000);
-
-test("ungranted clients discover a tool but receive only recovery guidance", async () => {
+test("ungranted clients discover both Source tools but receive only recovery guidance", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-discover-"));
   await using server = await runtime(data.path);
   await using session = await connect(server.url);
   const { tools } = await session.client.listTools();
-  expect(tools.map((t) => t.name).toSorted()).toEqual(["probe"]);
+  expect(tools.map((t) => t.name).toSorted()).toEqual(["list_sources", "read_records"]);
   for (const tool of tools) {
     expect(tool.annotations).toMatchObject({
       readOnlyHint: true,
@@ -43,7 +36,7 @@ test("ungranted clients discover a tool but receive only recovery guidance", asy
 
 test("grant, read, revoke and regrant preserve discovery but never restore old access", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-grant-"));
-  await using server = await runtime(data.path);
+  await using server = await probeRuntime(data.path);
   const workspace = await server.run("workspace", "create", "Harbor");
   await server.run("workspace", "link", "Harbor");
   expect(await server.headers()).toEqual({});
@@ -109,7 +102,7 @@ async function sessionlessRequest(
 
 test("sessionless MCP allows discovery and checks the grant on every read", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-sessionless-"));
-  await using server = await runtime(data.path);
+  await using server = await probeRuntime(data.path);
   const workspace = await server.run("init");
   const id = Schema.decodeUnknownSync(Schema.NonEmptyString)(workspace.split("\t")[1]);
   await server.run("access", "grant", "codex");
@@ -138,7 +131,7 @@ test.each(["anonymous", "granted"] as const)(
   "refreshing headers cannot transfer a session opened with %s access",
   async (initial) => {
     using data = mkdtempDisposableSync(join(tmpdir(), "friction-relink-"));
-    await using server = await runtime(data.path);
+    await using server = await probeRuntime(data.path);
     const initialWorkspace = await server.run("init");
     await server.run("access", "grant", "codex");
     const a = { anonymous: {}, granted: await server.headers() }[initial];
@@ -194,7 +187,7 @@ test.each(["anonymous", "granted"] as const)(
 
 test("developer and MCP credentials cannot be exchanged and browser requests are rejected", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-credentials-"));
-  await using server = await runtime(data.path);
+  await using server = await probeRuntime(data.path);
   await server.run("init");
   await server.run("access", "grant", "codex");
   const headers = await server.headers();
@@ -224,12 +217,12 @@ test("restart refreshes the bearer and lost or corrupt credentials require expli
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-refresh-"));
   let old: Record<string, string>;
   {
-    await using server = await runtime(data.path);
+    await using server = await probeRuntime(data.path);
     await server.run("init");
     await server.run("access", "grant", "codex");
     old = await server.headers();
   }
-  await using server = await runtime(data.path);
+  await using server = await probeRuntime(data.path);
   const current = await server.headers();
   expect(current).not.toEqual(old);
   await using stale = await connect(server.url, old);
