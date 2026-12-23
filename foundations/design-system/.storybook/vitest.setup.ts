@@ -1,7 +1,7 @@
 import { afterEach, beforeAll } from "vite-plus/test";
 import { commands, page, server } from "vite-plus/test/browser";
 
-import { forcedColors } from "../src/components/testing.ts";
+import { forcedColors } from "./theme.ts";
 
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {

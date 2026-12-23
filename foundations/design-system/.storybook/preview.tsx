@@ -3,10 +3,9 @@ import { GLOBALS_UPDATED, SET_GLOBALS } from "storybook/internal/core-events";
 import { addons } from "storybook/preview-api";
 
 import { DocsPage, ThemedDocsContainer } from "./DocsPage.tsx";
-import { applyTheme } from "./theme.ts";
+import { applyTheme, forcedColors } from "./theme.ts";
 import { css } from "../styled-system/css";
 import { Announcer } from "../src/components/announcer/Announcer.tsx";
-import { forcedColors } from "../src/components/testing.ts";
 import "../src/fonts.ts";
 import "../src/styles.css";
 

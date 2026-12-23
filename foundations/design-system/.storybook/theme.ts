@@ -10,3 +10,8 @@ export function applyTheme(theme: unknown) {
   if (typeof theme === "string" && overrides.has(theme)) root.dataset["theme"] = theme;
   else delete root.dataset["theme"];
 }
+
+/** Whether forced colors replace the theme's colors, as a contrast theme does. */
+export function forcedColors(): boolean {
+  return matchMedia("(forced-colors: active)").matches;
+}
