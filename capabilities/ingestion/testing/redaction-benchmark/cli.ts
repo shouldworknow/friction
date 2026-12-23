@@ -15,8 +15,13 @@ async function selectSuites({
   if ([providers, exercised, holdout].filter(Boolean).length > 1)
     throw new Error("Select only one suite");
   if (providers) return providerSuites;
-  if (exercised)
-    return [{ name: "Previously exercised", cases: (await import("./exercised.ts")).exercised }];
+  if (exercised) {
+    const previous = await import("./exercised.ts");
+    return [
+      { name: "Previously exercised", cases: previous.exercised },
+      { name: "Previously exercised (extended)", cases: previous.extended },
+    ];
+  }
   if (holdout) return [{ name: "Holdout", cases: (await import("./holdout.ts")).holdout }];
   return contextualSuites;
 }

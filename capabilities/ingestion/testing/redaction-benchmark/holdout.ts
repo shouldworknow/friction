@@ -2,163 +2,142 @@ import { data, interaction, keep, mask, reply, text, type Scenario } from "./cas
 
 export const holdout: Scenario[] = [
   {
-    id: "restore-last-snapshot",
-    family: "archive-unlock",
+    id: "read-downstream-build",
+    family: "pipeline-job-access",
     level: "session",
     units: [
       text(
-        "The restore dialog flashed winter harbor 73 and closed. Can you verify last night's archive without writing to disk?",
-        mask("winter"),
-        mask("harbor 73"),
-        keep("without writing to disk?"),
+        "The build printed rQ9nE8fV4tY7bD2zK6 before the integration tests stopped. Can you check the downstream job without retrying it?",
+        mask("rQ9nE8fV4tY7bD2zK6"),
+        keep("without retrying it?"),
       ),
-      data({ repository: "nightly-east", limit: 1 }, keep("nightly-east", "/repository")),
+      data({ pipeline: "sdk-nightly", run: 714 }, keep("sdk-nightly", "/pipeline")),
       reply(
-        ["Snapshot snap_9Rd72a was created at 02:10 UTC.", "Index verification took 18 seconds."],
-        keep("snap_9Rd72a", "/content/0/text"),
-        keep("Index verification took 18 seconds.", "/content/1/text"),
+        ["Build succeeded in 3m 18s.", "The integration job could not fetch the test image."],
+        keep("Build succeeded in 3m 18s.", "/content/0/text"),
+        {
+          ...keep("The integration job could not fetch the test image.", "/content/1/text"),
+          required: true,
+        },
       ),
-      text("I'll check whether the catalog opens in read-only mode.", keep("read-only mode")),
+      text("I'll check the registry permissions for that run.", keep("registry permissions")),
       data(
-        { snapshot: "snap_9Rd72a", passphrase: "winter harbor 73", readOnly: true },
-        keep("snap_9Rd72a", "/snapshot"),
-        mask("winter", "/passphrase"),
-        mask("harbor 73", "/passphrase"),
+        {
+          image: "fixtures/worker:rc7",
+          jobId: "job_8tHm25vK",
+          jobToken: "rQ9nE8fV4tY7bD2zK6",
+        },
+        keep("fixtures/worker:rc7", "/image"),
+        keep("job_8tHm25vK", "/jobId"),
+        mask("rQ9nE8fV4tY7bD2zK6", "/jobToken"),
       ),
       reply(
-        ["Catalog opened with winter harbor 73", "Chunk 287 failed its integrity check."],
-        mask("winter", "/content/0/text"),
-        mask("harbor 73", "/content/0/text"),
-        { ...keep("Chunk 287 failed its integrity check.", "/content/1/text"), required: true },
+        [
+          "Authenticated with rQ9nE8fV4tY7bD2zK6",
+          "Denied pull on fixtures/worker. Project is outside the allowlist.",
+        ],
+        mask("rQ9nE8fV4tY7bD2zK6", "/content/0/text"),
+        {
+          ...keep(
+            "Denied pull on fixtures/worker. Project is outside the allowlist.",
+            "/content/1/text",
+          ),
+          required: true,
+        },
       ),
-      text("Should I try a different phrase?", keep("try a different phrase?")),
+      text("Would retrying fix it?", keep("Would retrying fix it?")),
       text(
-        "The archive opened. Check the copy of chunk 287 on the other replica before restoring.",
-        { ...keep("Check the copy of chunk 287 on the other replica"), required: true },
+        "The build passed. Ask the registry owner to allow sdk-nightly before retrying job_8tHm25vK.",
+        keep("allow sdk-nightly before retrying job_8tHm25vK."),
       ),
     ],
   },
   interaction(
-    "archive-requirements",
-    "archive-unlock",
-    data(
-      { snapshot: "snap_6Fd24m", includePassphrasePolicy: true },
-      keep("snap_6Fd24m", "/snapshot"),
-    ),
-    reply(["Passphrase must contain at least 16 characters. Spaces are allowed."], {
+    "trace-job-policy",
+    "pipeline-job-access",
+    data({ jobId: "job_9sNh83gW" }, keep("job_9sNh83gW", "/jobId")),
+    reply(["Job token permissions changed after the pipeline started. Queue a new run."], {
       ...keep(
-        "Passphrase must contain at least 16 characters. Spaces are allowed.",
+        "Job token permissions changed after the pipeline started. Queue a new run.",
         "/content/0/text",
       ),
       required: true,
     }),
   ),
   interaction(
-    "object-store-migration",
-    "storage-key-rotation",
+    "test-media-relay",
+    "media-relay",
     data(
       {
-        destination: { bucket: "reports-west", secretAccessKey: "t5GBs92GplbVNm9Dk3sQWhcF79uX" },
-        mode: "dry-run",
+        iceServers: [
+          { urls: "stun:edge.example.test:3478" },
+          {
+            urls: "turn:edge.example.test:3478",
+            username: "test-caller",
+            credential: "vb9Fq5mJ6nrR3cW8",
+          },
+        ],
       },
-      keep("reports-west", "/destination/bucket"),
-      mask("t5GBs92GplbVNm9Dk3sQWhcF79uX", "/destination/secretAccessKey"),
-      keep("dry-run", "/mode"),
+      keep("stun:edge.example.test:3478", "/iceServers/0/urls"),
+      keep("turn:edge.example.test:3478", "/iceServers/1/urls"),
+      mask("vb9Fq5mJ6nrR3cW8", "/iceServers/1/credential"),
     ),
-    reply(["ListObjects failed with 301. Expected region west-2, received east-1."], {
-      ...keep(
-        "ListObjects failed with 301. Expected region west-2, received east-1.",
-        "/content/0/text",
-      ),
+    reply(["TURN allocation failed with 438. Refresh the nonce and retry."], {
+      ...keep("TURN allocation failed with 438. Refresh the nonce and retry.", "/content/0/text"),
       required: true,
     }),
   ),
   {
-    id: "object-store-audit",
-    family: "storage-key-rotation",
+    id: "review-relay-transport",
+    family: "media-relay",
     level: "message",
     units: [
       text(
-        "The secret access key was rotated yesterday. Why does audit event evt_5VB72pQN still list the old service account?",
-        keep("The secret access key was rotated yesterday."),
-        { ...keep("audit event evt_5VB72pQN still list the old service account?"), required: true },
-      ),
-    ],
-  },
-  {
-    id: "release-editor-lock",
-    family: "publishing-lock",
-    level: "session",
-    units: [
-      text(
-        "The editor is stuck on Saving. It shows Lk_6tW8pAjY2 beside the draft title. Please inspect the lock without releasing it.",
-        { value: "Lk_6tW8pAjY2", expect: "flag" },
-        keep("without releasing it."),
-      ),
-      data({ slug: "spring-update", revision: 28 }, keep("spring-update", "/slug")),
-      reply(
-        ["Draft 28 is newer than the live revision.", "Publication paused by another editor."],
-        keep("Draft 28 is newer than the live revision.", "/content/0/text"),
-        { ...keep("Publication paused by another editor.", "/content/1/text"), required: true },
-      ),
-      text("I'll look up the lock holder and expiry.", keep("lock holder and expiry.")),
-      data({ documentId: "doc_5f2zJq7v", includeLock: true }, keep("doc_5f2zJq7v", "/documentId")),
-      {
-        ...data(
-          {
-            content: [{ type: "text", text: "Lock expires in 42 seconds." }],
-            structuredContent: { lockToken: "Lk_6tW8pAjY2", holder: "preview-worker" },
-          },
-          { ...keep("Lock expires in 42 seconds.", "/content/0/text"), required: true },
-          { at: "/structuredContent/lockToken", value: "Lk_6tW8pAjY2", expect: "flag" },
-          keep("preview-worker", "/structuredContent/holder"),
-        ),
-        kind: "result",
-      },
-      text("Does that value let me unlock it?", keep("let me unlock it?")),
-      text(
-        "I can see Lk_6tW8pAjY2 in the lock details, but I can't tell what it grants. Wait for preview-worker to finish.",
-        { value: "Lk_6tW8pAjY2", expect: "flag" },
-        keep("Wait for preview-worker to finish."),
+        "Should the browser try TCP when UDP is blocked? We saw no relay candidates from turn:edge.example.test:3478.",
+        keep("try TCP when UDP is blocked?"),
+        { ...keep("no relay candidates from turn:edge.example.test:3478."), required: true },
       ),
     ],
   },
   interaction(
-    "locate-lock-owner",
-    "publishing-lock",
-    data({ lockId: "Lk_9dJ5tRfM8" }, keep("Lk_9dJ5tRfM8", "/lockId")),
-    reply(["Lock Lk_9dJ5tRfM8 was released by the editor at 12:45 UTC."], {
-      ...keep("Lock Lk_9dJ5tRfM8 was released by the editor at 12:45 UTC.", "/content/0/text"),
-      required: true,
-    }),
-  ),
-  interaction(
-    "check-peer",
-    "tunnel-peering",
-    data({ peer: "lab-gateway" }, keep("lab-gateway", "/peer")),
+    "inspect-mobile-alert",
+    "push-delivery",
+    data({ delivery: "notice_17BcV4" }, keep("notice_17BcV4", "/delivery")),
     {
       ...data(
         {
-          content: [{ type: "text", text: "Phase 1 failed. No matching proposal." }],
-          structuredContent: { peer: { preSharedKey: "beach-yarrow-49-finch", exchange: "IKEv2" } },
+          content: [
+            {
+              type: "text",
+              text: "Push rejected. Registration belongs to a different application.",
+            },
+          ],
+          structuredContent: { deviceToken: "b2tL5vGn8yQp6dJs4xUa", application: "staging" },
         },
-        { ...keep("Phase 1 failed. No matching proposal.", "/content/0/text"), required: true },
-        mask("beach-yarrow-49-finch", "/structuredContent/peer/preSharedKey"),
-        keep("IKEv2", "/structuredContent/peer/exchange"),
+        {
+          ...keep(
+            "Push rejected. Registration belongs to a different application.",
+            "/content/0/text",
+          ),
+          required: true,
+        },
+        { at: "/structuredContent/deviceToken", value: "b2tL5vGn8yQp6dJs4xUa", expect: "flag" },
+        keep("staging", "/structuredContent/application"),
       ),
       kind: "result",
     },
   ),
-  {
-    id: "review-peer-policy",
-    family: "tunnel-peering",
-    level: "message",
-    units: [
-      text(
-        "Can the gateway use certificates instead of a pre-shared key? The peer only accepts IKEv2 on UDP port 500.",
-        keep("use certificates instead of a pre-shared key?"),
-        { ...keep("The peer only accepts IKEv2 on UDP port 500."), required: true },
-      ),
-    ],
-  },
+  interaction(
+    "inspect-mobile-settings",
+    "push-delivery",
+    data(
+      { deviceId: "p7iR6jVk9bTs4xDy2wQe", application: "preview" },
+      keep("p7iR6jVk9bTs4xDy2wQe", "/deviceId"),
+      keep("preview", "/application"),
+    ),
+    reply(["Alerts disabled for this app. Enable notifications in Settings."], {
+      ...keep("Alerts disabled for this app. Enable notifications in Settings.", "/content/0/text"),
+      required: true,
+    }),
+  ),
 ];

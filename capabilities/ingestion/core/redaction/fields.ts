@@ -3,7 +3,7 @@ export function isCredential(key: string) {
   return (
     /^(auth|jwt|cookies?|credentials?|pwd|bearer|sessionid)$/.test(name) ||
     (name.endsWith("token") && !/(page|continuation)token$/.test(name)) ||
-    /(authorization|setcookie|password|passwd|passphrase|apikey|privatekey|secret|secretaccesskey|accesskeyid)$/.test(
+    /(authorization|setcookie|password|passwd|passphrase|apikey|privatekey|presharedkey|secret|secretaccesskey|accesskeyid)$/.test(
       name,
     )
   );

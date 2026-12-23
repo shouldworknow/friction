@@ -2,18 +2,19 @@ import { test, expect } from "vite-plus/test";
 import { providers, punctuation } from "./providers.ts";
 import { curated } from "./curated.ts";
 import { generate, seed } from "./generate.ts";
-import { exercised } from "./exercised.ts";
+import { exercised, extended } from "./exercised.ts";
 import { holdout } from "./holdout.ts";
 import { validate } from "./inspect.ts";
 
 test("cases have distinct IDs, isolated holdout families and unambiguous expectations", () => {
   const visible = [...curated, ...generate(seed), ...providers, ...punctuation];
   const families = new Set(visible.map((s) => s.family));
-  expect(exercised.some((s) => families.has(s.family))).toBe(false);
-  for (const scenario of exercised) families.add(scenario.family);
+  const previous = [...exercised, ...extended];
+  expect(previous.some((s) => families.has(s.family))).toBe(false);
+  for (const scenario of previous) families.add(scenario.family);
   expect(holdout.length).toBeGreaterThan(0);
   expect(holdout.some((s) => families.has(s.family))).toBe(false);
-  const all = [...visible, ...exercised, ...holdout];
+  const all = [...visible, ...previous, ...holdout];
   expect(new Set(all.map((s) => s.id)).size).toBe(all.length);
   for (const scenario of all) {
     expect(scenario.units.length).toBeGreaterThan(0);

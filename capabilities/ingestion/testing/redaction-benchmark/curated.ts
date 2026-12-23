@@ -15,6 +15,35 @@ const list = data({ project: "lighthouse" }, keep("lighthouse", "/project"));
 const ok = reply(["Saved"], keep("Saved", "/content/0/text"));
 
 const calls: Scenario[] = [
+  interaction(
+    "check-peer",
+    "tunnel-peering",
+    data({ peer: "lab-gateway" }, keep("lab-gateway", "/peer")),
+    {
+      ...data(
+        {
+          content: [{ type: "text", text: "Phase 1 failed. No matching proposal." }],
+          structuredContent: { peer: { preSharedKey: "beach-yarrow-49-finch", exchange: "IKEv2" } },
+        },
+        { ...keep("Phase 1 failed. No matching proposal.", "/content/0/text"), required: true },
+        mask("beach-yarrow-49-finch", "/structuredContent/peer/preSharedKey"),
+        keep("IKEv2", "/structuredContent/peer/exchange"),
+      ),
+      kind: "result",
+    },
+  ),
+  {
+    id: "review-peer-policy",
+    family: "tunnel-peering",
+    level: "message",
+    units: [
+      text(
+        "Can the gateway use certificates instead of a pre-shared key? The peer only accepts IKEv2 on UDP port 500.",
+        keep("use certificates instead of a pre-shared key?"),
+        { ...keep("The peer only accepts IKEv2 on UDP port 500."), required: true },
+      ),
+    ],
+  },
   {
     id: "inspect-response",
     family: "session-cookie",

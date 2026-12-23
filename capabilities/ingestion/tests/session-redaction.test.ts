@@ -48,6 +48,9 @@ test.each([
 
 test.each([
   [text('password=["demo_tide"]'), "password=[REDACTED]"],
+  [text("pre-shared key: demo_tide"), "pre-shared key: [REDACTED]"],
+  [text('{"pre_shared_key":"demo_tide"}'), '{"pre_shared_key":"[REDACTED]"}'],
+  [action({ preSharedKey: "demo_tide" }), '{"preSharedKey":"[REDACTED]"}'],
   [text('password=`["demo_tide"]`'), "password=`[REDACTED]`"],
   [action({ password: '["demo_tide"]' }), '{"password":"[REDACTED]"}'],
   [text('credentials={"pass":"demo\\u005ftide"}'), "credentials=[REDACTED]"],

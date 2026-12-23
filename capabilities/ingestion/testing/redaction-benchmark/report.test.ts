@@ -61,6 +61,7 @@ test("the previously exercised benchmark can run without the reserved cases", as
   const result = await run(["--exercised", "--check"]);
   expect(result.output).toContain("Previously exercised");
   expect(result.output).toContain("7 cases, revision 4c4baba06b06, hard checks PASS");
+  expect(result.output).toContain("6 cases, revision 97fc108c018d, hard checks PASS");
   expect(result.exitCode).toBe(0);
   expect(result.output).not.toContain("Holdout");
   expect(result.output).not.toContain("Curated");

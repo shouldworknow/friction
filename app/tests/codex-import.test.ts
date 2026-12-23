@@ -174,7 +174,7 @@ test("prepares a selected session without writes, then persists exactly the reda
         position: index + 1,
         ref: created.sourceId + ".R" + (index + 1),
         importerVersion: "2",
-        redactionVersion: "13",
+        redactionVersion: "14",
       })),
     );
     expect(JSON.stringify(saved)).not.toContain("private-");

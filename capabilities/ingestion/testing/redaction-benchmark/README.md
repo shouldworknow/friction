@@ -26,7 +26,7 @@ These checks measure the annotated examples. Run the [import and persistence tes
 
 ## Reserve the holdout
 
-The seven [previously exercised cases](exercised.ts) retain their original annotations for repeat comparisons. They are no longer independent evidence. Review missed locations even if hard checks pass.
+The [previously exercised cases](exercised.ts) retain their original annotations for repeat comparisons. The original seven cases and six later cases are reported separately. The tunnel peering examples moved to the regression suite after a missed pre-shared key. Review missed locations even if hard checks pass.
 
 Only run `node capabilities/ingestion/testing/redaction-benchmark/cli.ts --holdout --check` when the implementation is ready for an independent check. Keep reserved inputs, expectations and reports out of tuning. Earlier runs informed fixes for signed URLs, cookie attributes, invitation codes and one-time passcodes.
 

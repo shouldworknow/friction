@@ -61,7 +61,7 @@ function labelKind(label: string) {
 // Only treat a delimiter as formatting when its opening and closing runs match.
 function* labels(text: string) {
   const pattern =
-    /(?<![\w-])((?<!`)`+|\*{1,3}|_{1,3})?(api key|private key|session id|[\w-]+?)["']?(\1)?[ \t]*([:=])(\1(?=\s))?\s*/gi;
+    /(?<![\w-])((?<!`)`+|\*{1,3}|_{1,3})?(api key|private key|pre[ -]?shared key|session id|[\w-]+?)["']?(\1)?[ \t]*([:=])(\1(?=\s))?\s*/gi;
   for (const match of text.matchAll(pattern)) {
     const [, delimiter, name, before, separator, after] = match;
     const label = /\b(?:set-)?cookie$/i.exec(name!)?.[0] ?? name!;
