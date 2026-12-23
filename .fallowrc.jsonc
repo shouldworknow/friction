@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/fallow/schema.json",
+  // Lint limits cyclomatic complexity, nesting and function length.
+  "health": {
+    "maxCognitive": 15,
+    // CRAP is complexity² × (1 - coverage)³ + complexity. Reaching 30 fails.
+    "maxCrap": 30,
+    "coverage": "coverage/coverage-final.json",
+    // Tests run boundaries.plugin.ts through lint in a subprocess, where coverage cannot see it.
+    "crapCoverage": "measured",
+  },
+  "duplicates": {
+    "minTokens": 50,
+    "minLines": 5,
+  },
+}

@@ -1,8 +1,8 @@
 import { assert, expect, test, vi } from "vite-plus/test";
 import { runInWorkspace, verifyWorkspace } from "./testing.ts";
 
-// Let the subprocess report its own timeout first on cold CI workers.
-vi.setConfig({ testTimeout: 20_000 });
+// Let each subprocess report its own 15-second timeout first on cold CI workers. Tests run up to three.
+vi.setConfig({ testTimeout: 50_000 });
 
 const sign = "export const sign = (n: number) => (n < 0 ? -1 : 1);\n";
 const covered = {
@@ -183,4 +183,138 @@ test("lint rejects one extra decision, nesting level or line of code", () => {
   expect(result.output).toContain("eslint(complexity)");
   expect(result.output).toContain("eslint(max-depth)");
   expect(result.output).toContain("eslint(max-lines-per-function)");
+});
+
+// Nine decisions stay within the complexity limit and leave one branch in 18 for a missed case.
+function decisions(cases: number[]) {
+  return {
+    "rule.ts": `export function label(n: number) {
+${Array.from({ length: 9 }, (_, i) => `  if (n === ${i}) return "match";`).join("\n")}
+  return "unknown";
+}
+`,
+    "rule.test.ts": `import { expect, test } from "vite-plus/test";
+import { label } from "./rule.ts";
+
+test.each(${JSON.stringify(cases).replaceAll(",", ", ")})("label %i", (n) => {
+  expect(label(n)).toBeTypeOf("string");
+});
+`,
+  };
+}
+
+function inFolder(folder: string, files: Record<string, string>) {
+  return Object.fromEntries(
+    Object.entries(files).map(([file, contents]) => [`${folder}/${file}`, contents]),
+  );
+}
+
+const everyCase = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+const missedCase = everyCase.slice(1);
+
+test("domain rules need complete branch coverage while other code can miss a branch", () => {
+  const elsewhere = verifyWorkspace(inFolder("tools", decisions(missedCase)));
+  assert.strictEqual(elsewhere.status, 0, elsewhere.output);
+
+  const core = "capabilities/analysis/core";
+  const complete = verifyWorkspace(inFolder(core, decisions(everyCase)));
+  assert.strictEqual(complete.status, 0, complete.output);
+
+  const incomplete = verifyWorkspace(inFolder(core, decisions(missedCase)));
+  assert.strictEqual(incomplete.status, 1, incomplete.output);
+  expect(incomplete.output).toMatch(
+    /Coverage for branches \(94\.\d+%\) does not meet .*core.*100%/,
+  );
+});
+
+// Enough tested branches to keep average coverage above 90% when one function goes untested.
+const wellTested = {
+  "tools/signs.ts": `export const signs = [
+${Array.from({ length: 150 }, (_, i) => `  (n: number) => (n < ${i} ? -1 : 1),`).join("\n")}
+];
+`,
+  "tools/signs.test.ts": `import { expect, test } from "vite-plus/test";
+import { signs } from "./signs.ts";
+
+test("signs", () => {
+  for (const sign of signs) {
+    expect(sign(-1)).toBe(-1);
+    expect(sign(150)).toBe(1);
+  }
+});
+`,
+};
+
+function untested(decisionCount: number) {
+  return `export function fee(weight: number) {
+  let total = 0;
+${Array.from({ length: decisionCount }, (_, i) => `  if (weight > ${i}) total += ${i + 2};`).join("\n")}
+  return total;
+}
+`;
+}
+
+test("average coverage cannot hide a complex function without tests", () => {
+  const simple = verifyWorkspace({ ...wellTested, "tools/fee.ts": untested(3) });
+  assert.strictEqual(simple.status, 0, simple.output);
+
+  // An untested function scores complexity² + complexity, so complexity 5 reaches the limit of 30.
+  const complex = verifyWorkspace({ ...wellTested, "tools/fee.ts": untested(4) });
+  assert.strictEqual(complex.status, 1, complex.output);
+  expect(complex.output).not.toContain("does not meet");
+  expect(complex.output).toMatch(/30\.0 ! CRAP/);
+  expect(complex.output).toContain("tools/fee.ts");
+});
+
+function nestedLoops(extra = "") {
+  // Nested decisions cost more: 1 + 2 for the loops and 3 for each condition inside them.
+  return {
+    "tools/tally.ts": `export function tally(groups: number[][], limit: number) {
+  let total = 0;
+  for (const group of groups) {
+    for (const value of group) {
+      if (value > limit) total += 1;
+      if (value === 7) total += 2;
+      if (value === 8) total += 3;
+      if (value === 9) total += 4;
+    }
+  }
+${extra}  return total;
+}
+`,
+    "tools/tally.test.ts": `import { expect, test } from "vite-plus/test";
+import { tally } from "./tally.ts";
+
+test("tally", () => {
+  expect(tally([[1, 7, 8, 9]], 1)).toBe(12);
+  expect(tally([], -1)).toBeTypeOf("number");
+});
+`,
+  };
+}
+
+test("verification rejects tested code that is too nested to follow", () => {
+  const atLimit = verifyWorkspace(nestedLoops());
+  assert.strictEqual(atLimit.status, 0, atLimit.output);
+
+  const overLimit = verifyWorkspace(nestedLoops("  if (limit < 0) total += 1;\n"));
+  assert.strictEqual(overLimit.status, 1, overLimit.output);
+  expect(overLimit.output).toMatch(/16 ! cognitive/);
+});
+
+test("verification rejects copied code but lets tests repeat themselves", () => {
+  const { "rule.ts": rule, "rule.test.ts": ruleTest } = decisions(everyCase);
+  const original = { "tools/rule.ts": rule, "tools/rule.test.ts": ruleTest };
+
+  const repeatedTest = verifyWorkspace({ ...original, "tools/again.test.ts": ruleTest });
+  assert.strictEqual(repeatedTest.status, 0, repeatedTest.output);
+
+  const copied = verifyWorkspace({
+    ...original,
+    "examples/harbor/rule.ts": rule,
+    "examples/harbor/rule.test.ts": ruleTest,
+  });
+  assert.strictEqual(copied.status, 1, copied.output);
+  expect(copied.output).toContain("Duplicates (1 clone group)");
+  expect(copied.output).toContain("examples/harbor/rule.ts");
 });
