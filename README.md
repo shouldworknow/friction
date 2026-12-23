@@ -14,6 +14,10 @@ Run `./setup` from the repository root. If it installs Vite+ locally, run `sourc
 
 See the [development guide](docs/development.md) for prerequisites, Git hooks and focused checks.
 
+## Try the local app
+
+Start the local server with `vp run friction serve`. In a second terminal in this checkout, run `vp run friction init` and then `vp run friction workspace current`. See [the Workspace guide](docs/development.md#create-and-select-a-local-workspace) to link another project or use a separate development database.
+
 ## Try Harbor
 
 After setup, run `vp run analyze` offline to explore five saved Runs of the [Harbor example](examples/harbor/README.md). Run `vp run compare` to see what changed when Harbor exposed remaining estimates. Each command prints a file URL. Open it and expand Evidence under a Claim to inspect its sources.

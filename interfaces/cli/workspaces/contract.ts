@@ -1,0 +1,21 @@
+import { Schema } from "effect";
+
+const projectKey = Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/));
+const name = Schema.String;
+export const Operation = Schema.Union([
+  Schema.Struct({ action: Schema.Literal("list") }),
+  Schema.Struct({ action: Schema.Literal("create"), name }),
+  Schema.Struct({ action: Schema.Literal("initialize"), projectKey, name }),
+  Schema.Struct({ action: Schema.Literal("link"), projectKey, name }),
+  Schema.Struct({ action: Schema.Literal("resolve"), projectKey }),
+  Schema.Struct({ action: Schema.Literal("select"), name }),
+]);
+export type Operation = typeof Operation.Type;
+
+export const Workspaces = Schema.Array(
+  Schema.Struct({
+    id: Schema.String.check(Schema.isUUID()),
+    name,
+  }),
+);
+export const path = "/api/workspaces";

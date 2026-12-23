@@ -3,6 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "node app/entrypoints/dev.ts",
+    "friction": "node app/entrypoints/cli.ts",
     "investigate": "node examples/harbor/execution/cli.ts",
     "analyze": "node examples/harbor/analysis/cli.ts",
     "compare": "node examples/harbor/analysis/cli.ts compare",

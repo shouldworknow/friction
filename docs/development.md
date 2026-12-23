@@ -6,6 +6,54 @@ Run `./setup` from the root of each checkout. The first run needs network access
 
 The installer supports macOS and glibc-based Linux on ARM64 and x64. It needs Bash, curl, tar and either shasum or GNU coreutils. On minimal Debian or Ubuntu images, install `ca-certificates`, `curl` and `libatomic1`.
 
+## Create and select a local Workspace
+
+After setup, start the shared server in the Friction checkout and keep that terminal open.
+
+```sh
+vp run friction serve
+```
+
+Wait for the local API address. The foreground server starts PostgreSQL, migrates the existing Workspace catalog and accepts concurrent CLI commands. Ctrl-C stops both services. The server stays up between commands.
+
+In another terminal, run `vp run friction init` from the Friction repository. To associate another project, set the CLI path in the Friction checkout before changing directories.
+
+```sh
+friction_node=$(node -p 'process.execPath')
+friction_cli="$PWD/app/entrypoints/cli.ts"
+cd /path/to/your/project
+"$friction_node" "$friction_cli" init
+"$friction_node" "$friction_cli" workspace current
+"$friction_node" "$friction_cli" workspace list
+```
+
+Each result shows a name and a stable ID. Running `init` again returns the existing Workspace. Git worktrees share a default through their common Git directory. A separate clone starts unlinked. Outside Git, run the commands from the same directory. If you move a repository, use `workspace link` to restore its association.
+
+To share a Workspace across projects, create it once and run the link command in each project. Names are case-sensitive. If two projects have the same default name, `init` picks the next available name, such as `harbor-2`.
+
+```sh
+"$friction_node" "$friction_cli" workspace create "Review team"
+"$friction_node" "$friction_cli" workspace current --workspace "Review team"
+"$friction_node" "$friction_cli" workspace link "Review team"
+```
+
+The override selects a Workspace for that invocation of `current` only. Linking replaces the project default across all its worktrees.
+
+### Run installed and development instances side by side
+
+| Instance    | Start from the checkout | Workspace commands                     | Default port | Private data directory        |
+| ----------- | ----------------------- | -------------------------------------- | ------------ | ----------------------------- |
+| Installed   | `vp run friction serve` | `vp run friction workspace list`       | 4783         | `~/.local/share/friction/`    |
+| Development | `vp run dev`            | `vp run friction --dev workspace list` | 4784         | `.friction/` in this checkout |
+
+For the installed instance set `FRICTION_PORT` and `FRICTION_DATA_DIR` to override the defaults. For development use `FRICTION_DEV_PORT` and `FRICTION_DEV_DATA_DIR`. Apply the same settings to the server and its CLI. Use distinct private directories and ports. To request an available port use `0` on the server and give the CLI the actual port printed at startup.
+
+Friction provisions a private developer credential on first startup. Keep the data directory and its `postgres/` subdirectory accessible only to your OS user. The CLI uses a different bearer token for each server launch. Processes that can read these files have developer access.
+
+If `developer.token` goes missing, restart Friction in the original environment. After verifying the database, Friction reports that it created a replacement. Workspaces and project links survive recovery. If Friction rejects an existing credential, check its ownership, permissions and contents before restarting.
+
+Friction refuses to open databases with no recorded environment. This includes older databases and a first startup interrupted between PostgreSQL initialization and recording the environment. Leave the old directory intact. To start fresh, set `FRICTION_DATA_DIR` (installed) or `FRICTION_DEV_DATA_DIR` (development) to a new directory for both the server and CLI. The new instance starts empty. There is no migration for unidentified databases.
+
 ## Use a local secret across worktrees
 
 Setup, verification and the Harbor examples run without fnox. For experiments that need the Friction Anthropic key, install [fnox](https://fnox.jdx.dev/) and run `fnox check --strict --all` from the checkout root. It checks access without printing the key.
