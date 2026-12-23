@@ -224,8 +224,8 @@ export const ClosedFromItsCorner: Story = {
  * title down to its actions.
  */
 export const Tall: Story = {
-  // Tests behaviour only: off the sidebar and docs page, still tested.
-  tags: ["!dev", "!autodocs"],
+  // Off the sidebar and docs page; its screenshot checks the layout.
+  tags: ["!dev", "!autodocs", "screenshot"],
   render: () => (
     <Compare defaultOpen>
       <Stack gap={2}>

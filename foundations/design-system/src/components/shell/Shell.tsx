@@ -4,7 +4,8 @@ import { flushSync } from "react-dom";
 import { shell } from "../../../styled-system/recipes";
 import { Announcer } from "../announcer/Announcer.tsx";
 import { LandmarkScrollArea } from "../scroll/ScrollArea.tsx";
-import { ShortcutProvider, ShortcutsEverywhere } from "../shortcut/ShortcutProvider.tsx";
+import { ShortcutProvider } from "../shortcut/ShortcutProvider.tsx";
+import { ShortcutsEverywhere } from "../shortcut/shortcuts.tsx";
 import { ToastProvider } from "../toast/Toast.tsx";
 import { TooltipGroup } from "../tooltip/Tooltip.tsx";
 import { InRail } from "./rail.ts";
@@ -19,12 +20,6 @@ export interface ShellRootProps {
   header: ReactNode;
   /** A `Shell.Main`, then an optional `Shell.Pane`. */
   children: ReactNode;
-  /** Whether single-key shortcuts work, such as ?, as a person last chose. See `ShortcutProvider`. */
-  characterKeys?: boolean;
-  /** Keeps a person's choice of single-key shortcuts, such as in their settings. */
-  onCharacterKeysChange?: (on: boolean) => void;
-  /** Where a person turns single-key shortcuts on or off, such as their settings, which the list links to. */
-  characterKeysHref?: string;
 }
 
 export interface ShellHeaderProps {
@@ -83,8 +78,6 @@ function useRail(sidebar: HTMLElement | null) {
  *   in a narrow window the actions move beneath it.
  * - `Shell.Main` for the page, then a `Shell.Pane` where something supports
  *   it, such as a finding's evidence.
- * - A `CharacterKeysSwitch` in the person's settings, linked from the list of
- *   shortcuts with `characterKeysHref`. See `ShortcutProvider`.
  *
  * ## Avoid
  *
@@ -104,16 +97,9 @@ function useRail(sidebar: HTMLElement | null) {
  * - Where the sidebar doesn't fit beside the content, it shows as a rail:
  *   each of its rows shows its icon alone and keeps its name, which a
  *   tooltip shows beside it.
- * - ? or ⌘/ lists the page's shortcuts, as `Navigation.Help` does.
+ * - ⌘/ lists the page's shortcuts, as `Navigation.Help` does.
  */
-function Root({
-  sidebar,
-  header,
-  children,
-  characterKeys,
-  onCharacterKeysChange,
-  characterKeysHref,
-}: ShellRootProps) {
+function Root({ sidebar, header, children }: ShellRootProps) {
   const mainId = useId();
   const [sidebarElement, setSidebarElement] = useState<HTMLElement | null>(null);
   const rail = useRail(sidebarElement);
@@ -121,11 +107,7 @@ function Root({
     <MainId value={mainId}>
       <Announcer>
         <TooltipGroup>
-          <ShortcutProvider
-            characterKeys={characterKeys}
-            onCharacterKeysChange={onCharacterKeysChange}
-            characterKeysHref={characterKeysHref}
-          >
+          <ShortcutProvider>
             <ToastProvider>
               <div className={styles.root}>
                 <a href={`#${mainId}`} className={styles.skip}>

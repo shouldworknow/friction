@@ -9,7 +9,7 @@ import { type Concept, conceptIcons } from "../icon/concepts.ts";
 import { useFollow } from "../link/Link.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { InRail } from "../shell/rail.ts";
-import { useShortcuts } from "../shortcut/ShortcutProvider.tsx";
+import { useShortcuts } from "../shortcut/shortcuts.tsx";
 import { Tooltip } from "../tooltip/Tooltip.tsx";
 
 export interface NavigationRootProps {

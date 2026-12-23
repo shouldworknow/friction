@@ -72,15 +72,6 @@ export function matches(event: Pressed, keys: string, mac: boolean): boolean {
 }
 
 /**
- * Whether a shortcut is a character on its own, perhaps with Shift, such as
- * "?" or "j", which a person could press while meaning to type it.
- */
-export function isCharacterShortcut(keys: string): boolean {
-  const { held: needed, key } = parseShortcut(keys, false);
-  return isCharacter(key) && needed.every((modifier) => modifier === "Shift");
-}
-
-/**
  * The same keys written the same way, such as "Mod+K" and "Mod+k", to tell
  * when two shortcuts clash.
  */
@@ -99,37 +90,35 @@ const browserShiftKeys = new Set("nrtw");
 
 /**
  * Refuses keys that can't work from anywhere on the page: a key it doesn't
- * know, Alt or Option, which type characters on many layouts, such as ł or
- * @, a named key, such as Enter or an arrow, without ⌘ or Ctrl, which
- * belongs to what has focus, and the browser's own, such as ⌘L or ⌘F.
+ * know; Alt or Option, which type characters on many layouts, such as ł or
+ * @; keys without ⌘ or Ctrl, such as ? or Enter, which a person could press
+ * by accident or which belong to what has focus; and the browser's own, such
+ * as ⌘L or ⌘F.
  */
 export function checkShortcut(keys: string): void {
   const { held: needed, key } = parseShortcut(keys, false);
-  const mod = needed.includes("Control") || needed.includes("Meta");
-  const reserved = needed.includes("Shift") ? browserShiftKeys : browserKeys;
-  if (mod && reserved.has(key.toLowerCase())) {
-    throw new Error(`"${keys}" is the browser's own, which people rely on: choose other keys.`);
-  }
   if (needed.includes("Alt")) {
     throw new Error(`"${keys}" holds Alt, which types characters on many layouts: use Mod.`);
   }
-  if (!isCharacter(key) && !needed.includes("Control") && !needed.includes("Meta")) {
+  if (!needed.includes("Control") && !needed.includes("Meta")) {
     throw new Error(
       `"${keys}" belongs to what has focus, such as a list: handle it there, or add Mod.`,
     );
+  }
+  const reserved = needed.includes("Shift") ? browserShiftKeys : browserKeys;
+  if (reserved.has(key.toLowerCase())) {
+    throw new Error(`"${keys}" is the browser's own, which people rely on: choose other keys.`);
   }
 }
 
 /**
  * The action for a key press, among a component's own, such as a list's
- * arrow keys. Single keys, such as j, count only while they're on.
+ * arrow keys or j and k, which work only while it has focus.
  */
 export function actionFor<Action>(
   actions: readonly (readonly [keys: readonly string[], action: Action])[],
   event: Pressed,
-  { mac, characterKeys }: { mac: boolean; characterKeys: boolean },
+  mac: boolean,
 ): Action | undefined {
-  return actions.find(([keys]) =>
-    keys.some((each) => (characterKeys || !isCharacterShortcut(each)) && matches(event, each, mac)),
-  )?.[1];
+  return actions.find(([keys]) => keys.some((each) => matches(event, each, mac)))?.[1];
 }

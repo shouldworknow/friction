@@ -3,8 +3,8 @@ import { type ReactNode, useMemo, useState } from "react";
 
 import { jsonTree } from "../../../styled-system/recipes";
 import { Badge } from "../badge/Badge.tsx";
+import { useApple } from "../client.ts";
 import { Icon } from "../icon/Icon.tsx";
-import { useKeyOptions } from "../shortcut/ShortcutProvider.tsx";
 import { onTreeKeyDown } from "./keyboard.ts";
 import { type JsonNode, parseJson } from "./parse.ts";
 
@@ -33,7 +33,8 @@ export interface JsonTreeProps {
  *
  * ## When to use
  *
- * - Exploring a JSON value, such as a tool's arguments or response.
+ * - Within a `Record`, which shows a JSON value with it, such as a tool's
+ *   arguments or response; it isn't offered on its own.
  *
  * The outer two levels start open when they're short. A closed object names
  * its first members, and an open one says how many it has. A long array
@@ -57,8 +58,7 @@ export interface JsonTreeProps {
  *   row, and forced colors give it a ring.
  * - Beside Tab, Up and Down, or j and k, move between the objects and arrays
  *   shown. Right opens one, then moves into it; Left closes it, then moves
- *   to the one around it. Home and End go to the first and last. j and k
- *   rest while a person has turned single-key shortcuts off.
+ *   to the one around it. Home and End go to the first and last.
  * - In browsers that support it, find-in-page reaches closed contents, and
  *   opens them.
  */
@@ -70,13 +70,9 @@ export function JsonTree({ json, label }: JsonTreeProps) {
 
 /** A value already read, such as a record's, as a tree. */
 export function JsonNodeTree({ node, label }: { node: JsonNode; label: string }) {
-  const keys = useKeyOptions();
+  const mac = useApple();
   return (
-    <ul
-      aria-label={label}
-      className={styles.root}
-      onKeyDown={(event) => onTreeKeyDown(event, keys)}
-    >
+    <ul aria-label={label} className={styles.root} onKeyDown={(event) => onTreeKeyDown(event, mac)}>
       <Member node={node} name={null} depth={0} label={label} />
     </ul>
   );

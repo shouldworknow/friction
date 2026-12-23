@@ -63,7 +63,6 @@ export {
   type FilterBarFilterProps,
   type FilterBarRootProps,
 } from "./components/filter/FilterBar.tsx";
-export { JsonTree, type JsonTreeProps } from "./components/json/JsonTree.tsx";
 export {
   Link,
   LinkProvider,
@@ -101,13 +100,14 @@ export {
 export type { ShellSidebarProps } from "./components/shell/Sidebar.tsx";
 export { Shortcut, type ShortcutProps } from "./components/shortcut/Shortcut.tsx";
 export {
-  CharacterKeysSwitch,
   ShortcutProvider,
-  type ShortcutOptions,
   type ShortcutProviderProps,
+} from "./components/shortcut/ShortcutProvider.tsx";
+export {
+  type ShortcutOptions,
   useShortcut,
   useShortcuts,
-} from "./components/shortcut/ShortcutProvider.tsx";
+} from "./components/shortcut/shortcuts.tsx";
 export {
   type Breadcrumb,
   Breadcrumbs,

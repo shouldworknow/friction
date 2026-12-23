@@ -9,15 +9,31 @@ declare module "vite-plus/test/browser" {
   }
 }
 
+// Storybook's Vitest plugin puts each story on its test's context.
+declare module "vite-plus/test" {
+  interface TestContext {
+    story?: { tags: string[] };
+  }
+}
+
 beforeAll(async () => {
   if (forcedColors()) await commands.restoreForcedColors();
 });
 
+// Whether a story's final state has a reference screenshot: those that only
+// test behaviour, kept off the sidebar with "!dev", have none, unless tagged
+// "screenshot" for their layout.
+function screenshotted(story: { tags: string[] } | undefined): boolean {
+  if (story === undefined) throw new Error("The test isn't a story's.");
+  return story.tags.includes("dev") || story.tags.includes("screenshot");
+}
+
 // Compare each story's final state, after its play function, with a reference
 // screenshot. References come from Linux, as in CI, because font rendering
 // differs between operating systems.
-afterEach(async ({ expect, task }) => {
+afterEach(async ({ expect, task, story }) => {
   if (server.platform !== "linux" || task.result?.state !== "pass") return;
+  if (!screenshotted(story)) return;
   // Stories render into a container beside Storybook's own wrappers.
   const canvas = document.body.querySelector(":scope > div:not(.sb-wrapper, [data-announcer])");
   if (canvas === null) throw new Error("The story's canvas is missing.");

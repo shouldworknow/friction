@@ -103,8 +103,8 @@ export const InAStatement: Story = {
  * parentheses with the pieces beside them.
  */
 export const Long: Story = {
-  // Tests behaviour only: off the sidebar and docs page, still tested.
-  tags: ["!dev", "!autodocs"],
+  // Off the sidebar and docs page; its screenshot checks the layout.
+  tags: ["!dev", "!autodocs", "screenshot"],
   args: { source: run2, evidence: [14, 15, 16, 17, 18, 19].map(step) },
   decorators: [
     (Story) => (

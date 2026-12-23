@@ -3,11 +3,10 @@ import { expect, waitFor, within } from "storybook/test";
 
 import { Reading } from "../layout/Layout.tsx";
 import { computedStyle, focusedControlStyle, settled } from "../testing.ts";
-import { ShortcutProvider } from "../shortcut/ShortcutProvider.tsx";
 import { JsonTree, shownAtOnce } from "./JsonTree.tsx";
 
 const meta = {
-  title: "Components/Data/JSON tree",
+  title: "Patterns/Record/JSON tree",
   component: JsonTree,
   tags: ["draft"],
 } satisfies Meta<typeof JsonTree>;
@@ -278,25 +277,5 @@ export const FromTheKeyboard: Story = {
     await expect(isOpen(row(canvasElement, "parent:"))).toBe(true);
     await userEvent.keyboard("{ArrowRight}");
     await at("parent:");
-  },
-};
-
-/** With single-key shortcuts off, j and k rest, and the arrows still move. */
-export const SingleKeysOff: Story = {
-  // Tests behaviour only: off the sidebar and docs page, still tested.
-  tags: ["!dev", "!autodocs"],
-  name: "Single keys off",
-  args: { label: "Response", json: issues },
-  render: (args) => (
-    <ShortcutProvider characterKeys={false}>
-      <JsonTree {...args} />
-    </ShortcutProvider>
-  ),
-  play: async ({ canvasElement, userEvent }) => {
-    row(canvasElement, "issues:").focus();
-    await userEvent.keyboard("j");
-    await expect(row(canvasElement, "issues:")).toHaveFocus();
-    await userEvent.keyboard("{ArrowDown}");
-    await expect(row(canvasElement, "0:")).toHaveFocus();
   },
 };

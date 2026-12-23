@@ -380,8 +380,8 @@ const longGroups: CommandGroup[] = [
  */
 export const LongNames: Story = {
   name: "Long names",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
-  tags: ["!dev", "!autodocs"],
+  // Off the sidebar and docs page; its screenshot checks the layout.
+  tags: ["!dev", "!autodocs", "screenshot"],
   args: { open: true, onOpenChange: () => undefined, label: "", groups: longGroups },
   render: (args) => <CommandPalette {...args} label="Search Acme" placeholder="Search or go to…" />,
   play: async () => {

@@ -123,16 +123,13 @@ function placeOf(body: HTMLTableSectionElement, target: HTMLElement): Place | un
 }
 
 /** Moves through the rows, and selects them, as a key press asks. */
-export function onRowsKeyDown(
-  event: KeyboardEvent<HTMLTableSectionElement>,
-  options: { mac: boolean; characterKeys: boolean },
-) {
+export function onRowsKeyDown(event: KeyboardEvent<HTMLTableSectionElement>, mac: boolean) {
   const target = event.target instanceof HTMLElement ? event.target : null;
   if (target === null || isTyping(target)) return;
   // A control that's unavailable, but can still be focused for its name,
   // claims every key; others may have their own use for one.
   if (event.defaultPrevented && !target.matches(unavailable)) return;
   const place = placeOf(event.currentTarget, target);
-  const action = actionFor(actions, event.nativeEvent, options);
+  const action = actionFor(actions, event.nativeEvent, mac);
   if (place !== undefined && action !== undefined && action(place)) event.preventDefault();
 }

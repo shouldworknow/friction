@@ -14,13 +14,23 @@ const fileName = (story: string) =>
     .replace(/[^\w-]+/gu, "")
     .replace(/-{2,}/gu, "-");
 
-// The stories a stories file holds, by the name of their screenshots.
+// Whether a story takes screenshots, as .storybook/vitest.setup.ts decides:
+// those kept off the sidebar, which only test behaviour, don't, unless
+// tagged for their layout.
+const screenshotted = (tags: readonly string[]) =>
+  !tags.includes("!dev") || tags.includes("screenshot");
+
+// The stories of a stories file that take screenshots, by their screenshots' name.
 function storiesIn(file: string): Set<string> {
   const csf = loadCsf(readFileSync(file, "utf8"), {
     fileName: file,
     makeTitle: (title) => title ?? file,
   }).parse();
-  return new Set(csf.stories.map(({ name }) => fileName(name ?? "")));
+  return new Set(
+    csf.stories
+      .filter(({ tags = [] }) => screenshotted(tags))
+      .map(({ name }) => fileName(name ?? "")),
+  );
 }
 
 function baselines(directory: string): string[] {
@@ -29,7 +39,8 @@ function baselines(directory: string): string[] {
     .map((path) => join(directory, path));
 }
 
-// Whether a reference belongs to no story of the file it's kept under.
+// Whether a reference belongs to no story of the file it's kept under that
+// takes screenshots.
 const stories = new Map<string, Set<string>>();
 function orphaned(path: string): boolean {
   const file = join(root, relative(screenshots, join(path, "..")));
@@ -40,10 +51,11 @@ function orphaned(path: string): boolean {
 }
 
 describe("reference screenshots", () => {
-  // A story renamed or deleted leaves its references behind, which the test
-  // runner never reports, and on a file system that ignores case, a reference
-  // differing only by case from its replacement takes the same path.
-  test("each belongs to a story", () => {
+  // A story renamed, deleted or left to test behaviour leaves its references
+  // behind, which the test runner never reports, and on a file system that
+  // ignores case, a reference differing only by case from its replacement
+  // takes the same path.
+  test("each belongs to a story that takes them", () => {
     const orphans = baselines(screenshots).filter(orphaned);
     expect(orphans.map((path) => relative(screenshots, path))).toEqual([]);
   });

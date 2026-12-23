@@ -7,7 +7,7 @@ import { Icon } from "../icon/Icon.tsx";
 import { InRail } from "../shell/rail.ts";
 import { ariaKeyShortcuts } from "../shortcut/format.ts";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
-import { useShortcut } from "../shortcut/ShortcutProvider.tsx";
+import { useShortcut } from "../shortcut/shortcuts.tsx";
 import { Tooltip } from "../tooltip/Tooltip.tsx";
 
 export interface CommandPaletteTriggerProps {

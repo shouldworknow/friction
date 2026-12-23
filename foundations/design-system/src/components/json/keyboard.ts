@@ -93,13 +93,10 @@ const actions: [keys: string[], action: Action][] = [
 ];
 
 /** Moves through the tree, and opens and closes its objects and arrays, as a key press asks. */
-export function onTreeKeyDown(
-  event: KeyboardEvent<HTMLElement>,
-  options: { mac: boolean; characterKeys: boolean },
-) {
+export function onTreeKeyDown(event: KeyboardEvent<HTMLElement>, mac: boolean) {
   const control = event.target instanceof HTMLElement ? event.target : null;
   if (event.defaultPrevented || control === null || !control.matches("summary, button")) return;
-  const action = actionFor(actions, event.nativeEvent, options);
+  const action = actionFor(actions, event.nativeEvent, mac);
   if (action === undefined) return;
   event.preventDefault();
   action(event.currentTarget, control);

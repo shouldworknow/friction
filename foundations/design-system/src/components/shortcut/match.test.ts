@@ -1,13 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import {
-  actionFor,
-  checkShortcut,
-  isCharacterShortcut,
-  matches,
-  type Pressed,
-  sameKeys,
-} from "./match.ts";
+import { actionFor, checkShortcut, matches, type Pressed, sameKeys } from "./match.ts";
 
 // A key press, with nothing held unless given.
 const press = (key: string, held: Partial<Pressed> = {}): Pressed => ({
@@ -95,20 +88,6 @@ describe("a shortcut of one character", () => {
   });
 });
 
-test.each([
-  ["?", true],
-  ["/", true],
-  ["j", true],
-  ["Shift+J", true],
-  ["Mod+K", false],
-  ["Alt+K", false],
-  ["Escape", false],
-  ["ArrowDown", false],
-  ["Mod+Enter", false],
-])("%s is a shortcut of one character: %s", (keys, character) => {
-  expect(isCharacterShortcut(keys)).toBe(character);
-});
-
 test("tells when two shortcuts are the same keys", () => {
   expect(sameKeys("Mod+K")).toBe(sameKeys("Mod+k"));
   expect(sameKeys("Shift+Mod+P")).toBe(sameKeys("Mod+Shift+P"));
@@ -116,23 +95,16 @@ test("tells when two shortcuts are the same keys", () => {
 });
 
 describe("checkShortcut", () => {
-  test.each([
-    "Mod+K",
-    "Shift+Mod+P",
-    "Shift+Mod+D",
-    "Mod+Enter",
-    "Mod+/",
-    "?",
-    "/",
-    "j",
-    "Shift+J",
-  ])("accepts %s", (keys) => {
+  test.each(["Mod+K", "Shift+Mod+P", "Shift+Mod+D", "Mod+Enter", "Mod+/"])("accepts %s", (keys) => {
     expect(() => checkShortcut(keys)).not.toThrow();
   });
 
   test.each([
     ["Alt+K", /Alt/],
     ["Mod+Alt+L", /Alt/],
+    ["?", /focus/],
+    ["j", /focus/],
+    ["Shift+J", /focus/],
     ["Space", /focus/],
     ["Enter", /focus/],
     ["ArrowDown", /focus/],
@@ -154,18 +126,10 @@ describe("a component's own keys", () => {
     [["ArrowDown", "j"], "next"],
     [["Mod+A"], "every"],
   ] as const;
-  const on = { mac: false, characterKeys: true };
-  const off = { mac: false, characterKeys: false };
-
   test("find the action for the key pressed", () => {
-    expect(actionFor(actions, press("j"), on)).toBe("next");
-    expect(actionFor(actions, press("a", { ctrlKey: true }), on)).toBe("every");
-    expect(actionFor(actions, press("x"), on)).toBeUndefined();
-  });
-
-  test("leave single keys alone while they're off, and keep the rest", () => {
-    expect(actionFor(actions, press("j"), off)).toBeUndefined();
-    expect(actionFor(actions, press("ArrowDown"), off)).toBe("next");
-    expect(actionFor(actions, press("a", { ctrlKey: true }), off)).toBe("every");
+    expect(actionFor(actions, press("j"), false)).toBe("next");
+    expect(actionFor(actions, press("ArrowDown"), false)).toBe("next");
+    expect(actionFor(actions, press("a", { ctrlKey: true }), false)).toBe("every");
+    expect(actionFor(actions, press("x"), false)).toBeUndefined();
   });
 });

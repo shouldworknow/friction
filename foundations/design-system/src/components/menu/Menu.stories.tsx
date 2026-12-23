@@ -153,7 +153,7 @@ export const WithoutIcons: Story = {
 /** Items in a fragment, such as ones shown only sometimes, keep their icons and line up. */
 export const InAFragment: Story = {
   name: "In a fragment",
-  tags: ["!dev", "!autodocs"],
+  tags: ["!dev", "!autodocs", "screenshot"],
   render: () => (
     <Menu.Root defaultOpen>
       <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />

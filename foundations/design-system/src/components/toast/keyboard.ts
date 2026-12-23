@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 import { matches } from "../shortcut/match.ts";
-import { useKeysEverywhere } from "../shortcut/ShortcutProvider.tsx";
+import { useKeysEverywhere } from "../shortcut/shortcuts.tsx";
 
 /*
  * Base UI reaches the toasts with F6, which browsers use to move to their

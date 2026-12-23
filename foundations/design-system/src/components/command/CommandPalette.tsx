@@ -9,7 +9,7 @@ import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { type Concept, conceptIcons } from "../icon/concepts.ts";
 import { ariaKeyShortcuts } from "../shortcut/format.ts";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
-import { ShortcutLayer } from "../shortcut/ShortcutProvider.tsx";
+import { ShortcutLayer } from "../shortcut/shortcuts.tsx";
 import { firstMatch } from "./match.ts";
 import { ScrollArea } from "../scroll/ScrollArea.tsx";
 

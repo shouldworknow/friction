@@ -22,7 +22,7 @@ import {
   resolvedLength,
   settled,
 } from "../testing.ts";
-import { useShortcut } from "../shortcut/ShortcutProvider.tsx";
+import { useShortcut } from "../shortcut/shortcuts.tsx";
 import { Shell } from "./Shell.tsx";
 
 const meta = {
@@ -421,8 +421,8 @@ const tableInThePane = (
  */
 export const WideContentInThePane: Story = {
   name: "Wide content in the pane",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
-  tags: ["!dev", "!autodocs"],
+  // Off the sidebar and docs page; its screenshot checks the layout.
+  tags: ["!dev", "!autodocs", "screenshot"],
   args: { sidebar, header: null, children: null },
   decorators: [width(1200)],
   render: () => (
@@ -544,9 +544,9 @@ function Save() {
 }
 
 /**
- * ? lists the shortcuts: the page's, then those that work everywhere, such
- * as search's, from the sidebar, and F8, which reaches notifications. It
- * says whether single keys are on.
+ * Ctrl /, or ⌘/ on a Mac, lists the shortcuts: the page's, then those that
+ * work everywhere, such as search's, from the sidebar, and F8, which reaches
+ * notifications.
  */
 export const Shortcuts: Story = {
   args: { sidebar, header: null, children: null },
@@ -560,7 +560,7 @@ export const Shortcuts: Story = {
   ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("main"));
-    await userEvent.keyboard("?");
+    await userEvent.keyboard("{Control>}/{/Control}");
     let shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
     await settled();
     const section = (name: string) =>
@@ -571,7 +571,6 @@ export const Shortcuts: Story = {
     await expect(keysShown(search.nextElementSibling!)).toEqual(["Ctrl", "K"]);
     const notifications = everywhere.getByText("Notifications", { selector: "dt" });
     await expect(keysShown(notifications.nextElementSibling!)).toEqual(["F8"]);
-    await expect(shortcuts).toHaveTextContent("Single-key shortcuts are on.");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 

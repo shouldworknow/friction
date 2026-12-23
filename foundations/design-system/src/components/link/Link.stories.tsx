@@ -103,8 +103,8 @@ const widths = Array.from({ length: 41 }, (_, step) => 140 + step);
 /** An external link's arrow stays on the line with its last word, however the text wraps. */
 export const ArrowOnItsLine: StoryObj = {
   name: "Arrow on its line",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
-  tags: ["!dev", "!autodocs"],
+  // Off the sidebar and docs page; its screenshot checks the layout.
+  tags: ["!dev", "!autodocs", "screenshot"],
   render: () => (
     <>
       {widths.map((width) => (

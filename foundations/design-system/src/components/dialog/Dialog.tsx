@@ -5,7 +5,7 @@ import { type ComponentProps, type ReactNode, type RefObject, useRef } from "rea
 import { cx } from "../../../styled-system/css";
 import { dialog, heading } from "../../../styled-system/recipes";
 import { Button, type TriggerProps } from "../button/Button.tsx";
-import { ShortcutLayer } from "../shortcut/ShortcutProvider.tsx";
+import { ShortcutLayer } from "../shortcut/shortcuts.tsx";
 
 const styles = dialog();
 

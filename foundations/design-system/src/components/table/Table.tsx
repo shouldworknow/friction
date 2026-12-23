@@ -3,11 +3,11 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Check, Minus } from "lucide-react";
 import { type ReactNode, useId, useLayoutEffect, useState } from "react";
 
 import { choice, table, tableCell } from "../../../styled-system/recipes";
+import { useApple } from "../client.ts";
 import { DefaultLayout } from "../empty/layout.ts";
 import { Icon } from "../icon/Icon.tsx";
 import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";
-import { useKeyOptions } from "../shortcut/ShortcutProvider.tsx";
 import { onRowsKeyDown, selectRow } from "./keyboard.ts";
 
 const styles = table();
@@ -128,9 +128,9 @@ export interface TableDataProps extends TableCellProps {
  * - x selects the row focus is on, as does Space on its link. Shift with Up
  *   or Down selects as it moves, and unselects moving back. The box heading
  *   the column selects every row; ⌘A, or Ctrl A, stays the browser's own.
- * - Single keys, such as j and x, rest while a person has turned single-key
- *   shortcuts off. They work only while focus is in the table, so the list
- *   of shortcuts leaves them out.
+ * - Single keys, such as j and x, work only while focus is in the table, so
+ *   a stray press elsewhere does nothing, and the list of shortcuts leaves
+ *   them out.
  * - It stays a table, so screen readers' own table commands still reach
  *   every cell and control.
  */
@@ -175,8 +175,8 @@ function Head({ children }: TableSectionProps) {
 }
 
 function Body({ children }: TableSectionProps) {
-  const keys = useKeyOptions();
-  return <tbody onKeyDown={(event) => onRowsKeyDown(event, keys)}>{children}</tbody>;
+  const mac = useApple();
+  return <tbody onKeyDown={(event) => onRowsKeyDown(event, mac)}>{children}</tbody>;
 }
 
 function Row({ current, children }: TableRowProps) {

@@ -173,8 +173,8 @@ const many: SelectOption<string>[] = [
  */
 export const ManyLongOptions: Story = {
   name: "Many long options",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
-  tags: ["!dev", "!autodocs"],
+  // Off the sidebar and docs page; its screenshot checks the layout.
+  tags: ["!dev", "!autodocs", "screenshot"],
   args: { label: "Scenario", options: many, defaultValue: "long" },
   render: (args) => (
     <div style={{ width: "10rem", padding: "1rem" }}>
