@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useState } from "react";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
-import { Button } from "../button/Button.tsx";
 import { RadioGroup } from "../field/RadioGroup.tsx";
 import { TextField } from "../field/TextField.tsx";
 import { Stack } from "../layout/Layout.tsx";
@@ -27,6 +26,7 @@ const meta = {
     "Dialog.Popup": Dialog.Popup,
     "Dialog.Actions": Dialog.Actions,
     "Dialog.Close": Dialog.Close,
+    "Dialog.Submit": Dialog.Submit,
   },
   tags: ["draft"],
 } satisfies Meta<typeof Dialog.Root>;
@@ -58,12 +58,48 @@ function Compare({ defaultOpen = false, children }: CompareProps) {
         {children}
         <Dialog.Actions>
           <Dialog.Close>Cancel</Dialog.Close>
-          <Button tone="primary" type="submit">
-            Start comparison
-          </Button>
+          <Dialog.Submit>Start comparison</Dialog.Submit>
         </Dialog.Actions>
       </Dialog.Popup>
     </Dialog.Root>
+  );
+}
+
+const pageSubmitted = fn();
+
+// A dialog whose field must be filled, opened from within a form on the
+// page, which its submit doesn't reach.
+function Named() {
+  const [open, setOpen] = useState(true);
+  const [error, setError] = useState<string>();
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        pageSubmitted();
+      }}
+    >
+      <Dialog.Root open={open} onOpenChange={setOpen}>
+        <Dialog.Popup
+          title="Compare after a change"
+          onSubmit={(fields) => {
+            const name = fields.get("name");
+            if (typeof name === "string" && name.trim() !== "") {
+              start({ name });
+              setOpen(false);
+            } else {
+              setError("Name it, such as by what changed.");
+            }
+          }}
+        >
+          <TextField label="Name of the comparison" name="name" required error={error} />
+          <Dialog.Actions>
+            <Dialog.Close>Cancel</Dialog.Close>
+            <Dialog.Submit>Start comparison</Dialog.Submit>
+          </Dialog.Actions>
+        </Dialog.Popup>
+      </Dialog.Root>
+    </form>
   );
 }
 
@@ -262,22 +298,22 @@ export const CompletedWithEnter: Story = {
   name: "Completed with Enter",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
-  render: () => (
-    <Compare defaultOpen>
-      <TextField label="Name of the comparison" name="name" required />
-    </Compare>
-  ),
+  render: () => <Named />,
   play: async ({ userEvent }) => {
     start.mockClear();
+    pageSubmitted.mockClear();
     const dialog = await screen.findByRole("dialog", { name: "Compare after a change" });
     const name = within(dialog).getByRole("textbox", { name: "Name of the comparison" });
     await userEvent.click(name);
     await userEvent.keyboard("{Enter}");
-    // Not until its required field is filled.
+    // Not until its field is filled, which says so in its error.
     await expect(start).not.toHaveBeenCalled();
-    await expect(dialog).toBeInTheDocument();
+    await expect(name).toHaveAttribute("aria-invalid", "true");
+    await expect(name).toHaveAccessibleDescription("Name it, such as by what changed.");
     await userEvent.type(name, "After the date fix{Enter}");
     await expect(start).toHaveBeenCalledExactlyOnceWith({ name: "After the date fix" });
     await closed();
+    // A form on the page around it isn't submitted.
+    await expect(pageSubmitted).not.toHaveBeenCalled();
   },
 };

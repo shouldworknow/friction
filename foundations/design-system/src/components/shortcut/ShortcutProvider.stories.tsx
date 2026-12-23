@@ -7,6 +7,7 @@ import { Confirmation } from "../dialog/Confirmation.tsx";
 import { Dialog } from "../dialog/Dialog.tsx";
 import { TextField } from "../field/TextField.tsx";
 import { JsonTree } from "../json/JsonTree.tsx";
+import { parseJson } from "../json/parse.ts";
 import { Inline, Stack } from "../layout/Layout.tsx";
 import { Table } from "../table/Table.tsx";
 import { keysShown, onPlatform, settled } from "../testing.ts";
@@ -62,7 +63,6 @@ function Page() {
       <div ref={filter}>
         <TextField label="Filter" />
       </div>
-      <div role="listbox" aria-label="Findings" tabIndex={0} />
       <Inline gap={2}>
         <Button onClick={showAll}>Keyboard shortcuts</Button>
         <Dialog.Root>
@@ -91,13 +91,12 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Try each prop. */
+/** A page with a shortcut of each kind, a field to type in and dialogs. */
 export const Playground: Story = {};
 
 /**
  * Shortcuts work from anywhere on the page, in a field too, as each holds
- * Ctrl, or ⌘ on a Mac. Single keys are left to what a person types, and to
- * what has focus, such as a list that finds its items by their first letters.
+ * Ctrl, or ⌘ on a Mac. A stray single key does nothing.
  */
 export const Pressed: Story = {
   play: async ({ canvas, userEvent }) => {
@@ -116,10 +115,10 @@ export const Pressed: Story = {
     await userEvent.keyboard("{Control>}k{/Control}");
     await expect(searched).toHaveBeenCalledTimes(2);
 
-    const list = canvas.getByRole("listbox", { name: "Findings" });
-    list.focus();
-    await userEvent.keyboard("/?");
-    await expect(list).toHaveFocus();
+    filter.blur();
+    await userEvent.keyboard("/?k");
+    await expect(document.body).toHaveFocus();
+    await expect(searched).toHaveBeenCalledTimes(2);
     await expect(screen.queryByRole("dialog")).toBeNull();
   },
 };
@@ -303,7 +302,7 @@ export const WithWhatsOnThePage: Story = {
             </Table.Row>
           </Table.Body>
         </Table.Root>
-        <JsonTree label="Response" json='{"team": {"name": "Platform"}}' />
+        <JsonTree label="Response" node={parseJson('{"team": {"name": "Platform"}}')!} />
       </Stack>
     ),
   },

@@ -11,7 +11,7 @@ export interface TextFieldProps extends AffixesProps {
   /** A hint that helps a person fill it in, beneath the label. */
   description?: string;
   /** Why the value can't be used, and how to fix it. Marks the field invalid. */
-  error?: string;
+  error?: string | undefined;
   /** For a longer answer, such as a description of a change. It takes no prefix or suffix. */
   multiline?: boolean;
   name?: string;

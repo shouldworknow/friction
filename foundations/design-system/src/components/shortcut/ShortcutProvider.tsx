@@ -3,10 +3,11 @@ import { Fragment, type ReactNode, useEffect, useEffectEvent, useMemo, useState 
 import { useApple } from "../client.ts";
 import { Dialog } from "../dialog/Dialog.tsx";
 import { Properties } from "../properties/Properties.tsx";
+import { matches, sameKeys } from "./match.ts";
 import { ShortcutCap } from "./Shortcut.tsx";
 import {
-  createRegistry,
   type Entry,
+  type Hint,
   type Listed,
   type Shortcuts,
   ShortcutsContext,
@@ -21,6 +22,53 @@ export interface ShortcutProviderProps {
 // character, which Safari marks only with its key code.
 const isUnclaimed = (event: KeyboardEvent) =>
   !event.defaultPrevented && !event.isComposing && event.keyCode !== 229;
+
+/**
+ * The page's shortcuts, in the layers they're within, and which a key press
+ * is for: one to run, or one paused by a layer over it.
+ */
+function createRegistry() {
+  let entries: Entry[] = [];
+  let layers: number[] = [];
+  let hints: Hint[] = [];
+  return {
+    hint: (hint: Hint) => {
+      hints = [...hints, hint];
+      return () => {
+        hints = hints.filter((each) => each !== hint);
+      };
+    },
+    register: (entry: Entry) => {
+      const clash = entries.find(
+        ({ keys, layer }) => layer === entry.layer && sameKeys(keys) === sameKeys(entry.keys),
+      );
+      if (clash) {
+        console.error(`"${entry.keys}" is already the shortcut for "${clash.label ?? "?"}".`);
+      }
+      entries = [...entries, entry];
+      return () => {
+        entries = entries.filter((each) => each !== entry);
+      };
+    },
+    open: (layer: number) => {
+      layers = [...layers, layer];
+      return () => {
+        layers = layers.filter((_, index) => index !== layers.indexOf(layer));
+      };
+    },
+    listed: (): Listed => ({
+      entries: entries.filter(({ label }) => label !== undefined),
+      hints,
+    }),
+    /** Whether a shortcut has these keys, and the one to run, unless a layer pauses it. */
+    find: (event: KeyboardEvent, mac: boolean) => {
+      const matched = entries.filter(({ keys }) => matches(event, keys, mac));
+      if (matched.length === 0) return undefined;
+      const top = Math.max(0, ...layers);
+      return { entry: matched.find(({ layer }) => layer >= top) };
+    },
+  };
+}
 
 /**
  * Keyboard shortcuts that work from anywhere on the page, such as ⌘K to

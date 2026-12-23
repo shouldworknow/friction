@@ -1,5 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Copy, CopyPlus, Ellipsis, Link, Pencil, Settings, Trash2, Users } from "lucide-react";
+import {
+  Copy,
+  Ellipsis,
+  GitCompareArrows,
+  Link,
+  Pencil,
+  Settings,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
@@ -310,11 +319,11 @@ export const ShortcutsAndDelete: Story = {
         <Menu.Trigger icon={Ellipsis} label="Investigation actions" size="small" />
         <Menu.Popup>
           <Menu.Item icon={Pencil}>Rename</Menu.Item>
-          <Menu.Item icon={CopyPlus} shortcut="Shift+Mod+D">
-            Duplicate
+          <Menu.Item icon={GitCompareArrows} shortcut="Mod+Enter">
+            Compare after a change
           </Menu.Item>
           <Menu.Separator />
-          <Menu.Item icon={Trash2} tone="destructive" shortcut="Mod+Backspace">
+          <Menu.Item icon={Trash2} tone="destructive">
             Delete investigation
           </Menu.Item>
         </Menu.Popup>
@@ -322,9 +331,9 @@ export const ShortcutsAndDelete: Story = {
     </div>
   ),
   play: async ({ canvasElement, userEvent }) => {
-    const duplicate = await screen.findByRole("menuitem", { name: "Duplicate" });
-    await expect(duplicate).toHaveAttribute("aria-keyshortcuts", "Control+Shift+D");
-    await expect(keysShown(duplicate)).toEqual(["Ctrl", "Shift", "D"]);
+    const compare = await screen.findByRole("menuitem", { name: "Compare after a change" });
+    await expect(compare).toHaveAttribute("aria-keyshortcuts", "Control+Enter");
+    await expect(keysShown(compare)).toEqual(["Ctrl", "icon:corner-down-left"]);
     const remove = screen.getByRole("menuitem", { name: "Delete investigation" });
     const red = resolvedColor("destructive.text", canvasElement);
     await expect(getComputedStyle(remove).color).toBe(whenForced(systemColor("CanvasText"), red));

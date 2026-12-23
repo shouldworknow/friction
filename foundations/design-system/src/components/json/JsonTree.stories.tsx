@@ -4,6 +4,10 @@ import { expect, waitFor, within } from "storybook/test";
 import { Reading } from "../layout/Layout.tsx";
 import { computedStyle, focusedControlStyle, settled } from "../testing.ts";
 import { JsonTree, shownAtOnce } from "./JsonTree.tsx";
+import { parseJson } from "./parse.ts";
+
+// A value as Record reads it from the JSON captured.
+const read = (json: string) => parseJson(json)!;
 
 const meta = {
   title: "Patterns/Record/JSON tree",
@@ -43,7 +47,9 @@ const issues = `{
 export const Playground: Story = {
   args: {
     label: "Arguments",
-    json: '{"team": "Platform", "name": "Cycle 31", "starts_on": "2027-01-04", "ends_on": "2027-01-15"}',
+    node: read(
+      '{"team": "Platform", "name": "Cycle 31", "starts_on": "2027-01-04", "ends_on": "2027-01-15"}',
+    ),
   },
 };
 
@@ -54,7 +60,7 @@ export const Playground: Story = {
  */
 export const ToolResponse: Story = {
   name: "A tool's response",
-  args: { label: "Response", json: issues },
+  args: { label: "Response", node: read(issues) },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByRole("list", { name: "Response" })).toBeVisible();
     await expect(canvas.getByText("12345678901234567890")).toBeVisible();
@@ -101,7 +107,7 @@ const mcp = JSON.stringify({
  * key, which wraps.
  */
 export const Strings: Story = {
-  args: { label: "Result", json: mcp },
+  args: { label: "Result", node: read(mcp) },
   render: (args) => (
     <Reading>
       <JsonTree {...args} />
@@ -149,7 +155,7 @@ const results = JSON.stringify(
  */
 export const ManyMembers: Story = {
   name: "Many members",
-  args: { label: "Results", json: results },
+  args: { label: "Results", node: read(results) },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const value = canvasElement.querySelector("summary")!;
     await expect(isOpen(value)).toBe(false);
@@ -177,7 +183,9 @@ export const AsWritten: Story = {
   name: "As written",
   args: {
     label: "Arguments",
-    json: '{"cycle": {}, "issues": [], "dryRun": true, "note": "caf\\u00e9", "note": "again", "": 0}',
+    node: read(
+      '{"cycle": {}, "issues": [], "dryRun": true, "note": "caf\\u00e9", "note": "again", "": 0}',
+    ),
   },
   play: async ({ canvas }) => {
     const tree = canvas.getByRole("list", { name: "Arguments" });
@@ -195,16 +203,6 @@ export const AsWritten: Story = {
     ]);
   },
 };
-/** Text that isn't JSON, such as an error message, shows as it is. */
-export const NotJson: Story = {
-  name: "Text that isn't JSON",
-  args: { label: "Response", json: "Error: cycle 14 is already closed\n  at plan_cycle" },
-  play: async ({ canvas }) => {
-    await expect(canvas.queryByRole("list")).toBeNull();
-    await expect(canvas.getByText(/cycle 14 is already closed/)).toBeVisible();
-  },
-};
-
 /**
  * From the keyboard, Tab reaches each object and array, and Enter or Space
  * opens and closes it, as the browser's own disclosures do. Focus tints and
@@ -212,7 +210,7 @@ export const NotJson: Story = {
  */
 export const ByKeyboard: Story = {
   name: "By keyboard",
-  args: { label: "Response", json: issues },
+  args: { label: "Response", node: read(issues) },
   play: async ({ canvasElement, userEvent }) => {
     const value = canvasElement.querySelector("summary")!;
     await userEvent.tab();
@@ -236,7 +234,7 @@ export const ByKeyboard: Story = {
  */
 export const FromTheKeyboard: Story = {
   name: "From the keyboard",
-  args: { label: "Response", json: issues },
+  args: { label: "Response", node: read(issues) },
   play: async ({ canvasElement, userEvent }) => {
     const at = (name: string) => expect(row(canvasElement, name)).toHaveFocus();
     row(canvasElement, "issues:").focus();

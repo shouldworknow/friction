@@ -82,18 +82,18 @@ export function sameKeys(keys: string): string {
   );
 }
 
-// The browser's own, with ⌘ or Ctrl alone, or with Shift too, which people
-// rely on wherever they are: such as finding, the address bar, tabs, history
-// and zoom.
-const browserKeys = new Set("dfghjlnpqrtw[]=-+0123456789");
-const browserShiftKeys = new Set("nrtw");
+// The browser's and the system's own, with ⌘ or Ctrl alone, or with Shift
+// too, which people rely on wherever they are: such as editing, finding, the
+// address bar, tabs, windows, history, zoom and developer tools.
+const browserKeys = new Set("acdefghjlmnopqrtuvwxyz,[]=-+0123456789");
+const browserShiftKeys = new Set("abcdeijkmnprtvwz[]");
 
 /**
  * Refuses keys that can't work from anywhere on the page: a key it doesn't
  * know; Alt or Option, which type characters on many layouts, such as ł or
  * @; keys without ⌘ or Ctrl, such as ? or Enter, which a person could press
- * by accident or which belong to what has focus; and the browser's own, such
- * as ⌘L or ⌘F.
+ * by accident; named keys other than Enter, such as ⌘← or ⌘⌫, which move
+ * and delete in fields; and the browser's own, such as ⌘L, ⌘F or ⌘Z.
  */
 export function checkShortcut(keys: string): void {
   const { held: needed, key } = parseShortcut(keys, false);
@@ -104,6 +104,9 @@ export function checkShortcut(keys: string): void {
     throw new Error(
       `"${keys}" belongs to what has focus, such as a list: handle it there, or add Mod.`,
     );
+  }
+  if (!isCharacter(key) && key !== "Enter") {
+    throw new Error(`"${keys}" moves or deletes in a field: choose a character, or Enter.`);
   }
   const reserved = needed.includes("Shift") ? browserShiftKeys : browserKeys;
   if (reserved.has(key.toLowerCase())) {

@@ -406,7 +406,7 @@ export const WithOtherControls: StoryObj = {
     canvas.getByRole("link", { name: "Run 1" }).focus();
     await userEvent.keyboard("x{Control>}a{/Control}");
     await expect(boxes()).toEqual(["true", "false", "true"]);
-    // With nothing to select, Ctrl A is the browser's own.
+    // Ctrl A is the browser's own, selecting the page's text.
     await expect(getSelection()?.toString()).toContain("Run 1");
     getSelection()?.removeAllRanges();
 

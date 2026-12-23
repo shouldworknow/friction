@@ -30,7 +30,7 @@ type SkeletonSlot = "root" | "label" | "row" | "title" | "detail";
 const bar = {
   display: "block",
   borderRadius: "sm",
-  background: "surface.placeholder",
+  background: "surface.loading",
   borderWidth: "thin",
   borderStyle: "solid",
   borderColor: "transparent",

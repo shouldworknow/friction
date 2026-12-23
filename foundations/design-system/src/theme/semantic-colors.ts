@@ -38,7 +38,7 @@ export const semanticColors = defineSemanticTokens.colors({
         _dark: "color-mix(in srgb, {colors.gray.dark.12} 6%, transparent)",
       },
     },
-    placeholder: {
+    loading: {
       description: "Where content is still on its way, such as a loading row's bars.",
       value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.4}" },
     },

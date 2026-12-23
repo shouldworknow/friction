@@ -16,8 +16,7 @@ type Slot =
   | "count"
   | "value"
   | "string"
-  | "more"
-  | "text";
+  | "more";
 
 const row = {
   display: "flex",
@@ -50,7 +49,6 @@ export const jsonTree = defineSlotRecipe({
     "value",
     "string",
     "more",
-    "text",
   ],
   base: {
     root: { margin: "0", padding: "0", listStyle: "none", textStyle: "record.13" },
@@ -149,8 +147,6 @@ export const jsonTree = defineSlotRecipe({
       _hover: { color: "text.default", textDecorationLine: "underline" },
       _focusVisible: { ...focusUnderline, ...focusTint },
     },
-    // Text that isn't JSON, as it is.
-    text: { margin: "0", whiteSpace: "pre-wrap", overflowWrap: "anywhere" },
   },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<Slot>);

@@ -21,8 +21,8 @@ const longString = 80;
 const shortened = { members: 6, characters: 40 };
 
 export interface JsonTreeProps {
-  /** The JSON, as captured. Text that isn't JSON shows as it is. */
-  json: string;
+  /** The value, read from the JSON as captured, with `parseJson`. */
+  node: JsonNode;
   /** Names the value, such as "Response". */
   label: string;
 }
@@ -34,7 +34,7 @@ export interface JsonTreeProps {
  * ## When to use
  *
  * - Within a `Record`, which shows a JSON value with it, such as a tool's
- *   arguments or response; it isn't offered on its own.
+ *   arguments or response, and text that isn't JSON as it is.
  *
  * The outer two levels start open when they're short. A closed object names
  * its first members, and an open one says how many it has. A long array
@@ -62,14 +62,7 @@ export interface JsonTreeProps {
  * - In browsers that support it, find-in-page reaches closed contents, and
  *   opens them.
  */
-export function JsonTree({ json, label }: JsonTreeProps) {
-  const node = useMemo(() => parseJson(json), [json]);
-  if (node === null) return <pre className={styles.text}>{json}</pre>;
-  return <JsonNodeTree node={node} label={label} />;
-}
-
-/** A value already read, such as a record's, as a tree. */
-export function JsonNodeTree({ node, label }: { node: JsonNode; label: string }) {
+export function JsonTree({ node, label }: JsonTreeProps) {
   const mac = useApple();
   return (
     <ul aria-label={label} className={styles.root} onKeyDown={(event) => onTreeKeyDown(event, mac)}>

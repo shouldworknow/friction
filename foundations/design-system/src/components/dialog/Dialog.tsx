@@ -32,8 +32,8 @@ export interface DialogPopupProps {
   initialFocus?: "control" | "dialog";
   /**
    * Completes the task with what its fields hold, by their `name`, when its
-   * primary button, of type "submit", is pressed, or Enter in a field. Fields
-   * marked `required` must be filled first.
+   * `Dialog.Submit` is pressed, or Enter in a field. Check the fields here,
+   * and pass each that can't be used its `error`, keeping the dialog open.
    */
   onSubmit?: (fields: FormData) => void;
 }
@@ -57,8 +57,8 @@ export interface DialogSectionProps {
  * changed. End it with its `Actions`: a `Close`, such as "Cancel", then the
  * one primary button that completes the task. That button closes the dialog
  * once its task has started, by controlling `open`. Where it holds fields,
- * complete it with `onSubmit` and a primary button of type "submit", so Enter
- * in a field completes it too.
+ * make that button a `Submit` and complete the task with `onSubmit`, so
+ * Enter in a field completes it too.
  *
  * ## Avoid
  *
@@ -100,10 +100,15 @@ function Popup({
     <DialogFrame title={title} description={description} initialFocus={initialFocus}>
       {onSubmit ? (
         // Laid out as the dialog's own parts, as if it weren't there.
+        // Fields say why they can't be used in their own errors, rather than
+        // the browser's.
         <form
           className={styles.form}
+          noValidate
           onSubmit={(event) => {
             event.preventDefault();
+            // Within a form on the page, it's this dialog's alone.
+            event.stopPropagation();
             onSubmit(new FormData(event.currentTarget));
           }}
         >
@@ -186,8 +191,17 @@ function Close({ children }: DialogSectionProps) {
   return <BaseDialog.Close render={<Button>{children}</Button>} />;
 }
 
+/** Completes a dialog's fields with its `onSubmit`, such as "Start comparison". */
+function Submit({ children }: DialogSectionProps) {
+  return (
+    <Button tone="primary" type="submit">
+      {children}
+    </Button>
+  );
+}
+
 /**
  * A task that needs a person's attention before they return to the page, such
  * as starting a comparison. `Root` says how to use it.
  */
-export const Dialog = { Root, Trigger, Popup, Actions, Close };
+export const Dialog = { Root, Trigger, Popup, Actions, Close, Submit };

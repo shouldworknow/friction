@@ -45,7 +45,7 @@ export interface MenuItemProps {
    */
   tone?: "default" | "destructive";
   /**
-   * Keys that do the same from anywhere, such as "Mod+Backspace", shown at
+   * Keys that do the same from anywhere, such as "Mod+Enter", shown at
    * the end of the row. The page handles them.
    */
   shortcut?: string;

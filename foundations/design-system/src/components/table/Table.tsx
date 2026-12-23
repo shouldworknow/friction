@@ -124,7 +124,8 @@ export interface TableDataProps extends TableCellProps {
  * - Tab reaches each control in the rows. Beside it, while focus is on one,
  *   Up and Down, or j and k, move to the same cell in the next row or the
  *   one before; Left and Right move between a row's controls; Home and End
- *   go to the first and last row. Keys in a field are its own.
+ *   go to the first and last row. Keys in a field, or in a control with keys
+ *   of its own, such as a select or a menu, are its own.
  * - x selects the row focus is on, as does Space on its link. Shift with Up
  *   or Down selects as it moves, and unselects moving back. The box heading
  *   the column selects every row; ⌘A, or Ctrl A, stays the browser's own.

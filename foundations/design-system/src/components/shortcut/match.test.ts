@@ -95,7 +95,7 @@ test("tells when two shortcuts are the same keys", () => {
 });
 
 describe("checkShortcut", () => {
-  test.each(["Mod+K", "Shift+Mod+P", "Shift+Mod+D", "Mod+Enter", "Mod+/"])("accepts %s", (keys) => {
+  test.each(["Mod+K", "Mod+S", "Shift+Mod+F", "Mod+Enter", "Mod+/"])("accepts %s", (keys) => {
     expect(() => checkShortcut(keys)).not.toThrow();
   });
 
@@ -116,6 +116,18 @@ describe("checkShortcut", () => {
     ["Mod+]", /browser/],
     ["Mod+1", /browser/],
     ["Shift+Mod+T", /browser/],
+    ["Mod+A", /browser/],
+    ["Mod+Z", /browser/],
+    ["Mod+V", /browser/],
+    ["Mod+,", /browser/],
+    ["Shift+Mod+Z", /browser/],
+    ["Shift+Mod+I", /browser/],
+    ["Shift+Mod+P", /browser/],
+    ["Shift+Mod+D", /browser/],
+    ["Shift+Mod+]", /browser/],
+    ["Mod+ArrowLeft", /field/],
+    ["Mod+Backspace", /field/],
+    ["Mod+Space", /field/],
   ])("refuses %s", (keys, reason) => {
     expect(() => checkShortcut(keys)).toThrow(reason);
   });

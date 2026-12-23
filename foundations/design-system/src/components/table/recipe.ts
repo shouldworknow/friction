@@ -111,7 +111,7 @@ export const table = defineSlotRecipe({
       marginBlock: "1",
       width: "2/3",
       borderRadius: "sm",
-      background: "surface.placeholder",
+      background: "surface.loading",
       // Forced colors drop the fill and show the transparent edge instead.
       borderWidth: "thin",
       borderStyle: "solid",

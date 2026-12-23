@@ -88,12 +88,12 @@ export const Disabled: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.tab();
     await expect(document.body).toHaveFocus();
-    await expect(canvas.getByRole("button", { name: "Copy API key" })).toHaveAttribute(
-      "aria-disabled",
-      "true",
-    );
+    // Left out for assistive technologies, as the field is announced unavailable.
     const show = canvas.getByRole("button", { name: "Show API key" });
-    await expect(show).toHaveAttribute("aria-disabled", "true");
+    await expect(show.closest("[inert]")).not.toBeNull();
+    await expect(canvas.getByRole("button", { name: "Copy API key" }).closest("[inert]")).toBe(
+      show.closest("[inert]"),
+    );
     // Faded once, with the field, rather than again on their own.
     let faded = 1;
     for (let element: Element | null = show; element; element = element.parentElement) {

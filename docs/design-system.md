@@ -10,7 +10,7 @@ Give the most prominence to findings with the greatest consequences, the stronge
 
 ### Keep the environment calm
 
-Let content carry the interface. Use neutral surfaces, generous space and one accent, used sparingly. Reserve other colors for meaning, such as status, improvements and regressions. Keep actions quiet: a view offers secondary actions, and a filled primary action completes a dialog or form. When a screen has nothing worthwhile to say, keep it quiet. Interrupt, for people who use assistive technologies too, only where what a person just did failed, such as a copy that couldn’t finish; let what happens elsewhere or later, such as a run that couldn’t start, wait its turn in a toast.
+Let content carry the interface. Use neutral surfaces, generous space and one accent, used sparingly. Reserve other colors for meaning, such as status, improvements and regressions. Keep actions quiet: a view offers secondary actions, and a filled primary action completes a dialog or form. When a screen has nothing worthwhile to say, keep it quiet. Interrupt, including through assistive technologies, only when what a person just did fails, such as a copy; let what fails elsewhere or later, such as a run that couldn’t start, wait its turn in a toast.
 
 ### Be precise
 
@@ -107,7 +107,7 @@ Show keyboard focus on the control itself rather than with a ring around it. Und
 
 ### Keyboard
 
-Follow the keyboard patterns people already know for each kind of control, such as arrow keys in a tree or a list, and borrow common keys from other tools rather than inventing new ones. Keep single-letter shortcuts to where they apply, such as within a focused list, so a stray key elsewhere does nothing, and give shortcuts that work from anywhere ⌘ or Ctrl. Avoid sequences of keys, leave the browser’s own shortcuts alone, and prefer keys that are easy to type on any keyboard layout. Show a shortcut wherever its action appears, in plain keys that stay quieter than its name, and make every action reachable from the command palette, with or without one. List the shortcuts that work on the page, then those that work everywhere, each on one cap, leaving out the keys of whatever has focus, which a person learns where they use them.
+Follow the keyboard patterns people already know for each kind of control, such as arrow keys in a tree or a list, and borrow common keys from other tools rather than inventing new ones. Keep single-letter shortcuts to where they apply, such as within a focused list, so a stray key elsewhere does nothing, and give a character that works from anywhere ⌘ or Ctrl. Avoid sequences of keys, leave the browser’s own shortcuts alone, and prefer keys that are easy to type on any keyboard layout. Show a shortcut wherever its action appears, in plain keys that stay quieter than its name, and make every action reachable from the command palette, with or without one. List the shortcuts that work on the page, then those that work everywhere, each on one cap, leaving out the keys of whatever has focus, which a person learns where they use them.
 
 ### Motion
 

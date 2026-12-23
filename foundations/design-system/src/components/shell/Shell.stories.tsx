@@ -607,10 +607,18 @@ export const WithADialog: Story = {
   tags: ["!dev", "!autodocs"],
   args: { sidebar, header: null, children: null },
   render: () => <ScreenWithADialog />,
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const navigation = canvas.getByRole("navigation", { name: "Acme" });
     await userEvent.click(canvas.getByRole("button", { name: "Rename" }));
     await screen.findByRole("dialog", { name: "Rename the page" });
-    await expect(document.querySelector("[class*=dialog__backdrop]")).toBeInTheDocument();
     await settled();
+    // The backdrop covers the sidebar too, and a pointer there meets the
+    // dialog's layer rather than the page.
+    const backdrop = document.querySelector("[class*=dialog__backdrop]")!;
+    const { left, top, height } = navigation.getBoundingClientRect();
+    const [x, y] = [left + 8, top + height / 2];
+    const covered = backdrop.getBoundingClientRect();
+    await expect(covered.left <= x && covered.top <= y && covered.bottom >= y).toBe(true);
+    await expect(canvasElement.contains(document.elementFromPoint(x, y))).toBe(false);
   },
 };

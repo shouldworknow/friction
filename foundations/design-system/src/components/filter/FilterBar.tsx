@@ -8,7 +8,6 @@ import {
   useContext,
   useLayoutEffect,
   useRef,
-  useState,
 } from "react";
 
 import { filterBar } from "../../../styled-system/recipes";
@@ -90,11 +89,10 @@ export interface FilterBarFilterProps {
  */
 function Root({ label, menu, onClear, children }: FilterBarRootProps) {
   const add = useRef<HTMLButtonElement>(null);
-  const [adding, setAdding] = useState(false);
   return (
     <div role="group" aria-label={label} className={styles.root}>
       {/* First, so it stays put as filters come and go. */}
-      <Menu.Root open={adding} onOpenChange={setAdding}>
+      <Menu.Root>
         <Menu.Trigger ref={add} size="small" icon={ListFilter}>
           Filter
         </Menu.Trigger>

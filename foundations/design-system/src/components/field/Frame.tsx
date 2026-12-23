@@ -98,7 +98,8 @@ export function Group({
       {prefix && affix(prefix)}
       {children}
       {suffix && affix(suffix)}
-      {/* Passed over, with the field, while it's unavailable. */}
+      {/* Passed over, with the field, while it's unavailable: Tab and
+          assistive technologies skip them, as the field says it's unavailable. */}
       {actions && (
         <div className={styles.actions} inert={disabled}>
           {actions}

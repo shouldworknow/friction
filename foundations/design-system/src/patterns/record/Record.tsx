@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import { record } from "../../../styled-system/recipes";
 import { Citation } from "../citation/Citation.tsx";
 import { CopyButton } from "../../components/copy/CopyButton.tsx";
-import { JsonNodeTree } from "../../components/json/JsonTree.tsx";
+import { JsonTree } from "../../components/json/JsonTree.tsx";
 import { parseJson } from "../../components/json/parse.ts";
 import { inSentence } from "../../components/text/sentence.ts";
 
@@ -106,7 +106,7 @@ export function Record({ label, origin, format = "text", children }: RecordProps
 // Shows as text when it isn't JSON, such as a truncated response.
 function Json({ json, label }: { json: string; label: string }) {
   const node = useMemo(() => parseJson(json), [json]);
-  return node === null ? <Text text={json} /> : <JsonNodeTree node={node} label={label} />;
+  return node === null ? <Text text={json} /> : <JsonTree node={node} label={label} />;
 }
 
 function Text({ text }: { text: string }) {

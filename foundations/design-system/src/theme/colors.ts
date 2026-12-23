@@ -109,7 +109,7 @@ export const colors = defineTokens.colors({
   },
   // Marks a finding, and nothing else, such as the sparks of Friction's icon.
   spark: {
-    light: { value: "oklch(0.640 0.210 357)" },
+    light: { value: "oklch(0.630 0.210 357)" },
     dark: { value: "oklch(0.700 0.220 354)" },
   },
   // The mole's world, for the scenes of empty views. Named for what each

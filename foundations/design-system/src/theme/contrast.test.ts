@@ -14,7 +14,9 @@ import { semanticColors } from "./semantic-colors.ts";
 
 /**
  * The contrast each role needs against others, from WCAG 2.2 AA. A name
- * covers a role or a group of roles, such as `surface`.
+ * covers a role or a group of roles, such as `surface`. A wash, such as
+ * `surface.hover`, counts over each surface listed with it that it can sit
+ * on: those things are shown on, rather than controls or states.
  */
 const requirements = [
   {
@@ -32,10 +34,10 @@ const requirements = [
     background: ["surface", "selection", "focus.background", "interpretation.surface"],
     minimum: 4.5,
   },
-  // A notice's words, and a control within it.
+  // A notice's words, and a control within it, hovered or not.
   {
     foreground: ["text", "link.text", "error.text", "warning.text", "success.text"],
-    background: ["error.surface", "warning.surface", "success.surface"],
+    background: ["error.surface", "warning.surface", "success.surface", "surface.hover"],
     minimum: 4.5,
   },
   // A change's badge.
@@ -102,32 +104,47 @@ const roles = definitions(semanticColors);
 
 const named = (names: readonly string[]) =>
   roles.filter(({ path }) => names.some((name) => path === name || path.startsWith(`${name}.`)));
-const pairs = requirements.flatMap(({ foreground, background, minimum, besideWash = true }) =>
-  named(foreground).flatMap((text) =>
-    named(background)
-      .filter((surface) => besideWash || surface.path !== "surface.hover")
-      .map((surface) => ({ text, surface, minimum })),
-  ),
-);
+type Role = (typeof roles)[number];
 
 // A wash, such as hover, mixes a share of a color into whatever is beneath it.
 const washPattern = /^color-mix\(in srgb, (\{[^}]+\}) (\d+)%, transparent\)$/u;
-const washIn = (role: (typeof roles)[number], theme: "light" | "dark") => {
+const washIn = (role: Role, theme: "light" | "dark") => {
   const match = washPattern.exec(valueIn(role, theme));
   return match && { color: resolve(match[1]!), share: Number(match[2]) / 100 };
 };
-// The surfaces a wash, such as hover, sits on, rather than the states it stands for.
-const beneathWash = named(["surface.page", "surface.panel", "surface.sunken", "surface.raised"]);
+const isWash = (role: Role) => washIn(role, "light") !== null;
+
+// What a wash, such as hover, can sit on.
+const underWash = named([
+  "surface.page",
+  "surface.panel",
+  "surface.sunken",
+  "surface.raised",
+  "interpretation.surface",
+  "error.surface",
+  "warning.surface",
+  "success.surface",
+]);
+
+const pairs = requirements.flatMap(({ foreground, background, minimum, besideWash = true }) => {
+  const surfaces = named(background);
+  const beneath = underWash.filter((surface) => surfaces.includes(surface));
+  return named(foreground).flatMap((text) =>
+    surfaces
+      .filter((surface) => besideWash || !isWash(surface))
+      .map((surface) => ({ text, surface, minimum, beneath })),
+  );
+});
 
 // A role's color, or the color a wash mixes in.
-const colorOf = (role: (typeof roles)[number], theme: "light" | "dark") =>
+const colorOf = (role: Role, theme: "light" | "dark") =>
   washIn(role, theme)?.color ?? resolve(valueIn(role, theme));
 
 /** A background's luminance, or a wash's over each surface it can sit on. */
-function luminances(role: (typeof roles)[number], theme: "light" | "dark"): number[] {
+function luminances(role: Role, theme: "light" | "dark", beneath: readonly Role[]): number[] {
   const wash = washIn(role, theme);
   if (!wash) return [luminance(resolve(valueIn(role, theme)))];
-  return beneathWash.map((surface) =>
+  return beneath.map((surface) =>
     washedLuminance(resolve(valueIn(surface, theme)), wash.color, wash.share),
   );
 }
@@ -207,9 +224,9 @@ describe.each(["light", "dark"] as const)("%s theme", (theme) => {
 
   test.each(pairs)(
     "$text.path on $surface.path reaches $minimum:1",
-    ({ text, surface, minimum }) => {
+    ({ text, surface, minimum, beneath }) => {
       const foreground = resolve(valueIn(text, theme));
-      const ratios = luminances(surface, theme).map((background) =>
+      const ratios = luminances(surface, theme, beneath).map((background) =>
         contrast(foreground, background),
       );
       expect(Math.min(...ratios)).toBeGreaterThanOrEqual(minimum);
