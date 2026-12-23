@@ -28,6 +28,7 @@ function evaluateExport(from: string, source: string, kind: "type" | "value") {
 
 // These expressions preserve the referenced binding. Calls and functions do not.
 function unwrap(node: ESTree.Node): ESTree.Node {
+  if (node.type === "AwaitExpression") return unwrap(node.argument);
   if (node.type === "TSTypeReference") return unwrap(node.typeName);
   if (
     node.type === "TSNonNullExpression" ||
@@ -53,31 +54,49 @@ function definitionOf(context: Context, local: ESTree.Node) {
   return scope.references.find((ref) => ref.identifier === local)?.resolved?.defs[0];
 }
 
+// A rest binding keeps the namespace. Only a named property selects a member.
+function selectionDepth(binding: ESTree.Node) {
+  let depth = 0;
+  for (let node = binding.parent; node && node.type !== "VariableDeclarator"; node = node.parent) {
+    if (node.type === "Property") depth++;
+  }
+  return depth;
+}
+
 function constantAlias(definition: NonNullable<ReturnType<typeof definitionOf>>) {
   const { parent, node } = definition;
   if (parent?.type !== "VariableDeclaration" || parent.kind !== "const") return undefined;
-  if (node.type === "VariableDeclarator" && node.id.type === "Identifier") return node.init;
-  return undefined;
+  if (node.type !== "VariableDeclarator" || !node.init) return undefined;
+  if (node.id.type !== "Identifier" && node.id.type !== "ObjectPattern") return undefined;
+  return { expression: unwrap(node.init), depth: selectionDepth(definition.name) };
 }
 
-function importedSource(context: Context, node: ESTree.Node) {
+function dynamicNamespace(node: ESTree.Node) {
+  if (node.type !== "ImportExpression") return undefined;
+  const { source } = node;
+  return source.type === "Literal" && typeof source.value === "string" ? source.value : undefined;
+}
+
+function importedSource(context: Context, node: ESTree.Node, members: number) {
   const seen = new Set<ESTree.Node>();
-  let member = false;
   let expression = unwrap(node);
   while (!seen.has(expression)) {
     seen.add(expression);
     const local = localBinding(expression);
+    if (local !== expression) members++;
+    // One selection names a namespace export. Further selections read its properties.
+    if (members > 1) return undefined;
     const definition = definitionOf(context, local);
-    if (!definition) return undefined;
-    member ||= local !== expression;
+    if (!definition) return dynamicNamespace(local);
     if (definition.parent?.type === "ImportDeclaration") {
       // Only namespace members name exports. A value like fn.name is ordinary metadata.
-      if (member && definition.node.type !== "ImportNamespaceSpecifier") return undefined;
+      if (members && definition.node.type !== "ImportNamespaceSpecifier") return undefined;
       return definition.parent.source.value;
     }
     const alias = constantAlias(definition);
     if (!alias) return undefined;
-    expression = unwrap(alias);
+    members += alias.depth;
+    expression = alias.expression;
   }
   return undefined;
 }
@@ -86,9 +105,9 @@ function importedSource(context: Context, node: ESTree.Node) {
 // specifier. Check the original dependency again as an export.
 const reexports = defineRule({
   create(context) {
-    function check(node: ESTree.Node | null, kind: "type" | "value") {
+    function check(node: ESTree.Node | null, kind: "type" | "value", depth = 0) {
       if (!node) return;
-      const source = importedSource(context, node);
+      const source = importedSource(context, node, depth);
       if (!source) return;
       const result = evaluateExport(context.filename, source, kind);
       if (result.checked && !result.allowed) context.report({ node, message: result.message });
@@ -106,8 +125,10 @@ const reexports = defineRule({
         if (declaration?.type === "TSTypeAliasDeclaration")
           check(declaration.typeAnnotation, "type");
         if (declaration?.type === "VariableDeclaration") {
-          for (const { init } of declaration.declarations) {
-            check(init, "value");
+          for (const variable of declaration.declarations) {
+            const bindings = context.sourceCode.getDeclaredVariables(variable);
+            const depths = bindings.flatMap((binding) => binding.identifiers.map(selectionDepth));
+            check(variable.init, "value", Math.min(...depths));
           }
         }
       },

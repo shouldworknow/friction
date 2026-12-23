@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { matchesGlob } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { z } from "zod";
-import { testHelperPatterns } from "../boundaries.config.ts";
+import { restrictedExports, testHelperPatterns } from "../boundaries.config.ts";
 
 test.each(globSync("{app,capabilities/*,interfaces/*,foundations/*,examples/*}/package.json"))(
   "%s declares its public exports",
@@ -108,20 +108,13 @@ function checkCapabilityExport(file: string, subpath: string, target: string) {
   const entries = new Map([
     [".", "./index.ts"],
     ["./core", "./core/**"],
-    ["./ai", "./ai/**"],
     ["./web", "./web/**"],
-    ["./schema", "./persistence/schema.ts"],
   ]);
-  if (file === "capabilities/sources/package.json") {
-    entries.set("./changes", "./operations/changes.ts");
+  for (const entry of Object.values(restrictedExports)) {
+    if (matchesGlob(file, `capabilities/${entry.owner}/package.json`)) {
+      entries.set("./" + entry.subpath, "./" + entry.target);
+    }
   }
-  if (file === "capabilities/access/package.json")
-    entries.set("./assembly", "./operations/access.ts");
-  if (
-    file === "capabilities/access/package.json" ||
-    file === "capabilities/workspaces/package.json"
-  )
-    entries.set("./locks", "./operations/locks.ts");
   const pattern = entries.get(subpath);
   if (!pattern || !matchesGlob(target, pattern)) {
     throw new Error(`Invalid export ${subpath} → ${target}. See docs/codebase.md.`);

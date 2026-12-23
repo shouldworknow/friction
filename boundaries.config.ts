@@ -52,58 +52,90 @@ function layer(path: string) {
   return { file: { path: "capabilities/*/" + path, categories: "source" } };
 }
 
+const capabilitySource = { element: { type: "capability" }, file: { categories: "source" } };
+
+// Apply the entry point restrictions to new files unless they belong to an allowed layer.
+function outside(path: string) {
+  return {
+    ...capabilitySource,
+    file: { ...capabilitySource.file, path: "!capabilities/*/" + path },
+  };
+}
+
+const outsideImplementation = outside("{operations,persistence,integrations}/**");
 const adapters = layer("{ai,web}/**");
-const entry = layer("index.ts");
+const entryPoint = layer("index.ts");
 const operations = layer("operations/**");
 const storage = layer("persistence/**");
 const integrations = layer("integrations/**");
-const changes = { file: { path: "capabilities/sources/operations/changes.ts" } };
 
-const locks = { file: { path: "capabilities/{access,workspaces}/operations/locks.ts" } };
-const restrictedExports: DependenciesPolicy[] = [
-  {
-    from: { file: { path: "!app/assembly/**" } },
-    disallow: { dependency: { source: "@friction/*/assembly{,/**}" } },
-    message: "Only application assembly can choose credential verification.",
-  },
-  {
-    from: { element: { type: "capability" }, file: { categories: "source" } },
-    dependency: { nodeKind: "export", kind: "value" },
-    disallow: { to: { file: { path: "capabilities/access/operations/access.ts" } } },
-    message: "Keep credential verification behind the restricted /assembly export.",
-  },
-  {
-    from: { file: { path: "!capabilities/workspaces/operations/locks.ts" } },
-    disallow: { dependency: { source: "@friction/access/locks{,/**}" } },
+// The manifest check and dependency policies share the same restricted entry points.
+export const restrictedExports = {
+  accessLocks: {
+    owner: "access",
+    subpath: "locks",
+    target: "operations/locks.ts",
+    consumers: "capabilities/workspaces/operations/locks.ts",
     message: "Only Workspaces can lock Access grants.",
   },
-  {
-    from: { file: { path: "!capabilities/sources/{operations/{changes,sources},testing}.ts" } },
-    disallow: { dependency: { source: "@friction/workspaces/locks{,/**}" } },
+  workspaceLocks: {
+    owner: "workspaces",
+    subpath: "locks",
+    target: "operations/locks.ts",
+    consumers: "capabilities/sources/{operations/{changes,sources},testing}.ts",
     message: "Only Source writers can lock Workspaces.",
   },
-  {
-    from: [entry, adapters, operations],
-    dependency: { nodeKind: "export" },
-    disallow: { to: locks },
-    message: "Keep transaction helpers behind the restricted /locks exports.",
-  },
-  {
-    from: { file: { path: "!app/database/**" } },
-    disallow: { dependency: { source: "@friction/*/schema{,/**}" } },
-    message: "Only app/database/ can assemble capability schemas.",
-  },
-  {
-    from: { element: { path: "!capabilities/{ingestion,sources}" } },
-    disallow: [{ to: changes }, { dependency: { source: "@friction/sources/changes{,/**}" } }],
+  changes: {
+    owner: "sources",
+    subpath: "changes",
+    target: "operations/changes.ts",
+    consumers: "capabilities/{ingestion,sources}/**",
     message: "Only Ingestion can submit reviewed changes. Use its import workflow.",
   },
-  {
-    from: { file: { path: "!{app/assembly,interfaces/*}/**" } },
-    disallow: { dependency: { source: "@friction/*/ai{,/**}" } },
+  assembly: {
+    owner: "access",
+    subpath: "assembly",
+    target: "operations/access.ts",
+    consumers: "app/assembly/**",
+    message: "Only application assembly can choose credential verification.",
+  },
+  schema: {
+    owner: "*",
+    subpath: "schema",
+    target: "persistence/schema.ts",
+    consumers: "app/database/**",
+    message: "Only app/database/ can assemble capability schemas.",
+  },
+  ai: {
+    owner: "*",
+    subpath: "ai",
+    target: "ai/**",
+    consumers: "{app/assembly,interfaces/*}/**",
     message: "Only interfaces and application assembly can consume agent tools.",
   },
-];
+};
+
+type RestrictedExport = (typeof restrictedExports)[keyof typeof restrictedExports];
+
+function implementation({ owner, target }: RestrictedExport) {
+  return { file: { path: `capabilities/${owner}/${target}` } };
+}
+
+function restrictConsumers(entry: RestrictedExport): DependenciesPolicy {
+  // Reserve /assembly even on other packages. Resolve the file as well in case a package is renamed.
+  const name = entry.subpath === "assembly" ? "*" : entry.owner;
+  return {
+    from: { file: { path: "!" + entry.consumers } },
+    disallow: [
+      { dependency: { source: `@friction/${name}/${entry.subpath}{,/**}` } },
+      { dependency: publicExport, to: implementation(entry) },
+    ],
+    message: entry.message,
+  };
+}
+
+const changes = implementation(restrictedExports.changes);
+const locks = [restrictedExports.accessLocks, restrictedExports.workspaceLocks].map(implementation);
 
 const policies: DependenciesPolicy[] = [
   { from: nonDomain, allow: { to: [libraries, samePackage] } },
@@ -123,19 +155,23 @@ const policies: DependenciesPolicy[] = [
   },
 
   // The last matching policy wins. Narrow the general permissions above.
-  { from: [entry, adapters], disallow: { to: [storage, integrations] } },
-  { from: [entry, operations], disallow: { to: adapters } },
+  {
+    from: outsideImplementation,
+    disallow: { to: [storage, integrations] },
+    message: "Use an operation to access persistence or an integration.",
+  },
+  { from: outside("{ai,web}/**"), disallow: { to: adapters } },
   { from: layer("ai/**"), disallow: { to: layer("web/**") } },
   { from: layer("web/**"), disallow: { to: layer("ai/**") } },
-  { from: storage, disallow: { to: [entry, adapters, operations, integrations] } },
-  { from: integrations, disallow: { to: [entry, adapters, operations, storage] } },
+  { from: storage, disallow: { to: [entryPoint, adapters, operations, integrations] } },
+  { from: integrations, disallow: { to: [entryPoint, adapters, operations, storage] } },
   {
-    from: [entry, adapters],
+    from: outsideImplementation,
     disallow: { to: changes },
     message: "Keep reviewed changes behind the restricted /changes export.",
   },
   {
-    from: { element: { type: "capability" }, file: { categories: "source" } },
+    from: capabilitySource,
     dependency: { nodeKind: "export" },
     disallow: { to: changes },
     message: "Consume reviewed changes without re-exporting them.",
@@ -146,7 +182,25 @@ const policies: DependenciesPolicy[] = [
     disallow: { to: [storage, integrations] },
     message: "Expose operations instead of re-exporting private implementations.",
   },
-  ...restrictedExports,
+  ...Object.values(restrictedExports).map(restrictConsumers),
+  {
+    from: capabilitySource,
+    dependency: { kind: "value" },
+    disallow: { to: implementation(restrictedExports.assembly) },
+    message: "Keep credential verification behind the restricted /assembly export.",
+  },
+  {
+    from: { file: { path: restrictedExports.assembly.consumers, categories: "source" } },
+    dependency: { nodeKind: "export", kind: "value" },
+    disallow: { to: implementation(restrictedExports.assembly) },
+    message: "Export the assembled service. Keep the credential factory in application assembly.",
+  },
+  {
+    from: capabilitySource,
+    dependency: { nodeKind: "export" },
+    disallow: { to: locks },
+    message: "Keep transaction helpers behind the restricted /locks exports.",
+  },
   {
     from: { file: { path: "interfaces/cli/**/{client,contract}{.ts,/**}", categories: "source" } },
     disallow: { to: { file: { path: "interfaces/cli/**/server{.ts,/**}" } } },

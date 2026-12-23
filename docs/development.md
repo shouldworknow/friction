@@ -29,6 +29,8 @@ List each public entry point under `exports` in `package.json` and point it dire
 - A domain model in `core/` can use other domain models. To share one, point a package export directly at a file in `core/`. Keep orchestration and I/O out of that entry point. Use focused Effect imports such as `effect/Schema`.
 - Put reusable test helpers in `testing.ts` or `testing/`. Only tests and test helpers can import them. Expose them to other packages through `./testing`.
 
+Keep private implementation calls in `operations/`. Moving a re-export to a helper elsewhere in the capability does not make it public. Lint follows direct re-exports, local `const` aliases and namespace members, including object destructuring and awaited imports with literal paths. It stops at calls and function bodies. Review wrappers for authorization and transaction ownership and test those behaviors through the public operation.
+
 Use `import type` declarations so lint can see type dependencies. To investigate a failure, run the relevant check on its own.
 
 - `vp lint` checks import permissions and static file cycles.
