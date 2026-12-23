@@ -1,3 +1,4 @@
+import { conceptIcons } from "../icon/concepts.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Keyboard, Link } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -27,20 +28,25 @@ const groups: CommandGroup[] = [
   {
     label: "Go to",
     commands: [
-      { id: "findings", label: "Findings", concept: "Finding", onSelect: select("findings") },
+      {
+        id: "findings",
+        label: "Findings",
+        icon: conceptIcons.Finding,
+        onSelect: select("findings"),
+      },
       {
         id: "experiences",
         label: "Experiences",
-        concept: "Experience",
+        icon: conceptIcons.Experience,
         onSelect: select("experiences"),
       },
       {
         id: "investigations",
         label: "Investigations",
-        concept: "Investigation",
+        icon: conceptIcons.Investigation,
         onSelect: select("investigations"),
       },
-      { id: "changes", label: "Changes", concept: "Change", onSelect: select("changes") },
+      { id: "changes", label: "Changes", icon: conceptIcons.Change, onSelect: select("changes") },
     ],
   },
   {
@@ -49,21 +55,21 @@ const groups: CommandGroup[] = [
       {
         id: "end-date",
         label: "Agents plan against an end date the server quietly changed",
-        concept: "Finding",
+        icon: conceptIcons.Finding,
         within: "Plan the next cycle",
         onSelect: select("end-date"),
       },
       {
         id: "unfinished",
         label: "Unfinished work looks like new work",
-        concept: "Finding",
+        icon: conceptIcons.Finding,
         within: "Plan the next cycle",
         onSelect: select("unfinished"),
       },
       {
         id: "capacity",
         label: "The server accepts assignments past a member’s capacity",
-        concept: "Finding",
+        icon: conceptIcons.Finding,
         within: "Assign the backlog",
         onSelect: select("capacity"),
       },
@@ -76,7 +82,7 @@ const groups: CommandGroup[] = [
       {
         id: "compare",
         label: "Compare after a change",
-        concept: "Comparison",
+        icon: conceptIcons.Comparison,
         onSelect: select("compare"),
       },
     ],
@@ -366,7 +372,7 @@ const longGroups: CommandGroup[] = [
       {
         id: "end-date",
         label: "Agents plan against an end date the server quietly changed",
-        concept: "Finding",
+        icon: conceptIcons.Finding,
         within: "Plan the next cycle for the web team across three time zones and two releases",
         onSelect: select("end-date"),
       },

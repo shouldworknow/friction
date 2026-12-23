@@ -4,24 +4,23 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup as BaseRadioGroup } from "@base-ui/react/radio-group";
 
 import { choice } from "../../../styled-system/recipes";
+import type { Option } from "../option.ts";
 
 const styles = choice({ kind: "radio" });
 
-export interface RadioOption {
-  value: string;
-  label: string;
+export interface RadioOption<Value extends string = string> extends Option<Value> {
   /** More about the option, beneath its label. */
   description?: string;
 }
 
-export interface RadioGroupProps {
+export interface RadioGroupProps<Value extends string> {
   /** Names the choice, above the options. */
   label: string;
-  options: RadioOption[];
+  options: readonly RadioOption<Value>[];
   name?: string;
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
+  value?: Value;
+  defaultValue?: Value;
+  onValueChange?: (value: Value) => void;
   disabled?: boolean;
 }
 
@@ -51,15 +50,25 @@ export interface RadioGroupProps {
  * - A group that isn't available fades as a whole, its name and hints
  *   included, and its options can't be chosen.
  */
-export function RadioGroup({ label, options, name, disabled, ...state }: RadioGroupProps) {
+export function RadioGroup<Value extends string>({
+  label,
+  options,
+  name,
+  disabled,
+  ...state
+}: RadioGroupProps<Value>) {
   return (
     <Field.Root name={name} disabled={disabled}>
-      <Fieldset.Root render={<BaseRadioGroup<string> {...state} />} className={styles.group}>
+      <Fieldset.Root render={<BaseRadioGroup<Value> {...state} />} className={styles.group}>
         <Fieldset.Legend className={styles.legend}>{label}</Fieldset.Legend>
         {options.map((option) => (
           <Field.Item key={option.value} className={styles.item}>
             <Field.Label className={styles.label}>
-              <Radio.Root value={option.value} className={styles.control}>
+              <Radio.Root
+                value={option.value}
+                disabled={option.disabled}
+                className={styles.control}
+              >
                 <Radio.Indicator className={styles.indicator}>
                   {/* Drawn in the text color, which forced colors keep, unlike a fill. */}
                   <svg aria-hidden="true" viewBox="0 0 8 8" width="8" height="8">

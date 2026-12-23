@@ -4,17 +4,12 @@ import { Check, ChevronsUpDown, CircleAlert } from "lucide-react";
 
 import { field, menu, select } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
+import type { Option } from "../option.ts";
 import { ScrollArea } from "../scroll/ScrollArea.tsx";
 
 const styles = field();
 const trigger = select();
 const options = menu();
-
-export interface SelectOption<Value extends string> {
-  value: Value;
-  /** What the option reads as, in the list and once chosen. */
-  label: string;
-}
 
 export interface SelectProps<Value extends string> {
   /** Names the field, above it. */
@@ -23,7 +18,7 @@ export interface SelectProps<Value extends string> {
   description?: string;
   /** Why the choice can't be used, and how to fix it. Marks the field invalid. */
   error?: string;
-  options: readonly SelectOption<Value>[];
+  options: readonly Option<Value>[];
   /** Shown until a person chooses, such as "Choose a scenario". */
   placeholder?: string;
   name?: string;
@@ -105,7 +100,7 @@ export function Select<Value extends string>({
 }
 
 // The options, in a popup beneath the field that scrolls when they're many.
-function Options<Value extends string>({ choices }: { choices: readonly SelectOption<Value>[] }) {
+function Options<Value extends string>({ choices }: { choices: readonly Option<Value>[] }) {
   return (
     <BaseSelect.Portal>
       <BaseSelect.Positioner
@@ -118,7 +113,12 @@ function Options<Value extends string>({ choices }: { choices: readonly SelectOp
           <ScrollArea list>
             <BaseSelect.List className={options.content}>
               {choices.map((option) => (
-                <BaseSelect.Item key={option.value} value={option.value} className={options.item}>
+                <BaseSelect.Item
+                  key={option.value}
+                  value={option.value}
+                  disabled={option.disabled}
+                  className={options.item}
+                >
                   <span className={options.glyph}>
                     <BaseSelect.ItemIndicator>
                       <Icon icon={Check} />

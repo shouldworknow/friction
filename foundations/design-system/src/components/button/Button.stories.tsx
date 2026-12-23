@@ -42,7 +42,7 @@ export const Playground: Story = {};
 
 /** The one action that completes a dialog or form. Views use secondary actions. */
 export const Primary: Story = {
-  args: { tone: "primary" },
+  args: { emphasis: "primary" },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Start investigation" });
     await expect(getComputedStyle(button).backgroundColor).toBe(
@@ -90,7 +90,7 @@ export const Secondary: Story = {
  * a toast's "Undo". It has no edge or fill until hovered.
  */
 export const Plain: Story = {
-  args: { tone: "plain", children: "Undo" },
+  args: { emphasis: "plain", children: "Undo" },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Undo" });
     // Forced colors draw every button's edge in the system's colors.
@@ -115,7 +115,7 @@ export const Plain: Story = {
  * investigation, in place of a primary one.
  */
 export const Destructive: Story = {
-  args: { tone: "destructive", children: "Delete investigation" },
+  args: { emphasis: "destructive", children: "Delete investigation" },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Delete investigation" });
     await expect(getComputedStyle(button).backgroundColor).toBe(
@@ -211,7 +211,12 @@ export const Small: Story = {
  * pressing Enter doesn't lose their place.
  */
 export const Pending: Story = {
-  args: { tone: "primary", pending: true, icon: conceptIcons.Comparison, children: "Starting…" },
+  args: {
+    emphasis: "primary",
+    pending: true,
+    icon: conceptIcons.Comparison,
+    children: "Starting…",
+  },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Starting…" });
     await expect(button).toHaveAttribute("aria-disabled", "true");
@@ -228,7 +233,7 @@ export const Pending: Story = {
 
 /** An action that isn't available yet. It fades and ignores clicks. */
 export const Disabled: Story = {
-  args: { tone: "primary", disabled: true },
+  args: { emphasis: "primary", disabled: true },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Start investigation" });
     await expect(button).toBeDisabled();

@@ -10,7 +10,8 @@ import {
   systemColor,
   whenForced,
 } from "../testing.ts";
-import { Select, type SelectOption } from "./Select.tsx";
+import type { Option } from "../option.ts";
+import { Select } from "./Select.tsx";
 
 const meta = {
   title: "Components/Forms/Select",
@@ -28,7 +29,7 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const scenarios: SelectOption<string>[] = [
+const scenarios: Option[] = [
   { value: "plan-cycle", label: "Plan the next development cycle" },
   { value: "triage", label: "Triage new issues" },
   { value: "release", label: "Prepare a release" },
@@ -156,7 +157,7 @@ export const Disabled: Story = {
   },
 };
 
-const many: SelectOption<string>[] = [
+const many: Option[] = [
   {
     value: "long",
     label: "Plan the next development cycle, balancing new work against unfinished commitments",

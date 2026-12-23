@@ -194,7 +194,7 @@ function Close({ children }: DialogSectionProps) {
 /** Completes a dialog's fields with its `onSubmit`, such as "Start comparison". */
 function Submit({ children }: DialogSectionProps) {
   return (
-    <Button tone="primary" type="submit">
+    <Button emphasis="primary" type="submit">
       {children}
     </Button>
   );

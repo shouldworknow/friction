@@ -52,7 +52,7 @@ export {
   type RadioGroupProps,
   type RadioOption,
 } from "./components/field/RadioGroup.tsx";
-export { Select, type SelectOption, type SelectProps } from "./components/field/Select.tsx";
+export { Select, type SelectProps } from "./components/field/Select.tsx";
 export { NumberField, type NumberFieldProps } from "./components/field/NumberField.tsx";
 export { SecretField, type SecretFieldProps } from "./components/field/SecretField.tsx";
 export { FormSection, type FormSectionProps } from "./components/form/FormSection.tsx";
@@ -78,7 +78,6 @@ export {
   type MenuGroupProps,
   type MenuItemProps,
   type MenuLinkItemProps,
-  type MenuOption,
   type MenuPopupProps,
   type MenuRadioGroupProps,
   type MenuRootProps,
@@ -123,7 +122,7 @@ export {
   Stack,
   type StackProps,
 } from "./components/layout/Layout.tsx";
-export type { Concept } from "./components/icon/concepts.ts";
+export { conceptIcons } from "./components/icon/concepts.ts";
 export type { LucideIcon } from "./components/icon/Icon.tsx";
 export {
   Navigation,
@@ -183,3 +182,4 @@ export {
   type OccurrencesProps,
 } from "./components/occurrences/Occurrences.tsx";
 export { Status, type StatusKind, type StatusProps } from "./components/status/Status.tsx";
+export type { Option } from "./components/option.ts";

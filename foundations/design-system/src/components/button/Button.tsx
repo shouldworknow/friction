@@ -27,7 +27,7 @@ interface Labelled extends Shared {
    * toast's "Undo". Destructive completes a confirmation of something that
    * can't be undone, such as deleting an investigation.
    */
-  tone?: "primary" | "secondary" | "plain" | "destructive";
+  emphasis?: "primary" | "secondary" | "plain" | "destructive";
   /**
    * Keys that do the same from anywhere, such as "Mod+Enter", shown in a
    * tooltip of their own and announced. The page handles them.
@@ -48,7 +48,7 @@ interface Labelled extends Shared {
 // A primary action always has a visible label, which also shows its focus.
 interface IconOnly extends Shared {
   /** Plain, the default, in a toolbar or within something else; secondary where it stands alone. */
-  tone?: "plain" | "secondary";
+  emphasis?: "plain" | "secondary";
   pending?: never;
   children?: never;
   /** Stands alone, for familiar actions in a toolbar, such as moving to the next finding. */
@@ -72,11 +72,11 @@ export type ButtonProps = Labelled | IconOnly;
  * handles its click: secondary with a label, plain with an icon alone.
  */
 export type TriggerProps =
-  | Omit<Labelled, "tone" | "onClick" | "type">
-  | Omit<IconOnly, "tone" | "onClick" | "type">;
+  | Omit<Labelled, "emphasis" | "onClick" | "type">
+  | Omit<IconOnly, "emphasis" | "onClick" | "type">;
 
 // An icon alone usually sits in a toolbar, among other things.
-const defaultTone = (iconOnly: boolean) => (iconOnly ? "plain" : "secondary");
+const defaultEmphasis = (iconOnly: boolean) => (iconOnly ? "plain" : "secondary");
 
 // An icon alone shows its name in a tooltip, and any button its shortcut.
 function withTooltip(element: ReactElement, label?: string, shortcut?: string) {
@@ -125,7 +125,7 @@ function withTooltip(element: ReactElement, label?: string, shortcut?: string) {
  *   under way in its label, such as "Starting…".
  */
 export function Button({
-  tone,
+  emphasis,
   size = "default",
   icon,
   label,
@@ -147,7 +147,7 @@ export function Button({
       // and a pending one keeps the focus it had when pressed.
       focusableWhenDisabled={iconOnly || pending}
       className={button({
-        tone: tone ?? defaultTone(iconOnly),
+        emphasis: emphasis ?? defaultEmphasis(iconOnly),
         size,
         iconOnly,
         pending,

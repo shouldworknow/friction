@@ -61,7 +61,7 @@ export const Horizontal: Story = {
   render: () => (
     <Inline justify="between">
       <Text variant="supporting">5 runs and 2 findings</Text>
-      <Button tone="primary">Start investigation</Button>
+      <Button emphasis="primary">Start investigation</Button>
     </Inline>
   ),
   play: async ({ canvas, canvasElement }) => {

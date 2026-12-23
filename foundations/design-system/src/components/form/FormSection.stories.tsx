@@ -40,7 +40,7 @@ function SystemSettings() {
           defaultChecked
         />
         <Inline>
-          <Button tone="primary">Save changes</Button>
+          <Button emphasis="primary">Save changes</Button>
         </Inline>
       </FormSection>
     </>

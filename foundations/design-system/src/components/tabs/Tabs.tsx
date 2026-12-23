@@ -6,8 +6,17 @@ import type { Contract } from "../contract.ts";
 
 const Styles = createContext(tabs());
 
-// Tabs are styled for a horizontal list only.
-export type TabsRootProps = Omit<Contract<ComponentProps<typeof BaseTabs.Root>>, "orientation"> & {
+// Tabs are styled for a horizontal list only, and tell their views apart by
+// strings, which Base UI leaves untyped.
+export type TabsRootProps<Value extends string = string> = Omit<
+  Contract<ComponentProps<typeof BaseTabs.Root>>,
+  "orientation" | "value" | "defaultValue" | "onValueChange"
+> & {
+  /** The open view's tab, when it's controlled. */
+  value?: Value;
+  defaultValue?: Value;
+  /** Called with the tab a person opens. */
+  onValueChange?: (value: Value) => void;
   /**
    * `underline` shows views of one thing, such as a finding's summary and
    * evidence. `segmented` switches between parallel things of one kind, such
@@ -16,8 +25,12 @@ export type TabsRootProps = Omit<Contract<ComponentProps<typeof BaseTabs.Root>>,
   appearance?: NonNullable<TabsVariant["appearance"]>;
 };
 export type TabsListProps = Contract<ComponentProps<typeof BaseTabs.List>>;
-export type TabsTabProps = Contract<ComponentProps<typeof BaseTabs.Tab>>;
-export type TabsPanelProps = Contract<ComponentProps<typeof BaseTabs.Panel>>;
+export type TabsTabProps = Omit<Contract<ComponentProps<typeof BaseTabs.Tab>>, "value"> & {
+  value: string;
+};
+export type TabsPanelProps = Omit<Contract<ComponentProps<typeof BaseTabs.Panel>>, "value"> & {
+  value: string;
+};
 
 /**
  * Views of related content, one at a time, such as a finding's summary and
@@ -51,11 +64,18 @@ export type TabsPanelProps = Contract<ComponentProps<typeof BaseTabs.Panel>>;
  *   order, and focus marks its leading edge.
  * - Forced colors keep the selected tab's edge.
  */
-function Root({ appearance, ...props }: TabsRootProps) {
+function Root<Value extends string>({ appearance, onValueChange, ...props }: TabsRootProps<Value>) {
   const styles = tabs({ appearance });
   return (
     <Styles.Provider value={styles}>
-      <BaseTabs.Root {...props} className={styles.root} />
+      <BaseTabs.Root
+        {...props}
+        // Base UI reports no tab once none it could open is left, which leaves nothing to call with.
+        onValueChange={(value: Value | null) => {
+          if (value !== null) onValueChange?.(value);
+        }}
+        className={styles.root}
+      />
     </Styles.Provider>
   );
 }

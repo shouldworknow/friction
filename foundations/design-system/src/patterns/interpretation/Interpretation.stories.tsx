@@ -17,7 +17,7 @@ type Story = StoryObj<typeof meta>;
 /** Try each prop. */
 export const Playground: Story = {
   args: {
-    heading: "Why it might happen",
+    title: "Why it might happen",
     level: 3,
     tentative: true,
     children:
@@ -38,7 +38,7 @@ export const Playground: Story = {
 export const WhyItMatters: Story = {
   name: "Why it matters",
   args: {
-    heading: "Why it matters",
+    title: "Why it matters",
     level: 3,
     children: (
       <p>

@@ -102,7 +102,7 @@ function Root({ label, menu, onClear, children }: FilterBarRootProps) {
       {onClear && (
         <Button
           size="small"
-          tone="plain"
+          emphasis="plain"
           onClick={() => {
             onClear();
             add.current?.focus();

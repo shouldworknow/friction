@@ -1,3 +1,4 @@
+import { conceptIcons } from "../icon/concepts.ts";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { ChevronLeft, ChevronRight, BookOpen, LogOut, Settings, Users } from "lucide-react";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
@@ -79,18 +80,18 @@ const sidebar = (
     }
     footer={help}
   >
-    <Navigation.Root aria-label="Acme">
+    <Navigation.Root label="Acme">
       <Navigation.List>
-        <Navigation.Item href="#findings" concept="Finding" count={8} current>
+        <Navigation.Item href="#findings" icon={conceptIcons.Finding} count={8} current>
           Findings
         </Navigation.Item>
-        <Navigation.Item href="#experiences" concept="Experience">
+        <Navigation.Item href="#experiences" icon={conceptIcons.Experience}>
           Experiences
         </Navigation.Item>
-        <Navigation.Item href="#investigations" concept="Investigation" count={3}>
+        <Navigation.Item href="#investigations" icon={conceptIcons.Investigation} count={3}>
           Investigations
         </Navigation.Item>
-        <Navigation.Item href="#changes" concept="Change">
+        <Navigation.Item href="#changes" icon={conceptIcons.Change}>
           Changes
         </Navigation.Item>
       </Navigation.List>
@@ -150,7 +151,7 @@ function Screen() {
       header={<Shell.Header actions={actions}>{breadcrumbs}</Shell.Header>}
     >
       <Shell.Main>{mainContent}</Shell.Main>
-      <Shell.Pane aria-label="Details">{paneContent}</Shell.Pane>
+      <Shell.Pane label="Details">{paneContent}</Shell.Pane>
     </Shell.Root>
   );
 }
@@ -327,11 +328,11 @@ const manyViews = (
     }
     footer={help}
   >
-    <Navigation.Root aria-label="Acme">
+    <Navigation.Root label="Acme">
       <Navigation.List>
         <Navigation.Item
           href="#findings"
-          concept="Finding"
+          icon={conceptIcons.Finding}
           count={30}
           sublist={
             <Navigation.List>
@@ -345,7 +346,7 @@ const manyViews = (
         >
           Findings
         </Navigation.Item>
-        <Navigation.Item href="#changes" concept="Change">
+        <Navigation.Item href="#changes" icon={conceptIcons.Change}>
           Changes
         </Navigation.Item>
       </Navigation.List>
@@ -428,7 +429,7 @@ export const WideContentInThePane: Story = {
   render: () => (
     <Shell.Root sidebar={sidebar} header={null}>
       <Shell.Main>{mainContent}</Shell.Main>
-      <Shell.Pane aria-label="Details">{tableInThePane}</Shell.Pane>
+      <Shell.Pane label="Details">{tableInThePane}</Shell.Pane>
     </Shell.Root>
   ),
   play: async ({ canvas }) => {

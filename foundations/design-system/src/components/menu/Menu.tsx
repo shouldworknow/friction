@@ -15,6 +15,7 @@ import { Button, type TriggerProps } from "../button/Button.tsx";
 import { useApple } from "../client.ts";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { useFollow } from "../link/Link.tsx";
+import type { Option } from "../option.ts";
 import { ariaKeyShortcuts } from "../shortcut/format.ts";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
 import { ScrollArea } from "../scroll/ScrollArea.tsx";
@@ -40,10 +41,10 @@ export interface MenuItemProps {
   /** Leads the label, when it helps recognize the action at a glance. */
   icon?: LucideIcon;
   /**
-   * Destructive for an action that can't be undone, such as deleting, which
-   * opens a `Confirmation`. Put it last, after a separator.
+   * For an action that can't be undone, such as deleting, which opens a
+   * `Confirmation`. Put it last, after a separator.
    */
-  tone?: "default" | "destructive";
+  destructive?: boolean;
   /**
    * Keys that do the same from anywhere, such as "Mod+Enter", shown at
    * the end of the row. The page handles them.
@@ -70,16 +71,10 @@ export interface MenuGroupProps {
   children: ReactNode;
 }
 
-export interface MenuOption<Value extends string> {
-  value: Value;
-  label: string;
-  disabled?: boolean;
-}
-
 export interface MenuRadioGroupProps<Value extends string> {
   /** Names the choice, above its options, such as "Sort by". */
   label: string;
-  options: readonly MenuOption<Value>[];
+  options: readonly Option<Value>[];
   value: Value;
   onValueChange: (value: Value) => void;
 }
@@ -203,13 +198,13 @@ function Glyph({ icon, check }: { icon?: LucideIcon | undefined; check?: ReactNo
   );
 }
 
-function Item({ children, icon, tone = "default", shortcut, onClick, disabled }: MenuItemProps) {
+function Item({ children, icon, destructive = false, shortcut, onClick, disabled }: MenuItemProps) {
   const mac = useApple();
   return (
     <BaseMenu.Item
       onClick={onClick}
       disabled={disabled}
-      data-destructive={tone === "destructive" ? "" : undefined}
+      data-destructive={destructive ? "" : undefined}
       aria-keyshortcuts={shortcut === undefined ? undefined : ariaKeyShortcuts(shortcut, mac)}
       className={styles.item}
     >

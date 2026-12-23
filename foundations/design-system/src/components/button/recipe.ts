@@ -43,7 +43,7 @@ export const button = defineStrictRecipe({
     iconOnly: {
       true: { paddingInline: "0", aspectRatio: "square", _focusVisible: focusBar },
     },
-    tone: {
+    emphasis: {
       primary: {
         color: "accent.onSolid",
         backgroundColor: "accent.solid",
@@ -91,7 +91,7 @@ export const button = defineStrictRecipe({
   compoundVariants: [
     // A plain icon stays quiet beside the text it sits among until hovered.
     {
-      tone: "plain" as const,
+      emphasis: "plain" as const,
       iconOnly: true as const,
       css: { color: "text.muted", _hoverEnabled: { color: "text.default" } },
     },

@@ -1,3 +1,4 @@
+import { conceptIcons } from "../icon/concepts.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, waitFor, within } from "storybook/test";
 
@@ -44,11 +45,11 @@ export const WorkspaceViews: StoryObj = {
   name: "A workspace's views",
   render: () => (
     <div style={{ width: 264 }}>
-      <Navigation.Root aria-label="Acme">
+      <Navigation.Root label="Acme">
         <Navigation.List>
           <Navigation.Item
             href="#findings"
-            concept="Finding"
+            icon={conceptIcons.Finding}
             count={8}
             sublist={
               <Navigation.List>
@@ -63,10 +64,10 @@ export const WorkspaceViews: StoryObj = {
             Findings
           </Navigation.Item>
           <Navigation.Item href="#experiences">Experiences</Navigation.Item>
-          <Navigation.Item href="#investigations" concept="Investigation" count={3}>
+          <Navigation.Item href="#investigations" icon={conceptIcons.Investigation} count={3}>
             Investigations
           </Navigation.Item>
-          <Navigation.Item href="#changes" concept="Change">
+          <Navigation.Item href="#changes" icon={conceptIcons.Change}>
             Changes
           </Navigation.Item>
         </Navigation.List>
@@ -132,9 +133,9 @@ export const InARail: StoryObj = {
         <Navigation.Workspace name="Acme">
           <Menu.LinkItem href="#settings">Settings</Menu.LinkItem>
         </Navigation.Workspace>
-        <Navigation.Root aria-label="Acme">
+        <Navigation.Root label="Acme">
           <Navigation.List>
-            <Navigation.Item href="#findings" concept="Finding" count={8} current>
+            <Navigation.Item href="#findings" icon={conceptIcons.Finding} count={8} current>
               Findings
             </Navigation.Item>
             <Navigation.Item href="#experiences">Experiences</Navigation.Item>

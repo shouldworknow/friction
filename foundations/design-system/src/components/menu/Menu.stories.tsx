@@ -22,7 +22,8 @@ import {
   systemColor,
   whenForced,
 } from "../testing.ts";
-import { Menu, type MenuOption, type MenuRootProps } from "./Menu.tsx";
+import type { Option } from "../option.ts";
+import { Menu, type MenuRootProps } from "./Menu.tsx";
 import { framed } from "../docs.ts";
 
 const meta = {
@@ -44,7 +45,7 @@ type Story = StoryObj<typeof meta>;
 
 type Order = "consequence" | "recurrence" | "evidence";
 
-const orders: MenuOption<Order>[] = [
+const orders: Option<Order>[] = [
   { value: "consequence", label: "Consequence" },
   { value: "recurrence", label: "Recurrence" },
   { value: "evidence", label: "Strength of evidence" },
@@ -323,7 +324,7 @@ export const ShortcutsAndDelete: Story = {
             Compare after a change
           </Menu.Item>
           <Menu.Separator />
-          <Menu.Item icon={Trash2} tone="destructive">
+          <Menu.Item icon={Trash2} destructive>
             Delete investigation
           </Menu.Item>
         </Menu.Popup>

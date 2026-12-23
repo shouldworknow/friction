@@ -1,3 +1,4 @@
+import { conceptIcons } from "../icon/concepts.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen } from "storybook/test";
 
@@ -180,9 +181,9 @@ export const ThroughoutTheSystem: StoryObj = {
         trail={[{ label: "Checkout timeouts", href: "/investigations/checkout" }]}
         current="Agents plan against an end date the server quietly changed"
       />
-      <Navigation.Root aria-label="Acme">
+      <Navigation.Root label="Acme">
         <Navigation.List>
-          <Navigation.Item href="/findings" concept="Finding">
+          <Navigation.Item href="/findings" icon={conceptIcons.Finding}>
             Findings
           </Navigation.Item>
         </Navigation.List>

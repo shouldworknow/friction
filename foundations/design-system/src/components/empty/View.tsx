@@ -20,7 +20,7 @@ export interface ViewProps {
 }
 
 // A plain, small button, beside the action, that opens the details.
-const detailsButton = button({ size: "small", tone: "plain" });
+const detailsButton = button({ size: "small", emphasis: "plain" });
 
 interface MoreProps {
   styles: ReturnType<typeof empty>;

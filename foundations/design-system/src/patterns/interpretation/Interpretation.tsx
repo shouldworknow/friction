@@ -3,8 +3,8 @@ import { type ReactNode, createElement } from "react";
 import { interpretation } from "../../../styled-system/recipes";
 
 export interface InterpretationProps {
-  /** What the interpretation is about, such as "Why it matters". */
-  heading: string;
+  /** What the interpretation is about, such as "Why it matters", in its heading. */
+  title: string;
   /** The heading's level, which keeps the outline meaningful. */
   level: 2 | 3 | 4;
   /** Marks it as not yet settled: a hypothesis, which its author names. */
@@ -40,20 +40,15 @@ export interface InterpretationProps {
  *   moving between headings doesn't repeat the author.
  * - Forced colors keep its edge.
  */
-export function Interpretation({
-  heading,
-  level,
-  tentative = false,
-  children,
-}: InterpretationProps) {
+export function Interpretation({ title, level, tentative = false, children }: InterpretationProps) {
   const styles = interpretation({ tentative });
   const author = tentative ? "Friction’s hypothesis" : "Friction’s interpretation";
   return (
     // Named after its author and heading, which a heading alone leaves out.
-    <section aria-label={`${author}: ${heading}`} className={styles.root}>
+    <section aria-label={`${author}: ${title}`} className={styles.root}>
       <div>
         <p className={styles.author}>{author}</p>
-        {createElement(`h${level}`, { className: styles.heading }, heading)}
+        {createElement(`h${level}`, { className: styles.heading }, title)}
       </div>
       {children}
     </section>

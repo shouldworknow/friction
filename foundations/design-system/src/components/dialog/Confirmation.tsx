@@ -16,8 +16,6 @@ export interface ConfirmationProps {
   confirm: string;
   /** Starts the action. The confirmation stays open until `open` turns false, even for a quick one. */
   onConfirm: () => void;
-  /** Destructive for what can't be undone, the default; primary otherwise. */
-  tone?: "destructive" | "primary";
   /**
    * Whether the action is under way. It stays open meanwhile, since the
    * action can no longer be cancelled; close it once the action is done.
@@ -30,15 +28,11 @@ export interface ConfirmationProps {
 }
 
 /**
- * Asks a person to confirm an action before it happens, such as deleting an
- * investigation.
+ * Asks a person to confirm an action that can't be undone before it happens,
+ * such as deleting an investigation, opened from where it's offered, such as
+ * a menu.
  *
  * ## When to use
- *
- * - **Destructive**, the default, before an action that can't be undone, such
- *   as deleting an investigation, opened from where it's offered, such as a
- *   menu.
- * - **Primary** before any other action that needs a decision first.
  *
  * Ask in its title, such as "Delete this investigation?", and say what
  * follows in its description, such as what else goes with it and that it
@@ -76,7 +70,6 @@ export function Confirmation({
   description,
   confirm,
   onConfirm,
-  tone = "destructive",
   pending = false,
   cancel = "Cancel",
   children,
@@ -108,7 +101,7 @@ export function Confirmation({
             disabled={pending}
             render={<Button>{cancel}</Button>}
           />
-          <Button ref={confirmButton} tone={tone} pending={pending} onClick={onConfirm}>
+          <Button ref={confirmButton} emphasis="destructive" pending={pending} onClick={onConfirm}>
             {confirm}
           </Button>
         </Dialog.Actions>

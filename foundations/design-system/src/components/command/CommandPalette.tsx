@@ -6,7 +6,6 @@ import { useId, useState } from "react";
 import { commandPalette, dialog, menu } from "../../../styled-system/recipes";
 import { useApple } from "../client.ts";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
-import { type Concept, conceptIcons } from "../icon/concepts.ts";
 import { ariaKeyShortcuts } from "../shortcut/format.ts";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
 import { ShortcutLayer } from "../shortcut/shortcuts.tsx";
@@ -17,7 +16,7 @@ const styles = commandPalette();
 const items = menu();
 const { backdrop } = dialog();
 
-interface CommandShared {
+export interface Command {
   /** Tells the command apart from the others, such as a finding's id. */
   id: string;
   /** What it leads to or does, such as a finding's title or "Copy link". */
@@ -31,21 +30,9 @@ interface CommandShared {
    * its row, so people learn them. The page handles them.
    */
   shortcut?: string | undefined;
+  /** Leads its label: the concept's from `conceptIcons` for a command that leads to one. */
+  icon?: LucideIcon;
 }
-
-interface ConceptCommand extends CommandShared {
-  /** The concept it leads to, which gives it its icon. */
-  concept?: Concept;
-  icon?: never;
-}
-
-interface IconCommand extends CommandShared {
-  concept?: never;
-  /** An icon for a command that isn't one of Friction's concepts. */
-  icon: LucideIcon;
-}
-
-export type Command = ConceptCommand | IconCommand;
 
 export interface CommandGroup {
   /** Names the group, above its commands, such as "Findings". */
@@ -130,7 +117,6 @@ interface ResultProps {
 }
 
 function Result({ command, query, onChosen }: ResultProps) {
-  const glyph = command.concept ? conceptIcons[command.concept] : command.icon;
   const mac = useApple();
   const { shortcut } = command;
   return (
@@ -140,7 +126,7 @@ function Result({ command, query, onChosen }: ResultProps) {
       onClick={() => onChosen(command)}
       className={`${items.item} ${styles.result}`}
     >
-      <span className={items.glyph}>{glyph && <Icon icon={glyph} />}</span>
+      <span className={items.glyph}>{command.icon && <Icon icon={command.icon} />}</span>
       <span className={styles.name}>
         <Marked text={command.label} query={query} />
       </span>
@@ -259,8 +245,8 @@ function Keys() {
  * Put the commands in named groups, such as "Go to", "Findings" and "This
  * finding". When something else searches, offer places to go before a query,
  * such as a "Go to" group, and say what typing will search in its `hint`, so
- * it never opens bare. Give a command that leads to one of Friction's concepts its
- * `concept`, which gives it its icon, and say where it sits with `within`,
+ * it never opens bare. Give a command that leads to one of Friction's concepts that
+ * concept's icon, from `conceptIcons`, and say where it sits with `within`,
  * such as a finding's investigation. Open it with a `CommandPaletteTrigger`
  * in the sidebar, which also opens it with ⌘K.
  *

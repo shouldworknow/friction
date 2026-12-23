@@ -5,7 +5,6 @@ import { Children, createContext, type ReactNode, use } from "react";
 import { cx } from "../../../styled-system/css";
 import { navigation, sidebarButton } from "../../../styled-system/recipes";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
-import { type Concept, conceptIcons } from "../icon/concepts.ts";
 import { useFollow } from "../link/Link.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { InRail } from "../shell/rail.ts";
@@ -14,7 +13,7 @@ import { Tooltip } from "../tooltip/Tooltip.tsx";
 
 export interface NavigationRootProps {
   /** Names the navigation among others on the page, such as a workspace’s name. */
-  "aria-label": string;
+  label: string;
   children: ReactNode;
 }
 
@@ -22,7 +21,7 @@ export interface NavigationListProps {
   children: ReactNode;
 }
 
-interface ItemShared {
+export interface NavigationItemProps {
   href: string;
   /** How many things the view holds, such as findings. */
   count?: number;
@@ -32,21 +31,12 @@ interface ItemShared {
   sublist?: ReactNode;
   /** The view's name, such as "Findings". */
   children: string;
+  /**
+   * Leads its name: the concept's from `conceptIcons` for a view of one of
+   * Friction's concepts, such as findings. Nested items go without.
+   */
+  icon?: LucideIcon;
 }
-
-interface ConceptItem extends ItemShared {
-  /** The concept the view shows, which gives it its icon. Nested items go without. */
-  concept?: Concept;
-  icon?: never;
-}
-
-interface IconItem extends ItemShared {
-  concept?: never;
-  /** An icon for a view that isn't one of Friction's concepts. */
-  icon: LucideIcon;
-}
-
-export type NavigationItemProps = ConceptItem | IconItem;
 
 export interface NavigationHelpProps {
   /** Ways to get help, such as `Menu.LinkItem`s to documentation, before the list of shortcuts. */
@@ -81,8 +71,8 @@ const Nested = createContext(false);
  *   above `Navigation.Help`, in its `footer`, which leads to documentation
  *   and the list of keyboard shortcuts.
  *
- * Give a view that shows one of Friction's concepts its `concept`, which
- * gives it the concept's icon, or an `icon` otherwise. Names line up whether
+ * Give a view of one of Friction's concepts that concept's icon, from
+ * `conceptIcons`, so it looks the same wherever it appears. Names line up whether
  * or not a view has an icon, and items in a sublist go without. A `count`
  * says how many things the view holds, such as findings. Where the sidebar
  * shows as a rail, views show their icons alone, so give each top-level view
@@ -109,10 +99,10 @@ const Nested = createContext(false);
  * - In a rail, a view's name shows in a tooltip beside it, while the link
  *   still carries it.
  */
-function Root({ children, ...props }: NavigationRootProps) {
+function Root({ label, children }: NavigationRootProps) {
   const styles = navigation();
   return (
-    <nav {...props} className={styles.root}>
+    <nav aria-label={label} className={styles.root}>
       {children}
     </nav>
   );
@@ -123,12 +113,11 @@ function List({ children }: NavigationListProps) {
   return <ul className={styles.list}>{children}</ul>;
 }
 
-function Item({ href, concept, icon, count, current, sublist, children }: NavigationItemProps) {
+function Item({ href, icon, count, current, sublist, children }: NavigationItemProps) {
   const nested = use(Nested);
   const rail = use(InRail);
   const styles = navigation({ rail });
   const follow = useFollow();
-  const glyph = concept ? conceptIcons[concept] : icon;
   return (
     <li className={styles.item}>
       <Tooltip label={children} side="inline-end" disabled={!rail}>
@@ -141,7 +130,7 @@ function Item({ href, concept, icon, count, current, sublist, children }: Naviga
           {/* Top-level labels line up whether or not their view has an icon. */}
           {!nested && (
             <span className={styles.glyph}>
-              {glyph ? <Icon icon={glyph} /> : rail && <span aria-hidden>{initial(children)}</span>}
+              {icon ? <Icon icon={icon} /> : rail && <span aria-hidden>{initial(children)}</span>}
             </span>
           )}
           <span className={styles.label}>{children}</span>

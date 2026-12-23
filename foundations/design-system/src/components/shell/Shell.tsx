@@ -35,7 +35,7 @@ export interface ShellMainProps {
 
 export interface ShellPaneProps {
   /** Names the pane, such as "Evidence". */
-  "aria-label": string;
+  label: string;
   children: ReactNode;
 }
 
@@ -92,7 +92,7 @@ function useRail(sidebar: HTMLElement | null) {
  * - A skip link, the first stop for the keyboard, passes the sidebar and
  *   focuses the main content.
  * - The header, the main content and the pane are landmarks. Name the pane
- *   with `aria-label`, such as "Evidence". When it scrolls on its own, a
+ *   with `label`, such as "Evidence". When it scrolls on its own, a
  *   keyboard reaches it to scroll it.
  * - Where the sidebar doesn't fit beside the content, it shows as a rail:
  *   each of its rows shows its icon alone and keeps its name, which a
@@ -153,7 +153,7 @@ function Main({ children }: ShellMainProps) {
 }
 
 /** Supports the main content, such as a finding's evidence. */
-function Pane({ "aria-label": label, children }: ShellPaneProps) {
+function Pane({ label, children }: ShellPaneProps) {
   return (
     <>
       <div className={styles.paneLine} />

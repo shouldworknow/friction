@@ -184,7 +184,7 @@ function Item({ toast: shown, layer }: { toast: BaseToast.Root.ToastObject; laye
         </div>
         <div className={styles.actions}>
           {shown.actionProps && (
-            <BaseToast.Action className={button({ tone: "plain", size: "small" })} />
+            <BaseToast.Action className={button({ emphasis: "plain", size: "small" })} />
           )}
           <BaseToast.Close render={<Button size="small" icon={X} label="Dismiss" />} />
         </div>

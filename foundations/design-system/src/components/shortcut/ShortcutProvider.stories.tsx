@@ -36,7 +36,6 @@ function Delete() {
         description="Its findings and runs go with it."
         confirm="Delete"
         onConfirm={() => setOpen(false)}
-        tone="destructive"
       />
     </>
   );

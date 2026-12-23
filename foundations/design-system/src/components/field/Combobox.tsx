@@ -5,7 +5,7 @@ import { type RefObject, useMemo, useRef } from "react";
 import { field, menu, select } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
 import { Frame } from "./Frame.tsx";
-import type { SelectOption } from "./Select.tsx";
+import type { Option } from "../option.ts";
 import { ScrollArea } from "../scroll/ScrollArea.tsx";
 
 const styles = field();
@@ -19,7 +19,7 @@ export interface ComboboxProps<Value extends string> {
   description?: string;
   /** Why the choice can't be used, and how to fix it. Marks the field invalid. */
   error?: string;
-  options: readonly SelectOption<Value>[];
+  options: readonly Option<Value>[];
   /** Shown until a person types, such as "Search scenarios". */
   placeholder?: string;
   name?: string;
@@ -46,10 +46,11 @@ function Options({ anchor }: { anchor: RefObject<HTMLDivElement | null> }) {
             <div className={options.content}>
               <BaseCombobox.Empty className={parts.empty}>No matches</BaseCombobox.Empty>
               <BaseCombobox.List>
-                {(option: SelectOption<string>) => (
+                {(option: Option) => (
                   <BaseCombobox.Item
                     key={option.value}
                     value={option.value}
+                    disabled={option.disabled}
                     className={options.item}
                   >
                     <span className={options.glyph}>
