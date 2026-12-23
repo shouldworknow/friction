@@ -6,7 +6,7 @@ import { middleDots } from "./middle-dot.ts";
 const dot = "\u00B7";
 
 test("finds each middle dot, wherever it is", () => {
-  const text = `const a = "Request ${dot} Run 2";\n// Run 2 ${dot} Step 14\n<p>5 runs ${dot} 2 Findings</p>`;
+  const text = `const a = "Request ${dot} run 2";\n// run 2 ${dot} step 14\n<p>5 runs ${dot} 2 findings</p>`;
   expect(middleDots(text)).toEqual([19, 38, 58]);
 });
 

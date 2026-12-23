@@ -26,7 +26,7 @@ export type BadgeProps = BadgeTone & {
 
 /**
  * A short label that classifies something, such as an actor's kind or a
- * Hypothesis. Its words carry the meaning; color and an icon reinforce them.
+ * hypothesis. Its words carry the meaning; color and an icon reinforce them.
  *
  * ## When to use
  *

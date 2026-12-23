@@ -17,6 +17,7 @@ import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { useComponentShortcut } from "../shortcut/ShortcutProvider.tsx";
 import { Tooltip } from "../tooltip/Tooltip.tsx";
+import { inSentence } from "../text/sentence.ts";
 
 const styles = filterBar();
 
@@ -25,12 +26,6 @@ const addKeys = "/";
 
 // Where focus goes once the filter it was on is gone.
 const AddButton = createContext<RefObject<HTMLButtonElement | null> | null>(null);
-
-// A field's name within a sentence, such as "strength" in "Remove strength
-// filter": in lower case, as Friction writes its concepts, unless it's an
-// acronym, such as URL.
-const inSentence = (name: string) =>
-  /^\p{Lu}\p{Ll}/u.test(name) ? name[0]!.toLocaleLowerCase() + name.slice(1) : name;
 
 export interface FilterBarRootProps {
   /** Names the filters for assistive technologies, such as "Filter findings". */
@@ -47,7 +42,11 @@ export interface FilterBarRootProps {
 }
 
 export interface FilterBarFilterProps {
-  /** What it filters by, such as "Strength". */
+  /**
+   * What it filters by, such as "Strength". Its remove button names it within
+   * a sentence, as "Remove strength filter", keeping a name or an acronym as
+   * it is.
+   */
   field: string;
   /** Its field's icon, as in the menu that adds it, so filters tell apart at a glance. */
   icon?: LucideIcon | undefined;

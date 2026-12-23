@@ -380,7 +380,7 @@ export const semanticColors = defineSemanticTokens.colors({
     },
   },
   // A change for better or worse, such as how an experience differs after a
-  // Change. Apart from success and error, since a change isn't an outcome.
+  // change. Apart from success and error, since a change isn't an outcome.
   change: {
     better: {
       description: "A change for the better.",

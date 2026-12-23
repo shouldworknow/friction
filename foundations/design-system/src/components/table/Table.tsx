@@ -93,7 +93,7 @@ export interface TableDataProps extends TableCellProps {
  * ## When to use
  *
  * - Comparing the same values across several things, such as the runs of an
- *   Investigation.
+ *   investigation.
  * - Sorting by a column, where people look for the most or least of
  *   something.
  * - Selecting rows for an action on several at once.

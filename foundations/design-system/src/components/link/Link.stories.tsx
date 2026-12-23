@@ -58,7 +58,7 @@ export const WithinText: StoryObj = {
     <LinkProvider navigate={navigate}>
       <Text as="p" variant="supporting">
         It recurs in <Link href="/findings/2">another finding</Link> and{" "}
-        <Link href="?run=3">Run 3</Link>, cites <Link href="#step-14">Step 14</Link>, has a{" "}
+        <Link href="?run=3">run 3</Link>, cites <Link href="#step-14">step 14</Link>, has a{" "}
         <Link href="#">summary</Link>, links to <Link href="https://example.com/">a site</Link> and
         follows the{" "}
         <Link href="https://docs.example.com/runs" external>
@@ -74,7 +74,7 @@ export const WithinText: StoryObj = {
       await userEvent.click(finding);
       await expect(navigate).toHaveBeenLastCalledWith("/findings/2");
       // Relative to the page, as the browser would resolve it.
-      await userEvent.click(canvas.getByRole("link", { name: "Run 3" }));
+      await userEvent.click(canvas.getByRole("link", { name: "run 3" }));
       await expect(navigate).toHaveBeenLastCalledWith(`${location.pathname}?run=3`);
       await userEvent.keyboard("{Enter}");
       await expect(navigate).toHaveBeenCalledTimes(3);
@@ -82,7 +82,7 @@ export const WithinText: StoryObj = {
       await userEvent.keyboard("{Control>}");
       await userEvent.click(finding);
       await userEvent.keyboard("{/Control}");
-      for (const name of ["Step 14", "summary", "a site"]) {
+      for (const name of ["step 14", "summary", "a site"]) {
         await userEvent.click(canvas.getByRole("link", { name }));
       }
       // The word joiner that keeps the arrow with the text goes unspoken.

@@ -104,7 +104,7 @@ const shown = () => screen.findByRole("alertdialog", { name: "Delete this invest
 
 /**
  * Confirms an action that can't be undone, such as deleting an
- * Investigation. Focus starts on cancel, so a hurried Enter is harmless.
+ * investigation. Focus starts on cancel, so a hurried Enter is harmless.
  */
 export const Delete: Story = {
   parameters: framed("20rem"),

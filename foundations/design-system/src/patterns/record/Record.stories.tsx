@@ -60,12 +60,12 @@ export const RequestAndResponse: Story = {
     // Verbatim: line breaks and indentation stay as captured.
     await expect(record.querySelector("pre")?.textContent).toBe(request);
     // Its copy button's corners follow the record's, as hover and focus fill it.
-    const copy = within(record).getByRole("button", { name: "Copy Request" });
+    const copy = within(record).getByRole("button", { name: "Copy request" });
     await expect(radius(copy)).toBe(nestedRadius(copy, record));
     // Copied as captured.
     const write = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     try {
-      await userEvent.click(within(record).getByRole("button", { name: "Copy Request" }));
+      await userEvent.click(within(record).getByRole("button", { name: "Copy request" }));
       await expect(write).toHaveBeenCalledWith(request);
     } finally {
       write.mockRestore();
@@ -139,7 +139,7 @@ export const Long: Story = {
     await step("copies all of it", async () => {
       const write = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
       try {
-        await userEvent.click(canvas.getByRole("button", { name: "Copy Log" }));
+        await userEvent.click(canvas.getByRole("button", { name: "Copy log" }));
         await expect(write).toHaveBeenCalledWith(log);
       } finally {
         write.mockRestore();

@@ -35,7 +35,7 @@ const styles = actor();
  * ## Avoid
  *
  * - Describing an actor's configuration in full, such as its model, tools
- *   and Instructions: use `Properties`.
+ *   and instructions: use `Properties`.
  *
  * ## Accessibility
  *

@@ -49,7 +49,7 @@ const Nested = createContext(false);
  * Links to the views of a place, such as a workspace, in a sidebar. Build it
  * from a `List` of `Item`s, each leading to a view. An open view can show
  * what it holds beneath it, as its `sublist`, such as its most pressing
- * Findings.
+ * findings.
  *
  * ## When to use
  *

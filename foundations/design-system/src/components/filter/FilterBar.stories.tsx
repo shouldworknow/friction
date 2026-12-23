@@ -142,7 +142,7 @@ export const Applied: StoryObj = {
 };
 
 /**
- * Filter adds a filter for a field's values, such as Strong findings. Each
+ * Filter adds a filter for a field's values, such as strong findings. Each
  * filter says what it keeps, and can change or go.
  */
 export const Filtering: StoryObj = {

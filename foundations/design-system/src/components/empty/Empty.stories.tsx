@@ -47,7 +47,7 @@ export const Playground: Story = {
 /**
  * A whole view with nothing yet draws its scene from the mole's world, says
  * what the view is for and offers the one action that fills it. Findings
- * draws roots across the mole's way: Friction, which findings bring to light.
+ * draws roots across the mole's way: friction, which findings bring to light.
  * What it says reads from the scene's edge, in a block centered in the view.
  */
 export const NothingYet: Story = {

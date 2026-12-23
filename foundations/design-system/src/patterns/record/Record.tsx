@@ -6,6 +6,7 @@ import { Citation } from "../citation/Citation.tsx";
 import { CopyButton } from "../../components/copy/CopyButton.tsx";
 import { JsonNodeTree } from "../../components/json/JsonTree.tsx";
 import { parseJson } from "../../components/json/parse.ts";
+import { inSentence } from "../../components/text/sentence.ts";
 
 export interface RecordProps {
   /** What the record captures, such as "Request" or "Message". */
@@ -64,7 +65,7 @@ export const charactersShown = 2000;
  *
  * - A figure named by its caption, such as "Request, Run 2, step 14", since
  *   not every assistive technology names it unprompted.
- * - Its copy button is named after it, such as "Copy Request".
+ * - Its copy button is named after it, such as "Copy request".
  * - The button that shows the rest of long text says how much there is,
  *   such as "Show all 40 lines", and whether it's open. In browsers that
  *   support it, find-in-page reaches the rest too, and shows it.
@@ -90,7 +91,7 @@ export function Record({ label, origin, format = "text", children }: RecordProps
             </>
           )}
         </span>
-        <CopyButton text={children} label={`Copy ${label}`} />
+        <CopyButton text={children} label={`Copy ${inSentence(label)}`} />
       </figcaption>
       <div className={styles.content}>
         {format === "json" ? <Json json={children} label={label} /> : <Text text={children} />}

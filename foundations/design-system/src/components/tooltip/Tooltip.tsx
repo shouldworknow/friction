@@ -45,7 +45,7 @@ export function Tooltip({ label, shortcut, children }: TooltipProps) {
 
 /**
  * Groups the tooltips of a screen, so moving from one control to the next,
- * such as Previous and Next finding, shows its tooltip without waiting again.
+ * such as moving to the previous or next finding, shows its tooltip without waiting again.
  */
 export function TooltipGroup({ children }: { children: ReactNode }) {
   return <BaseTooltip.Provider delay={delay}>{children}</BaseTooltip.Provider>;

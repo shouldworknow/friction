@@ -44,7 +44,7 @@ export type EmptyProps = Words &
  * - **Nothing yet**, the default, for a view before there's anything in it.
  *   Give the view's scene, if it has one, say what the view is for, and offer
  *   the one action that fills it, where a person can, such as starting an
- *   Investigation.
+ *   investigation.
  * - **No results** for a filtered view with nothing left. Say so in words,
  *   and offer to clear the filters, which stay in view above it.
  * - As a **page** for a whole view, or **inline** for part of one, such as a

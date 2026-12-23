@@ -38,7 +38,7 @@ Use spacious layouts for findings and their explanations and compact layouts for
 
 ### Write clearly, with personality
 
-Use plain language and the terms in the [glossary](glossary.md), in lower case like any other word, as in “Delete this investigation?” or “3 runs”. Write labels and headings in sentence case, keeping capitals for names and the start of a sentence. Name actions by what they do and explain consequences where someone decides. Say how the parts of a line relate in words, such as “Finished in 18 steps”, or set them apart with space, rather than with a middle dot, which turns a line into fragments. Cite a step briefly as R2 S14, for step 14 of run 2, and in full for assistive technologies. Let personality come through in the writing, small interactions, the mole and moments of delight. Give every drawing a job, such as explaining what a view is for or why it’s empty, so it never competes with the work.
+Use plain language and the terms in the [glossary](glossary.md), in lower case like any other word in the interface and its documentation, as in “Delete this investigation?” or “3 runs”. Write labels and headings in sentence case, keeping capitals for names and the start of a sentence. Name actions by what they do and explain consequences where someone decides. Say how the parts of a line relate in words, such as “Finished in 18 steps”, or set them apart with space, rather than with a middle dot, which turns a line into fragments. Cite a step briefly as R2 S14, for step 14 of run 2, and in full for assistive technologies. Let personality come through in the writing, small interactions, the mole and moments of delight. Give every drawing a job, such as explaining what a view is for or why it’s empty, so it never competes with the work.
 
 ## Presenting the domain
 
@@ -82,7 +82,7 @@ Use Lucide icons at 16px beside interface text and 12px in badges, with a 1.2px 
 
 ### Drawings
 
-Draw a scene from the mole’s world where a whole view has nothing to show and a scene helps explain why. The mole stands for the actor, digging towards its goal: the flag planted in its nest. Each scene is a cross-section, showing what happens underground, where roots across the way stand for Friction.
+Draw a scene from the mole’s world where a whole view has nothing to show and a scene helps explain why. The mole stands for the actor, digging towards its goal: the flag planted in its nest. Each scene is a cross-section, showing what happens underground, where roots across the way stand for friction.
 
 Until a view has something to show, its own scene says what it’s for, and the words beneath say so and offer the first action:
 

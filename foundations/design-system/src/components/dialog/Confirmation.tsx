@@ -34,7 +34,7 @@ export interface ConfirmationProps {
 
 /**
  * Asks a person to confirm an action before it happens, such as deleting an
- * Investigation.
+ * investigation.
  *
  * ## When to use
  *

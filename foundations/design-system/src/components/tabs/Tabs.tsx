@@ -10,7 +10,7 @@ const Styles = createContext(tabs());
 export type TabsRootProps = Omit<Contract<ComponentProps<typeof BaseTabs.Root>>, "orientation"> & {
   /**
    * `underline` shows views of one thing, such as a finding's summary and
-   * Evidence. `segmented` switches between parallel things of one kind, such
+   * evidence. `segmented` switches between parallel things of one kind, such
    * as runs, in a compact space.
    */
   appearance?: NonNullable<TabsVariant["appearance"]>;

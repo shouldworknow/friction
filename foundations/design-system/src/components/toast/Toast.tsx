@@ -51,9 +51,9 @@ const { viewport } = toast();
  *
  * - **Neutral**, the default, to inform, such as a run that started.
  * - **Success** for something that went as intended, such as an archived
- *   Investigation.
+ *   investigation.
  * - **Warning** for something that needs attention, such as an interrupted
- *   Run.
+ *   run.
  * - **Error** for something that failed, such as a run that couldn't start.
  * - **An action** for one thing a person can do about it, such as undoing
  *   what they just did. Since the toast goes, the page offers the same action
