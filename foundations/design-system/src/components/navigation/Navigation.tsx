@@ -1,5 +1,5 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
-import { ChevronsUpDown } from "lucide-react";
+import { ChevronsUpDown, CircleHelp, Keyboard } from "lucide-react";
 import { createContext, type ReactNode, use } from "react";
 
 import { cx } from "../../../styled-system/css";
@@ -9,6 +9,7 @@ import { type Concept, conceptIcons } from "../icon/concepts.ts";
 import { useFollow } from "../link/Link.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { InRail } from "../shell/rail.ts";
+import { useShortcuts } from "../shortcut/ShortcutProvider.tsx";
 import { Tooltip } from "../tooltip/Tooltip.tsx";
 
 export interface NavigationRootProps {
@@ -47,6 +48,11 @@ interface IconItem extends ItemShared {
 
 export type NavigationItemProps = ConceptItem | IconItem;
 
+export interface NavigationHelpProps {
+  /** Ways to get help, such as `Menu.LinkItem`s to documentation, before the list of shortcuts. */
+  children?: ReactNode;
+}
+
 export interface NavigationWorkspaceProps {
   /** The workspace's name, which its initial stands beside. */
   name: string;
@@ -71,7 +77,8 @@ const Nested = createContext(false);
  *
  * - The views of a workspace, in `Shell.Sidebar`, beneath the `Workspace` a
  *   person is in, whose menu leads to its settings, other workspaces and
- *   their own account.
+ *   their own account, and above `Help`, which leads to documentation and
+ *   the list of keyboard shortcuts.
  *
  * Give a view that shows one of Friction's concepts its `concept`, which
  * gives it the concept's icon, or an `icon` otherwise. Names line up whether
@@ -191,5 +198,36 @@ function Workspace({ name, children }: NavigationWorkspaceProps) {
   );
 }
 
+/**
+ * Help, at the foot of the sidebar, opening a menu of ways to get it, such as
+ * documentation, and the list of keyboard shortcuts, which it adds last. In
+ * a rail, its icon alone, with its name in a tooltip. Needs a
+ * `ShortcutProvider`, such as the Shell's.
+ */
+function Help({ children }: NavigationHelpProps) {
+  const rail = use(InRail);
+  const row = sidebar({ rail });
+  const { showAll } = useShortcuts();
+  return (
+    <Menu.Root>
+      <Tooltip label="Help" side="inline-end" disabled={!rail}>
+        <BaseMenu.Trigger className={row.row}>
+          <span className={row.icon}>
+            <Icon icon={CircleHelp} />
+          </span>
+          <span className={row.label}>Help</span>
+        </BaseMenu.Trigger>
+      </Tooltip>
+      <Menu.Popup>
+        {children}
+        {children && <Menu.Separator />}
+        <Menu.Item icon={Keyboard} shortcut="Mod+/" onClick={showAll}>
+          Keyboard shortcuts
+        </Menu.Item>
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
 /** Links to the views of a place, such as a workspace, in a sidebar. `Root` says how to use it. */
-export const Navigation = { Root, Workspace, List, Item };
+export const Navigation = { Root, Workspace, List, Item, Help };

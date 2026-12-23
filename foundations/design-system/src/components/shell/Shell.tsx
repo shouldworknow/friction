@@ -3,7 +3,7 @@ import { createContext, type ReactNode, use, useId, useLayoutEffect, useState } 
 import { shell } from "../../../styled-system/recipes";
 import { Announcer } from "../announcer/Announcer.tsx";
 import { ScrollFrame } from "../scroll/ScrollArea.tsx";
-import { ShortcutProvider } from "../shortcut/ShortcutProvider.tsx";
+import { ShortcutProvider, ShortcutsEverywhere } from "../shortcut/ShortcutProvider.tsx";
 import { ToastProvider } from "../toast/Toast.tsx";
 import { TooltipGroup } from "../tooltip/Tooltip.tsx";
 import { InRail } from "./rail.ts";
@@ -22,6 +22,8 @@ export interface ShellRootProps {
   characterKeys?: boolean;
   /** Keeps a person's choice of single-key shortcuts, such as in their settings. */
   onCharacterKeysChange?: (on: boolean) => void;
+  /** Where a person turns single-key shortcuts on or off, such as their settings, which the list links to. */
+  characterKeysSetting?: string;
 }
 
 export interface ShellHeaderProps {
@@ -72,8 +74,9 @@ function useRail(sidebar: HTMLElement | null) {
  *
  * - Once, around each screen of the application.
  * - `Shell.Sidebar` for the workspace's views, as a `Navigation`, beneath a
- *   `Navigation.Workspace` and a `CommandPaletteTrigger`, with help in its
- *   footer.
+ *   `Navigation.Workspace` and a `CommandPaletteTrigger`, with a
+ *   `Navigation.Help` in its footer. Their shortcuts, such as search's, are
+ *   listed as working everywhere.
  * - `Shell.Header` for where the page sits, such as `Breadcrumbs`, and the
  *   page's actions. Where space runs out, where the page sits shortens, and
  *   in a narrow window the actions move beneath it.
@@ -98,11 +101,18 @@ function useRail(sidebar: HTMLElement | null) {
  * - Where the sidebar doesn't fit beside the content, it shows as a rail:
  *   each of its rows shows its icon alone and keeps its name, which a
  *   tooltip shows beside it.
- * - ? or ⌘/ lists the page's shortcuts. Offer the list from the workspace
- *   menu too, beside the person's own preferences: an item that calls
- *   `useShortcuts().showAll`, showing ⌘/. See `ShortcutProvider`.
+ * - ? or ⌘/ lists the page's shortcuts, as `Navigation.Help` does. Put a
+ *   `CharacterKeysSwitch` in the person's settings, and link the list to it
+ *   with `characterKeysSetting`. See `ShortcutProvider`.
  */
-function Root({ sidebar, header, children, characterKeys, onCharacterKeysChange }: ShellRootProps) {
+function Root({
+  sidebar,
+  header,
+  children,
+  characterKeys,
+  onCharacterKeysChange,
+  characterKeysSetting,
+}: ShellRootProps) {
   const mainId = useId();
   const [sidebarElement, setSidebarElement] = useState<HTMLElement | null>(null);
   const rail = useRail(sidebarElement);
@@ -113,6 +123,7 @@ function Root({ sidebar, header, children, characterKeys, onCharacterKeysChange 
           <ShortcutProvider
             characterKeys={characterKeys}
             onCharacterKeysChange={onCharacterKeysChange}
+            characterKeysSetting={characterKeysSetting}
           >
             <ToastProvider>
               <div className={styles.root}>
@@ -120,7 +131,10 @@ function Root({ sidebar, header, children, characterKeys, onCharacterKeysChange 
                   Skip to content
                 </a>
                 <div ref={setSidebarElement} className={styles.sidebar}>
-                  <InRail value={rail}>{sidebar}</InRail>
+                  {/* Its shortcuts, such as search's, work on every page. */}
+                  <ShortcutsEverywhere>
+                    <InRail value={rail}>{sidebar}</InRail>
+                  </ShortcutsEverywhere>
                 </div>
                 <div className={styles.column}>
                   {header}

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
 import { keysShown, middle, onPlatform } from "../testing.ts";
-import { Shortcut } from "./Shortcut.tsx";
+import { Shortcut, ShortcutCap } from "./Shortcut.tsx";
 
 const meta = {
   title: "Components/Layout and text/Shortcut",
@@ -18,10 +18,10 @@ type Story = StoryObj<typeof meta>;
 /** Try each prop. */
 export const Playground: Story = {};
 
-/** The keys a shortcut shows, each on a cap of its own. */
+// The keys a shortcut shows.
 const caps = (element: HTMLElement) => [...element.querySelectorAll<HTMLElement>("kbd kbd")];
 
-/** The keys as this platform names them, each on its own cap, spoken in words. */
+/** The keys as this platform names them, plain, spoken in words. */
 export const OnWindows: Story = {
   name: "On Windows",
   play: async ({ canvas, canvasElement }) => {
@@ -42,14 +42,23 @@ export const OnAMac: Story = {
     await expect(keysShown(canvasElement)).toEqual(["icon:arrow-big-up", "icon:command", "P"]);
     const [shift] = caps(canvasElement);
     await expect(canvas.getByText("Shift Command P")).toBeInTheDocument();
-    // Every cap a square of the same size, on one line, with its symbol at its middle.
-    const sizes = caps(canvasElement).map(({ offsetWidth, offsetHeight }) => [
-      offsetWidth,
-      offsetHeight,
-    ]);
-    await expect(new Set(sizes.flat()).size).toBe(1);
+    // Every key on one line, with its symbol level with the letter.
     await expect(new Set(caps(canvasElement).map(middle)).size).toBe(1);
     await expect(middle(shift!.querySelector("svg")!)).toBeCloseTo(middle(shift!), 0);
+  },
+};
+
+/**
+ * In the list of shortcuts, a shortcut's keys share one cap, so each reads
+ * as one shortcut, and a row's two shortcuts as two.
+ */
+export const OnACap: Story = {
+  name: "On a cap",
+  render: (args) => <ShortcutCap {...args} />,
+  play: async ({ canvasElement }) => {
+    const shown = canvasElement.querySelector<HTMLElement>("kbd > span")!;
+    await expect(getComputedStyle(shown).borderTopWidth).toBe("1px");
+    await expect(keysShown(canvasElement)).toEqual(["Ctrl", "Shift", "P"]);
   },
 };
 

@@ -12,27 +12,26 @@ import {
 import { useApple } from "../client.ts";
 import { Dialog } from "../dialog/Dialog.tsx";
 import { Switch } from "../field/Switch.tsx";
+import { Link } from "../link/Link.tsx";
 import { Properties } from "../properties/Properties.tsx";
+import { Text } from "../text/Text.tsx";
 import { checkShortcut, isCharacterShortcut, matches, sameKeys } from "./match.ts";
-import { Shortcut } from "./Shortcut.tsx";
+import { ShortcutCap } from "./Shortcut.tsx";
 
 interface Entry {
   keys: string;
   label: string | undefined;
   /** How many layers, such as dialogs, it's within: the page's are within none. */
   layer: number;
+  /** Whether it works on every page, such as search's, rather than on this one alone. */
+  everywhere: boolean;
   onPress: () => void;
 }
 
-/**
- * Keys handled outside the registry: those that work while something has
- * focus, such as a table, listed under its name, or, without one, from
- * anywhere.
- */
+/** Keys that work everywhere but are handled outside the registry, such as the toasts' F8. */
 interface Hint {
-  group: string | null;
   label: string;
-  keys: readonly string[];
+  keys: string;
 }
 
 interface Listed {
@@ -42,7 +41,7 @@ interface Listed {
 
 interface Shortcuts {
   register: (entry: Entry) => () => void;
-  /** Lists keys that work while something has focus, until the function it returns is called. */
+  /** Lists keys handled elsewhere, until the function it returns is called. */
   hint: (hint: Hint) => () => void;
   /** Opens a layer, pausing those beneath, until the function it returns is called. */
   open: (layer: number) => () => void;
@@ -50,18 +49,27 @@ interface Shortcuts {
 }
 
 const ShortcutsContext = createContext<{ shortcuts: Shortcuts; layer: number } | null>(null);
-// Whether single keys work, as a person chose, for components' own keys too.
-const CharacterKeys = createContext(true);
+// Whether single keys work, as a person chose, for components' own keys too,
+// and how to change it.
+const CharacterKeys = createContext<{ on: boolean; set: (on: boolean) => void }>({
+  on: true,
+  set: () => undefined,
+});
+// Whether shortcuts registered within work on every page, such as those of
+// the shell's sidebar, rather than on this one alone.
+const Everywhere = createContext(false);
 
 export interface ShortcutProviderProps {
   children: ReactNode;
   /**
-   * Whether shortcuts of a single key, such as ?, work. A person can turn
-   * them off in the list of shortcuts; keep their choice with
-   * `onCharacterKeysChange`.
+   * Whether shortcuts of a single key, such as ?, work. A person turns them
+   * off with a `CharacterKeysSwitch`, such as in their settings; keep their
+   * choice with `onCharacterKeysChange`.
    */
   characterKeys?: boolean | undefined;
   onCharacterKeysChange?: ((on: boolean) => void) | undefined;
+  /** Where a person turns single-key shortcuts on or off, such as their settings, which the list links to. */
+  characterKeysSetting?: string | undefined;
 }
 
 export interface ShortcutOptions {
@@ -162,14 +170,17 @@ function createRegistry() {
  *   a label to list it. Show its keys where its action appears too, such as
  *   on a `Button` with `shortcut`, in a menu or in the command palette.
  * - `useShortcuts().showAll` to open the list from elsewhere, such as help.
+ * - A `CharacterKeysSwitch` where a person keeps their preferences, such as
+ *   their settings, linked from the list with `characterKeysSetting`.
  * - Keys people already know from other tools, with ⌘ or Ctrl, or a single
  *   key that's easy to type on any layout, such as ? or /.
  *
  * ## Avoid
  *
  * - Keys that only work where something has focus, such as the arrows in a
- *   list: the component that has focus handles them, and lists them under
- *   its name with `useKeyHints`.
+ *   list: the component that has focus handles them, and says so to
+ *   assistive technologies, and they stay out of the list, which a person
+ *   would otherwise have to read past.
  * - Sequences of keys, the browser's own shortcuts, such as ⌘L or ⌘F, and
  *   keys some layouts can't type without AltGr, such as [ or \.
  * - Alt or Option, which type characters on many layouts, such as ł or @.
@@ -178,19 +189,20 @@ function createRegistry() {
  * ## Accessibility
  *
  * - A single key is left to fields, menus, lists and trees, which take
- *   letters as typing, and can be turned off in the list, for people who
- *   press keys by accident, such as with speech input.
+ *   letters as typing, and can be turned off, for people who press keys by
+ *   accident, such as with speech input. The list says whether they're on.
  * - A dialog, such as `Dialog` or the command palette, pauses the page's
  *   shortcuts while it's open, to keep them out of its task. Shortcuts
  *   within it work.
  * - ⌘/ opens the list even with single keys off.
- * - The list names each shortcut and says its keys in words, the page's
- *   first, then those of what's on it, such as a table's, under its name.
+ * - The list names each shortcut and says its keys in words: those on this
+ *   page first, then those that work everywhere, such as search's.
  */
 export function ShortcutProvider({
   children,
   characterKeys,
   onCharacterKeysChange,
+  characterKeysSetting,
 }: ShortcutProviderProps) {
   const mac = useApple();
   const [own, setOwn] = useState(true);
@@ -220,19 +232,23 @@ export function ShortcutProvider({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, []);
   useListShortcuts(context.shortcuts);
+  const setOn = useEffectEvent((next: boolean) => {
+    setOwn(next);
+    onCharacterKeysChange?.(next);
+  });
+  const characterKeysContext = useMemo(() => ({ on, set: setOn }), [on]);
 
   return (
     <ShortcutsContext value={context}>
-      <CharacterKeys value={on}>{children}</CharacterKeys>
-      <List
-        listed={listed}
-        onClose={() => setListed(null)}
-        characterKeys={on}
-        onCharacterKeysChange={(next) => {
-          setOwn(next);
-          onCharacterKeysChange?.(next);
-        }}
-      />
+      <CharacterKeys value={characterKeysContext}>
+        {children}
+        <List
+          listed={listed}
+          onClose={() => setListed(null)}
+          characterKeys={on}
+          setting={characterKeysSetting}
+        />
+      </CharacterKeys>
     </ShortcutsContext>
   );
 }
@@ -240,7 +256,7 @@ export function ShortcutProvider({
 // ? and ⌘/ open the list, the second even with single keys off.
 function useListShortcuts({ register, showAll }: Shortcuts) {
   useEffect(() => {
-    const list = { label: "Keyboard shortcuts", layer: 0, onPress: showAll };
+    const list = { label: "Keyboard shortcuts", layer: 0, everywhere: true, onPress: showAll };
     const unregister = ["?", "Mod+/"].map((keys) => register({ ...list, keys }));
     return () => {
       for (const each of unregister) each();
@@ -253,7 +269,8 @@ interface ListProps {
   listed: Listed | null;
   onClose: () => void;
   characterKeys: boolean;
-  onCharacterKeysChange: (on: boolean) => void;
+  /** Where a person turns single keys on or off. */
+  setting: string | undefined;
 }
 
 type Row = readonly [label: string, keys: readonly string[]];
@@ -265,70 +282,105 @@ const merged = (rows: Row[]): Row[] =>
     [...new Set(each.flatMap(([, keys]) => keys))],
   ]);
 
-const hinted = (hints: Hint[]): Row[] => hints.map(({ label, keys }) => [label, keys]);
+// Those on this page, then those that work everywhere, leaving out either
+// with none.
+const rowsFor = (listed: Entry[]) => listed.map(({ label, keys }): Row => [label!, [keys]]);
 
-// The page's shortcuts, then the keys of what's on it, under its name.
-function sectionsOf(listed: Listed | null) {
-  if (listed === null) return [];
-  const groups = Map.groupBy(listed.hints, ({ group }) => group);
-  const anywhere = merged([
-    ...listed.entries.map(({ label, keys }): Row => [label!, [keys]]),
-    ...hinted(groups.get(null) ?? []),
-  ]);
-  groups.delete(null);
+function sectionsOf({ entries, hints }: Listed) {
   return [
-    { title: "Anywhere", rows: anywhere },
-    ...[...groups].map(([title, hints]) => ({ title: title!, rows: merged(hinted(hints)) })),
-  ];
+    { title: "On this page", rows: merged(rowsFor(entries.filter((each) => !each.everywhere))) },
+    {
+      title: "Everywhere",
+      rows: merged([
+        ...rowsFor(entries.filter((each) => each.everywhere)),
+        ...hints.map(({ label, keys }): Row => [label, [keys]]),
+      ]),
+    },
+  ].filter(({ rows: listed }) => listed.length > 0);
 }
 
-type Section = ReturnType<typeof sectionsOf>[number];
-
-// Each row's keys, joined.
+// Each row's keys, a cap for each shortcut.
 const rowsOf = (rows: readonly Row[]) =>
   rows.map(([label, keys]) => (
     <Properties.Item key={label} label={label}>
       {keys.map((each, index) => (
         <Fragment key={each}>
           {index > 0 && " or "}
-          <Shortcut keys={each} />
+          <ShortcutCap keys={each} />
         </Fragment>
       ))}
     </Properties.Item>
   ));
 
-// The page's shortcuts alone, or in sections beside those of what's on it.
-function Keys({ sections }: { sections: Section[] }) {
-  if (sections.length <= 1)
-    return <Properties.Root>{rowsOf(sections[0]?.rows ?? [])}</Properties.Root>;
-  return (
-    <Properties.Sections>
-      {sections.map(({ title, rows }) => (
-        <Properties.Section key={title} title={title}>
-          {rowsOf(rows)}
-        </Properties.Section>
-      ))}
-    </Properties.Sections>
-  );
-}
-
-// Every shortcut on the page, by name, and the setting for single keys.
-function List({ listed, onClose, characterKeys, onCharacterKeysChange }: ListProps) {
-  const mac = useApple();
+// Every shortcut on the page, by name, and whether single keys work.
+function List({ listed, onClose, characterKeys, setting }: ListProps) {
   return (
     <Dialog.Root open={listed !== null} onOpenChange={(open) => open || onClose()}>
-      {/* Starts at the top, rather than on the switch, which a stray Space would turn. */}
+      {/* Starts at the top, so a person reads it from there. */}
       <Dialog.Popup title="Keyboard shortcuts" initialFocus="dialog">
-        <Keys sections={sectionsOf(listed)} />
-        <Switch
-          label="Single-key shortcuts"
-          description={`Turn them off if you press them by accident. Those with ${mac ? "⌘" : "Ctrl"} always work.`}
-          checked={characterKeys}
-          onCheckedChange={onCharacterKeysChange}
-        />
+        <Properties.Sections>
+          {(listed ? sectionsOf(listed) : []).map(({ title, rows }) => (
+            <Properties.Section key={title} title={title}>
+              {rowsOf(rows)}
+            </Properties.Section>
+          ))}
+        </Properties.Sections>
+        {/* Following the link leaves the list for the setting. */}
+        <div
+          onClickCapture={(event) => {
+            if (event.target instanceof Element && event.target.closest("a")) onClose();
+          }}
+        >
+          <Text as="p" variant="supporting">
+            {`Single-key shortcuts, such as ?, are ${characterKeys ? "on" : "off"}.`}
+            {setting && (
+              <>
+                {" "}
+                <Link href={setting}>Change in settings</Link>
+              </>
+            )}
+          </Text>
+        </div>
       </Dialog.Popup>
     </Dialog.Root>
   );
+}
+
+/**
+ * Turns single-key shortcuts, such as ?, on or off, for people who press
+ * them by accident, such as with speech input. Those with ⌘ or Ctrl always
+ * work.
+ *
+ * ## When to use
+ *
+ * - Once, where a person keeps their preferences, such as their settings,
+ *   within a `ShortcutProvider`, such as the Shell's. Link the list of
+ *   shortcuts to it with `characterKeysSetting`.
+ *
+ * ## Accessibility
+ *
+ * - A switch, named "Single-key shortcuts" and described by what it does.
+ */
+export function CharacterKeysSwitch() {
+  const mac = useApple();
+  const { on, set } = use(CharacterKeys);
+  return (
+    <Switch
+      label="Single-key shortcuts"
+      description={`Shortcuts of a single key, such as ?. Turn them off if you press them by accident. Those with ${mac ? "⌘" : "Ctrl"} always work.`}
+      checked={on}
+      onCheckedChange={set}
+    />
+  );
+}
+
+/**
+ * Marks the shortcuts registered within as ones that work on every page,
+ * such as those of the shell's sidebar, which the list shows apart from this
+ * page's.
+ */
+export function ShortcutsEverywhere({ children }: { children: ReactNode }) {
+  return <Everywhere value={true}>{children}</Everywhere>;
 }
 
 /**
@@ -372,34 +424,28 @@ export function useComponentShortcut(
 ): boolean {
   checkShortcut(keys);
   const context = use(ShortcutsContext);
+  const everywhere = use(Everywhere);
   const pressed = useEffectEvent(onPress);
   const shortcuts = context?.shortcuts;
   const layer = context?.layer ?? 0;
   useEffect(
     () =>
       enabled && shortcuts
-        ? shortcuts.register({ keys, label, layer, onPress: () => pressed() })
+        ? shortcuts.register({ keys, label, layer, everywhere, onPress: () => pressed() })
         : undefined,
-    [shortcuts, keys, label, layer, enabled],
+    [shortcuts, keys, label, layer, everywhere, enabled],
   );
   return shortcuts !== undefined && enabled;
 }
 
 /**
- * Lists keys a component handles itself while it's on the page: those that
- * work while it has focus, such as a table's, under its name, or with
- * `null`, those that work from anywhere. Pass a constant list, so it's
- * listed once, in its place. Without a `ShortcutProvider`, it does nothing.
+ * Lists keys that work everywhere but are handled elsewhere, such as the
+ * toasts' F8, while the component that calls it is on the page. Without a
+ * `ShortcutProvider`, it does nothing.
  */
-export function useKeyHints(group: string | null, hints: readonly Row[]) {
+export function useListedKeys(label: string, keys: string) {
   const shortcuts = use(ShortcutsContext)?.shortcuts;
-  useEffect(() => {
-    if (shortcuts === undefined) return undefined;
-    const undo = hints.map(([label, keys]) => shortcuts.hint({ group, label, keys }));
-    return () => {
-      for (const each of undo) each();
-    };
-  }, [shortcuts, group, hints]);
+  useEffect(() => shortcuts?.hint({ label, keys }), [shortcuts, label, keys]);
 }
 
 /**
@@ -408,7 +454,7 @@ export function useKeyHints(group: string | null, hints: readonly Row[]) {
  */
 export function useKeyOptions(): { mac: boolean; characterKeys: boolean } {
   const mac = useApple();
-  const characterKeys = use(CharacterKeys);
+  const characterKeys = use(CharacterKeys).on;
   return useMemo(() => ({ mac, characterKeys }), [mac, characterKeys]);
 }
 

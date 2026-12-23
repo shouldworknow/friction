@@ -101,10 +101,10 @@ export {
 export type { ShellSidebarProps } from "./components/shell/Sidebar.tsx";
 export { Shortcut, type ShortcutProps } from "./components/shortcut/Shortcut.tsx";
 export {
+  CharacterKeysSwitch,
   ShortcutProvider,
   type ShortcutOptions,
   type ShortcutProviderProps,
-  useKeyHints,
   useShortcut,
   useShortcuts,
 } from "./components/shortcut/ShortcutProvider.tsx";
@@ -127,6 +127,7 @@ export type { Concept } from "./components/icon/concepts.ts";
 export type { LucideIcon } from "./components/icon/Icon.tsx";
 export {
   Navigation,
+  type NavigationHelpProps,
   type NavigationItemProps,
   type NavigationListProps,
   type NavigationRootProps,

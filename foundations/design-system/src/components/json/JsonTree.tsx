@@ -4,8 +4,8 @@ import { type ReactNode, useMemo, useState } from "react";
 import { jsonTree } from "../../../styled-system/recipes";
 import { Badge } from "../badge/Badge.tsx";
 import { Icon } from "../icon/Icon.tsx";
-import { useKeyHints, useKeyOptions } from "../shortcut/ShortcutProvider.tsx";
-import { onTreeKeyDown, treeHints } from "./keyboard.ts";
+import { useKeyOptions } from "../shortcut/ShortcutProvider.tsx";
+import { onTreeKeyDown } from "./keyboard.ts";
 import { type JsonNode, parseJson } from "./parse.ts";
 
 const styles = jsonTree();
@@ -71,7 +71,6 @@ export function JsonTree({ json, label }: JsonTreeProps) {
 /** A value already read, such as a record's, as a tree. */
 export function JsonNodeTree({ node, label }: { node: JsonNode; label: string }) {
   const keys = useKeyOptions();
-  useKeyHints("JSON trees", treeHints);
   return (
     <ul
       aria-label={label}

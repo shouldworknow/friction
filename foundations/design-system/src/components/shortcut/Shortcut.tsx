@@ -4,8 +4,6 @@ import { Icon } from "../icon/Icon.tsx";
 import { drawnKey } from "./drawn.ts";
 import { shortcutKeys, spokenShortcut } from "./format.ts";
 
-const styles = shortcut();
-
 export interface ShortcutProps {
   /** The keys, such as "Mod+K": `Mod` is ⌘ on Apple's platforms and Ctrl elsewhere. */
   keys: string;
@@ -17,8 +15,8 @@ export interface ShortcutProps {
 }
 
 /**
- * A keyboard shortcut, as the person's platform shows it, each key on a cap
- * of its own, such as ⌘ K or Ctrl K.
+ * A keyboard shortcut, as the person's platform shows it, in plain keys
+ * beside what it does, such as ⌘K or Ctrl K.
  *
  * ## When to use
  *
@@ -43,8 +41,18 @@ export interface ShortcutProps {
  * - A decorative shortcut is hidden from them.
  */
 export function Shortcut({ keys, decorative = false }: ShortcutProps) {
+  return <Keys keys={keys} decorative={decorative} capped={false} />;
+}
+
+/** A shortcut on a cap of its own, as the list of shortcuts shows each. */
+export function ShortcutCap({ keys }: { keys: string }) {
+  return <Keys keys={keys} decorative={false} capped />;
+}
+
+function Keys({ keys, decorative, capped }: ShortcutProps & { capped: boolean }) {
   const mac = useApple();
-  const caps = (
+  const styles = shortcut({ capped });
+  const shown = (
     <span aria-hidden className={styles.keys}>
       {shortcutKeys(keys, mac).map((key) => {
         const symbol = drawnKey(key);
@@ -58,7 +66,7 @@ export function Shortcut({ keys, decorative = false }: ShortcutProps) {
   );
   return (
     <kbd className={styles.root}>
-      {caps}
+      {shown}
       {!decorative && <span className={styles.spoken}>{spokenShortcut(keys, mac)}</span>}
     </kbd>
   );

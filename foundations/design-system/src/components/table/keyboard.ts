@@ -27,23 +27,6 @@ const unavailable = ":disabled, [aria-disabled=true], [data-disabled]";
 // Where a person types, so keys are theirs.
 const typing = "input:not([type=checkbox], [type=radio]), select, textarea, [contenteditable]";
 
-/** The keys that move through rows, as the list of shortcuts names them. */
-export const rowHints = [
-  ["Next row", ["ArrowDown", "j"]],
-  ["Previous row", ["ArrowUp", "k"]],
-  ["Across a row", ["ArrowLeft", "ArrowRight"]],
-  ["First or last row", ["Home", "End"]],
-] as const;
-
-/** The keys that move through and select rows, in the order the list names them. */
-export const selectionHints = [
-  ...rowHints,
-  ["Select a row", ["x", "Space"]],
-  ["Select down", ["Shift+ArrowDown", "Shift+J"]],
-  ["Select up", ["Shift+ArrowUp", "Shift+K"]],
-  ["Select every row", ["Mod+A"]],
-] as const;
-
 /** Marks the box that selects a row, and the box that selects them all. */
 export const selectRow = "data-row-select";
 export const selectAllRows = "data-select-all";

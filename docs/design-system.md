@@ -107,7 +107,7 @@ Show keyboard focus on the control itself rather than with a ring around it. Und
 
 ### Keyboard
 
-Follow the keyboard patterns people already know for each kind of control, such as arrow keys in a tree or a list, and borrow common keys from other tools rather than inventing new ones. Make single-letter shortcuts work only where they apply, such as within a focused list, or let people turn them off. Avoid sequences of keys, leave the browser’s own shortcuts alone, and prefer keys that are easy to type on any keyboard layout. Show a shortcut wherever its action appears, and make every action reachable from the command palette, with or without one.
+Follow the keyboard patterns people already know for each kind of control, such as arrow keys in a tree or a list, and borrow common keys from other tools rather than inventing new ones. Make single-letter shortcuts work only where they apply, such as within a focused list, or let people turn them off. Avoid sequences of keys, leave the browser’s own shortcuts alone, and prefer keys that are easy to type on any keyboard layout. Show a shortcut wherever its action appears, in plain keys that stay quieter than its name, and make every action reachable from the command palette, with or without one. List the shortcuts that work on the page, then those that work everywhere, each on one cap, leaving out the keys of whatever has focus, which a person learns where they use them. Keep the switch for single keys with a person’s other preferences.
 
 ### Motion
 

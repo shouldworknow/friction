@@ -81,15 +81,6 @@ function outward(control: HTMLElement) {
   rowAround(branch === null ? control : branch.parentElement)?.focus();
 }
 
-/** The keys that move through a tree, as the list of shortcuts names them. */
-export const treeHints = [
-  ["Next", ["ArrowDown", "j"]],
-  ["Previous", ["ArrowUp", "k"]],
-  ["Open, then move in", ["ArrowRight"]],
-  ["Close, then move out", ["ArrowLeft"]],
-  ["First or last", ["Home", "End"]],
-] as const;
-
 type Action = (tree: HTMLElement, control: HTMLElement) => void;
 
 const actions: [keys: string[], action: Action][] = [

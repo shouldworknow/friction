@@ -7,8 +7,8 @@ import { DefaultLayout } from "../empty/layout.ts";
 import { Icon } from "../icon/Icon.tsx";
 import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";
-import { useKeyHints, useKeyOptions } from "../shortcut/ShortcutProvider.tsx";
-import { onRowsKeyDown, rowHints, selectAllRows, selectionHints, selectRow } from "./keyboard.ts";
+import { useKeyOptions } from "../shortcut/ShortcutProvider.tsx";
+import { onRowsKeyDown, selectAllRows, selectRow } from "./keyboard.ts";
 
 const styles = table();
 const box = choice({ kind: "checkbox" });
@@ -150,7 +150,6 @@ function Head({ children }: TableSectionProps) {
 
 function Body({ children }: TableSectionProps) {
   const keys = useKeyOptions();
-  useKeyHints("Tables", rowHints);
   return <tbody onKeyDown={(event) => onRowsKeyDown(event, keys)}>{children}</tbody>;
 }
 
@@ -259,7 +258,6 @@ function SelectCell({ selected, onSelectedChange, label }: TableSelectCellProps)
 /** Selects every row, or none; partly checked while only some are. */
 function SelectAll({ selected, onSelectedChange, label }: TableSelectAllProps) {
   // Moving and selecting together, in order, since its head registers before the body.
-  useKeyHints("Tables", selectionHints);
   return (
     <th scope="col" className={tableCell({ kind: "header", select: true })}>
       <SelectBox

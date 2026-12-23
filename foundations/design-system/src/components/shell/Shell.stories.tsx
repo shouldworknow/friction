@@ -1,13 +1,5 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import {
-  ChevronLeft,
-  ChevronRight,
-  CircleHelp,
-  Keyboard,
-  LogOut,
-  Settings,
-  Users,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, BookOpen, LogOut, Settings, Users } from "lucide-react";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
@@ -17,7 +9,6 @@ import { Dialog } from "../dialog/Dialog.tsx";
 import { Reading, Stack } from "../layout/Layout.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
-import { useShortcuts } from "../shortcut/ShortcutProvider.tsx";
 import { Heading, Text } from "../text/Text.tsx";
 import {
   keysShown,
@@ -49,17 +40,6 @@ type Story = StoryObj<typeof meta>;
 
 const searched = fn();
 
-// The list of shortcuts, from where a person finds their own preferences,
-// showing the keys that open it even with single keys off.
-function ShortcutsItem() {
-  const { showAll } = useShortcuts();
-  return (
-    <Menu.Item icon={Keyboard} shortcut="Mod+/" onClick={showAll}>
-      Keyboard shortcuts
-    </Menu.Item>
-  );
-}
-
 const workspaceMenu = (
   <Navigation.Workspace name="Acme">
     <Menu.LinkItem href="#settings" icon={Settings}>
@@ -74,19 +54,16 @@ const workspaceMenu = (
     </Menu.Group>
     <Menu.Separator />
     <Menu.LinkItem href="#preferences">Preferences</Menu.LinkItem>
-    <ShortcutsItem />
     <Menu.Item icon={LogOut}>Sign out</Menu.Item>
   </Navigation.Workspace>
 );
 
 const help = (
-  <Navigation.Root aria-label="Help">
-    <Navigation.List>
-      <Navigation.Item href="#help" icon={CircleHelp}>
-        Help
-      </Navigation.Item>
-    </Navigation.List>
-  </Navigation.Root>
+  <Navigation.Help>
+    <Menu.LinkItem href="#docs" icon={BookOpen}>
+      Documentation
+    </Menu.LinkItem>
+  </Navigation.Help>
 );
 
 const sidebar = (
@@ -469,7 +446,10 @@ export const SearchOnAMac: Story = {
   },
 };
 
-/** ? lists the page's shortcuts, with search's among them. */
+/**
+ * ? lists the shortcuts, search's among those that work everywhere, since
+ * the sidebar's are on every page, and says whether single keys are on.
+ */
 export const Shortcuts: Story = {
   args: { sidebar, header: null, children: null },
   render: () => <Screen />,
@@ -478,13 +458,15 @@ export const Shortcuts: Story = {
     await userEvent.keyboard("?");
     let shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
     await settled();
-    const search = within(shortcuts).getByText("Search", { selector: "dt" });
+    const everywhere = within(shortcuts).getByRole("heading", { name: "Everywhere" });
+    const search = within(everywhere.closest("section")!).getByText("Search", { selector: "dt" });
     await expect(keysShown(search.nextElementSibling!)).toEqual(["Ctrl", "K"]);
+    await expect(shortcuts).toHaveTextContent("Single-key shortcuts, such as ?, are on.");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
-    // The workspace menu lists them too, beside the person's own preferences.
-    await userEvent.click(canvas.getByRole("button", { name: /Acme/u }));
+    // Help, at the sidebar's foot, lists them too.
+    await userEvent.click(canvas.getByRole("button", { name: "Help" }));
     await userEvent.click(await screen.findByRole("menuitem", { name: /Keyboard shortcuts/u }));
     shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
     await settled();
