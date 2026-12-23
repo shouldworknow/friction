@@ -127,3 +127,43 @@ test("show requests only the cited Record in the selected Workspace", async () =
   const missing = await run(["sources", "show", id + ".R3"], [details]);
   expect(Result.getOrThrow(Result.flip(missing.result))).toContain("2 Records");
 });
+
+test("the save prompt reports visible additions even in the middle of a long Record", async () => {
+  const summary = { ...preview, outcome: "appended", sourceId: id, added: 10 };
+  const records = Array.from({ length: 10 }, (_, index) => ({
+    kind: "request",
+    turn: index + 1,
+    line: index + 1,
+    text: "Later",
+  }));
+  records[0]!.text = "x".repeat(9000);
+  const { prompts, result } = await run(
+    ["import", "codex", sessionId],
+    [
+      summary,
+      { position: 37, records },
+      { active: true },
+      { active: true },
+      { sourceId: id, added: 10 },
+    ],
+    "r",
+    "n",
+    "n",
+    "save",
+  );
+  expect(prompts[1]).toContain("Addition 1 of 10");
+  expect(prompts[2]).not.toContain("Later");
+  expect(prompts[2]).toContain("R37 continued");
+  expect(prompts[2]).toContain("9 more Records");
+  expect(prompts[3]).toContain("Later");
+  expect(prompts[3]).toContain("R46");
+  expect(prompts[3]).not.toContain("more Records");
+  for (const prompt of prompts.slice(1)) {
+    const footer = prompt.slice(-300);
+    expect(footer).toContain(id);
+    expect(footer).toContain(workspace);
+    expect(footer).toContain("reviewer");
+    expect(footer).toContain("save to add all 10 Records");
+  }
+  expect(Result.getOrThrow(result)).toContain("Saved 10");
+});

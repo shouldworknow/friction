@@ -36,52 +36,91 @@ function recordHeader(record: DisplayRecord, position: number) {
     .join(" · ");
 }
 
-function display(position: number, records: readonly DisplayRecord[]) {
-  return records
-    .map((record, index) => {
-      const header = recordHeader(record, position + index);
-      let body: string;
-      switch (record.kind) {
-        case "agent":
-          body = "Agent (" + record.phase + ")  " + message(record.text);
-          break;
-        case "request":
-          body = "User  " + message(record.text);
-          break;
-        case "omission":
-          body = "Omitted interrupted turn";
-          break;
-        case "action":
-          body =
-            "Action  " +
-            visible(record.server) +
-            " / " +
-            visible(record.tool) +
-            "\n  " +
-            visible(record.payloadJson);
-          break;
-        case "feedback":
-          body =
-            "Feedback for R" +
-            record.actionPosition +
-            " (" +
-            record.status +
-            ")\n  " +
-            visible(record.payloadJson);
-          break;
-      }
-      const notes = new Set<string>();
-      for (const { category, reason } of record.redactions ?? [])
-        notes.add(`Redaction (${category})  ${visible(reason)}`);
-      for (const { reason } of record.acknowledgedWarnings ?? [])
-        notes.add("Acknowledged warning  " + visible(reason));
-      return [header, body, ...notes].join("\n  ");
-    })
-    .join("\n\n");
+function display(position: number, record: DisplayRecord) {
+  const header = recordHeader(record, position);
+  let body: string;
+  switch (record.kind) {
+    case "agent":
+      body = "Agent (" + record.phase + ")  " + message(record.text);
+      break;
+    case "request":
+      body = "User  " + message(record.text);
+      break;
+    case "omission":
+      body = "Omitted interrupted turn";
+      break;
+    case "action":
+      body =
+        "Action  " +
+        visible(record.server) +
+        " / " +
+        visible(record.tool) +
+        "\n  " +
+        visible(record.payloadJson);
+      break;
+    case "feedback":
+      body =
+        "Feedback for R" +
+        record.actionPosition +
+        " (" +
+        record.status +
+        ")\n  " +
+        visible(record.payloadJson);
+      break;
+  }
+  const notes = new Set<string>();
+  for (const { category, reason } of record.redactions ?? [])
+    notes.add(`Redaction (${category})  ${visible(reason)}`);
+  for (const { reason } of record.acknowledgedWarnings ?? [])
+    notes.add("Acknowledged warning  " + visible(reason));
+  return [header, body, ...notes].join("\n  ");
 }
 
+export function displayRecords(position: number, records: readonly DisplayRecord[]) {
+  return records.map((record, index) => display(position + index, record)).join("\n\n");
+}
+
+type Screen = {
+  text: string;
+  first: number;
+  last: number;
+  continued: boolean;
+  continues: boolean;
+};
+
+// Pack short Records together. Only split a Record when it cannot fit on a screen of its own.
 export function recordScreens(position: number, records: readonly DisplayRecord[]) {
-  return textScreens(display(position, records));
+  const screens: Screen[] = [];
+  for (const [index, record] of records.entries()) {
+    const current = position + index;
+    const parts = textScreens(display(current, record));
+    const previous = screens.at(-1);
+    if (previous && parts.length === 1 && fits(previous.text, parts[0]!)) {
+      previous.text += "\n\n" + parts[0];
+      previous.last = current;
+      continue;
+    }
+    for (const [part, text] of parts.entries()) {
+      screens.push({
+        text,
+        first: current,
+        last: current,
+        continued: part > 0,
+        continues: part + 1 < parts.length,
+      });
+    }
+  }
+  return screens;
+}
+
+const screenSize = 4096;
+const screenLines = 40;
+
+function fits(previous: string, next: string) {
+  return (
+    previous.length + next.length + 2 <= screenSize &&
+    previous.split("\n").length + next.split("\n").length <= screenLines
+  );
 }
 
 // Keep long previews within scrollback without writing a temporary file or
@@ -92,7 +131,7 @@ function textScreens(text: string) {
   let lines = 0;
   for (let i = 0; i < text.length; i++) {
     if (text[i] === "\n") lines++;
-    if (i + 1 - start >= 4096 || lines >= 40) {
+    if (i + 1 - start >= screenSize || lines >= screenLines) {
       const end = i + ((text.codePointAt(i) ?? 0) > 0xffff ? 2 : 1);
       screens.push(text.slice(start, end));
       start = end;

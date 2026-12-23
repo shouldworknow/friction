@@ -96,13 +96,40 @@ function navigation(answer: string, more: boolean) {
   return "cancel";
 }
 
+function reviewScreens(page: typeof Page.Type, offset: number, summary: Preview) {
+  const { workspace, clients, sourceId, added } = summary;
+  const destination = [
+    "Workspace " + workspace,
+    sourceId && "Append to " + sourceId,
+    "Read access   " + (clients.join(", ") || "No clients"),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return recordScreens(page.position, page.records).map((screen) => {
+    const first = offset + screen.first - page.position + 1;
+    const last = first + screen.last - screen.first;
+    const range = first === last ? "Addition " + first : `Additions ${first}–${last}`;
+    const more = added - last;
+    const progress = [
+      `${range} of ${added}`,
+      screen.continued && `R${screen.first} continued`,
+      screen.continues && !screen.continued && `R${screen.last} continues`,
+      more > 0 && (more === 1 ? "1 more Record" : more + " more Records"),
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    return [screen.text, progress, destination].join("\n\n");
+  });
+}
+
 const review = Effect.fn(function* (
   settings: CliSettings,
   ask: Ask,
   summary: Preview,
   previewId: string,
 ) {
-  const controls = ` · type save to add ${summary.added} Records to ${summary.workspace} · [Enter] cancel\n`;
+  const count = summary.added === 1 ? "1 Record" : `all ${summary.added} Records`;
+  const controls = ` · type save to add ${count} · [Enter] cancel\n`;
   let offset = 0;
   let screen = introduction(summary, settings);
   let remaining: string[] = [];
@@ -118,7 +145,7 @@ const review = Effect.fn(function* (
     if (answer === "review") offset = 0;
     else if (remaining.length) {
       yield* requestImport(settings, { action: "continue", previewId });
-      screen = `Additions through ${offset} of ${summary.added} (continued)\n\n${remaining.shift()}`;
+      screen = remaining.shift()!;
       continue;
     }
     const data = yield* requestImport(settings, {
@@ -127,11 +154,9 @@ const review = Effect.fn(function* (
       offset,
     });
     const page = yield* Schema.decodeUnknownEffect(Page)(data);
-    const from = offset + 1;
+    remaining = reviewScreens(page, offset, summary);
     offset += page.records.length;
-    remaining = recordScreens(page.position, page.records);
-    screen =
-      "Additions " + from + "–" + offset + " of " + summary.added + "\n\n" + remaining.shift();
+    screen = remaining.shift()!;
   }
 });
 

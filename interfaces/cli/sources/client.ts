@@ -2,7 +2,7 @@ import { parseRecordRef } from "@friction/sources/core";
 import { Effect, Schema } from "effect";
 import { developerRequest } from "../developer-client.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
-import { recordScreens, visible } from "../record-display.ts";
+import { displayRecords, recordScreens, visible } from "../record-display.ts";
 import {
   sourcesPath,
   Catalog,
@@ -89,12 +89,17 @@ const show = Effect.fn(function* (
     });
     const page = yield* Schema.decodeUnknownEffect(SourcePage)(data);
     const records = page.map(({ record, ...metadata }) => ({ ...record, ...metadata }));
+    if (output) output += "\n\n";
+    if (!ask) {
+      output += displayRecords(position, records);
+      position += page.length;
+      continue;
+    }
     const screens = recordScreens(position, records);
     position += page.length;
-    if (output) output += "\n\n";
     for (const [index, screen] of screens.entries()) {
-      output += screen;
-      if (!ask || (position > through && index === screens.length - 1)) continue;
+      output += screen.text;
+      if (position > through && index === screens.length - 1) continue;
       const answer = yield* ask(output + "\n\n[n]ext · [Enter] close\n");
       if (!["n", "next"].includes(answer.trim().toLowerCase())) return "Closed Source " + id + ".";
       output = "";

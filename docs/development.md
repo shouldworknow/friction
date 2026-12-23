@@ -68,9 +68,9 @@ With the server running, open a terminal in your project and use the [CLI path s
 
 The server looks up UUIDs under its own `$CODEX_HOME/sessions` (default `~/.codex/sessions`). Use a path if several files match. For any command in this section, add `--workspace harbor` to select a Workspace for that invocation. Put `--dev` before the command to use the development instance.
 
-Check the destination, clients with read access and any omitted or pending turns. **Automatic masking can miss sensitive information.** Press `r` then Enter to review the proposed Records and `n` for the next page. Type `save` to accept all additions or press Enter at an empty prompt to cancel. Import requires an interactive terminal.
+Check the destination, clients with read access and any omitted or pending turns. **Automatic masking can miss sensitive information.** Press `r` then Enter to review the proposed Records and `n` for the next page. Each screen shows which additions are visible, who has read access and whether a Record continues. Type `save` to accept all additions, including any you skipped, or press Enter at an empty prompt to cancel. Import requires an interactive terminal.
 
-Run the same import again to append newly completed turns. Friction skips duplicates and refuses to overwrite conflicting history. If the preview expires or the Workspace, grants or saved history change, review a fresh preview. If Friction flags a possible prior disclosure, check the cited Records, review Workspace access and rotate any exposed credentials. See [what Friction keeps and masks](../capabilities/ingestion/README.md).
+Run the same import again to append newly completed turns. Friction skips duplicates and refuses to overwrite conflicting history. If the preview expires or the Workspace, grants or saved history change, review a fresh preview. If Friction flags a possible prior disclosure, use the printed command to inspect the cited Records, review Workspace access and rotate any exposed credentials. Reimporting can preserve the same sensitive text. Verify a sanitized replacement before removing a Source. See [what Friction keeps and masks](../capabilities/ingestion/README.md).
 
 #### Inspect or remove a Source
 
@@ -79,10 +79,11 @@ Use the Source ID from the import result or `sources list`. It differs from the 
 ```sh
 "$friction_node" "$friction_cli" sources list
 "$friction_node" "$friction_cli" sources show "$source_id"
+"$friction_node" "$friction_cli" sources show "${source_id}.R3"
 "$friction_node" "$friction_cli" sources remove "$source_id"
 ```
 
-`show` pages through saved Records with their citations. Use `n` to continue or Enter to close. Redirecting output writes the full Source, so keep the destination private.
+`show` accepts a Source ID for all its Records or a citation such as `src_….R3` for one Record. Use `n` to continue or Enter to close. Redirecting output writes the full selection, so keep the destination private.
 
 Removal requires typing `remove` in a terminal. It deletes the Source and its Records from this Workspace and invalidates their citations. The original transcript and copies in other Workspaces remain intact. Reimporting creates a new Source ID.
 

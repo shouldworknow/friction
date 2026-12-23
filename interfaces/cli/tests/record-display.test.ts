@@ -2,7 +2,7 @@ import { expect, test } from "vite-plus/test";
 import { recordScreens } from "../record-display.ts";
 
 test("Record inspection distinguishes automatic redactions from legacy acknowledged warnings", () => {
-  const [screen] = recordScreens(1, [
+  const [first] = recordScreens(1, [
     {
       kind: "request",
       turn: 1,
@@ -16,6 +16,7 @@ test("Record inspection distinguishes automatic redactions from legacy acknowled
       acknowledgedWarnings: [{ reason: "Possible provider credential" }],
     },
   ]);
+  const screen = first?.text;
   expect(screen).toContain("Redaction (credential)  Credential in context");
   expect(screen?.match(/Credential in context/g)).toHaveLength(1);
   expect(screen).toContain("Redaction (omission)  Incomplete inspection");
