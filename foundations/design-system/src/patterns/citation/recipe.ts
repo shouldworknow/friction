@@ -1,30 +1,32 @@
-import { defineRecipe } from "@pandacss/dev";
+import { defineSlotRecipe } from "@pandacss/dev";
 
 import { currentItem } from "../../theme/current.ts";
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
-import type { StrictRecipe } from "../../theme/strict.ts";
+import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-export const citation = defineRecipe({
+/** Evidence cited in parentheses, as in writing, at the size of the text it follows. */
+export const citation = defineSlotRecipe({
   className: "citation",
-  description: "A link from a statement to the evidence that shows it, such as a step of a run.",
+  description: "Links from a statement to the evidence that shows it, such as steps of a run.",
+  slots: ["root", "link"],
   base: {
-    paddingInline: "1",
-    textStyle: "record.12",
-    // A link's color, framed rather than underlined so it reads apart from the words it follows.
-    color: "link.text",
-    whiteSpace: "nowrap",
-    textDecorationLine: "none",
-    borderWidth: "thin",
-    borderStyle: "solid",
-    borderColor: "border.default",
-    borderRadius: "sm",
-    transitionProperty: "background-color, border-color",
-    transitionDuration: "fast",
-    transitionTimingFunction: "standard",
-    _hover: { borderColor: "border.control" },
-    // The evidence shown beside the statement.
-    "&[aria-current=true]": { ...currentItem, borderColor: "border.control" },
-    _focusVisible: { ...focusUnderline, ...focusTint },
+    // Its parentheses and commas quieter than the evidence they hold.
+    root: { color: "text.muted", whiteSpace: "nowrap" },
+    // A link, quieter than the words it follows until hovered.
+    link: {
+      borderRadius: "sm",
+      color: "link.text",
+      textDecorationLine: "underline",
+      textDecorationColor: "link.underline",
+      textUnderlineOffset: "3px",
+      transitionProperty: "background-color, text-decoration-color",
+      transitionDuration: "fast",
+      transitionTimingFunction: "standard",
+      _hover: { textDecorationColor: "currentColor" },
+      // The evidence shown beside the statement.
+      "&[aria-current=true]": { ...currentItem, textDecorationColor: "currentColor" },
+      _focusVisible: { ...focusUnderline, ...focusTint },
+    },
   },
   staticCss: ["*"],
-} satisfies StrictRecipe);
+} satisfies StrictSlotRecipe<"root" | "link">);

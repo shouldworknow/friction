@@ -120,7 +120,6 @@ export const friction = definePreset({
     recipes: {
       badge,
       button,
-      citation,
       heading,
       icon,
       inline,
@@ -134,6 +133,7 @@ export const friction = definePreset({
       announcer,
       breadcrumbs,
       choice,
+      citation,
       commandPalette,
       dialog,
       disclosure,

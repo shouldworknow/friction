@@ -52,11 +52,14 @@ export const RequestAndResponse: Story = {
     // surrounding interactions as a citation does.
     const origin = within(record).getByRole("link", { name: "R2 S14, Run 2, step 14" });
     await expect(origin).toHaveAttribute("href", "#run-2-step-14");
-    // Without a link, still in the notation's monospace, and copied with a space.
+    // Without a link, still in parentheses in the notation's monospace, and copied with a space.
     const response = canvas.getByRole("figure", { name: "Response, Run 2, step 14" });
-    const brief = within(response).getByText("R2 S14");
+    const brief = within(response).getByText("(R2 S14)");
     await expect(getComputedStyle(brief).fontFamily).toBe(getComputedStyle(origin).fontFamily);
-    await expect(response.querySelector("figcaption > span")?.textContent).toBe("Response R2 S14");
+    await expect(response.querySelector("figcaption > span")?.textContent).toBe(
+      "Response (R2 S14)",
+    );
+    await expect(record.querySelector("figcaption > span")?.textContent).toBe("Request (R2 S14)");
     // Verbatim: line breaks and indentation stay as captured.
     await expect(record.querySelector("pre")?.textContent).toBe(request);
     // Its copy button's corners follow the record's, as hover and focus fill it.

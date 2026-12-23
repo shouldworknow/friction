@@ -51,7 +51,8 @@ export const charactersShown = 2000;
  *   such as a response cut short, shows as text.
  *
  * Give it an origin, such as R2 S14 for step 14 of run 2, which cites it
- * like a `Citation` and can lead to the surrounding interactions. Leave it
+ * like a `Citation`, as (R2 S14), and can lead to the surrounding
+ * interactions. Leave it
  * out where the surroundings say, as within a step of a run.
  *
  * ## Avoid
@@ -83,9 +84,11 @@ export function Record({ label, origin, format = "text", children }: RecordProps
               {/* A space, so the caption copies as it reads. */}{" "}
               <span className={styles.origin}>
                 {origin.href === undefined ? (
-                  origin.label
+                  `(${origin.label})`
                 ) : (
-                  <Citation label={origin.label} name={origin.name} href={origin.href} />
+                  <Citation
+                    evidence={[{ label: origin.label, name: origin.name, href: origin.href }]}
+                  />
                 )}
               </span>
             </>

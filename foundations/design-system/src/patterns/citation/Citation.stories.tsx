@@ -23,26 +23,35 @@ type Story = StoryObj<typeof meta>;
 
 const tooltip = (name: string) => screen.queryByText(name, { ignore: "a, a *" });
 
+const step14 = { label: "R2 S14", name: "Run 2, step 14", href: "#run-2-step-14" };
+
 /** Try each prop. */
 export const Playground: Story = {
-  args: { label: "R2 S14", name: "Run 2, step 14", href: "#run-2-step-14" },
+  args: { evidence: [step14] },
 };
 
 /**
- * Cites the evidence for a statement briefly, in a link's color and framed,
- * with its full name in a tooltip. The evidence shown beside the statement is
- * marked. Copying the statement copies only what's shown.
+ * Cites the evidence for a statement in parentheses, as in writing, at the
+ * size of the text, each piece a link with its full name in a tooltip. Two
+ * steps of one run name the run once. The evidence shown beside the
+ * statement is marked. Copying the statement copies what's shown.
  */
 export const InAStatement: Story = {
   name: "In a statement",
-  args: { label: "R2 S14", name: "Run 2, step 14", href: "#run-2-step-14" },
+  args: { evidence: [step14] },
   render: () => (
     <Reading>
       <p>
         Agents asked for a cycle from 4 to 15 January{" "}
-        <Citation label="R2 S14" name="Run 2, step 14" href="#run-2-step-14" current />, then
-        assigned two weeks of work{" "}
-        <Citation label="R2 S15" name="Run 2, step 15" href="#run-2-step-15" />.
+        <Citation evidence={[{ ...step14, current: true }]} />, and the server quietly ended it on
+        12 January. They then planned two weeks of work into ten days{" "}
+        <Citation
+          evidence={[
+            { label: "R2 S15", name: "Run 2, step 15", href: "#run-2-step-15" },
+            { label: "S16", name: "Run 2, step 16", href: "#run-2-step-16" },
+          ]}
+        />
+        .
       </p>
     </Reading>
   ),
@@ -50,11 +59,15 @@ export const InAStatement: Story = {
     // The brief form comes first, so a person can say what they see.
     const shown = canvas.getByRole("link", { name: "R2 S14, Run 2, step 14" });
     const next = canvas.getByRole("link", { name: "R2 S15, Run 2, step 15" });
+    await expect(canvas.getByRole("link", { name: "S16, Run 2, step 16" })).toBeVisible();
     await expect(shown).toHaveAttribute("aria-current", "true");
     await expect(next).not.toHaveAttribute("aria-current");
     await expect(getComputedStyle(next).color).toBe(
       whenForced(getComputedStyle(next).color, resolvedColor("link.text", canvasElement)),
     );
+    // At the size of the text it follows.
+    const paragraph = canvasElement.querySelector("p")!;
+    await expect(getComputedStyle(next).fontSize).toBe(getComputedStyle(paragraph).fontSize);
     await expect(computedStyle(shown, "background-color", "outline-style")).toEqual(
       whenForced(
         { "background-color": systemColor("Canvas"), "outline-style": "solid" },
@@ -66,9 +79,9 @@ export const InAStatement: Story = {
     );
 
     const selection = getSelection()!;
-    selection.selectAllChildren(canvasElement.querySelector("p")!);
+    selection.selectAllChildren(paragraph);
     await expect(selection.toString()).toBe(
-      "Agents asked for a cycle from 4 to 15 January R2 S14, then assigned two weeks of work R2 S15.",
+      "Agents asked for a cycle from 4 to 15 January (R2 S14), and the server quietly ended it on 12 January. They then planned two weeks of work into ten days (R2 S15, S16).",
     );
     selection.removeAllRanges();
 

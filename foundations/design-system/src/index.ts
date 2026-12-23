@@ -175,7 +175,7 @@ export {
   type InterpretationProps,
 } from "./patterns/interpretation/Interpretation.tsx";
 export { Actor, type ActorKind, type ActorProps } from "./patterns/actor/Actor.tsx";
-export { Citation, type CitationProps } from "./patterns/citation/Citation.tsx";
+export { Citation, type CitationProps, type CitedEvidence } from "./patterns/citation/Citation.tsx";
 export { Record, type RecordProps } from "./patterns/record/Record.tsx";
 export {
   mostSquares,
