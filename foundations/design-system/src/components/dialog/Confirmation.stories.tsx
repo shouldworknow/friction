@@ -192,13 +192,13 @@ export const Failing: Story = {
 /**
  * While the action is under way, the confirmation says so and stays open:
  * the action can no longer be cancelled, so focus moves to it, even in
- * browsers that leave focus on cancel when the action is clicked. It closes
- * once the action is done.
+ * browsers that leave focus on cancel when the action is clicked. Neither
+ * Escape nor its close button closes it. It closes once the action is done.
  */
 export const Deleting: Story = {
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
-  render: () => <DeleteInvestigation takes={400} />,
+  render: () => <DeleteInvestigation takes={800} />,
   play: async ({ userEvent }) => {
     deleted.mockClear();
     const confirmation = await openFromTheMenu(userEvent);
@@ -213,15 +213,14 @@ export const Deleting: Story = {
     await expect(cancel).toBeDisabled();
     await userEvent.keyboard("{Escape}");
     await staysOpen(confirmation);
+    await userEvent.click(dialog.getByRole("button", { name: "Close" }));
+    await staysOpen(confirmation);
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     await expect(deleted).toHaveBeenCalledOnce();
   },
 };
 
-/**
- * A click outside doesn't dismiss it, since it asks for a decision, but
- * Escape and its close button do, as a dialog's.
- */
+/** A click outside doesn't dismiss it, since it asks for a decision, but Escape does. */
 export const ClickOutside: Story = {
   name: "Click outside",
   // Tests behaviour only: off the sidebar and docs page, still tested.
@@ -234,14 +233,29 @@ export const ClickOutside: Story = {
     await staysOpen(confirmation);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    const again = within(await openFromTheMenu(userEvent));
-    // Its close button comes last for the keyboard, after the decision.
-    await waitFor(() => expect(again.getByRole("button", { name: "Cancel" })).toHaveFocus());
+  },
+};
+
+/**
+ * Its close button, last for the keyboard, after the decision, declines it
+ * as cancel does, returning focus to what opened it.
+ */
+export const CloseButton: Story = {
+  name: "Close button",
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  render: () => <DeleteInvestigation />,
+  play: async ({ userEvent }) => {
+    deleted.mockClear();
+    const dialog = within(await openFromTheMenu(userEvent));
+    await waitFor(() => expect(dialog.getByRole("button", { name: "Cancel" })).toHaveFocus());
     await userEvent.tab();
-    await expect(again.getByRole("button", { name: "Delete investigation" })).toHaveFocus();
+    await expect(dialog.getByRole("button", { name: "Delete investigation" })).toHaveFocus();
     await userEvent.tab();
-    await expect(again.getByRole("button", { name: "Close" })).toHaveFocus();
+    await expect(dialog.getByRole("button", { name: "Close" })).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    await expect(deleted).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByRole("button", { name: "More actions" })).toHaveFocus());
   },
 };

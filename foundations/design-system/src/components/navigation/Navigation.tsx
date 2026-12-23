@@ -51,8 +51,9 @@ export interface NavigationWorkspaceProps {
   /** The workspace's name, which its initial stands beside. */
   name: string;
   /**
-   * What the menu holds: such as the workspace's settings and members,
-   * other workspaces to switch to, and the person's own account.
+   * What the menu holds, set apart by separators: such as the workspace's
+   * settings and members, other workspaces to switch to, in a group named
+   * "Switch workspace", and the person's own account.
    */
   children: ReactNode;
 }

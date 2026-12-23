@@ -60,11 +60,13 @@ export interface ConfirmationProps {
  * - Focus starts on cancel, so a hurried Enter is harmless, and returns to
  *   what opened it when it closes.
  * - Escape, its cancel action or the close button in its corner closes it,
- *   as a dialog's do. Unlike a dialog, a click outside doesn't, since it asks
- *   for a decision.
+ *   as in a dialog, and the close button comes last for the keyboard, after
+ *   the decision. Unlike a dialog, a click outside doesn't, since it asks for
+ *   a decision.
  * - The page's shortcuts, such as ⌘K, pause while it's open.
- * - While the action is under way, focus moves to it, since cancel and the
- *   close button are then disabled, and it's announced as unavailable.
+ * - While the action is under way, focus moves to it, since cancel is then
+ *   disabled, and it's announced as unavailable. The close button stays
+ *   focusable, so its name can be read, but is announced as unavailable too.
  *   Escape no longer closes it.
  */
 export function Confirmation({

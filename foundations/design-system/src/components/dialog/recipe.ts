@@ -26,7 +26,9 @@ export const dialog = defineSlotRecipe({
       padding: "4",
       overflowY: "auto",
     },
+    // Its close button sits in its corner.
     popup: {
+      position: "relative",
       layerStyle: "modal",
       // Focused itself where it starts there, it's plainly where focus is.
       outlineStyle: "none",
@@ -41,7 +43,8 @@ export const dialog = defineSlotRecipe({
       padding: "5",
       ...appear("fromCentre"),
     },
-    header: { display: "flex", flexDirection: "column", gap: "2" },
+    // Its title keeps clear of the close button.
+    header: { display: "flex", flexDirection: "column", gap: "2", paddingInlineEnd: "8" },
     description: { textStyle: "interface.14", color: "text.muted" },
     // The completing action comes last, where the eye ends.
     actions: {
@@ -60,13 +63,6 @@ export const dialog = defineSlotRecipe({
       alignItems: "center",
       height: "line",
       textStyle: "reading.16",
-    },
-  },
-  variants: {
-    // A dialog a person can close from its corner, unlike a confirmation,
-    // which asks for a decision. Its title keeps clear of the close button.
-    closable: {
-      true: { popup: { position: "relative" }, header: { paddingInlineEnd: "8" } },
     },
   },
   staticCss: ["*"],

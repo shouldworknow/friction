@@ -82,8 +82,8 @@ const lefts = (elements: Element[]) =>
   );
 
 /**
- * Actions on something, such as a record, behind a button with only an icon,
- * which names them in its tooltip, so they need no heading of their own. An
+ * Actions on something, such as a record, behind a button with only an icon
+ * beside it, which names them in its tooltip, so they need no heading. An
  * icon can lead an action; labels line up whether or not one does.
  */
 export const Actions: Story = {

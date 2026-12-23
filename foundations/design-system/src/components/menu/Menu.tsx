@@ -108,8 +108,9 @@ export interface MenuCheckboxItemProps {
  *
  * Set groups of items apart with `Separator`. Name a group with `Group` only
  * where its items need a heading to be understood, such as the values of a
- * filter's field, or a choice, such as "Sort by": the trigger already names
- * what a menu's actions act on.
+ * filter's field, as in a `FilterBar`, or other workspaces to switch to: a
+ * menu opened from beside something, or from a trigger that names it, needs
+ * none. A `RadioGroup` always names its choice, such as "Sort by".
  * An action that can't be undone, such as deleting, is destructive and comes
  * last, after a separator; it opens a `Confirmation`.
  *

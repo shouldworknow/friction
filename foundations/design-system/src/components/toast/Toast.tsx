@@ -68,7 +68,8 @@ const { viewport } = toast();
  * Toasts that arrive together, such as three runs finishing, stack in the
  * corner: the newest in front and the two before it peeking above it. Pointing
  * at the stack, or moving focus into it, fans it out, newest at the bottom.
- * Three show at a time: beyond that, the oldest makes way for the newest.
+ * Three show at a time, so they never cover much of the page: beyond that,
+ * the oldest makes way for the newest.
  *
  * ## Avoid
  *

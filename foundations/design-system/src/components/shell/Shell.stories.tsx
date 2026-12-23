@@ -73,11 +73,9 @@ const workspaceMenu = (
       <Menu.LinkItem href="#side-project">Side project</Menu.LinkItem>
     </Menu.Group>
     <Menu.Separator />
-    <Menu.Group label="Your account">
-      <Menu.LinkItem href="#preferences">Preferences</Menu.LinkItem>
-      <ShortcutsItem />
-      <Menu.Item icon={LogOut}>Sign out</Menu.Item>
-    </Menu.Group>
+    <Menu.LinkItem href="#preferences">Preferences</Menu.LinkItem>
+    <ShortcutsItem />
+    <Menu.Item icon={LogOut}>Sign out</Menu.Item>
   </Navigation.Workspace>
 );
 

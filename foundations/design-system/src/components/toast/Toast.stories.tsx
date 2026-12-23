@@ -374,7 +374,7 @@ export const StackedFromTheKeyboard: Story = {
  */
 export const AtMostThree: Story = {
   name: "At most three",
-  // Tests behaviour only: the description says why there are three.
+  // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => (
     <ToastProvider>

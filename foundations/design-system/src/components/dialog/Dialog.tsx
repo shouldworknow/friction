@@ -6,7 +6,7 @@ import { dialog, heading } from "../../../styled-system/recipes";
 import { Button, type TriggerProps } from "../button/Button.tsx";
 import { ShortcutLayer } from "../shortcut/ShortcutProvider.tsx";
 
-const styles = dialog({ closable: true });
+const styles = dialog();
 
 export type DialogRootProps = Pick<
   ComponentProps<typeof BaseDialog.Root>,
@@ -81,14 +81,8 @@ function Trigger(props: DialogTriggerProps) {
 }
 
 function Popup({ title, description, children, initialFocus = "control" }: DialogPopupProps) {
-  const popup = useRef<HTMLDivElement>(null);
   return (
-    <DialogFrame
-      title={title}
-      description={description}
-      initialFocus={initialFocus === "dialog" ? popup : true}
-      popup={popup}
-    >
+    <DialogFrame title={title} description={description} initialFocus={initialFocus}>
       {children}
     </DialogFrame>
   );
@@ -98,9 +92,8 @@ interface DialogFrameProps {
   title: string;
   description?: string | undefined;
   children: ReactNode;
-  /** What to focus first: the first control (`true`), or an element. */
-  initialFocus: true | RefObject<HTMLElement | null>;
-  popup?: RefObject<HTMLDivElement | null>;
+  /** What to focus first: the first control, the dialog itself, or an element, such as cancel. */
+  initialFocus: "control" | "dialog" | RefObject<HTMLElement | null>;
   /** Whether closing is unavailable, such as while a confirmed action is under way. */
   closeDisabled?: boolean;
 }
@@ -115,14 +108,16 @@ export function DialogFrame({
   description,
   children,
   initialFocus,
-  popup,
   closeDisabled = false,
 }: DialogFrameProps) {
+  const popup = useRef<HTMLDivElement>(null);
+  const focus =
+    initialFocus === "control" ? true : initialFocus === "dialog" ? popup : initialFocus;
   return (
     <BaseDialog.Portal>
       <BaseDialog.Backdrop className={styles.backdrop} />
       <BaseDialog.Viewport className={styles.viewport}>
-        <BaseDialog.Popup ref={popup} initialFocus={initialFocus} className={styles.popup}>
+        <BaseDialog.Popup ref={popup} initialFocus={focus} className={styles.popup}>
           <ShortcutLayer>
             <div className={styles.header}>
               <BaseDialog.Title className={heading({ size: "16" })}>{title}</BaseDialog.Title>
