@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ArrowUpDown, Check, Minus } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { choice, table, tableCell } from "../../../styled-system/recipes";
-import { DefaultLayout } from "../empty/View.tsx";
+import { DefaultLayout } from "../empty/layout.ts";
 import { Icon } from "../icon/Icon.tsx";
 import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";

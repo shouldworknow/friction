@@ -20,7 +20,7 @@ the scenes, along with colors outside the theme and colors with no
 forced-colors treatment. Then the full suite and repeated runs of the scene
 stories passed.
 
-Two process lessons. `vp test run --update` with a path still updated every
-story, so a baseline could come from a full run and then fail in a narrower
+Two process lessons. `vp test run --update` with a path updated every story in
+two of three tries, so a baseline could come from a full run and then fail in a narrower
 one. And a threshold wouldn't have been the right fix: the comparison is
 strict on purpose, and loosening it would have hidden faint changes elsewhere.

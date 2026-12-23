@@ -38,11 +38,24 @@ describe.each(files)("%s", (name) => {
     expect(marked.filter((role) => !roles.includes(role!))).toEqual([]);
     // A color of its own would ignore the theme.
     expect(svg).not.toMatch(/\s(?:fill|stroke|stop-color)="(?!none"|url\()[^"]*"/u);
+    expect(svg).not.toMatch(/\sstyle=|<style/u);
   });
 
   test("says what each color becomes in forced colors, or leaves it out", () => {
     expect(unforced(svg, "fill")).toEqual([]);
     expect(unforced(svg, "stroke")).toEqual([]);
+    // Only faces and ink: anything else, such as a typo, keeps its theme color.
+    expect(svg.match(/data-forced-(?:fill|stroke)="(?!face"|ink")[^"]*"/gu)).toBeNull();
+  });
+
+  test("outlines its shapes in forced colors, where their fill turns to the canvas", () => {
+    const unoutlined = elements(svg)
+      .filter((element) => element.includes('data-forced-fill="face"'))
+      .filter((element) => !element.includes('data-forced-stroke="ink"'))
+      .filter((element) => !element.includes("data-hidden"))
+      // The soil is the background, so it needs no outline.
+      .filter((element) => !element.includes('data-fill="soil"'));
+    expect(unoutlined).toEqual([]);
   });
 
   test("shades without gradients, which screenshots can't hold", () => {
@@ -52,5 +65,10 @@ describe.each(files)("%s", (name) => {
   test("makes each of its ids unique where it's drawn", () => {
     const ids = [...svg.matchAll(/\bid="([^"]*)"/gu)].map(([, id]) => id);
     expect(ids.filter((id) => !id!.includes("{id}"))).toEqual([]);
+    // And refers only to its own, which the same replacement keeps in step.
+    const references = [...svg.matchAll(/(?:url\(|href=")#([^)"]*)/gu)].map(
+      ([, reference]) => reference,
+    );
+    expect(references.filter((reference) => !ids.includes(reference))).toEqual([]);
   });
 });

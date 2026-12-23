@@ -17,8 +17,8 @@ export type Scene = ViewScene | "notFound";
 
 // Each scene is an SVG file that marks every color with its role, such as
 // `data-fill="soil"`, so the recipe paints it from the theme, and with what it
-// becomes in forced colors. Its ids end in `{id}`, made unique where it's
-// drawn, so two copies on a page, such as in light and dark, keep their own.
+// becomes in forced colors. Its ids hold `{id}`, replaced where it's drawn, so
+// two copies on a page, such as in light and dark, keep their own.
 // Shade with translucent shapes rather than gradients: the test browser draws
 // gradients slightly differently from run to run, so screenshots can't hold.
 const scenes: Record<Scene, string> = {

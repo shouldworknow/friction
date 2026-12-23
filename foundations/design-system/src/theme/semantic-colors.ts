@@ -255,12 +255,9 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" },
     },
   },
-  // The mole's world, drawn in the scenes of empty views.
+  // The mole's world, drawn in the scenes of empty views. Above the ground, a
+  // scene shows the surface behind it.
   illustration: {
-    sky: {
-      description: "Above the ground. The page's own color, so a scene's edge doesn't show.",
-      value: { base: "{colors.white}", _dark: "{colors.gray.dark.2}" },
-    },
     soil: {
       description: "The ground, in cross-section.",
       value: { base: "{colors.illustration.light.soil}", _dark: "{colors.illustration.dark.soil}" },
@@ -295,11 +292,11 @@ export const semanticColors = defineSemanticTokens.colors({
       description: "Roots and their stumps.",
       value: { base: "{colors.illustration.light.root}", _dark: "{colors.illustration.dark.root}" },
     },
-    rubble: {
-      description: "Loose soil and stone, such as a lens's handle.",
+    handle: {
+      description: "The lens's handle.",
       value: {
-        base: "{colors.illustration.light.rubble}",
-        _dark: "{colors.illustration.dark.rubble}",
+        base: "{colors.illustration.light.handle}",
+        _dark: "{colors.illustration.dark.handle}",
       },
     },
     nest: {

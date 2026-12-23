@@ -6,6 +6,7 @@ import type { StrictSlotRecipe } from "../../theme/strict.ts";
 // The roles a scene marks its colors with, each painted from the theme's
 // illustration color of the same name.
 const illustration = semanticColors.illustration;
+// Object.keys gives plain strings: this narrows them to the roles' names.
 const roles = Object.keys(illustration).filter(
   (role): role is keyof typeof illustration => role in illustration,
 );

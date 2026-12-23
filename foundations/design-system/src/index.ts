@@ -24,7 +24,8 @@ export { Confirmation, type ConfirmationProps } from "./components/dialog/Confir
 export { Disclosure, type DisclosureProps } from "./components/disclosure/Disclosure.tsx";
 export { ErrorState, type ErrorStateProps } from "./components/empty/ErrorState.tsx";
 export { Empty, type EmptyProps } from "./components/empty/Empty.tsx";
-export type { EmptyLayout } from "./components/empty/View.tsx";
+export type { EmptyLayout } from "./components/empty/layout.ts";
+export type { Scene, ViewScene } from "./components/empty/Drawing.tsx";
 export {
   Count,
   type CountProps,

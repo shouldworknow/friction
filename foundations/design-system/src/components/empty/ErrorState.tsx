@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 
 import type { Situation } from "./Drawing.tsx";
-import { type EmptyLayout, View } from "./View.tsx";
+import type { EmptyLayout } from "./layout.ts";
+import { View } from "./View.tsx";
 
 export interface ErrorStateProps {
   /**
@@ -22,10 +23,9 @@ export interface ErrorStateProps {
    */
   detail?: string;
   /**
-   * A page, for a whole view, says it in a block, beneath the scene of the
-   * tunnel that turns back where something isn't found; inline, for part of
-   * one, such as a pane, says it in a row. Within a table's message, inline
-   * is the default.
+   * A page, for a whole view, says it in a block; inline, for part of one,
+   * such as a pane, says it in a row. Within a table's message, inline is the
+   * default.
    */
   layout?: EmptyLayout;
 }
@@ -44,8 +44,8 @@ export interface ErrorStateProps {
  *   does exist.
  * - As a **page** for a whole view, or **inline** for part of one, such as a
  *   `Table.Message`, a pane or a tab's panel, in a row. On a page, something
- *   not found draws the tunnel that turns back short of the mole's nest; a
- *   failure says what failed in words, with the error's icon.
+ *   not found draws its scene; a failure says what failed in words, with the
+ *   error's icon.
  * - With `detail` for a report, such as the error and a request's
  *   identifier. It stays hidden until asked for, and can be copied.
  *

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { FilterX, Play, Plus } from "lucide-react";
+import { FilterX, Plus } from "lucide-react";
 import { expect } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
@@ -22,8 +22,8 @@ const meta = {
       mapping: {
         None: undefined,
         Button: (
-          <Button size="small" icon={Play}>
-            Start a Run
+          <Button size="small" icon={Plus}>
+            New Investigation
           </Button>
         ),
       },
@@ -40,14 +40,14 @@ export const Playground: Story = {
     scene: "experiences",
     title: "No Experiences yet",
     description:
-      "An Experience is what it’s like for an Actor to use your software. Start a Run to record the first one.",
+      "An Experience is what it’s like for an Actor to use your software. Start an Investigation to see the first one.",
   },
 };
 
 /**
  * A whole view with nothing yet draws its scene from the mole's world, says
  * what the view is for and offers the one action that fills it. Findings
- * draws roots across the mole's way, since Findings are what gets in the way.
+ * draws roots across the mole's way: Friction, which Findings bring to light.
  * What it says reads from the scene's edge, in a block centered in the view.
  */
 export const NothingYet: Story = {
@@ -56,10 +56,10 @@ export const NothingYet: Story = {
     scene: "findings",
     title: "No Findings yet",
     description:
-      "Findings show what helps an Actor and what gets in their way. Friction looks for them once the first Run finishes.",
+      "Findings show what helps an Actor and what gets in their way. Friction looks for them once an Investigation’s first Run finishes.",
     action: (
-      <Button size="small" icon={Play}>
-        Start a Run
+      <Button size="small" icon={Plus}>
+        New Investigation
       </Button>
     ),
   },
@@ -71,7 +71,7 @@ export const NothingYet: Story = {
     await expectDrawingInPlace(canvasElement);
     // One leading edge for the words and the action.
     const title = canvas.getByText("No Findings yet");
-    const action = canvas.getByRole("button", { name: "Start a Run" });
+    const action = canvas.getByRole("button", { name: "New Investigation" });
     await expect(action.getBoundingClientRect().left).toBe(title.getBoundingClientRect().left);
     // Its action follows the words rather than leading: a small button, with
     // an icon that says what it does at a glance.
@@ -95,10 +95,10 @@ export const Experiences: Story = {
     scene: "experiences",
     title: "No Experiences yet",
     description:
-      "An Experience is what it’s like for an Actor to use your software. Start a Run to record the first one.",
+      "An Experience is what it’s like for an Actor to use your software. Start an Investigation to see the first one.",
     action: (
-      <Button size="small" icon={Play}>
-        Start a Run
+      <Button size="small" icon={Plus}>
+        New Investigation
       </Button>
     ),
   },
@@ -125,7 +125,10 @@ export const Investigations: Story = {
   },
 };
 
-/** Changes draws the roots cut and the way to the nest cleared. */
+/**
+ * Changes draws the roots cut and the mole still on its way, since Runs
+ * before and after a Change show whether it helped.
+ */
 export const Changes: Story = {
   args: {
     scene: "changes",

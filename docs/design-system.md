@@ -60,7 +60,7 @@ Use plain language and the terms in the [glossary](glossary.md). Name actions by
 
 ### Color
 
-Define primitive color scales in OKLCH so steps are perceptually consistent. Give each step a fixed role: backgrounds, borders, solid fills, then text. Define dark scales independently rather than reversing light ones.
+Define primitive color scales in OKLCH so steps are perceptually consistent. Give each step a fixed role: backgrounds, borders, solid fills, then text. Define dark scales independently rather than reversing light ones. Illustration colors are the exception: name them for what they draw, since a scene isn't built from scales.
 
 Use neutral grays, without hue, and a near-black dark theme. Use aubergine as the accent, for Friction’s mark, its interpretation, the primary action of a dialog or form, and the flag that marks the Goal in a drawing. In dark, make the primary action tonal, a deep fill with light text and a 3:1 edge, so it doesn’t glare. Keep selection, the current item and links neutral or quiet: links use a low-chroma color with a subtle underline. Fill the current item a step past hover, so the two never look alike. Fill a checked checkbox in the strongest neutral, and mark a checked radio button with a ring and a dot in it. Use red for errors a person can fix, amber for what needs attention, such as an interrupted Run, and green for success, each alongside an icon and words. Draw every component’s tones from one set: neutral, success, warning and error for messages and outcomes, each with a text color, a surface and an edge, and Friction’s interpretation for what it classifies, such as a Hypothesis. Tint badges, notices and toasts with their tone’s surface, so the tone shows at a glance; a neutral one keeps its material’s fill. Red also marks actions that can’t be undone, such as deleting: in its text in a menu, and filled in place of the primary action that confirms one. Use red for nothing else. Keep a finished Run neutral, since finishing says nothing about whether its Actor reached the Goal.
 
@@ -82,18 +82,18 @@ Use Lucide icons with a one-pixel stroke, at 16px beside interface text and 12px
 
 ### Drawings
 
-Draw a scene from the mole’s world where a whole view has nothing to show and a scene helps explain why. The mole stands for the Actor, digging towards its Goal: the flag planted in its nest. Friction is the cross-section, showing what happens underground.
+Draw a scene from the mole’s world where a whole view has nothing to show and a scene helps explain why. The mole stands for the Actor, digging towards its Goal: the flag planted in its nest. Each scene is a cross-section, showing what happens underground, where roots across the way stand for Friction.
 
 Until a view has something to show, its own scene says what it’s for, and the words beneath say so and offer the first action:
 
 - **Findings**: roots across the mole’s way.
 - **Experiences**: two moles digging their own ways to the same nest.
 - **Investigations**: a lens showing the mole at a root beneath a sprout.
-- **Changes**: the roots cut and the way cleared.
+- **Changes**: the roots cut and the mole still on its way.
 
 Something that isn’t found, in any view, has one scene: the tunnel turns back short of the nest. Say in words when a view fails to load, with the error’s icon and a way to try again, or has no results for its filters, with a way to clear them.
 
-Draw every scene on the same stage: the same tunnel, nest and mole, heading towards the nest from the left. Draw from the illustration colors, in light and dark, and with lines in the text color in forced colors. Hide scenes from assistive technologies: the words beneath say what happened, and the mole never speaks. Start a scene where the words beneath it start. Keep the mole out of everything else, such as Evidence, panes, tables, dialogs, notices and toasts. Within part of a view, such as a table, a pane or a tab’s panel, say it inline, in a row, with an icon only for a failure.
+Draw every scene on the same stage: the same ground line, scale and mole, with the nest in the same place wherever it appears. Draw from the illustration colors, in light and dark, and with lines in the text color in forced colors. Hide scenes from assistive technologies: the words beneath say what happened, and the mole never speaks. Start a scene where the words beneath it start. Keep the mole out of everything else, such as Evidence, panes, tables, dialogs, notices and toasts. Within part of a view, such as a table, a pane or a tab’s panel, say it inline, in a row, with an icon only for a failure.
 
 ### Space and surfaces
 
@@ -148,6 +148,6 @@ Give each component a docs page generated from its code, so its props stay accur
 - Start its stories with a **Playground** that a person can try every prop in. A compound component lists the props of each part instead, and one opened and closed by its caller, such as a confirmation, lists its props.
 - Make each other story an example worth reading, with a sentence-case name and a description. Render the state it shows, since play functions don't run on docs pages: they check it. Tag stories that only test behaviour `!dev` and `!autodocs`, which keeps them off the sidebar and the page while they still run.
 
-The design system lives in `foundations/design-system`. Run its Storybook with `vp run storybook` from the root. `vp test` runs every story as a test, with accessibility checks, under the light and dark system settings and with forced colors. It compares each story's final state with a reference screenshot in `screenshots/`. References come from Linux, as in CI, and other systems skip the comparison. After an intended visual change, run `vp test run --update` on Linux and review the changed images. When a comparison fails in CI, the run's `screenshot-diffs` artifact holds the actual and diff images, or the new reference for a story that has none.
+The design system lives in `foundations/design-system`. Run its Storybook with `vp run storybook` from the root. `vp test` runs every story as a test, with accessibility checks, under the light and dark system settings and with forced colors. It compares each story's final state with a reference screenshot in `screenshots/`. References come from Linux, as in CI, and other systems skip the comparison. After an intended visual change, run `vp test run --update` on Linux and review the changed images. It can update every story even when given a path, so check which images changed. When a comparison fails in CI, the run's `screenshot-diffs` artifact holds the actual and diff images, or the new reference for a story that has none.
 
 See also [Product vision](product.md), [Strategy](strategy.md), [Experience principles](experience.md), [Engineering principles](engineering.md), [Technology stack](technology-stack.md) and [Development environment](development-environment.md).

@@ -1,5 +1,5 @@
 import { CircleX } from "lucide-react";
-import { createContext, type ReactNode, use } from "react";
+import { type ReactNode, use } from "react";
 
 import { empty } from "../../../styled-system/recipes";
 import { CopyButton } from "../copy/CopyButton.tsx";
@@ -7,18 +7,7 @@ import { Disclosure } from "../disclosure/Disclosure.tsx";
 import { Icon } from "../icon/Icon.tsx";
 import { Text } from "../text/Text.tsx";
 import { Drawing, type Scene, type Situation } from "./Drawing.tsx";
-
-/**
- * How an empty state is laid out: a page for a whole view, with its scene, or
- * inline for part of one, such as a table, a pane or a tab's panel, in a row.
- */
-export type EmptyLayout = "page" | "inline";
-
-/**
- * The layout an empty state takes when none is given: inline within a part of
- * a view that says so, such as a table's message, otherwise a page.
- */
-export const DefaultLayout = createContext<EmptyLayout>("page");
+import { DefaultLayout, type EmptyLayout } from "./layout.ts";
 
 export interface ViewProps {
   situation: Situation;
