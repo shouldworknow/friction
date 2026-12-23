@@ -3,7 +3,6 @@ import { FilterX, Play, Plus } from "lucide-react";
 import { expect } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
-import { conceptIcons } from "../icon/concepts.ts";
 import { middle, resolvedColor, resolvedLength, systemColor, whenForced } from "../testing.ts";
 import { Empty } from "./Empty.tsx";
 import { expectDrawingInPlace } from "./placement.ts";
@@ -13,10 +12,9 @@ const meta = {
   component: Empty,
   tags: ["draft"],
   argTypes: {
-    icon: {
+    scene: {
       control: "select",
-      options: ["None", "Run", "Finding"],
-      mapping: { None: undefined, Run: conceptIcons.Run, Finding: conceptIcons.Finding },
+      options: [undefined, "findings", "experiences", "investigations", "changes"],
     },
     action: {
       control: "select",
@@ -39,27 +37,29 @@ type Story = StoryObj<typeof meta>;
 /** Try each prop. */
 export const Playground: Story = {
   args: {
-    icon: conceptIcons.Run,
-    title: "No Runs yet",
-    description: "Runs appear here once the Investigation starts.",
+    scene: "experiences",
+    title: "No Experiences yet",
+    description:
+      "An Experience is what it’s like for an Actor to use your software. Start a Run to record the first one.",
   },
 };
 
 /**
- * A whole view with nothing yet draws what will fill it, marked with the
- * view's icon, and offers the one action that fills it. What it says reads
- * from the drawing's edge, in a block centered in the view.
+ * A whole view with nothing yet draws its scene from the mole's world, says
+ * what the view is for and offers the one action that fills it. Findings
+ * draws roots across the mole's way, since Findings are what gets in the way.
+ * What it says reads from the scene's edge, in a block centered in the view.
  */
 export const NothingYet: Story = {
   name: "Nothing yet",
   args: {
-    icon: conceptIcons.Finding,
+    scene: "findings",
     title: "No Findings yet",
     description:
-      "Friction looks for Findings once the first Run finishes. Start an Investigation to run a Scenario.",
+      "Findings show what helps an Actor and what gets in their way. Friction looks for them once the first Run finishes.",
     action: (
-      <Button size="small" icon={Plus}>
-        Start an Investigation
+      <Button size="small" icon={Play}>
+        Start a Run
       </Button>
     ),
   },
@@ -71,7 +71,7 @@ export const NothingYet: Story = {
     await expectDrawingInPlace(canvasElement);
     // One leading edge for the words and the action.
     const title = canvas.getByText("No Findings yet");
-    const action = canvas.getByRole("button", { name: "Start an Investigation" });
+    const action = canvas.getByRole("button", { name: "Start a Run" });
     await expect(action.getBoundingClientRect().left).toBe(title.getBoundingClientRect().left);
     // Its action follows the words rather than leading: a small button, with
     // an icon that says what it does at a glance.
@@ -89,15 +89,16 @@ export const NothingYet: Story = {
   },
 };
 
-/** Without an icon, the front card holds a line in its place. */
-export const WithoutAnIcon: Story = {
-  name: "Without an icon",
+/** Experiences draws two moles digging their own ways to the same nest. */
+export const Experiences: Story = {
   args: {
-    title: "No Investigations yet",
-    description: "An Investigation runs a Scenario several times and finds what got in the way.",
+    scene: "experiences",
+    title: "No Experiences yet",
+    description:
+      "An Experience is what it’s like for an Actor to use your software. Start a Run to record the first one.",
     action: (
-      <Button size="small" icon={Plus}>
-        Start an Investigation
+      <Button size="small" icon={Play}>
+        Start a Run
       </Button>
     ),
   },
@@ -106,9 +107,57 @@ export const WithoutAnIcon: Story = {
   },
 };
 
+/** Investigations draws a lens showing the mole at a root beneath a sprout. */
+export const Investigations: Story = {
+  args: {
+    scene: "investigations",
+    title: "No Investigations yet",
+    description:
+      "An Investigation sets out to understand Experiences, guided by a question or a Goal.",
+    action: (
+      <Button size="small" icon={Plus}>
+        New Investigation
+      </Button>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expectDrawingInPlace(canvasElement);
+  },
+};
+
+/** Changes draws the roots cut and the way to the nest cleared. */
+export const Changes: Story = {
+  args: {
+    scene: "changes",
+    title: "No Changes yet",
+    description:
+      "A Change is anything that may affect how Actors experience your software. Compare Runs before and after one to see what it did.",
+    action: (
+      <Button size="small" icon={Plus}>
+        New Change
+      </Button>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expectDrawingInPlace(canvasElement);
+  },
+};
+
+/** Without a scene, such as for a view that isn't one of these, it says so in words. */
+export const WithoutAScene: Story = {
+  name: "Without a scene",
+  args: {
+    title: "No Scenarios yet",
+    description: "A Scenario describes a situation in which an Actor uses your software.",
+  },
+  play: async ({ canvasElement }) => {
+    await expect(canvasElement.querySelector(".empty__drawing, .empty__icon")).toBeNull();
+  },
+};
+
 /**
- * A filtered view with nothing left says so, and offers to clear the
- * filters, which stay in view above it.
+ * A filtered view with nothing left says so in words, without a scene, and
+ * offers to clear the filters, which stay in view above it.
  */
 export const NoResults: Story = {
   name: "No results",
@@ -123,7 +172,7 @@ export const NoResults: Story = {
     ),
   },
   play: async ({ canvasElement }) => {
-    await expectDrawingInPlace(canvasElement);
+    await expect(canvasElement.querySelector(".empty__drawing, .empty__icon")).toBeNull();
   },
 };
 

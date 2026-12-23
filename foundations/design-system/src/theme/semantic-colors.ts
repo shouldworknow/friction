@@ -255,6 +255,128 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" },
     },
   },
+  // The mole's world, drawn in the scenes of empty views.
+  illustration: {
+    sky: {
+      description: "Above the ground. The page's own color, so a scene's edge doesn't show.",
+      value: { base: "{colors.white}", _dark: "{colors.gray.dark.2}" },
+    },
+    soil: {
+      description: "The ground, in cross-section.",
+      value: { base: "{colors.illustration.light.soil}", _dark: "{colors.illustration.dark.soil}" },
+    },
+    speck: {
+      description: "Grains in the soil.",
+      value: {
+        base: "{colors.illustration.light.speck}",
+        _dark: "{colors.illustration.dark.speck}",
+      },
+    },
+    tunnel: {
+      description: "Inside a tunnel.",
+      value: {
+        base: "{colors.illustration.light.tunnel}",
+        _dark: "{colors.illustration.dark.tunnel}",
+      },
+    },
+    tunnelEdge: {
+      description: "The wall of a tunnel.",
+      value: {
+        base: "{colors.illustration.light.tunnelEdge}",
+        _dark: "{colors.illustration.dark.tunnelEdge}",
+      },
+    },
+    line: {
+      description:
+        "The ground's surface and the lines of things drawn, such as a lens or a flag's pole.",
+      value: { base: "{colors.illustration.light.line}", _dark: "{colors.illustration.dark.line}" },
+    },
+    root: {
+      description: "Roots and their stumps.",
+      value: { base: "{colors.illustration.light.root}", _dark: "{colors.illustration.dark.root}" },
+    },
+    rubble: {
+      description: "Loose soil and stone, such as a lens's handle.",
+      value: {
+        base: "{colors.illustration.light.rubble}",
+        _dark: "{colors.illustration.dark.rubble}",
+      },
+    },
+    nest: {
+      description: "The nest's straw.",
+      value: { base: "{colors.illustration.light.nest}", _dark: "{colors.illustration.dark.nest}" },
+    },
+    nestEdge: {
+      description: "The edges and weave of the nest's straw.",
+      value: {
+        base: "{colors.illustration.light.nestEdge}",
+        _dark: "{colors.illustration.dark.nestEdge}",
+      },
+    },
+    flag: {
+      description: "The flag that marks the Goal, in the accent.",
+      value: { base: "{colors.aubergine.light.9}", _dark: "{colors.aubergine.dark.11}" },
+    },
+    fur: {
+      description: "The mole's velvet fur.",
+      value: { base: "{colors.illustration.light.fur}", _dark: "{colors.illustration.dark.fur}" },
+    },
+    furTexture: {
+      description: "The lie of the mole's fur.",
+      value: {
+        base: "{colors.illustration.light.furTexture}",
+        _dark: "{colors.illustration.dark.furTexture}",
+      },
+    },
+    muzzle: {
+      description: "The mole's lighter muzzle.",
+      value: {
+        base: "{colors.illustration.light.muzzle}",
+        _dark: "{colors.illustration.dark.muzzle}",
+      },
+    },
+    whisker: {
+      description: "The mole's whiskers.",
+      value: {
+        base: "{colors.illustration.light.whisker}",
+        _dark: "{colors.illustration.dark.whisker}",
+      },
+    },
+    cheek: {
+      description: "The mole's cheek.",
+      value: {
+        base: "{colors.illustration.light.cheek}",
+        _dark: "{colors.illustration.dark.cheek}",
+      },
+    },
+    eye: {
+      description: "The mole's eye.",
+      value: { base: "{colors.illustration.light.eye}", _dark: "{colors.illustration.dark.eye}" },
+    },
+    glint: {
+      description: "The glint in the mole's eye.",
+      value: { base: "{colors.white}", _dark: "{colors.white}" },
+    },
+    shine: {
+      description: "Light on glass, such as a lens's.",
+      value: { base: "{colors.white}", _dark: "{colors.illustration.dark.shine}" },
+    },
+    nose: {
+      description: "The mole's nose and claws.",
+      value: { base: "{colors.illustration.light.nose}", _dark: "{colors.illustration.dark.nose}" },
+    },
+    paw: {
+      description: "The mole's paws.",
+      value: { base: "{colors.illustration.light.paw}", _dark: "{colors.illustration.dark.paw}" },
+    },
+    shadow: {
+      description: "The shadow beneath the mole.",
+      value: {
+        base: "{colors.illustration.light.shadow}",
+        _dark: "{colors.illustration.dark.shadow}",
+      },
+    },
+  },
   // A change for better or worse, such as how an Experience differs after a
   // Change. Apart from success and error, since a change isn't an outcome.
   change: {

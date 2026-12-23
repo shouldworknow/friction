@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { LucideIcon } from "../icon/Icon.tsx";
-import type { Situation } from "./Drawing.tsx";
+import type { Situation, ViewScene } from "./Drawing.tsx";
 import { type EmptyLayout, View } from "./View.tsx";
 
 export interface EmptyProps {
@@ -15,16 +14,16 @@ export interface EmptyProps {
   /** Why, or what will fill it, in a sentence. */
   description?: string;
   /**
-   * What the view would show, such as a Finding's icon. Only a page with
-   * nothing yet draws it.
+   * The view's scene from the mole's world, which says what it's for. Only a
+   * page with nothing yet draws it.
    */
-  icon?: LucideIcon;
+  scene?: ViewScene;
   /** The one action that fills it, if a person can take one, such as a small `Button`. */
   action?: ReactNode;
   /**
-   * A page, for a whole view, shows a drawing; inline, for part of one, such
-   * as a pane, says it in a row. Within a table's message, inline is the
-   * default.
+   * A page, for a whole view, says it in a block, beneath its scene where it
+   * has nothing yet; inline, for part of one, such as a pane, says it in a
+   * row. Within a table's message, inline is the default.
    */
   layout?: EmptyLayout;
 }
@@ -37,17 +36,17 @@ export interface EmptyProps {
  * ## When to use
  *
  * - **Nothing yet**, the default, for a view before there's anything in it.
- *   Offer the one action that fills it, where a person can, such as starting
- *   an Investigation, and draw the view's icon, such as a Finding's.
- * - **No results** for a filtered view with nothing left. Offer to clear the
- *   filters, which stay in view above it.
- * - As a **page** for a whole view, with a drawing of its situation, or
- *   **inline** for part of one, such as a `Table.Message`, a pane or a tab's
- *   panel, in a row.
+ *   Draw the view's scene, such as roots across the mole's way for Findings,
+ *   say what the view is for, and offer the one action that fills it, where
+ *   a person can, such as starting a Run.
+ * - **No results** for a filtered view with nothing left. Say so in words,
+ *   and offer to clear the filters, which stay in view above it.
+ * - As a **page** for a whole view, or **inline** for part of one, such as a
+ *   `Table.Message`, a pane or a tab's panel, in a row.
  *
  * Say what isn't there in its title, such as "No Findings yet" or "No
- * Findings match your filters", and why, or what will fill it, in its
- * description. Add to the title rather than repeat it.
+ * Findings match your filters", and what the view is for, or what will fill
+ * it, in its description. Add to the title rather than repeat it.
  *
  * Give its action as a small secondary `Button` with an icon, such as "Start
  * an Investigation" with a plus, so its words lead and the icon says what the
@@ -63,7 +62,8 @@ export interface EmptyProps {
  *
  * ## Accessibility
  *
- * - Its drawing is decorative, so assistive technologies skip it.
+ * - Its scene is decorative, so assistive technologies skip it: its words say
+ *   what isn't there.
  * - Its title is text, not a heading, so the page's outline stays the same.
  * - It isn't announced when it appears, such as after a filter changes:
  *   announcing it is up to the page, with `useAnnounce`.
@@ -71,6 +71,7 @@ export interface EmptyProps {
  *   somewhere that stays: after clearing, the `FilterBar`'s menu that adds
  *   filters, where its own Clear filters leaves it.
  */
-export function Empty({ kind = "nothingYet", icon, layout, ...words }: EmptyProps) {
-  return <View situation={kind} icon={icon} layout={layout} {...words} />;
+export function Empty({ kind = "nothingYet", scene, layout, ...words }: EmptyProps) {
+  const drawn = kind === "nothingYet" ? scene : undefined;
+  return <View situation={kind} layout={layout} scene={drawn} {...words} />;
 }

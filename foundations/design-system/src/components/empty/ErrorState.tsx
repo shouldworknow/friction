@@ -22,9 +22,10 @@ export interface ErrorStateProps {
    */
   detail?: string;
   /**
-   * A page, for a whole view, shows a drawing; inline, for part of one, such
-   * as a pane, says it in a row, with an icon for a failure. Within a
-   * table's message, inline is the default.
+   * A page, for a whole view, says it in a block, beneath the scene of the
+   * tunnel that turns back where something isn't found; inline, for part of
+   * one, such as a pane, says it in a row. Within a table's message, inline
+   * is the default.
    */
   layout?: EmptyLayout;
 }
@@ -41,9 +42,10 @@ export interface ErrorStateProps {
  * - **Not found** for something that doesn't exist, such as a page, which
  *   isn't an error a person can fix. It's quiet, and leads somewhere that
  *   does exist.
- * - As a **page** for a whole view, with a drawing of what happened, or
- *   **inline** for part of one, such as a `Table.Message`, a pane or a tab's
- *   panel, in a row.
+ * - As a **page** for a whole view, or **inline** for part of one, such as a
+ *   `Table.Message`, a pane or a tab's panel, in a row. On a page, something
+ *   not found draws the tunnel that turns back short of the mole's nest; a
+ *   failure says what failed in words, with the error's icon.
  * - With `detail` for a report, such as the error and a request's
  *   identifier. It stays hidden until asked for, and can be copied.
  *
@@ -61,7 +63,7 @@ export interface ErrorStateProps {
  *
  * ## Accessibility
  *
- * - Its drawing and icon are decorative; its title says what failed.
+ * - Its scene and icon are decorative; its title says what failed.
  * - Unlike an error `Notice`, it isn't an alert: announcing it when it
  *   appears is up to the page, with `useAnnounce`.
  * - Its title isn't a heading. A whole page that wasn't found still needs
@@ -70,5 +72,6 @@ export interface ErrorStateProps {
  *   it named "Copy details".
  */
 export function ErrorState({ kind = "failure", layout, ...words }: ErrorStateProps) {
-  return <View situation={kind} layout={layout} {...words} />;
+  const scene = kind === "notFound" ? "notFound" : undefined;
+  return <View situation={kind} layout={layout} scene={scene} {...words} />;
 }

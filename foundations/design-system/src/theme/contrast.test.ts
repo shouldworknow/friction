@@ -77,6 +77,9 @@ const decorative = [
   "error.border",
   "warning.border",
   "success.border",
+  // A scene is hidden from assistive technologies, and the words beneath it
+  // say what it shows.
+  "illustration",
 ];
 
 const roles = definitions(semanticColors);
@@ -125,7 +128,7 @@ test("every primitive color is within the sRGB gamut", () => {
 test("every role has a contrast requirement or is decorative", () => {
   const covered = new Set([
     ...pairs.flatMap(({ text, surface }) => [text.path, surface.path]),
-    ...decorative,
+    ...named(decorative).map(({ path }) => path),
   ]);
   expect(roles.map(({ path }) => path).filter((path) => !covered.has(path))).toEqual([]);
 });

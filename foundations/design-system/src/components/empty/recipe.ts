@@ -1,6 +1,23 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
+import { semanticColors } from "../../theme/semantic-colors.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
+
+// The roles a scene marks its colors with, each painted from the theme's
+// illustration color of the same name.
+const illustration = semanticColors.illustration;
+const roles = Object.keys(illustration).filter(
+  (role): role is keyof typeof illustration => role in illustration,
+);
+
+type Paint = `illustration.${(typeof roles)[number]}`;
+
+const paints: Record<string, { fill: Paint } | { stroke: Paint }> = {};
+for (const role of roles) {
+  const color: Paint = `illustration.${role}`;
+  paints[`& [data-fill="${role}"]`] = { fill: color };
+  paints[`& [data-stroke="${role}"]`] = { stroke: color };
+}
 
 type Slot =
   | "root"
@@ -35,28 +52,26 @@ export const empty = defineSlotRecipe({
       gap: "2",
       overflowWrap: "anywhere",
     },
-    // Lines in the drawing's color, faint lines and faces in theirs.
+    // A scene, as wide as the words beneath it, painted by role.
     drawing: {
-      width: "drawing",
-      height: "drawing",
-      color: "text.muted",
-      "& [data-fill]": { fill: "surface.page" },
-      "& [data-sunken]": { fill: "surface.sunken" },
-      "& [data-faint]": { stroke: "border.strong" },
-      "& [data-accent]": { stroke: "error.text" },
-      // In forced colors, it draws in the color of the text around it, on the
-      // canvas behind it.
+      width: "full",
+      "& svg": { display: "block", width: "full", height: "auto" },
+      ...paints,
+      // In forced colors, its lines take the color of the text around it and
+      // its faces the canvas behind it, without its shading and texture.
       _highContrast: {
-        color: "inherit",
-        "& [data-fill], & [data-sunken]": { fill: "canvas" },
-        "& [data-faint], & [data-accent]": { stroke: "currentColor" },
+        "& [data-hidden]": { display: "none" },
+        "& [data-forced-fill=face][data-fill]": { fill: "canvas" },
+        "& [data-forced-fill=ink][data-fill]": { fill: "currentColor" },
+        "& [data-forced-stroke=face][data-stroke]": { stroke: "canvas" },
+        "& [data-forced-stroke=ink][data-stroke]": { stroke: "currentColor" },
       },
     },
     icon: { display: "flex", color: "text.muted" },
   },
   variants: {
     layout: {
-      // A whole view: a drawing above what it says, in a block centered in
+      // A whole view: its scene above what it says, in a block centered in
       // the view that reads from its leading edge.
       page: {
         root: {
@@ -70,6 +85,8 @@ export const empty = defineSlotRecipe({
           paddingInline: "4",
         },
         drawing: { marginBlockEnd: "4" },
+        // A failure's icon, above what failed.
+        icon: { marginBlockEnd: "3" },
         words: { display: "flex", flexDirection: "column", gap: "1" },
         description: { textStyle: "interface.14" },
         action: { marginBlockStart: "5" },
@@ -102,7 +119,7 @@ export const empty = defineSlotRecipe({
         detail: { gridArea: "detail", marginBlockStart: "3" },
       },
     },
-    // A failure's icon, inline, takes the error's color.
+    // A failure's icon takes the error's color.
     tone: { quiet: {}, error: { icon: { color: "error.text" } } },
   },
   defaultVariants: { layout: "page" as const, tone: "quiet" as const },

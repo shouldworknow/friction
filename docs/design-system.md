@@ -38,7 +38,7 @@ Use spacious layouts for Findings and their explanations and compact layouts for
 
 ### Write clearly, with personality
 
-Use plain language and the terms in the [glossary](glossary.md). Name actions by what they do and explain consequences where someone decides. Say how the parts of a line relate in words, such as “Finished in 18 Steps”, or set them apart with space, rather than with a middle dot, which turns a line into fragments. Cite a Step briefly as R2 S14, for Step 14 of Run 2, and in full for assistive technologies. Let personality come through in the writing, small interactions and moments of delight, never in decoration.
+Use plain language and the terms in the [glossary](glossary.md). Name actions by what they do and explain consequences where someone decides. Say how the parts of a line relate in words, such as “Finished in 18 Steps”, or set them apart with space, rather than with a middle dot, which turns a line into fragments. Cite a Step briefly as R2 S14, for Step 14 of Run 2, and in full for assistive technologies. Let personality come through in the writing, small interactions, the mole and moments of delight. Give every drawing a job, such as explaining what a view is for or why it’s empty, so it never competes with the work.
 
 ## Presenting the domain
 
@@ -62,7 +62,7 @@ Use plain language and the terms in the [glossary](glossary.md). Name actions by
 
 Define primitive color scales in OKLCH so steps are perceptually consistent. Give each step a fixed role: backgrounds, borders, solid fills, then text. Define dark scales independently rather than reversing light ones.
 
-Use neutral grays, without hue, and a near-black dark theme. Use aubergine as the accent, for Friction’s mark, its interpretation and the primary action of a dialog or form. In dark, make the primary action tonal, a deep fill with light text and a 3:1 edge, so it doesn’t glare. Keep selection, the current item and links neutral or quiet: links use a low-chroma color with a subtle underline. Fill the current item a step past hover, so the two never look alike. Fill a checked checkbox in the strongest neutral, and mark a checked radio button with a ring and a dot in it. Use red for errors a person can fix, amber for what needs attention, such as an interrupted Run, and green for success, each alongside an icon and words. Draw every component’s tones from one set: neutral, success, warning and error for messages and outcomes, each with a text color, a surface and an edge, and Friction’s interpretation for what it classifies, such as a Hypothesis. Tint badges, notices and toasts with their tone’s surface, so the tone shows at a glance; a neutral one keeps its material’s fill. Red also marks actions that can’t be undone, such as deleting: in its text in a menu, and filled in place of the primary action that confirms one. Use red for nothing else. Keep a finished Run neutral, since finishing says nothing about whether its Actor reached the Goal.
+Use neutral grays, without hue, and a near-black dark theme. Use aubergine as the accent, for Friction’s mark, its interpretation, the primary action of a dialog or form, and the flag that marks the Goal in a drawing. In dark, make the primary action tonal, a deep fill with light text and a 3:1 edge, so it doesn’t glare. Keep selection, the current item and links neutral or quiet: links use a low-chroma color with a subtle underline. Fill the current item a step past hover, so the two never look alike. Fill a checked checkbox in the strongest neutral, and mark a checked radio button with a ring and a dot in it. Use red for errors a person can fix, amber for what needs attention, such as an interrupted Run, and green for success, each alongside an icon and words. Draw every component’s tones from one set: neutral, success, warning and error for messages and outcomes, each with a text color, a surface and an edge, and Friction’s interpretation for what it classifies, such as a Hypothesis. Tint badges, notices and toasts with their tone’s surface, so the tone shows at a glance; a neutral one keeps its material’s fill. Red also marks actions that can’t be undone, such as deleting: in its text in a menu, and filled in place of the primary action that confirms one. Use red for nothing else. Keep a finished Run neutral, since finishing says nothing about whether its Actor reached the Goal.
 
 Build semantic roles on top of the scales, keeping selection distinct from emphasis. Components and features use semantic roles only. Design and verify light and dark themes together, following the system setting unless the developer overrides it for the page or a section.
 
@@ -82,7 +82,18 @@ Use Lucide icons with a one-pixel stroke, at 16px beside interface text and 12px
 
 ### Drawings
 
-Draw a whole view that has nothing to show with a line drawing of why: nothing yet, no results for its filters, failed to load or not found. A view with nothing yet marks its drawing with the view's icon. Drawings share one stroke in the muted text color, dash what isn't there, draw lines that stand for text in a strong border's color, and fill faces with the page's surfaces, so they follow the theme and forced colors. Only a failure's mark takes the error's color. Start a drawing's lines where the words beneath it start. Within part of a view, such as a table, a pane or a tab's panel, say it inline, in a row, with an icon only for a failure.
+Draw a scene from the mole’s world where a whole view has nothing to show and a scene helps explain why. The mole stands for the Actor, digging towards its Goal: the flag planted in its nest. Friction is the cross-section, showing what happens underground.
+
+Until a view has something to show, its own scene says what it’s for, and the words beneath say so and offer the first action:
+
+- **Findings**: roots across the mole’s way.
+- **Experiences**: two moles digging their own ways to the same nest.
+- **Investigations**: a lens showing the mole at a root beneath a sprout.
+- **Changes**: the roots cut and the way cleared.
+
+Something that isn’t found, in any view, has one scene: the tunnel turns back short of the nest. Say in words when a view fails to load, with the error’s icon and a way to try again, or has no results for its filters, with a way to clear them.
+
+Draw every scene on the same stage: the same tunnel, nest and mole, heading towards the nest from the left. Draw from the illustration colors, in light and dark, and with lines in the text color in forced colors. Hide scenes from assistive technologies: the words beneath say what happened, and the mole never speaks. Start a scene where the words beneath it start. Keep the mole out of everything else, such as Evidence, panes, tables, dialogs, notices and toasts. Within part of a view, such as a table, a pane or a tab’s panel, say it inline, in a row, with an icon only for a failure.
 
 ### Space and surfaces
 

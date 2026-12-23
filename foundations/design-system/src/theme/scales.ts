@@ -39,8 +39,7 @@ export const scales = defineTokens({
     pane: { value: "22rem" },
     // A dialog's width, enough for a short form and its explanation.
     dialog: { value: "30rem" },
-    // An empty view's drawing, and the width of what it says beneath.
-    drawing: { value: "5rem" },
+    // An empty view's block: its scene, and what it says beneath.
     emptyState: { value: "22.5rem" },
     // A toast's width, enough for a sentence and its action.
     toast: { value: "22.5rem" },

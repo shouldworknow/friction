@@ -56,8 +56,9 @@ export const Playground: Story = {
 };
 
 /**
- * Content that failed to load says what failed and how to try again. Its
- * technical detail stays hidden until asked for, and can be copied for a report.
+ * Content that failed to load says what failed and how to try again, in
+ * words with the error's icon rather than a scene. Its technical detail stays
+ * hidden until asked for, and can be copied for a report.
  */
 export const FailedToLoad: Story = {
   name: "Failed to load",
@@ -72,10 +73,13 @@ export const FailedToLoad: Story = {
     detail,
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await expectDrawingInPlace(canvasElement);
-    // Only the mark takes the error's color.
-    const mark = canvasElement.querySelector(".empty__drawing [data-accent]")!;
-    await expect(getComputedStyle(mark).stroke).toBe(
+    await expect(canvasElement.querySelector(".empty__drawing")).toBeNull();
+    // Its icon, above the words on their edge, takes the error's color.
+    const icon = canvasElement.querySelector(".empty__icon")!;
+    const title = canvas.getByText("Couldn’t load Findings").getBoundingClientRect();
+    await expect(icon.getBoundingClientRect().left).toBe(title.left);
+    await expect(icon.getBoundingClientRect().bottom).toBeLessThan(title.top);
+    await expect(getComputedStyle(icon).color).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("error.text", canvasElement)),
     );
     // Its action is small, so the words lead, and keeps its icon.
@@ -99,7 +103,8 @@ export const FailedToLoad: Story = {
 
 /**
  * A page that doesn't exist says so, quietly, since it isn't an error a
- * person can fix, and leads somewhere that does.
+ * person can fix, and leads somewhere that does. Its scene is the tunnel
+ * that turns back short of the mole's nest, the same in every view.
  */
 export const NotFound: Story = {
   name: "Not found",
@@ -110,10 +115,8 @@ export const NotFound: Story = {
     action: <Link href="/findings">Go to Findings</Link>,
   },
   play: async ({ canvas, canvasElement }) => {
-    await expect(getComputedStyle(canvasElement.querySelector(".empty__drawing")!).color).toBe(
-      whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
-    );
     await expectDrawingInPlace(canvasElement);
+    await expect(canvasElement.querySelector(".empty__icon")).toBeNull();
     await expect(canvas.getByRole("link", { name: "Go to Findings" })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: "Details" })).toBeNull();
   },
