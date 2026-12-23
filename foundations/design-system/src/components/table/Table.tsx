@@ -1,6 +1,6 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, Minus } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useId, useLayoutEffect, useState } from "react";
 
 import { choice, table, tableCell } from "../../../styled-system/recipes";
 import { DefaultLayout } from "../empty/layout.ts";
@@ -114,6 +114,8 @@ export interface TableDataProps extends TableCellProps {
  *
  * - Its caption names it. Column headers and row headers name each cell's
  *   column and row, which assistive technologies announce with it.
+ * - While it's wider than its space, Tab reaches it, as a region named by
+ *   its caption, to scroll it sideways with the arrow keys.
  * - A sortable column's header is a button, and the column says which way
  *   it's sorted.
  * - Each row's checkbox is named by its label, such as "Select run 2". The
@@ -133,11 +135,36 @@ export interface TableDataProps extends TableCellProps {
  * - It stays a table, so screen readers' own table commands still reach
  *   every cell and control.
  */
+// Whether content is wider than its space, as it changes.
+function useOverflows(element: HTMLElement | null) {
+  const [overflows, setOverflows] = useState(false);
+  useLayoutEffect(() => {
+    if (element === null) return undefined;
+    const update = () => setOverflows(element.scrollWidth > element.clientWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
+    return () => observer.disconnect();
+  }, [element]);
+  return overflows;
+}
+
 function Root({ caption, children }: TableRootProps) {
+  const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
+  const captionId = useId();
+  // While it's wider than its space, a region the keyboard reaches to scroll.
+  const reachable = useOverflows(scroller);
   return (
-    <div className={styles.root}>
+    <div
+      ref={setScroller}
+      className={styles.root}
+      {...(reachable && { tabIndex: 0, role: "region", "aria-labelledby": captionId })}
+    >
       <table className={styles.table}>
-        <caption className={styles.caption}>{caption}</caption>
+        <caption id={captionId} className={styles.caption}>
+          {caption}
+        </caption>
         {children}
       </table>
     </div>

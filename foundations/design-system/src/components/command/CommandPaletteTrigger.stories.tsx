@@ -65,3 +65,61 @@ export const InARail: Story = {
     await settled();
   },
 };
+
+// Ctrl and a key, as a layout reports it: by its letter, and by its place.
+const pressWithControl = (key: string, code = "KeyK") =>
+  document.dispatchEvent(
+    new KeyboardEvent("keydown", { key, code, ctrlKey: true, bubbles: true, cancelable: true }),
+  );
+
+const claim = (event: KeyboardEvent) => event.preventDefault();
+
+/**
+ * Ctrl K opens the palette by the key's place where the layout has no Latin
+ * letters, and leaves other keys, and keys something else claimed, alone.
+ */
+export const Pressed: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  play: async ({ args, canvas, canvasElement, userEvent, step }) => {
+    // Within the story, where something can claim a key before the page.
+    canvas.getByRole("button", { name: "Search" }).focus();
+    await step("opens by the key's place where the layout has no Latin letters", async () => {
+      pressWithControl("л");
+      await expect(args.onOpen).toHaveBeenCalledOnce();
+      // A Latin layout's own letter there is another key.
+      pressWithControl("p");
+      await expect(args.onOpen).toHaveBeenCalledOnce();
+    });
+
+    await step("leaves other shortcuts alone", async () => {
+      // Another modifier, or another platform's, may mean something else.
+      await userEvent.keyboard("{Control>}{Shift>}k{/Shift}{/Control}");
+      await userEvent.keyboard("{Meta>}k{/Meta}");
+      // Something on the page, such as an editor, may have claimed it.
+      canvasElement.addEventListener("keydown", claim);
+      try {
+        await userEvent.keyboard("{Control>}k{/Control}");
+      } finally {
+        canvasElement.removeEventListener("keydown", claim);
+      }
+      await expect(args.onOpen).toHaveBeenCalledOnce();
+    });
+  },
+};
+
+/** On Apple's platforms, ⌘K opens it, and Ctrl K is left to text fields. */
+export const OnAMac: Story = {
+  name: "On a Mac",
+  beforeEach: onPlatform("mac"),
+  play: async ({ args, canvas, userEvent }) => {
+    const search = canvas.getByRole("button", { name: "Search" });
+    await expect(search).toHaveAttribute("aria-keyshortcuts", "Meta+K");
+    await expect(keysShown(search)).toEqual(["icon:command", "K"]);
+    await userEvent.click(search);
+    await userEvent.keyboard("{Meta>}k{/Meta}");
+    await expect(args.onOpen).toHaveBeenCalledTimes(2);
+    await userEvent.keyboard("{Control>}k{/Control}");
+    await expect(args.onOpen).toHaveBeenCalledTimes(2);
+  },
+};

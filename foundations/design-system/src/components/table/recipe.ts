@@ -1,7 +1,7 @@
 import { defineRecipe, defineSlotRecipe } from "@pandacss/dev";
 
 import { currentItem } from "../../theme/current.ts";
-import { focusLink, focusTint, focusUnderline } from "../../theme/focus.ts";
+import { focusEdge, focusLink, focusTint, focusUnderline } from "../../theme/focus.ts";
 import type { StrictRecipe, StrictSlotRecipe } from "../../theme/strict.ts";
 
 export const table = defineSlotRecipe({
@@ -21,7 +21,8 @@ export const table = defineSlotRecipe({
   ],
   base: {
     // Scrolls sideways rather than squeezing columns when space runs out.
-    root: { overflowX: "auto" },
+    // Focused, to scroll it, it marks its leading edge.
+    root: { overflowX: "auto", _focusVisible: focusEdge },
     table: { width: "full", borderCollapse: "collapse", textStyle: "interface.13" },
     caption: {
       captionSide: "top",

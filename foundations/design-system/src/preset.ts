@@ -30,7 +30,7 @@ import { tabs } from "./components/tabs/recipe.ts";
 import { icon } from "./components/icon/recipe.ts";
 import { toast } from "./components/toast/recipe.ts";
 import { tooltip } from "./components/tooltip/recipe.ts";
-import { navigation } from "./components/navigation/recipe.ts";
+import { navigation, sidebarButton } from "./components/navigation/recipe.ts";
 import { notice } from "./components/notice/recipe.ts";
 import { occurrences } from "./components/occurrences/recipe.ts";
 import { status } from "./components/status/recipe.ts";
@@ -159,6 +159,7 @@ export const friction = definePreset({
       shell,
       shortcut,
       sidebar,
+      sidebarButton,
       skeleton,
       status,
       table,

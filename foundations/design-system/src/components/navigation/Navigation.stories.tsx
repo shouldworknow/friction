@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 
 import {
   computedStyle,
@@ -9,6 +9,8 @@ import {
   systemColor,
   whenForced,
 } from "../testing.ts";
+import { Menu } from "../menu/Menu.tsx";
+import { InRail } from "../shell/rail.ts";
 import { Navigation } from "./Navigation.tsx";
 
 const meta = {
@@ -112,5 +114,42 @@ export const WorkspaceViews: StoryObj = {
       const focused = focusedControlStyle(canvasElement);
       await expect(computedStyle(findingsLink, ...Object.keys(focused))).toEqual(focused);
     });
+  },
+};
+
+/**
+ * In the shell's rail, where the sidebar doesn't fit, each view shows its
+ * icon alone, or its initial without one, and the workspace its mark. Their
+ * names stay for assistive technologies and show in a tooltip.
+ */
+export const InARail: StoryObj = {
+  name: "In a rail",
+  render: () => (
+    <div style={{ width: 48 }}>
+      <InRail value>
+        <Navigation.Workspace name="Acme">
+          <Menu.LinkItem href="#settings">Settings</Menu.LinkItem>
+        </Navigation.Workspace>
+        <Navigation.Root aria-label="Acme">
+          <Navigation.List>
+            <Navigation.Item href="#findings" concept="Finding" count={8} current>
+              Findings
+            </Navigation.Item>
+            <Navigation.Item href="#experiences">Experiences</Navigation.Item>
+          </Navigation.List>
+        </Navigation.Root>
+      </InRail>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const findingsLink = canvas.getByRole("link", { name: "Findings (8 items)" });
+    await expect(findingsLink.querySelector("svg")).toBeVisible();
+    await expect(within(findingsLink).getByText("Findings").getBoundingClientRect().width).toBe(1);
+    // Without an icon, its initial, hidden from assistive technologies, which hear its name.
+    const experiences = canvas.getByRole("link", { name: "Experiences" });
+    const initial = within(experiences).getByText("E");
+    await expect(initial).toBeVisible();
+    await expect(initial.closest("[aria-hidden=true]")).not.toBeNull();
+    await expect(canvas.getByRole("button", { name: "Acme" })).toBeVisible();
   },
 };

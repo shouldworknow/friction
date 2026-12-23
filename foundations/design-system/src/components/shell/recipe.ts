@@ -1,6 +1,6 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
-import { focusEdge, focusTint, focusUnderline, withoutRing } from "../../theme/focus.ts";
+import { focusEdge, focusUnderline } from "../../theme/focus.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 type Slot =
@@ -180,104 +180,17 @@ export const shell = defineSlotRecipe({
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<Slot>);
 
-type SidebarSlot =
-  | "root"
-  | "header"
-  | "footer"
-  | "row"
-  | "mark"
-  | "label"
-  | "name"
-  | "icon"
-  | "shortcut";
+type SidebarSlot = "root" | "header" | "footer";
 
 /** What frames a sidebar's navigation: the workspace's menu and search above, help below. */
 export const sidebar = defineSlotRecipe({
   className: "sidebar",
   description: "The workspace's menu and search above a sidebar's navigation, and help below it.",
-  slots: ["root", "header", "footer", "row", "mark", "label", "name", "icon", "shortcut"],
+  slots: ["root", "header", "footer"],
   base: {
     root: { display: "flex", flexDirection: "column", gap: "3", flex: "1", minHeight: "0" },
     header: { display: "flex", flexDirection: "column", gap: "1", flexShrink: "0" },
     footer: { marginBlockStart: "auto", flexShrink: "0" },
-    // A button the size and shape of a navigation link, without a control's
-    // edge, so the sidebar reads as one list.
-    row: {
-      display: "flex",
-      alignItems: "center",
-      gap: "2",
-      width: "full",
-      minHeight: "8",
-      paddingBlock: "1",
-      paddingInline: "2",
-      borderStyle: "none",
-      borderRadius: "md",
-      background: "transparent",
-      textStyle: "interface.14",
-      // After the text style, whose weight it overrides, as in a navigation link.
-      fontWeight: "medium",
-      color: "text.muted",
-      textAlign: "start",
-      cursor: "pointer",
-      transitionProperty: "background-color, color",
-      transitionDuration: "fast",
-      transitionTimingFunction: "standard",
-      _hover: { color: "text.default", background: "surface.hover" },
-      // Only the label is underlined, not the initial or the shortcut beside it.
-      _focusVisible: { ...withoutRing, ...focusTint },
-      "&[data-popup-open]": { color: "text.default", background: "surface.hover" },
-    },
-    // The workspace's initial, in place of an icon and centred on its column,
-    // a little wider. Neutral, as the accent stays Friction's own. A
-    // transparent border keeps its shape in forced colors, which drop the fill.
-    mark: {
-      display: "grid",
-      placeItems: "center",
-      flexShrink: "0",
-      width: "5",
-      height: "5",
-      borderWidth: "thin",
-      borderStyle: "solid",
-      borderColor: "transparent",
-      borderRadius: "sm",
-      background: "surface.selected",
-      color: "text.default",
-      textStyle: "interface.12",
-      fontWeight: "medium",
-    },
-    label: {
-      flex: "1",
-      minWidth: "0",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      whiteSpace: "nowrap",
-      "*:focus-visible > &": focusUnderline,
-    },
-    // The workspace's name, which reads as where a person is rather than a view.
-    name: { color: "text.default" },
-    icon: {
-      display: "flex",
-      justifyContent: "center",
-      flexShrink: "0",
-      width: "4",
-      color: "text.muted",
-    },
-    shortcut: {
-      display: "flex",
-      marginInlineStart: "auto",
-      // Hidden where there's no keyboard to press it with, such as a phone.
-      "@media (hover: none)": { display: "none" },
-    },
-  },
-  variants: {
-    // In the shell's rail: an icon alone, centred, as a navigation link's.
-    rail: {
-      true: {
-        row: { justifyContent: "center", paddingInline: "0" },
-        label: { srOnly: true },
-        shortcut: { display: "none" },
-      },
-    },
   },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<SidebarSlot>);

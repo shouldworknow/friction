@@ -3,7 +3,7 @@ import { ChevronsUpDown, CircleHelp, Keyboard } from "lucide-react";
 import { createContext, type ReactNode, use } from "react";
 
 import { cx } from "../../../styled-system/css";
-import { navigation, sidebar } from "../../../styled-system/recipes";
+import { navigation, sidebarButton } from "../../../styled-system/recipes";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { type Concept, conceptIcons } from "../icon/concepts.ts";
 import { useFollow } from "../link/Link.tsx";
@@ -75,10 +75,11 @@ const Nested = createContext(false);
  *
  * ## When to use
  *
- * - The views of a workspace, in `Shell.Sidebar`, beneath the `Workspace` a
- *   person is in, whose menu leads to its settings, other workspaces and
- *   their own account, and above `Help`, which leads to documentation and
- *   the list of keyboard shortcuts.
+ * - The views of a workspace, in `Shell.Sidebar`, beneath the
+ *   `Navigation.Workspace` a person is in, in the sidebar's `header`, whose
+ *   menu leads to its settings, other workspaces and their own account, and
+ *   above `Navigation.Help`, in its `footer`, which leads to documentation
+ *   and the list of keyboard shortcuts.
  *
  * Give a view that shows one of Friction's concepts its `concept`, which
  * gives it the concept's icon, or an `icon` otherwise. Names line up whether
@@ -177,7 +178,7 @@ const initial = (name: string) =>
  */
 function Workspace({ name, children }: NavigationWorkspaceProps) {
   const rail = use(InRail);
-  const row = sidebar({ rail });
+  const row = sidebarButton({ rail });
   return (
     <Menu.Root>
       <Tooltip label={name} side="inline-end" disabled={!rail}>
@@ -206,7 +207,7 @@ function Workspace({ name, children }: NavigationWorkspaceProps) {
  */
 function Help({ children }: NavigationHelpProps) {
   const rail = use(InRail);
-  const row = sidebar({ rail });
+  const row = sidebarButton({ rail });
   const { showAll } = useShortcuts();
   return (
     <Menu.Root>

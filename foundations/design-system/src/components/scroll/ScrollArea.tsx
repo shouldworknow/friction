@@ -37,7 +37,7 @@ export type ScrollAreaProps = { children: ReactNode } & (
  *   its content up to it.
  *
  * Give it a `label` that names what scrolls, unless it's a `list` whose
- * items the arrow keys move through.
+ * items keep themselves in view as focus or a highlight moves through them.
  *
  * ## Avoid
  *
@@ -52,20 +52,21 @@ export type ScrollAreaProps = { children: ReactNode } & (
  * - With a `label`, a region a person can reach with Tab, while there's more
  *   to see, and scroll with the arrow keys; focused, it marks its leading
  *   edge, or shows a ring with forced colors.
- * - As a `list`, it takes no stop of its own, for a list that moves with
- *   arrow keys and keeps what's highlighted in view, clear of its fade.
+ * - As a `list`, it takes no stop of its own, for a list whose items keep
+ *   themselves in view, clear of its fade, as focus or a highlight moves
+ *   through them.
  * - Its bar is for the pointer, and hidden from assistive technologies, which
  *   scroll on their own. Forced colors draw it in the text color.
  */
 export function ScrollArea({ children, label }: ScrollAreaProps) {
   return (
-    <ScrollFrame viewport={label === undefined ? "list" : { role: "region", label }}>
+    <LandmarkScrollArea viewport={label === undefined ? "list" : { role: "region", label }}>
       {children}
-    </ScrollFrame>
+    </LandmarkScrollArea>
   );
 }
 
-interface ScrollFrameProps {
+interface LandmarkScrollAreaProps {
   children: ReactNode;
   /**
    * A list's, with no stop of its own, or a landmark a keyboard reaches to
@@ -75,7 +76,7 @@ interface ScrollFrameProps {
 }
 
 /** A scroll area whose viewport can be a landmark other than a region, for the shell's pane. */
-export function ScrollFrame({ children, viewport }: ScrollFrameProps) {
+export function LandmarkScrollArea({ children, viewport }: LandmarkScrollAreaProps) {
   return (
     <BaseScrollArea.Root className={styles.root}>
       <BaseScrollArea.Viewport
@@ -88,7 +89,9 @@ export function ScrollFrame({ children, viewport }: ScrollFrameProps) {
             }
           : { role: viewport.role, "aria-label": viewport.label })}
       >
-        <BaseScrollArea.Content>{children}</BaseScrollArea.Content>
+        {/* As wide as the viewport, rather than its content, so content wider
+            than it, such as a table, scrolls sideways on its own. */}
+        <BaseScrollArea.Content style={{ minWidth: 0 }}>{children}</BaseScrollArea.Content>
       </BaseScrollArea.Viewport>
       <BaseScrollArea.Scrollbar className={styles.scrollbar}>
         <BaseScrollArea.Thumb className={styles.thumb} />

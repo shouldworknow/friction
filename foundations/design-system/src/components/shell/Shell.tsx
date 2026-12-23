@@ -1,8 +1,9 @@
 import { createContext, type ReactNode, use, useId, useLayoutEffect, useState } from "react";
+import { flushSync } from "react-dom";
 
 import { shell } from "../../../styled-system/recipes";
 import { Announcer } from "../announcer/Announcer.tsx";
-import { ScrollFrame } from "../scroll/ScrollArea.tsx";
+import { LandmarkScrollArea } from "../scroll/ScrollArea.tsx";
 import { ShortcutProvider, ShortcutsEverywhere } from "../shortcut/ShortcutProvider.tsx";
 import { ToastProvider } from "../toast/Toast.tsx";
 import { TooltipGroup } from "../tooltip/Tooltip.tsx";
@@ -48,17 +49,17 @@ const MainId = createContext("");
 
 /**
  * Whether the sidebar shows as a rail, which its style decides by the room
- * the shell has, as it changes.
+ * the shell has. Its width changes just when that does, so it's watched for
+ * that, and the change shows in the same frame as the new width.
  */
 function useRail(sidebar: HTMLElement | null) {
   const [rail, setRail] = useState(false);
   useLayoutEffect(() => {
     if (sidebar === null) return undefined;
-    const update = () =>
-      setRail(getComputedStyle(sidebar).getPropertyValue("--shell-rail").trim() === "1");
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(sidebar.parentElement ?? sidebar);
+    const isRail = () => getComputedStyle(sidebar).getPropertyValue("--shell-rail").trim() === "1";
+    setRail(isRail());
+    const observer = new ResizeObserver(() => flushSync(() => setRail(isRail())));
+    observer.observe(sidebar);
     return () => observer.disconnect();
   }, [sidebar]);
   return rail;
@@ -176,9 +177,9 @@ function Pane({ "aria-label": label, children }: ShellPaneProps) {
       <div className={styles.paneLine} />
       <div className={styles.pane}>
         {/* Beside the main content, it scrolls on its own, as a landmark a keyboard reaches. */}
-        <ScrollFrame viewport={{ role: "complementary", label }}>
+        <LandmarkScrollArea viewport={{ role: "complementary", label }}>
           <div className={styles.paneContent}>{children}</div>
-        </ScrollFrame>
+        </LandmarkScrollArea>
       </div>
     </>
   );

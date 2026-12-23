@@ -1,7 +1,7 @@
 import { Search as SearchIcon } from "lucide-react";
 import { use } from "react";
 
-import { sidebar } from "../../../styled-system/recipes";
+import { sidebarButton } from "../../../styled-system/recipes";
 import { useApple } from "../client.ts";
 import { Icon } from "../icon/Icon.tsx";
 import { InRail } from "../shell/rail.ts";
@@ -43,7 +43,7 @@ const keys = "Mod+K";
 export function CommandPaletteTrigger({ onOpen }: CommandPaletteTriggerProps) {
   const mac = useApple();
   const rail = use(InRail);
-  const styles = sidebar({ rail });
+  const styles = sidebarButton({ rail });
   useShortcut(keys, onOpen, { label: "Search" });
   return (
     <Tooltip label="Search" shortcut={keys} side="inline-end" disabled={!rail}>

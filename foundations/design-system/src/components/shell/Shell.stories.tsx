@@ -9,10 +9,12 @@ import { Dialog } from "../dialog/Dialog.tsx";
 import { Reading, Stack } from "../layout/Layout.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
+import { Table } from "../table/Table.tsx";
 import { Heading, Text } from "../text/Text.tsx";
 import {
   keysShown,
   computedStyle,
+  focusBarImage,
   focusedControlStyle,
   forcedColors,
   onPlatform,
@@ -163,8 +165,6 @@ const width =
     </div>
   );
 
-/** The keys a shortcut shows, one for each cap. */
-
 /**
  * In a wide window: the sidebar, the main content and a pane beside it, each
  * scrolling on its own. A skip link, the first stop for the keyboard, passes
@@ -279,11 +279,23 @@ export const Narrow: Story = {
         resolvedLength("sizes.rail", canvasElement),
       );
       const link = canvas.getByRole("link", { name: "Investigations (3 items)" });
-      await expect(link.getBoundingClientRect().width).toBeLessThanOrEqual(
-        rail.getBoundingClientRect().width,
-      );
+      const label = within(link).getByText("Investigations");
+      await expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(1);
       await expect(canvas.getByRole("button", { name: "Acme" })).toBeVisible();
       await expect(canvas.getByRole("button", { name: "Search" })).toBeVisible();
+    });
+
+    await step("marks a focused row with a bar beneath its icon, and names it", async () => {
+      const link = canvas.getByRole("link", { name: "Investigations (3 items)" });
+      link.focus();
+      await expect(link).toHaveFocus();
+      await expect(getComputedStyle(link).backgroundImage).toBe(focusBarImage(canvasElement));
+      await waitFor(() => expect(tooltip()).toHaveTextContent("Investigations"));
+      const search = canvas.getByRole("button", { name: "Search" });
+      search.focus();
+      await expect(getComputedStyle(search).backgroundImage).toBe(focusBarImage(canvasElement));
+      search.blur();
+      await waitFor(() => expect(tooltip()).toBeNull());
     });
 
     await step("names a row in a tooltip beside it", async () => {
@@ -300,6 +312,136 @@ export const Narrow: Story = {
       await expect(keysShown(tooltip()!)).toEqual(["Ctrl", "K"]);
       await settled();
     });
+  },
+};
+
+// More views than fit, such as a long list of findings beneath their view.
+const manyViews = (
+  <Shell.Sidebar
+    header={
+      <>
+        {workspaceMenu}
+        <CommandPaletteTrigger onOpen={searched} />
+      </>
+    }
+    footer={help}
+  >
+    <Navigation.Root aria-label="Acme">
+      <Navigation.List>
+        <Navigation.Item
+          href="#findings"
+          concept="Finding"
+          count={30}
+          sublist={
+            <Navigation.List>
+              {Array.from({ length: 30 }, (_, index) => (
+                <Navigation.Item key={index} href={`#finding-${index + 1}`}>
+                  {`Finding ${index + 1}`}
+                </Navigation.Item>
+              ))}
+            </Navigation.List>
+          }
+        >
+          Findings
+        </Navigation.Item>
+        <Navigation.Item href="#changes" concept="Change">
+          Changes
+        </Navigation.Item>
+      </Navigation.List>
+    </Navigation.Root>
+  </Shell.Sidebar>
+);
+
+/**
+ * More views than fit scroll between the workspace and help, which stay in
+ * place, and fade where there are more to see.
+ */
+export const ManyViews: Story = {
+  name: "Many views",
+  args: { sidebar: manyViews, header: null, children: null },
+  decorators: [width(1200)],
+  render: () => (
+    <Shell.Root sidebar={manyViews} header={null}>
+      <Shell.Main>{mainContent}</Shell.Main>
+    </Shell.Root>
+  ),
+  play: async ({ canvas }) => {
+    const nav = canvas.getByRole("navigation", { name: "Acme" });
+    const viewport = nav.closest<HTMLElement>("[class*=scrollArea__viewport]")!;
+    await expect(viewport).toHaveAttribute("data-overflow-y-end");
+    const workspace = canvas.getByRole("button", { name: "Acme" });
+    const helpButton = canvas.getByRole("button", { name: "Help" });
+    const before = [workspace, helpButton].map((row) => row.getBoundingClientRect().top);
+    viewport.scrollTop = viewport.scrollHeight;
+    await waitFor(() => expect(viewport).not.toHaveAttribute("data-overflow-y-end"));
+    await expect([workspace, helpButton].map((row) => row.getBoundingClientRect().top)).toEqual(
+      before,
+    );
+    await expect(helpButton.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    viewport.scrollTop = 0;
+    await waitFor(() => expect(viewport).toHaveAttribute("data-overflow-y-end"));
+    await settled();
+  },
+};
+
+// A table too wide for the pane, as evidence might be.
+const tableInThePane = (
+  <Stack gap={3}>
+    <Text as="p" variant="supporting">
+      The steps of run 2, beside the finding they show.
+    </Text>
+    <Table.Root caption="Steps">
+      <Table.Head>
+        <Table.Row>
+          {["Step", "Tool called", "Started at", "Duration", "Tokens in", "Tokens out"].map(
+            (header) => (
+              <Table.Header key={header}>{header}</Table.Header>
+            ),
+          )}
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        {[14, 15, 16].map((step) => (
+          <Table.Row key={step}>
+            <Table.RowHeader>{`S${step}`}</Table.RowHeader>
+            {["create_cycle", "10:42:07", "1.2 s", "1,204", "318"].map((value) => (
+              <Table.Cell key={value}>{value}</Table.Cell>
+            ))}
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table.Root>
+  </Stack>
+);
+
+/**
+ * Content wider than the pane, such as a table, scrolls sideways on its own,
+ * and the rest of the pane keeps its width.
+ */
+export const WideContentInThePane: Story = {
+  name: "Wide content in the pane",
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  args: { sidebar, header: null, children: null },
+  decorators: [width(1200)],
+  render: () => (
+    <Shell.Root sidebar={sidebar} header={null}>
+      <Shell.Main>{mainContent}</Shell.Main>
+      <Shell.Pane aria-label="Details">{tableInThePane}</Shell.Pane>
+    </Shell.Root>
+  ),
+  play: async ({ canvas }) => {
+    const pane = canvas.getByRole("complementary", { name: "Details" });
+    const table = within(pane).getByRole("table", { name: "Steps" });
+    const scroller = table.parentElement!;
+    await expect(pane.scrollWidth).toBe(pane.clientWidth);
+    await expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+    // The keyboard reaches it to scroll it, by its caption.
+    await expect(within(pane).getByRole("region", { name: "Steps" })).toBe(scroller);
+    const text = within(pane).getByText(/The steps of run 2/u);
+    await expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(
+      pane.getBoundingClientRect().right,
+    );
   },
 };
 
@@ -359,56 +501,18 @@ export const WorkspaceMenu: Story = {
   },
 };
 
-// Ctrl and a key, as a layout reports it: by its letter, and by its place.
-const pressWithControl = (key: string, code = "KeyK") =>
-  document.dispatchEvent(
-    new KeyboardEvent("keydown", { key, code, ctrlKey: true, bubbles: true, cancelable: true }),
-  );
-
-const claim = (event: KeyboardEvent) => event.preventDefault();
-
 /**
- * Search opens from the sidebar, or from anywhere on the page with ⌘K, or
- * Ctrl K beyond Apple's platforms.
+ * The sidebar's buttons, such as the workspace's menu and search, show focus
+ * as its links do: a tint, with only the label underlined.
  */
-export const Search: Story = {
+export const SidebarFocus: Story = {
+  name: "Sidebar focus",
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
   args: { sidebar, header: null, children: null },
   render: () => <Screen />,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
-    searched.mockClear();
     const search = canvas.getByRole("button", { name: "Search" });
-
-    await step("opens from the button or with Ctrl K", async () => {
-      await expect(search).toHaveAttribute("aria-keyshortcuts", "Control+K");
-      await expect(keysShown(search)).toEqual(["Ctrl", "K"]);
-      await userEvent.click(search);
-      await expect(searched).toHaveBeenCalledTimes(1);
-      await userEvent.click(canvas.getByRole("main"));
-      await userEvent.keyboard("{Control>}k{/Control}");
-      await expect(searched).toHaveBeenCalledTimes(2);
-    });
-
-    await step("opens by the key's place where the layout has no Latin letters", async () => {
-      pressWithControl("л");
-      await expect(searched).toHaveBeenCalledTimes(3);
-      // A Latin layout's own letter there is another key.
-      pressWithControl("p");
-      await expect(searched).toHaveBeenCalledTimes(3);
-    });
-
-    await step("leaves other shortcuts alone", async () => {
-      // Another modifier, or another platform's, may mean something else.
-      await userEvent.keyboard("{Control>}{Shift>}k{/Shift}{/Control}");
-      await userEvent.keyboard("{Meta>}k{/Meta}");
-      // Something on the page, such as an editor, may have claimed it.
-      canvasElement.addEventListener("keydown", claim);
-      try {
-        await userEvent.keyboard("{Control>}k{/Control}");
-      } finally {
-        canvasElement.removeEventListener("keydown", claim);
-      }
-      await expect(searched).toHaveBeenCalledTimes(3);
-    });
 
     await step("tints a focused row and underlines only its label", async () => {
       const { "text-decoration-line": underline, ...tint } = focusedControlStyle(canvasElement);
@@ -421,28 +525,10 @@ export const Search: Story = {
         await expect(row).toHaveFocus();
         await expect(computedStyle(row, ...Object.keys(tint))).toEqual(tint);
         await expect(getComputedStyle(row).textDecorationLine).toBe("none");
-        const label = row.querySelector("[class*=sidebar__label]")!;
+        const label = row.querySelector("[class*=sidebar-button__label]")!;
         await expect(getComputedStyle(label).textDecorationLine).toBe(underline);
       }
     });
-  },
-};
-
-/** On Apple's platforms, search opens with ⌘K, and Ctrl K is left to text fields. */
-export const SearchOnAMac: Story = {
-  name: "Search on a Mac",
-  args: { sidebar, header: null, children: null },
-  beforeEach: onPlatform("mac"),
-  render: () => <Screen />,
-  play: async ({ canvas, userEvent }) => {
-    searched.mockClear();
-    const search = canvas.getByRole("button", { name: "Search" });
-    await expect(search).toHaveAttribute("aria-keyshortcuts", "Meta+K");
-    await expect(keysShown(search)).toEqual(["icon:command", "K"]);
-    await userEvent.keyboard("{Meta>}k{/Meta}");
-    await expect(searched).toHaveBeenCalledOnce();
-    await userEvent.keyboard("{Control>}k{/Control}");
-    await expect(searched).toHaveBeenCalledOnce();
   },
 };
 
