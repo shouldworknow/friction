@@ -444,3 +444,25 @@ test("an installed server rejects a directory previously used for development", 
   expect(attempt.stderr).toContain("different environment");
   expect(attempt.status).toBe(1);
 }, 25_000);
+
+test("an incomplete .git directory cannot link the parent repository or the current directory", async () => {
+  using local = sandbox();
+  const parent = join(local.root, "app");
+  const child = join(parent, "service");
+  const src = join(child, "src");
+  mkdirSync(src, { recursive: true });
+  local.git(child, "init", "-q");
+  renameSync(join(child, ".git", "HEAD"), join(child, ".git", "saved"));
+  expect(() => identifyProject(src)).toThrow(/project/);
+
+  local.git(parent, "init", "-q");
+  await using server = await startInProcess(local.database);
+  const run = (cwd: string, ...args: string[]) =>
+    executeCli(local.database, args, cwd, server.port);
+  const original = await Effect.runPromise(run(parent, "init"));
+  await Effect.runPromise(run(parent, "workspace", "create", "Other"));
+  expect(await Effect.runPromise(Effect.flip(run(src, "workspace", "link", "Other")))).toContain(
+    "identify the current project",
+  );
+  expect(await Effect.runPromise(run(parent, "workspace", "current"))).toBe(original);
+}, 20_000);
