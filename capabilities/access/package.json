@@ -1,0 +1,19 @@
+{
+  "name": "@friction/access",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./core": "./core/bearer.ts",
+    "./schema": "./persistence/schema.ts",
+    "./testing": "./testing.ts",
+    "./locks": "./operations/locks.ts",
+    "./assembly": "./operations/access.ts"
+  },
+  "dependencies": {
+    "@friction/database": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:",
+    "kysely": "catalog:"
+  }
+}

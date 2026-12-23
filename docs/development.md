@@ -31,6 +31,14 @@ Treat a failure as a prompt to look at the design. Splitting a readable function
 
 When the code is right as it is, add a narrow exception with a reason, such as `// fallow-ignore-next-line complexity -- <reason>`. Exceptions need [explicit agreement](development-environment.md#quality-safeguards).
 
+### Change a database schema
+
+Edit the owning capability's schema. [Access](../capabilities/access/persistence/schema.ts) owns grants. [Workspaces](../capabilities/workspaces/persistence/schema.ts) owns Workspaces and project links. [Sources](../capabilities/sources/persistence/schema.ts) owns Sources and Records. The [application schema](../app/database/schema.ts) connects the grant and Source foreign keys to the Workspace table. Keep the [type generator](../app/database/types.ts) in sync with table ownership.
+
+Run `vp run db:generate` and review the new SQL and snapshot in [the migration history](../app/database/migrations/). Keep applied migrations intact. Use `DATABASE_URL` to point `vp run db:types` at a migrated development database.
+
+Run `vp run db:check` to check that each application table has one owner, lint migrations, compare a freshly migrated database with the declared schema and committed types, and verify an upgrade and restart with saved data. These tests use disposable clusters. For changes to existing tables, also test the upgrade from the previous schema with representative data.
+
 ### Work across module boundaries
 
 Use relative imports inside a package. To use another package, declare a workspace dependency and import its public `@friction/…` entry point. Installation rejects cycles between packages, including development dependencies.

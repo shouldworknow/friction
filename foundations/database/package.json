@@ -1,0 +1,14 @@
+{
+  "name": "@friction/database",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./migrations": "./migrations.ts"
+  },
+  "dependencies": {
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:",
+    "kysely": "catalog:"
+  }
+}

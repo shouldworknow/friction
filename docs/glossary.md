@@ -72,9 +72,19 @@ A single, deliberate execution of a **Scenario** as part of an **Investigation**
 
 ## Making sense of evidence
 
+**Workspace**
+
+A collection of **Sources** and their **Records** with a shared access boundary. A Workspace can span several projects or repositories.
+
+**Source**
+
+An identifiable origin of one or more **Records**, such as a Codex session, a user interview or a **Run**. Within a **Workspace**, resuming a session and importing more Records extends its existing Source. Importing the same session into another Workspace creates an independent Source.
+
 **Record**
 
-Information captured about an **Experience**, such as a transcript, a tool response or a snapshot of system state. A record preserves the source material separately from Friction’s interpretation. It can shed light on more than one experience.
+Information captured about an **Experience**, such as a transcript, a tool response or a snapshot of system state. Each Record retains its link to its **Source** and preserves the captured material separately from Friction’s interpretation.
+
+Friction can collect Records before an **Investigation** identifies the Experiences they shed light on. A single Record can inform our understanding of several Experiences, and Records from several Sources can illuminate one Experience.
 
 **Observation**
 
