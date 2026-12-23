@@ -1,5 +1,5 @@
 import type { Detection } from "../core/redaction/engine.ts";
-import { expect, test } from "vite-plus/test";
+import { beforeAll, describe, expect, test } from "vite-plus/test";
 import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -537,30 +537,37 @@ test("wrapped Bearer values and embedded private fields stay out of eligible con
   expect(JSON.stringify(result)).toContain("title");
 });
 
-test("prepares a selected session and checks a previously saved echo without exposing it", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
-  const path = join(data.path, "export.jsonl");
-  const echo = "Retry demo_tide after 30s";
-  const first = [request("one", echo), finish("one", "OK")];
-  await using scanner = await openKingfisher();
-  using initial = new DisclosureCheck();
-  writeFileSync(path, transcript(...first));
-  const original = await prepareCodexImport({ path }, scanner.detect, initial);
-  expect(original.source.records[0]).toMatchObject({ text: echo });
-  expect(await initial.matches(echo, false)).toBe(false);
+describe("preparing a selected session with Kingfisher", () => {
+  let scanner: Awaited<ReturnType<typeof openKingfisher>>;
+  beforeAll(async () => {
+    scanner = await openKingfisher();
+    return () => scanner[Symbol.asyncDispose]();
+  });
 
-  using resumed = new DisclosureCheck();
-  writeFileSync(
-    path,
-    transcript(...first, request("two", '**Password:** ["demo_tide"]'), finish("two", "Done")),
-  );
-  const next = await prepareCodexImport({ path }, scanner.detect, resumed);
-  expect(next.source.records).toMatchObject([
-    { text: "Retry [REDACTED] after 30s" },
-    { text: "OK" },
-    { text: "**Password:** [REDACTED]" },
-    { text: "Done" },
-  ]);
-  expect(await resumed.matches(echo, false)).toBe(true);
-  expect(JSON.stringify(next)).not.toContain("demo_tide");
+  test("checks a previously saved echo without exposing it", async () => {
+    using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+    const path = join(data.path, "export.jsonl");
+    const echo = "Retry demo_tide after 30s";
+    const first = [request("one", echo), finish("one", "OK")];
+    using initial = new DisclosureCheck();
+    writeFileSync(path, transcript(...first));
+    const original = await prepareCodexImport({ path }, scanner.detect, initial);
+    expect(original.source.records[0]).toMatchObject({ text: echo });
+    expect(await initial.matches(echo, false)).toBe(false);
+
+    using resumed = new DisclosureCheck();
+    writeFileSync(
+      path,
+      transcript(...first, request("two", '**Password:** ["demo_tide"]'), finish("two", "Done")),
+    );
+    const next = await prepareCodexImport({ path }, scanner.detect, resumed);
+    expect(next.source.records).toMatchObject([
+      { text: "Retry [REDACTED] after 30s" },
+      { text: "OK" },
+      { text: "**Password:** [REDACTED]" },
+      { text: "Done" },
+    ]);
+    expect(await resumed.matches(echo, false)).toBe(true);
+    expect(JSON.stringify(next)).not.toContain("demo_tide");
+  });
 });

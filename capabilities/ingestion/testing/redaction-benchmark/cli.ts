@@ -1,9 +1,15 @@
 import { parseArgs } from "node:util";
-import { contextualSuites, providerSuites, inputsFor } from "./suites.ts";
+import {
+  contextualSuites,
+  providerSuites,
+  exercisedSuites,
+  holdoutSuites,
+  inputsFor,
+} from "./suites.ts";
 import { scanSessions } from "./scan.ts";
 import { report } from "./report.ts";
 
-async function selectSuites({
+function selectSuites({
   providers,
   exercised,
   holdout,
@@ -15,14 +21,8 @@ async function selectSuites({
   if ([providers, exercised, holdout].filter(Boolean).length > 1)
     throw new Error("Select only one suite");
   if (providers) return providerSuites;
-  if (exercised) {
-    const previous = await import("./exercised.ts");
-    return [
-      { name: "Previously exercised", cases: previous.exercised },
-      { name: "Previously exercised (extended)", cases: previous.extended },
-    ];
-  }
-  if (holdout) return [{ name: "Holdout", cases: (await import("./holdout.ts")).holdout }];
+  if (exercised) return exercisedSuites;
+  if (holdout) return holdoutSuites;
   return contextualSuites;
 }
 
@@ -36,7 +36,7 @@ export async function run(args: string[]) {
       check: { type: "boolean" },
     },
   });
-  const suites = await selectSuites(values);
+  const suites = selectSuites(values);
   const lines: string[] = [];
   let exitCode = 0;
   for (const { name, cases } of suites) {
