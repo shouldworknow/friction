@@ -6,7 +6,20 @@ const config: StorybookConfig = {
   addons: ["@storybook/addon-a11y", "@storybook/addon-docs"],
   // Friction's icon, as the favicon.
   staticDirs: [{ from: "../brand", to: "/" }],
-  storySorts: [{ order: ["Introduction", "Foundations", "Components", "Patterns"] }],
+  // Foundations in the order people build with them, and components by what
+  // they're for.
+  storySorts: [
+    {
+      order: [
+        "Introduction",
+        "Foundations",
+        ["Color", "Typography", "Space and sizes", "Materials", "Icons", "Motion"],
+        "Components",
+        ["Actions", "Forms", "Feedback", "Navigation", "Overlays", "Data", "Layout and text"],
+        "Patterns",
+      ],
+    },
+  ],
   core: {
     disableTelemetry: true,
     // The workspace's Vite config holds checks and tests, not build settings.

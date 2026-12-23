@@ -72,7 +72,7 @@ function Page() {
 }
 
 const meta = {
-  title: "Components/Keyboard shortcuts",
+  title: "Components/Overlays/Keyboard shortcuts",
   component: ShortcutProvider,
   tags: ["draft"],
   args: { children: <Page /> },

@@ -10,7 +10,7 @@ import { Confirmation } from "./Confirmation.tsx";
 import { framed } from "../docs.ts";
 
 const meta = {
-  title: "Components/Confirmation",
+  title: "Components/Overlays/Confirmation",
   component: Confirmation,
   tags: ["draft"],
 } satisfies Meta<typeof Confirmation>;

@@ -7,7 +7,7 @@ import { computedStyle, resolvedLength } from "../testing.ts";
 import { Inline, Reading, Stack } from "./Layout.tsx";
 
 const meta = {
-  title: "Components/Layout",
+  title: "Components/Layout and text/Layout",
   component: Stack,
   subcomponents: { Inline, Reading },
   tags: ["draft"],

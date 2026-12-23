@@ -5,7 +5,7 @@ import { computedStyle, focusedControlStyle, resolvedLength, settled } from "../
 import { Breadcrumbs } from "./Breadcrumbs.tsx";
 
 const meta = {
-  title: "Components/Breadcrumbs",
+  title: "Components/Navigation/Breadcrumbs",
   component: Breadcrumbs,
   tags: ["draft"],
   args: {

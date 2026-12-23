@@ -4,7 +4,7 @@ import { expect, waitFor } from "storybook/test";
 import { Loading, loadingDelay, Skeleton } from "./Loading.tsx";
 
 const meta = {
-  title: "Components/Loading",
+  title: "Components/Feedback/Loading",
   component: Loading,
   subcomponents: { Skeleton },
   tags: ["draft"],

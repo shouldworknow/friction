@@ -17,7 +17,7 @@ import { Menu, type MenuOption, type MenuRootProps } from "./Menu.tsx";
 import { framed } from "../docs.ts";
 
 const meta = {
-  title: "Components/Menu",
+  title: "Components/Actions/Menu",
   component: Menu.Root,
   subcomponents: {
     "Menu.Trigger": Menu.Trigger,

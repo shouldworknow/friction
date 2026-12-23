@@ -6,7 +6,7 @@ import { forcedColors, resolvedColor, settled, systemColor, whenForced } from ".
 import { Select, type SelectOption } from "./Select.tsx";
 
 const meta = {
-  title: "Components/Select",
+  title: "Components/Forms/Select",
   component: Select,
   tags: ["draft"],
   decorators: [

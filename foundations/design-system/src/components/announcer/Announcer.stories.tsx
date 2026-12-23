@@ -5,7 +5,7 @@ import { Button } from "../button/Button.tsx";
 import { announcedFor, Announcer, useAnnounce } from "./Announcer.tsx";
 
 const meta = {
-  title: "Components/Announcer",
+  title: "Components/Feedback/Announcer",
   component: Announcer,
   tags: ["draft"],
 } satisfies Meta<typeof Announcer>;

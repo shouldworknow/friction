@@ -21,7 +21,7 @@ import { conceptIcons } from "../icon/concepts.ts";
 import { Button } from "./Button.tsx";
 
 const meta = {
-  title: "Components/Button",
+  title: "Components/Actions/Button",
   component: Button,
   tags: ["draft"],
   args: { children: "Start Investigation", onClick: fn() },

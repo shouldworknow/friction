@@ -7,7 +7,7 @@ import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Checkbox } from "./Checkbox.tsx";
 
 const meta = {
-  title: "Components/Checkbox",
+  title: "Components/Forms/Checkbox",
   component: Checkbox,
   tags: ["draft"],
   args: { label: "Repeat only the Runs with this Finding", onCheckedChange: fn() },

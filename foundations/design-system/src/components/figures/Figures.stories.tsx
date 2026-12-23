@@ -41,7 +41,7 @@ import { Count, Duration, Time } from "./Figures.tsx";
  *   and assistive technologies hear the exact moment after it.
  */
 const meta = {
-  title: "Components/Figures",
+  title: "Components/Data/Figures",
   component: Time,
   subcomponents: { Duration, Count },
   tags: ["draft"],

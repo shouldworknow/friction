@@ -16,7 +16,7 @@ import { type Command, type CommandGroup, CommandPalette } from "./CommandPalett
 import { framed } from "../docs.ts";
 
 const meta = {
-  title: "Components/Command palette",
+  title: "Components/Navigation/Command palette",
   component: CommandPalette,
   tags: ["draft"],
 } satisfies Meta<typeof CommandPalette>;

@@ -20,7 +20,7 @@ import { Dialog, type DialogRootProps } from "./Dialog.tsx";
 import { framed } from "../docs.ts";
 
 const meta = {
-  title: "Components/Dialog",
+  title: "Components/Overlays/Dialog",
   component: Dialog.Root,
   subcomponents: {
     "Dialog.Trigger": Dialog.Trigger,

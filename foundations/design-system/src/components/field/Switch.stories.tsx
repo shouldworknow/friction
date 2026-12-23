@@ -6,7 +6,7 @@ import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { Switch } from "./Switch.tsx";
 
 const meta = {
-  title: "Components/Switch",
+  title: "Components/Forms/Switch",
   component: Switch,
   tags: ["draft"],
   args: {

@@ -6,7 +6,7 @@ import { resolvedColor, systemColor, whenForced } from "../testing.ts";
 import { Occurrences } from "./Occurrences.tsx";
 
 const meta = {
-  title: "Components/Occurrences",
+  title: "Components/Data/Occurrences",
   component: Occurrences,
   tags: ["draft"],
 } satisfies Meta<typeof Occurrences>;

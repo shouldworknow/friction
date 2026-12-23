@@ -16,7 +16,7 @@ import { ErrorState } from "./ErrorState.tsx";
 import { expectDrawingInPlace } from "./placement.ts";
 
 const meta = {
-  title: "Components/Error state",
+  title: "Components/Feedback/Error state",
   component: ErrorState,
   tags: ["draft"],
   argTypes: {

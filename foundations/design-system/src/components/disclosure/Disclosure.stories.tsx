@@ -6,7 +6,7 @@ import { computedStyle, focusedControlStyle, resolvedLength, settled } from "../
 import { Disclosure } from "./Disclosure.tsx";
 
 const meta = {
-  title: "Components/Disclosure",
+  title: "Components/Data/Disclosure",
   component: Disclosure,
   tags: ["draft"],
   args: {

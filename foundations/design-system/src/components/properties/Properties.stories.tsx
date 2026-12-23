@@ -6,7 +6,7 @@ import { Reading } from "../layout/Layout.tsx";
 import { Properties } from "./Properties.tsx";
 
 const meta = {
-  title: "Components/Properties",
+  title: "Components/Data/Properties",
   component: Properties.Root,
   subcomponents: {
     "Properties.Item": Properties.Item,

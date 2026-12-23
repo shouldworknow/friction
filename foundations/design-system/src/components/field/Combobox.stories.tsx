@@ -15,7 +15,7 @@ const scenarios = [
 ] as const;
 
 const meta = {
-  title: "Components/Combobox",
+  title: "Components/Forms/Combobox",
   component: Combobox,
   tags: ["draft"],
   args: {

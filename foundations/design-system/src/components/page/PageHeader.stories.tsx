@@ -11,7 +11,7 @@ import { resolvedColor, systemColor, whenForced } from "../testing.ts";
 import { PageHeader } from "./PageHeader.tsx";
 
 const meta = {
-  title: "Components/Page header",
+  title: "Components/Navigation/Page header",
   component: PageHeader,
   tags: ["draft"],
 } satisfies Meta<typeof PageHeader>;

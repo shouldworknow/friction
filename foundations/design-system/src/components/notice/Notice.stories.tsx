@@ -7,7 +7,7 @@ import { computedStyle, resolvedColor, systemColor, whenForced } from "../testin
 import { Notice, type NoticeTone } from "./Notice.tsx";
 
 const meta = {
-  title: "Components/Notice",
+  title: "Components/Feedback/Notice",
   component: Notice,
   tags: ["draft"],
 } satisfies Meta<typeof Notice>;

@@ -12,7 +12,7 @@ import {
 import { Navigation } from "./Navigation.tsx";
 
 const meta = {
-  title: "Components/Navigation",
+  title: "Components/Navigation/Navigation",
   component: Navigation.Root,
   subcomponents: { "Navigation.List": Navigation.List, "Navigation.Item": Navigation.Item },
   tags: ["draft"],

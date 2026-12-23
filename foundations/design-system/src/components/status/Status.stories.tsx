@@ -10,7 +10,7 @@ import { resolvedColor, systemColor, whenForced } from "../testing.ts";
 import { Status, type StatusKind } from "./Status.tsx";
 
 const meta = {
-  title: "Components/Status",
+  title: "Components/Feedback/Status",
   component: Status,
   tags: ["draft"],
 } satisfies Meta<typeof Status>;

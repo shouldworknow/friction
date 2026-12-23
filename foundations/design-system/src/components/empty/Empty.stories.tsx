@@ -8,7 +8,7 @@ import { Empty } from "./Empty.tsx";
 import { expectDrawingInPlace } from "./placement.ts";
 
 const meta = {
-  title: "Components/Empty",
+  title: "Components/Feedback/Empty",
   component: Empty,
   tags: ["draft"],
   argTypes: {

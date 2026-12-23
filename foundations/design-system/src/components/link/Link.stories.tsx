@@ -9,7 +9,7 @@ import { Text } from "../text/Text.tsx";
 import { Link, LinkProvider, type Navigate } from "./Link.tsx";
 
 const meta = {
-  title: "Components/Link",
+  title: "Components/Navigation/Link",
   component: Link,
   subcomponents: { LinkProvider },
   tags: ["draft"],

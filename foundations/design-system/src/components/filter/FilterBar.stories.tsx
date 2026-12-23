@@ -19,7 +19,7 @@ import { ShortcutProvider } from "../shortcut/ShortcutProvider.tsx";
 import { FilterBar } from "./FilterBar.tsx";
 
 const meta = {
-  title: "Components/Filter bar",
+  title: "Components/Data/Filter bar",
   component: FilterBar.Root,
   subcomponents: { "FilterBar.Filter": FilterBar.Filter },
   tags: ["draft"],

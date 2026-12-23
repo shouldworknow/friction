@@ -21,7 +21,7 @@ import {
 import { Table } from "./Table.tsx";
 
 const meta = {
-  title: "Components/Table",
+  title: "Components/Data/Table",
   component: Table.Root,
   subcomponents: {
     "Table.Header": Table.Header,

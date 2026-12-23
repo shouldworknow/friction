@@ -14,7 +14,7 @@ import { Popover, type PopoverRootProps } from "./Popover.tsx";
 import { framed } from "../docs.ts";
 
 const meta = {
-  title: "Components/Popover",
+  title: "Components/Overlays/Popover",
   component: Popover.Root,
   subcomponents: { "Popover.Trigger": Popover.Trigger, "Popover.Popup": Popover.Popup },
   tags: ["draft"],

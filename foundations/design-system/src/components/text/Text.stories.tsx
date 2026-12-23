@@ -6,7 +6,7 @@ import { resolvedColor, resolvedLength, systemColor, whenForced } from "../testi
 import { Heading, Text } from "./Text.tsx";
 
 const meta = {
-  title: "Components/Text",
+  title: "Components/Layout and text/Text",
   component: Text,
   subcomponents: { Heading },
   tags: ["draft"],

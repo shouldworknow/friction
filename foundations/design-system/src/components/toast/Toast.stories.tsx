@@ -19,7 +19,7 @@ import {
 import { timeouts, ToastProvider, type ToastOptions, useToast } from "./Toast.tsx";
 
 const meta = {
-  title: "Components/Toast",
+  title: "Components/Feedback/Toast",
   component: ToastProvider,
   tags: ["draft"],
 } satisfies Meta<typeof ToastProvider>;

@@ -31,7 +31,7 @@ import {
 import { Shell } from "./Shell.tsx";
 
 const meta = {
-  title: "Components/Shell",
+  title: "Components/Navigation/Shell",
   component: Shell.Root,
   subcomponents: {
     "Shell.Sidebar": Shell.Sidebar,

@@ -5,7 +5,7 @@ import { resolvedColor, systemColor, whenForced } from "../testing.ts";
 import { Progress } from "./Progress.tsx";
 
 const meta = {
-  title: "Components/Progress",
+  title: "Components/Feedback/Progress",
   component: Progress,
   tags: ["draft"],
 } satisfies Meta<typeof Progress>;

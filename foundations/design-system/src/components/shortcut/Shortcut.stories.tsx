@@ -5,7 +5,7 @@ import { keysShown, middle, onPlatform } from "../testing.ts";
 import { Shortcut } from "./Shortcut.tsx";
 
 const meta = {
-  title: "Components/Shortcut",
+  title: "Components/Layout and text/Shortcut",
   component: Shortcut,
   tags: ["draft"],
   args: { keys: "Mod+Shift+P" },

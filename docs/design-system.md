@@ -140,7 +140,7 @@ Extend the [quality safeguards](development-environment.md#quality-safeguards) w
 
 ## Documentation
 
-Use Storybook as the reference for the design system, for people reading about a component and checking how it looks. Show its states with realistic synthetic data and keep the guidance readable as text for coding agents. Mark components that are still settling as drafts.
+Use Storybook as the reference for the design system, for people reading about a component and checking how it looks. Group components by what they’re for, such as feedback or forms, so the ones a person chooses between sit together. Show its states with realistic synthetic data and keep the guidance readable as text for coding agents. Mark components that are still settling as drafts.
 
 Give each component a docs page generated from its code, so its props stay accurate and its guidance sits beside what it describes:
 

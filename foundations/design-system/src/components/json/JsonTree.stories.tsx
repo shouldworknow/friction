@@ -7,7 +7,7 @@ import { ShortcutProvider } from "../shortcut/ShortcutProvider.tsx";
 import { JsonTree, shownAtOnce } from "./JsonTree.tsx";
 
 const meta = {
-  title: "Components/JSON tree",
+  title: "Components/Data/JSON tree",
   component: JsonTree,
   tags: ["draft"],
 } satisfies Meta<typeof JsonTree>;

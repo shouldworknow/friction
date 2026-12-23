@@ -5,7 +5,7 @@ import { Reading } from "../layout/Layout.tsx";
 import { NumberField } from "./NumberField.tsx";
 
 const meta = {
-  title: "Components/Number field",
+  title: "Components/Forms/Number field",
   component: NumberField,
   tags: ["draft"],
   args: {
