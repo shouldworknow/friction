@@ -54,7 +54,7 @@ Use [code-review](.agents/skills/code-review/SKILL.md) and seek independent revi
 
 [Verify](.agents/skills/verification/SKILL.md) the outcome with reproducible evidence. Lead with the result, the evidence supporting it and any remaining uncertainty.
 
-Before opening or updating a pull request, follow [Managing changes](docs/development-workflow.md#managing-changes). A description is project history, not a report of your work.
+Before opening or updating a pull request, follow [Managing changes](docs/development-workflow.md#managing-changes).
 
 ## Improve how we work
 
