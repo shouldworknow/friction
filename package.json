@@ -11,6 +11,8 @@
     "verify": "vp check --continue-on-error --deny-warnings && fallow architecture --only-rules cycles --fail-on-issues && vp test run --coverage"
   },
   "devDependencies": {
+    "@boundaries/config": "catalog:",
+    "@boundaries/policies": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
     "@types/node": "catalog:",

@@ -63,6 +63,7 @@ function prepareWorkspace(parent: string, files: Files) {
     "pnpm-workspace.yaml",
     "vite.config.ts",
     "boundaries.config.ts",
+    "boundaries.plugin.ts",
     "tsconfig.json",
     "tools/tsconfig.json",
     "examples/tsconfig.json",

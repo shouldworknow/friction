@@ -183,6 +183,12 @@ settings:
 
 catalogs:
   default:
+    '@boundaries/config':
+      specifier: 1.0.3
+      version: 1.0.3
+    '@boundaries/policies':
+      specifier: 1.1.0
+      version: 1.1.0
     '@commitlint/cli':
       specifier: 21.3.0
       version: 21.3.0
@@ -242,6 +248,12 @@ importers:
 
   .:
     devDependencies:
+      '@boundaries/config':
+        specifier: 'catalog:'
+        version: 1.0.3
+      '@boundaries/policies':
+        specifier: 'catalog:'
+        version: 1.1.0
       '@commitlint/cli':
         specifier: 'catalog:'
         version: 21.3.0(conventional-commits-parser@7.1.5)(typescript@7.1.2)

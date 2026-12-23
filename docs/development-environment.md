@@ -40,11 +40,7 @@ For development and demos, seed a project in the regular Friction application wi
 
 ## Workspace organization
 
-Organize the monorepo around [domain capabilities](architecture.md#share-one-application-core). Each capability owns its domain rules, application logic, persistence, web features and MCP operations. Applications bring capabilities together and own routing, navigation and layout.
-
-Start with one package per capability in `capabilities/`. Split it when dependencies, runtime constraints or build performance justify separate packages.
-
-Put shared technical code in dedicated foundation packages and repository tooling in `tools/`.
+Follow the [codebase design](codebase.md) for package layout, dependency rules and test locations. Start with one package per capability in `capabilities/`. Split it when dependencies, runtime constraints or build performance justify separate packages.
 
 Organize `examples/` by System. Keep the example implementation, Scenarios, saved Records and sample results together. [Harbor](../examples/harbor/README.md) shows how an example can exercise a capability through its public interface.
 

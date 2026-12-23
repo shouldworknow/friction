@@ -36,6 +36,11 @@ test("a failing assertion fails verification even with full coverage", () => {
 test("unimported files in every source area count toward all four coverage thresholds", () => {
   const result = verifyWorkspace({
     ...covered,
+    "app/assembly/missed.ts": sign,
+    "interfaces/cli/missed.ts": sign,
+    "foundations/database/missed.ts": sign,
+    "app/entrypoints/missed.ts": sign,
+    "app/runtime/local/missed.ts": sign,
     "capabilities/analysis/missed.ts": sign,
     "capabilities/analysis/core/missed.ts": sign,
     "evals/analysis/missed.ts": sign,
@@ -45,10 +50,10 @@ test("unimported files in every source area count toward all four coverage thres
   });
 
   assert.strictEqual(result.status, 1, result.output);
-  // One of seven identical modules runs. Omitting a source area or depth changes the percentage.
+  // One of twelve identical modules runs. Omitting a source area or depth changes the percentage.
   for (const metric of ["lines", "branches", "functions", "statements"]) {
     expect(result.output).toContain(
-      `Coverage for ${metric} (14.28%) does not meet global threshold (90%)`,
+      `Coverage for ${metric} (8.33%) does not meet global threshold (90%)`,
     );
   }
 });
