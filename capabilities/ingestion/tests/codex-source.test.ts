@@ -1,6 +1,11 @@
 import type { Detection } from "../core/redaction/engine.ts";
 import { expect, test } from "vite-plus/test";
-import { projectCodexSource as project } from "../operations/codex/index.ts";
+import { mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { DisclosureCheck } from "../operations/redaction/index.ts";
+import { openKingfisher } from "../integrations/kingfisher.ts";
+import { prepareCodexImport, projectCodexSource as project } from "../operations/codex/index.ts";
 const projectCodexSource = (jsonl: string) => project(jsonl, async () => []);
 
 const id = "0ea2a176-c725-43fc-9d79-eab51264b182";
@@ -530,4 +535,32 @@ test("wrapped Bearer values and embedded private fields stay out of eligible con
   expect(JSON.stringify(result.source)).not.toContain("private_");
   expect(JSON.stringify(result)).toContain("Quota warning");
   expect(JSON.stringify(result)).toContain("title");
+});
+
+test("prepares a selected session and checks a previously saved echo without exposing it", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+  const path = join(data.path, "export.jsonl");
+  const echo = "Retry demo_tide after 30s";
+  const first = [request("one", echo), finish("one", "OK")];
+  await using scanner = await openKingfisher();
+  using initial = new DisclosureCheck();
+  writeFileSync(path, transcript(...first));
+  const original = await prepareCodexImport({ path }, scanner.detect, initial);
+  expect(original.source.records[0]).toMatchObject({ text: echo });
+  expect(await initial.matches(echo, false)).toBe(false);
+
+  using resumed = new DisclosureCheck();
+  writeFileSync(
+    path,
+    transcript(...first, request("two", '**Password:** ["demo_tide"]'), finish("two", "Done")),
+  );
+  const next = await prepareCodexImport({ path }, scanner.detect, resumed);
+  expect(next.source.records).toMatchObject([
+    { text: "Retry [REDACTED] after 30s" },
+    { text: "OK" },
+    { text: "**Password:** [REDACTED]" },
+    { text: "Done" },
+  ]);
+  expect(await resumed.matches(echo, false)).toBe(true);
+  expect(JSON.stringify(next)).not.toContain("demo_tide");
 });

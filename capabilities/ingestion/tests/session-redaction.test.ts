@@ -24,6 +24,16 @@ test.each([
   ["password=`demo_tide`", "demo_tide"],
   ["password: `two words`", "two words"],
   ["password=demo_tide.", "demo_tide"],
+  ["password=*demo*tide", "*demo*tide"],
+  ["password=demo_tide[1234]", "demo_tide[1234]"],
+  ["password=[1234]demo_tide", "[1234]demo_tide"],
+  ["Use `password=demo_tide`.", "demo_tide"],
+  ["**Authorization**: demo_tide", "demo_tide"],
+  ["**Authorization:** demo_tide", "demo_tide"],
+  ["**Cookie:** sid=demo_tide; role=basic", "demo_tide"],
+  ["__Cookie__: sid=demo_tide; role=basic", "demo_tide"],
+  ["X-Forwarded-Cookie: sid=demo_tide; role=basic", "demo_tide"],
+  ["`Authorization: demo_tide`", "demo_tide"],
   ["Bearer demo_tide.", "demo_tide"],
 ])("prose delimiters do not conceal copies of %s", async (assignment, value) => {
   using disclosure = new DisclosureCheck();
@@ -38,9 +48,12 @@ test.each([
 
 test.each([
   [text('password=["demo_tide"]'), "password=[REDACTED]"],
+  [text('password=`["demo_tide"]`'), "password=`[REDACTED]`"],
+  [action({ password: '["demo_tide"]' }), '{"password":"[REDACTED]"}'],
   [text('credentials={"pass":"demo\\u005ftide"}'), "credentials=[REDACTED]"],
   [text('{"password":["demo_tide"]}'), '{"password":["[REDACTED]"]}'],
   [action({ password: ["demo_tide"] }), '{"password":["[REDACTED]"]}'],
+  [action({ password: { password: "demo_tide" } }), '{"password":{"password":"[REDACTED]"}}'],
   [text("**Password:** demo_tide"), "**Password:** [REDACTED]"],
   [text("**Password**: demo_tide"), "**Password**: [REDACTED]"],
   [text("password: **demo_tide**"), "password: **[REDACTED]**"],

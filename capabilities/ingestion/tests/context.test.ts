@@ -47,6 +47,7 @@ test("projects continuations onto their original MCP blocks only", async () => {
 });
 
 test("uses field names and assignments, keeping references and diagnostics legible", async () => {
+  expect((await inspect("No Cookie:")).preview).toBe("No Cookie:");
   expect((await inspect("example", "X-API-Key")).preview).toBe("[REDACTED]");
   const possible = await inspect("reference 123", "authentication");
   expect(possible.preview).toBe("[REDACTED]");

@@ -2,7 +2,6 @@ import { Predicate } from "effect";
 import { resultBlocks, projectBlocks, decodeUrlPart, passcodeCopies } from "./context.ts";
 import { documents } from "./embedded.ts";
 import { classify, type Detection } from "../../core/redaction/engine.ts";
-
 import type { FieldContext } from "../../core/redaction/fields.ts";
 
 export type OriginalField = {

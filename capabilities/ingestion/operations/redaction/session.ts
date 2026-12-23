@@ -40,15 +40,15 @@ function extract(input: Input, scopes: OriginalField[][]) {
   const blockFields: OriginalField[] = [];
   if (blocks.size) scopes.push(blockFields);
 
-  function leaf(text: string, context: FieldContext, block = false, scalar = false) {
-    const field: OriginalField = { text, context, scalar, detections: [] };
-    if (block) blockFields.push(field);
+  function leaf(text: string, context: FieldContext, kind: "text" | "block" | "number" = "text") {
+    const field: OriginalField = { text, context, scalar: kind === "number", detections: [] };
+    if (kind === "block") blockFields.push(field);
     else scopes.push([field]);
     return (render: Render, at: string) => render(field, at);
   }
 
   function visit(value: unknown, context = rootField, block = false): Build {
-    if (typeof value === "string") return leaf(value, context, block);
+    if (typeof value === "string") return leaf(value, context, block ? "block" : "text");
     if (value === null || typeof value === "boolean") return () => value;
     if (Array.isArray(value)) {
       const items = value.map((item) => visit(item, context));
@@ -56,7 +56,7 @@ function extract(input: Input, scopes: OriginalField[][]) {
     }
     if (!Predicate.isObject(value) || JSON.isRawJSON(value)) {
       const text = JSON.stringify(value);
-      const number = leaf(text, context, false, true);
+      const number = leaf(text, context, "number");
       return (render, at) => {
         const preview = number(render, at);
         return preview === text ? value : preview;

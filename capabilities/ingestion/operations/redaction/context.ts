@@ -1,4 +1,4 @@
-import { cookieField, cookieHeaders } from "../../core/redaction/cookies.ts";
+import { cookieField, cookieHeader } from "../../core/redaction/cookies.ts";
 import { Predicate } from "effect";
 import { documents, type Scan } from "./embedded.ts";
 import {
@@ -10,9 +10,9 @@ import {
 import type { Detection } from "../../core/redaction/engine.ts";
 
 // A quoted credential can extend beyond the current prose segment.
-function valueAt(text: string, remaining: string, start: number, bare: RegExp) {
+function valueAt(text: string, remaining: string, start: number, bare: RegExp, wrapper?: string) {
   const quoted =
-    /"((?:\\.|[^"\\])*)"|'([^']*)'|(`+)(?!`)([^\r\n]+?)(?<!`)\3(?!`)|(\*{1,3})(?!\*)([^\r\n]+?)(?<!\*)\5(?!\*)/dy;
+    /"((?:\\.|[^"\\])*)"|'([^']*)'|(`+)(?!`)([^\r\n]+?)(?<!`)\3(?!`)|(\*{1,3})(?!\*)([^\r\n]+?)(?<!\*)\5(?=$|[\s,;&}.!?])/dy;
   quoted.lastIndex = start;
   const parts = quoted.exec(remaining)?.indices;
   if (parts) {
@@ -20,26 +20,33 @@ function valueAt(text: string, remaining: string, start: number, bare: RegExp) {
     return { start: from, end, after: quoted.lastIndex };
   }
   bare.lastIndex = start;
-  if (bare.test(text)) return { start, end: bare.lastIndex, after: bare.lastIndex };
-  return undefined;
+  if (!bare.test(text)) return undefined;
+  const after = bare.lastIndex;
+  return { start, end: bareEnd(remaining, start, after, wrapper), after };
 }
 
-function authorization(text: string, remaining: string) {
-  const found: Detection[] = [];
-  const headers = /\b(?:proxy-)?authorization["']?[ \t]*[:=]\s*(?:(?:bearer|basic)\s+)?/gi;
-  const first = /(?![\w-]+:)[^\r\n]+/y;
+function bareEnd(remaining: string, start: number, end: number, wrapper?: string) {
+  if (!wrapper) return end;
+  const body = remaining.slice(start, end).replace(/[.!?]$/, "");
+  return body.length > wrapper.length && body.endsWith(wrapper)
+    ? start + body.length - wrapper.length
+    : end;
+}
+
+function authorization(text: string, remaining: string, offset: number, wrapper?: string) {
+  const scheme = /(?:bearer|basic)\s+/iy;
+  scheme.lastIndex = offset;
+  const at = scheme.test(text) ? scheme.lastIndex : offset;
+  const value = valueAt(text, remaining, at, /(?![\w-]+:)[^\r\n]+/y, wrapper);
+  if (!value || value.start === value.end) return [];
+  const { start, end, after } = value;
+  const match = { kind: "credential", start, end } as const;
+  const found: Detection[] = after === end ? proseValue(text, match) : [match];
   const fold = /[ \t]*(?:\r?\n)+[ \t]+([\w+./~-]+=*)[ \t]*(?=\r?\n|\(|$)/dy;
-  for (const header of text.matchAll(headers)) {
-    const value = valueAt(text, remaining, header.index + header[0].length, first);
-    if (!value || value.start === value.end) continue;
-    const { start, end, after } = value;
-    const match = { kind: "credential", start, end } as const;
-    found.push(...(after === end ? proseValue(text, match) : [match]));
-    fold.lastIndex = after;
-    for (let next = fold.exec(remaining); next; next = fold.exec(remaining)) {
-      const span = next.indices?.[1];
-      if (span) found.push({ kind: "credential", start: span[0], end: span[1] });
-    }
+  fold.lastIndex = after;
+  for (let next = fold.exec(remaining); next; next = fold.exec(remaining)) {
+    const span = next.indices![1]!;
+    found.push({ kind: "credential", start: span[0], end: span[1] });
   }
   return found;
 }
@@ -54,14 +61,15 @@ function labelKind(label: string) {
 // Only treat a delimiter as formatting when its opening and closing runs match.
 function* labels(text: string) {
   const pattern =
-    /(?<![\w`-])(`+|\*{1,3}|_{1,3})?(api key|private key|session id|[\w-]+)["']?(\1)?[ \t]*([:=])(\1(?=\s))?\s*/gi;
+    /(?<![\w-])((?<!`)`+|\*{1,3}|_{1,3})?(api key|private key|session id|[\w-]+?)["']?(\1)?[ \t]*([:=])(\1(?=\s))?\s*/gi;
   for (const match of text.matchAll(pattern)) {
-    const [, delimiter, label, before, separator, after] = match;
-    const kind = labelKind(label!);
+    const [, delimiter, name, before, separator, after] = match;
+    const label = /\b(?:set-)?cookie$/i.exec(name!)?.[0] ?? name!;
+    const kind = labelKind(label);
     if (!kind) continue;
     const wrapper = before || after ? undefined : delimiter;
     yield {
-      label: label!,
+      label,
       kind,
       wrapper,
       separator,
@@ -72,7 +80,7 @@ function* labels(text: string) {
 
 function pendingLabel(prefix: string) {
   for (const match of labels(prefix)) {
-    if (match.start === prefix.length) return match;
+    if (/^(?:`+|['"]|\*{1,3})?$/.test(prefix.slice(match.start))) return match;
   }
   return undefined;
 }
@@ -90,23 +98,20 @@ function assignmentValue(text: string, remaining: string, start: number, wrapper
   // A bare password may contain a JSON-looking array. A document at
   // the start of the value belongs to the field traversal instead.
   const input = start < text.length && remaining[text.length] === "[" ? remaining : text;
-  const value = valueAt(input, remaining, start, /[^\s,;&}]+/y);
+  const value = valueAt(input, remaining, start, /[^\s,;&}]+/y, wrapper);
   if (!value || value.start === value.end) return undefined;
-  if (
-    wrapper &&
-    value.end === value.after &&
-    value.end - start > wrapper.length &&
-    remaining.endsWith(wrapper, value.end)
-  ) {
-    value.end -= wrapper.length;
-  }
   return value;
 }
 
 function assignments(text: string, remaining: string) {
   const found: Detection[] = [];
   for (const { label, kind, wrapper, separator, start } of labels(text)) {
-    if (/authorization$/i.test(label) && separator === ":") continue;
+    if (/authorization$/i.test(label)) {
+      found.push(...authorization(text, remaining, start, wrapper));
+      if (separator === ":") continue;
+    }
+    if (/^(set-)?cookie$/i.test(label) && separator === ":")
+      found.push(...cookieHeader(text, start, /^set-/i.test(label)));
     const value = assignmentValue(text, remaining, start, wrapper);
     if (!value) continue;
     const span: Detection = { kind, start: value.start, end: value.end };
@@ -252,8 +257,6 @@ function invitationCodes(text: string) {
 
 function prose(text: string, remaining: string): Detection[] {
   const found = [
-    ...authorization(text, remaining),
-    ...cookieHeaders(text),
     ...invitationCodes(text),
     ...assignments(text, remaining),
     ...credentialPatterns(text),
@@ -328,15 +331,11 @@ async function inspect(
     numeric ? numericContext(value, member) : inspect(value, member, depth + 1, provider);
   // Request cookie pairs already have their own rules for short values.
   // Inspect embedded documents without treating each pair as an assignment.
-  return scanParts(
-    text,
-    found,
-    scan,
-    field.some((label) => /^cookie$/i.test(label)) ? signedParameters : prose,
-  );
+  return scanParts(text, found, scan, field);
 }
 
-async function scanParts(text: string, found: Detection[], scan: Scan, scanText: typeof prose) {
+async function scanParts(text: string, found: Detection[], scan: Scan, field: FieldContext) {
+  const scanText = field.some((label) => /^cookie$/i.test(label)) ? signedParameters : prose;
   function add(spans: Detection[], offset: number) {
     for (const span of spans)
       found.push({ ...span, start: span.start + offset, end: span.end + offset });
@@ -351,7 +350,11 @@ async function scanParts(text: string, found: Detection[], scan: Scan, scanText:
     if (pending) found.push({ kind: pending.kind, start: doc.start, end: doc.end });
     // The outer mask controls rendering. Keep nested detections so copies
     // of individual values elsewhere in the session are protected too.
-    add(await doc.inspect(scan, pending && [pending.label]), doc.start);
+    // A serialized list has no member names of its own. In a serialized
+    // object, use its own labels so a diagnostic isn't indexed as a secret.
+    const parent =
+      doc.start === 0 && doc.end === text.length && text.startsWith("[") ? field : rootField;
+    add(await doc.inspect(scan, pending ? [pending.label] : parent), doc.start);
     cursor = doc.end;
   }
   const tail = text.slice(cursor);

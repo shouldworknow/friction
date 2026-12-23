@@ -52,12 +52,9 @@ export function cookieField(value: string, response: boolean, offset = 0): Detec
   return [...(masks ?? [whole]), ...values(value, response, offset)];
 }
 
-export function cookieHeaders(text: string) {
-  const found: Detection[] = [];
-  const headers = /\b(set-)?cookie[ \t]*:\s*([^\r\n]+(?:\r?\n[ \t]+[\w-]+=[^\r\n]*)*)/dgi;
-  for (const header of text.matchAll(headers)) {
-    const [offset] = header.indices![2]!;
-    found.push(...cookieField(header[2]!, !!header[1], offset));
-  }
-  return found;
+export function cookieHeader(text: string, offset: number, response: boolean) {
+  const body = /[^\r\n]+(?:\r?\n[ \t]+[\w-]+=[^\r\n]*)*/y;
+  body.lastIndex = offset;
+  const header = body.exec(text);
+  return header ? cookieField(header[0], response, offset) : [];
 }

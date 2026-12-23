@@ -134,7 +134,11 @@ function* candidates(text: string) {
       end = quoted.lastIndex;
     } else end = documentEnd(text, start);
     opening.lastIndex = end;
-    const inspect = readDocument(text.slice(start, end));
+    const source = text.slice(start, end);
+    // Keep an index embedded in a word (e.g. pass[1234]word) with its
+    // surrounding prose during both detection and copy matching.
+    if (/^\[\d+\]$/.test(source) && /[\w-]/.test(text[end] ?? "")) continue;
+    const inspect = readDocument(source);
     yield { start, end, inspect };
   }
 }
