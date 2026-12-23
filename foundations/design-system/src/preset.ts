@@ -22,6 +22,7 @@ import { menu } from "./components/menu/recipe.ts";
 import { pageHeader } from "./components/page/recipe.ts";
 import { progress } from "./components/progress/recipe.ts";
 import { properties } from "./components/properties/recipe.ts";
+import { scrollArea } from "./components/scroll/recipe.ts";
 import { popover } from "./components/popover/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
 import { table, tableCell } from "./components/table/recipe.ts";
@@ -153,6 +154,7 @@ export const friction = definePreset({
       progress,
       properties,
       record,
+      scrollArea,
       select,
       shell,
       shortcut,

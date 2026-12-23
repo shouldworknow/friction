@@ -7,6 +7,7 @@ import type { StrictSlotRecipe } from "../../theme/strict.ts";
 type Slot =
   | "positioner"
   | "popup"
+  | "content"
   | "item"
   | "glyph"
   | "label"
@@ -18,7 +19,17 @@ type Slot =
 export const menu = defineSlotRecipe({
   className: "menu",
   description: "A list of actions or choices in a popover, such as a menu or a select's options.",
-  slots: ["positioner", "popup", "item", "glyph", "label", "shortcut", "groupLabel", "separator"],
+  slots: [
+    "positioner",
+    "popup",
+    "content",
+    "item",
+    "glyph",
+    "label",
+    "shortcut",
+    "groupLabel",
+    "separator",
+  ],
   base: {
     // Above toasts, which sit above the page and its dialogs.
     positioner: { zIndex: "popup" },
@@ -28,11 +39,15 @@ export const menu = defineSlotRecipe({
       minWidth: "var(--anchor-width)",
       maxWidth: "var(--available-width)",
       maxHeight: "var(--available-height)",
-      overflowY: "auto",
-      padding: "1",
+      // Its content scrolls within it, inside its edge.
+      display: "flex",
+      flexDirection: "column",
+      overflow: "hidden",
       outlineStyle: "none",
       ...appear("fromTrigger"),
     },
+    // Its items, inset from its edge, within what scrolls.
+    content: { padding: "1" },
     item: {
       display: "flex",
       alignItems: "center",

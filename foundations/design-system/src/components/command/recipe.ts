@@ -10,6 +10,7 @@ type Slot =
   | "search"
   | "input"
   | "body"
+  | "scroll"
   | "results"
   | "group"
   | "result"
@@ -30,6 +31,7 @@ export const commandPalette = defineSlotRecipe({
     "search",
     "input",
     "body",
+    "scroll",
     "results",
     "group",
     "result",
@@ -61,10 +63,11 @@ export const commandPalette = defineSlotRecipe({
       overflow: "hidden",
       ...appear("fromTop"),
     },
-    // A launcher's field: large, without an edge of its own, after a search
-    // icon, with a strong line beneath, its only structure. Focus stays in it
-    // while the palette is open, and its caret shows where; forced colors
-    // keep the system outline. Its text starts where the results' names do.
+    // A launcher's field: large, without an edge, after a search icon, with
+    // nothing between it and its results, which fade in beneath it as they
+    // scroll. Focus stays in it while the palette is open, and its caret
+    // shows where; forced colors keep the system outline. Its text starts
+    // where the results' names do.
     search: {
       display: "flex",
       alignItems: "center",
@@ -73,9 +76,6 @@ export const commandPalette = defineSlotRecipe({
       height: "12",
       paddingInline: "4",
       color: "text.muted",
-      borderBlockEndWidth: "thin",
-      borderBlockEndStyle: "solid",
-      borderBlockEndColor: "border.strong",
     },
     input: {
       ...withoutRing,
@@ -90,13 +90,18 @@ export const commandPalette = defineSlotRecipe({
       _placeholder: { color: "text.muted" },
     },
     body: { display: "flex", flexDirection: "column", minHeight: "0", padding: "2" },
+    // Where the results scroll, no taller than leaves room around the palette.
+    scroll: {
+      display: "flex",
+      flexDirection: "column",
+      minHeight: "0",
+      maxHeight: "commandPaletteResults",
+    },
     // Spaced from the field by their own margin rather than a gap, which
     // the messages would add to while empty: they stay, to be announced.
     results: {
-      overflowY: "auto",
       // Roomier than a menu's items, as in a launcher.
       "& .commandPalette__result": { minHeight: "commandResult" },
-      maxHeight: "commandPaletteResults",
       outlineStyle: "none",
       "&[data-empty]": { display: "none" },
     },
@@ -148,9 +153,6 @@ export const commandPalette = defineSlotRecipe({
       paddingInline: "4",
       textStyle: "interface.12",
       color: "text.muted",
-      borderBlockStartWidth: "thin",
-      borderBlockStartStyle: "solid",
-      borderBlockStartColor: "border.default",
       "& > span": { display: "flex", alignItems: "center", gap: "1" },
     },
   },

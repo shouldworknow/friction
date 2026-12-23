@@ -13,6 +13,8 @@ export const scales = defineTokens({
     switchInset: {
       value: "calc(({sizes.switchHeight} - {sizes.switchThumb}) / 2 - {borderWidths.thin})",
     },
+    // Centers a scrollbar's thumb in it.
+    scrollbarInset: { value: "calc(({sizes.scrollbar} - {sizes.scrollThumb}) / 2)" },
     // How far a switch's thumb slides when on: across its track, less its
     // edges, insets and the thumb itself.
     switchTravel: {
@@ -56,6 +58,9 @@ export const scales = defineTokens({
     switchWidth: { value: "1.75rem" },
     switchHeight: { value: "1rem" },
     switchThumb: { value: "0.625rem" },
+    // A scrollbar, wider than its thumb, to be easier to grab.
+    scrollbar: { value: "0.625rem" },
+    scrollThumb: { value: "0.375rem" },
     // The least a shortened name shows before the names around it give way.
     shortened: { value: "8rem" },
   },

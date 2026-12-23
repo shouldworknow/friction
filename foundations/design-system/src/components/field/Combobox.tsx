@@ -6,6 +6,7 @@ import { field, menu, select } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
 import { Frame } from "./Frame.tsx";
 import type { SelectOption } from "./Select.tsx";
+import { ScrollArea } from "../scroll/ScrollArea.tsx";
 
 const styles = field();
 const parts = select();
@@ -42,18 +43,20 @@ function Options({ anchor }: { anchor: RefObject<HTMLDivElement | null> }) {
       >
         <BaseCombobox.Popup className={options.popup}>
           <BaseCombobox.Empty className={parts.empty}>No matches</BaseCombobox.Empty>
-          <BaseCombobox.List>
-            {(option: SelectOption<string>) => (
-              <BaseCombobox.Item key={option.value} value={option.value} className={options.item}>
-                <span className={options.glyph}>
-                  <BaseCombobox.ItemIndicator>
-                    <Icon icon={Check} />
-                  </BaseCombobox.ItemIndicator>
-                </span>
-                <span className={options.label}>{option.label}</span>
-              </BaseCombobox.Item>
-            )}
-          </BaseCombobox.List>
+          <ScrollArea>
+            <BaseCombobox.List className={options.content}>
+              {(option: SelectOption<string>) => (
+                <BaseCombobox.Item key={option.value} value={option.value} className={options.item}>
+                  <span className={options.glyph}>
+                    <BaseCombobox.ItemIndicator>
+                      <Icon icon={Check} />
+                    </BaseCombobox.ItemIndicator>
+                  </span>
+                  <span className={options.label}>{option.label}</span>
+                </BaseCombobox.Item>
+              )}
+            </BaseCombobox.List>
+          </ScrollArea>
         </BaseCombobox.Popup>
       </BaseCombobox.Positioner>
     </BaseCombobox.Portal>

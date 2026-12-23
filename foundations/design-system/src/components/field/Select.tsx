@@ -4,6 +4,7 @@ import { Check, ChevronsUpDown, CircleAlert } from "lucide-react";
 
 import { field, menu, select } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
+import { ScrollArea } from "../scroll/ScrollArea.tsx";
 
 const styles = field();
 const trigger = select();
@@ -89,31 +90,7 @@ export function Select<Value extends string>({
             <Icon icon={ChevronsUpDown} />
           </BaseSelect.Icon>
         </BaseSelect.Trigger>
-        <BaseSelect.Portal>
-          <BaseSelect.Positioner
-            align="start"
-            sideOffset={4}
-            alignItemWithTrigger={false}
-            className={options.positioner}
-          >
-            <BaseSelect.Popup className={options.popup}>
-              <BaseSelect.List>
-                {choices.map((option) => (
-                  <BaseSelect.Item key={option.value} value={option.value} className={options.item}>
-                    <span className={options.glyph}>
-                      <BaseSelect.ItemIndicator>
-                        <Icon icon={Check} />
-                      </BaseSelect.ItemIndicator>
-                    </span>
-                    <BaseSelect.ItemText className={options.label}>
-                      {option.label}
-                    </BaseSelect.ItemText>
-                  </BaseSelect.Item>
-                ))}
-              </BaseSelect.List>
-            </BaseSelect.Popup>
-          </BaseSelect.Positioner>
-        </BaseSelect.Portal>
+        <Options choices={choices} />
       </BaseSelect.Root>
       {error && (
         <Field.Error match className={styles.error}>
@@ -124,5 +101,38 @@ export function Select<Value extends string>({
         </Field.Error>
       )}
     </Field.Root>
+  );
+}
+
+// The options, in a popup beneath the field that scrolls when they're many.
+function Options<Value extends string>({ choices }: { choices: readonly SelectOption<Value>[] }) {
+  return (
+    <BaseSelect.Portal>
+      <BaseSelect.Positioner
+        align="start"
+        sideOffset={4}
+        alignItemWithTrigger={false}
+        className={options.positioner}
+      >
+        <BaseSelect.Popup className={options.popup}>
+          <ScrollArea>
+            <BaseSelect.List className={options.content}>
+              {choices.map((option) => (
+                <BaseSelect.Item key={option.value} value={option.value} className={options.item}>
+                  <span className={options.glyph}>
+                    <BaseSelect.ItemIndicator>
+                      <Icon icon={Check} />
+                    </BaseSelect.ItemIndicator>
+                  </span>
+                  <BaseSelect.ItemText className={options.label}>
+                    {option.label}
+                  </BaseSelect.ItemText>
+                </BaseSelect.Item>
+              ))}
+            </BaseSelect.List>
+          </ScrollArea>
+        </BaseSelect.Popup>
+      </BaseSelect.Positioner>
+    </BaseSelect.Portal>
   );
 }

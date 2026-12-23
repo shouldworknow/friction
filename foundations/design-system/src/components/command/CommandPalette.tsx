@@ -11,6 +11,7 @@ import { ariaKeyShortcuts } from "../shortcut/format.ts";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
 import { ShortcutLayer } from "../shortcut/ShortcutProvider.tsx";
 import { firstMatch } from "./match.ts";
+import { ScrollArea } from "../scroll/ScrollArea.tsx";
 
 const styles = commandPalette();
 const items = menu();
@@ -168,20 +169,24 @@ function Results({
   searching: boolean;
 }) {
   return (
-    <Autocomplete.List aria-busy={searching} className={styles.results}>
-      {(group: Group) => (
-        <Autocomplete.Group key={group.label} items={group.items} className={styles.group}>
-          <Autocomplete.GroupLabel className={items.groupLabel}>
-            {group.label}
-          </Autocomplete.GroupLabel>
-          <Autocomplete.Collection>
-            {(command: Command) => (
-              <Result key={command.id} command={command} query={query} onChosen={onChosen} />
-            )}
-          </Autocomplete.Collection>
-        </Autocomplete.Group>
-      )}
-    </Autocomplete.List>
+    <div className={styles.scroll}>
+      <ScrollArea>
+        <Autocomplete.List aria-busy={searching} className={styles.results}>
+          {(group: Group) => (
+            <Autocomplete.Group key={group.label} items={group.items} className={styles.group}>
+              <Autocomplete.GroupLabel className={items.groupLabel}>
+                {group.label}
+              </Autocomplete.GroupLabel>
+              <Autocomplete.Collection>
+                {(command: Command) => (
+                  <Result key={command.id} command={command} query={query} onChosen={onChosen} />
+                )}
+              </Autocomplete.Collection>
+            </Autocomplete.Group>
+          )}
+        </Autocomplete.List>
+      </ScrollArea>
+    </div>
   );
 }
 

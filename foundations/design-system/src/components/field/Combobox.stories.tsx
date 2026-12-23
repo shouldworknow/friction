@@ -77,7 +77,10 @@ export const Browse: Story = {
     // As wide as the field's edge. Here it sits a little right of it, kept
     // off the window's edge, which the field touches.
     const edge = canvas.getByRole("combobox").parentElement!.getBoundingClientRect();
-    const popup = screen.getByRole("listbox").parentElement!.getBoundingClientRect();
+    const popup = screen
+      .getByRole("listbox")
+      .closest("[class*=menu__popup]")!
+      .getBoundingClientRect();
     await expect(popup.width).toBe(edge.width);
   },
 };

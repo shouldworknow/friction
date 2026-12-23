@@ -17,6 +17,7 @@ import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { useFollow } from "../link/Link.tsx";
 import { ariaKeyShortcuts } from "../shortcut/format.ts";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
+import { ScrollArea } from "../scroll/ScrollArea.tsx";
 
 const styles = menu();
 
@@ -152,7 +153,11 @@ function Popup({ children }: MenuPopupProps) {
     <BaseMenu.Portal>
       <BaseMenu.Positioner side="bottom" align="start" sideOffset={4} className={styles.positioner}>
         <BaseMenu.Popup className={styles.popup}>
-          <Glyphs value={hasGlyphs(children)}>{children}</Glyphs>
+          <ScrollArea>
+            <div className={styles.content}>
+              <Glyphs value={hasGlyphs(children)}>{children}</Glyphs>
+            </div>
+          </ScrollArea>
         </BaseMenu.Popup>
       </BaseMenu.Positioner>
     </BaseMenu.Portal>

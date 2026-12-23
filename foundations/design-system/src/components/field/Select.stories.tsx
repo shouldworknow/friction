@@ -181,7 +181,9 @@ export const ManyLongOptions: Story = {
     const box = list.getBoundingClientRect();
     await expect(box.right).toBeLessThanOrEqual(window.innerWidth);
     await expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
-    await expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+    // Its options scroll within it.
+    const options = screen.getByRole("listbox").closest("[class*=scrollArea__viewport]")!;
+    await expect(options.scrollHeight).toBeGreaterThan(options.clientHeight);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   },

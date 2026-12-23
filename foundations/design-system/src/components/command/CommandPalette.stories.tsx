@@ -4,14 +4,7 @@ import { useEffect, useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
-import {
-  keysShown,
-  resolvedColor,
-  resolvedLength,
-  settled,
-  systemColor,
-  whenForced,
-} from "../testing.ts";
+import { keysShown, resolvedLength, settled } from "../testing.ts";
 import { type Command, type CommandGroup, CommandPalette } from "./CommandPalette.tsx";
 import { framed } from "../docs.ts";
 
@@ -197,18 +190,15 @@ export const Open: Story = {
     const dialog = await screen.findByRole("dialog");
     await settled();
     // A launcher rather than a form: a large field without an edge, after a
-    // search icon, with a line beneath.
+    // search icon.
     const search = screen.getByRole("combobox");
     await expect(getComputedStyle(search).borderTopStyle).toBe("none");
     await expect(getComputedStyle(search).fontSize).toBe(
       resolvedLength("fontSizes.16", canvasElement),
     );
     await expect(search.parentElement?.querySelector("svg")).not.toBeNull();
-    const line = getComputedStyle(search.parentElement!);
-    await expect(line.borderBottomStyle).toBe("solid");
-    await expect(line.borderBottomColor).toBe(
-      whenForced(systemColor("CanvasText"), resolvedColor("border.strong", canvasElement)),
-    );
+    // Nothing between the field and its results, which fade in beneath it.
+    await expect(getComputedStyle(search.parentElement!).borderBottomWidth).toBe("0px");
     // Roomy results.
     await expect(`${options()[0]!.offsetHeight}px`).toBe(
       resolvedLength("sizes.commandResult", canvasElement),
