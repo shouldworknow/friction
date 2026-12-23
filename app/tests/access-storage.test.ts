@@ -190,3 +190,24 @@ test("a read permission expires as soon as the granted operation ends", async ()
     }),
   );
 }, 20000);
+
+test("failed reads preserve the last successful use of the original grant", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-usage-"));
+  await run(
+    data.path,
+    Effect.gen(function* () {
+      const { id } = yield* createWorkspace("Demo");
+      const { grant } = yield* grantAccess(id, "codex", first);
+      const access = reader(grant);
+      const fail = () =>
+        Effect.flip(access.read("credential", "sources.read", () => Effect.fail("failed")));
+      expect(yield* fail()).toBe("failed");
+      expect((yield* findAccess(first))?.lastUsedAt).toBeNull();
+      yield* access.read("credential", "sources.read", () => Effect.succeed("ok"));
+      const used = yield* findAccess(first);
+      expect(used?.lastUsedAt).toMatch(/^\d{4}-/);
+      expect(yield* fail()).toBe("failed");
+      expect((yield* findAccess(first))?.lastUsedAt).toBe(used?.lastUsedAt);
+    }),
+  );
+}, 20_000);

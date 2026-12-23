@@ -1,4 +1,4 @@
-import { hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
+import { hash, hkdfSync, randomBytes, timingSafeEqual } from "node:crypto";
 import {
   closeSync,
   constants,
@@ -13,6 +13,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
+import { mcpAuthorization } from "@friction/access/core";
 import { Effect } from "effect";
 
 function checkDirectory(path: string) {
@@ -124,6 +125,7 @@ export function serverCredentials(database: string, secret: Buffer) {
   const salt = randomBytes(32).toString("hex");
   const expected = Buffer.from(bearer(secret, salt));
   return {
+    ...grantCredentials(root),
     verifyDeveloper(header: string | undefined) {
       const actual = Buffer.from(header ?? "");
       return actual.length === expected.length && timingSafeEqual(actual, expected);
@@ -142,5 +144,69 @@ export function serverCredentials(database: string, secret: Buffer) {
       }
       return () => rmSync(path, { force: true });
     },
+  };
+}
+
+const digest = (token: string) => hash("sha256", token);
+const credentialPath = (root: string, id: string) => join(root, "grant-" + id + ".token");
+
+function load(root: string, id: string) {
+  try {
+    const token = privateValue(credentialPath(root, id));
+    if (/^[a-f0-9]{64}$/.test(token)) return { state: "ready", token } as const;
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      return { state: "missing" } as const;
+  }
+  return { state: "invalid" } as const;
+}
+
+// Only the developer API can issue credentials. Each runtime exposes a different
+// bearer for the same grant, never the secret that persists across restarts.
+function grantCredentials(root: string) {
+  const salt = randomBytes(32);
+  function header(id: string, token: string) {
+    const bytes = hkdfSync("sha256", Buffer.from(token, "hex"), salt, "friction/mcp", 32);
+    return "Bearer " + id + "." + Buffer.from(bytes).toString("hex");
+  }
+
+  function inspect(id: string) {
+    const value = load(root, id);
+    if (value.state !== "ready") return value;
+    return {
+      state: "ready",
+      digest: digest(value.token),
+      bearer: header(id, value.token),
+    } as const;
+  }
+  return {
+    inspect,
+    verify(authorization: string | undefined) {
+      const id = mcpAuthorization.exec(authorization ?? "")?.[1];
+      if (!id) return undefined;
+      const value = inspect(id);
+      if (
+        value.state !== "ready" ||
+        !timingSafeEqual(Buffer.from(value.bearer), Buffer.from(authorization ?? ""))
+      )
+        return undefined;
+      return { id, digest: value.digest };
+    },
+    issue() {
+      const token = randomBytes(32).toString("hex");
+      return {
+        digest: digest(token),
+        save: (id: string) =>
+          Effect.try({
+            try: () => writeFileSync(credentialPath(root, id), token, { flag: "wx", mode: 0o600 }),
+            catch: () => "Could not store a private credential. Check the Friction data directory.",
+          }),
+      };
+    },
+    remove: (id: string) =>
+      Effect.try({
+        try: () => rmSync(credentialPath(root, id), { force: true }),
+        catch: () => "Access revoked. Could not remove the obsolete credential file.",
+      }),
   };
 }

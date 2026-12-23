@@ -378,7 +378,7 @@ test("installed and development servers isolate Workspaces and reject each other
     await response.body?.cancel();
   }
   for (const { port } of [installed, dev]) {
-    expect((await fetch("http://127.0.0.1:" + port + "/mcp")).status).toBe(404);
+    expect((await fetch("http://127.0.0.1:" + port + "/mcp")).status).toBe(405);
     expect((await fetch("http://127.0.0.1:" + port + "/prototype/mcp")).status).toBe(404);
   }
 }, 40_000);

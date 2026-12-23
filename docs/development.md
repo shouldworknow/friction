@@ -56,6 +56,26 @@ If `developer.token` exists but the database is missing, Friction stops. Check t
 
 Friction refuses to open databases with no recorded environment. This includes older databases and a first startup interrupted between PostgreSQL initialization and recording the environment. Leave the old directory intact. To start fresh, set `FRICTION_DATA_DIR` (installed) or `FRICTION_DEV_DATA_DIR` (development) to a new directory for both the server and CLI. The new instance starts empty. There is no migration for unidentified databases.
 
+### Connect Codex to a Workspace
+
+Run `vp run friction setup codex` from this checkout. Copy the printed `[mcp_servers.friction]` block into the indicated `config.toml`. Setup works offline, leaves your configuration untouched and grants no access. Repeat setup if the checkout, Node executable, port or data directory changes.
+
+Run the commands below from the project directory using the [CLI path set above](#create-and-select-a-local-workspace). Check the selected Workspace before granting read access to **all current and future Sources** in it. Projects linked to the same Workspace share its grants.
+
+```sh
+"$friction_node" "$friction_cli" workspace current
+"$friction_node" "$friction_cli" access grant codex
+"$friction_node" "$friction_cli" access status codex
+```
+
+Restart Codex in that project and check `/mcp`. This version accepts MCP connections and returns an empty tool list. Discovery leaves the last successful tool call at `Never`.
+
+Codex runs the generated `mcp headers` helper to select a grant. Keep helper output private. It contains a bearer credential when a grant is available. Keep the global helper project-aware. Adding `--workspace harbor` to it would select Harbor for every project, including unlinked ones. Use that override only for a dedicated Codex session and match it on access commands. To manage another grant independently, use `setup codex --client review` and replace `codex` with `review` in the access commands. Client names label grants and do not verify application identity.
+
+Use `access list` to inspect all grants in the selected Workspace. Run `access revoke codex` to stop reads, including on existing sessions. Repeating a grant keeps its credential. To replace a missing or invalid credential, revoke it and grant again. Reconnect after granting, switching Workspaces or restarting Friction.
+
+For the [development instance](#run-installed-and-development-instances-side-by-side), run `vp run friction --dev setup codex`. Its separate `friction_dev` entry is disabled by default. Use `--dev` before Workspace and access commands and start Codex with `codex -c mcp_servers.friction_dev.enabled=true` to enable that entry for one session.
+
 ## Use a local secret across worktrees
 
 Setup, verification and the Harbor examples run without fnox. For experiments that need the Friction Anthropic key, install [fnox](https://fnox.jdx.dev/) and run `fnox check --strict --all` from the checkout root. It checks access without printing the key.

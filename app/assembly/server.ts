@@ -1,4 +1,4 @@
-import { createDeveloperAuthenticator } from "@friction/access/assembly";
+import { createAccess } from "@friction/access/assembly";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { NodeHttpServer } from "@effect/platform-node";
@@ -8,22 +8,36 @@ import { SqlClient } from "effect/sql";
 import { serverCredentials } from "../runtime/local/credentials.ts";
 import { localRequest } from "../runtime/local/request.ts";
 import { openInstallation } from "../runtime/local/installation.ts";
+import { mcpRoutes, type Registrations } from "@friction/mcp";
 import { cliRoutes } from "@friction/cli/server";
+
+function accessGuidance(dev: boolean) {
+  const cli = dev ? 'node "$friction_cli" --dev' : 'node "$friction_cli"';
+  return `No authorized Friction Workspace. Ask the developer to set friction_cli to the absolute path of app/entrypoints/cli.ts in the Friction checkout and run ${cli} workspace current and ${cli} access status codex in the project directory. Replace codex with the helper’s --client value if configured. Match the helper’s port, data directory and any --workspace override. Keep helper output private. Reconnect after access changes. Never grant yourself access.`;
+}
 
 export const start = Effect.fn("Friction.start")(function* (
   root: string,
   port: number,
   dev: boolean = false,
+  registrations: Registrations = Layer.empty,
 ) {
   const directory = join(root, "postgres");
   const { database, secret, stopped } = yield* openInstallation(directory, dev);
   const credentials = serverCredentials(directory, secret);
   const sql = Context.get(database, SqlClient.SqlClient);
-  const api = cliRoutes({
-    acceptRequest: localRequest,
-    authenticate: createDeveloperAuthenticator(credentials),
-    sql,
-  });
+  const access = createAccess(credentials);
+  const api = Layer.merge(
+    cliRoutes({ acceptRequest: localRequest, authenticate: access.authenticateDeveloper, sql }),
+    mcpRoutes({
+      name: dev ? "friction_dev" : "friction",
+      denied: accessGuidance(dev),
+      acceptRequest: localRequest,
+      authorizedRead: access.read,
+      sql,
+      registrations,
+    }),
+  );
   const http = NodeHttpServer.layer(() => createServer(), { host: "127.0.0.1", port });
   const app = HttpRouter.serve(api, {
     disableListenLog: true,

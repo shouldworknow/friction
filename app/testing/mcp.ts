@@ -1,0 +1,65 @@
+import { join } from "node:path";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Effect, Exit, Layer, Scope, Schema } from "effect";
+import { executeCli } from "../entrypoints/cli.ts";
+import { start } from "../assembly/server.ts";
+import { requireRead, WorkspaceRead } from "@friction/access";
+import { McpServer, Tool, Toolkit } from "effect/ai";
+
+// Exercise the complete grant check without exposing a diagnostic tool in production.
+const probe = Toolkit.make(
+  Tool.make("probe", {
+    description: "Return the authorized Workspace ID for this test.",
+    parameters: Schema.Struct({ fail: Schema.optionalKey(Schema.Boolean) }),
+    success: Schema.Struct({ id: Schema.String }),
+    failure: Schema.String,
+    dependencies: [WorkspaceRead],
+  })
+    .annotate(Tool.Readonly, true)
+    .annotate(Tool.OpenWorld, false),
+);
+
+const registrations = McpServer.toolkit(probe).pipe(
+  Layer.provide(
+    probe.toLayer({
+      probe: ({ fail }) =>
+        Effect.flatMap(WorkspaceRead, (read) =>
+          read("test.read", (permission) =>
+            Effect.gen(function* () {
+              const id = yield* requireRead(permission, "test.read");
+              if (fail) return yield* Effect.fail("Read failed");
+              return { id };
+            }),
+          ),
+        ),
+    }),
+  ),
+);
+
+export async function runtime(root: string, dev = false, tools = registrations) {
+  const scope = await Effect.runPromise(Scope.make());
+  const close = () => Effect.runPromise(Scope.close(scope, Exit.void));
+  try {
+    const { url } = await Effect.runPromise(Scope.provide(start(root, 0, dev, tools), scope));
+    const database = join(root, "postgres");
+    const port = Number(url.port);
+    const run = (...args: string[]) =>
+      Effect.runPromise(executeCli(database, args, root, port, dev));
+    const headers = async (...args: string[]) =>
+      Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)))(
+        await run("mcp", "headers", ...args),
+      );
+    return { url: new URL("/mcp", url), run, headers, [Symbol.asyncDispose]: close };
+  } catch (error) {
+    await close();
+    throw error;
+  }
+}
+
+export async function connect(url: URL, headers: Record<string, string> = {}) {
+  const client = new Client({ name: "investigator", version: "1" });
+  const transport = new StreamableHTTPClientTransport(url, { requestInit: { headers } });
+  await client.connect(transport);
+  return { client, transport, [Symbol.asyncDispose]: () => client.close() };
+}

@@ -1,3 +1,4 @@
+import { accessCommand, isAccessCommand } from "./access/client.ts";
 import { Effect } from "effect";
 import { shellQuote, type CliSettings } from "./commands.ts";
 import { isWorkspaceCommand, workspaceCommand } from "./workspaces/client.ts";
@@ -16,6 +17,14 @@ From another project, use
   workspace list                          List local Workspaces
   workspace link <name>                   Set this project's default Workspace
 
+MCP access and setup
+  setup codex [--client <name>]  Print Codex configuration
+  access grant <client> [--workspace <name>]     Allow reads of all current and future Sources
+  access revoke <client> [--workspace <name>]    End access for this client
+  access list [--workspace <name>]               Show grants and last use
+  access status <client> [--workspace <name>]    Check a grant and its credential
+  mcp headers [--client <name>] [--workspace <name>]  Supply private headers to MCP (default codex)
+
 Start the development server with vp run dev from the Friction checkout. Use --dev for its CLI commands.`;
 }
 
@@ -27,6 +36,7 @@ const command = Effect.fn(function* (settings: CliSettings, cwd: string, args: r
     console.log("Friction is listening at " + url.href);
     return yield* stopped;
   }
+  if (isAccessCommand(args)) return yield* accessCommand(settings, cwd, args, usage);
   if (isWorkspaceCommand(action)) return yield* workspaceCommand(settings, cwd, args, usage);
   return yield* Effect.fail(usage);
 });

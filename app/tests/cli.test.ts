@@ -10,7 +10,7 @@ import { serverCredentials } from "../runtime/local/credentials.ts";
 import { commandLine, executeCli } from "../entrypoints/cli.ts";
 import { expect, test, vi } from "vite-plus/test";
 
-test("help uses the running CLI from another project without loading the server", () => {
+test("help and setup use the running CLI from another project without loading the server", () => {
   using project = mkdtempDisposableSync(join(tmpdir(), "friction-entry-"));
   const cli = join(import.meta.dirname, "../entrypoints/cli.ts");
   function run(...args: string[]) {
@@ -28,7 +28,18 @@ test("help uses the running CLI from another project without loading the server"
   const help = run("--help");
   expect(help).toContain(quoted + " [--dev] <command>");
   expect(help).toContain("workspace current");
+  const setup = run("setup", "codex");
+  expect(setup).toContain(quoted + " mcp headers --client codex");
+  expect(setup).toContain(quoted + " serve");
   expect(existsSync(join(project.path, "postgres"))).toBe(false);
+});
+
+test("the client import guard rejects the MCP server", () => {
+  const preload = join(import.meta.dirname, "../testing/client-only.ts");
+  const server = join(import.meta.dirname, "../../interfaces/mcp/index.ts");
+  const result = spawnSync(process.execPath, ["--import", preload, server], { encoding: "utf8" });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("CLI client loaded server code: interfaces/mcp/index.ts");
 });
 
 test("a bad development port gives a short, actionable startup error", () => {
