@@ -11,7 +11,7 @@ const roles = Map.groupBy(definitions(semanticColors), ({ path }) => path.split(
 const styles = {
   page: css({ layerStyle: "page", padding: "8", display: "grid", gap: "8" }),
   group: css({ display: "grid", gap: "3" }),
-  heading: css({ textStyle: "reading.20", margin: "0" }),
+  heading: css({ textStyle: "heading.20", margin: "0" }),
   list: css({
     display: "grid",
     gridTemplateColumns: "repeat(auto-fill, minmax(20rem, 1fr))",

@@ -1,7 +1,5 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { focusBar, focusTint, focusUnderline, withoutRing } from "../../theme/focus.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 // A part of a filter that can be pressed, inside the filter's edge.
 const part = {
@@ -16,7 +14,7 @@ const part = {
   _hover: { backgroundColor: "surface.hover" },
 } as const;
 
-export const filterBar = defineSlotRecipe({
+export const filterBar = defineStrictSlotRecipe({
   className: "filter-bar",
   description: "Filters that narrow a list, and the means to add, change and clear them.",
   slots: ["root", "filter", "value", "icon", "field", "remove"],
@@ -68,5 +66,4 @@ export const filterBar = defineSlotRecipe({
       _focusVisible: { ...withoutRing, ...focusTint, ...focusBar },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "filter" | "value" | "icon" | "field" | "remove">);
+});

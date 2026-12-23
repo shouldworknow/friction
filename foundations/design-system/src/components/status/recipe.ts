@@ -1,10 +1,6 @@
-import { defineSlotRecipe } from "@pandacss/dev";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-type Slot = "root" | "icon" | "detail";
-
-export const status = defineSlotRecipe({
+export const status = defineStrictSlotRecipe({
   className: "status",
   description:
     "Where something is in its course, such as a run: waiting, under way, done or needing attention.",
@@ -32,5 +28,4 @@ export const status = defineSlotRecipe({
       attention: { root: { color: "warning.text" } },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

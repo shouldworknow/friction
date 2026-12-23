@@ -1,9 +1,7 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { fade } from "../../theme/motion.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-export const tooltip = defineSlotRecipe({
+export const tooltip = defineStrictSlotRecipe({
   className: "tooltip",
   description:
     "A control's full name, such as an icon-only button's, shown while it's hovered or focused.",
@@ -20,10 +18,9 @@ export const tooltip = defineSlotRecipe({
       display: "flex",
       alignItems: "center",
       gap: "2",
-      textStyle: "interface.12",
+      textStyle: "label.12",
       whiteSpace: "nowrap",
       ...fade("fast"),
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<"positioner" | "popup">);
+});

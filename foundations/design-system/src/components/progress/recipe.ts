@@ -1,12 +1,10 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 // Forced colors drop fills but paint every border, so a transparent edge
 // shows the bar there.
 const edge = { borderWidth: "thin", borderStyle: "solid", borderColor: "transparent" } as const;
 
-export const progress = defineSlotRecipe({
+export const progress = defineStrictSlotRecipe({
   className: "progress",
   description: "How much of a task is done, such as the runs of an investigation.",
   slots: ["root", "header", "label", "value", "track", "indicator"],
@@ -39,5 +37,4 @@ export const progress = defineSlotRecipe({
       _indeterminate: { display: "none" },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "header" | "label" | "value" | "track" | "indicator">);
+});

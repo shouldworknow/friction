@@ -1,8 +1,6 @@
-import { defineSlotRecipe } from "@pandacss/dev";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-export const textLink = defineSlotRecipe({
+export const textLink = defineStrictSlotRecipe({
   className: "text-link",
   description: "A link within text. The document styles the link itself.",
   slots: ["external", "hidden"],
@@ -11,5 +9,4 @@ export const textLink = defineSlotRecipe({
     external: { whiteSpace: "nowrap", "& > svg": { display: "inline", verticalAlign: "middle" } },
     hidden: { srOnly: true },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<"external" | "hidden">);
+});

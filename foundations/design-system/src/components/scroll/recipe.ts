@@ -1,16 +1,12 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { focusEdge } from "../../theme/focus.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-type Slot = "root" | "viewport" | "scrollbar" | "thumb";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 // How far an edge fades where there's more to see: as far as there is, up to
 // a few lines' worth, so it fades in as a person starts to scroll.
 const fade = (edge: "start" | "end") =>
   `min(var(--scroll-area-overflow-y-${edge}), token(spacing.6))`;
 
-export const scrollArea = defineSlotRecipe({
+export const scrollArea = defineStrictSlotRecipe({
   className: "scrollArea",
   description: "Content that scrolls within a popup or a panel, with a thin bar while in use.",
   slots: ["root", "viewport", "scrollbar", "thumb"],
@@ -72,5 +68,4 @@ export const scrollArea = defineSlotRecipe({
       borderColor: "border.strong",
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

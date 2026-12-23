@@ -1,10 +1,8 @@
-import { defineRecipe } from "@pandacss/dev";
-
-import type { StrictRecipe } from "../../theme/strict.ts";
+import { defineStrictRecipe } from "../../theme/strict.ts";
 
 import { focusBar, focusTint, focusUnderline } from "../../theme/focus.ts";
 
-export const button = defineRecipe({
+export const button = defineStrictRecipe({
   className: "button",
   description: "An action a person can take.",
   base: {
@@ -32,14 +30,12 @@ export const button = defineRecipe({
       default: {
         height: "control",
         paddingInline: "3",
-        textStyle: "interface.14",
-        fontWeight: "medium",
+        textStyle: "label.14",
       },
       small: {
         height: "controlSmall",
         paddingInline: "2",
-        textStyle: "interface.13",
-        fontWeight: "medium",
+        textStyle: "label.13",
       },
     },
     // A square holding just an icon. With no label to underline, a bar
@@ -100,5 +96,4 @@ export const button = defineRecipe({
       css: { color: "text.muted", _hoverEnabled: { color: "text.default" } },
     },
   ],
-  staticCss: ["*"],
-} satisfies StrictRecipe);
+});

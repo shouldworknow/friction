@@ -1,8 +1,6 @@
-import { defineSlotRecipe } from "@pandacss/dev";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-export const occurrences = defineSlotRecipe({
+export const occurrences = defineStrictSlotRecipe({
   className: "occurrences",
   description: "Which of a set show something, such as the runs that show a finding, and how many.",
   slots: ["root", "squares", "count"],
@@ -22,5 +20,4 @@ export const occurrences = defineSlotRecipe({
     // Its squares and count become cells of the grid around it.
     aligned: { true: { root: { display: "contents" } } },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "squares" | "count">);
+});

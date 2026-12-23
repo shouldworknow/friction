@@ -1,12 +1,8 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 import { focusEdge, focusTint, focusUnderline, insetRing } from "../../theme/focus.ts";
 
-type Slot = "root" | "list" | "tab" | "panel";
-
-export const tabs = defineSlotRecipe({
+export const tabs = defineStrictSlotRecipe({
   className: "tabs",
   description: "Views of related content, one at a time.",
   slots: ["root", "list", "tab", "panel"],
@@ -53,9 +49,7 @@ export const tabs = defineSlotRecipe({
         },
         tab: {
           minHeight: "10",
-          textStyle: "interface.14",
-          // After the text style, whose weight it overrides.
-          fontWeight: "medium",
+          textStyle: "label.14",
           // The selected tab's underline sits just above the list's border.
           borderBlockEndWidth: "focus",
           borderBlockEndStyle: "solid",
@@ -85,8 +79,7 @@ export const tabs = defineSlotRecipe({
         tab: {
           minHeight: "6",
           minWidth: "8",
-          textStyle: "interface.13",
-          fontWeight: "medium",
+          textStyle: "label.13",
           borderWidth: "thin",
           borderStyle: "solid",
           borderColor: "transparent",
@@ -107,5 +100,4 @@ export const tabs = defineSlotRecipe({
     },
   },
   defaultVariants: { appearance: "underline" as const },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

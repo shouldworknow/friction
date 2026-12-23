@@ -1,12 +1,8 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
 import { reveal } from "../../theme/motion.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "root" | "trigger" | "icon" | "label" | "panel" | "detail";
-
-export const disclosure = defineSlotRecipe({
+export const disclosure = defineStrictSlotRecipe({
   className: "disclosure",
   description: "Detail a person shows or hides in place, such as a step's evidence.",
   slots: ["root", "trigger", "icon", "label", "panel", "detail"],
@@ -20,8 +16,7 @@ export const disclosure = defineSlotRecipe({
       gap: "1",
       minHeight: "control",
       padding: "0",
-      textStyle: "interface.14",
-      fontWeight: "medium",
+      textStyle: "label.14",
       color: "text.default",
       background: "transparent",
       borderStyle: "none",
@@ -46,5 +41,4 @@ export const disclosure = defineSlotRecipe({
     // Lined up with the summary.
     detail: { paddingBlockEnd: "2" },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

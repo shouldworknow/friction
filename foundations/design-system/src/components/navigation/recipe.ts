@@ -1,12 +1,8 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { currentItem } from "../../theme/current.ts";
 import { focusBar, focusTint, focusUnderline, withoutRing } from "../../theme/focus.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "root" | "list" | "item" | "link" | "glyph" | "label" | "count" | "spoken" | "sublist";
-
-export const navigation = defineSlotRecipe({
+export const navigation = defineStrictSlotRecipe({
   className: "navigation",
   description: "Links to the views of a place, such as an investigation, in a sidebar.",
   slots: ["root", "list", "item", "link", "glyph", "label", "count", "spoken", "sublist"],
@@ -28,9 +24,7 @@ export const navigation = defineSlotRecipe({
       paddingBlock: "1",
       paddingInline: "2",
       borderRadius: "md",
-      textStyle: "interface.14",
-      // After the text style, whose weight it overrides.
-      fontWeight: "medium",
+      textStyle: "label.14",
       color: "text.muted",
       textDecorationLine: "none",
       transitionProperty: "background-color, color",
@@ -62,23 +56,20 @@ export const navigation = defineSlotRecipe({
       true: {
         // A bar beneath the icon, since its underlined name is hidden.
         link: { justifyContent: "center", paddingInline: "0", _focusVisible: focusBar },
-        glyph: { justifyContent: "center", textStyle: "interface.12" },
+        glyph: { justifyContent: "center", textStyle: "label.12" },
         label: { srOnly: true },
         count: { display: "none" },
         sublist: { display: "none" },
       },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
-
-type ButtonSlot = "row" | "mark" | "label" | "name" | "icon" | "shortcut";
+});
 
 /**
  * A button in a sidebar, such as the workspace's menu, search or help, the
  * size and shape of a navigation link, so the sidebar reads as one list.
  */
-export const sidebarButton = defineSlotRecipe({
+export const sidebarButton = defineStrictSlotRecipe({
   className: "sidebar-button",
   description: "A button in a sidebar, such as search, the size and shape of a navigation link.",
   slots: ["row", "mark", "label", "name", "icon", "shortcut"],
@@ -95,9 +86,7 @@ export const sidebarButton = defineSlotRecipe({
       borderStyle: "none",
       borderRadius: "md",
       background: "transparent",
-      textStyle: "interface.14",
-      // After the text style, whose weight it overrides, as in a navigation link.
-      fontWeight: "medium",
+      textStyle: "label.14",
       color: "text.muted",
       textAlign: "start",
       cursor: "pointer",
@@ -124,8 +113,7 @@ export const sidebarButton = defineSlotRecipe({
       borderRadius: "sm",
       background: "surface.selected",
       color: "text.default",
-      textStyle: "interface.12",
-      fontWeight: "medium",
+      textStyle: "label.12",
     },
     label: {
       flex: "1",
@@ -162,5 +150,4 @@ export const sidebarButton = defineSlotRecipe({
       },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<ButtonSlot>);
+});

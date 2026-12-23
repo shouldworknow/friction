@@ -1,10 +1,6 @@
-import { defineSlotRecipe } from "@pandacss/dev";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-type Slot = "root" | "layout" | "header" | "description" | "fields";
-
-export const formSection = defineSlotRecipe({
+export const formSection = defineStrictSlotRecipe({
   className: "formSection",
   description: "A part of a longer form, such as a page of settings, named beside its fields.",
   slots: ["root", "layout", "header", "description", "fields"],
@@ -38,5 +34,4 @@ export const formSection = defineSlotRecipe({
       maxWidth: "measure",
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

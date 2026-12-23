@@ -1,8 +1,6 @@
-import { defineSlotRecipe } from "@pandacss/dev";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-export const loading = defineSlotRecipe({
+export const loading = defineStrictSlotRecipe({
   className: "loading",
   description: "Says that a view is loading, once it takes long enough to notice.",
   slots: ["root", "icon"],
@@ -20,10 +18,7 @@ export const loading = defineSlotRecipe({
     },
     icon: { display: "flex", animation: "loading" },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "icon">);
-
-type SkeletonSlot = "root" | "label" | "row" | "title" | "detail";
+});
 
 // A placeholder's bar. Forced colors drop fills but paint every border, so
 // its edge, transparent otherwise, shows it there.
@@ -36,7 +31,7 @@ const bar = {
   borderColor: "transparent",
 } as const;
 
-export const skeleton = defineSlotRecipe({
+export const skeleton = defineStrictSlotRecipe({
   className: "skeleton",
   description:
     "Stands in for a list while it loads, in its shape, so nothing jumps when it arrives.",
@@ -66,5 +61,4 @@ export const skeleton = defineSlotRecipe({
     },
     detail: { ...bar, height: "2", width: "1/3" },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<SkeletonSlot>);
+});

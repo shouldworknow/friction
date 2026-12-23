@@ -1,20 +1,5 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { focusField, focusUnderline } from "../../theme/focus.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-type FieldSlot =
-  | "root"
-  | "label"
-  | "description"
-  | "error"
-  | "errorIcon"
-  | "input"
-  | "group"
-  | "groupInput"
-  | "affix"
-  | "actions"
-  | "narrow";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 // What a field says about itself, beneath its label or control.
 const note = { textStyle: "interface.13", color: "text.muted" } as const;
@@ -34,7 +19,7 @@ const box = {
   transitionTimingFunction: "standard",
 } as const;
 
-export const field = defineSlotRecipe({
+export const field = defineStrictSlotRecipe({
   className: "field",
   description: "A labelled control a person fills in, with a hint and an error when needed.",
   slots: [
@@ -52,7 +37,7 @@ export const field = defineSlotRecipe({
   ],
   base: {
     root: { display: "flex", flexDirection: "column", gap: "1" },
-    label: { textStyle: "interface.14", fontWeight: "medium", color: "text.default" },
+    label: { textStyle: "label.14", color: "text.default" },
     description: note,
     error: { ...note, display: "flex", alignItems: "flex-start", gap: "1", color: "error.text" },
     // Keeps the icon on the first line of a message that wraps.
@@ -124,21 +109,9 @@ export const field = defineSlotRecipe({
       "[data-disabled] > &": { "& button": { opacity: "opaque" } },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<FieldSlot>);
+});
 
-type ChoiceSlot =
-  | "group"
-  | "legend"
-  | "item"
-  | "label"
-  | "control"
-  | "indicator"
-  | "labelText"
-  | "hint"
-  | "thumb";
-
-export const choice = defineSlotRecipe({
+export const choice = defineStrictSlotRecipe({
   className: "choice",
   description: "A checkbox, radio button or switch, with its label beside it.",
   slots: ["group", "legend", "item", "label", "control", "indicator", "labelText", "hint", "thumb"],
@@ -146,8 +119,7 @@ export const choice = defineSlotRecipe({
     group: { display: "flex", flexDirection: "column", gap: "2", margin: "0", padding: "0" },
     legend: {
       padding: "0",
-      textStyle: "interface.14",
-      fontWeight: "medium",
+      textStyle: "label.14",
       "[data-disabled] > &": { opacity: "disabled" },
     },
     item: {
@@ -256,14 +228,13 @@ export const choice = defineSlotRecipe({
       },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<ChoiceSlot>);
+});
 
 /**
  * The parts of a select or combobox beside the field's own edge and focus:
  * what opens its options, and what it says when none match.
  */
-export const select = defineSlotRecipe({
+export const select = defineStrictSlotRecipe({
   className: "select",
   description:
     "The button of a select field, which shows its value and opens its options, and a combobox's.",
@@ -307,5 +278,4 @@ export const select = defineSlotRecipe({
       "&:not(:empty)": { paddingBlock: "1", paddingInline: "2" },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<"trigger" | "value" | "icon" | "toggle" | "empty">);
+});

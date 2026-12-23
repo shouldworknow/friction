@@ -1,10 +1,8 @@
-import { defineRecipe, defineSlotRecipe } from "@pandacss/dev";
-
 import { currentItem } from "../../theme/current.ts";
 import { focusEdge, focusLink, focusTint, focusUnderline } from "../../theme/focus.ts";
-import type { StrictRecipe, StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictRecipe, defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-export const table = defineSlotRecipe({
+export const table = defineStrictSlotRecipe({
   className: "table",
   description: "Values to compare across rows.",
   slots: [
@@ -30,9 +28,7 @@ export const table = defineSlotRecipe({
       // Lines up with the cells beneath it.
       paddingInline: "3",
       textAlign: "start",
-      textStyle: "interface.14",
-      // After the text style, whose weight it overrides.
-      fontWeight: "medium",
+      textStyle: "label.14",
       color: "text.default",
     },
     // Rows are separated by lines alone, without a frame.
@@ -121,28 +117,16 @@ export const table = defineSlotRecipe({
       "tr:nth-of-type(3n + 3) > td > &": { width: "3/4" },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<
-  | "root"
-  | "table"
-  | "caption"
-  | "row"
-  | "link"
-  | "sort"
-  | "sortIcon"
-  | "select"
-  | "status"
-  | "placeholder"
->);
+});
 
-export const tableCell = defineRecipe({
+export const tableCell = defineStrictRecipe({
   className: "table-cell",
   description: "A header or value in a table.",
   base: { paddingBlock: "2", paddingInline: "3", textAlign: "start" },
   variants: {
     kind: {
       header: {
-        textStyle: "interface.12",
+        textStyle: "label.12",
         // After the text style, whose weight it overrides.
         fontWeight: "regular",
         color: "text.muted",
@@ -163,5 +147,4 @@ export const tableCell = defineRecipe({
     align: { start: {}, end: { textAlign: "end" } },
     numeric: { true: { fontVariantNumeric: "tabular-nums" } },
   },
-  staticCss: ["*"],
-} satisfies StrictRecipe);
+});

@@ -1,8 +1,6 @@
-import { defineSlotRecipe } from "@pandacss/dev";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-export const properties = defineSlotRecipe({
+export const properties = defineStrictSlotRecipe({
   className: "properties",
   description: "Labelled values that describe something, such as a run's configuration.",
   slots: ["root", "item", "label", "value", "sections", "section", "title", "list"],
@@ -43,7 +41,4 @@ export const properties = defineSlotRecipe({
     label: { color: "text.muted" },
     value: { margin: "0", minWidth: "0", color: "text.default", overflowWrap: "anywhere" },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<
-  "root" | "item" | "label" | "value" | "sections" | "section" | "title" | "list"
->);
+});

@@ -31,15 +31,19 @@ export const typography = defineTokens({
 
 /** Text styles, named by role and size in pixels, such as `interface.14`. */
 export const textStyles = defineTextStyles({
-  interface: {
+  // What names a control, a field or a group, in the interface's weight.
+  label: {
     12: {
-      value: {
-        fontFamily: "sans",
-        fontSize: "12",
-        fontWeight: "medium",
-        lineHeight: "interface",
-      },
+      value: { fontFamily: "sans", fontSize: "12", fontWeight: "medium", lineHeight: "interface" },
     },
+    13: {
+      value: { fontFamily: "sans", fontSize: "13", fontWeight: "medium", lineHeight: "interface" },
+    },
+    14: {
+      value: { fontFamily: "sans", fontSize: "14", fontWeight: "medium", lineHeight: "interface" },
+    },
+  },
+  interface: {
     13: {
       value: {
         fontFamily: "sans",
@@ -74,6 +78,12 @@ export const textStyles = defineTextStyles({
         fontWeight: "regular",
         lineHeight: "reading",
       },
+    },
+  },
+  // Titles a page, a section or a finding, in reading's sizes.
+  heading: {
+    16: {
+      value: { fontFamily: "sans", fontSize: "16", fontWeight: "medium", lineHeight: "reading" },
     },
     20: {
       value: {

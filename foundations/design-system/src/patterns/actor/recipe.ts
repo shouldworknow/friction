@@ -1,8 +1,6 @@
-import { defineSlotRecipe } from "@pandacss/dev";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-export const actor = defineSlotRecipe({
+export const actor = defineStrictSlotRecipe({
   className: "actor",
   description: "A person or AI agent, with its configuration where it matters.",
   slots: ["root", "name", "configuration"],
@@ -11,5 +9,4 @@ export const actor = defineSlotRecipe({
     name: { fontWeight: "medium", color: "text.default" },
     configuration: { textStyle: "interface.13", color: "text.muted" },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "name" | "configuration">);
+});

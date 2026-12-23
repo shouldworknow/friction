@@ -1,8 +1,6 @@
-import { defineSlotRecipe } from "@pandacss/dev";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-export const pageHeader = defineSlotRecipe({
+export const pageHeader = defineStrictSlotRecipe({
   className: "page-header",
   description: "The top of a page's content: its name, what it holds, and what narrows it.",
   slots: ["root", "heading", "description"],
@@ -23,5 +21,4 @@ export const pageHeader = defineSlotRecipe({
       color: "text.muted",
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "heading" | "description">);
+});

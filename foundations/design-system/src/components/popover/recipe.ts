@@ -1,12 +1,8 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { focusEdge } from "../../theme/focus.ts";
 import { appear } from "../../theme/motion.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "positioner" | "popup" | "title" | "description";
-
-export const popover = defineSlotRecipe({
+export const popover = defineStrictSlotRecipe({
   className: "popover",
   description: "More about something on the page, beside it, without leaving it.",
   slots: ["positioner", "popup", "title", "description"],
@@ -28,8 +24,7 @@ export const popover = defineSlotRecipe({
       _focusVisible: focusEdge,
       ...appear("fromTrigger"),
     },
-    title: { margin: "0", textStyle: "interface.14", fontWeight: "medium" },
+    title: { margin: "0", textStyle: "label.14" },
     description: { margin: "0", color: "text.muted" },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

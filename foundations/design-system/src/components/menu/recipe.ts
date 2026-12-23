@@ -1,22 +1,9 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { focusTint, insetRing } from "../../theme/focus.ts";
 import { appear } from "../../theme/motion.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-type Slot =
-  | "positioner"
-  | "popup"
-  | "content"
-  | "item"
-  | "glyph"
-  | "label"
-  | "shortcut"
-  | "groupLabel"
-  | "separator";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 /** A list of actions or choices in a popover: a menu's, or a select's options. */
-export const menu = defineSlotRecipe({
+export const menu = defineStrictSlotRecipe({
   className: "menu",
   description: "A list of actions or choices in a popover, such as a menu or a select's options.",
   slots: [
@@ -88,8 +75,7 @@ export const menu = defineSlotRecipe({
       gap: "2",
       minHeight: "control",
       paddingInline: "2",
-      textStyle: "interface.12",
-      fontWeight: "medium",
+      textStyle: "label.12",
       color: "text.muted",
     },
     separator: {
@@ -100,5 +86,4 @@ export const menu = defineSlotRecipe({
       borderBlockStartColor: "border.default",
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

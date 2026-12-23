@@ -1,22 +1,7 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot =
-  | "root"
-  | "caption"
-  | "label"
-  | "origin"
-  | "content"
-  | "text"
-  | "long"
-  | "rest"
-  | "more"
-  | "closed"
-  | "opened";
-
-export const record = defineSlotRecipe({
+export const record = defineStrictSlotRecipe({
   className: "record",
   description: "Part of an experience, exactly as captured.",
   slots: [
@@ -53,7 +38,7 @@ export const record = defineSlotRecipe({
       paddingBlockStart: "1",
       paddingInlineStart: "3",
       paddingInlineEnd: "1",
-      textStyle: "interface.12",
+      textStyle: "label.12",
       color: "text.muted",
       // Its copy button follows the record's corner, less the space between.
       "& button": { borderRadius: "sm" },
@@ -77,8 +62,7 @@ export const record = defineSlotRecipe({
     more: {
       minHeight: "targetMin",
       padding: "0",
-      textStyle: "interface.12",
-      fontWeight: "medium",
+      textStyle: "label.12",
       color: "text.default",
       background: "transparent",
       borderStyle: "none",
@@ -89,5 +73,4 @@ export const record = defineSlotRecipe({
     closed: { "[data-panel-open] > &": { display: "none" } },
     opened: { "button:not([data-panel-open]) > &": { display: "none" } },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

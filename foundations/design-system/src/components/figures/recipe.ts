@@ -1,12 +1,8 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-type Slot = "root" | "spoken";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 /** A figure: a moment, a length of time or a count, with digits that line up when compared. */
-export const figure = defineSlotRecipe({
+export const figure = defineStrictSlotRecipe({
   className: "figure",
   description: "A moment, a length of time or a count, with digits that line up.",
   slots: ["root", "spoken"],
@@ -19,5 +15,4 @@ export const figure = defineSlotRecipe({
     },
     spoken: { srOnly: true },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

@@ -1,10 +1,6 @@
-import { defineSlotRecipe } from "@pandacss/dev";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-type Slot = "root" | "icon" | "content" | "title" | "description" | "action";
-
-export const notice = defineSlotRecipe({
+export const notice = defineStrictSlotRecipe({
   className: "notice",
   description: "Tells a person something about the page or what they did, and what they can do.",
   slots: ["root", "icon", "content", "title", "description", "action"],
@@ -50,5 +46,4 @@ export const notice = defineSlotRecipe({
     },
   },
   defaultVariants: { tone: "neutral" as const },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

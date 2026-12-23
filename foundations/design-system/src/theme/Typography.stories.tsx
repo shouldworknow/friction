@@ -17,16 +17,20 @@ const label = css({ textStyle: "record.12", color: "text.muted" });
 
 const samples = [
   {
-    style: "reading.25",
+    style: "heading.25",
     sample: (
-      <h1 className={css({ textStyle: "reading.25", margin: "0" })}>
+      <h1 className={css({ textStyle: "heading.25", margin: "0" })}>
         Agents believe the cycle ends on the date they asked for, but the server quietly moves it
       </h1>
     ),
   },
   {
-    style: "reading.20",
-    sample: <h2 className={css({ textStyle: "reading.20", margin: "0" })}>Why it matters</h2>,
+    style: "heading.20",
+    sample: <h2 className={css({ textStyle: "heading.20", margin: "0" })}>Why it matters</h2>,
+  },
+  {
+    style: "heading.16",
+    sample: <h3 className={css({ textStyle: "heading.16", margin: "0" })}>Runs to repeat</h3>,
   },
   {
     style: "reading.16",
@@ -48,6 +52,10 @@ const samples = [
     ),
   },
   {
+    style: "label.14",
+    sample: <p className={css({ textStyle: "label.14", margin: "0" })}>What changed</p>,
+  },
+  {
     style: "interface.14",
     sample: (
       <p className={css({ textStyle: "interface.14", margin: "0" })}>
@@ -64,9 +72,13 @@ const samples = [
     ),
   },
   {
-    style: "interface.12",
+    style: "label.13",
+    sample: <p className={css({ textStyle: "label.13", margin: "0" })}>Start comparison</p>,
+  },
+  {
+    style: "label.12",
     sample: (
-      <p className={css({ textStyle: "interface.12", color: "text.muted", margin: "0" })}>
+      <p className={css({ textStyle: "label.12", color: "text.muted", margin: "0" })}>
         Observations
       </p>
     ),

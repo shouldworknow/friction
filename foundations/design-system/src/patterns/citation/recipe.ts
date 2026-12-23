@@ -1,11 +1,9 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { currentItem } from "../../theme/current.ts";
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 /** Evidence cited in parentheses, as in writing, at the size of the text it follows. */
-export const citation = defineSlotRecipe({
+export const citation = defineStrictSlotRecipe({
   className: "citation",
   description: "Links from a statement to the evidence that shows it, such as steps of a run.",
   slots: ["root", "piece", "link"],
@@ -30,5 +28,4 @@ export const citation = defineSlotRecipe({
       _focusVisible: { ...focusUnderline, ...focusTint },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "piece" | "link">);
+});

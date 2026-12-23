@@ -1,11 +1,7 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-type Slot = "root" | "keys" | "key" | "spoken";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 /** A keyboard shortcut's keys: plain beside what they do, on a cap in the list of shortcuts. */
-export const shortcut = defineSlotRecipe({
+export const shortcut = defineStrictSlotRecipe({
   className: "shortcut",
   description: "A keyboard shortcut's keys, such as ⌘K, plain beside what they do.",
   slots: ["root", "keys", "key", "spoken"],
@@ -24,7 +20,7 @@ export const shortcut = defineSlotRecipe({
     key: {
       display: "inline-flex",
       alignItems: "center",
-      textStyle: "interface.12",
+      textStyle: "label.12",
       // Forward delete, drawn as backspace facing the other way.
       "&[data-mirrored] > svg": { transform: "scaleX(-1)" },
     },
@@ -49,5 +45,4 @@ export const shortcut = defineSlotRecipe({
       },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

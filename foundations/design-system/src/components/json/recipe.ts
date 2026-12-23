@@ -1,22 +1,5 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-type Slot =
-  | "root"
-  | "group"
-  | "leaf"
-  | "branch"
-  | "trigger"
-  | "icon"
-  | "hidden"
-  | "name"
-  | "preview"
-  | "count"
-  | "value"
-  | "string"
-  | "more";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 const row = {
   display: "flex",
@@ -32,7 +15,7 @@ const row = {
 const open = "details[open] > summary > &";
 const closed = "details:not([open]) > summary > &";
 
-export const jsonTree = defineSlotRecipe({
+export const jsonTree = defineStrictSlotRecipe({
   className: "jsonTree",
   description: "A JSON value, whose objects, arrays and long strings open and close.",
   slots: [
@@ -148,5 +131,4 @@ export const jsonTree = defineSlotRecipe({
       _focusVisible: { ...focusUnderline, ...focusTint },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

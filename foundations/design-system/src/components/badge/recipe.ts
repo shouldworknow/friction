@@ -1,8 +1,6 @@
-import { defineRecipe } from "@pandacss/dev";
+import { defineStrictRecipe } from "../../theme/strict.ts";
 
-import type { StrictRecipe } from "../../theme/strict.ts";
-
-export const badge = defineRecipe({
+export const badge = defineStrictRecipe({
   className: "badge",
   description: "A short label that classifies something, such as an actor's kind.",
   base: {
@@ -17,9 +15,7 @@ export const badge = defineRecipe({
     // colors still draw an edge.
     borderColor: "transparent",
     borderRadius: "sm",
-    textStyle: "interface.12",
-    // After the text style, whose weight it overrides.
-    fontWeight: "medium",
+    textStyle: "label.12",
     whiteSpace: "nowrap",
     verticalAlign: "middle",
   },
@@ -41,5 +37,4 @@ export const badge = defineRecipe({
     // Without its tint, for dense views such as a table, where tints pile up.
     plain: { true: { background: "transparent", borderStyle: "none", paddingInline: "0" } },
   },
-  staticCss: ["*"],
-} satisfies StrictRecipe);
+});

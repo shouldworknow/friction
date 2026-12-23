@@ -1,8 +1,6 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { reveal } from "../../theme/motion.ts";
 import { semanticColors } from "../../theme/semantic-colors.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 // The roles a scene marks its colors with, each painted from the theme's
 // illustration color of the same name.
@@ -21,21 +19,7 @@ for (const role of roles) {
   paints[`& [data-stroke="${role}"]`] = { stroke: color };
 }
 
-type Slot =
-  | "root"
-  | "drawing"
-  | "icon"
-  | "words"
-  | "title"
-  | "description"
-  | "action"
-  | "more"
-  | "chevron"
-  | "detail"
-  | "spacer"
-  | "report";
-
-export const empty = defineSlotRecipe({
+export const empty = defineStrictSlotRecipe({
   className: "empty",
   description:
     "Stands in for a view with nothing to show: nothing yet, no results, or because of an error.",
@@ -62,8 +46,7 @@ export const empty = defineSlotRecipe({
       display: "flex",
       gap: "2",
       margin: "0",
-      textStyle: "interface.14",
-      fontWeight: "medium",
+      textStyle: "label.14",
       color: "text.default",
     },
     description: { margin: "0", color: "text.muted" },
@@ -183,5 +166,4 @@ export const empty = defineSlotRecipe({
     },
   ],
   defaultVariants: { layout: "page" as const, tone: "quiet" as const },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

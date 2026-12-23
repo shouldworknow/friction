@@ -1,21 +1,5 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { focusEdge, focusUnderline } from "../../theme/focus.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-type Slot =
-  | "root"
-  | "skip"
-  | "sidebar"
-  | "column"
-  | "header"
-  | "start"
-  | "end"
-  | "content"
-  | "main"
-  | "pane"
-  | "paneLine"
-  | "paneContent";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 // The quiet lines that set the header and pane apart from the page, like
 // other edges that organize content. The sidebar's is a panel's edge.
@@ -37,7 +21,7 @@ const quietLines = {
   },
 } as const;
 
-export const shell = defineSlotRecipe({
+export const shell = defineStrictSlotRecipe({
   className: "shell",
   description: "The frame of a screen: a sidebar, a header and the content beneath it.",
   slots: [
@@ -177,13 +161,10 @@ export const shell = defineSlotRecipe({
       },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
-
-type SidebarSlot = "root" | "header" | "footer";
+});
 
 /** What frames a sidebar's navigation: the workspace's menu and search above, help below. */
-export const sidebar = defineSlotRecipe({
+export const sidebar = defineStrictSlotRecipe({
   className: "sidebar",
   description: "The workspace's menu and search above a sidebar's navigation, and help below it.",
   slots: ["root", "header", "footer"],
@@ -192,5 +173,4 @@ export const sidebar = defineSlotRecipe({
     header: { display: "flex", flexDirection: "column", gap: "1", flexShrink: "0" },
     footer: { marginBlockStart: "auto", flexShrink: "0" },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<SidebarSlot>);
+});

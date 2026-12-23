@@ -1,28 +1,9 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { withoutRing } from "../../theme/focus.ts";
 import { appear } from "../../theme/motion.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-type Slot =
-  | "viewport"
-  | "popup"
-  | "search"
-  | "input"
-  | "body"
-  | "scroll"
-  | "results"
-  | "group"
-  | "result"
-  | "name"
-  | "within"
-  | "match"
-  | "message"
-  | "hint"
-  | "keys";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 /** Searches and commands in a dialog, such as from the sidebar's search. */
-export const commandPalette = defineSlotRecipe({
+export const commandPalette = defineStrictSlotRecipe({
   className: "commandPalette",
   description: "Searches and commands in a dialog, opened from anywhere with a shortcut.",
   slots: [
@@ -149,10 +130,9 @@ export const commandPalette = defineSlotRecipe({
       flexShrink: "0",
       paddingBlock: "2",
       paddingInline: "4",
-      textStyle: "interface.12",
+      textStyle: "label.12",
       color: "text.muted",
       "& > span": { display: "flex", alignItems: "center", gap: "1" },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

@@ -1,20 +1,7 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { appear, fade } from "../../theme/motion.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot =
-  | "backdrop"
-  | "viewport"
-  | "popup"
-  | "header"
-  | "title"
-  | "description"
-  | "form"
-  | "actions"
-  | "close";
-
-export const dialog = defineSlotRecipe({
+export const dialog = defineStrictSlotRecipe({
   className: "dialog",
   description: "A task that needs a person's attention before they return to the page.",
   slots: [
@@ -87,5 +74,4 @@ export const dialog = defineSlotRecipe({
       textStyle: "reading.16",
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

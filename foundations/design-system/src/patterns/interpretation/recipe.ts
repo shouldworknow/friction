@@ -1,6 +1,4 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 /** Sets Friction's interpretation apart, with a tint and a bar on its leading edge. */
 export const interpretationFrame = {
@@ -16,7 +14,7 @@ export const interpretationFrame = {
   borderEndEndRadius: "lg",
 } as const;
 
-export const interpretation = defineSlotRecipe({
+export const interpretation = defineStrictSlotRecipe({
   className: "interpretation",
   description: "What Friction concluded, set apart from what it observed.",
   slots: ["root", "heading", "author"],
@@ -24,11 +22,10 @@ export const interpretation = defineSlotRecipe({
     root: { ...interpretationFrame, gap: "2" },
     // Its author in the accent, then what it's about, set apart from the
     // writing that follows by weight rather than size.
-    author: { margin: "0", textStyle: "interface.12", color: "interpretation.text" },
+    author: { margin: "0", textStyle: "label.12", color: "interpretation.text" },
     heading: {
       margin: "0",
-      textStyle: "reading.16",
-      fontWeight: "medium",
+      textStyle: "heading.16",
       lineHeight: "interface",
     },
   },
@@ -36,5 +33,4 @@ export const interpretation = defineSlotRecipe({
     // Not yet settled, such as a hypothesis, with a dashed edge like a tentative badge's.
     tentative: { true: { root: { borderInlineStartStyle: "dashed" } } },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "heading" | "author">);
+});

@@ -1,17 +1,5 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
 import { focusEdge } from "../../theme/focus.ts";
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
-
-type Slot =
-  | "viewport"
-  | "toast"
-  | "content"
-  | "icon"
-  | "text"
-  | "title"
-  | "description"
-  | "actions";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 // A step between toasts: how far each peeks above the one in front of it, and
 // the gap between them once fanned out, which the gap beneath each covers.
@@ -29,7 +17,7 @@ const stacked = `calc(var(--toast-index) * (${step} + ${frontLength} * ${shrink}
 const fanned = `calc(var(--toast-offset-y) * -1 - var(--toast-index) * ${step})`;
 const smaller = `scale(calc(1 - var(--toast-index) * ${shrink}))`;
 
-export const toast = defineSlotRecipe({
+export const toast = defineStrictSlotRecipe({
   className: "toast",
   description: "A brief message about something that just happened, which goes by itself.",
   slots: ["viewport", "toast", "content", "icon", "text", "title", "description", "actions"],
@@ -140,5 +128,4 @@ export const toast = defineSlotRecipe({
     },
   },
   defaultVariants: { tone: "neutral" as const },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<Slot>);
+});

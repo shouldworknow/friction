@@ -1,8 +1,6 @@
-import { defineRecipe } from "@pandacss/dev";
+import { defineStrictRecipe } from "../../theme/strict.ts";
 
-import type { StrictRecipe } from "../../theme/strict.ts";
-
-export const icon = defineRecipe({
+export const icon = defineStrictRecipe({
   className: "icon",
   description: "A Lucide icon, sized to the text beside it.",
   base: { flexShrink: "0" },
@@ -15,5 +13,4 @@ export const icon = defineRecipe({
     },
   },
   defaultVariants: { size: "16" as const },
-  staticCss: ["*"],
-} satisfies StrictRecipe);
+});

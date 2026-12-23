@@ -1,24 +1,21 @@
-import { defineRecipe } from "@pandacss/dev";
+import { defineStrictRecipe } from "../../theme/strict.ts";
 
-import type { StrictRecipe } from "../../theme/strict.ts";
-
-export const heading = defineRecipe({
+export const heading = defineStrictRecipe({
   className: "heading",
   description: "A heading, sized independently of its level.",
   base: { color: "text.default" },
   variants: {
     // Text styles come first, so the weight overrides theirs.
     size: {
-      25: { textStyle: "reading.25" },
-      20: { textStyle: "reading.20" },
-      16: { textStyle: "reading.16", fontWeight: "medium" },
-      14: { textStyle: "interface.14", fontWeight: "medium" },
+      25: { textStyle: "heading.25" },
+      20: { textStyle: "heading.20" },
+      16: { textStyle: "heading.16" },
+      14: { textStyle: "label.14" },
     },
   },
-  staticCss: ["*"],
-} satisfies StrictRecipe);
+});
 
-export const text = defineRecipe({
+export const text = defineStrictRecipe({
   className: "text",
   description: "Gives a run of copy a role. Everything else comes from its surroundings.",
   base: {},
@@ -32,5 +29,4 @@ export const text = defineRecipe({
     // Figures that line up, for counts, durations and anything compared.
     numeric: { true: { fontVariantNumeric: "tabular-nums" } },
   },
-  staticCss: ["*"],
-} satisfies StrictRecipe);
+});

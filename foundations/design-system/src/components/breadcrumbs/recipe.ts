@@ -1,10 +1,8 @@
-import { defineSlotRecipe } from "@pandacss/dev";
-
-import type { StrictSlotRecipe } from "../../theme/strict.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
 
-export const breadcrumbs = defineSlotRecipe({
+export const breadcrumbs = defineStrictSlotRecipe({
   className: "breadcrumbs",
   description: "Where a view sits, from the investigation down to the current page.",
   slots: ["root", "list", "item", "separator", "link", "last", "current"],
@@ -45,5 +43,4 @@ export const breadcrumbs = defineSlotRecipe({
       fontWeight: "medium",
     },
   },
-  staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "list" | "item" | "separator" | "link" | "last" | "current">);
+});
