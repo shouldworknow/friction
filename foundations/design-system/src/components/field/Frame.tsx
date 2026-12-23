@@ -98,7 +98,12 @@ export function Group({
       {prefix && affix(prefix)}
       {children}
       {suffix && affix(suffix)}
-      {actions && <div className={styles.actions}>{actions}</div>}
+      {/* Passed over, with the field, while it's unavailable. */}
+      {actions && (
+        <div className={styles.actions} inert={disabled}>
+          {actions}
+        </div>
+      )}
     </div>
   );
 }

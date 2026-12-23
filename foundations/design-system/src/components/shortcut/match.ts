@@ -12,6 +12,31 @@ const held: Record<Modifier, keyof Pressed> = {
   Shift: "shiftKey",
   Meta: "metaKey",
 };
+// Where a person types, or finds an item by its first letters, so a single
+// key is theirs.
+const typing = [
+  "input:not([type=checkbox], [type=radio])",
+  "textarea",
+  "select",
+  "[contenteditable]:not([contenteditable=false])",
+  ...[
+    "application",
+    "textbox",
+    "searchbox",
+    "combobox",
+    "listbox",
+    "menu",
+    "menubar",
+    "tree",
+    "treegrid",
+    "grid",
+  ].map((role) => `[role=${role}]`),
+].join(", ");
+
+/** Whether a key pressed there is a person's to type, such as in a field, rather than a shortcut's. */
+export const isTyping = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest(typing) !== null;
+
 const latin = /^[a-z]$/iu;
 // A letter of another script, such as Cyrillic, typed where a layout has no Latin letters.
 const otherLetter = /^(?![a-z])\p{L}$/iu;
@@ -66,14 +91,25 @@ export function sameKeys(keys: string): string {
   );
 }
 
+// The browser's own, with ⌘ or Ctrl alone, or with Shift too, which people
+// rely on wherever they are: such as finding, the address bar, tabs, history
+// and zoom.
+const browserKeys = new Set("dfghjlnpqrtw[]=-+0123456789");
+const browserShiftKeys = new Set("nrtw");
+
 /**
  * Refuses keys that can't work from anywhere on the page: a key it doesn't
  * know, Alt or Option, which type characters on many layouts, such as ł or
- * @, and a named key, such as Enter or an arrow, without ⌘ or Ctrl, which
- * belongs to what has focus.
+ * @, a named key, such as Enter or an arrow, without ⌘ or Ctrl, which
+ * belongs to what has focus, and the browser's own, such as ⌘L or ⌘F.
  */
 export function checkShortcut(keys: string): void {
   const { held: needed, key } = parseShortcut(keys, false);
+  const mod = needed.includes("Control") || needed.includes("Meta");
+  const reserved = needed.includes("Shift") ? browserShiftKeys : browserKeys;
+  if (mod && reserved.has(key.toLowerCase())) {
+    throw new Error(`"${keys}" is the browser's own, which people rely on: choose other keys.`);
+  }
   if (needed.includes("Alt")) {
     throw new Error(`"${keys}" holds Alt, which types characters on many layouts: use Mod.`);
   }

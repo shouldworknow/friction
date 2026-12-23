@@ -425,8 +425,8 @@ export const WithOtherControls: StoryObj = {
 
 /**
  * x selects the row focus is on, as does Space on its link. Shift with Up
- * or Down selects as it moves, and unselects moving back. Ctrl A or ⌘A
- * selects every row.
+ * or Down selects as it moves, and unselects moving back. Ctrl A or ⌘A stays
+ * the browser's own.
  */
 export const SelectionFromTheKeyboard: StoryObj = {
   name: "Selection from the keyboard",
@@ -449,7 +449,9 @@ export const SelectionFromTheKeyboard: StoryObj = {
     await userEvent.keyboard(" ");
     await expect(checked()).toEqual(["true", "false", "false", "false"]);
     await userEvent.keyboard("{Control>}a{/Control}");
-    await expect(checked()).toEqual(["true", "true", "true", "true"]);
+    await expect(checked()).toEqual(["true", "false", "false", "false"]);
+    await expect(getSelection()?.toString()).toContain("Run 1");
+    getSelection()?.removeAllRanges();
     await expect(focused()).toBe("Run 2");
   },
 };

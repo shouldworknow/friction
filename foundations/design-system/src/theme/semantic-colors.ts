@@ -31,7 +31,15 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.gray.light.5}", _dark: "{colors.gray.dark.6}" },
     },
     hover: {
-      description: "A control under the pointer.",
+      description:
+        "A control under the pointer: a wash of the text color, so it shows on any surface, raised ones included.",
+      value: {
+        base: "color-mix(in srgb, {colors.gray.light.12} 6%, transparent)",
+        _dark: "color-mix(in srgb, {colors.gray.dark.12} 6%, transparent)",
+      },
+    },
+    placeholder: {
+      description: "Where content is still on its way, such as a loading row's bars.",
       value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.4}" },
     },
     button: {

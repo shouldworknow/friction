@@ -7,16 +7,44 @@ export function resolve(reference: string): string {
   return value;
 }
 
-/** The WCAG 2 contrast ratio between two `oklch(L C H)` colors. */
-export function contrast(foreground: string, background: string): number {
-  const [first, second] = [luminance(foreground), luminance(background)];
+/** The WCAG 2 contrast ratio between two `oklch(L C H)` colors, or their luminances. */
+export function contrast(foreground: string | number, background: string | number): number {
+  const [first, second] = [luminanceOf(foreground), luminanceOf(background)];
   return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
+function luminanceOf(color: string | number): number {
+  return typeof color === "number" ? color : luminance(color);
 }
 
 /** WCAG 2 relative luminance of an `oklch(L C H)` color within the sRGB gamut. */
 export function luminance(color: string): number {
-  const [red, green, blue] = linearSrgb(color);
-  return 0.2126 * clamp(red) + 0.7152 * clamp(green) + 0.0722 * clamp(blue);
+  return relative(linearSrgb(color).map(clamp));
+}
+
+/**
+ * WCAG 2 relative luminance of `wash` over `base`, both `oklch(L C H)`, at a
+ * share from 0 to 1, as `color-mix(in srgb, wash share, transparent)` paints
+ * over it.
+ */
+export function washedLuminance(base: string, wash: string, share: number): number {
+  const [under, over] = [base, wash].map((color) => linearSrgb(color).map(clamp).map(encode));
+  return relative(
+    under!.map((channel, index) => decode(channel * (1 - share) + over![index]! * share)),
+  );
+}
+
+function relative([red = 0, green = 0, blue = 0]: number[]): number {
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
+// Linear sRGB to its gamma-encoded form, and back.
+function encode(linear: number): number {
+  return linear <= 0.003_130_8 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055;
+}
+
+function decode(encoded: number): number {
+  return encoded <= 0.040_45 ? encoded / 12.92 : ((encoded + 0.055) / 1.055) ** 2.4;
 }
 
 /**
@@ -31,13 +59,11 @@ export function distance(first: string, second: string): number {
 
 /** The `#rrggbb` hex of an `oklch(L C H)` color within the sRGB gamut. */
 export function hex(color: string): string {
-  const channels = linearSrgb(color).map((channel) => {
-    const linear = clamp(channel);
-    const encoded = linear <= 0.003_130_8 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055;
-    return Math.round(encoded * 255)
+  const channels = linearSrgb(color).map((channel) =>
+    Math.round(encode(clamp(channel)) * 255)
       .toString(16)
-      .padStart(2, "0");
-  });
+      .padStart(2, "0"),
+  );
   return `#${channels.join("")}`;
 }
 

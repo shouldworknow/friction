@@ -16,7 +16,7 @@ import { Switch } from "../field/Switch.tsx";
 import { Link, plainClick } from "../link/Link.tsx";
 import { Properties } from "../properties/Properties.tsx";
 import { Text } from "../text/Text.tsx";
-import { checkShortcut, isCharacterShortcut, matches, sameKeys } from "./match.ts";
+import { checkShortcut, isCharacterShortcut, isTyping, matches, sameKeys } from "./match.ts";
 import { ShortcutCap } from "./Shortcut.tsx";
 
 interface Entry {
@@ -81,36 +81,11 @@ export interface ShortcutOptions {
   enabled?: boolean;
 }
 
-// Where a person types, or finds an item by its first letters, so a single
-// key is theirs.
-const typing = [
-  "input:not([type=checkbox], [type=radio])",
-  "textarea",
-  "select",
-  "[contenteditable]:not([contenteditable=false])",
-  ...[
-    "application",
-    "textbox",
-    "searchbox",
-    "combobox",
-    "listbox",
-    "menu",
-    "menubar",
-    "tree",
-    "treegrid",
-    "grid",
-  ].map((role) => `[role=${role}]`),
-].join(", ");
-
 // Whether nothing else has a use for a key press: something on the page,
 // such as an editor, may have claimed it, or a person may be composing a
 // character, which Safari marks only with its key code.
 const isUnclaimed = (event: KeyboardEvent) =>
   !event.defaultPrevented && !event.isComposing && event.keyCode !== 229;
-
-// Whether a single key is left to where it was pressed, such as a field.
-const isTyping = (event: KeyboardEvent) =>
-  event.target instanceof Element && event.target.closest(typing) !== null;
 
 /**
  * The page's shortcuts, in the layers they're within, and what a key press
@@ -225,7 +200,7 @@ export function ShortcutProvider({
     const found = registry.find(event, mac);
     if (found === undefined) return;
     const { entry, character } = found;
-    if (character && (entry === undefined || !on || isTyping(event))) return;
+    if (character && (entry === undefined || !on || isTyping(event.target))) return;
     // Browsers have their own uses for some, such as Ctrl K, even while paused.
     event.preventDefault();
     if (entry && !event.repeat) entry.onPress();

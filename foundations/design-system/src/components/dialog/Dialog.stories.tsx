@@ -40,8 +40,8 @@ interface CompareProps extends Pick<DialogRootProps, "defaultOpen"> {
   children?: ReactNode;
 }
 
-// The primary action starts the comparison, then closes the dialog by
-// controlling whether it's open.
+// The primary action submits the fields, which starts the comparison, then
+// closes the dialog by controlling whether it's open.
 function Compare({ defaultOpen = false, children }: CompareProps) {
   const [open, setOpen] = useState(defaultOpen);
   return (
@@ -50,17 +50,15 @@ function Compare({ defaultOpen = false, children }: CompareProps) {
       <Dialog.Popup
         title="Compare after a change"
         description="Friction runs the scenario again against the changed system, and compares each experience with this investigation as the baseline."
+        onSubmit={(fields) => {
+          start(Object.fromEntries(fields));
+          setOpen(false);
+        }}
       >
         {children}
         <Dialog.Actions>
           <Dialog.Close>Cancel</Dialog.Close>
-          <Button
-            tone="primary"
-            onClick={() => {
-              start();
-              setOpen(false);
-            }}
-          >
+          <Button tone="primary" type="submit">
             Start comparison
           </Button>
         </Dialog.Actions>
@@ -143,6 +141,7 @@ export const WithFields: Story = {
       <Stack gap={5}>
         <RadioGroup
           label="Runs to repeat"
+          name="runs"
           defaultValue="all"
           options={[
             {
@@ -155,6 +154,7 @@ export const WithFields: Story = {
         />
         <TextField
           label="What changed"
+          name="change"
           description="Friction uses it to explain differences between the runs."
           multiline
         />
@@ -166,8 +166,10 @@ export const WithFields: Story = {
     await settled();
     await expect(within(dialog).getByRole("radiogroup", { name: "Runs to repeat" })).toBeVisible();
     await expect(within(dialog).getByRole("textbox", { name: "What changed" })).toBeVisible();
-    // The fields stand as far from the explanation as from the actions.
-    const [header, fields, actions] = [...dialog.children].map((part) =>
+    // The fields stand as far from the explanation as from the actions, the
+    // form around them laid out as if it weren't there.
+    const form = dialog.querySelector("form")!;
+    const [header, fields, actions] = [dialog.firstElementChild!, ...form.children].map((part) =>
       part.getBoundingClientRect(),
     );
     await expect(fields!.top - header!.bottom).toBe(actions!.top - fields!.bottom);
@@ -249,5 +251,33 @@ export const Tall: Story = {
     viewport.scrollTop = 0;
     const title = screen.getByRole("heading", { name: "Compare after a change" });
     await waitFor(() => expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(0));
+  },
+};
+
+/**
+ * Where a dialog holds fields, Enter in one completes it, as its primary
+ * button does, once its required fields are filled.
+ */
+export const CompletedWithEnter: Story = {
+  name: "Completed with Enter",
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  render: () => (
+    <Compare defaultOpen>
+      <TextField label="Name of the comparison" name="name" required />
+    </Compare>
+  ),
+  play: async ({ userEvent }) => {
+    start.mockClear();
+    const dialog = await screen.findByRole("dialog", { name: "Compare after a change" });
+    const name = within(dialog).getByRole("textbox", { name: "Name of the comparison" });
+    await userEvent.click(name);
+    await userEvent.keyboard("{Enter}");
+    // Not until its required field is filled.
+    await expect(start).not.toHaveBeenCalled();
+    await expect(dialog).toBeInTheDocument();
+    await userEvent.type(name, "After the date fix{Enter}");
+    await expect(start).toHaveBeenCalledExactlyOnceWith({ name: "After the date fix" });
+    await closed();
   },
 };

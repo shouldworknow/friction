@@ -2,6 +2,7 @@ import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
 import { type ComponentProps, type ReactNode, type RefObject, useRef } from "react";
 
+import { cx } from "../../../styled-system/css";
 import { dialog, heading } from "../../../styled-system/recipes";
 import { Button, type TriggerProps } from "../button/Button.tsx";
 import { ShortcutLayer } from "../shortcut/ShortcutProvider.tsx";
@@ -29,6 +30,12 @@ export interface DialogPopupProps {
    * change.
    */
   initialFocus?: "control" | "dialog";
+  /**
+   * Completes the task with what its fields hold, by their `name`, when its
+   * primary button, of type "submit", is pressed, or Enter in a field. Fields
+   * marked `required` must be filled first.
+   */
+  onSubmit?: (fields: FormData) => void;
 }
 
 export interface DialogSectionProps {
@@ -49,7 +56,9 @@ export interface DialogSectionProps {
  * Ask only for what the task needs, such as which runs to repeat and what
  * changed. End it with its `Actions`: a `Close`, such as "Cancel", then the
  * one primary button that completes the task. That button closes the dialog
- * once its task has started, by controlling `open`.
+ * once its task has started, by controlling `open`. Where it holds fields,
+ * complete it with `onSubmit` and a primary button of type "submit", so Enter
+ * in a field completes it too.
  *
  * ## Avoid
  *
@@ -80,10 +89,29 @@ function Trigger(props: DialogTriggerProps) {
   return <BaseDialog.Trigger render={<Button {...props} />} />;
 }
 
-function Popup({ title, description, children, initialFocus = "control" }: DialogPopupProps) {
+function Popup({
+  title,
+  description,
+  children,
+  initialFocus = "control",
+  onSubmit,
+}: DialogPopupProps) {
   return (
     <DialogFrame title={title} description={description} initialFocus={initialFocus}>
-      {children}
+      {onSubmit ? (
+        // Laid out as the dialog's own parts, as if it weren't there.
+        <form
+          className={styles.form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit(new FormData(event.currentTarget));
+          }}
+        >
+          {children}
+        </form>
+      ) : (
+        children
+      )}
     </DialogFrame>
   );
 }
@@ -120,7 +148,9 @@ export function DialogFrame({
         <BaseDialog.Popup ref={popup} initialFocus={focus} className={styles.popup}>
           <ShortcutLayer>
             <div className={styles.header}>
-              <BaseDialog.Title className={heading({ size: "16" })}>{title}</BaseDialog.Title>
+              <BaseDialog.Title className={cx(heading({ size: "16" }), styles.title)}>
+                {title}
+              </BaseDialog.Title>
               {description && (
                 <BaseDialog.Description className={styles.description}>
                   {description}

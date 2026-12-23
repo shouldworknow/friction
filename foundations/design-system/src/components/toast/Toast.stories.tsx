@@ -268,6 +268,8 @@ export const Dismissed: Story = {
       await expect(dismiss).toHaveFocus();
       await userEvent.keyboard("{Enter}");
       await gone("Run started");
+      // With the last toast gone, focus goes back to where it was.
+      await waitFor(() => expect(start).toHaveFocus());
     });
 
     await step("by the page", async () => {

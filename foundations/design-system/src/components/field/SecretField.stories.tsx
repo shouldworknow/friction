@@ -82,10 +82,12 @@ export const Token: Story = {
   },
 };
 
-/** Unavailable, it can't be shown or copied either. */
+/** Unavailable, it can't be shown or copied either, and Tab passes it all. */
 export const Disabled: Story = {
   args: { defaultValue: key, disabled: true, copyLabel: "Copy API key" },
-  play: async ({ canvas }) => {
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.tab();
+    await expect(document.body).toHaveFocus();
     await expect(canvas.getByRole("button", { name: "Copy API key" })).toHaveAttribute(
       "aria-disabled",
       "true",

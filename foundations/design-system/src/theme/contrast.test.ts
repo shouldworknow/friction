@@ -1,5 +1,13 @@
 import { describe, expect, test } from "vite-plus/test";
-import { contrast, distance, hex, inGamut, luminance, resolve } from "./contrast.ts";
+import {
+  contrast,
+  distance,
+  hex,
+  inGamut,
+  luminance,
+  resolve,
+  washedLuminance,
+} from "./contrast.ts";
 import { definitions, valueIn } from "./definitions.ts";
 import { primitiveColors } from "./primitive-colors.ts";
 import { semanticColors } from "./semantic-colors.ts";
@@ -51,8 +59,6 @@ const requirements = [
       "border.hover",
       "border.selected",
       "focus.ring",
-      "accent.edge",
-      "interpretation.edge",
       "error.edge",
       "destructive.edge",
       "choice.checked",
@@ -60,6 +66,14 @@ const requirements = [
     ],
     background: ["surface"],
     minimum: 3,
+  },
+  // A primary button and an interpretation's frame never sit on a hovered
+  // row, so need only the surfaces beneath one.
+  {
+    foreground: ["accent.edge", "interpretation.edge"],
+    background: ["surface"],
+    minimum: 3,
+    besideWash: false,
   },
   { foreground: ["progress.fill"], background: ["progress.track"], minimum: 3 },
   // A graphic that marks a finding, wherever one is shown.
@@ -85,13 +99,38 @@ const decorative = [
 ];
 
 const roles = definitions(semanticColors);
+
 const named = (names: readonly string[]) =>
   roles.filter(({ path }) => names.some((name) => path === name || path.startsWith(`${name}.`)));
-const pairs = requirements.flatMap(({ foreground, background, minimum }) =>
+const pairs = requirements.flatMap(({ foreground, background, minimum, besideWash = true }) =>
   named(foreground).flatMap((text) =>
-    named(background).map((surface) => ({ text, surface, minimum })),
+    named(background)
+      .filter((surface) => besideWash || surface.path !== "surface.hover")
+      .map((surface) => ({ text, surface, minimum })),
   ),
 );
+
+// A wash, such as hover, mixes a share of a color into whatever is beneath it.
+const washPattern = /^color-mix\(in srgb, (\{[^}]+\}) (\d+)%, transparent\)$/u;
+const washIn = (role: (typeof roles)[number], theme: "light" | "dark") => {
+  const match = washPattern.exec(valueIn(role, theme));
+  return match && { color: resolve(match[1]!), share: Number(match[2]) / 100 };
+};
+// The surfaces a wash, such as hover, sits on, rather than the states it stands for.
+const beneathWash = named(["surface.page", "surface.panel", "surface.sunken", "surface.raised"]);
+
+// A role's color, or the color a wash mixes in.
+const colorOf = (role: (typeof roles)[number], theme: "light" | "dark") =>
+  washIn(role, theme)?.color ?? resolve(valueIn(role, theme));
+
+/** A background's luminance, or a wash's over each surface it can sit on. */
+function luminances(role: (typeof roles)[number], theme: "light" | "dark"): number[] {
+  const wash = washIn(role, theme);
+  if (!wash) return [luminance(resolve(valueIn(role, theme)))];
+  return beneathWash.map((surface) =>
+    washedLuminance(resolve(valueIn(surface, theme)), wash.color, wash.share),
+  );
+}
 
 describe("conversion", () => {
   test("matches the luminance of white, black and an sRGB primary", () => {
@@ -160,17 +199,20 @@ test("every name in a requirement matches a role", () => {
 
 describe.each(["light", "dark"] as const)("%s theme", (theme) => {
   test.each(roles.map((role) => [role.path, role] as const))(
-    "%s is a primitive color",
+    "%s is a primitive color, or a wash of one",
     (_, role) => {
-      expect(resolve(valueIn(role, theme))).toMatch(/^oklch\(/u);
+      expect(colorOf(role, theme)).toMatch(/^oklch\(/u);
     },
   );
 
   test.each(pairs)(
     "$text.path on $surface.path reaches $minimum:1",
     ({ text, surface, minimum }) => {
-      const ratio = contrast(resolve(valueIn(text, theme)), resolve(valueIn(surface, theme)));
-      expect(ratio).toBeGreaterThanOrEqual(minimum);
+      const foreground = resolve(valueIn(text, theme));
+      const ratios = luminances(surface, theme).map((background) =>
+        contrast(foreground, background),
+      );
+      expect(Math.min(...ratios)).toBeGreaterThanOrEqual(minimum);
     },
   );
 });

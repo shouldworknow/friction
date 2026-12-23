@@ -71,10 +71,8 @@ export const button = defineRecipe({
         color: "text.default",
         backgroundColor: "transparent",
         borderColor: "transparent",
-        // A shade of what it sits on, tinted or raised, rather than a gray of
-        // its own, which would muddy a tint and vanish on a raised surface in dark.
         // Focus outlasts hover, since there's no edge to show it instead.
-        _hoverEnabled: { backgroundColor: "text.default/6", _focusVisible: focusTint },
+        _hoverEnabled: { backgroundColor: "surface.hover", _focusVisible: focusTint },
         _focusVisible: focusTint,
       },
       destructive: {

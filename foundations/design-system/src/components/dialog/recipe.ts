@@ -3,12 +3,31 @@ import { defineSlotRecipe } from "@pandacss/dev";
 import { appear, fade } from "../../theme/motion.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
-type Slot = "backdrop" | "viewport" | "popup" | "header" | "description" | "actions" | "close";
+type Slot =
+  | "backdrop"
+  | "viewport"
+  | "popup"
+  | "header"
+  | "title"
+  | "description"
+  | "form"
+  | "actions"
+  | "close";
 
 export const dialog = defineSlotRecipe({
   className: "dialog",
   description: "A task that needs a person's attention before they return to the page.",
-  slots: ["backdrop", "viewport", "popup", "header", "description", "actions", "close"],
+  slots: [
+    "backdrop",
+    "viewport",
+    "popup",
+    "header",
+    "title",
+    "description",
+    "form",
+    "actions",
+    "close",
+  ],
   base: {
     backdrop: {
       position: "fixed",
@@ -43,9 +62,12 @@ export const dialog = defineSlotRecipe({
       padding: "5",
       ...appear("fromCentre"),
     },
-    // Its title keeps clear of the close button.
-    header: { display: "flex", flexDirection: "column", gap: "2", paddingInlineEnd: "8" },
+    header: { display: "flex", flexDirection: "column", gap: "2" },
+    // Its title keeps clear of the close button; its description, beneath
+    // the button, uses the dialog's full width.
+    title: { paddingInlineEnd: "8" },
     description: { textStyle: "interface.14", color: "text.muted" },
+    form: { display: "contents" },
     // The completing action comes last, where the eye ends.
     actions: {
       display: "flex",

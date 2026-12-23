@@ -8,7 +8,7 @@ import { Icon } from "../icon/Icon.tsx";
 import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";
 import { useKeyOptions } from "../shortcut/ShortcutProvider.tsx";
-import { onRowsKeyDown, selectAllRows, selectRow } from "./keyboard.ts";
+import { onRowsKeyDown, selectRow } from "./keyboard.ts";
 
 const styles = table();
 const box = choice({ kind: "checkbox" });
@@ -126,9 +126,8 @@ export interface TableDataProps extends TableCellProps {
  *   one before; Left and Right move between a row's controls; Home and End
  *   go to the first and last row. Keys in a field are its own.
  * - x selects the row focus is on, as does Space on its link. Shift with Up
- *   or Down selects as it moves, and unselects moving back. ⌘A, or Ctrl A
- *   beyond Apple's platforms, selects every row: within the rows, it takes
- *   the place of selecting the page's text.
+ *   or Down selects as it moves, and unselects moving back. The box heading
+ *   the column selects every row; ⌘A, or Ctrl A, stays the browser's own.
  * - Single keys, such as j and x, rest while a person has turned single-key
  *   shortcuts off. They work only while focus is in the table, so the list
  *   of shortcuts leaves them out.
@@ -237,14 +236,14 @@ function SelectBox({
   indeterminate,
   onCheckedChange,
   label,
-  marker,
+  row = false,
 }: {
   checked: boolean;
   indeterminate: boolean;
   onCheckedChange: (checked: boolean) => void;
   label: string;
-  /** Tells the keyboard which box it is: a row's, or the box for all. */
-  marker: typeof selectRow | typeof selectAllRows;
+  /** Whether it's a row's box, which the keyboard selects with. */
+  row?: boolean;
 }) {
   return (
     <label className={styles.select}>
@@ -253,7 +252,7 @@ function SelectBox({
         indeterminate={indeterminate}
         onCheckedChange={(next) => onCheckedChange(next)}
         aria-label={label}
-        {...{ [marker]: "" }}
+        {...(row && { [selectRow]: "" })}
         className={box.control}
       >
         <BaseCheckbox.Indicator className={box.indicator}>
@@ -276,7 +275,7 @@ function SelectCell({ selected, onSelectedChange, label }: TableSelectCellProps)
         indeterminate={false}
         onCheckedChange={onSelectedChange}
         label={label}
-        marker={selectRow}
+        row
       />
     </td>
   );
@@ -291,7 +290,6 @@ function SelectAll({ selected, onSelectedChange, label }: TableSelectAllProps) {
         indeterminate={selected === "some"}
         onCheckedChange={onSelectedChange}
         label={label}
-        marker={selectAllRows}
       />
     </th>
   );

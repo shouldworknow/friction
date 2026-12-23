@@ -10,7 +10,7 @@ Give the most prominence to findings with the greatest consequences, the stronge
 
 ### Keep the environment calm
 
-Let content carry the interface. Use neutral surfaces, generous space and one accent, used sparingly. Reserve other colors for meaning, such as status, improvements and regressions. Keep actions quiet: a view offers secondary actions, and a filled primary action completes a dialog or form. When a screen has nothing worthwhile to say, keep it quiet.
+Let content carry the interface. Use neutral surfaces, generous space and one accent, used sparingly. Reserve other colors for meaning, such as status, improvements and regressions. Keep actions quiet: a view offers secondary actions, and a filled primary action completes a dialog or form. When a screen has nothing worthwhile to say, keep it quiet. Interrupt, for people who use assistive technologies too, only where what a person just did failed, such as a copy that couldn’t finish; let what happens elsewhere or later, such as a run that couldn’t start, wait its turn in a toast.
 
 ### Be precise
 

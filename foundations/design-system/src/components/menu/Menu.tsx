@@ -169,21 +169,23 @@ function Popup({ children }: MenuPopupProps) {
 }
 
 /**
- * Whether items keep a leading column: where one of them beside each other
- * has an icon or a check, so their labels line up. Without one, labels start
- * at the items' edge.
+ * Whether items keep a leading column: where any of the menu's items, in any
+ * group, has an icon or a check, so every label lines up. Without one, labels
+ * start at the items' edge.
  */
 const Glyphs = createContext(true);
 
-// Looks through fragments, but not into components that render items: an
-// item there still shows its own icon, though its label may not line up.
+// Looks through fragments and groups, but not into components that render
+// items: an item there still shows its own icon, though its label may not
+// line up.
 function hasGlyphs(children: ReactNode): boolean {
   return Children.toArray(children).some(
     (child) =>
       isValidElement<{ icon?: LucideIcon; children?: ReactNode }>(child) &&
-      (child.type === Fragment
-        ? hasGlyphs(child.props.children)
-        : child.props.icon !== undefined || child.type === CheckboxItem),
+      (child.props.icon !== undefined ||
+        child.type === CheckboxItem ||
+        child.type === RadioGroup ||
+        ((child.type === Fragment || child.type === Group) && hasGlyphs(child.props.children))),
   );
 }
 
@@ -244,7 +246,7 @@ function Group({ label, icon, children }: MenuGroupProps) {
         )}
         {label}
       </BaseMenu.GroupLabel>
-      <Glyphs value={hasGlyphs(children)}>{children}</Glyphs>
+      {children}
     </BaseMenu.Group>
   );
 }

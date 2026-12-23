@@ -13,9 +13,7 @@ const part = {
   background: "transparent",
   borderStyle: "none",
   cursor: "pointer",
-  // A shade of what the filter sits on, which a raised surface's own gray
-  // would hide in dark.
-  _hover: { backgroundColor: "text.default/6" },
+  _hover: { backgroundColor: "surface.hover" },
 } as const;
 
 export const filterBar = defineSlotRecipe({
@@ -63,7 +61,7 @@ export const filterBar = defineSlotRecipe({
       justifyContent: "center",
       minWidth: "targetMin",
       color: "text.muted",
-      _hover: { backgroundColor: "text.default/6", color: "text.default" },
+      _hover: { backgroundColor: "surface.hover", color: "text.default" },
       borderStartEndRadius: "md",
       borderEndEndRadius: "md",
       // An icon has no text to underline, so a bar beneath it stands in.

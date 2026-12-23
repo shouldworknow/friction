@@ -491,6 +491,10 @@ export const WorkspaceMenu: Story = {
         "#members",
       );
       await expect(screen.getByRole("group", { name: "Switch workspace" })).toBeInTheDocument();
+      // Every label lines up, in each group, whether or not an icon leads it.
+      const labels = [...menu.querySelectorAll("[class*=menu__label]")];
+      const lefts = new Set(labels.map((label) => label.getBoundingClientRect().left));
+      await expect(lefts.size).toBe(1);
       await userEvent.keyboard("{Escape}");
       await waitFor(() => expect(menu).not.toBeInTheDocument());
       await expect(trigger).toHaveFocus();

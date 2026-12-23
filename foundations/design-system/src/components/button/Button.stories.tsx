@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { token } from "../../../styled-system/tokens";
@@ -175,15 +175,15 @@ export const IconOnly: Story = {
 export const IconOnlyWithShortcut: Story = {
   name: "Icon only, with a shortcut",
   beforeEach: onPlatform("mac"),
-  render: () => <Button icon={ChevronRight} label="Next finding" shortcut="Mod+]" />,
+  render: () => <Button icon={Search} label="Search" shortcut="Mod+K" />,
   play: async ({ canvas, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Next finding" });
-    await expect(button).toHaveAttribute("aria-keyshortcuts", "Meta+]");
+    const button = canvas.getByRole("button", { name: "Search" });
+    await expect(button).toHaveAttribute("aria-keyshortcuts", "Meta+K");
     await userEvent.tab();
-    const tooltip = await screen.findByText("Next finding");
+    const tooltip = await screen.findByText("Search");
     await waitFor(() => expect(tooltip).toBeVisible());
     // Its shortcut follows, with ⌘ drawn rather than written.
-    await expect(keysShown(tooltip)).toEqual(["icon:command", "]"]);
+    await expect(keysShown(tooltip)).toEqual(["icon:command", "K"]);
   },
 };
 

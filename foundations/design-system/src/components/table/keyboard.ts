@@ -1,6 +1,6 @@
 import type { KeyboardEvent } from "react";
 
-import { actionFor } from "../shortcut/match.ts";
+import { actionFor, isTyping } from "../shortcut/match.ts";
 
 /*
  * Moving through a table's rows from the keyboard, and selecting them, as a
@@ -24,12 +24,8 @@ const focusable = [
 ].join(", ");
 const unavailable = ":disabled, [aria-disabled=true], [data-disabled]";
 
-// Where a person types, so keys are theirs.
-const typing = "input:not([type=checkbox], [type=radio]), select, textarea, [contenteditable]";
-
-/** Marks the box that selects a row, and the box that selects them all. */
+/** Marks the box that selects a row. */
 export const selectRow = "data-row-select";
-export const selectAllRows = "data-select-all";
 
 const controlsIn = (element: Element) =>
   [...element.querySelectorAll<HTMLElement>(focusable)].filter(
@@ -96,13 +92,6 @@ function toggle({ rows, row }: Place): boolean {
   return setSelected(rows[row], !isChecked(boxIn(rows[row])));
 }
 
-function selectAll({ body }: Place): boolean {
-  const all = body.closest("table")?.querySelector<HTMLElement>(`[${selectAllRows}]`);
-  if (all == null) return false;
-  if (!isChecked(all)) all.click();
-  return true;
-}
-
 type Action = (place: Place) => boolean;
 
 // Each action, by the keys that ask for it. Each says whether it acted.
@@ -121,7 +110,6 @@ const actions: [keys: string[], action: Action][] = [
     ["Space"],
     (place) => document.activeElement?.matches("[data-row-link]") === true && toggle(place),
   ],
-  [["Mod+A"], selectAll],
 ];
 
 // Where focus is among the rows, if it's on a control in one.
@@ -140,7 +128,7 @@ export function onRowsKeyDown(
   options: { mac: boolean; characterKeys: boolean },
 ) {
   const target = event.target instanceof HTMLElement ? event.target : null;
-  if (target === null || target.closest(typing)) return;
+  if (target === null || isTyping(target)) return;
   // A control that's unavailable, but can still be focused for its name,
   // claims every key; others may have their own use for one.
   if (event.defaultPrevented && !target.matches(unavailable)) return;

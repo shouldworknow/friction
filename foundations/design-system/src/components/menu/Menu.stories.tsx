@@ -309,10 +309,8 @@ export const ShortcutsAndDelete: Story = {
       <Menu.Root defaultOpen>
         <Menu.Trigger icon={Ellipsis} label="Investigation actions" size="small" />
         <Menu.Popup>
-          <Menu.Item icon={Pencil} shortcut="F2">
-            Rename
-          </Menu.Item>
-          <Menu.Item icon={CopyPlus} shortcut="Mod+D">
+          <Menu.Item icon={Pencil}>Rename</Menu.Item>
+          <Menu.Item icon={CopyPlus} shortcut="Shift+Mod+D">
             Duplicate
           </Menu.Item>
           <Menu.Separator />
@@ -325,8 +323,8 @@ export const ShortcutsAndDelete: Story = {
   ),
   play: async ({ canvasElement, userEvent }) => {
     const duplicate = await screen.findByRole("menuitem", { name: "Duplicate" });
-    await expect(duplicate).toHaveAttribute("aria-keyshortcuts", "Control+D");
-    await expect(keysShown(duplicate)).toEqual(["Ctrl", "D"]);
+    await expect(duplicate).toHaveAttribute("aria-keyshortcuts", "Control+Shift+D");
+    await expect(keysShown(duplicate)).toEqual(["Ctrl", "Shift", "D"]);
     const remove = screen.getByRole("menuitem", { name: "Delete investigation" });
     const red = resolvedColor("destructive.text", canvasElement);
     await expect(getComputedStyle(remove).color).toBe(whenForced(systemColor("CanvasText"), red));

@@ -29,8 +29,8 @@ interface Labelled extends Shared {
    */
   tone?: "primary" | "secondary" | "plain" | "destructive";
   /**
-   * Keys that do the same from anywhere, such as "/", shown in a tooltip of
-   * their own and announced. The page handles them.
+   * Keys that do the same from anywhere, such as "Mod+Enter", shown in a
+   * tooltip of their own and announced. The page handles them.
    */
   shortcut?: string | undefined;
   /**
@@ -59,8 +59,8 @@ interface IconOnly extends Shared {
    */
   label: string;
   /**
-   * Keys that do the same from anywhere, such as "Mod+]", shown in its
-   * tooltip and announced. The page handles them.
+   * Keys that do the same from anywhere, such as "Mod+K" for search, shown in
+   * its tooltip and announced. The page handles them.
    */
   shortcut?: string | undefined;
 }
