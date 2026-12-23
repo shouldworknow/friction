@@ -28,6 +28,8 @@ function valueAt(text: string, remaining: string, start: number, bare: RegExp, w
 function bareEnd(remaining: string, start: number, end: number, wrapper?: string) {
   if (!wrapper) return end;
   const body = remaining.slice(start, end).replace(/[.!?]$/, "");
+  // An odd run of backslashes escapes the quote inside the value.
+  if (wrapper === '"' && /(?:^|[^\\])(?:\\\\)*\\"$/.test(body)) return end;
   return body.length > wrapper.length && body.endsWith(wrapper)
     ? start + body.length - wrapper.length
     : end;
@@ -57,17 +59,34 @@ function labelKind(label: string) {
   return undefined;
 }
 
+// A quoted header can be followed by more command arguments. Keep those
+// out of the credential even for headers that normally consume a whole line.
+function headerText(text: string, start: number, wrapper?: string) {
+  if (wrapper !== '"' && wrapper !== "'") return text;
+  const body =
+    wrapper === '"' ? /(?:\\.|[^"\\\r\n])*"(?=$|[\s|&;<>])/y : /[^'\r\n]*'(?=$|[\s|&;<>])/y;
+  body.lastIndex = start;
+  return body.test(text) ? text.slice(0, body.lastIndex - 1) : text;
+}
+
+// A quote around the label alone ("password": "value") does not wrap the assignment.
+// Check the character before the label so a quote can directly follow a curl flag.
+function openingQuote(text: string, index: number, labelQuote?: string) {
+  const char = text[index - 1];
+  return !labelQuote && (char === '"' || char === "'") ? char : undefined;
+}
+
 // Markdown can wrap the label, the label and colon, or the entire assignment.
-// Only treat a delimiter as formatting when its opening and closing runs match.
 function* labels(text: string) {
   const pattern =
-    /(?<![\w-])((?<!`)`+|\*{1,3}|_{1,3})?(api key|private key|pre[ -]?shared key|session id|[\w-]+?)["']?(\1)?[ \t]*([:=])(\1(?=\s))?\s*/gi;
+    /(?<![\w-])((?<!`)`+|\*{1,3}|_{1,3})?(api key|private key|pre[ -]?shared key|session id|[\w-]+?)(["'])?(\1)?[ \t]*([:=])(\1(?=\s))?\s*/gi;
   for (const match of text.matchAll(pattern)) {
-    const [, delimiter, name, before, separator, after] = match;
+    const [, delimiter, name, labelQuote, before, separator, after] = match;
     const label = /\b(?:set-)?cookie$/i.exec(name!)?.[0] ?? name!;
     const kind = labelKind(label);
     if (!kind) continue;
-    const wrapper = before || after ? undefined : delimiter;
+    const wrapper =
+      before || after ? undefined : (delimiter ?? openingQuote(text, match.index, labelQuote));
     yield {
       label,
       kind,
@@ -106,13 +125,14 @@ function assignmentValue(text: string, remaining: string, start: number, wrapper
 function assignments(text: string, remaining: string) {
   const found: Detection[] = [];
   for (const { label, kind, wrapper, separator, start } of labels(text)) {
+    const header = headerText(text, start, wrapper);
     if (/authorization$/i.test(label)) {
-      found.push(...authorization(text, remaining, start, wrapper));
+      found.push(...authorization(header, remaining, start, wrapper));
       if (separator === ":") continue;
     }
     if (/^(set-)?cookie$/i.test(label) && separator === ":")
-      found.push(...cookieHeader(text, start, /^set-/i.test(label)));
-    const value = assignmentValue(text, remaining, start, wrapper);
+      found.push(...cookieHeader(header, start, /^set-/i.test(label)));
+    const value = assignmentValue(header, remaining, start, wrapper);
     if (!value) continue;
     const span: Detection = { kind, start: value.start, end: value.end };
     found.push(...(value.after === value.end ? proseValue(text, span) : [span]));
@@ -353,7 +373,9 @@ async function scanParts(text: string, found: Detection[], scan: Scan, field: Fi
     // A serialized list has no member names of its own. In a serialized
     // object, use its own labels so a diagnostic isn't indexed as a secret.
     const parent =
-      doc.start === 0 && doc.end === text.length && text.startsWith("[") ? field : rootField;
+      cursor === 0 && text[doc.start] === "[" && !prefix.trim() && !text.slice(doc.end).trim()
+        ? field
+        : rootField;
     add(await doc.inspect(scan, pending ? [pending.label] : parent), doc.start);
     cursor = doc.end;
   }
