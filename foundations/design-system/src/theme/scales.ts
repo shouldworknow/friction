@@ -36,8 +36,10 @@ export const scales = defineTokens({
     controlSmall: { value: "1.75rem" },
     // The window's height, as the shell fills it.
     viewport: { value: "100dvh" },
-    // The shell's sidebar, and the pane beside its main content.
+    // The shell's sidebar, its rail where it doesn't fit, a row's icon with
+    // its padding, and the pane beside its main content.
     sidebar: { value: "16.5rem" },
+    rail: { value: "3rem" },
     pane: { value: "22rem" },
     // A dialog's width, enough for a short form and its explanation.
     dialog: { value: "30rem" },

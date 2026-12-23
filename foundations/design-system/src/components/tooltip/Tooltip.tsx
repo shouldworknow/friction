@@ -19,6 +19,10 @@ export interface TooltipProps {
   shortcut?: string | undefined;
   /** The control, which receives the trigger's props. */
   children: ReactElement;
+  /** Where it shows: beneath the control, or beside it, such as from a rail. */
+  side?: "bottom" | "inline-end";
+  /** Whether it stays hidden, such as while the control's name shows beside it. */
+  disabled?: boolean;
 }
 
 /**
@@ -26,12 +30,18 @@ export interface TooltipProps {
  * icon-only button's or a citation's. Only components use it, and they carry
  * the name themselves too, so it never lives in a tooltip alone.
  */
-export function Tooltip({ label, shortcut, children }: TooltipProps) {
+export function Tooltip({
+  label,
+  shortcut,
+  children,
+  side = "bottom",
+  disabled = false,
+}: TooltipProps) {
   return (
-    <BaseTooltip.Root>
+    <BaseTooltip.Root disabled={disabled}>
       <BaseTooltip.Trigger delay={delay} render={children} />
       <BaseTooltip.Portal>
-        <BaseTooltip.Positioner side="bottom" sideOffset={6} className={styles.positioner}>
+        <BaseTooltip.Positioner side={side} sideOffset={6} className={styles.positioner}>
           {/* Assistive technologies read the label on the control itself. */}
           <BaseTooltip.Popup aria-hidden="true" className={styles.popup}>
             {label}

@@ -55,5 +55,18 @@ export const navigation = defineSlotRecipe({
       "& a": { textStyle: "interface.13", fontWeight: "regular" },
     },
   },
+  variants: {
+    // In the shell's rail: an icon alone, centred, its name kept for
+    // assistive technologies and shown in a tooltip, and no count or sublist.
+    rail: {
+      true: {
+        link: { justifyContent: "center", paddingInline: "0" },
+        glyph: { justifyContent: "center", textStyle: "interface.12" },
+        label: { srOnly: true },
+        count: { display: "none" },
+        sublist: { display: "none" },
+      },
+    },
+  },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<Slot>);

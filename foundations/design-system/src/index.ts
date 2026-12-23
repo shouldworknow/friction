@@ -12,6 +12,10 @@ export {
   CommandPalette,
   type CommandPaletteProps,
 } from "./components/command/CommandPalette.tsx";
+export {
+  CommandPaletteTrigger,
+  type CommandPaletteTriggerProps,
+} from "./components/command/CommandPaletteTrigger.tsx";
 export { CopyButton, type CopyButtonProps } from "./components/copy/CopyButton.tsx";
 export {
   Dialog,
@@ -89,17 +93,12 @@ export {
 } from "./components/popover/Popover.tsx";
 export {
   Shell,
-  type ShellContentProps,
   type ShellHeaderProps,
   type ShellMainProps,
   type ShellPaneProps,
   type ShellRootProps,
 } from "./components/shell/Shell.tsx";
-export type {
-  ShellSearchProps,
-  ShellSidebarProps,
-  ShellWorkspaceProps,
-} from "./components/shell/Sidebar.tsx";
+export type { ShellSidebarProps } from "./components/shell/Sidebar.tsx";
 export { Shortcut, type ShortcutProps } from "./components/shortcut/Shortcut.tsx";
 export {
   ShortcutProvider,
@@ -131,6 +130,7 @@ export {
   type NavigationItemProps,
   type NavigationListProps,
   type NavigationRootProps,
+  type NavigationWorkspaceProps,
 } from "./components/navigation/Navigation.tsx";
 export {
   Properties,

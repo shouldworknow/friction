@@ -493,12 +493,10 @@ export const InTheShell: Story = {
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => (
-    <Shell.Root sidebar={null}>
-      <Shell.Content>
-        <Shell.Main>
-          <Show toasts={[{ title: "Run started" }]} />
-        </Shell.Main>
-      </Shell.Content>
+    <Shell.Root sidebar={null} header={null}>
+      <Shell.Main>
+        <Show toasts={[{ title: "Run started" }]} />
+      </Shell.Main>
     </Shell.Root>
   ),
   play: async ({ canvas, userEvent }) => {

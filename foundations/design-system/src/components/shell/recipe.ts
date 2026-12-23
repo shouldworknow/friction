@@ -9,15 +9,13 @@ type Slot =
   | "sidebar"
   | "column"
   | "header"
-  | "menu"
   | "start"
   | "end"
   | "content"
   | "main"
   | "pane"
   | "paneLine"
-  | "drawer"
-  | "drawerHeader";
+  | "paneContent";
 
 // The quiet lines that set the header and pane apart from the page, like
 // other edges that organize content. The sidebar's is a panel's edge.
@@ -48,15 +46,13 @@ export const shell = defineSlotRecipe({
     "sidebar",
     "column",
     "header",
-    "menu",
     "start",
     "end",
     "content",
     "main",
     "pane",
     "paneLine",
-    "drawer",
-    "drawerHeader",
+    "paneContent",
   ],
   base: {
     root: {
@@ -85,18 +81,20 @@ export const shell = defineSlotRecipe({
         ...focusUnderline,
       },
     },
-    // Beside the content when there's room; otherwise in a drawer.
+    // Beside the content, narrowed to a rail of its icons where it doesn't
+    // fit; the shell reads which from its variable, as the room changes.
     sidebar: {
-      display: "none",
+      "--shell-rail": "1",
+      display: "flex",
       flexDirection: "column",
       flexShrink: "0",
-      width: "sidebar",
+      width: "rail",
       padding: "2",
-      overflowY: "auto",
+      overflow: "hidden",
       borderInlineEndWidth: "thin",
       borderInlineEndStyle: "solid",
       borderInlineEndColor: "border.default",
-      _sidebarBeside: { display: "flex" },
+      _sidebarBeside: { "--shell-rail": "0", width: "sidebar" },
     },
     column: { display: "flex", flexDirection: "column", flex: "1", minWidth: "0" },
     // Actions move beneath where the page sits when both don't fit.
@@ -109,7 +107,7 @@ export const shell = defineSlotRecipe({
       paddingBlock: "2",
       flexShrink: "0",
       minHeight: "12",
-      paddingInlineStart: "3",
+      paddingInlineStart: "4",
       paddingInlineEnd: "3",
       position: "relative",
       // A quiet line beneath it, from where its content starts to where it
@@ -118,7 +116,8 @@ export const shell = defineSlotRecipe({
         content: '""',
         position: "absolute",
         insetBlockEnd: "0",
-        insetInline: "3",
+        insetInlineStart: "4",
+        insetInlineEnd: "3",
         _sidebarBeside: { insetInlineStart: "10" },
         _paneBeside: { insetInlineStart: "8" },
         ...quietLines.blockEnd,
@@ -127,7 +126,6 @@ export const shell = defineSlotRecipe({
       _sidebarBeside: { paddingInlineStart: "10" },
       _paneBeside: { paddingInlineStart: "8" },
     },
-    menu: { display: "flex", _sidebarBeside: { display: "none" } },
     // Shortens before the actions wrap beneath it.
     start: { flexGrow: "1", flexBasis: "shortened", minWidth: "0" },
     end: { display: "flex", alignItems: "center", gap: "2", flexShrink: "0" },
@@ -149,18 +147,18 @@ export const shell = defineSlotRecipe({
       _paneBeside: { overflowY: "auto", paddingInline: "8" },
       _focusVisible: focusEdge,
     },
-    // Lined up with the main content above it, until it moves beside it.
+    // Beneath the main content, then beside it, where it scrolls on its own.
     pane: {
+      display: "flex",
+      flexDirection: "column",
+      _paneBeside: { flexShrink: "0", width: "pane", minHeight: "0" },
+    },
+    // Lined up with the main content above it, until it moves beside it.
+    paneContent: {
       paddingBlock: "4",
       paddingInline: "4",
       _sidebarBeside: { paddingInline: "10" },
-      _paneBeside: {
-        flexShrink: "0",
-        width: "pane",
-        paddingInline: "4",
-        overflowY: "auto",
-      },
-      _focusVisible: focusEdge,
+      _paneBeside: { paddingInline: "4" },
     },
     // A quiet line that sets the pane apart and stops short of its ends:
     // above it, then beside it. Apart from the pane, so it stays put while
@@ -177,28 +175,6 @@ export const shell = defineSlotRecipe({
         borderBlockStartStyle: "none",
         ...quietLines.inlineStart,
       },
-    },
-    drawerHeader: { display: "flex", justifyContent: "flex-end", paddingBlockEnd: "2" },
-    // Flush with the window's edge, so it has no border there.
-    drawer: {
-      layerStyle: "modal",
-      position: "fixed",
-      insetBlock: "0",
-      insetInlineStart: "0",
-      display: "flex",
-      flexDirection: "column",
-      width: "sidebar",
-      maxWidth: "full",
-      padding: "2",
-      overflowY: "auto",
-      borderRadius: "none",
-      borderBlockStyle: "none",
-      borderInlineStartStyle: "none",
-      transitionProperty: "opacity",
-      transitionDuration: "normal",
-      transitionTimingFunction: "standard",
-      "&[data-starting-style]": { opacity: "hidden" },
-      "&[data-ending-style]": { opacity: "hidden" },
     },
   },
   staticCss: ["*"],
@@ -221,9 +197,9 @@ export const sidebar = defineSlotRecipe({
   description: "The workspace's menu and search above a sidebar's navigation, and help below it.",
   slots: ["root", "header", "footer", "row", "mark", "label", "name", "icon", "shortcut"],
   base: {
-    root: { display: "flex", flexDirection: "column", gap: "3", flex: "1" },
-    header: { display: "flex", flexDirection: "column", gap: "1" },
-    footer: { marginBlockStart: "auto" },
+    root: { display: "flex", flexDirection: "column", gap: "3", flex: "1", minHeight: "0" },
+    header: { display: "flex", flexDirection: "column", gap: "1", flexShrink: "0" },
+    footer: { marginBlockStart: "auto", flexShrink: "0" },
     // A button the size and shape of a navigation link, without a control's
     // edge, so the sidebar reads as one list.
     row: {
@@ -291,6 +267,16 @@ export const sidebar = defineSlotRecipe({
       marginInlineStart: "auto",
       // Hidden where there's no keyboard to press it with, such as a phone.
       "@media (hover: none)": { display: "none" },
+    },
+  },
+  variants: {
+    // In the shell's rail: an icon alone, centred, as a navigation link's.
+    rail: {
+      true: {
+        row: { justifyContent: "center", paddingInline: "0" },
+        label: { srOnly: true },
+        shortcut: { display: "none" },
+      },
     },
   },
   staticCss: ["*"],

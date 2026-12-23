@@ -17,9 +17,9 @@ export type ScrollAreaProps = { children: ReactNode } & (
   | {
       label?: never;
       /**
-       * Its content is a list that moves with arrow keys and keeps what's
-       * highlighted in view, such as a menu's options: it takes no stop of
-       * its own.
+       * Its content is a list of items that keep themselves in view as a
+       * person moves through them, such as a menu's options or a sidebar's
+       * links: it takes no stop of its own.
        */
       list: true;
     }
@@ -59,16 +59,34 @@ export type ScrollAreaProps = { children: ReactNode } & (
  */
 export function ScrollArea({ children, label }: ScrollAreaProps) {
   return (
+    <ScrollFrame viewport={label === undefined ? "list" : { role: "region", label }}>
+      {children}
+    </ScrollFrame>
+  );
+}
+
+interface ScrollFrameProps {
+  children: ReactNode;
+  /**
+   * A list's, with no stop of its own, or a landmark a keyboard reaches to
+   * scroll, such as the shell's pane, which is complementary.
+   */
+  viewport: "list" | { role: "region" | "complementary"; label: string };
+}
+
+/** A scroll area whose viewport can be a landmark other than a region, for the shell's pane. */
+export function ScrollFrame({ children, viewport }: ScrollFrameProps) {
+  return (
     <BaseScrollArea.Root className={styles.root}>
       <BaseScrollArea.Viewport
         className={styles.viewport}
-        {...(label === undefined
+        {...(viewport === "list"
           ? // No stop of its own, and nothing focusable between a list, such
             // as a menu, and its items.
             {
               render: (props: HTMLProps<HTMLDivElement>) => <div {...props} tabIndex={undefined} />,
             }
-          : { role: "region", "aria-label": label })}
+          : { role: viewport.role, "aria-label": viewport.label })}
       >
         <BaseScrollArea.Content>{children}</BaseScrollArea.Content>
       </BaseScrollArea.Viewport>

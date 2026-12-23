@@ -261,7 +261,8 @@ function Keys() {
  * such as a "Go to" group, and say what typing will search in its `hint`, so
  * it never opens bare. Give a command that leads to one of Friction's concepts its
  * `concept`, which gives it its icon, and say where it sits with `within`,
- * such as a finding's investigation.
+ * such as a finding's investigation. Open it with a `CommandPaletteTrigger`
+ * in the sidebar, which also opens it with ⌘K.
  *
  * ## Avoid
  *

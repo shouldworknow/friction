@@ -9,10 +9,10 @@ import {
   Users,
 } from "lucide-react";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
-import type { ReactNode } from "react";
 
 import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
 import { Button } from "../button/Button.tsx";
+import { CommandPaletteTrigger } from "../command/CommandPaletteTrigger.tsx";
 import { Dialog } from "../dialog/Dialog.tsx";
 import { Reading, Stack } from "../layout/Layout.tsx";
 import { Menu } from "../menu/Menu.tsx";
@@ -26,6 +26,7 @@ import {
   forcedColors,
   onPlatform,
   resolvedColor,
+  resolvedLength,
   settled,
 } from "../testing.ts";
 import { Shell } from "./Shell.tsx";
@@ -35,10 +36,7 @@ const meta = {
   component: Shell.Root,
   subcomponents: {
     "Shell.Sidebar": Shell.Sidebar,
-    "Shell.Workspace": Shell.Workspace,
-    "Shell.Search": Shell.Search,
     "Shell.Header": Shell.Header,
-    "Shell.Content": Shell.Content,
     "Shell.Main": Shell.Main,
     "Shell.Pane": Shell.Pane,
   },
@@ -63,15 +61,13 @@ function ShortcutsItem() {
 }
 
 const workspaceMenu = (
-  <Shell.Workspace name="Acme">
-    <Menu.Group label="Acme">
-      <Menu.LinkItem href="#settings" icon={Settings}>
-        Settings
-      </Menu.LinkItem>
-      <Menu.LinkItem href="#members" icon={Users}>
-        Members
-      </Menu.LinkItem>
-    </Menu.Group>
+  <Navigation.Workspace name="Acme">
+    <Menu.LinkItem href="#settings" icon={Settings}>
+      Settings
+    </Menu.LinkItem>
+    <Menu.LinkItem href="#members" icon={Users}>
+      Members
+    </Menu.LinkItem>
     <Menu.Separator />
     <Menu.Group label="Switch workspace">
       <Menu.LinkItem href="#side-project">Side project</Menu.LinkItem>
@@ -82,7 +78,7 @@ const workspaceMenu = (
       <ShortcutsItem />
       <Menu.Item icon={LogOut}>Sign out</Menu.Item>
     </Menu.Group>
-  </Shell.Workspace>
+  </Navigation.Workspace>
 );
 
 const help = (
@@ -100,7 +96,7 @@ const sidebar = (
     header={
       <>
         {workspaceMenu}
-        <Shell.Search onSearch={searched} />
+        <CommandPaletteTrigger onOpen={searched} />
       </>
     }
     footer={help}
@@ -169,22 +165,20 @@ const paneContent = (
   </Stack>
 );
 
-function Screen({ withSidebar = sidebar }: { withSidebar?: ReactNode }) {
+function Screen() {
   return (
-    <Shell.Root sidebar={withSidebar}>
-      <Shell.Header actions={actions}>{breadcrumbs}</Shell.Header>
-      <Shell.Content>
-        <Shell.Main>{mainContent}</Shell.Main>
-        <Shell.Pane aria-label="Details">{paneContent}</Shell.Pane>
-      </Shell.Content>
+    <Shell.Root
+      sidebar={sidebar}
+      header={<Shell.Header actions={actions}>{breadcrumbs}</Shell.Header>}
+    >
+      <Shell.Main>{mainContent}</Shell.Main>
+      <Shell.Pane aria-label="Details">{paneContent}</Shell.Pane>
     </Shell.Root>
   );
 }
 
-const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-
-// Following a link would leave the test's page.
-const stay = (event: MouseEvent) => event.preventDefault();
+// The tooltip a rail's row shows beside it, which assistive technologies skip.
+const tooltip = () => document.querySelector<HTMLElement>("[class*=tooltip__popup]");
 
 const width =
   (pixels: number): Decorator =>
@@ -203,7 +197,7 @@ const width =
  * a docs page, where it scrolls sideways.
  */
 export const Wide: Story = {
-  args: { sidebar, children: null },
+  args: { sidebar, header: null, children: null },
   decorators: [width(1200)],
   render: () => <Screen />,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
@@ -215,7 +209,6 @@ export const Wide: Story = {
       const [n, m, p] = [nav, main, pane].map((region) => region.getBoundingClientRect());
       await expect(n!.right).toBeLessThanOrEqual(m!.left);
       await expect(m!.right).toBeLessThanOrEqual(p!.left);
-      await expect(canvas.queryByRole("button", { name: "Open navigation" })).toBeNull();
     });
 
     await step("sets the header and pane apart with quiet lines in line with content", async () => {
@@ -226,10 +219,10 @@ export const Wide: Story = {
         left: style.paddingLeft,
         right: style.paddingRight,
       });
-      const line = pane.previousElementSibling!;
+      const line = pane.closest("[class*=shell__pane]")!.previousElementSibling!;
       const lineBox = line.getBoundingClientRect();
       const paneBox = pane.getBoundingClientRect();
-      const paneStyle = getComputedStyle(pane);
+      const paneStyle = getComputedStyle(pane.querySelector("[class*=shell__paneContent]")!);
       await expect(lineBox.top - paneBox.top).toBe(parseFloat(paneStyle.paddingTop));
       await expect(paneBox.bottom - lineBox.bottom).toBe(parseFloat(paneStyle.paddingBottom));
       // Forced colors paint every edge alike.
@@ -243,9 +236,9 @@ export const Wide: Story = {
       }
     });
 
-    await step("scrolls the pane from the keyboard", async () => {
+    await step("scrolls the pane on its own, from the keyboard too", async () => {
       await expect(pane.scrollHeight).toBeGreaterThan(pane.clientHeight);
-      await expect(pane).toHaveAttribute("tabindex", "0");
+      await waitFor(() => expect(pane).toHaveAttribute("tabindex", "0"));
     });
 
     await step("skips to the content", async () => {
@@ -270,7 +263,7 @@ export const Wide: Story = {
 
 /** With less room, the pane follows the main content in one scrolling column. */
 export const Medium: Story = {
-  args: { sidebar, children: null },
+  args: { sidebar, header: null, children: null },
   decorators: [width(960)],
   render: () => <Screen />,
   play: async ({ canvas }) => {
@@ -286,129 +279,71 @@ export const Medium: Story = {
 };
 
 /**
- * In a narrow window, the sidebar opens in a drawer from the header. It closes
- * when a person follows one of its links, leaving focus to the new page, or
- * with its close button, returning focus to the button that opened it.
+ * In a narrow window, the sidebar narrows to a rail of its icons, each named
+ * in a tooltip beside it, so the views stay a click away.
  */
 export const Narrow: Story = {
-  args: { sidebar, children: null },
+  args: { sidebar, header: null, children: null },
   decorators: [width(375)],
   render: () => <Screen />,
-  play: async ({ canvas, userEvent }) => {
-    await expect(canvas.queryByRole("navigation", { name: "Acme" })).toBeNull();
-    // Where the page sits shortens, and the actions move beneath it.
-    const trail = canvas.getByRole("navigation", { name: "Breadcrumb" });
-    await expect(trail.scrollWidth).toBe(trail.clientWidth);
-    const action = canvas.getByRole("button", { name: "An action with a longer name" });
-    await expect(action.getBoundingClientRect().top).toBeGreaterThanOrEqual(
-      trail.getBoundingClientRect().bottom,
-    );
-    const menu = canvas.getByRole("button", { name: "Open navigation" });
-    await userEvent.click(menu);
-    await userEvent.click(await screen.findByRole("button", { name: "Close navigation" }));
-    await closed();
-    await expect(menu).toHaveFocus();
+  play: async ({ canvas, canvasElement, userEvent, step }) => {
+    const nav = canvas.getByRole("navigation", { name: "Acme" });
 
-    await userEvent.click(menu);
-    const drawer = await screen.findByRole("dialog", { name: "Navigation" });
-    await waitFor(() => expect(drawer).toBeVisible());
-    document.addEventListener("click", stay);
-    try {
-      await userEvent.click(screen.getByRole("link", { name: "Investigations (3 items)" }));
-      await closed();
-    } finally {
-      document.removeEventListener("click", stay);
-    }
-    await expect(menu).not.toHaveFocus();
+    await step("moves the actions beneath where the page sits", async () => {
+      const trail = canvas.getByRole("navigation", { name: "Breadcrumb" });
+      await expect(trail.scrollWidth).toBe(trail.clientWidth);
+      const action = canvas.getByRole("button", { name: "An action with a longer name" });
+      await expect(action.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        trail.getBoundingClientRect().bottom,
+      );
+    });
+
+    await step("shows the sidebar's icons alone, keeping their names", async () => {
+      const rail = nav.closest<HTMLElement>("[class*=shell__sidebar]")!;
+      await expect(`${rail.getBoundingClientRect().width}px`).toBe(
+        resolvedLength("sizes.rail", canvasElement),
+      );
+      const link = canvas.getByRole("link", { name: "Investigations (3 items)" });
+      await expect(link.getBoundingClientRect().width).toBeLessThanOrEqual(
+        rail.getBoundingClientRect().width,
+      );
+      await expect(canvas.getByRole("button", { name: "Acme" })).toBeVisible();
+      await expect(canvas.getByRole("button", { name: "Search" })).toBeVisible();
+    });
+
+    await step("names a row in a tooltip beside it", async () => {
+      const link = canvas.getByRole("link", { name: "Investigations (3 items)" });
+      await userEvent.hover(link);
+      await waitFor(() => expect(tooltip()).toHaveTextContent("Investigations"));
+      await expect(tooltip()!.getBoundingClientRect().left).toBeGreaterThan(
+        link.getBoundingClientRect().right,
+      );
+      await userEvent.unhover(link);
+      await waitFor(() => expect(tooltip()).toBeNull());
+      await userEvent.hover(canvas.getByRole("button", { name: "Search" }));
+      await waitFor(() => expect(tooltip()).toHaveTextContent("Search"));
+      await expect(keysShown(tooltip()!)).toEqual(["Ctrl", "K"]);
+      await settled();
+    });
   },
 };
 
-/** The drawer, open over the page, with the sidebar's navigation. */
-export const Drawer: Story = {
-  args: { sidebar, children: null },
-  decorators: [width(375)],
-  render: () => <Screen />,
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Open navigation" }));
-    const drawer = await screen.findByRole("dialog", { name: "Navigation" });
-    await waitFor(() => expect(drawer).toBeVisible());
-    await expect(screen.getByRole("navigation", { name: "Acme" }).closest("[role=dialog]")).toBe(
-      drawer,
-    );
-    // Focus starts on the current page, so the first Escape closes it.
-    await expect(screen.getByRole("link", { name: /Findings/, current: "page" })).toHaveFocus();
-    // The sidebar is in the page and in the drawer, but searches once.
-    searched.mockClear();
-    await userEvent.keyboard("{Control>}k{/Control}");
-    await expect(searched).toHaveBeenCalledOnce();
-  },
-};
-
-/** Escape closes the drawer at once, returning focus to its button. */
-export const DrawerEscape: Story = {
-  name: "Drawer escape",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
-  tags: ["!dev", "!autodocs"],
-  args: { sidebar, children: null },
-  decorators: [width(375)],
-  render: () => <Screen />,
-  play: async ({ canvas, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Open navigation" });
-    await userEvent.click(button);
-    await screen.findByRole("dialog", { name: "Navigation" });
-    await userEvent.keyboard("{Escape}");
-    await closed();
-    await expect(button).toHaveFocus();
-  },
-};
-
-/** Without a link to the current page, focus starts on the drawer itself, and Escape still closes it at once. */
-export const DrawerWithoutACurrentPage: Story = {
-  name: "Drawer without a current page",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
-  tags: ["!dev", "!autodocs"],
-  args: { sidebar, children: null },
-  decorators: [width(375)],
-  render: () => (
-    <Screen
-      withSidebar={
-        <Shell.Sidebar>
-          <Navigation.Root aria-label="Acme">
-            <Navigation.List>
-              <Navigation.Item href="#findings" concept="Finding">
-                Findings
-              </Navigation.Item>
-            </Navigation.List>
-          </Navigation.Root>
-        </Shell.Sidebar>
-      }
-    />
-  ),
-  play: async ({ canvas, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Open navigation" });
-    await userEvent.click(button);
-    const drawer = await screen.findByRole("dialog", { name: "Navigation" });
-    await waitFor(() => expect(drawer).toHaveFocus());
-    await userEvent.keyboard("{Escape}");
-    await closed();
-    await expect(button).toHaveFocus();
-  },
-};
-
-/** The drawer closes once the shell widens enough for the sidebar, such as when a tablet turns. */
+/** Once the shell widens enough, the rail becomes the sidebar, whose names need no tooltip. */
 export const Widened: Story = {
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
-  args: { sidebar, children: null },
+  args: { sidebar, header: null, children: null },
   decorators: [width(375)],
   render: () => <Screen />,
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Open navigation" }));
-    await screen.findByRole("dialog", { name: "Navigation" });
+    const label = canvas.getByText("Investigations");
+    await expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(1);
     const frame = canvasElement.querySelector<HTMLElement>("[data-width]")!;
     frame.style.width = "1000px";
-    await closed();
-    await expect(canvas.getAllByRole("navigation", { name: "Acme" })).toHaveLength(1);
+    await waitFor(() => expect(label.getBoundingClientRect().width).toBeGreaterThan(1));
+    await userEvent.hover(canvas.getByRole("link", { name: "Investigations (3 items)" }));
+    await settled();
+    await expect(tooltip()).toBeNull();
   },
 };
 
@@ -418,7 +353,7 @@ export const Widened: Story = {
  */
 export const WorkspaceMenu: Story = {
   name: "Workspace menu",
-  args: { sidebar, children: null },
+  args: { sidebar, header: null, children: null },
   render: () => <Screen />,
   play: async ({ canvas, userEvent, step }) => {
     const trigger = canvas.getByRole("button", { name: "Acme" });
@@ -462,7 +397,7 @@ const claim = (event: KeyboardEvent) => event.preventDefault();
  * Ctrl K beyond Apple's platforms.
  */
 export const Search: Story = {
-  args: { sidebar, children: null },
+  args: { sidebar, header: null, children: null },
   render: () => <Screen />,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     searched.mockClear();
@@ -521,7 +456,7 @@ export const Search: Story = {
 /** On Apple's platforms, search opens with ⌘K, and Ctrl K is left to text fields. */
 export const SearchOnAMac: Story = {
   name: "Search on a Mac",
-  args: { sidebar, children: null },
+  args: { sidebar, header: null, children: null },
   beforeEach: onPlatform("mac"),
   render: () => <Screen />,
   play: async ({ canvas, userEvent }) => {
@@ -538,7 +473,7 @@ export const SearchOnAMac: Story = {
 
 /** ? lists the page's shortcuts, with search's among them. */
 export const Shortcuts: Story = {
-  args: { sidebar, children: null },
+  args: { sidebar, header: null, children: null },
   render: () => <Screen />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("main"));
@@ -559,54 +494,19 @@ export const Shortcuts: Story = {
   },
 };
 
-/**
- * Search opens from the drawer over the page, not over the drawer: the
- * drawer closes first, and focus returns to its menu button after.
- */
-export const SearchFromTheDrawer: Story = {
-  name: "Search from the drawer",
-  // Tests behaviour only: off the sidebar and docs page, still tested.
-  tags: ["!dev", "!autodocs"],
-  args: { sidebar, children: null },
-  decorators: [width(375)],
-  render: () => <Screen />,
-  play: async ({ canvas, userEvent }) => {
-    const menu = canvas.getByRole("button", { name: "Open navigation" });
-    let drawerOpenWhenSearched: boolean | undefined;
-    searched.mockReset();
-    searched.mockImplementation(() => {
-      const drawer = screen.queryByRole("dialog", { name: "Navigation" });
-      drawerOpenWhenSearched = drawer !== null && !drawer.hasAttribute("data-closed");
-    });
-    try {
-      await userEvent.click(menu);
-      await userEvent.click(await screen.findByRole("button", { name: "Search" }));
-      await closed();
-      await waitFor(() => expect(searched).toHaveBeenCalledOnce());
-      await expect(drawerOpenWhenSearched).toBe(false);
-      await expect(menu).toHaveFocus();
-    } finally {
-      searched.mockReset();
-    }
-  },
-};
-
 function ScreenWithADialog() {
   return (
-    <Shell.Root sidebar={sidebar}>
-      <Shell.Header>{breadcrumbs}</Shell.Header>
-      <Shell.Content>
-        <Shell.Main>
-          <Dialog.Root>
-            <Dialog.Trigger>Rename</Dialog.Trigger>
-            <Dialog.Popup title="Rename the page">
-              <Dialog.Actions>
-                <Dialog.Close>Cancel</Dialog.Close>
-              </Dialog.Actions>
-            </Dialog.Popup>
-          </Dialog.Root>
-        </Shell.Main>
-      </Shell.Content>
+    <Shell.Root sidebar={sidebar} header={<Shell.Header>{breadcrumbs}</Shell.Header>}>
+      <Shell.Main>
+        <Dialog.Root>
+          <Dialog.Trigger>Rename</Dialog.Trigger>
+          <Dialog.Popup title="Rename the page">
+            <Dialog.Actions>
+              <Dialog.Close>Cancel</Dialog.Close>
+            </Dialog.Actions>
+          </Dialog.Popup>
+        </Dialog.Root>
+      </Shell.Main>
     </Shell.Root>
   );
 }
@@ -616,12 +516,11 @@ export const WithADialog: Story = {
   name: "With a dialog",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
-  args: { sidebar, children: null },
+  args: { sidebar, header: null, children: null },
   render: () => <ScreenWithADialog />,
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Rename" }));
     await screen.findByRole("dialog", { name: "Rename the page" });
-    // A dialog nested in the drawer's would go without its backdrop.
     await expect(document.querySelector("[class*=dialog__backdrop]")).toBeInTheDocument();
     await settled();
   },
