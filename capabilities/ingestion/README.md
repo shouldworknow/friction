@@ -2,9 +2,11 @@
 
 Use [`openCodexImports`](index.ts) within a runtime scope. The [integration tests](../../app/tests/codex-import.test.ts) show how to preview a selected session and confirm a masked snapshot. The operation has no CLI command yet.
 
-A developer selects one regular file by absolute path or a full session UUID. For a UUID, Ingestion looks for one matching rollout under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`) and checks the session header before projecting Records. No background collection runs.
+A developer selects one regular file by absolute path or a full session UUID. For a UUID, Ingestion looks for one matching rollout under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`) and checks the session header before projecting Records. A revert can leave several files for the same conversation. If more than one matches, select the intended file by path. No background collection runs.
 
-The importer reads completed turns from Codex event messages. It keeps user requests, visible agent messages and MCP Actions with their Feedback. It excludes private reasoning and separate shell and file operation streams. Visible messages may still describe those operations. An interrupted turn between completed turns leaves an omission Record. An unfinished tail waits for a later import.
+Use an uncompressed UTF-8 JSONL rollout with a `session_meta` header and Codex’s paginated history format (`item_completed` events). Legacy message streams and compressed `.jsonl.zst` files are unsupported. Compressed files still count when checking for ambiguous selections.
+
+The importer reads completed turns from Codex event messages. It keeps user requests, visible agent messages and MCP Actions with their Feedback. It excludes private reasoning and separate shell and file operation streams. Visible messages may still describe those operations. An interrupted turn between completed turns leaves an omission Record. An unfinished tail waits for a later import. Standalone context compaction contributes no conversation Records. Turn numbers still refer to the original session. If Codex replaced oversized MCP arguments with `null`, the Action retains `null` and stays linked to its Feedback.
 
 ## Masking policy
 

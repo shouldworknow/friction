@@ -170,7 +170,7 @@ test("prepares a selected session without writes, then persists exactly the reda
         ...record,
         position: index + 1,
         ref: created.sourceId + ".R" + (index + 1),
-        importerVersion: "1",
+        importerVersion: "2",
         redactionVersion: "12",
       })),
     );

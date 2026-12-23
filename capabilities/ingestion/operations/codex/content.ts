@@ -32,11 +32,17 @@ export function messageContent(input: unknown) {
 }
 
 export function messageText(input: unknown) {
-  const parts = blocks(input).map((part) => {
+  // Codex text parts are contiguous, including inside words and credentials.
+  const parts: string[] = [];
+  let previousWasText = false;
+  for (const part of blocks(input)) {
     const block = object(part);
-    return name(block["type"]).toLowerCase() === "text" ? string(block["text"]) : omitted;
-  });
-  return parts.join("\n");
+    const isText = name(block["type"]).toLowerCase() === "text";
+    if (parts.length && !(previousWasText && isText)) parts.push("\n");
+    parts.push(isText ? string(block["text"]) : omitted);
+    previousWasText = isText;
+  }
+  return parts.join("");
 }
 
 export function limitedPayload(payloadJson: string, originalBytes: number) {
@@ -81,7 +87,8 @@ function resultBlock(value: unknown) {
 }
 
 export function actionContent(item: Fields) {
-  const args = object(item["arguments"]);
+  // Codex can persist null in place of oversized arguments.
+  const args = item["arguments"] === null ? null : object(item["arguments"]);
   return {
     server: cleanText(name(item["server"])),
     tool: cleanText(name(item["tool"])),

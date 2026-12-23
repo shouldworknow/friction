@@ -91,7 +91,7 @@ function source(externalId: string, records: RedactedRecord[]): SourceImport {
   return {
     type: "codex",
     externalId,
-    importerVersion: "1",
+    importerVersion: "2",
     redactionVersion,
     records: [first, ...rest],
   };

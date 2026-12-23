@@ -51,6 +51,38 @@ test("locates just the selected rollout in the Codex home by exact session ID", 
   ).resolves.toBe(transcript);
 });
 
+test("resolves a reverted rollout by conversation ID and rejects an ambiguous original", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+  const original = rollout(data.path);
+  const rolloutId = "019ae9bb-c725-73fc-9d79-eab51264b183";
+  const reverted = original.replace(".jsonl", "_" + rolloutId + ".jsonl");
+  writeFileSync(reverted, transcript);
+  await expect(readCodexTranscript({ sessionId }, data.path)).resolves.toBe(transcript);
+  await expect(readCodexTranscript({ sessionId: rolloutId }, data.path)).rejects.toThrow(
+    "No matching Codex session found.",
+  );
+  writeFileSync(original, transcript + "old");
+  await expect(readCodexTranscript({ sessionId }, data.path)).rejects.toThrow(
+    "Multiple matching Codex sessions found.",
+  );
+  await expect(readCodexTranscript({ path: reverted }, data.path)).resolves.toBe(transcript);
+});
+
+test("compressed rollouts require an uncompressed file and still count toward ambiguity", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+  const path = rollout(data.path, "20") + ".zst";
+  writeFileSync(path, Buffer.from([0x28, 0xb5, 0x2f, 0xfd]));
+  for (const selection of [{ path }, { sessionId }]) {
+    await expect(readCodexTranscript(selection, data.path)).rejects.toThrow(
+      "Provide an uncompressed JSONL transcript.",
+    );
+  }
+  writeFileSync(rollout(data.path), transcript);
+  await expect(readCodexTranscript({ sessionId }, data.path)).rejects.toThrow(
+    "Multiple matching Codex sessions found.",
+  );
+});
+
 test("distinguishes a partial ID, missing session and ambiguous rollouts without disclosing paths", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
   await expect(readCodexTranscript({ sessionId: sessionId.slice(-12) }, data.path)).rejects.toThrow(

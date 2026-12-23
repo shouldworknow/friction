@@ -24,6 +24,7 @@ type Turn = {
   line: number;
   records: CapturedRecord[];
   state: "active" | "interrupted" | "complete";
+  compacted?: true;
   unphased?: { line: number; text: string };
   open: Map<string, Location>;
 };
@@ -33,10 +34,14 @@ function finish(turn: Turn, location: Location, event: Fields) {
     turn.state = "interrupted";
     return;
   }
-  const last = turn.records.at(-1);
-  if (!last) throw new Error();
   turn.state = "complete";
-  const answer = event["last_agent_message"];
+  const last = turn.records.at(-1);
+  if (!last && turn.compacted) return;
+  if (!last) throw new Error();
+  finishAnswer(turn, last, location, event["last_agent_message"]);
+}
+
+function finishAnswer(turn: Turn, last: CapturedRecord, location: Location, answer: unknown) {
   if (answer == null || (last.kind === "agent" && last.phase === "final")) return;
   if (last.kind === "agent" && last.line === turn.unphased?.line && turn.unphased.text === answer) {
     turn.records[turn.records.length - 1] = { ...last, phase: "final" };
@@ -92,6 +97,9 @@ function collect(turn: Turn, line: number, event: Fields, stamp: unknown) {
 
 function completedItem(turn: Turn, location: Location, event: Fields, item: Fields) {
   switch (name(item["type"])) {
+    case "ContextCompaction":
+      turn.compacted = true;
+      break;
     case "UserMessage":
       turn.records.push({
         ...location,
@@ -153,7 +161,11 @@ function parse(jsonl: string) {
       throw new CodexSourceError("Invalid or unsupported Codex session at line " + line + ".");
     }
   }
-  return { session, turns: [...turns.values()] };
+  // A standalone /compact occupies a turn in Codex but adds no conversation Records.
+  const conversation = [...turns.values()].filter(
+    (turn) => turn.state !== "complete" || turn.records.length > 0,
+  );
+  return { session, turns: conversation };
 }
 
 // Missing times anchor the sequence. Sort only consecutive dated events, keeping
@@ -201,7 +213,7 @@ export async function projectCodexSource(
   disclosure?: DisclosureCheck,
 ) {
   const { session, turns } = parse(jsonl);
-  const last = turns.findLastIndex((turn) => turn.state === "complete");
+  const last = turns.findLast((turn) => turn.state === "complete")?.number ?? 0;
   const records: CapturedRecord[] = [];
   const omittedTurns: number[] = [];
   const pendingTurns: number[] = [];
@@ -210,7 +222,7 @@ export async function projectCodexSource(
     if (turn.state === "complete") {
       completedTurns++;
       appendTurn(records, turn);
-    } else if (turn.number > last + 1) {
+    } else if (turn.number > last) {
       pendingTurns.push(turn.number);
     } else {
       omittedTurns.push(turn.number);

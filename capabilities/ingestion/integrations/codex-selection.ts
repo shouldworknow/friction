@@ -24,9 +24,17 @@ async function readTranscriptFile(path: string) {
   }
 }
 
+const isUUID = Schema.is(Schema.String.check(Schema.isUUID()));
+
+function matchesSession(filename: string, sessionId: string) {
+  // A revert keeps the conversation ID and adds a distinct rollout ID.
+  if (!filename.startsWith("rollout-")) return false;
+  const suffix = /-([\da-f-]{36})(?:_([\da-f-]{36}))?\.jsonl(?:\.zst)?$/i.exec(filename);
+  return suffix?.[1]?.toLowerCase() === sessionId && (!suffix[2] || isUUID(suffix[2]));
+}
+
 async function rolloutPath(sessionId: string, home: string) {
-  if (!Schema.is(Schema.String.check(Schema.isUUID()))(sessionId))
-    throw new CodexSelectionError("Provide the full Codex session UUID.");
+  if (!isUUID(sessionId)) throw new CodexSelectionError("Provide the full Codex session UUID.");
   const entries = await readdir(join(home, "sessions"), {
     recursive: true,
     withFileTypes: true,
@@ -34,12 +42,8 @@ async function rolloutPath(sessionId: string, home: string) {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
     throw new CodexSelectionError("Cannot search Codex sessions. Provide a transcript path.");
   });
-  const matches = entries.filter(
-    (entry) =>
-      entry.isFile() &&
-      entry.name.startsWith("rollout-") &&
-      entry.name.toLowerCase().endsWith(`-${sessionId.toLowerCase()}.jsonl`),
-  );
+  const id = sessionId.toLowerCase();
+  const matches = entries.filter((entry) => entry.isFile() && matchesSession(entry.name, id));
   const [match] = matches;
   if (!match)
     throw new CodexSelectionError("No matching Codex session found. Provide a transcript path.");
@@ -65,6 +69,10 @@ export async function readCodexTranscript(
 ): Promise<string> {
   const path =
     "path" in selection ? selection.path : await rolloutPath(selection.sessionId, codexHome);
+  if (path.toLowerCase().endsWith(".jsonl.zst"))
+    throw new CodexSelectionError(
+      "Compressed Codex session. Provide an uncompressed JSONL transcript.",
+    );
   const bytes = await readTranscriptFile(path);
   let transcript: string;
   try {

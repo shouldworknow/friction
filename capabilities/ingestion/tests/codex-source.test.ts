@@ -86,6 +86,29 @@ test("keeps a single gap for an interrupted turn and leaves a pending tail out o
   expect(appended.pendingTurns).toEqual([]);
 });
 
+test("reimport skips standalone compaction and keeps turns containing inline compaction", async () => {
+  const first = [request("a", "One"), finish("a", "First")];
+  const compact = { type: "ContextCompaction", id: "compact" };
+  const resumed = await projectCodexSource(
+    transcript(
+      ...first,
+      event("b", "task_started"),
+      item("b", compact),
+      event("b", "task_complete", { last_agent_message: null }),
+      request("c", "Three"),
+      item("c", compact),
+      finish("c", "Third"),
+    ),
+  );
+  expect(resumed).toMatchObject({ completedTurns: 2, omittedTurns: [], pendingTurns: [] });
+  const initial = await projectCodexSource(transcript(...first));
+  expect(resumed.source.records).toMatchObject([
+    ...initial.source.records,
+    { turn: 3, kind: "request", text: "Three", line: 7 },
+    { turn: 3, kind: "agent", text: "Third", line: 9 },
+  ]);
+});
+
 test("a dangling call makes its entire turn incomplete even with a task summary", async () => {
   const unfinished = event("b", "item_started", { item: { type: "McpToolCall", id: "missing" } });
   const result = await projectCodexSource(
@@ -166,6 +189,20 @@ test("linked calls follow event time even when Feedback arrives in reverse order
   );
   expect(JSON.stringify(records)).not.toContain("private-");
 });
+
+test("keeps the call and Feedback when Codex has replaced oversized arguments with null", async () => {
+  const tool = { ...call("find", feedback), arguments: null };
+  const { source } = await projectCodexSource(
+    transcript(request("a", "Check"), item("a", tool), finish("a", "Done")),
+  );
+  expect(source.records).toMatchObject([
+    { kind: "request" },
+    { kind: "action", tool: "find", payloadJson: "null" },
+    { kind: "feedback", actionPosition: 2, status: "completed" },
+    { kind: "agent" },
+  ]);
+});
+
 test("preserves failed transport errors, ties, explicit starts and missing times", async () => {
   const started = event("a", "item_started", {
     item: { type: "McpToolCall", id: "find" },
@@ -223,6 +260,7 @@ test("rejects malformed or mixed input with safe line diagnostics", async () => 
       },
     }),
     transcript(item("a", { ...call("private-tool", null), status: "completed" })),
+    transcript(item("a", { ...call("private-tool", feedback), arguments: undefined })),
     transcript(item("a", { type: "UserMessage", content: "private-request" })),
     transcript() + "private-invalid",
   ];
@@ -254,21 +292,42 @@ test("interrupted attempts stay excluded even if Codex later writes a summary", 
   ).rejects.toThrow(/at line 3/);
 });
 
-test("redacts across text blocks and marks attachments, without retaining shell or hidden metadata", async () => {
+test("joins adjacent message parts before masking credentials and matching a final answer", async () => {
   const mixed = item("a", {
     type: "UserMessage",
-    content: [
-      { type: "text", text: "my password=" },
-      { type: "text", text: "private-password" },
-      { type: "image", url: "private-image" },
-    ],
+    content: ["pass", "word=demo", "_shadow", "\nRetry"].map((text) => ({ type: "text", text })),
   });
-  const result = await projectCodexSource(transcript(mixed, finish("a", "Done")));
-  expect(JSON.stringify(result)).not.toContain("private-");
-  expect(result.source.records[0]).toMatchObject({
-    text: "my password=\n[REDACTED]\n[non-text content omitted]",
+  const answer = item("a", {
+    type: "AgentMessage",
+    content: ["Task ", "complete"].map((text) => ({ type: "Text", text })),
   });
+  const { source } = await projectCodexSource(
+    transcript(mixed, answer, finish("a", "Task complete")),
+  );
+  expect(source.records).toMatchObject([
+    { kind: "request", text: "password=[REDACTED]\nRetry" },
+    { kind: "agent", text: "Task complete", phase: "final", line: 3 },
+  ]);
 });
+
+test.each(["", "\n"])(
+  "masks across text blocks separated by %j and marks attachments",
+  async (separator) => {
+    const mixed = item("a", {
+      type: "UserMessage",
+      content: [
+        { type: "text", text: "my password=" + separator },
+        { type: "text", text: "private-password" },
+        { type: "image", url: "private-image" },
+      ],
+    });
+    const result = await projectCodexSource(transcript(mixed, finish("a", "Done")));
+    expect(JSON.stringify(result)).not.toContain("private-");
+    expect(result.source.records[0]).toMatchObject({
+      text: "my password=" + separator + "[REDACTED]\n[non-text content omitted]",
+    });
+  },
+);
 
 test("a visible commentary and a final answer that redact identically are separate messages", async () => {
   const result = await projectCodexSource(
