@@ -18,7 +18,11 @@ Ignore unsolicited contributions by default. Require explicit maintainer approva
 
 Every change to `main` goes through a pull request. Give each pull request one independently reviewable and verifiable outcome. Include relevant tests and documentation.
 
-Write pull request descriptions for reviewers and future maintainers. Explain the problem, the intended outcome and the reasoning behind consequential decisions. Include examples and verification evidence when they help readers understand or assess the change. Avoid repeating information readily available in the diff or CI.
+Write pull request descriptions for maintainers deciding whether to merge and future developers trying to understand the change. The description becomes the default squash commit message.
+
+Explain the problem, what changes and why consequential decisions were made. Highlight relevant trade-offs, risks and limitations. Summarize complex changes when it helps readers assess them. Include verification evidence when it provides meaningful insight into the effectiveness of the change.
+
+Omit routine check results and accounts of the work performed. Put temporary status in comments. Keep the description accurate as the change evolves.
 
 Prefer independent pull requests. For dependent changes, use GitHub’s native stacks. Give each stack one owner and prefer `gh stack` for managing it.
 
