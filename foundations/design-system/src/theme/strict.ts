@@ -25,6 +25,11 @@ export interface StrictSlotRecipe<Slot extends string> {
   slots: Slot[];
   base: Record<Slot, SystemStyleObject>;
   variants?: Record<string, Record<string, Partial<Record<Slot, SystemStyleObject>>>>;
+  /** Styles for a combination of variants, such as a failure shown on a page. */
+  compoundVariants?: ({ css: Partial<Record<Slot, SystemStyleObject>> } & Record<
+    string,
+    string | boolean | Partial<Record<Slot, SystemStyleObject>>
+  >)[];
   defaultVariants?: Record<string, string>;
   staticCss: ["*"];
 }

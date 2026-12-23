@@ -1,9 +1,9 @@
-import { CircleX } from "lucide-react";
+import { Collapsible } from "@base-ui/react/collapsible";
+import { ChevronDown, CircleX } from "lucide-react";
 import { type ReactNode, use } from "react";
 
-import { empty } from "../../../styled-system/recipes";
+import { button, empty } from "../../../styled-system/recipes";
 import { CopyButton } from "../copy/CopyButton.tsx";
-import { Disclosure } from "../disclosure/Disclosure.tsx";
 import { Icon } from "../icon/Icon.tsx";
 import { Text } from "../text/Text.tsx";
 import { Drawing, type Scene, type Situation } from "./Drawing.tsx";
@@ -19,9 +19,50 @@ export interface ViewProps {
   detail?: string | undefined;
 }
 
+// A plain, small button, beside the action, that opens the details.
+const detailsButton = button({ size: "small", tone: "plain" });
+
+interface MoreProps {
+  styles: ReturnType<typeof empty>;
+  action: ReactNode;
+  detail: string | undefined;
+}
+
+// Its action and the button for its details on one row, and the details
+// beneath, laid out as the state's own parts.
+function More({ styles, action, detail }: MoreProps) {
+  return (
+    <Collapsible.Root className={styles.more}>
+      <div className={styles.action}>
+        {action}
+        {detail && (
+          <Collapsible.Trigger className={detailsButton}>
+            Details
+            <span className={styles.chevron}>
+              <Icon icon={ChevronDown} />
+            </span>
+          </Collapsible.Trigger>
+        )}
+      </div>
+      {detail && (
+        <Collapsible.Panel hiddenUntilFound className={styles.detail}>
+          <div className={styles.report}>
+            <Text as="code" variant="record">
+              {detail}
+            </Text>
+            <CopyButton text={detail} label="Copy details" />
+          </div>
+        </Collapsible.Panel>
+      )}
+    </Collapsible.Root>
+  );
+}
+
 /**
  * What every empty state shows: its words, beneath its scene on a page, or in
- * a row inline, and marked with the error's icon where it's a failure.
+ * a row inline, and marked with the error's icon beside its title where it's
+ * a failure. Its action and the button that opens its details share a row,
+ * and the details open beneath, in a quiet panel.
  */
 export function View({ situation, layout, scene, title, description, action, detail }: ViewProps) {
   const resolved = layout ?? use(DefaultLayout);
@@ -31,28 +72,18 @@ export function View({ situation, layout, scene, title, description, action, det
   return (
     <div className={styles.root}>
       {page && scene && <Drawing scene={scene} className={styles.drawing} />}
-      {failure && (
-        <span className={styles.icon}>
-          <Icon icon={CircleX} />
-        </span>
-      )}
       <div className={styles.words}>
-        <p className={styles.title}>{title}</p>
+        <p className={styles.title}>
+          {failure && (
+            <span className={styles.icon}>
+              <Icon icon={CircleX} />
+            </span>
+          )}
+          {title}
+        </p>
         {description && <p className={styles.description}>{description}</p>}
       </div>
-      {action && <div className={styles.action}>{action}</div>}
-      {detail && (
-        <div className={styles.detail}>
-          <Disclosure summary="Details">
-            <div className={styles.report}>
-              <Text as="code" variant="record">
-                {detail}
-              </Text>
-              <CopyButton text={detail} label="Copy details" />
-            </div>
-          </Disclosure>
-        </div>
-      )}
+      {(action || detail) && <More styles={styles} action={action} detail={detail} />}
     </div>
   );
 }

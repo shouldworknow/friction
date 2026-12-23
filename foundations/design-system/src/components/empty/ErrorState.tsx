@@ -19,7 +19,8 @@ export interface ErrorStateProps {
   action?: ReactNode;
   /**
    * Technical detail for a report, such as the error and a request's
-   * identifier. It stays hidden until asked for, and can be copied.
+   * identifier. It stays hidden until asked for, from a button beside the
+   * action, and can be copied.
    */
   detail?: string;
   /**
@@ -45,9 +46,10 @@ export interface ErrorStateProps {
  * - As a **page** for a whole view, or **inline** for part of one, such as a
  *   `Table.Message`, a pane or a tab's panel, in a row. On a page, something
  *   not found draws its scene; a failure says what failed in words, with the
- *   error's icon.
+ *   error's icon beside its title.
  * - With `detail` for a report, such as the error and a request's
- *   identifier. It stays hidden until asked for, and can be copied.
+ *   identifier. It stays hidden until asked for, from a button beside its
+ *   action, and opens beneath in a quiet panel, where it can be copied.
  *
  * Say what failed in its title, such as "Couldn’t load findings", and why,
  * if known, and what a person can do in its description. Give its action as
@@ -68,8 +70,9 @@ export interface ErrorStateProps {
  *   appears is up to the page, with `useAnnounce`.
  * - Its title isn't a heading. A whole page that wasn't found still needs
  *   one, such as its `PageHeader`'s, for a person who moves by headings.
- * - Its detail sits in a `Disclosure` named "Details", with a button to copy
- *   it named "Copy details".
+ * - Its detail opens from a button named "Details", which says whether it's
+ *   shown, with a button to copy it named "Copy details". In browsers that
+ *   support it, find-in-page reaches it too, and shows it.
  */
 export function ErrorState({ kind = "failure", layout, ...words }: ErrorStateProps) {
   const scene = kind === "notFound" ? "notFound" : undefined;

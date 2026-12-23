@@ -1,5 +1,6 @@
 import { defineSlotRecipe } from "@pandacss/dev";
 
+import { reveal } from "../../theme/motion.ts";
 import { semanticColors } from "../../theme/semantic-colors.ts";
 import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
@@ -28,6 +29,8 @@ type Slot =
   | "title"
   | "description"
   | "action"
+  | "more"
+  | "chevron"
   | "detail"
   | "report";
 
@@ -35,22 +38,65 @@ export const empty = defineSlotRecipe({
   className: "empty",
   description:
     "Stands in for a view with nothing to show: nothing yet, no results, or because of an error.",
-  slots: ["root", "drawing", "icon", "words", "title", "description", "action", "detail", "report"],
+  slots: [
+    "root",
+    "drawing",
+    "icon",
+    "words",
+    "title",
+    "description",
+    "action",
+    "more",
+    "chevron",
+    "detail",
+    "report",
+  ],
   base: {
     // Each size lays out its own.
     root: {},
     words: {},
-    title: { margin: "0", textStyle: "interface.14", fontWeight: "medium", color: "text.default" },
+    // A failure's icon on its line, before what failed.
+    title: {
+      display: "flex",
+      gap: "2",
+      margin: "0",
+      textStyle: "interface.14",
+      fontWeight: "medium",
+      color: "text.default",
+    },
     description: { margin: "0", color: "text.muted" },
-    action: { display: "flex", flexWrap: "wrap", gap: "2" },
+    // Its action, and the button that opens its details, on one row.
+    action: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2" },
+    // The row and the details beneath it, laid out as the state's own parts.
+    more: { display: "contents" },
+    // Points across while the details are hidden, and down once shown.
+    chevron: {
+      display: "flex",
+      color: "text.muted",
+      transitionProperty: "transform",
+      transitionDuration: "fast",
+      transitionTimingFunction: "standard",
+      transform: "rotate(-90deg)",
+      "[data-panel-open] > &": { transform: "rotate(0deg)", transitionDuration: "normal" },
+    },
     // Technical detail, for a report, set apart beneath.
-    detail: { textAlign: "start" },
-    // The detail, with the button that copies it at the end of its first line.
+    detail: { ...reveal, textAlign: "start" },
+    // The detail in a quiet panel, with the button that copies it at the end
+    // of its first line.
     report: {
       display: "grid",
       gridTemplateColumns: "1fr auto",
       alignItems: "start",
       gap: "2",
+      paddingBlock: "2",
+      paddingInlineStart: "3",
+      paddingInlineEnd: "2",
+      borderRadius: "md",
+      background: "surface.sunken",
+      // An edge only forced colors show, as they drop the fill.
+      borderWidth: "thin",
+      borderStyle: "solid",
+      borderColor: "transparent",
       overflowWrap: "anywhere",
     },
     // A scene, as wide as the words beneath it, painted by role.
@@ -68,7 +114,8 @@ export const empty = defineSlotRecipe({
         "& [data-forced-stroke=ink][data-stroke]": { stroke: "currentColor" },
       },
     },
-    icon: { display: "flex", color: "text.muted" },
+    // As tall as the title's line, its icon at its middle.
+    icon: { display: "flex", alignItems: "center", flexShrink: "0", height: "line" },
   },
   variants: {
     layout: {
@@ -86,12 +133,10 @@ export const empty = defineSlotRecipe({
           paddingInline: "4",
         },
         drawing: { marginBlockEnd: "4" },
-        // A failure's icon, above what failed.
-        icon: { marginBlockEnd: "3" },
         words: { display: "flex", flexDirection: "column", gap: "1" },
         description: { textStyle: "interface.14" },
         action: { marginBlockStart: "5" },
-        detail: { alignSelf: "stretch", marginBlockStart: "5" },
+        detail: { alignSelf: "stretch", marginBlockStart: "3" },
       },
       // Part of a view, such as a table: what it says in a row, with its
       // action at the end, so it stays as short as a few rows. Its words line
@@ -99,20 +144,13 @@ export const empty = defineSlotRecipe({
       inline: {
         root: {
           display: "grid",
-          gridTemplateColumns: "auto 1fr auto",
-          // Details open beneath the words, on their edge, as on a page.
-          gridTemplateAreas: '"icon words action" ". detail detail"',
+          gridTemplateColumns: "1fr auto",
+          // Details open beneath the words, as on a page.
+          gridTemplateAreas: '"words action" "detail detail"',
           alignItems: "start",
           paddingBlock: "5",
           paddingInline: "3",
           textAlign: "start",
-        },
-        icon: {
-          gridArea: "icon",
-          height: "line",
-          alignItems: "center",
-          marginInlineEnd: "2",
-          textStyle: "interface.14",
         },
         words: { gridArea: "words", display: "flex", flexDirection: "column" },
         description: { textStyle: "interface.13" },
@@ -120,9 +158,25 @@ export const empty = defineSlotRecipe({
         detail: { gridArea: "detail", marginBlockStart: "3" },
       },
     },
-    // A failure's icon takes the error's color.
-    tone: { quiet: {}, error: { icon: { color: "error.text" } } },
+    // A failure's icon takes the error's color, and what follows its title
+    // hangs on the title's edge, after the icon.
+    tone: {
+      quiet: {},
+      error: {
+        icon: { color: "error.text" },
+        description: { marginInlineStart: "6" },
+        detail: { marginInlineStart: "6" },
+      },
+    },
   },
+  compoundVariants: [
+    // On a page, its action hangs on the title's edge too; inline, it ends the row.
+    {
+      layout: "page" as const,
+      tone: "error" as const,
+      css: { action: { marginInlineStart: "6" } },
+    },
+  ],
   defaultVariants: { layout: "page" as const, tone: "quiet" as const },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<Slot>);

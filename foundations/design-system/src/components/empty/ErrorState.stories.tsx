@@ -57,8 +57,9 @@ export const Playground: Story = {
 
 /**
  * Content that failed to load says what failed and how to try again, in
- * words with the error's icon rather than a scene. Its technical detail stays
- * hidden until asked for, and can be copied for a report.
+ * words with the error's icon beside its title rather than a scene. Its
+ * technical detail stays hidden until asked for, from beside its action, and
+ * opens beneath in a quiet panel, to copy for a report.
  */
 export const FailedToLoad: Story = {
   name: "Failed to load",
@@ -74,11 +75,15 @@ export const FailedToLoad: Story = {
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvasElement.querySelector(".empty__drawing")).toBeNull();
-    // Its icon, above the words on their edge, takes the error's color.
+    // Its icon, on the title's line, takes the error's color, and what
+    // follows hangs on the title's edge, after it.
     const icon = canvasElement.querySelector(".empty__icon")!;
-    const title = canvas.getByText("Couldn’t load findings").getBoundingClientRect();
-    await expect(icon.getBoundingClientRect().left).toBe(title.left);
-    await expect(icon.getBoundingClientRect().bottom).toBeLessThan(title.top);
+    const title = canvas.getByText("Couldn’t load findings");
+    await expect(Math.abs(middle(icon.querySelector("svg")!) - middle(title))).toBeLessThan(1);
+    const edge = canvas
+      .getByText(/Friction couldn’t reach its server/u)
+      .getBoundingClientRect().left;
+    await expect(edge).toBeGreaterThan(icon.getBoundingClientRect().right);
     await expect(getComputedStyle(icon).color).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("error.text", canvasElement)),
     );
@@ -88,15 +93,25 @@ export const FailedToLoad: Story = {
       resolvedLength("sizes.controlSmall", canvasElement),
     );
     await expect(retry.querySelector("svg")).not.toBeNull();
+    await expect(retry.getBoundingClientRect().left).toBe(edge);
+    // Beside it, the button that shows its details, which says whether they're shown.
     const details = canvas.getByRole("button", { name: "Details" });
+    await expect(middle(details)).toBe(middle(retry));
+    await expect(details.getBoundingClientRect().left).toBeGreaterThan(
+      retry.getBoundingClientRect().right,
+    );
+    await expect(details).toHaveAttribute("aria-expanded", "false");
     await expect(canvas.getByText(detail)).not.toBeVisible();
     await userEvent.click(details);
     await settled();
+    await expect(details).toHaveAttribute("aria-expanded", "true");
     await expect(canvas.getByText(detail)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Copy details" })).toBeVisible();
-    // Details open on the same edge as the words.
-    await expect(details.getBoundingClientRect().left).toBe(
-      canvas.getByText("Couldn’t load findings").getBoundingClientRect().left,
+    // In a quiet panel beneath, on the same edge as the words.
+    const panel = canvasElement.querySelector<HTMLElement>(".empty__report")!;
+    await expect(panel.getBoundingClientRect().left).toBe(edge);
+    await expect(getComputedStyle(panel).backgroundColor).toBe(
+      whenForced(systemColor("Canvas"), resolvedColor("surface.sunken", canvasElement)),
     );
   },
 };
@@ -124,8 +139,8 @@ export const NotFound: Story = {
 
 /**
  * Within part of a view, such as a pane or a table, it says what failed
- * inline: in a row, with its action at the end, marked as an error by its
- * icon. Its details open beneath its words.
+ * inline: in a row, with its action and the button for its details at the
+ * end, marked as an error by its icon. Its details open beneath its words.
  */
 export const Inline: Story = {
   args: {
@@ -147,8 +162,14 @@ export const Inline: Story = {
     );
     const title = canvas.getByText("Couldn’t load runs");
     await expect(Math.abs(middle(icon) - middle(title))).toBeLessThan(1);
-    await expect(canvas.getByRole("button", { name: "Details" }).getBoundingClientRect().left).toBe(
-      title.getBoundingClientRect().left,
+    const retry = canvas.getByRole("button", { name: "Try again" });
+    const details = canvas.getByRole("button", { name: "Details" });
+    await expect(middle(details)).toBe(middle(retry));
+    await expect(details.getBoundingClientRect().left).toBeGreaterThan(
+      retry.getBoundingClientRect().right,
+    );
+    await expect(details.getBoundingClientRect().left).toBeGreaterThan(
+      title.getBoundingClientRect().right,
     );
   },
 };
