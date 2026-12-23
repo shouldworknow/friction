@@ -240,6 +240,28 @@ export * from "@friction/workspaces/locks";`,
   expectBoundaryErrors(result.output, "workspaces/operations/locks.ts", [1]);
 });
 
+test("Access can publish its contract but keeps credential assembly private", () => {
+  const result = runInWorkspace(["lint", "--format", "unix"], {
+    "capabilities/access/package.json": fixtureManifest("access", {
+      ".": "./index.ts",
+      "./assembly": "./operations/access.ts",
+    }),
+    "capabilities/access/operations/access.ts":
+      "export type Access = string; export const createAccess = () => 1;",
+    "capabilities/access/index.ts": `export type { Access } from "./operations/access.ts";
+export * from "./operations/access.ts";
+import { createAccess } from "./operations/access.ts";
+export { createAccess as build };`,
+    "app/package.json": fixtureManifest("app", {}, ["access"]),
+    "app/assembly/server.ts":
+      'import { createAccess } from "@friction/access/assembly"; export const server = createAccess();',
+  });
+  assert.strictEqual(result.status, 1, result.output);
+  expectBoundaryErrors(result.output, "access/index.ts", [2]);
+  expect(result.output).toMatch(/access\/index\.ts:4:.*assembly/);
+  expect(result.output).not.toMatch(/access\/index\.ts:1:|assembly\/server\.ts:/);
+});
+
 test("capability layers separate adapters, operations and storage", () => {
   const result = runInWorkspace(["lint", "--format", "unix"], {
     ...sourcePackage,
@@ -294,6 +316,23 @@ test("a separate export cannot publish a restricted import through a capability"
   assert.strictEqual(result.status, 1, result.output);
   expect(result.output).toMatch(/expose\.ts:2:.*Consume reviewed changes/);
   expect(result.output).toMatch(/leak\.ts:2:.*Expose operations/);
+});
+
+test("local constants cannot forward restricted bindings", () => {
+  const result = runInWorkspace(["lint", "--format", "unix"], {
+    ...sourcePackage,
+    ...capability("ingestion", ["sources"]),
+    "capabilities/ingestion/operations/alias.ts": `import { sign } from "@friction/sources/changes";
+const save = sign;
+export { save };
+const submit = save;
+export const send = submit;
+export const result = submit(1);`,
+  });
+  assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toMatch(/alias\.ts:3:.*Consume reviewed changes/);
+  expect(result.output).toMatch(/alias\.ts:5:.*Consume reviewed changes/);
+  expect(result.output).not.toMatch(/alias\.ts:6:/);
 });
 
 test("type, namespace, default and value exports respect the same restrictions", () => {

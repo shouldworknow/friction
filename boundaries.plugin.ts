@@ -47,17 +47,39 @@ function localBinding(expression: ESTree.Node) {
   return expression;
 }
 
-function importedSource(context: Context, node: ESTree.Node) {
-  const expression = unwrap(node);
-  const local = localBinding(expression);
+function definitionOf(context: Context, local: ESTree.Node) {
   if (local.type !== "Identifier") return undefined;
   const scope = context.sourceCode.getScope(local);
-  const binding = scope.references.find((ref) => ref.identifier === local)?.resolved;
-  const definition = binding?.defs[0];
-  if (definition?.parent?.type !== "ImportDeclaration") return undefined;
-  // Only namespace members name exports. A value like fn.name is ordinary metadata.
-  if (local !== expression && definition.node.type !== "ImportNamespaceSpecifier") return undefined;
-  return definition.parent.source.value;
+  return scope.references.find((ref) => ref.identifier === local)?.resolved?.defs[0];
+}
+
+function constantAlias(definition: NonNullable<ReturnType<typeof definitionOf>>) {
+  const { parent, node } = definition;
+  if (parent?.type !== "VariableDeclaration" || parent.kind !== "const") return undefined;
+  if (node.type === "VariableDeclarator" && node.id.type === "Identifier") return node.init;
+  return undefined;
+}
+
+function importedSource(context: Context, node: ESTree.Node) {
+  const seen = new Set<ESTree.Node>();
+  let member = false;
+  let expression = unwrap(node);
+  while (!seen.has(expression)) {
+    seen.add(expression);
+    const local = localBinding(expression);
+    const definition = definitionOf(context, local);
+    if (!definition) return undefined;
+    member ||= local !== expression;
+    if (definition.parent?.type === "ImportDeclaration") {
+      // Only namespace members name exports. A value like fn.name is ordinary metadata.
+      if (member && definition.node.type !== "ImportNamespaceSpecifier") return undefined;
+      return definition.parent.source.value;
+    }
+    const alias = constantAlias(definition);
+    if (!alias) return undefined;
+    expression = unwrap(alias);
+  }
+  return undefined;
 }
 
 // Boundaries sees the original import, but a later local export has no module

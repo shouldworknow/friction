@@ -5,8 +5,6 @@ packages:
   - examples/*
   - foundations/*
   - interfaces/*
-  - packages/*
-  - tools/*
 
 catalog:
   "@boundaries/config": 1.0.3

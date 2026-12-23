@@ -24,7 +24,7 @@ Before requesting review, run `vp run verify`. It checks formatting, lint, types
 
 Use relative imports inside a package. To use another package, declare a workspace dependency and import its public `@friction/…` entry point. Installation rejects cycles between packages, including development dependencies.
 
-List each public entry point under `exports` in `package.json` and point it directly at a file. The [import rules](../boundaries.config.ts) apply to types and values. They cover new packages under `capabilities/` automatically.
+List each public entry point under `exports` in `package.json` and point it directly at a file. The [import rules](../boundaries.config.ts) apply to types and values. See the [codebase design](codebase.md) for allowed dependencies and entry points.
 
 - A domain model in `core/` can use other domain models. To share one, point a package export directly at a file in `core/`. Keep orchestration and I/O out of that entry point. Use focused Effect imports such as `effect/Schema`.
 - Put reusable test helpers in `testing.ts` or `testing/`. Only tests and test helpers can import them. Expose them to other packages through `./testing`.
@@ -35,6 +35,7 @@ Use `import type` declarations so lint can see type dependencies. To investigate
 - `vp exec fallow architecture --only-rules cycles --fail-on-issues` checks runtime cycles, re-exports and cycles between packages.
 - `vp test run tools/dynamic-imports.test.ts` checks for paths back from a dynamic import, including through types.
 - `vp test run tools/package-exports.test.ts` checks public entry points and test helper exports.
+- `vp test run tools/module-boundaries.test.ts` exercises allowed and forbidden imports and re-exports in disposable workspaces.
 
 ## Commit and open a pull request
 

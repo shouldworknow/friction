@@ -63,8 +63,14 @@ const locks = { file: { path: "capabilities/{access,workspaces}/operations/locks
 const restrictedExports: DependenciesPolicy[] = [
   {
     from: { file: { path: "!app/assembly/**" } },
-    disallow: { dependency: { source: "@friction/access/assembly{,/**}" } },
+    disallow: { dependency: { source: "@friction/*/assembly{,/**}" } },
     message: "Only application assembly can choose credential verification.",
+  },
+  {
+    from: { element: { type: "capability" }, file: { categories: "source" } },
+    dependency: { nodeKind: "export", kind: "value" },
+    disallow: { to: { file: { path: "capabilities/access/operations/access.ts" } } },
+    message: "Keep credential verification behind the restricted /assembly export.",
   },
   {
     from: { file: { path: "!capabilities/workspaces/operations/locks.ts" } },
@@ -99,7 +105,7 @@ const restrictedExports: DependenciesPolicy[] = [
   },
 ];
 
-export const policies: DependenciesPolicy[] = [
+const policies: DependenciesPolicy[] = [
   { from: nonDomain, allow: { to: [libraries, samePackage] } },
   { from: [{ element: { type: "tool" } }, config], allow: { to: config } },
   ...Object.entries(permissions).map(([type, targets]) => ({
