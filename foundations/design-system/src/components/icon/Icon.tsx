@@ -21,7 +21,7 @@ export interface IconProps {
  */
 export function Icon({ icon: Glyph, size = 16, label }: IconProps) {
   const semantics = label ? { role: "img", "aria-label": label } : { "aria-hidden": true };
-  // Lucide draws on a 24-unit grid, so this stroke is one pixel at either
-  // size: lighter than Lucide's default, which suits small sizes and IBM Plex.
-  return <Glyph {...semantics} strokeWidth={24 / size} className={icon({ size: `${size}` })} />;
+  // The recipe sets the line from the theme, lighter than Lucide's default,
+  // which suits small sizes and IBM Plex.
+  return <Glyph {...semantics} className={icon({ size: `${size}` })} />;
 }

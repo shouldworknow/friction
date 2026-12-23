@@ -42,7 +42,7 @@ import { colors } from "./theme/colors.ts";
 import { documentStyles } from "./theme/document.ts";
 import { focusGradients, focusShadows, focusSpacing } from "./theme/focus.ts";
 import { materials, opacities, shadows } from "./theme/materials.ts";
-import { keyframes, scales } from "./theme/scales.ts";
+import { keyframes, lines, scales } from "./theme/scales.ts";
 import { semanticColors } from "./theme/semantic-colors.ts";
 import { textStyles, typography } from "./theme/typography.ts";
 
@@ -107,7 +107,7 @@ export const friction = definePreset({
       shadows: focusShadows,
       gradients: focusGradients,
     },
-    semanticTokens: { colors: semanticColors, opacity: opacities, shadows },
+    semanticTokens: { colors: semanticColors, opacity: opacities, shadows, borderWidths: lines },
     textStyles,
     keyframes,
     layerStyles: materials,

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Check, GitCompareArrows, TriangleAlert } from "lucide-react";
+import { Check, Scale, TriangleAlert } from "lucide-react";
 
 import { css } from "../../styled-system/css";
 import { foundation } from "./foundation.ts";
@@ -16,8 +16,8 @@ function Icons() {
   return (
     <div className={foundation.page}>
       <p className={foundation.text}>
-        Lucide icons with a one-pixel stroke support a label rather than replace it. An icon alone
-        suits only familiar actions in a toolbar, named in a tooltip.
+        Lucide icons, with a light line, support a label rather than replace it. An icon alone suits
+        only familiar actions in a toolbar, named in a tooltip.
       </p>
       <section className={foundation.section}>
         <h2 className={foundation.heading}>Concepts</h2>
@@ -38,7 +38,7 @@ function Icons() {
         <p className={foundation.text}>16px beside interface text, 12px in badges.</p>
         <div className={styles.row}>
           <span className={styles.item}>
-            <Icon icon={GitCompareArrows} />
+            <Icon icon={Scale} />
             Compare after a Change
           </span>
           <Badge icon={Check}>Confirmed</Badge>

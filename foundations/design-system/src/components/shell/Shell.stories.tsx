@@ -3,11 +3,8 @@ import {
   ChevronLeft,
   ChevronRight,
   CircleHelp,
-  Footprints,
-  GitCommitHorizontal,
   Keyboard,
   LogOut,
-  Microscope,
   Settings,
   Users,
 } from "lucide-react";
@@ -113,13 +110,13 @@ const sidebar = (
         <Navigation.Item href="#findings" concept="Finding" count={8} current>
           Findings
         </Navigation.Item>
-        <Navigation.Item href="#experiences" icon={Footprints}>
+        <Navigation.Item href="#experiences" concept="Experience">
           Experiences
         </Navigation.Item>
-        <Navigation.Item href="#investigations" icon={Microscope} count={3}>
+        <Navigation.Item href="#investigations" concept="Investigation" count={3}>
           Investigations
         </Navigation.Item>
-        <Navigation.Item href="#changes" icon={GitCommitHorizontal}>
+        <Navigation.Item href="#changes" concept="Change">
           Changes
         </Navigation.Item>
       </Navigation.List>

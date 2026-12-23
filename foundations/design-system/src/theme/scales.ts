@@ -1,4 +1,4 @@
-import { defineTokens } from "@pandacss/dev";
+import { defineSemanticTokens, defineTokens } from "@pandacss/dev";
 
 /** Steps of the 4px scale that spacing and sizes share. */
 export const spacingSteps = [0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 16] as const;
@@ -131,3 +131,17 @@ export const keyframes = {
   spin: { to: { transform: "rotate(360deg)" } },
   pulse: { "50%": { opacity: "0.5" } },
 };
+
+/**
+ * An icon's line: 1.2px on screen, and 1px in dark mode, where light lines on
+ * a dark background look heavier. Lucide draws on a 24-unit grid scaled to the
+ * icon, so each size gives the line in those units. Each size sets its own
+ * values, because one derived from another wouldn't follow a dark region
+ * inside a light page.
+ */
+export const lines = defineSemanticTokens.borderWidths({
+  icon: {
+    "16": { value: { base: "1.8px", _dark: "1.5px" } },
+    "12": { value: { base: "2.4px", _dark: "2px" } },
+  },
+});

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ChevronLeft, ChevronRight, GitCompareArrows } from "lucide-react";
+import { ChevronLeft, ChevronRight, Scale } from "lucide-react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { token } from "../../../styled-system/tokens";
@@ -27,8 +27,8 @@ const meta = {
   argTypes: {
     icon: {
       control: "select",
-      options: ["None", "GitCompareArrows", "ChevronRight"],
-      mapping: { None: undefined, GitCompareArrows, ChevronRight },
+      options: ["None", "Scale", "ChevronRight"],
+      mapping: { None: undefined, Scale, ChevronRight },
     },
   },
 } satisfies Meta<typeof Button>;
@@ -128,7 +128,7 @@ export const Destructive: Story = {
 /** An icon leads the label when it helps recognize the action at a glance. */
 export const WithIcon: Story = {
   name: "With an icon",
-  args: { children: "Compare after a Change", icon: GitCompareArrows },
+  args: { children: "Compare after a Change", icon: Scale },
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Compare after a Change" });
     const icon = button.querySelector("svg");
@@ -192,7 +192,7 @@ export const Small: Story = {
     <Inline gap={2} align="center">
       <Button size="small" icon={ChevronLeft} label="Previous Finding" />
       <Button size="small" icon={ChevronRight} label="Next Finding" />
-      <Button size="small" icon={GitCompareArrows}>
+      <Button size="small" icon={Scale}>
         Compare after a Change
       </Button>
     </Inline>
@@ -210,7 +210,7 @@ export const Small: Story = {
  * pressing Enter doesn't lose their place.
  */
 export const Pending: Story = {
-  args: { tone: "primary", pending: true, icon: GitCompareArrows, children: "Starting…" },
+  args: { tone: "primary", pending: true, icon: Scale, children: "Starting…" },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Starting…" });
     await expect(button).toHaveAttribute("aria-disabled", "true");

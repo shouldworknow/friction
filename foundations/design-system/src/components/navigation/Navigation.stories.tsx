@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { GitCommitHorizontal, Microscope } from "lucide-react";
 import { expect } from "storybook/test";
 
 import {
@@ -56,10 +55,10 @@ export const WorkspaceViews: StoryObj = {
             Findings
           </Navigation.Item>
           <Navigation.Item href="#experiences">Experiences</Navigation.Item>
-          <Navigation.Item href="#investigations" icon={Microscope} count={3}>
+          <Navigation.Item href="#investigations" concept="Investigation" count={3}>
             Investigations
           </Navigation.Item>
-          <Navigation.Item href="#changes" icon={GitCommitHorizontal}>
+          <Navigation.Item href="#changes" concept="Change">
             Changes
           </Navigation.Item>
         </Navigation.List>

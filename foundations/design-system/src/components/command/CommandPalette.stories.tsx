@@ -1,12 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  Footprints,
-  GitCommitHorizontal,
-  GitCompareArrows,
-  Keyboard,
-  Link,
-  Microscope,
-} from "lucide-react";
+import { Keyboard, Link } from "lucide-react";
 import { useEffect, useState } from "react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
@@ -45,16 +38,16 @@ const groups: CommandGroup[] = [
       {
         id: "experiences",
         label: "Experiences",
-        icon: Footprints,
+        concept: "Experience",
         onSelect: select("experiences"),
       },
       {
         id: "investigations",
         label: "Investigations",
-        icon: Microscope,
+        concept: "Investigation",
         onSelect: select("investigations"),
       },
-      { id: "changes", label: "Changes", icon: GitCommitHorizontal, onSelect: select("changes") },
+      { id: "changes", label: "Changes", concept: "Change", onSelect: select("changes") },
     ],
   },
   {
@@ -90,7 +83,7 @@ const groups: CommandGroup[] = [
       {
         id: "compare",
         label: "Compare after a Change",
-        icon: GitCompareArrows,
+        concept: "Comparison",
         onSelect: select("compare"),
       },
     ],
