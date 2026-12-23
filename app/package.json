@@ -1,0 +1,34 @@
+{
+  "name": "@friction/app",
+  "private": true,
+  "type": "module",
+  "exports": {},
+  "scripts": {
+    "generate-migration": "drizzle-kit generate --config database/drizzle.config.ts",
+    "generate-types": "node database/types.ts",
+    "check-migrations": "drizzle-kit check --config database/drizzle.config.ts && squawk --assume-in-transaction database/migrations/*.sql && node database/check.ts"
+  },
+  "dependencies": {
+    "@effect/sql-pg": "catalog:",
+    "@friction/access": "workspace:*",
+    "@friction/database": "workspace:*",
+    "@friction/sources": "workspace:*",
+    "@friction/workspaces": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/pg": "catalog:",
+    "drizzle-kit": "catalog:",
+    "kysely": "catalog:",
+    "kysely-codegen": "catalog:",
+    "pg": "catalog:",
+    "squawk-cli": "catalog:"
+  },
+  "optionalDependencies": {
+    "@embedded-postgres/darwin-arm64": "catalog:",
+    "@embedded-postgres/darwin-x64": "catalog:",
+    "@embedded-postgres/linux-arm64": "catalog:",
+    "@embedded-postgres/linux-x64": "catalog:"
+  }
+}

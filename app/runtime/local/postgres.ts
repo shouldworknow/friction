@@ -1,0 +1,95 @@
+import { execFile, spawn } from "node:child_process";
+import { existsSync, mkdtempDisposableSync, readFileSync, symlinkSync } from "node:fs";
+import { basename, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import { Effect, Schema } from "effect";
+
+const username = "postgres";
+const port = 5432;
+
+export const openCluster = (directory: string) =>
+  Effect.gen(function* () {
+    // A private, short path keeps Unix sockets within macOS's path limit.
+    const { path: host } = yield* Effect.acquireRelease(
+      Effect.try(() => mkdtempDisposableSync("/tmp/friction-pg-")),
+      (temporary) => Effect.sync(() => temporary.remove()),
+    );
+    const server = yield* Effect.acquireRelease(
+      Effect.tryPromise({
+        try: () => start(directory, host),
+        catch: (cause) =>
+          cause instanceof Error ? cause : new Error("Cannot start PostgreSQL", { cause }),
+      }),
+      ({ stop }) => Effect.promise(stop),
+    );
+    // Register cleanup before waiting so interruption during startup also stops our child.
+    const failure = yield* Effect.promise(() => server.ready).pipe(Effect.timeout("30 seconds"));
+    if (failure) return yield* Effect.fail(failure);
+    return {
+      config: { host, port, username, database: "postgres" },
+      initialized: server.initialized,
+    };
+  });
+
+export const postgres = (directory: string) =>
+  Effect.map(openCluster(directory), (cluster) => cluster.config);
+
+const decodeLinks = Schema.decodeUnknownSync(
+  Schema.fromJsonString(
+    Schema.Array(Schema.Struct({ source: Schema.String, target: Schema.String })),
+  ),
+);
+
+async function start(directory: string, host: string) {
+  const entry = import.meta.resolve(`@embedded-postgres/${process.platform}-${process.arch}`);
+  const native = fileURLToPath(new URL("../native/", entry));
+  const links = decodeLinks(readFileSync(join(native, "pg-symlinks.json"), "utf8"));
+  // Supply Linux library aliases privately without running postinstall or altering node_modules.
+  for (const { source, target } of links) {
+    symlinkSync(join(native, "lib", basename(source)), join(host, basename(target)));
+  }
+
+  const env = { LC_ALL: "C", LD_LIBRARY_PATH: `${host}:${join(native, "lib")}` };
+  const initialized = !existsSync(join(directory, "PG_VERSION"));
+  if (initialized) {
+    await promisify(execFile)(
+      join(native, "bin/initdb"),
+      [
+        "-D",
+        directory,
+        "-U",
+        username,
+        "--encoding=UTF8",
+        "--auth-local=trust",
+        "--auth-host=reject",
+      ],
+      { env },
+    );
+  }
+
+  // Keep the server outside the terminal's process group so its clients close before it does.
+  const child = spawn(
+    join(native, "bin/postgres"),
+    ["-D", directory, "-k", host, "-p", String(port), "-c", "listen_addresses="],
+    { env, detached: true, stdio: ["ignore", "ignore", "pipe"] },
+  );
+  const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
+  const ready = new Promise<Error | undefined>((resolve) => {
+    let log = "";
+    child.once("error", resolve);
+    child.once("close", () => resolve(new Error(`PostgreSQL failed to start: ${log}`)));
+    child.stderr.setEncoding("utf8").on("data", function inspect(chunk: string) {
+      log = (log + chunk).slice(-4096);
+      if (log.includes("database system is ready to accept connections")) {
+        child.stderr.off("data", inspect);
+        resolve(undefined);
+      }
+    });
+  });
+  const stop = () => {
+    child.kill("SIGINT");
+    return closed;
+  };
+  return { ready, stop, initialized };
+}
