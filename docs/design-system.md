@@ -24,7 +24,7 @@ Present records verbatim, set apart from Friction’s own writing. Mark Friction
 
 Open evidence in context, beside or within the finding it supports. Preserve scroll position, selection and unfinished work when someone returns.
 
-Frame every screen the same way: a sidebar, a header saying where the page sits with its actions, and the content, with supporting material such as evidence in a pane beside it. The sidebar opens with the workspace’s menu and search, then lists the workspace’s views, such as findings, experiences, investigations and changes. A place within a view, such as an investigation, opens as a page rather than being switched to. Design for desktop screens, keeping evidence beside a finding on a typical laptop. As space runs out, move the pane beneath the content, then narrow the sidebar to a rail of its icons, named in tooltips, so the views stay a click away, keeping narrower screens usable rather than optimizing for them.
+Frame every screen the same way: a sidebar, a header saying where the page sits with its actions, and the content, with supporting material such as evidence in a pane beside it. The sidebar opens with the workspace’s menu and search, then lists the workspace’s views, such as findings, experiences, investigations and changes, with help at its foot. A place within a view, such as an investigation, opens as a page rather than being switched to. Design for desktop screens, keeping evidence beside a finding on a typical laptop. As space runs out, move the pane beneath the content, then narrow the sidebar to a rail of its icons, named in tooltips, so the views stay a click away, keeping narrower screens usable rather than optimizing for them.
 
 ### Show strength and differences honestly
 
@@ -70,7 +70,7 @@ Identify runs by number rather than color: they repeat a scenario, so a color wo
 
 ### Typography
 
-Use IBM Plex Sans for interface and reading text and IBM Plex Mono for records. Set identifiers in IBM Plex Mono, which keeps characters such as 0 and O, or I and l, distinct. Name text styles by role and size in pixels, such as `interface.14`, using weight and size for hierarchy:
+Use IBM Plex Sans for interface and reading text and IBM Plex Mono for records. Set identifiers in IBM Plex Mono, which keeps characters such as 0 and O, or I and l, distinct, except where a citation follows text, which it matches, as in writing. Name text styles by role and size in pixels, such as `interface.14`, using weight and size for hierarchy:
 
 - **Interface** for labels, controls and compact information.
 - **Reading** for findings, explanations and other prose.
@@ -107,7 +107,7 @@ Show keyboard focus on the control itself rather than with a ring around it. Und
 
 ### Keyboard
 
-Follow the keyboard patterns people already know for each kind of control, such as arrow keys in a tree or a list, and borrow common keys from other tools rather than inventing new ones. Make single-letter shortcuts work only where they apply, such as within a focused list, or let people turn them off. Avoid sequences of keys, leave the browser’s own shortcuts alone, and prefer keys that are easy to type on any keyboard layout. Show a shortcut wherever its action appears, in plain keys that stay quieter than its name, and make every action reachable from the command palette, with or without one. List the shortcuts that work on the page, then those that work everywhere, each on one cap, leaving out the keys of whatever has focus, which a person learns where they use them. Keep the switch for single keys with a person’s other preferences.
+Follow the keyboard patterns people already know for each kind of control, such as arrow keys in a tree or a list, and borrow common keys from other tools rather than inventing new ones. Make single-letter shortcuts work only where they apply, such as within a focused list, or let people turn them off. Avoid sequences of keys, leave the browser’s own shortcuts alone, and prefer keys that are easy to type on any keyboard layout. Show a shortcut wherever its action appears, in plain keys that stay quieter than its name, and make every action reachable from the command palette, with or without one. List the shortcuts that work on the page, then those that work everywhere, each on one cap, leaving out the keys of whatever has focus, which a person learns where they use them. Keep the switch for single keys with a person’s other preferences, and let the list say whether they’re on and lead there.
 
 ### Motion
 

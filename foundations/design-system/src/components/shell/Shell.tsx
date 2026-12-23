@@ -24,7 +24,7 @@ export interface ShellRootProps {
   /** Keeps a person's choice of single-key shortcuts, such as in their settings. */
   onCharacterKeysChange?: (on: boolean) => void;
   /** Where a person turns single-key shortcuts on or off, such as their settings, which the list links to. */
-  characterKeysSetting?: string;
+  characterKeysHref?: string;
 }
 
 export interface ShellHeaderProps {
@@ -83,6 +83,8 @@ function useRail(sidebar: HTMLElement | null) {
  *   in a narrow window the actions move beneath it.
  * - `Shell.Main` for the page, then a `Shell.Pane` where something supports
  *   it, such as a finding's evidence.
+ * - A `CharacterKeysSwitch` in the person's settings, linked from the list of
+ *   shortcuts with `characterKeysHref`. See `ShortcutProvider`.
  *
  * ## Avoid
  *
@@ -102,9 +104,7 @@ function useRail(sidebar: HTMLElement | null) {
  * - Where the sidebar doesn't fit beside the content, it shows as a rail:
  *   each of its rows shows its icon alone and keeps its name, which a
  *   tooltip shows beside it.
- * - ? or ⌘/ lists the page's shortcuts, as `Navigation.Help` does. Put a
- *   `CharacterKeysSwitch` in the person's settings, and link the list to it
- *   with `characterKeysSetting`. See `ShortcutProvider`.
+ * - ? or ⌘/ lists the page's shortcuts, as `Navigation.Help` does.
  */
 function Root({
   sidebar,
@@ -112,7 +112,7 @@ function Root({
   children,
   characterKeys,
   onCharacterKeysChange,
-  characterKeysSetting,
+  characterKeysHref,
 }: ShellRootProps) {
   const mainId = useId();
   const [sidebarElement, setSidebarElement] = useState<HTMLElement | null>(null);
@@ -124,7 +124,7 @@ function Root({
           <ShortcutProvider
             characterKeys={characterKeys}
             onCharacterKeysChange={onCharacterKeysChange}
-            characterKeysSetting={characterKeysSetting}
+            characterKeysHref={characterKeysHref}
           >
             <ToastProvider>
               <div className={styles.root}>

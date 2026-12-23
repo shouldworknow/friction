@@ -46,11 +46,13 @@ function More({ styles, action, detail }: MoreProps) {
       </div>
       {detail && (
         <Collapsible.Panel hiddenUntilFound className={styles.detail}>
-          <div className={styles.report}>
-            <Text as="code" variant="record">
-              {detail}
-            </Text>
-            <CopyButton text={detail} label="Copy details" />
+          <div className={styles.spacer}>
+            <div className={styles.report}>
+              <Text as="code" variant="record">
+                {detail}
+              </Text>
+              <CopyButton text={detail} label="Copy details" />
+            </div>
           </div>
         </Collapsible.Panel>
       )}

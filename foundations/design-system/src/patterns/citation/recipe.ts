@@ -8,10 +8,12 @@ import type { StrictSlotRecipe } from "../../theme/strict.ts";
 export const citation = defineSlotRecipe({
   className: "citation",
   description: "Links from a statement to the evidence that shows it, such as steps of a run.",
-  slots: ["root", "link"],
+  slots: ["root", "piece", "link"],
   base: {
     // Its parentheses and commas quieter than the evidence they hold.
-    root: { color: "text.muted", whiteSpace: "nowrap" },
+    root: { color: "text.muted" },
+    // A piece with the parenthesis or comma beside it, which lines never break within.
+    piece: { whiteSpace: "nowrap" },
     // A link, quieter than the words it follows until hovered.
     link: {
       borderRadius: "sm",
@@ -29,4 +31,4 @@ export const citation = defineSlotRecipe({
     },
   },
   staticCss: ["*"],
-} satisfies StrictSlotRecipe<"root" | "link">);
+} satisfies StrictSlotRecipe<"root" | "piece" | "link">);

@@ -1,6 +1,6 @@
 /**
  * Keyboard shortcuts, written once, such as "Mod+K", and shown as each
- * platform does, a key to a cap: ⌘ and K on Apple's, Ctrl and K elsewhere.
+ * platform does, key by key: ⌘ and K on Apple's, Ctrl and K elsewhere.
  * `Mod` is ⌘ on Apple's platforms and Ctrl elsewhere.
  */
 
@@ -66,7 +66,7 @@ export function parseShortcut(keys: string, mac: boolean) {
   return { held: sorted, key };
 }
 
-/** The keys a shortcut shows, one for each cap, such as ⇧, ⌘ and P, or Ctrl, Shift and P. */
+/** The keys a shortcut shows, in order, such as ⇧, ⌘ and P, or Ctrl, Shift and P. */
 export function shortcutKeys(keys: string, mac: boolean): string[] {
   const { held, key } = parseShortcut(keys, mac);
   const name =

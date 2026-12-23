@@ -22,6 +22,7 @@ import {
   resolvedLength,
   settled,
 } from "../testing.ts";
+import { useShortcut } from "../shortcut/ShortcutProvider.tsx";
 import { Shell } from "./Shell.tsx";
 
 const meta = {
@@ -532,22 +533,41 @@ export const SidebarFocus: Story = {
   },
 };
 
+// A shortcut of the page alone, such as saving what's on it.
+function Save() {
+  useShortcut("Mod+S", () => undefined, { label: "Save" });
+  return null;
+}
+
 /**
- * ? lists the shortcuts, search's among those that work everywhere, since
- * the sidebar's are on every page, and says whether single keys are on.
+ * ? lists the shortcuts: the page's, then those that work everywhere, such
+ * as search's, from the sidebar, and F8, which reaches notifications. It
+ * says whether single keys are on.
  */
 export const Shortcuts: Story = {
   args: { sidebar, header: null, children: null },
-  render: () => <Screen />,
+  render: () => (
+    <Shell.Root sidebar={sidebar} header={null}>
+      <Shell.Main>
+        {mainContent}
+        <Save />
+      </Shell.Main>
+    </Shell.Root>
+  ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("main"));
     await userEvent.keyboard("?");
     let shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
     await settled();
-    const everywhere = within(shortcuts).getByRole("heading", { name: "Everywhere" });
-    const search = within(everywhere.closest("section")!).getByText("Search", { selector: "dt" });
+    const section = (name: string) =>
+      within(within(shortcuts).getByRole("heading", { name }).closest("section")!);
+    await expect(section("On this page").getByText("Save", { selector: "dt" })).toBeVisible();
+    const everywhere = section("Everywhere");
+    const search = everywhere.getByText("Search", { selector: "dt" });
     await expect(keysShown(search.nextElementSibling!)).toEqual(["Ctrl", "K"]);
-    await expect(shortcuts).toHaveTextContent("Single-key shortcuts, such as ?, are on.");
+    const notifications = everywhere.getByText("Notifications", { selector: "dt" });
+    await expect(keysShown(notifications.nextElementSibling!)).toEqual(["F8"]);
+    await expect(shortcuts).toHaveTextContent("Single-key shortcuts are on.");
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 

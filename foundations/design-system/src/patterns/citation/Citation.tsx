@@ -7,14 +7,11 @@ import { Tooltip } from "../../components/tooltip/Tooltip.tsx";
 const styles = citation();
 
 export interface CitedEvidence {
-  /**
-   * The evidence briefly, as shown, such as "R2 S14" for step 14 of run 2,
-   * or, after the first, only what differs, such as "S16".
-   */
+  /** The piece briefly, as shown, such as "S14" for step 14 of a run, or "R2 S14" without a source. */
   label: string;
-  /** The evidence in full, such as "Run 2, step 14", shown while it's hovered or focused. */
+  /** The piece in full, such as "step 14", or "Run 2, step 14" without a source. */
   name: string;
-  /** Where the evidence is, such as the evidence pane opened at it. */
+  /** Where it is, such as the evidence pane opened at it. */
   href: string;
   /** Whether it's the evidence shown beside the statement. */
   current?: boolean;
@@ -22,10 +19,12 @@ export interface CitedEvidence {
 
 export interface CitationProps {
   /**
-   * What it cites: one piece of evidence, or several of one source, such as
-   * steps of one run, the first in full and the rest by what differs.
+   * Where the evidence comes from, such as a run, which the citation names
+   * once, before its first piece: "R2", in full "Run 2".
    */
-  evidence: readonly [CitedEvidence, ...CitedEvidence[]];
+  source?: { label: string; name: string };
+  /** What it cites: one piece, or several of one source, such as steps of a run. */
+  evidence: readonly CitedEvidence[];
 }
 
 /**
@@ -37,12 +36,14 @@ export interface CitationProps {
  *
  * - Citing the evidence for a statement, such as an observation or a
  *   finding, right after what it supports, following a space.
- * - Several pieces of one source, such as steps of one run, in one citation:
- *   name the source once, in the first, such as "R2 S15", then "S16".
+ * - Several pieces of one source, such as steps of one run, in one citation,
+ *   with the `source` named once, before the first.
  * - **Current** for the evidence shown beside the statement.
  *
- * Give each piece's label briefly, and its name in full, such as "Run 2,
- * step 14". Copying the statement copies what's shown.
+ * Give each piece's label briefly, such as "S14", and its name in full, such
+ * as "step 14", and the source's the same way, such as "R2" and "Run 2".
+ * Copying the statement copies what's shown. A long citation breaks after a
+ * comma, never within a piece.
  *
  * ## Avoid
  *
@@ -59,28 +60,37 @@ export interface CitationProps {
  * - Focus tints and underlines it. The current one is filled, outlined in
  *   forced colors, and marked as current for assistive technologies.
  */
-export function Citation({ evidence }: CitationProps) {
+export function Citation({ source, evidence }: CitationProps) {
   const follow = useFollow();
+  const last = evidence.length - 1;
   return (
     <span className={styles.root}>
-      (
-      {evidence.map(({ label, name, href, current = false }, index) => (
-        <Fragment key={href}>
-          {index > 0 && ", "}
-          <Tooltip label={name}>
-            <a
-              href={href}
-              onClick={follow}
-              aria-label={`${label}, ${name}`}
-              aria-current={current ? "true" : undefined}
-              className={styles.link}
-            >
-              {label}
-            </a>
-          </Tooltip>
-        </Fragment>
-      ))}
-      )
+      {evidence.map(({ label, name, href, current = false }, index) => {
+        const shown = index === 0 && source ? `${source.label} ${label}` : label;
+        const full = source ? `${source.name}, ${name}` : name;
+        return (
+          // Each piece unbroken, with the parenthesis or comma beside it, so
+          // lines break only after a comma.
+          <Fragment key={label}>
+            <span className={styles.piece}>
+              {index === 0 && "("}
+              <Tooltip label={full}>
+                <a
+                  href={href}
+                  onClick={follow}
+                  aria-label={`${shown}, ${full}`}
+                  aria-current={current ? "true" : undefined}
+                  className={styles.link}
+                >
+                  {shown}
+                </a>
+              </Tooltip>
+              {index === last ? ")" : ","}
+            </span>
+            {index < last && " "}
+          </Fragment>
+        );
+      })}
     </span>
   );
 }

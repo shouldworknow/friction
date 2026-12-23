@@ -90,6 +90,7 @@ function Page() {
 const meta = {
   title: "Components/Overlays/Keyboard shortcuts",
   component: ShortcutProvider,
+  subcomponents: { CharacterKeysSwitch },
   tags: ["draft"],
   args: { children: <Page /> },
   beforeEach: onPlatform("windows"),
@@ -152,7 +153,7 @@ function controlK(): boolean {
  * a person changes that, such as their settings.
  */
 export const Listed: Story = {
-  args: { characterKeysSetting: "#settings" },
+  args: { characterKeysHref: "#settings" },
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(
       canvas.getByRole("button", { name: "Keyboard shortcuts" }).parentElement!,
@@ -182,7 +183,7 @@ export const Listed: Story = {
     ]);
     // Spoken in words, for assistive technologies.
     await expect(within(shortcuts).getByText("Control K")).toBeInTheDocument();
-    await expect(shortcuts).toHaveTextContent("Single-key shortcuts, such as ?, are on.");
+    await expect(shortcuts).toHaveTextContent("Single-key shortcuts are on.");
   },
 };
 
@@ -191,7 +192,7 @@ export const ToTheSetting: Story = {
   name: "To the setting",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
-  args: { characterKeysSetting: "/settings" },
+  args: { characterKeysHref: "/settings" },
   decorators: [
     (Story) => (
       <LinkProvider navigate={followed}>
@@ -242,7 +243,17 @@ export const TurnedOff: Story = {
     await expect(searched).toHaveBeenCalledOnce();
     await userEvent.keyboard("{Control>}/{/Control}");
     const shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
-    await expect(shortcuts).toHaveTextContent("Single-key shortcuts, such as ?, are off.");
+    await expect(shortcuts).toHaveTextContent("Single-key shortcuts are off.");
+    // Single keys show muted, and are said to be off; the rest stay as they are.
+    const capOf = (label: string) =>
+      within(shortcuts)
+        .getByText(label, { selector: "dt" })
+        .nextElementSibling!.querySelector("kbd")!;
+    await expect(
+      Number(getComputedStyle(capOf("Filter findings").firstElementChild!).opacity),
+    ).toBeLessThan(1);
+    await expect(capOf("Filter findings")).toHaveTextContent(/, off$/u);
+    await expect(getComputedStyle(capOf("Search").firstElementChild!).opacity).toBe("1");
     // Without a link to the setting, the list only says so.
     await expect(within(shortcuts).queryByRole("link")).toBeNull();
   },

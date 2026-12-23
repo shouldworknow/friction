@@ -25,8 +25,8 @@ export interface DisclosureProps {
  *
  * ## When to use
  *
- * - Detail that only some people want, such as a run's configuration or the
- *   technical detail of an error.
+ * - Detail that only some people want, such as a run's configuration. An
+ *   error's technical detail belongs to `ErrorState`'s `detail`.
  * - Shown from the start with `defaultOpen`, when the detail is usually
  *   wanted.
  *

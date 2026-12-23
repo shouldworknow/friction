@@ -48,6 +48,8 @@ export const shortcut = defineSlotRecipe({
         key: { fontWeight: "medium" },
       },
     },
+    // While it doesn't work, such as a single key a person turned off.
+    off: { true: { keys: { opacity: "disabled" } } },
   },
   staticCss: ["*"],
 } satisfies StrictSlotRecipe<Slot>);

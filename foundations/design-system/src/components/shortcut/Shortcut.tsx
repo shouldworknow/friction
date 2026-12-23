@@ -44,14 +44,23 @@ export function Shortcut({ keys, decorative = false }: ShortcutProps) {
   return <Keys keys={keys} decorative={decorative} capped={false} />;
 }
 
-/** A shortcut on a cap of its own, as the list of shortcuts shows each. */
-export function ShortcutCap({ keys }: { keys: string }) {
-  return <Keys keys={keys} decorative={false} capped />;
+/**
+ * A shortcut on a cap of its own, as the list of shortcuts shows each, muted
+ * and said to be off while it doesn't work, such as a single key a person
+ * turned off.
+ */
+export function ShortcutCap({ keys, off = false }: { keys: string; off?: boolean }) {
+  return <Keys keys={keys} decorative={false} capped off={off} />;
 }
 
-function Keys({ keys, decorative, capped }: ShortcutProps & { capped: boolean }) {
+interface KeysProps extends ShortcutProps {
+  capped: boolean;
+  off?: boolean;
+}
+
+function Keys({ keys, decorative, capped, off = false }: KeysProps) {
   const mac = useApple();
-  const styles = shortcut({ capped });
+  const styles = shortcut({ capped, off });
   const shown = (
     <span aria-hidden className={styles.keys}>
       {shortcutKeys(keys, mac).map((key) => {
@@ -67,7 +76,9 @@ function Keys({ keys, decorative, capped }: ShortcutProps & { capped: boolean })
   return (
     <kbd className={styles.root}>
       {shown}
-      {!decorative && <span className={styles.spoken}>{spokenShortcut(keys, mac)}</span>}
+      {!decorative && (
+        <span className={styles.spoken}>{`${spokenShortcut(keys, mac)}${off ? ", off" : ""}`}</span>
+      )}
     </kbd>
   );
 }

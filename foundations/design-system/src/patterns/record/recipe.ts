@@ -59,7 +59,8 @@ export const record = defineSlotRecipe({
       "& button": { borderRadius: "sm" },
     },
     label: { color: "text.default" },
-    // Brief, after a gap rather than a separator, in the citations' notation.
+    // Brief, after a gap rather than a separator, in parentheses as a
+    // citation, and in monospace, as the caption's identifier.
     origin: { marginInlineStart: "1", textStyle: "record.12" },
     content: { paddingBlockEnd: "2", paddingInline: "3" },
     text: {

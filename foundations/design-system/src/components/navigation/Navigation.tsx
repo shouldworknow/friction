@@ -1,6 +1,6 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { ChevronsUpDown, CircleHelp, Keyboard } from "lucide-react";
-import { createContext, type ReactNode, use } from "react";
+import { Children, createContext, type ReactNode, use } from "react";
 
 import { cx } from "../../../styled-system/css";
 import { navigation, sidebarButton } from "../../../styled-system/recipes";
@@ -221,7 +221,7 @@ function Help({ children }: NavigationHelpProps) {
       </Tooltip>
       <Menu.Popup>
         {children}
-        {children && <Menu.Separator />}
+        {Children.toArray(children).length > 0 && <Menu.Separator />}
         <Menu.Item icon={Keyboard} shortcut="Mod+/" onClick={showAll}>
           Keyboard shortcuts
         </Menu.Item>

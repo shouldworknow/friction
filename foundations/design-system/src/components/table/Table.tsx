@@ -130,8 +130,8 @@ export interface TableDataProps extends TableCellProps {
  *   beyond Apple's platforms, selects every row: within the rows, it takes
  *   the place of selecting the page's text.
  * - Single keys, such as j and x, rest while a person has turned single-key
- *   shortcuts off. The list of shortcuts names these keys while a table is
- *   on the page.
+ *   shortcuts off. They work only while focus is in the table, so the list
+ *   of shortcuts leaves them out.
  * - It stays a table, so screen readers' own table commands still reach
  *   every cell and control.
  */
@@ -284,7 +284,6 @@ function SelectCell({ selected, onSelectedChange, label }: TableSelectCellProps)
 
 /** Selects every row, or none; partly checked while only some are. */
 function SelectAll({ selected, onSelectedChange, label }: TableSelectAllProps) {
-  // Moving and selecting together, in order, since its head registers before the body.
   return (
     <th scope="col" className={tableCell({ kind: "header", select: true })}>
       <SelectBox

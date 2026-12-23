@@ -54,6 +54,8 @@ export const OnAMac: Story = {
  */
 export const OnACap: Story = {
   name: "On a cap",
+  // Only the list of shortcuts shows them so: off the docs page, still tested.
+  tags: ["!autodocs"],
   render: (args) => <ShortcutCap {...args} />,
   play: async ({ canvasElement }) => {
     const shown = canvasElement.querySelector<HTMLElement>("kbd > span")!;

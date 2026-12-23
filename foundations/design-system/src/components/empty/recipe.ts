@@ -32,6 +32,7 @@ type Slot =
   | "more"
   | "chevron"
   | "detail"
+  | "spacer"
   | "report";
 
 export const empty = defineSlotRecipe({
@@ -49,6 +50,7 @@ export const empty = defineSlotRecipe({
     "more",
     "chevron",
     "detail",
+    "spacer",
     "report",
   ],
   base: {
@@ -81,6 +83,9 @@ export const empty = defineSlotRecipe({
     },
     // Technical detail, for a report, set apart beneath.
     detail: { ...reveal, textAlign: "start" },
+    // The space above the details, within their panel, so a closed panel,
+    // which stays in the layout for find-in-page, takes none.
+    spacer: { paddingBlockStart: "3" },
     // The detail in a quiet panel, with the button that copies it at the end
     // of its first line.
     report: {
@@ -136,7 +141,7 @@ export const empty = defineSlotRecipe({
         words: { display: "flex", flexDirection: "column", gap: "1" },
         description: { textStyle: "interface.14" },
         action: { marginBlockStart: "5" },
-        detail: { alignSelf: "stretch", marginBlockStart: "3" },
+        detail: { alignSelf: "stretch" },
       },
       // Part of a view, such as a table: what it says in a row, with its
       // action at the end, so it stays as short as a few rows. Its words line
@@ -155,7 +160,7 @@ export const empty = defineSlotRecipe({
         words: { gridArea: "words", display: "flex", flexDirection: "column" },
         description: { textStyle: "interface.13" },
         action: { gridArea: "action", alignSelf: "center", marginInlineStart: "4" },
-        detail: { gridArea: "detail", marginBlockStart: "3" },
+        detail: { gridArea: "detail" },
       },
     },
     // A failure's icon takes the error's color, and what follows its title

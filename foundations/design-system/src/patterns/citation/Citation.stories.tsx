@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, waitFor } from "storybook/test";
+import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Reading } from "../../components/layout/Layout.tsx";
+import { LinkProvider } from "../../components/link/Link.tsx";
 import {
   computedStyle,
   focusedControlStyle,
@@ -23,11 +24,16 @@ type Story = StoryObj<typeof meta>;
 
 const tooltip = (name: string) => screen.queryByText(name, { ignore: "a, a *" });
 
-const step14 = { label: "R2 S14", name: "Run 2, step 14", href: "#run-2-step-14" };
+const run2 = { label: "R2", name: "Run 2" };
+const step = (number: number) => ({
+  label: `S${number}`,
+  name: `step ${number}`,
+  href: `/runs/2#step-${number}`,
+});
 
 /** Try each prop. */
 export const Playground: Story = {
-  args: { evidence: [step14] },
+  args: { source: run2, evidence: [step(14)] },
 };
 
 /**
@@ -38,20 +44,14 @@ export const Playground: Story = {
  */
 export const InAStatement: Story = {
   name: "In a statement",
-  args: { evidence: [step14] },
+  args: { source: run2, evidence: [step(14)] },
   render: () => (
     <Reading>
       <p>
         Agents asked for a cycle from 4 to 15 January{" "}
-        <Citation evidence={[{ ...step14, current: true }]} />, and the server quietly ended it on
-        12 January. They then planned two weeks of work into ten days{" "}
-        <Citation
-          evidence={[
-            { label: "R2 S15", name: "Run 2, step 15", href: "#run-2-step-15" },
-            { label: "S16", name: "Run 2, step 16", href: "#run-2-step-16" },
-          ]}
-        />
-        .
+        <Citation source={run2} evidence={[{ ...step(14), current: true }]} />, and the server
+        quietly ended it on 12 January. They then planned two weeks of work into ten days{" "}
+        <Citation source={run2} evidence={[step(15), step(16)]} />.
       </p>
     </Reading>
   ),
@@ -95,5 +95,51 @@ export const InAStatement: Story = {
     await expect(computedStyle(next, ...Object.keys(focused))).toEqual(focused);
     next.blur();
     await waitFor(() => expect(tooltip("Run 2, step 15")).toBeNull());
+  },
+};
+
+/**
+ * A long citation breaks after a comma, never within a piece, and keeps its
+ * parentheses with the pieces beside them.
+ */
+export const Long: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  args: { source: run2, evidence: [14, 15, 16, 17, 18, 19].map(step) },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 120 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    const root = canvasElement.querySelector<HTMLElement>(".citation__root")!;
+    await expect(root.getClientRects().length).toBeGreaterThan(1);
+    for (const link of canvas.getAllByRole("link")) {
+      await expect(link.getClientRects()).toHaveLength(1);
+    }
+    await expect(root.textContent).toBe("(R2 S14, S15, S16, S17, S18, S19)");
+  },
+};
+
+const followed = fn();
+
+/** Following a citation goes through the app's router, as any link does. */
+export const Followed: Story = {
+  // Tests behaviour only: off the sidebar and docs page, still tested.
+  tags: ["!dev", "!autodocs"],
+  args: { source: run2, evidence: [step(14)] },
+  decorators: [
+    (Story) => (
+      <LinkProvider navigate={followed}>
+        <Story />
+      </LinkProvider>
+    ),
+  ],
+  play: async ({ canvas, userEvent }) => {
+    followed.mockClear();
+    await userEvent.click(canvas.getByRole("link", { name: "R2 S14, Run 2, step 14" }));
+    await expect(followed).toHaveBeenCalledExactlyOnceWith("/runs/2#step-14");
   },
 };

@@ -171,5 +171,9 @@ export const Inline: Story = {
     await expect(details.getBoundingClientRect().left).toBeGreaterThan(
       title.getBoundingClientRect().right,
     );
+    // Closed, its details take no space: the row's padding is even.
+    const root = canvasElement.querySelector(".empty__root")!.getBoundingClientRect();
+    const words = canvasElement.querySelector(".empty__words")!.getBoundingClientRect();
+    await expect(root.bottom - words.bottom).toBe(words.top - root.top);
   },
 };

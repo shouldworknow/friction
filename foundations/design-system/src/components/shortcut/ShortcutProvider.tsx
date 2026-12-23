@@ -3,6 +3,7 @@ import {
   Fragment,
   type ReactNode,
   use,
+  useCallback,
   useEffect,
   useEffectEvent,
   useMemo,
@@ -12,7 +13,7 @@ import {
 import { useApple } from "../client.ts";
 import { Dialog } from "../dialog/Dialog.tsx";
 import { Switch } from "../field/Switch.tsx";
-import { Link } from "../link/Link.tsx";
+import { Link, plainClick } from "../link/Link.tsx";
 import { Properties } from "../properties/Properties.tsx";
 import { Text } from "../text/Text.tsx";
 import { checkShortcut, isCharacterShortcut, matches, sameKeys } from "./match.ts";
@@ -51,10 +52,11 @@ interface Shortcuts {
 const ShortcutsContext = createContext<{ shortcuts: Shortcuts; layer: number } | null>(null);
 // Whether single keys work, as a person chose, for components' own keys too,
 // and how to change it.
-const CharacterKeys = createContext<{ on: boolean; set: (on: boolean) => void }>({
-  on: true,
-  set: () => undefined,
-});
+const CharacterKeys = createContext<{
+  on: boolean;
+  /** Changes it, within a `ShortcutProvider`. */
+  set: ((on: boolean) => void) | undefined;
+}>({ on: true, set: undefined });
 // Whether shortcuts registered within work on every page, such as those of
 // the shell's sidebar, rather than on this one alone.
 const Everywhere = createContext(false);
@@ -69,7 +71,7 @@ export interface ShortcutProviderProps {
   characterKeys?: boolean | undefined;
   onCharacterKeysChange?: ((on: boolean) => void) | undefined;
   /** Where a person turns single-key shortcuts on or off, such as their settings, which the list links to. */
-  characterKeysSetting?: string | undefined;
+  characterKeysHref?: string | undefined;
 }
 
 export interface ShortcutOptions {
@@ -167,11 +169,12 @@ function createRegistry() {
  *
  * - Once, around the application, such as by the Shell, which provides it.
  * - `useShortcut` for each shortcut, while what it does is on the page, with
- *   a label to list it. Show its keys where its action appears too, such as
+ *   a label to list it. Those registered within the Shell's sidebar, such as
+ *   search's, are listed as working everywhere; the rest, on this page. Show its keys where its action appears too, such as
  *   on a `Button` with `shortcut`, in a menu or in the command palette.
  * - `useShortcuts().showAll` to open the list from elsewhere, such as help.
  * - A `CharacterKeysSwitch` where a person keeps their preferences, such as
- *   their settings, linked from the list with `characterKeysSetting`.
+ *   their settings, linked from the list with `characterKeysHref`.
  * - Keys people already know from other tools, with ⌘ or Ctrl, or a single
  *   key that's easy to type on any layout, such as ? or /.
  *
@@ -202,7 +205,7 @@ export function ShortcutProvider({
   children,
   characterKeys,
   onCharacterKeysChange,
-  characterKeysSetting,
+  characterKeysHref,
 }: ShortcutProviderProps) {
   const mac = useApple();
   const [own, setOwn] = useState(true);
@@ -232,11 +235,14 @@ export function ShortcutProvider({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, []);
   useListShortcuts(context.shortcuts);
-  const setOn = useEffectEvent((next: boolean) => {
-    setOwn(next);
-    onCharacterKeysChange?.(next);
-  });
-  const characterKeysContext = useMemo(() => ({ on, set: setOn }), [on]);
+  const setOn = useCallback(
+    (next: boolean) => {
+      setOwn(next);
+      onCharacterKeysChange?.(next);
+    },
+    [onCharacterKeysChange],
+  );
+  const characterKeysContext = useMemo(() => ({ on, set: setOn }), [on, setOn]);
 
   return (
     <ShortcutsContext value={context}>
@@ -246,7 +252,7 @@ export function ShortcutProvider({
           listed={listed}
           onClose={() => setListed(null)}
           characterKeys={on}
-          setting={characterKeysSetting}
+          setting={characterKeysHref}
         />
       </CharacterKeys>
     </ShortcutsContext>
@@ -299,14 +305,15 @@ function sectionsOf({ entries, hints }: Listed) {
   ].filter(({ rows: listed }) => listed.length > 0);
 }
 
-// Each row's keys, a cap for each shortcut.
-const rowsOf = (rows: readonly Row[]) =>
+// Each row's keys, a cap for each shortcut, those of a single key muted
+// while a person has turned them off.
+const rowsOf = (rows: readonly Row[], characterKeys: boolean) =>
   rows.map(([label, keys]) => (
     <Properties.Item key={label} label={label}>
       {keys.map((each, index) => (
         <Fragment key={each}>
           {index > 0 && " or "}
-          <ShortcutCap keys={each} />
+          <ShortcutCap keys={each} off={!characterKeys && isCharacterShortcut(each)} />
         </Fragment>
       ))}
     </Properties.Item>
@@ -321,18 +328,19 @@ function List({ listed, onClose, characterKeys, setting }: ListProps) {
         <Properties.Sections>
           {(listed ? sectionsOf(listed) : []).map(({ title, rows }) => (
             <Properties.Section key={title} title={title}>
-              {rowsOf(rows)}
+              {rowsOf(rows, characterKeys)}
             </Properties.Section>
           ))}
         </Properties.Sections>
-        {/* Following the link leaves the list for the setting. */}
+        {/* Following the link here leaves the list for the setting. */}
         <div
           onClickCapture={(event) => {
-            if (event.target instanceof Element && event.target.closest("a")) onClose();
+            const link = event.target instanceof Element && event.target.closest("a");
+            if (link && plainClick(event)) onClose();
           }}
         >
           <Text as="p" variant="supporting">
-            {`Single-key shortcuts, such as ?, are ${characterKeys ? "on" : "off"}.`}
+            {`Single-key shortcuts are ${characterKeys ? "on" : "off"}.`}
             {setting && (
               <>
                 {" "}
@@ -355,7 +363,14 @@ function List({ listed, onClose, characterKeys, setting }: ListProps) {
  *
  * - Once, where a person keeps their preferences, such as their settings,
  *   within a `ShortcutProvider`, such as the Shell's. Link the list of
- *   shortcuts to it with `characterKeysSetting`.
+ *   shortcuts to it with `characterKeysHref`.
+ *
+ * ## Avoid
+ *
+ * - Offering it anywhere else, such as in the list of shortcuts, where a
+ *   stray Space would turn it: the list says whether single keys are on, and
+ *   links to it.
+ * - Using it outside a `ShortcutProvider`, which throws.
  *
  * ## Accessibility
  *
@@ -364,10 +379,11 @@ function List({ listed, onClose, characterKeys, setting }: ListProps) {
 export function CharacterKeysSwitch() {
   const mac = useApple();
   const { on, set } = use(CharacterKeys);
+  if (set === undefined) throw new Error("A CharacterKeysSwitch needs a ShortcutProvider.");
   return (
     <Switch
       label="Single-key shortcuts"
-      description={`Shortcuts of a single key, such as ?. Turn them off if you press them by accident. Those with ${mac ? "⌘" : "Ctrl"} always work.`}
+      description={`Shortcuts of a single key, such as the question mark. Turn them off if you press them by accident. Those with ${mac ? "⌘" : "Ctrl"} always work.`}
       checked={on}
       onCheckedChange={set}
     />
@@ -440,10 +456,10 @@ export function useComponentShortcut(
 
 /**
  * Lists keys that work everywhere but are handled elsewhere, such as the
- * toasts' F8, while the component that calls it is on the page. Without a
- * `ShortcutProvider`, it does nothing.
+ * toasts' F8, among those that work everywhere, while the component that
+ * calls it is on the page. Without a `ShortcutProvider`, it does nothing.
  */
-export function useListedKeys(label: string, keys: string) {
+export function useKeysEverywhere(label: string, keys: string) {
   const shortcuts = use(ShortcutsContext)?.shortcuts;
   useEffect(() => shortcuts?.hint({ label, keys }), [shortcuts, label, keys]);
 }

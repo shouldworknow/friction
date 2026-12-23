@@ -170,7 +170,7 @@ export const onPlatform = (platform: keyof typeof userAgents) => () => {
 };
 
 /**
- * A shortcut's caps within an element, as shown: a key's text, or the name of
+ * A shortcut's keys within an element, as shown: a key's text, or the name of
  * the icon a symbol is drawn with, such as "icon:command" for ⌘.
  */
 export function keysShown(element: Element): (string | null)[] {

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, within } from "storybook/test";
+import { expect, screen, waitFor, within } from "storybook/test";
 
 import {
   computedStyle,
@@ -11,6 +11,7 @@ import {
 } from "../testing.ts";
 import { Menu } from "../menu/Menu.tsx";
 import { InRail } from "../shell/rail.ts";
+import { ShortcutProvider } from "../shortcut/ShortcutProvider.tsx";
 import { Navigation } from "./Navigation.tsx";
 
 const meta = {
@@ -20,6 +21,7 @@ const meta = {
     "Navigation.Workspace": Navigation.Workspace,
     "Navigation.List": Navigation.List,
     "Navigation.Item": Navigation.Item,
+    "Navigation.Help": Navigation.Help,
   },
   tags: ["draft"],
 } satisfies Meta<typeof Navigation.Root>;
@@ -151,5 +153,33 @@ export const InARail: StoryObj = {
     await expect(initial).toBeVisible();
     await expect(initial.closest("[aria-hidden=true]")).not.toBeNull();
     await expect(canvas.getByRole("button", { name: "Acme" })).toBeVisible();
+  },
+};
+
+/**
+ * Help, at the sidebar's foot, opens ways to get it, such as documentation,
+ * with the list of keyboard shortcuts last, and its keys beside it.
+ */
+export const Help: StoryObj = {
+  render: () => (
+    <ShortcutProvider>
+      <div style={{ width: 264 }}>
+        <Navigation.Help>
+          <Menu.LinkItem href="#docs">Documentation</Menu.LinkItem>
+        </Navigation.Help>
+      </div>
+    </ShortcutProvider>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Help" }));
+    const items = await screen.findAllByRole("menuitem");
+    await expect(items.map((item) => item.textContent)).toEqual([
+      "Documentation",
+      expect.stringMatching(/^Keyboard shortcuts/u),
+    ]);
+    await userEvent.click(items[1]!);
+    const list = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
+    await waitFor(() => expect(list).toBeVisible());
+    await settled();
   },
 };

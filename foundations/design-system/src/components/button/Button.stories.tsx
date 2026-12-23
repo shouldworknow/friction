@@ -182,7 +182,7 @@ export const IconOnlyWithShortcut: Story = {
     await userEvent.tab();
     const tooltip = await screen.findByText("Next finding");
     await waitFor(() => expect(tooltip).toBeVisible());
-    // Its shortcut follows, with ⌘ drawn on its cap rather than written.
+    // Its shortcut follows, with ⌘ drawn rather than written.
     await expect(keysShown(tooltip)).toEqual(["icon:command", "]"]);
   },
 };

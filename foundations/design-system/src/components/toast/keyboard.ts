@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 
 import { matches } from "../shortcut/match.ts";
-import { useListedKeys } from "../shortcut/ShortcutProvider.tsx";
+import { useKeysEverywhere } from "../shortcut/ShortcutProvider.tsx";
 
 /*
  * Base UI reaches the toasts with F6, which browsers use to move to their
@@ -37,7 +37,7 @@ function reach(event: KeyboardEvent) {
 /** F8 reaches the toasts and goes back, and F6 stays the browser's. */
 export function useToastKeys() {
   // Listed as the key that reaches the toasts from anywhere.
-  useListedKeys("Notifications", reachKey);
+  useKeysEverywhere("Notifications", reachKey);
   useEffect(() => {
     window.addEventListener("keydown", leaveToBrowser, { capture: true });
     window.addEventListener("keydown", reach);
