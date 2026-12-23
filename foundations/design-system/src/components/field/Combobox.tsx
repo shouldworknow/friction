@@ -5,29 +5,16 @@ import { type RefObject, useMemo, useRef } from "react";
 import { field, menu, select } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
 import { Frame } from "./Frame.tsx";
-import type { Option } from "../option.ts";
+import type { Option, OptionFieldProps } from "../option.ts";
 import { ScrollArea } from "../scroll/ScrollArea.tsx";
 
 const styles = field();
 const parts = select();
 const options = menu();
 
-export interface ComboboxProps<Value extends string> {
-  /** Names the field, above it, such as "System". */
-  label: string;
-  /** A hint that helps a person choose, beneath the label. */
-  description?: string;
-  /** Why the choice can't be used, and how to fix it. Marks the field invalid. */
-  error?: string;
-  options: readonly Option<Value>[];
+export interface ComboboxProps<Value extends string> extends OptionFieldProps<Value> {
   /** Shown until a person types, such as "Search scenarios". */
   placeholder?: string;
-  name?: string;
-  value?: Value | null;
-  defaultValue?: Value | null;
-  onValueChange?: (value: Value | null) => void;
-  required?: boolean;
-  disabled?: boolean;
 }
 
 // The options that match what a person typed, or why there are none, lined

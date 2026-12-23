@@ -1,0 +1,32 @@
+import { requireDeveloper, type DeveloperAuthorization } from "@friction/access";
+import { lockWorkspace } from "@friction/workspaces/locks";
+import type { WorkspaceSelection } from "@friction/workspaces";
+import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { query } from "../persistence/query.ts";
+import { summaries } from "../persistence/catalog.ts";
+import { deleteSource } from "../persistence/history.ts";
+import { absence } from "./history.ts";
+
+export const removeSource = Effect.fn(function* (
+  permission: DeveloperAuthorization<"sources.remove">,
+  id: string,
+  expected: { selection: WorkspaceSelection; recordCount: number },
+) {
+  const client = yield* SqlClient.SqlClient;
+  return yield* client.withTransaction(
+    Effect.gen(function* () {
+      const workspaceId = yield* requireDeveloper(permission, "sources.remove");
+      const changed = "The Workspace or Source changed. Review it again before removing it.";
+      if (!(yield* lockWorkspace(workspaceId, expected.selection)))
+        return yield* Effect.fail(changed);
+      // A reimport gets a new ID. Only an append can change this Source in place.
+      const [current] = yield* query(summaries(workspaceId).where("id", "=", id));
+      if (current && current.recordCount !== expected.recordCount)
+        return yield* Effect.fail(changed);
+      const [removed] = yield* deleteSource(workspaceId, id);
+      if (removed) absence(removed.workspaceId, removed, true);
+      return !!removed;
+    }),
+  );
+});

@@ -4,17 +4,37 @@
   "type": "module",
   "scripts": {
     "storybook": "vp run --filter @friction/design-system storybook",
-    "verify": "vp run -r prepare && vp check --continue-on-error --deny-warnings && vp test run --coverage"
+    "investigate": "node examples/harbor/execution/cli.ts",
+    "analyze": "node examples/harbor/analysis/cli.ts",
+    "compare": "node examples/harbor/analysis/cli.ts compare",
+    "documentation-audit": "node tools/documentation-audit.ts",
+    "evaluate": "node evals/analysis/cli.ts",
+    "verify": "vp run -r --if-present prepare && vp check --continue-on-error --deny-warnings && fallow architecture --only-rules cycles --fail-on-issues && fallow dead-code --only-rules missing-suppression-reason --fail-on-issues && fallow dupes --fail-on-issues && vp test run --coverage && fallow health --complexity",
+    "db:generate": "vp run --filter @friction/app generate-migration",
+    "db:types": "vp run --filter @friction/app generate-types",
+    "db:check": "vp test run app/tests/database.test.ts"
   },
   "devDependencies": {
+    "@boundaries/config": "catalog:",
+    "@boundaries/policies": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
+    "@friction/design-system": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/browser-playwright": "catalog:",
     "@vitest/coverage-v8": "catalog:",
+    "eslint-import-resolver-typescript": "catalog:",
+    "eslint-plugin-boundaries": "catalog:",
+    "fallow": "catalog:",
+    "github-slugger": "catalog:",
+    "mdast-util-from-markdown": "catalog:",
+    "mdast-util-to-string": "catalog:",
+    "opensrc": "catalog:",
     "playwright": "catalog:",
     "typescript": "catalog:",
-    "vite-plus": "catalog:"
+    "unist-util-visit": "catalog:",
+    "vite-plus": "catalog:",
+    "zod": "catalog:"
   },
   "packageManager": "pnpm@12.30.1"
 }

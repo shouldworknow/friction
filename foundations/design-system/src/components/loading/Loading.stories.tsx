@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor } from "storybook/test";
+import { expect } from "storybook/test";
 
-import { Loading, loadingDelay, Skeleton } from "./Loading.tsx";
+import { Loading, Skeleton } from "./Loading.tsx";
+import { expectAnnouncedOnceNoticeable } from "./testing.ts";
 
 const meta = {
   title: "Components/Feedback/Loading",
@@ -20,11 +21,7 @@ type Story = StoryObj<typeof meta>;
 export const Findings: Story = {
   args: { label: "Loading findings" },
   play: async ({ canvas }) => {
-    const status = canvas.getByRole("status");
-    await expect(status).toBeEmptyDOMElement();
-    await waitFor(() => expect(status).toHaveTextContent("Loading findings"), {
-      timeout: loadingDelay * 3,
-    });
+    const status = await expectAnnouncedOnceNoticeable(canvas, "Loading findings");
 
     // It turns steadily. Every test runs with reduced motion, so this checks
     // that it stays still then: it turns once, in no time.
@@ -46,11 +43,7 @@ export const ListSkeleton: Story = {
   args: { label: "Loading findings" },
   render: (args) => <Skeleton label={args.label} rows={4} />,
   play: async ({ canvas }) => {
-    const status = canvas.getByRole("status");
-    await expect(status).toBeEmptyDOMElement();
-    await waitFor(() => expect(status).toHaveTextContent("Loading findings"), {
-      timeout: loadingDelay * 3,
-    });
+    const status = await expectAnnouncedOnceNoticeable(canvas, "Loading findings");
     const rows = status.querySelectorAll("[data-row]");
     await expect(rows).toHaveLength(4);
     await expect(rows[0]).toHaveAttribute("aria-hidden", "true");

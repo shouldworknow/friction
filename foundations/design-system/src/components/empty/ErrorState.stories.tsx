@@ -13,7 +13,7 @@ import {
   whenForced,
 } from "../testing.ts";
 import { ErrorState } from "./ErrorState.tsx";
-import { expectDrawingInPlace } from "./placement.ts";
+import { expectDrawingInPlace } from "./testing.ts";
 
 const meta = {
   title: "Components/Feedback/Error state",
@@ -41,6 +41,19 @@ type Story = StoryObj<typeof meta>;
 const detail = "GET /api/findings failed: connect ECONNREFUSED 127.0.0.1:4317 (request 7f3c9a2e)";
 
 /** Try each prop. */
+// The button that shows its details sits on the same line, after "Try again".
+const expectDetailsBeside = async (
+  retry: HTMLElement,
+  canvas: Parameters<NonNullable<Story["play"]>>[0]["canvas"],
+) => {
+  const details = canvas.getByRole("button", { name: "Details" });
+  await expect(middle(details)).toBe(middle(retry));
+  await expect(details.getBoundingClientRect().left).toBeGreaterThan(
+    retry.getBoundingClientRect().right,
+  );
+  return details;
+};
+
 export const Playground: Story = {
   args: {
     title: "Couldn’t load runs",
@@ -94,11 +107,7 @@ export const FailedToLoad: Story = {
     await expect(retry.querySelector("svg")).not.toBeNull();
     await expect(retry.getBoundingClientRect().left).toBe(edge);
     // Beside it, the button that shows its details, which says whether they're shown.
-    const details = canvas.getByRole("button", { name: "Details" });
-    await expect(middle(details)).toBe(middle(retry));
-    await expect(details.getBoundingClientRect().left).toBeGreaterThan(
-      retry.getBoundingClientRect().right,
-    );
+    const details = await expectDetailsBeside(retry, canvas);
     await expect(details).toHaveAttribute("aria-expanded", "false");
     await expect(canvas.getByText(detail)).not.toBeVisible();
     await userEvent.click(details);
@@ -162,11 +171,7 @@ export const Inline: Story = {
     const title = canvas.getByText("Couldn’t load runs");
     await expect(Math.abs(middle(icon) - middle(title))).toBeLessThan(1);
     const retry = canvas.getByRole("button", { name: "Try again" });
-    const details = canvas.getByRole("button", { name: "Details" });
-    await expect(middle(details)).toBe(middle(retry));
-    await expect(details.getBoundingClientRect().left).toBeGreaterThan(
-      retry.getBoundingClientRect().right,
-    );
+    const details = await expectDetailsBeside(retry, canvas);
     await expect(details.getBoundingClientRect().left).toBeGreaterThan(
       title.getBoundingClientRect().right,
     );

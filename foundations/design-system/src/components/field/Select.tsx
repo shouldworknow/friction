@@ -4,30 +4,14 @@ import { Check, ChevronsUpDown, CircleAlert } from "lucide-react";
 
 import { field, menu, select } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
-import type { Option } from "../option.ts";
+import type { Option, OptionFieldProps } from "../option.ts";
 import { ScrollArea } from "../scroll/ScrollArea.tsx";
 
 const styles = field();
 const trigger = select();
 const options = menu();
 
-export interface SelectProps<Value extends string> {
-  /** Names the field, above it. */
-  label: string;
-  /** A hint that helps a person choose, beneath the label. */
-  description?: string;
-  /** Why the choice can't be used, and how to fix it. Marks the field invalid. */
-  error?: string;
-  options: readonly Option<Value>[];
-  /** Shown until a person chooses, such as "Choose a scenario". */
-  placeholder?: string;
-  name?: string;
-  value?: Value | null;
-  defaultValue?: Value | null;
-  onValueChange?: (value: Value | null) => void;
-  required?: boolean;
-  disabled?: boolean;
-}
+export type SelectProps<Value extends string> = OptionFieldProps<Value>;
 
 /**
  * A labelled choice of one option from a list too long for radio buttons,

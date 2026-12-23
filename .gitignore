@@ -6,6 +6,8 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+fnox.local.toml
+.fnox.local.toml
 !.env.*.example
 .claude/settings.local.json
 .secrets/
@@ -27,3 +29,11 @@ debug-storybook.log
 
 # Test attachments, such as screenshot diffs
 .vitest/
+
+# Test coverage
+/coverage/
+
+# Local analysis reports
+/tools/analysis/output/
+/tools/harbor-analysis/output/
+/examples/harbor/output/

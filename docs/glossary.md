@@ -1,10 +1,8 @@
-# Friction
+# Glossary
 
-Friction helps developers understand and improve how humans and AI agents experience software.
+This glossary defines the domain language used across Friction’s documentation, tests and code.
 
-## Language
-
-### Experiencing software
+## Experiencing software
 
 **Actor**
 
@@ -30,7 +28,7 @@ The circumstances surrounding an **Experience**, including the actor’s prior k
 
 Anything about an **Experience** that gets in an **Actor**’s way.
 
-### Pursuing goals
+## Pursuing goals
 
 **Goal**
 
@@ -56,7 +54,7 @@ What happens as a result of an **Action**, whether intended or not.
 
 What a **System** communicates to an **Actor** about an **Action**. Feedback can be absent, incomplete, or inconsistent with the actual **Outcome**.
 
-### Investigating experiences
+## Investigating experiences
 
 **Investigation**
 
@@ -76,11 +74,21 @@ A single, deliberate execution of a **Scenario** as part of an **Investigation**
 
 One **Action** of an **Actor**, with the **Feedback** it received, as the **Records** of an **Experience** show it. Steps are numbered from 1 in the order they happened, whether in a **Run** or an existing experience.
 
-### Making sense of evidence
+## Making sense of evidence
+
+**Workspace**
+
+A collection of **Sources** and their **Records** with a shared access boundary. A Workspace can span several projects or repositories.
+
+**Source**
+
+An identifiable origin of one or more **Records**, such as a Codex session, a user interview or a **Run**. Within a **Workspace**, resuming a session and importing more Records extends its existing Source. Importing the same session into another Workspace creates an independent Source.
 
 **Record**
 
-Information captured about an **Experience**, such as a transcript, a tool response or a snapshot of system state. A record preserves the source material separately from Friction’s interpretation. It can shed light on more than one experience.
+Information captured about an **Experience**, such as a transcript, a tool response or a snapshot of system state. Each Record retains its link to its **Source** and preserves the captured material separately from Friction’s interpretation.
+
+Friction can collect Records before an **Investigation** identifies the Experiences they shed light on. A single Record can inform our understanding of several Experiences, and Records from several Sources can illuminate one Experience.
 
 **Observation**
 
@@ -88,7 +96,11 @@ Something directly observable in an **Experience** or verifiable from one or mor
 
 **Evidence**
 
-Information that supports or challenges a **Finding** or **Hypothesis**. What counts as evidence depends on the claim being examined. The same **Observation** can support one claim and challenge another.
+Information that supports or challenges a **Claim**, **Finding** or **Hypothesis**. What counts as evidence depends on the **Claim** being examined. The same **Observation** can support one **Claim** and challenge another.
+
+**Claim**
+
+A specific assertion made as part of a **Finding** or **Analysis**, supported by **Evidence** from one or more **Records**.
 
 **Analysis**
 
@@ -96,7 +108,7 @@ An examination of **Records**, **Observations** and other information to develop
 
 **Finding**
 
-Something discovered during an **Investigation** that is worth bringing to someone’s attention. It may be a single **Observation**, a recurring pattern or an interpretation supported by **Evidence** from one or more investigations. A finding can reveal what helps an actor as well as what gets in their way.
+Something discovered during an **Investigation** that is worth bringing to someone’s attention. It can present one or more **Claims** about a single **Observation**, a recurring pattern or an interpretation, supported by **Evidence** from one or more investigations. A finding can reveal what helps an actor as well as what gets in their way.
 
 **Hypothesis**
 
@@ -106,7 +118,7 @@ A proposed explanation or prediction that can be investigated through **Evidence
 
 A suggested course of action informed by one or more **Findings**.
 
-### Understanding change
+## Understanding change
 
 **Change**
 

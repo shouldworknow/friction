@@ -1,16 +1,17 @@
 # Friction on GitHub
 
-This OpenTofu root manages repository settings, GitHub Actions permissions and two rulesets for `main`. Core protections apply to everyone. The review rules require resolved conversations and a passing `verify` check from GitHub Actions against the latest `main`. Repository admins can bypass these two requirements only through a PR. Zero required approvals lets a solo maintainer merge their own work. Human authorization remains a separate step.
+This OpenTofu root manages repository settings, GitHub Actions permissions and `main` rulesets. Zero required approvals lets a solo maintainer merge their own work; human authorization remains a separate step.
 
-Before requiring a new check, confirm it passes on the PR and comes from the expected GitHub App. The ruleset identifies the app and job name. Review workflow changes separately because another workflow can use the same job name.
+Before requiring a new status check, confirm it passes on the PR and comes from the expected GitHub App. Review workflow changes separately because another workflow can reuse the same job name.
 
-## Dependency updates
+## Manual GitHub settings
 
-Install [Renovate](https://github.com/apps/renovate/installations/new) for `shouldworknow/friction` once [its configuration](../../.github/renovate.json) is on `main`. Keep Dependabot alerts enabled and grant Renovate read access to them. Routine updates share a weekly PR on Monday mornings (UTC). Major upgrades get separate PRs. Renovate’s default security updates bypass the weekly schedule and grouping.
+- Keep [Renovate](https://github.com/apps/renovate/installations/new) installed for `shouldworknow/friction` with read access to Dependabot alerts, using [its configuration](../../.github/renovate.json).
+- Set pull request creation to collaborators only and enable private vulnerability reporting in GitHub. Planning verifies both settings; investigate any unreadable policy before applying.
 
 ## Validate a change
 
-Use OpenTofu 1.13.11 in this directory. Validation needs no GitHub credentials.
+Run OpenTofu (see [`versions.tf`](versions.tf)) in this directory; validation needs no GitHub credentials:
 
 ```sh
 tofu fmt -check
@@ -20,7 +21,7 @@ tofu validate
 
 ## Apply as a maintainer
 
-Use a clean checkout of the reviewed revision. Keep a single local state file outside the checkout, backed up and accessible only to you. Supply a fine-grained token for `shouldworknow/friction` as `GITHUB_TOKEN` only for this session. Keep it out of Git, shell history and CI.
+Use a clean checkout of the reviewed revision, keep a single local state file outside the checkout (backed up and private) and supply a fine-grained token for `shouldworknow/friction` as `GITHUB_TOKEN` only for this session:
 
 ```sh
 umask 077
@@ -33,10 +34,8 @@ tofu plan -state="$state" -detailed-exitcode
 unset GITHUB_TOKEN
 ```
 
-Review the fresh plan shown by `apply` before confirming. Stop on unexpected changes. The provider can resend unrelated repository fields, so discard stale plans. Verify the final plan exits with 0. Keep state, plan files and diagnostic output private.
-
-Set pull request creation to collaborators only and enable private vulnerability reporting in GitHub. Planning checks both settings. An unreadable policy needs investigation before applying.
+Review the fresh plan shown by `apply` before confirming and discard stale plans (the provider can resend unrelated repository fields). Confirm the final plan exits with `0`. Keep state, plan files and diagnostic output private.
 
 ## Recover local state
 
-The import blocks identify all six existing resources. If state is missing, expect six imports with zero additions, changes or deletions for a repository matching this configuration. Verify any discrepancy before continuing. If a ruleset has been replaced, check its identity in GitHub and update its ID in `main.tf` before importing.
+The `import` blocks cover all managed resources. If local state is missing, expect only imports with zero additions, changes or deletions; investigate any discrepancy before applying. If a ruleset was replaced, update its ID in [`main.tf`](main.tf) before importing.

@@ -1,0 +1,21 @@
+{
+  "name": "@friction/harbor",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./analysis": "./analysis/harbor.ts",
+    "./comparison": "./analysis/comparison.ts",
+    "./records": "./execution/records.ts",
+    "./report": "./analysis/report.ts",
+    "./comparison.sample.json": "./analysis/comparison.sample.json",
+    "./sample.json": "./analysis/sample.json"
+  },
+  "devDependencies": {
+    "@effect/ai-anthropic": "catalog:",
+    "@friction/analysis": "workspace:*",
+    "@friction/execution": "workspace:*",
+    "@modelcontextprotocol/sdk": "catalog:",
+    "effect": "catalog:",
+    "zod": "catalog:"
+  }
+}

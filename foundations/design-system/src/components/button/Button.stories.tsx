@@ -36,6 +36,22 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+type Context = Parameters<NonNullable<Story["play"]>>[0];
+
+// Every button shows focus the same way, and Enter presses it.
+async function expectFocusedThenPressed(
+  button: HTMLElement,
+  { args, canvasElement, userEvent }: Pick<Context, "args" | "canvasElement" | "userEvent">,
+) {
+  await userEvent.tab();
+  await expect(button).toHaveFocus();
+  await settled();
+  const focused = focusedControlStyle(canvasElement);
+  await expect(computedStyle(button, ...Object.keys(focused))).toEqual(focused);
+  await userEvent.keyboard("{Enter}");
+  await expect(args.onClick).toHaveBeenCalledOnce();
+}
+
 /** Try each prop. */
 export const Playground: Story = {};
 
@@ -74,13 +90,7 @@ export const Secondary: Story = {
     await expect(getComputedStyle(button).backgroundColor).toBe(
       whenForced(systemColor("ButtonFace"), resolvedColor("surface.button", canvasElement)),
     );
-    await userEvent.tab();
-    await expect(button).toHaveFocus();
-    await settled();
-    const focused = focusedControlStyle(canvasElement);
-    await expect(computedStyle(button, ...Object.keys(focused))).toEqual(focused);
-    await userEvent.keyboard("{Enter}");
-    await expect(args.onClick).toHaveBeenCalledOnce();
+    await expectFocusedThenPressed(button, { args, canvasElement, userEvent });
   },
 };
 
@@ -99,13 +109,7 @@ export const Plain: Story = {
         "border-top-color": "rgba(0, 0, 0, 0)",
       });
     }
-    await userEvent.tab();
-    await expect(button).toHaveFocus();
-    await settled();
-    const focused = focusedControlStyle(canvasElement);
-    await expect(computedStyle(button, ...Object.keys(focused))).toEqual(focused);
-    await userEvent.keyboard("{Enter}");
-    await expect(args.onClick).toHaveBeenCalledOnce();
+    await expectFocusedThenPressed(button, { args, canvasElement, userEvent });
   },
 };
 

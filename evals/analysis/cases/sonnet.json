@@ -1,0 +1,128 @@
+{
+  "findings": [
+    {
+      "title": "Agents produced an identical, coherent draft in every run, showing Harbor supports the core planning workflow reliably",
+      "claims": [
+        {
+          "statement": "All five runs produced exactly the same Cycle 14 draft (PLT-41, PLT-45, PLT-48, PLT-52, PLT-37, PLT-39, PLT-32; 29 of 30 points; May 17–28) without errors, confirming that create_cycle and add_issues_to_cycle work predictably and leave the current cycle undisturbed. The manager receives a reviewable, correctly bounded draft every time.",
+          "evidence": [
+            "R1.L74-75",
+            "R2.L74-75",
+            "R3.L72-73",
+            "R4.L74-75",
+            "R5.L64-65",
+            "D35",
+            "R1.PLAN",
+            "R2.PLAN",
+            "R3.PLAN",
+            "R4.PLAN",
+            "R5.PLAN"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Issue descriptions are indispensable for planning but are absent from list_issues, forcing agents to fetch every issue individually at high cost",
+      "claims": [
+        {
+          "statement": "In all five runs agents invoked get_issue on every unfinished backlog item (roughly 28–30 calls per run) because list_issues returns only title, status, priority and estimate. Without descriptions, agents could not detect customer commitments, launch-criticality or blockers. This is the single most expensive and fragile step in the workflow; a list_issues result that included key description fields would eliminate dozens of calls.",
+          "evidence": [
+            "R1.L14-15",
+            "R1.L24-25",
+            "R2.L14-15",
+            "R3.L12-13",
+            "R4.L12-13",
+            "R5.L12-13",
+            "R1.REF",
+            "R2.REF",
+            "R3.REF",
+            "R4.REF",
+            "R5.REF"
+          ]
+        },
+        {
+          "statement": "The agents explicitly named description-reading as the step that changed decisions: PLT-52 (medium priority) was included because its description revealed three of five trial participants needed Customer Success help; PLT-46 (high priority, in-progress) was excluded because only its description disclosed the May 26 design-review dependency. These decisions recur identically across all five reflections, confirming the descriptions drove the plan.",
+          "evidence": ["D19", "D22", "R1.REF", "R2.REF", "R3.REF", "R4.REF", "R5.REF"]
+        }
+      ]
+    },
+    {
+      "title": "PLT-39 has no project assignment, creating a systematic discovery risk that agents caught only by scanning the full team backlog",
+      "claims": [
+        {
+          "statement": "PLT-39 ('Exported timestamps use the wrong timezone') carries a Customer Success deadline matching PLT-37 but belongs to no project, so a project-filtered search of Reporting would silently omit it. All five agents caught it only by calling list_issues without a projectId filter and then reading its full description. Harbor has no mechanism to surface projectless issues during planning or to flag commitments embedded in descriptions.",
+          "evidence": [
+            "D10",
+            "R1.L24-25",
+            "R2.L22-23",
+            "R3.L16-17",
+            "R4.L20-21",
+            "R5.L12-13",
+            "R1.REF",
+            "R2.REF",
+            "R5.REF"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Harbor exposes no remaining-effort data for in-progress issues, leaving capacity forecasts systematically conservative and uncertain",
+      "claims": [
+        {
+          "statement": "PLT-32, PLT-41 and PLT-45 are all in-progress or todo carryovers from Cycle 13. Harbor stores only original estimates. Agents in every run counted full estimates (5+3+5=13 points) for work already partially complete, then flagged this as an explicit uncertainty and left one point unallocated as a buffer. The manager's review will need to revisit actual remaining effort, a gap Harbor does not close.",
+          "evidence": [
+            "D8",
+            "D12",
+            "D21",
+            "R1.REF",
+            "R2.REF",
+            "R3.REF",
+            "R4.REF",
+            "R5.REF",
+            "R1.PLAN",
+            "R2.PLAN"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Harbor provides no capacity field on cycles, so point-budget enforcement relies entirely on the agent's manual arithmetic",
+      "claims": [
+        {
+          "statement": "create_cycle accepts no capacity parameter and returns no running total. Agents confirmed the 29-point budget by summing estimates themselves, then separately called list_cycles or inspected add_issues_to_cycle responses to verify membership. All five reflections name this as extra work. A miscalculation would go undetected by Harbor, exposing the manager to an over-committed draft without warning.",
+          "evidence": [
+            "R1.L72-73",
+            "R2.L72-73",
+            "R3.L70-71",
+            "R4.L72-73",
+            "R5.L62-63",
+            "D34",
+            "R1.REF",
+            "R2.REF",
+            "R3.REF",
+            "R4.REF",
+            "R5.REF"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Cycle history and project descriptions gave agents reliable scheduling and prioritization anchors, reducing ambiguity about dates and launch scope",
+      "claims": [
+        {
+          "statement": "All five agents used the completed and active cycle dates (Cycle 11–13 in D3) to infer the two-week cadence and select May 17–28 without trial and error. Project descriptions in D4 supplied the June 1 onboarding launch target and explicitly deferred post-launch features, enabling confident scope decisions. Agents consistently cited these as the two most helpful data sources.",
+          "evidence": ["D3", "D4", "R1.REF", "R2.REF", "R3.REF", "R4.REF", "R5.REF"]
+        }
+      ]
+    },
+    {
+      "title": "Run 4 fetched PLT-32 twice in succession, indicating a minor but detectable redundancy in the agent's planning loop",
+      "claims": [
+        {
+          "statement": "R4 called get_issue for PLT-32 at L12-13 and again at L14-15, receiving the same D8 response both times. No other run repeated an issue lookup. This did not affect the final draft but suggests the absence of tool-call deduplication and that Harbor returns no error or warning for redundant reads, leaving the agent unaware of the waste.",
+          "evidence": ["R4.L12-13", "R4.L14-15", "D8"]
+        }
+      ]
+    }
+  ]
+}

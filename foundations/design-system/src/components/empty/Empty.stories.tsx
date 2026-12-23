@@ -5,7 +5,7 @@ import { expect } from "storybook/test";
 import { Button } from "../button/Button.tsx";
 import { middle, resolvedColor, resolvedLength, systemColor, whenForced } from "../testing.ts";
 import { Empty } from "./Empty.tsx";
-import { expectDrawingInPlace } from "./placement.ts";
+import { expectDrawingInPlace } from "./testing.ts";
 
 const meta = {
   title: "Components/Feedback/Empty",

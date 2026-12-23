@@ -1,0 +1,10 @@
+root = true
+default_provider = "keychain"
+env = "exec"
+
+[providers.keychain]
+type = "keychain"
+service = "friction"
+
+[secrets]
+FRICTION_ANTHROPIC_API_KEY = { provider = "keychain", value = "FRICTION_ANTHROPIC_API_KEY" }

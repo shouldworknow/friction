@@ -1,6 +1,6 @@
 # Development environment
 
-Developers and coding agents should be able to make and verify changes quickly, confidently and consistently across development environments.
+These decisions describe how we intend to shape Friction’s development environment so developers and coding agents can make and verify changes quickly, confidently and consistently. See the [development guide](development.md) and workspace configuration for what is active today.
 
 ## Setup and toolchain
 
@@ -36,15 +36,17 @@ Share a PostgreSQL cluster and Temporal Server across compatible worktrees. Give
 
 Isolate processes and artifacts by worktree. Clean up only resources the worktree owns, with the option to retain them for debugging.
 
-Seed development databases with version-controlled synthetic data so developers can explore Friction without running live Investigations. Each test controls its own data.
+For development and demos, seed a project in the regular Friction application with version-controlled synthetic data from an example. Developers should be able to explore saved Investigations without running agents or making model calls. Each test controls its own data.
 
 ## Workspace organization
 
-Organize the monorepo around [domain capabilities](architecture.md#share-one-application-core). Each capability owns its domain rules, application logic, persistence, web features and MCP operations. Applications bring capabilities together and own routing, navigation and layout.
+Follow the [codebase design](codebase.md) for package layout, dependency rules and test locations. Start with one package per capability in `capabilities/`. Split it when dependencies, runtime constraints or build performance justify separate packages.
 
-Start with one package per capability. Split it when dependencies, runtime constraints or build performance justify separate packages.
+Organize `examples/` by System. Keep the example implementation, Scenarios, saved Records and sample results together. [Harbor](../examples/harbor/README.md) shows how an example can exercise a capability through its public interface.
 
-Put applications in `apps/`, capabilities in `capabilities/`, foundation packages with shared technical code in `foundations/` and repository tooling in `tools/`.
+Organize `evals/` by what we assess, such as [Analysis](../evals/analysis/README.md) or [Comparison](../evals/comparison/README.md). Keep criteria, reference judgments and regression cases here. Tests of implementation behavior stay alongside the code.
+
+Evaluations can use examples. Capabilities depend on neither. Keep evaluation criteria and reviewer judgments out of the inputs to the agents being evaluated.
 
 By default, one capability owns each domain concept. Introduce a shared kernel only when multiple capabilities must agree on its meaning and rules.
 
@@ -93,5 +95,3 @@ Summarize failures, warnings and skipped checks while preserving native diagnost
 Measure setup time, incremental and full verification times, and resource usage across clean checkouts and concurrent worktrees.
 
 Evaluate the development environment with independent coding agents performing realistic tasks. Check whether they can discover commands, understand failures, correct mistakes and verify their work without weakening safeguards.
-
-See also [Engineering principles](engineering.md), [Technology stack](technology-stack.md) and [Development workflow](development-workflow.md).

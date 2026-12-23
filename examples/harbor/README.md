@@ -1,0 +1,58 @@
+# Harbor
+
+Harbor is an example project management system. Friction investigates how agents use its [MCP server](server/README.md) to [plan a development cycle](scenarios/cycle-planning.md).
+
+## Explore the saved reports
+
+[Set up the checkout](../../docs/development.md#set-up-a-checkout), then run either command from the repository root. Both work offline and print a local report URL.
+
+- `vp run analyze` generates a report from the [saved Analysis](analysis/sample.json) of five Runs.
+- `vp run compare` generates a [Comparison](analysis/comparison.sample.json) report showing how plans changed when Harbor exposed remaining estimates.
+
+### What the Records cover
+
+The [Baseline](records/baseline.json) covers five independent Runs when Harbor returned only the original estimate (`estimate`) for each issue. The [post-Change Records](records/changed.json) cover five more Runs after Harbor began returning the remaining work (`remainingEstimate`) alongside the original estimate. Agents saw only what Harbor returned. An independent observer captured snapshots of the saved drafts.
+
+Both reports use curated Codex results. The saved Analysis preserves the original prose and adds six citations.
+
+## Run a live Investigation
+
+Sign in to the Codex CLI and set `FRICTION_ANTHROPIC_API_KEY`. If you use [fnox](../../docs/development.md#use-a-local-secret-across-worktrees), prefix the command with `fnox exec --`.
+
+Run `vp run investigate --live` for one Run. Add `--five` for five independent Runs and one Analysis. Both options use **paid Anthropic requests** and your Codex allowance. Use only the bundled synthetic Scenario.
+
+Friction prints the Investigation directory at startup. If the command stops, check which step failed.
+
+- **Run interrupted.** The directory retains partial Records. Starting another live Investigation incurs new charges.
+- **Analysis failed after all Runs finished.** Run `vp run analyze --codex --investigation <directory>` to retry Analysis without paying for the Runs again. Use your own trusted output with the original `records.json` and `harbor.json` together.
+
+## Generate a fresh Analysis
+
+With a signed-in Codex CLI on your `PATH`, run `vp run analyze --codex` to analyze the Baseline again.
+
+Codex sends Records to the model and uses your account’s allowance. Use only trusted synthetic data and keep traces private. Read-only mode permits reads outside the temporary directory. If `codex` is a launcher, child processes can outlive the timeout.
+
+### Compare Experiences before and after the Change
+
+Run `vp run compare --codex` to compare both saved Investigations without rerunning Harbor.
+
+To compare two completed live Investigations, use the directories printed by `vp run investigate --live` before and after your Change. Keep each directory’s original `records.json` and `harbor.json` together. Set `before` and `after` to those paths. For example, if you added draft totals to Harbor, run
+
+```sh
+vp run compare --codex --baseline "$before" --after "$after" \
+  --change "Return the remaining workload with each draft" \
+  --intent "Make capacity easier to verify" \
+  --finding "Agents added up the estimates by hand"
+```
+
+Only the Change description is required alongside the directories. Supply the intended effect and motivating Finding in your own words if useful. Friction sends this context and both sets of Records to Codex for a single Analysis. It does not rerun actors or read earlier Analyses.
+
+The report flags differences in Run counts, instructions, model, limits, starting state, advertised interface and initial request settings. Check whether they could explain the results. The assessment can be inconclusive. Each assessment Claim cites both Investigations. When warranted, a Recommendation follows it. Open **Baseline** or **After the Change** to inspect individual Runs. Citations use `B.` and `C.` respectively. Open a cited turn or reflection to inspect its recorded request settings when available.
+
+To trace a Comparison back to its inputs, match the SHA-256 hashes in `comparison.json` beside the report to each Investigation’s `harbor.json`. This local file also preserves the Change and any context you supplied.
+
+## Evaluate the Findings
+
+In a live Investigation report, open **Check saved drafts** to compare each agent’s handoff with what Harbor saved. In the saved example Comparison, open **Check the calculation** to inspect the Records behind the draft totals.
+
+Follow the [Analysis Evaluation](../../evals/analysis/README.md) or the [Comparison cases](../../evals/comparison/README.md) to check what the analyst discovered and whether the Evidence supports its Claims.

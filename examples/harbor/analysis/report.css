@@ -1,0 +1,153 @@
+body {
+  max-width: 48rem;
+  margin: 3rem auto;
+  padding: 0 5%;
+  font: 17px/1.6 system-ui;
+  color: #203638;
+  background: #f7f6f1;
+}
+h1,
+h2 {
+  font-family: Georgia, serif;
+  font-weight: 500;
+  line-height: 1.13;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2rem, 6vw, 3.8rem);
+  margin: 0.35em 0;
+}
+h2 {
+  font-size: 1.8rem;
+  margin: 0;
+}
+span {
+  color: #187160;
+  margin-right: 0.35em;
+}
+small,
+summary {
+  font: 600 0.85rem/1.6 system-ui;
+  color: #196353;
+}
+small {
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+article,
+aside {
+  background: white;
+  border: 1px solid #d6dfdb;
+  border-radius: 12px;
+  padding: clamp(1rem, 4vw, 2rem);
+  margin-top: 1.5rem;
+}
+article p {
+  margin-bottom: 0.4rem;
+}
+summary,
+button {
+  cursor: pointer;
+}
+button {
+  background: #e5f3ed;
+  color: #145545;
+  font-weight: 600;
+  border: 0;
+  border-radius: 5px;
+  padding: 0.5rem;
+  margin: 0.25rem 0.25rem 0 0;
+}
+button:hover {
+  background: #cfebe0;
+}
+aside {
+  width: min(90vw, 44rem);
+  max-height: 80vh;
+  box-sizing: border-box;
+  margin: auto;
+  padding-top: 0;
+}
+aside::backdrop {
+  background: #10222488;
+}
+header {
+  position: sticky;
+  top: 0;
+  background: white;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.8rem 0;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    14px/1.55 ui-monospace,
+    monospace;
+}
+section {
+  border-left: 3px solid #d6dfdb;
+  padding-left: 0.8rem;
+  margin: 0.8rem 0;
+}
+h3 {
+  font-size: 0.9rem;
+  margin: 0;
+}
+section details {
+  margin-top: 0.35rem;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 1.5rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+caption,
+th:first-child {
+  text-align: left;
+}
+caption {
+  font-weight: 600;
+  color: #196353;
+  margin-bottom: 0.4rem;
+}
+th,
+td {
+  border-bottom: 1px solid #c8d6d1;
+  padding: 0.45rem 0.6rem;
+}
+tbody th {
+  font-weight: 400;
+}
+tbody tr:last-child {
+  background: #e5f3ed;
+}
+.note {
+  font-size: 0.9rem;
+  color: #42595a;
+}
+@media (max-width: 32rem) {
+  table {
+    font-size: 0.9rem;
+  }
+  th,
+  td {
+    padding: 0.4rem 0.25rem;
+  }
+}
+
+.drafts {
+  margin-bottom: 0.6rem;
+  font-variant-numeric: tabular-nums;
+}
+.drafts p {
+  margin: 0.3rem 0;
+}
+.drafts button {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}

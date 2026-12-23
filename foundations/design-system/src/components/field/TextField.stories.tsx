@@ -3,6 +3,7 @@ import { expect, fn } from "storybook/test";
 
 import { Reading } from "../layout/Layout.tsx";
 import { computedStyle, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import { expectInvalid } from "./testing.ts";
 import { TextField } from "./TextField.tsx";
 
 const meta = {
@@ -112,11 +113,8 @@ export const Invalid: Story = {
   },
   play: async ({ canvas, canvasElement }) => {
     const input = canvas.getByRole("textbox", { name: "System’s address" });
-    await expect(input).toHaveAttribute("aria-invalid", "true");
+    await expectInvalid(input, input, canvasElement);
     await expect(input).toHaveAccessibleDescription(/Enter the address with its scheme/);
-    await expect(getComputedStyle(input).borderTopColor).toBe(
-      whenForced(systemColor("CanvasText"), resolvedColor("error.edge", canvasElement)),
-    );
     const error = canvas.getByText(/Enter the address with its scheme/);
     await expect(error.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
   },
@@ -134,9 +132,6 @@ export const InvalidWithSuffix: Story = {
   },
   play: async ({ canvas, canvasElement }) => {
     const input = canvas.getByRole("textbox", { name: "Workspace address" });
-    await expect(input).toHaveAttribute("aria-invalid", "true");
-    await expect(getComputedStyle(input.parentElement!).borderTopColor).toBe(
-      whenForced(systemColor("CanvasText"), resolvedColor("error.edge", canvasElement)),
-    );
+    await expectInvalid(input, input.parentElement!, canvasElement);
   },
 };

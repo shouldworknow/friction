@@ -463,7 +463,6 @@ function RunsInstead({ children }: { children: ReactNode }) {
         <Table.Row>
           <Table.Header>Run</Table.Header>
           <Table.Header>Status</Table.Header>
-          <Table.Header align="end">Steps</Table.Header>
           <Table.Header align="end">Duration</Table.Header>
         </Table.Row>
       </Table.Head>
@@ -479,7 +478,7 @@ function RunsInstead({ children }: { children: ReactNode }) {
 export const Loading: StoryObj = {
   render: () => (
     <RunsInstead>
-      <Table.Loading label="Loading runs" columns={4} rows={3} />
+      <Table.Loading label="Loading runs" columns={3} rows={3} />
     </RunsInstead>
   ),
   play: async ({ canvas, canvasElement }) => {
@@ -493,7 +492,7 @@ export const Loading: StoryObj = {
     });
     // A value in each cell, beneath the headers.
     await expect(canvas.getAllByRole("row")).toHaveLength(4);
-    await expect(canvasElement.querySelectorAll(".table__placeholder")).toHaveLength(12);
+    await expect(canvasElement.querySelectorAll(".table__placeholder")).toHaveLength(9);
     // The same status, so its message is announced.
     await expect(canvas.getByRole("status")).toBe(status);
   },
@@ -507,14 +506,14 @@ export const NoRows: StoryObj = {
   name: "No rows",
   render: () => (
     <RunsInstead>
-      <Table.Message columns={4}>
+      <Table.Message columns={3}>
         <Empty title="No runs yet" description="Runs appear here once the investigation starts." />
       </Table.Message>
     </RunsInstead>
   ),
   play: async ({ canvas }) => {
     const message = canvas.getByRole("cell", { name: /No runs yet/ });
-    const header = canvas.getByRole("row", { name: /Run Status Steps Duration/ });
+    const header = canvas.getByRole("row", { name: /Run Status Duration/ });
     await expect(message.getBoundingClientRect().width).toBe(header.getBoundingClientRect().width);
     // Inline, without a drawing, its words in line with the columns' text.
     await expect(message.querySelector("svg")).toBeNull();

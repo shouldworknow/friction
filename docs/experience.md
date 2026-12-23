@@ -35,5 +35,3 @@ Everything should be usable from the keyboard. Keep the shortcuts everyone needs
 Friction should be a pleasure to use, even when there’s no particular question to answer.
 
 Keep interactions fluid, language clear, and the working environment calm. Let personality come through in the writing and the little details. Leave room for moments of delight.
-
-See also [Product vision](product.md), [Strategy](strategy.md) and [Design system](design-system.md).

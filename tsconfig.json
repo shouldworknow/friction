@@ -18,5 +18,16 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": ["tools/**/*.ts", "vite.config.ts", "commitlint.config.ts"]
+  "include": [
+    "app/**/*.ts",
+    "interfaces/**/*.ts",
+    "foundations/**/*.ts",
+    "capabilities/**/*.ts",
+    "evals/**/*.ts",
+    "examples/**/*.ts",
+    "tools/**/*.ts",
+    "boundaries.plugin.ts",
+    "vite.config.ts",
+    "commitlint.config.ts"
+  ]
 }

@@ -31,7 +31,7 @@ When a similar situation recurs, check whether previous improvements helped. Con
 
 Check [existing observations](../../../docs/observations/) for related experiences. Add evidence to an existing observation when it describes the same problem or success. Link related observations when they suggest a pattern.
 
-Capture new observations in `docs/observations/` while the context is fresh. Use one Markdown file per observation.
+Capture new observations in `docs/observations/` while the context is fresh. Use one Markdown file per observation, named `YYYY-MM-DD-<topic>.md`. Update or remove an observation once the underlying friction is resolved so the directory stays current.
 
 Describe what you were trying to accomplish, what happened, why it matters and what evidence is available. Separate what you observed from explanations and suggested improvements. Omit sensitive details.
 

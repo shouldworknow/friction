@@ -89,6 +89,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+// Clicks the page itself, outside any control, before nothing has been searched.
+const startOnThePage = async ({
+  canvas,
+  userEvent,
+}: Pick<Parameters<NonNullable<Story["play"]>>[0], "canvas" | "userEvent">) => {
+  searched.mockClear();
+  await userEvent.click(canvas.getByRole("button", { name: "Keyboard shortcuts" }).parentElement!);
+};
+
 /** A page with a shortcut of each kind, a field to type in and dialogs. */
 export const Playground: Story = {};
 
@@ -98,10 +107,7 @@ export const Playground: Story = {};
  */
 export const Pressed: Story = {
   play: async ({ canvas, userEvent }) => {
-    searched.mockClear();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Keyboard shortcuts" }).parentElement!,
-    );
+    await startOnThePage({ canvas, userEvent });
     await userEvent.keyboard("{Control>}k{/Control}");
     await expect(searched).toHaveBeenCalledOnce();
 
@@ -141,9 +147,7 @@ function controlK(): boolean {
  */
 export const Listed: Story = {
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Keyboard shortcuts" }).parentElement!,
-    );
+    await startOnThePage({ canvas, userEvent });
     await userEvent.keyboard("{Control>}/{/Control}");
     const shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
     await settled();
@@ -250,10 +254,7 @@ export const OnAMac: Story = {
   tags: ["!dev", "!autodocs"],
   beforeEach: onPlatform("mac"),
   play: async ({ canvas, userEvent }) => {
-    searched.mockClear();
-    await userEvent.click(
-      canvas.getByRole("button", { name: "Keyboard shortcuts" }).parentElement!,
-    );
+    await startOnThePage({ canvas, userEvent });
     await userEvent.keyboard("{Control>}k{/Control}");
     await expect(searched).not.toHaveBeenCalled();
     await userEvent.keyboard("{Meta>}k{/Meta}");

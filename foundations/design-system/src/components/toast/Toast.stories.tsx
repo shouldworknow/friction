@@ -282,6 +282,14 @@ export const Dismissed: Story = {
 };
 
 const runs = ["Run 1 finished", "Run 2 finished", "Run 3 finished"];
+// Shows the three, and returns them oldest first.
+const showStack = async ({
+  canvas,
+  userEvent,
+}: Pick<Parameters<NonNullable<Story["play"]>>[0], "canvas" | "userEvent">) => {
+  await userEvent.click(canvas.getByRole("button", { name: "Show" }));
+  return Promise.all(runs.map(toastNamed));
+};
 const box = (element: Element) => element.getBoundingClientRect();
 const stackOfThree = () => (
   <ToastProvider>
@@ -301,8 +309,7 @@ const places = (toasts: HTMLElement[]) =>
 export const Stacked: Story = {
   render: stackOfThree,
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Show" }));
-    const [oldest, before, newest] = await Promise.all(runs.map(toastNamed));
+    const [oldest, before, newest] = await showStack({ canvas, userEvent });
     await settled();
     const step = Number.parseFloat(resolvedLength("spacing.2", newest!));
     // Each peeks a step above the one in front of it, a little narrower, and
@@ -350,8 +357,7 @@ export const StackedFromTheKeyboard: Story = {
   name: "Stacked, from the keyboard",
   render: stackOfThree,
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Show" }));
-    const [oldest, before, newest] = await Promise.all(runs.map(toastNamed));
+    const [oldest, before, newest] = await showStack({ canvas, userEvent });
     await userEvent.keyboard("{F8}");
     await settled();
     const toasts = screen.getByRole("region", { name: "Notifications" });

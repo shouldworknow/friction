@@ -89,6 +89,17 @@ const openFromTheMenu = async (
   return screen.findByRole("alertdialog", { name: "Delete this investigation?" });
 };
 
+// Enter on the focused button closes it without deleting, and returns focus
+// to the menu's trigger.
+const expectDismissedByEnter = async (
+  userEvent: Parameters<NonNullable<Story["play"]>>[0]["userEvent"],
+) => {
+  await userEvent.keyboard("{Enter}");
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  await expect(deleted).not.toHaveBeenCalled();
+  await waitFor(() => expect(screen.getByRole("button", { name: "More actions" })).toHaveFocus());
+};
+
 // A closing dialog stays in the page while it fades, so this waits past
 // that, then checks it never began to close.
 const staysOpen = async (confirmation: HTMLElement) => {
@@ -167,10 +178,7 @@ export const FromAMenu: Story = {
       name: "Cancel",
     });
     await waitFor(() => expect(cancel).toHaveFocus());
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    await expect(deleted).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByRole("button", { name: "More actions" })).toHaveFocus());
+    await expectDismissedByEnter(userEvent);
   },
 };
 
@@ -247,9 +255,6 @@ export const CloseButton: Story = {
     await expect(dialog.getByRole("button", { name: "Delete investigation" })).toHaveFocus();
     await userEvent.tab();
     await expect(dialog.getByRole("button", { name: "Close" })).toHaveFocus();
-    await userEvent.keyboard("{Enter}");
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
-    await expect(deleted).not.toHaveBeenCalled();
-    await waitFor(() => expect(screen.getByRole("button", { name: "More actions" })).toHaveFocus());
+    await expectDismissedByEnter(userEvent);
   },
 };

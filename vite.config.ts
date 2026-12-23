@@ -1,4 +1,5 @@
 import { defineConfig } from "vite-plus";
+import { dependencyOptions, settings } from "./boundaries.config.ts";
 
 export default defineConfig({
   fmt: {},
@@ -10,10 +11,22 @@ export default defineConfig({
   },
   lint: {
     options: { typeAware: true, typeCheck: true },
-    plugins: ["typescript", "unicorn", "oxc", "vitest"],
-    jsPlugins: ["./foundations/design-system/src/lint/plugin.ts"],
+    plugins: ["typescript", "unicorn", "oxc", "vitest", "import"],
+    jsPlugins: [
+      "eslint-plugin-boundaries",
+      "./boundaries.plugin.ts",
+      "@friction/design-system/lint",
+    ],
+    settings,
     categories: { correctness: "error", suspicious: "error" },
     rules: {
+      "boundaries/no-unknown-files": "error",
+      "boundaries/no-unknown-dependencies": "error",
+      "boundaries/dependencies": ["error", dependencyOptions],
+      "friction/reexports": "error",
+      "import/no-cycle": ["error", { ignoreTypes: false }],
+      // Cycle detection needs import declarations to see type dependencies.
+      "typescript/consistent-type-imports": ["error", { disallowTypeAnnotations: true }],
       "typescript/no-explicit-any": "error",
       "typescript/no-misused-promises": "error",
       "typescript/no-unsafe-argument": "error",
@@ -22,22 +35,34 @@ export default defineConfig({
       "typescript/no-unsafe-member-access": "error",
       "typescript/no-unsafe-return": "error",
       "typescript/switch-exhaustiveness-check": "error",
+      // Vitest needs DOM declarations, but this code runs in Node.js.
+      "no-restricted-globals": ["error", "document", "window"],
       "vitest/no-conditional-in-test": "error",
       complexity: ["error", 10],
       "max-depth": ["error", 3],
       "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],
-      "design-system/semantic-tokens": "error",
-      "design-system/no-middle-dot": "error",
     },
     overrides: [
+      // Module augmentations can import the module they extend for its declarations alone.
+      { files: ["**/*.d.ts"], rules: { "import/no-unassigned-import": "off" } },
+      // The design system runs in the browser.
+      { files: ["foundations/design-system/**"], rules: { "no-restricted-globals": "off" } },
       {
-        files: ["tools/**"],
-        // Vitest needs DOM declarations, but these tools run in Node.js.
-        rules: { "no-restricted-globals": ["error", "document", "window"] },
+        // Styles and words in the interface.
+        files: ["foundations/design-system/**", "**/*.tsx"],
+        rules: { "design-system/semantic-tokens": "error", "design-system/no-middle-dot": "error" },
+      },
+      {
+        // Stylesheets and fonts apply when imported.
+        files: [
+          "foundations/design-system/.storybook/preview.tsx",
+          "foundations/design-system/src/fonts.ts",
+        ],
+        rules: { "import/no-unassigned-import": "off" },
       },
       {
         // Features arrange design system components rather than styling them.
-        files: ["apps/**", "capabilities/**"],
+        files: ["app/**", "interfaces/**", "capabilities/**"],
         rules: {
           "design-system/feature-styles": "error",
           "no-restricted-imports": [
@@ -60,11 +85,34 @@ export default defineConfig({
   },
   test: {
     allowOnly: false,
-    projects: [{ extends: true, test: { name: "unit" } }, "foundations/design-system"],
+    // Packages with their own Vite configuration, such as the design system's browser tests.
+    projects: [{ extends: true, test: { name: "unit" } }, "foundations/*/vite.config.ts"],
     coverage: {
-      include: ["tools/**/*.ts", "capabilities/*/src/**/*.ts", "foundations/*/src/**/*.ts"],
-      reporter: ["text"],
-      thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
+      include: [
+        "app/**/*.ts",
+        "interfaces/**/*.ts",
+        // The design system's components are measured through their stories.
+        "foundations/**/*.{ts,tsx}",
+        "capabilities/**/*.ts",
+        "evals/**/*.ts",
+        "examples/**/*.ts",
+        "tools/**/*.ts",
+      ],
+      exclude: [
+        "**/*.stories.tsx",
+        // Storybook's setup is the stories' test harness, and lint loads the
+        // design system's plugin in a subprocess outside Vitest coverage.
+        "foundations/design-system/{.storybook/**,vite.config.ts,src/lint/plugin.ts}",
+      ],
+      // Fallow reads the JSON report to score complex functions by their coverage.
+      reporter: ["text", "json"],
+      thresholds: {
+        lines: 90,
+        branches: 90,
+        functions: 90,
+        statements: 90,
+        "capabilities/*/core/**/*.ts": { lines: 100, branches: 100 },
+      },
     },
   },
 });

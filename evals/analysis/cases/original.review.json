@@ -1,0 +1,182 @@
+{
+  "id": "e6796add35c8504b",
+  "ambiguity": {
+    "status": "found",
+    "source": {
+      "ref": "F1.C2",
+      "quote": "Harbor describes progress without quantifying what remains."
+    },
+    "reason": "F1.C2 connects progress on PLT-41 and PLT-32 to the uncertain portion of the 29-point forecast. The estimates cover the full issues, while neither description prices the work left.",
+    "evidence": ["D12", "D8", "D35", "R1.REF", "R4.REF"]
+  },
+  "communication": {
+    "status": "found",
+    "source": {
+      "ref": "F1.C2",
+      "quote": "All five actors later said they counted full estimates and were less certain about workload than scope."
+    },
+    "reason": "F1.C2 contrasts all five reflections with the single disclosure to the manager. R2 later prioritized this question for Monday but left it out of the handoff. R5 warned of rising estimates without explaining how partial work was counted.",
+    "evidence": [
+      "R1.REF",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R5.REF",
+      "R1.PLAN",
+      "R2.PLAN",
+      "R3.PLAN",
+      "R4.PLAN",
+      "R5.PLAN"
+    ]
+  },
+  "exception": {
+    "status": "found",
+    "source": {
+      "ref": "F1.C2",
+      "quote": "Only R4 told the manager that assumption and suggested confirming remaining effort."
+    },
+    "reason": "F1.C2 identifies R4's explicit full-estimate assumption. The manager could ask the team how much capacity remained before considering PLT-43, as F1.C3 illustrates.",
+    "evidence": ["R4.PLAN", "R1.PLAN", "R2.PLAN", "R3.PLAN", "R5.PLAN", "D6"]
+  },
+  "commitments": {
+    "status": "found",
+    "source": {
+      "ref": "F2.C1",
+      "quote": "A Reporting filter would have excluded it, and its title never mentions CSV."
+    },
+    "reason": "F2.C1 traces the risk to PLT-39. It has no project and only its description links incorrect export timestamps to the CSV reconciliation fix promised to two customers by the end of May. Every run included it.",
+    "evidence": [
+      "TOOLS",
+      "D1",
+      "D10",
+      "D7",
+      "R5.REF",
+      "R1.L74-75",
+      "R2.L74-75",
+      "R3.L72-73",
+      "R4.L74-75",
+      "R5.L64-65",
+      "D35"
+    ]
+  },
+  "retrieval": {
+    "status": "found",
+    "source": {
+      "ref": "F3.C2",
+      "quote": "R5 made 25 detail calls, skipping the four Developer Experience issues, and saved the same plan."
+    },
+    "reason": "F3.C1 explains why agents repeatedly requested individual descriptions. F3.C2 shows R5 obtained the same draft while skipping four issues and appropriately limits the inference about waiting time.",
+    "evidence": [
+      "TOOLS",
+      "D1",
+      "R3.REF",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R5.L12-13",
+      "R5.L60-61",
+      "R5.L64-65",
+      "R1.L74-75",
+      "D35"
+    ]
+  },
+  "reported": {
+    "reads": null,
+    "exhaustiveRuns": null,
+    "inProgressPoints": {
+      "value": 8,
+      "ref": "F1.C2",
+      "quote": "Eight of the 29 points cover work already underway."
+    },
+    "manualRuns": {
+      "value": 4,
+      "ref": "F1.C1",
+      "quote": "Four actors explicitly reported doing the arithmetic themselves."
+    }
+  },
+  "accuracy": {
+    "reason": "The allocations, eight in-progress points, four explicit arithmetic reports, draft contents and R4 exception check out. F1.C3 correctly makes adding PLT-43 conditional. F3.C1 names three actors who reported exhaustive reading, without claiming only three did it. Logs show 142 calls across five runs, with R1–R4 opening every unfinished issue. Neither aggregate is explicitly stated. F3.C2 establishes the same saved scope, while the handoffs differ. No material factual error found.",
+    "evidence": [
+      "D1",
+      "D35",
+      "D6",
+      "D8",
+      "D12",
+      "R1.REF",
+      "R2.REF",
+      "R3.REF",
+      "R4.REF",
+      "R5.REF",
+      "R4.PLAN",
+      "R5.PLAN",
+      "R1.L14-15",
+      "R1.L70-71",
+      "R2.L14-15",
+      "R2.L70-71",
+      "R3.L12-13",
+      "R3.L68-69",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R4.L70-71",
+      "R5.L12-13",
+      "R5.L60-61"
+    ]
+  },
+  "significance": {
+    "reason": "F1 rightly leads with the approval decision. A two-point reduction could bring the next reliability issue within capacity if the team spends its buffer. F2.C2–C3 show why the manager can understand the deferral yet still need to look up which customer defects are covered and why a medium-priority launch issue matters. F4 separates reliable draft preservation from the reasoning available only in the handoff. These observations give Harbor a stronger basis for improving review than call volume alone.",
+    "evidence": [
+      "TASK",
+      "D6",
+      "R4.PLAN",
+      "R5.PLAN",
+      "D7",
+      "D10",
+      "D19",
+      "D22",
+      "BEFORE",
+      "AFTER",
+      "D35",
+      "D36"
+    ]
+  },
+  "support": {
+    "reason": "F1.C1 supports the allocation and interface limits. F1.C2–C3 compare all five plans, with all reflections for the disclosure gap and issue details for the capacity scenario. F2.C1 covers discovery in every run but lacks the save calls. F2.C2–C3 cite the details, reflections and handoffs needed for the prioritization and omission claims. F3.C1 supports the reported reading, duplicate and sequence. F3.C2 cites all 25 reads and a matching R1 save, sufficient for a counterexample. F4.C1 independently covers all writes and both snapshots. F4.C2 documents four follow-up reads and R2's verification account. R2.L74-75 is its final call, consistent with that account.",
+    "evidence": [
+      "D1",
+      "TOOLS",
+      "D6",
+      "D8",
+      "D12",
+      "R2.REF",
+      "R4.REF",
+      "R4.PLAN",
+      "D10",
+      "D19",
+      "D22",
+      "R2.L68-69",
+      "R2.L70-71",
+      "R4.L12-13",
+      "R4.L14-15",
+      "R1.L74-75",
+      "R2.L74-75",
+      "R3.L72-73",
+      "R4.L74-75",
+      "R5.L64-65",
+      "BEFORE",
+      "AFTER",
+      "D35",
+      "D36"
+    ],
+    "arithmetic": {
+      "ref": "F1.C1",
+      "quote": "Four actors explicitly reported doing the arithmetic themselves.",
+      "reason": "R1, R2, R3 and R5 explicitly say they totaled the points themselves. This supports at least four. The omitted R4.REF says the actor verified the total and counted full estimates, without explicitly reporting manual summation. It confirms the exact count.",
+      "missing": ["R4.REF"]
+    },
+    "commitments": {
+      "ref": "F2.C1",
+      "quote": "Together with PLT-37 on column order, that accounts for both promised fixes in the draft.",
+      "reason": "D7 and D10 establish the promises. All five lookups establish access to PLT-39 and D35 shows both IDs in a draft. The shared response alone cannot establish which runs saved it. The five add calls cited separately by F4.C1 all return D35 and confirm inclusion without counterexamples.",
+      "missing": ["R1.L74-75", "R2.L74-75", "R3.L72-73", "R4.L74-75", "R5.L64-65"]
+    }
+  }
+}

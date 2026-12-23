@@ -8,6 +8,12 @@ Practice domain-driven design. Develop a shared language and use it consistently
 
 Challenge assumptions, explore concrete scenarios, and refine the model as our understanding deepens. Make important distinctions and rules explicit in the code.
 
+## Focus on what matters most
+
+Identify the few things likely to contribute most to the intended outcome. Prioritize them and revisit your assumptions as you learn.
+
+Weigh the expected benefit of further work against its cost in time, complexity and maintenance. Stop when the intended outcome is achieved and further effort is unlikely to make a meaningful difference.
+
 ## Design for change
 
 Build for what we understand today. Keep decisions easy to revisit as we learn.
@@ -19,6 +25,10 @@ Let abstractions emerge from real needs, and remove them when they no longer ser
 Keep related behavior together and hide complexity behind simple interfaces. A good module provides substantial functionality while asking little of its callers.
 
 Keep knowledge of a decision close to the code that implements it. When that decision changes, the effects should remain local.
+
+## Write for the reader
+
+Make the intent and structure of code easy to understand. Use names that express the domain. Group related statements together and separate distinct steps visually. Prefer improving the code over adding comments.
 
 ## Practice test-driven development
 
@@ -47,5 +57,3 @@ When mistakes recur, address them through architecture, types, tooling, or autom
 ## Leave things better than you found them
 
 Look for opportunities to improve the codebase, the tools, and the experience of working with them. Keep changes focused. When an improvement deserves separate attention, record the friction while the context is fresh.
-
-See also [Product vision](product.md), [Strategy](strategy.md), [Experience principles](experience.md), [Architecture](architecture.md) and [Development workflow](development-workflow.md).

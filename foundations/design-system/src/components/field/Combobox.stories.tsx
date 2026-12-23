@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Reading } from "../layout/Layout.tsx";
-import { part, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import { part, settled } from "../testing.ts";
+import { expectInvalid } from "./testing.ts";
 import { Combobox } from "./Combobox.tsx";
 
 const scenarios = [
@@ -100,9 +101,6 @@ export const Invalid: Story = {
   args: { error: "Choose the scenario the actors should try." },
   play: async ({ canvas, canvasElement }) => {
     const input = canvas.getByRole("combobox", { name: "Scenario" });
-    await expect(input).toHaveAttribute("aria-invalid", "true");
-    await expect(getComputedStyle(input.parentElement!).borderTopColor).toBe(
-      whenForced(systemColor("CanvasText"), resolvedColor("error.edge", canvasElement)),
-    );
+    await expectInvalid(input, input.parentElement!, canvasElement);
   },
 };
