@@ -10,11 +10,25 @@ import { serverCredentials } from "../runtime/local/credentials.ts";
 import { commandLine, executeCli } from "../entrypoints/cli.ts";
 import { expect, test, vi } from "vite-plus/test";
 
+const preload = join(import.meta.dirname, "../testing/client-only.ts");
+
+test.each([
+  "app/assembly/server.ts",
+  "foundations/database/migrations.ts",
+  "interfaces/cli/server.ts",
+  "interfaces/cli/workspaces/server.ts",
+  "capabilities/workspaces/persistence/workspaces.ts",
+])("the CLI test guard rejects a direct import of %s", (file) => {
+  const entry = join(import.meta.dirname, "../..", file);
+  const result = spawnSync(process.execPath, ["--import", preload, entry], { encoding: "utf8" });
+  expect(result.status).toBe(1);
+  expect(result.stderr).toContain("CLI client loaded server code: " + file);
+});
+
 test("help uses the running CLI from another project without loading the server", () => {
   using project = mkdtempDisposableSync(join(tmpdir(), "friction-entry-"));
   const cli = join(import.meta.dirname, "../entrypoints/cli.ts");
   function run(...args: string[]) {
-    const preload = join(import.meta.dirname, "../testing/client-only.ts");
     const result = spawnSync(process.execPath, ["--import", preload, cli, ...args], {
       cwd: project.path,
       encoding: "utf8",
