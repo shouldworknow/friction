@@ -22,6 +22,16 @@ test("verification accepts fully tested code", () => {
   assert.strictEqual(result.status, 0, result.output);
 });
 
+test("verification requires a reason for Fallow exceptions", () => {
+  const result = verifyWorkspace({
+    ...covered,
+    "tools/sign.ts": `// fallow-ignore-next-line complexity\n${sign}`,
+  });
+  assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toContain("suppression is missing a reason");
+  expect(result.output).toContain("tools/sign.ts");
+});
+
 test("a failing assertion fails verification even with full coverage", () => {
   const result = verifyWorkspace({
     ...covered,
@@ -264,6 +274,14 @@ test("average coverage cannot hide a complex function without tests", () => {
   expect(complex.output).not.toContain("does not meet");
   expect(complex.output).toMatch(/30\.0 ! CRAP/);
   expect(complex.output).toContain("tools/fee.ts");
+});
+
+test("verification rejects another complex function missing from the coverage report", () => {
+  // Like the lint plugin, root configuration runs outside the test suite.
+  const result = verifyWorkspace({ ...covered, "fee.config.ts": untested(4) });
+  assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toContain("fee.config.ts");
+  expect(result.output).toContain("Unmatched-coverage gate failed");
 });
 
 function nestedLoops(extra = "") {

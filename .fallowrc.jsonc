@@ -1,13 +1,29 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
+  "rules": { "require-suppression-reason": "error" },
   // Lint limits cyclomatic complexity, nesting and function length.
   "health": {
     "maxCognitive": 15,
     // CRAP is complexity² × (1 - coverage)³ + complexity. Reaching 30 fails.
     "maxCrap": 30,
     "coverage": "coverage/coverage-final.json",
-    // Tests run boundaries.plugin.ts through lint in a subprocess, where coverage cannot see it.
     "crapCoverage": "measured",
+    "failOnUnmatchedCoverage": true,
+    "thresholdOverrides": [
+      {
+        "files": ["boundaries.plugin.ts"],
+        "functions": [
+          "unwrap",
+          "constantAlias",
+          "importedSource",
+          "check",
+          "ExportNamedDeclaration",
+        ],
+        // With cyclomatic complexity capped at 10, the highest estimate is 10² + 10.
+        "maxCrap": 111,
+        "reason": "Lint exercises these functions in a subprocess outside Vitest coverage.",
+      },
+    ],
   },
   "duplicates": {
     "minTokens": 50,
