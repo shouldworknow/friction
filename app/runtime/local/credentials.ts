@@ -83,8 +83,7 @@ export function prepareDirectory(database: string, dev: boolean) {
       checkDirectory(root);
       const exists = lstatSync(join(root, "developer.token"), { throwIfNoEntry: false });
       const secret = exists ? key(root, dev) : undefined;
-      mkdirSync(database, { recursive: true, mode: 0o700 });
-      checkDirectory(database);
+      if (lstatSync(database, { throwIfNoEntry: false })) checkDirectory(database);
       return secret;
     },
     catch: (error) =>

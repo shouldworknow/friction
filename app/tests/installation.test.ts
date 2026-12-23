@@ -179,3 +179,30 @@ test("serve explains a divergent migration history and leaves the server offline
   expect(existsSync(join(data.path, "runtime"))).toBe(false);
   expect(existsSync(join(directory, "postmaster.pid"))).toBe(false);
 }, 20_000);
+
+test("an existing credential prevents replacing a missing or empty database", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-restore-"));
+  const directory = join(data.path, "postgres");
+  const original = join(data.path, "original");
+  const run = (...args: string[]) =>
+    Effect.runPromise(
+      Effect.scoped(
+        Effect.gen(function* () {
+          const url = yield* start(data.path, 0);
+          return yield* executeCli(directory, args, data.path, Number(url.port));
+        }),
+      ),
+    );
+  const selected = await run("init");
+  const token = readFileSync(join(data.path, "developer.token"));
+  renameSync(directory, original);
+  const attempt = () => Effect.runPromise(Effect.flip(Effect.scoped(start(data.path, 0))));
+  expect(await attempt()).toContain("Restore");
+  expect(existsSync(directory)).toBe(false);
+  mkdirSync(directory, { mode: 0o700 });
+  expect(await attempt()).toContain("Restore");
+  expect(existsSync(join(directory, "PG_VERSION"))).toBe(false);
+  expect(readFileSync(join(data.path, "developer.token"))).toEqual(token);
+  renameSync(original, directory);
+  expect(await run("workspace", "current")).toBe(selected);
+}, 20_000);

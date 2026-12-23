@@ -3,7 +3,7 @@ import { Effect, Layer } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { migrateDatabase } from "../../database/migrate.ts";
 import { createDeveloperCredential, prepareDirectory } from "./credentials.ts";
-import { openCluster } from "./postgres.ts";
+import { MissingCluster, openCluster } from "./postgres.ts";
 
 // Only initialize identity after this launch ran initdb successfully. Older
 // databases without this table must stay untouched.
@@ -38,10 +38,14 @@ const verifyEnvironment = Effect.fn(function* (dev: boolean, initialized: boolea
 
 export const openInstallation = Effect.fn(function* (directory: string, dev: boolean) {
   const existing = yield* prepareDirectory(directory, dev);
-  const { config, initialized } = yield* openCluster(directory).pipe(
-    Effect.mapError(
-      () =>
-        "Cannot start PostgreSQL. Check the data directory and whether Friction is already running.",
+  const { config, initialized } = yield* openCluster(
+    directory,
+    existing ? "existing" : "createIfMissing",
+  ).pipe(
+    Effect.mapError((error) =>
+      error instanceof MissingCluster
+        ? "Found developer.token but the database is missing. Restore the original postgres/ directory or select a fresh data directory."
+        : "Cannot start PostgreSQL. Check the data directory and whether Friction is already running.",
     ),
   );
   const database = yield* Layer.build(PgClient.layer(config));

@@ -52,6 +52,8 @@ Friction provisions a private developer credential on first startup. Keep the da
 
 If `developer.token` goes missing, restart Friction in the original environment. After verifying the database, Friction reports that it created a replacement. Workspaces and project links survive recovery. If Friction rejects an existing credential, check its ownership, permissions and contents before restarting.
 
+If `developer.token` exists but the database is missing, Friction stops. Check the mount or restore the original `postgres/` directory before restarting.
+
 Friction refuses to open databases with no recorded environment. This includes older databases and a first startup interrupted between PostgreSQL initialization and recording the environment. Leave the old directory intact. To start fresh, set `FRICTION_DATA_DIR` (installed) or `FRICTION_DEV_DATA_DIR` (development) to a new directory for both the server and CLI. The new instance starts empty. There is no migration for unidentified databases.
 
 ## Use a local secret across worktrees
