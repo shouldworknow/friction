@@ -58,9 +58,13 @@ Friction refuses to open databases with no recorded environment. This includes o
 
 ### Connect Codex to a Workspace
 
-Run `vp run friction setup codex` from this checkout. Copy the printed `[mcp_servers.friction]` block into the indicated `config.toml`. Setup works offline, leaves your configuration untouched and grants no access. Repeat setup if the checkout, Node executable, port or data directory changes.
+Run `vp run friction setup codex` from this checkout. Setup works offline, leaves your configuration untouched and grants no access. Add the printed `[mcp_servers.friction]` block to the indicated `config.toml`. If it already exists, update its settings in place. Repeat setup if the checkout, Node executable, port or data directory changes.
 
-Run the commands below from the project directory using the [CLI path set above](#create-and-select-a-local-workspace). Check the selected Workspace before granting read access to **all current and future Sources** in it. Projects linked to the same Workspace share its grants.
+Start Friction, restart Codex in your project and check `/mcp`. Discovery works without a grant. Expect an empty tool list until Source tools are available. You can stop here.
+
+#### Grant read access when needed
+
+From the project directory, check the selected Workspace using the [CLI path set above](#create-and-select-a-local-workspace). A grant covers **all current and future Sources** in that Workspace. All projects linked to the Workspace share the grant.
 
 ```sh
 "$friction_node" "$friction_cli" workspace current
@@ -68,11 +72,13 @@ Run the commands below from the project directory using the [CLI path set above]
 "$friction_node" "$friction_cli" access status codex
 ```
 
-Restart Codex in that project and check `/mcp`. This version accepts MCP connections and returns an empty tool list. Discovery leaves the last successful tool call at `Never`.
+Reconnect Codex after granting access. Discovery leaves the last successful tool call at `Never`.
 
-Codex runs the generated `mcp headers` helper to select a grant. Keep helper output private. It contains a bearer credential when a grant is available. Keep the global helper project-aware. Adding `--workspace harbor` to it would select Harbor for every project, including unlinked ones. Use that override only for a dedicated Codex session and match it on access commands. To manage another grant independently, use `setup codex --client review` and replace `codex` with `review` in the access commands. Client names label grants and do not verify application identity.
+Codex runs the generated `mcp headers` helper to select a grant. Keep helper output private. It contains a bearer credential when a grant is available. Keep the global helper project-aware. Adding `--workspace harbor` to it would select Harbor for every project, including unlinked ones. Use that override only for a dedicated Codex session and match it on access commands.
 
-Use `access list` to inspect all grants in the selected Workspace. Run `access revoke codex` to stop reads, including on existing sessions. Repeating a grant keeps its credential. To replace a missing or invalid credential, revoke it and grant again. Reconnect after granting, switching Workspaces or restarting Friction.
+Client names label grants and do not verify application identity. Updating the helper with `setup codex --client review` switches all projects using that entry to the `review` grant. Use `review` in the access commands too. To keep both clients, give the second configuration a distinct server name such as `[mcp_servers.friction_review]`.
+
+Use `access list` to inspect all grants in the selected Workspace. Run `access revoke codex` to stop reads, including on existing sessions. Repeating a grant keeps its credential. To replace a missing or invalid credential, revoke it and grant again. Reconnect after switching Workspaces or restarting Friction.
 
 For the [development instance](#run-installed-and-development-instances-side-by-side), run `vp run friction --dev setup codex`. Its separate `friction_dev` entry is disabled by default. Use `--dev` before Workspace and access commands and start Codex with `codex -c mcp_servers.friction_dev.enabled=true` to enable that entry for one session.
 

@@ -30,11 +30,17 @@ test("setup prints project-aware Codex configuration offline without granting ac
     ),
   );
   expect(result).toContain("~/.codex/config.toml");
-  expect(result).toContain("[mcp_servers.friction]");
+  expect(result).toContain("Add or update");
+  expect(result).toContain("Use only one [mcp_servers.friction] block");
+  expect(result).toContain("Changing --client replaces the client for all projects");
+  expect(result).toContain("\n[mcp_servers.friction]\n");
   expect(result).toContain("http://127.0.0.1:5219/mcp");
   expect(result).toContain("http_headers_helper");
   expect(result).toContain("mcp headers --client review");
+  expect(result).toMatch(/check \/mcp\b.*workspace current.*Optional.*access grant review/s);
   expect(result).toContain("cli.ts' access grant review");
+  expect(result).toContain("all projects linked to this Workspace");
+  expect(result).toContain("future imports");
   expect(result).not.toContain("--install-skill");
   await expect(
     Effect.runPromise(executeCli(join(local.path, "postgres"), ["setup", "codex"], local.path, 0)),
@@ -146,6 +152,24 @@ test("access commands explain scope, repeated grants, recovery and last use in t
   expect(await access("list")).toContain("No grants");
 });
 
+test.each(["missing", "invalid"])(
+  "repeating a grant explains why reads fail when the credential is %s",
+  async (credential) => {
+    using local = mkdtempDisposableSync(join(tmpdir(), "friction-credential-"));
+    await using api = await serve(join(local.path, "postgres"));
+    api.respond({
+      workspace: { id: "ba9e8786-afab-4dfb-b903-2cc92ab5e0dc", name: "Team space" },
+      grants: [{ client: "review", grantedAt: "2026-01-01", lastUsedAt: null, credential }],
+      changed: false,
+    });
+    const output = await api.run("access", "grant", "review");
+    expect(output.split("\n")[0]).toBe(
+      `A grant exists for review in Workspace Team space, but its credential is ${credential}. Replace it to enable reads.`,
+    );
+    expect(output).toMatch(/access revoke review.*access grant review/s);
+  },
+);
+
 test("ambiguous or invalid commands fail before connecting", async () => {
   using local = mkdtempDisposableSync(join(tmpdir(), "friction-invalid-"));
   const database = join(local.path, "postgres");
@@ -198,7 +222,8 @@ test("development setup is opt-in and pins its helper to the development instanc
       executeCli(join(local.path, "postgres"), ["setup", "codex"], local.path, port, true),
     );
   const result = await setup(5910);
-  expect(result).toContain("[mcp_servers.friction_dev]");
+  expect(result).toContain("Use only one [mcp_servers.friction_dev] block");
+  expect(result).toContain("\n[mcp_servers.friction_dev]\n");
   expect(result).toContain("enabled = false");
   expect(result).toContain("codex -c mcp_servers.friction_dev.enabled=true");
   expect(result).toContain("http://127.0.0.1:5910/mcp");

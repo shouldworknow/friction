@@ -18,27 +18,31 @@ function setup(settings: CliSettings, client: string) {
   const helper = cli + " mcp headers --client " + client;
   const home = process.env["CODEX_HOME"];
   const config = join(home ? resolve(home) : "~/.codex", "config.toml");
-  return `Add this to ${config} for all projects. This grants no access.
+  const entry = dev ? "[mcp_servers.friction_dev]" : "[mcp_servers.friction]";
+  return `Add or update this entry in ${config}. This grants no access.
+Use only one ${entry} block. Changing --client replaces the client for all projects using this entry.
 
-${dev ? "[mcp_servers.friction_dev]\nenabled = false" : "[mcp_servers.friction]"}
+${entry}${dev ? "\nenabled = false" : ""}
 url = "http://127.0.0.1:${port}/mcp"
 http_headers_helper = ${JSON.stringify(helper)}
 
 Start the server in a separate terminal if needed.
   ${serverCommand(settings)}
 
+${dev ? "Start Codex with codex -c mcp_servers.friction_dev.enabled=true" : "Restart Codex"} in the project and check /mcp.
+Discovery needs no grant. Expect an empty tool list until Source tools are available.
+
 In your project directory, check the selected Workspace.
   ${cli} workspace current
 If you need a new Workspace, create and link it here.
   ${cli} init
 
-To allow ${client} to read all Sources in that Workspace, including future imports, run
+Optional access for ${client}
+Grant only when needed. This allows reads of all Sources, including future imports,
+across all projects linked to this Workspace.
   ${cli} access grant ${client}
-
-${dev ? "Start Codex with codex -c mcp_servers.friction_dev.enabled=true" : "Restart Codex"} in the project and check /mcp.
-This version supports MCP connections and discovery. Source tools are not yet available.
-Check the grant with
-  ${cli} access status ${client}`;
+  ${cli} access status ${client}
+Reconnect Codex after granting access.`;
 }
 
 function parseAccess(positionals: string[], name: string | undefined) {
@@ -97,6 +101,13 @@ const report = Schema.Struct({
   changed: Schema.Boolean,
 });
 
+function grantTitle(where: string, grant: (typeof report.Type.grants)[number], changed: boolean) {
+  const { client, credential } = grant;
+  if (credential !== "ready")
+    return `A grant exists for ${client} in ${where}, but its credential is ${credential}. Replace it to enable reads.`;
+  return `${client} ${changed ? "now" : "already"} has read access to all Sources in ${where}, including future imports.`;
+}
+
 function describe(
   settings: CliSettings,
   command: ReturnType<typeof parseAccess>,
@@ -105,14 +116,12 @@ function describe(
   const where = "Workspace " + workspace.name;
   if (command.action === "revoke" && changed)
     return `Revoked access for ${command.client} in ${where}.`;
-  if (!grants.length) {
+  const [first] = grants;
+  if (!first) {
     if (command.action === "list") return `No grants in ${where}.`;
     return `No grant for ${command.client} in ${where}. Only a developer should decide whether to grant access.`;
   }
-  const title =
-    command.action === "grant"
-      ? `${command.client} ${changed ? "now" : "already"} has read access to all Sources in ${where}, including future imports.`
-      : where;
+  const title = command.action === "grant" ? grantTitle(where, first, changed) : where;
   const lines = grants.map(({ client, credential, grantedAt, lastUsedAt }) => {
     const status = `${client}  Granted ${grantedAt}  Credential ${credential}  Last successful tool call ${lastUsedAt ?? "Never"}`;
     if (credential === "ready") return status;
