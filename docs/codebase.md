@@ -35,6 +35,8 @@ Use `tests/` for behavior tests. See [working across module boundaries](developm
 
 [Access](../capabilities/access/operations/access.ts) authenticates the caller and issues permissions for the duration of a request. Check the permission for the operation before reading or writing data. Use the Workspace ID returned by that check to scope queries.
 
+[Ingestion](../capabilities/ingestion/README.md) reads one selected Codex session after checking developer access. It prepares masked Records for review and keeps the preview in memory until confirmation, cancellation or expiry.
+
 [Sources](../capabilities/sources/operations/changes.ts) previews an import against the selected Workspace, its active grants and the saved history. Confirmation rechecks all three under lock. If any differ, ask for a new preview. An import can append Records to a matching history. It cannot replace earlier evidence.
 
 For table ownership, migrations and generated types, see [changing a database schema](development.md#change-a-database-schema).

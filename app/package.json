@@ -21,6 +21,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@friction/ingestion": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:",
     "@types/pg": "catalog:",
     "drizzle-kit": "catalog:",
