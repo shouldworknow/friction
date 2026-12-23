@@ -97,7 +97,7 @@ export const toast = defineStrictSlotRecipe({
     // Centred on the title's first line.
     icon: { display: "flex", alignItems: "center", height: "line" },
     text: { display: "flex", flexDirection: "column", gap: "1", flex: "1", minWidth: "0" },
-    title: { margin: "0", fontWeight: "medium", color: "text.default" },
+    title: { margin: "0", textStyle: "label.14", color: "text.default" },
     description: { margin: "0", color: "text.muted" },
     // Centred on the title's first line, as the icon is.
     actions: {

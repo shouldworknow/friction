@@ -11,7 +11,7 @@ export const progress = defineStrictSlotRecipe({
   base: {
     root: { display: "flex", flexDirection: "column", gap: "2", textStyle: "interface.13" },
     header: { display: "flex", justifyContent: "space-between", gap: "4" },
-    label: { color: "text.default", fontWeight: "medium" },
+    label: { textStyle: "label.13", color: "text.default" },
     value: { color: "text.muted", fontVariantNumeric: "tabular-nums" },
     // Four pixels high inside its edge, which Base UI gives the indicator too.
     track: {

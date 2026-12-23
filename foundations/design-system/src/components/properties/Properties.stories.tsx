@@ -18,7 +18,6 @@ const meta = {
 
 export default meta;
 
-// Where each element starts, once each.
 // The actor's configuration and a run, for an investigation.
 function Configuration() {
   return (

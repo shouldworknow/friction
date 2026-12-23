@@ -7,7 +7,8 @@ import type { Contract } from "../contract.ts";
 const Styles = createContext(tabs());
 
 // Tabs are styled for a horizontal list only, and tell their views apart by
-// strings, which Base UI leaves untyped.
+// strings, which Base UI leaves untyped. A root's type doesn't reach its tabs,
+// so each tab's value is only checked to be a string.
 export type TabsRootProps<Value extends string = string> = Omit<
   Contract<ComponentProps<typeof BaseTabs.Root>>,
   "orientation" | "value" | "defaultValue" | "onValueChange"
@@ -15,8 +16,11 @@ export type TabsRootProps<Value extends string = string> = Omit<
   /** The open view's tab, when it's controlled. */
   value?: Value;
   defaultValue?: Value;
-  /** Called with the tab a person opens. */
-  onValueChange?: (value: Value) => void;
+  /**
+   * Called with the tab that opens, and why, such as a person choosing it
+   * rather than the open tab going away.
+   */
+  onValueChange?: (value: Value, details: BaseTabs.Root.ChangeEventDetails) => void;
   /**
    * `underline` shows views of one thing, such as a finding's summary and
    * evidence. `segmented` switches between parallel things of one kind, such
@@ -71,8 +75,8 @@ function Root<Value extends string>({ appearance, onValueChange, ...props }: Tab
       <BaseTabs.Root
         {...props}
         // Base UI reports no tab once none it could open is left, which leaves nothing to call with.
-        onValueChange={(value: Value | null) => {
-          if (value !== null) onValueChange?.(value);
+        onValueChange={(value: Value | null, details) => {
+          if (value !== null) onValueChange?.(value, details);
         }}
         className={styles.root}
       />

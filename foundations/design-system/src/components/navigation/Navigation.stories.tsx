@@ -1,7 +1,7 @@
-import { conceptIcons } from "../icon/concepts.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, waitFor, within } from "storybook/test";
 
+import { conceptIcons } from "../icon/concepts.ts";
 import {
   computedStyle,
   focusedControlStyle,

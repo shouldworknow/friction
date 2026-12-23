@@ -64,7 +64,7 @@ Define primitive color scales in OKLCH so steps are perceptually consistent. Giv
 
 Use neutral grays, without hue, and a near-black dark theme. Use mulberry as the accent, for Friction’s icon, its interpretation, the primary action of a dialog or form, and the flag that marks the goal in a drawing. Keep the spark, a hot pink, for marking a finding and nothing else, such as the finding that matters most or the step it points to, and the sparks of Friction’s icon: never an action, a status or text, so it stays the one hot thing on a screen. Friction’s words about a finding stay in the accent, as its interpretation. In dark, make the primary action tonal, a deep fill with light text and a 3:1 edge, so it doesn’t glare. Keep selection, the current item and links neutral or quiet: links use a low-chroma color with a subtle underline. Fill the current item a step past hover, so the two never look alike. Fill a checked checkbox in the strongest neutral, and mark a checked radio button with a ring and a dot in it. Use red for errors a person can fix, amber for what needs attention, such as an interrupted run, and green for success, each alongside an icon and words. Draw every component’s tones from one set: neutral, success, warning and error for messages and outcomes, each with a text color, a surface and an edge, and Friction’s interpretation for what it classifies, such as a hypothesis. Tint badges, notices and toasts with their tone’s surface, so the tone shows at a glance; a neutral one keeps its material’s fill. Red also marks actions that can’t be undone, such as deleting. Use red for nothing else.
 
-Build semantic roles on top of the scales, keeping selection distinct from emphasis. Components and features use semantic roles only. Design and verify light and dark themes together, following the system setting unless the developer overrides it for the page or a section.
+Build semantic roles on top of the scales, sharing a value only between roles that mean the same. Components and features use semantic roles only. Design and verify light and dark themes together, following the system setting unless the developer overrides it for the page or a section.
 
 Identify runs by number rather than color: they repeat a scenario, so a color would carry no meaning. Apply a categorical palette in a fixed order to distinguish actors, and a diverging palette for comparisons. Size charts to their surface rather than to fixed dimensions.
 
@@ -73,7 +73,7 @@ Identify runs by number rather than color: they repeat a scenario, so a color wo
 Use IBM Plex Sans for interface and reading text and IBM Plex Mono for records. Set identifiers in IBM Plex Mono, which keeps characters such as 0 and O, or I and l, distinct, except where a citation follows text, which it matches, as in writing. Name text styles by role and size in pixels, such as `interface.14`, using weight and size for hierarchy, and let each role carry its weight rather than adding one:
 
 - **Interface** for controls and compact information.
-- **Label**, medium, for what names a control, a field or a group.
+- **Label**, medium, for what names something, such as a control, a field, a group or a key.
 - **Reading** for findings, explanations and other prose.
 - **Heading**, medium, for what titles a page, a section or a finding.
 - **Record** for records, identifiers and code.

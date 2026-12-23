@@ -4,6 +4,7 @@ import { Children, createContext, type ReactNode, use } from "react";
 
 import { cx } from "../../../styled-system/css";
 import { navigation, sidebarButton } from "../../../styled-system/recipes";
+import { formatCount, formatNumber } from "../figures/format.ts";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { useFollow } from "../link/Link.tsx";
 import { Menu } from "../menu/Menu.tsx";
@@ -137,12 +138,10 @@ function Item({ href, icon, count, current, sublist, children }: NavigationItemP
           {count !== undefined && (
             <>
               <span aria-hidden className={styles.count}>
-                {count}
+                {formatNumber(count)}
               </span>
               {/* Heard with a unit, rather than as a bare number. */}
-              <span
-                className={styles.spoken}
-              >{`(${count} ${count === 1 ? "item" : "items"})`}</span>
+              <span className={styles.spoken}>{`(${formatCount(count, "item", "items")})`}</span>
             </>
           )}
         </a>

@@ -231,8 +231,8 @@ function written(node: JsonNode): string {
 }
 
 function counted(kind: JsonNode["kind"], length: number): string {
-  if (kind === "array") return `[${length} ${length === 1 ? "item" : "items"}]`;
-  return `{${length} ${length === 1 ? "key" : "keys"}}`;
+  if (kind === "array") return `[${formatCount(length, "item", "items")}]`;
+  return `{${formatCount(length, "key", "keys")}}`;
 }
 
 // While it's closed, an array by its length, and an object by its first members.

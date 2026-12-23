@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
+import { token } from "../../../styled-system/tokens";
 import { Reading, Stack } from "../layout/Layout.tsx";
 import {
   forcedColors,
@@ -123,6 +124,26 @@ export const Open: Story = {
       .getBoundingClientRect();
     await expect(Math.round(list.left)).toBe(Math.round(field.left));
     await expect(list.width).toBeGreaterThanOrEqual(field.width);
+  },
+};
+
+/** An option that isn't available fades and can't be chosen. */
+export const UnavailableOption: Story = {
+  name: "Unavailable option",
+  tags: ["!dev", "!autodocs"],
+  args: {
+    label: "Scenario",
+    options: [scenarios[0]!, { ...scenarios[1]!, disabled: true }, scenarios[2]!],
+    onValueChange: fn(),
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("combobox", { name: "Scenario" }));
+    const unavailable = await screen.findByRole("option", { name: "Triage new issues" });
+    await expect(unavailable).toHaveAttribute("aria-disabled", "true");
+    await settled();
+    await expect(getComputedStyle(unavailable).opacity).toBe(token("opacity.disabled"));
+    await userEvent.click(unavailable);
+    await expect(args.onValueChange).not.toHaveBeenCalled();
   },
 };
 

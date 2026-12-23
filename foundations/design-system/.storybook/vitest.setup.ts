@@ -40,12 +40,16 @@ afterEach(async ({ expect, task, story }) => {
   await document.fonts.ready;
   if (!popupOpen(canvas)) {
     // Stories render in a frame the window's size, and the browser paints
-    // nothing beyond it, so a taller story needs a taller frame.
+    // nothing beyond it, so a taller story needs a taller frame. Its height
+    // rounds up, since capturing even part of a pixel beyond the frame drops
+    // forced colors, from then on.
     const { innerWidth: width, innerHeight: height } = window;
-    const tall = canvas.scrollHeight > height;
-    if (tall) await page.viewport(width, canvas.scrollHeight);
+    const storyHeight = Math.ceil(canvas.getBoundingClientRect().height);
+    const tall = storyHeight > height;
+    if (tall) await page.viewport(width, storyHeight);
     try {
       await expect(page.elementLocator(canvas)).toMatchScreenshot(task.name);
+      await expectForcedColorsKept();
     } finally {
       if (tall) await page.viewport(width, height);
     }
@@ -58,6 +62,7 @@ afterEach(async ({ expect, task, story }) => {
   document.body.append(whole);
   try {
     await expect(page.elementLocator(whole)).toMatchScreenshot(task.name);
+    await expectForcedColorsKept();
   } finally {
     whole.remove();
   }
@@ -74,4 +79,37 @@ function popupOpen(canvas: Element): boolean {
       !child.hasAttribute("data-announcer") &&
       child.childElementCount > 0,
   );
+}
+
+// Capturing beyond the frame, even part of a pixel, makes Chromium capture
+// without forced colors from then on, while computed styles still show them,
+// so a screenshot would record the dark theme in their place. A magenta probe
+// captured afterwards comes out in a system color only while they still apply.
+async function expectForcedColorsKept(): Promise<void> {
+  if (!forcedColors()) return;
+  const probe = document.createElement("div");
+  probe.style.cssText =
+    "position: fixed; top: 0; left: 0; z-index: 2147483647; width: 8px; height: 8px; background-color: rgb(255, 0, 255)";
+  document.body.append(probe);
+  let base64: string;
+  try {
+    base64 = await page.screenshot({ element: probe, save: false });
+  } finally {
+    probe.remove();
+  }
+  const image = new Image();
+  image.src = `data:image/png;base64,${base64}`;
+  await image.decode();
+  const pixel = document.createElement("canvas");
+  pixel.width = 1;
+  pixel.height = 1;
+  const context = pixel.getContext("2d");
+  if (context === null) throw new Error("No canvas to read the probe with.");
+  context.drawImage(image, 4, 4, 1, 1, 0, 0, 1, 1);
+  const [red, green, blue] = context.getImageData(0, 0, 1, 1).data;
+  if (red === 255 && green === 0 && blue === 255) {
+    throw new Error(
+      "The screenshot was captured without forced colors, so it shows the dark theme.",
+    );
+  }
 }

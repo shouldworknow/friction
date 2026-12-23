@@ -138,6 +138,12 @@ export const choice = defineStrictSlotRecipe({
       color: "text.default",
       cursor: "pointer",
       _disabled: { cursor: "not-allowed" },
+      // One option that isn't available, in a group that is, fades while its
+      // hint, which says why, stays readable.
+      "&:not([data-disabled]):has(> [data-disabled])": {
+        cursor: "not-allowed",
+        opacity: "disabled",
+      },
     },
     control: {
       display: "inline-flex",

@@ -1,8 +1,8 @@
-import { conceptIcons } from "../icon/concepts.ts";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen } from "storybook/test";
 
 import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
+import { conceptIcons } from "../icon/concepts.ts";
 import { Menu } from "../menu/Menu.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
 import { Table } from "../table/Table.tsx";

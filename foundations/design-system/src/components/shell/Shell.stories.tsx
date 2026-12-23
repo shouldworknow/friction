@@ -1,4 +1,3 @@
-import { conceptIcons } from "../icon/concepts.ts";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { ChevronLeft, ChevronRight, BookOpen, LogOut, Settings, Users } from "lucide-react";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
@@ -7,6 +6,7 @@ import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
 import { Button } from "../button/Button.tsx";
 import { CommandPaletteTrigger } from "../command/CommandPaletteTrigger.tsx";
 import { Dialog } from "../dialog/Dialog.tsx";
+import { conceptIcons } from "../icon/concepts.ts";
 import { Reading, Stack } from "../layout/Layout.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { Navigation } from "../navigation/Navigation.tsx";
@@ -18,6 +18,7 @@ import {
   focusedControlStyle,
   forcedColors,
   keysShown,
+  lefts,
   onPlatform,
   openTooltip,
   part,
@@ -37,7 +38,6 @@ const meta = {
     "Shell.Main": Shell.Main,
     "Shell.Pane": Shell.Pane,
   },
-  tags: ["draft"],
   beforeEach: onPlatform("windows"),
 } satisfies Meta<typeof Shell.Root>;
 
@@ -493,8 +493,7 @@ export const WorkspaceMenu: Story = {
       await expect(screen.getByRole("group", { name: "Switch workspace" })).toBeInTheDocument();
       // Every label lines up, in each group, whether or not an icon leads it.
       const labels = [...menu.querySelectorAll(part("menu", "label"))];
-      const lefts = new Set(labels.map((label) => label.getBoundingClientRect().left));
-      await expect(lefts.size).toBe(1);
+      await expect(lefts(labels).size).toBe(1);
       await userEvent.keyboard("{Escape}");
       await waitFor(() => expect(menu).not.toBeInTheDocument());
       await expect(trigger).toHaveFocus();

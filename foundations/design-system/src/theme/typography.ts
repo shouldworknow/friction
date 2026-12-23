@@ -31,7 +31,7 @@ export const typography = defineTokens({
 
 /** Text styles, named by role and size in pixels, such as `interface.14`. */
 export const textStyles = defineTextStyles({
-  // What names a control, a field or a group, in the interface's weight.
+  // What names something, such as a control, a field, a group or a key, in a medium weight.
   label: {
     12: {
       value: { fontFamily: "sans", fontSize: "12", fontWeight: "medium", lineHeight: "interface" },
@@ -44,6 +44,10 @@ export const textStyles = defineTextStyles({
     },
   },
   interface: {
+    // Quiet small text, such as a table's column headers.
+    12: {
+      value: { fontFamily: "sans", fontSize: "12", fontWeight: "regular", lineHeight: "interface" },
+    },
     13: {
       value: {
         fontFamily: "sans",

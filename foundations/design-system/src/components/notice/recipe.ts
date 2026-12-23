@@ -20,7 +20,7 @@ export const notice = defineStrictSlotRecipe({
     // Centred on the title's first line.
     icon: { display: "flex", alignItems: "center", height: "line" },
     content: { display: "flex", flexDirection: "column", gap: "1", flex: "1", minWidth: "0" },
-    title: { fontWeight: "medium" },
+    title: { textStyle: "label.14" },
     description: { color: "text.muted" },
     action: { display: "flex", gap: "2", flexShrink: "0", alignSelf: "center" },
   },

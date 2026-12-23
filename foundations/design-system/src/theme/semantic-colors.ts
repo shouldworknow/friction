@@ -1,10 +1,5 @@
 import { defineSemanticTokens } from "@pandacss/dev";
 
-/**
- * Semantic color roles, each with a value for the light and dark themes.
- * Components and features use these, never the primitive scales. Keys become
- * tokens such as `colors.text.muted`.
- */
 // Values roles share because they mean the same, so they change together.
 const shared = {
   // Red, for an error and for what can't be undone.
@@ -14,9 +9,13 @@ const shared = {
   mulberryEdge: { value: { base: "{colors.mulberry.light.9}", _dark: "{colors.mulberry.dark.9}" } },
   // Slate, quiet and low in chroma, for what leads somewhere or has focus.
   slateText: { value: { base: "{colors.slate.light.11}", _dark: "{colors.slate.dark.11}" } },
-  slateTint: { value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" } },
 };
 
+/**
+ * Semantic color roles, each with a value for the light and dark themes.
+ * Components and features use these, never the primitive scales. Keys become
+ * tokens such as `colors.text.muted`.
+ */
 export const semanticColors = defineSemanticTokens.colors({
   surface: {
     page: {
@@ -263,7 +262,7 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     background: {
       description: "The tint behind a focused control, such as a tab. Distinct from hover.",
-      ...shared.slateTint,
+      value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" },
     },
     text: {
       description: "The label of a focused control on its tint.",
@@ -273,7 +272,7 @@ export const semanticColors = defineSemanticTokens.colors({
   selection: {
     background: {
       description: "Text a person has selected.",
-      ...shared.slateTint,
+      value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" },
     },
   },
   // The mole's world, drawn in the scenes of empty views. Above the ground, a

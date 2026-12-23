@@ -83,3 +83,38 @@ export const Disabled: Story = {
     }
   },
 };
+
+/**
+ * An option that isn't available fades and can't be chosen, while its hint,
+ * which says why, stays readable.
+ */
+export const UnavailableOption: Story = {
+  name: "Unavailable option",
+  args: {
+    options: [
+      { value: "all", label: "All 5 runs" },
+      {
+        value: "affected",
+        label: "The 4 runs with this finding",
+        description: "Available once the investigation finishes.",
+        disabled: true,
+      },
+    ],
+  },
+  play: async ({ args, canvas, userEvent }) => {
+    const affected = canvas.getByRole("radio", { name: "The 4 runs with this finding" });
+    await userEvent.click(canvas.getByText("The 4 runs with this finding"));
+    await expect(affected).not.toBeChecked();
+    await expect(args.onValueChange).not.toHaveBeenCalled();
+    const label = affected.closest("label")!;
+    await expect(computedStyle(label, "opacity", "cursor")).toEqual({
+      opacity: token("opacity.disabled"),
+      cursor: "not-allowed",
+    });
+    const hint = canvas.getByText("Available once the investigation finishes.");
+    await expect(getComputedStyle(hint.parentElement!).opacity).toBe("1");
+    // The other option stays available.
+    const all = canvas.getByRole("radio", { name: "All 5 runs" });
+    await expect(getComputedStyle(all.closest("label")!).opacity).toBe("1");
+  },
+};

@@ -126,9 +126,7 @@ export const tableCell = defineStrictRecipe({
   variants: {
     kind: {
       header: {
-        textStyle: "label.12",
-        // After the text style, whose weight it overrides.
-        fontWeight: "regular",
+        textStyle: "interface.12",
         color: "text.muted",
         borderBlockEndWidth: "thin",
         borderBlockEndStyle: "solid",

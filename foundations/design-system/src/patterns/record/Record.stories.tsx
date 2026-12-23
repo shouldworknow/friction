@@ -4,6 +4,7 @@ import { expect, spyOn, waitFor, within } from "storybook/test";
 import { nestedRadius, radius } from "../../components/testing.ts";
 import { Reading, Stack } from "../../components/layout/Layout.tsx";
 import { charactersShown, linesShown, Record } from "./Record.tsx";
+import { formatCount } from "../../components/figures/format.ts";
 
 const meta = {
   title: "Patterns/Record",
@@ -163,7 +164,7 @@ export const LongSingleLine: Story = {
   play: async ({ canvas, userEvent }) => {
     const pre = canvas.getByRole("figure").querySelector("pre")!;
     const more = canvas.getByRole("button", {
-      name: `Show all ${minified.length.toLocaleString("en")} characters`,
+      name: `Show all ${formatCount(minified.length, "character", "characters")}`,
     });
     await expect(pre.innerText).toBe(minified.slice(0, charactersShown));
     await userEvent.click(more);

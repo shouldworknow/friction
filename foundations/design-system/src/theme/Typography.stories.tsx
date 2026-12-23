@@ -76,6 +76,14 @@ const samples = [
     sample: <p className={css({ textStyle: "label.13", margin: "0" })}>Start comparison</p>,
   },
   {
+    style: "interface.12",
+    sample: (
+      <p className={css({ textStyle: "interface.12", color: "text.muted", margin: "0" })}>
+        Started
+      </p>
+    ),
+  },
+  {
     style: "label.12",
     sample: (
       <p className={css({ textStyle: "label.12", color: "text.muted", margin: "0" })}>

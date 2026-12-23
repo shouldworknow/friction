@@ -5,7 +5,6 @@ export const heading = defineStrictRecipe({
   description: "A heading, sized independently of its level.",
   base: { color: "text.default" },
   variants: {
-    // Text styles come first, so the weight overrides theirs.
     size: {
       25: { textStyle: "heading.25" },
       20: { textStyle: "heading.20" },
