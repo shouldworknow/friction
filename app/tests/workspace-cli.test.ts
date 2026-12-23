@@ -494,3 +494,15 @@ test("an incomplete .git directory cannot link the parent repository or the curr
   );
   expect(await Effect.runPromise(run(parent, "workspace", "current"))).toBe(original);
 }, 20_000);
+
+test("a bare repository cannot mask a damaged checkout beneath it", () => {
+  using local = sandbox();
+  const bare = join(local.root, "harbor.git");
+  const child = join(bare, "service");
+  local.git(local.root, "init", "--bare", "-q", bare);
+  local.git(bare, "init", "-q", child);
+  expect(identifyProject(bare).name).toBe("harbor.git");
+  expect(identifyProject(child).name).toBe("service");
+  renameSync(join(child, ".git", "HEAD"), join(child, ".git", "saved"));
+  expect(() => identifyProject(child)).toThrow(/project/);
+});

@@ -40,8 +40,9 @@ function repository(cwd: string) {
   }
   // --show-cdup emits a line of ../ segments only inside a working tree.
   const ascent = /^(?:\.\.\/)*\n/.exec(result.stdout)?.[0] ?? "";
-  checkSkippedDirectories(cwd, resolve(cwd, ascent.trimEnd()));
-  return realpathSync(result.stdout.slice(ascent.length).replace(/\n$/, ""));
+  const common = realpathSync(result.stdout.slice(ascent.length).replace(/\n$/, ""));
+  checkSkippedDirectories(cwd, ascent ? resolve(cwd, ascent.trimEnd()) : common);
+  return common;
 }
 
 // A project association is a local default, never a grant of access.
