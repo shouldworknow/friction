@@ -20,6 +20,7 @@ test("checks the session redactor on just the contextual suites by default", asy
   const result = await run(["--check"]);
   expect(result.output).toContain("Curated");
   expect(result.output).toContain("Generated");
+  expect(result.output).not.toContain("Previously exercised");
   expect(result.output).not.toContain("Holdout");
   expect(result.output).not.toContain("Provider probes");
   expect(result.output.match(/hard checks PASS/g)).toHaveLength(2);
@@ -54,4 +55,16 @@ test("provider probes can be evaluated separately without selecting the holdout"
 
 test("rejects external scanner adapters", async () => {
   await expect(run(["--candidate", "unused"])).rejects.toThrow(/unknown/i);
+});
+
+test("the previously exercised benchmark can run without the reserved cases", async () => {
+  const result = await run(["--exercised", "--check"]);
+  expect(result.output).toContain("Previously exercised");
+  expect(result.output).toContain("7 cases, revision 4c4baba06b06, hard checks PASS");
+  expect(result.exitCode).toBe(0);
+  expect(result.output).not.toContain("Holdout");
+  expect(result.output).not.toContain("Curated");
+  expect(result.output).not.toContain("Provider probes");
+  await expect(run(["--exercised", "--holdout"])).rejects.toThrow("one suite");
+  await expect(run(["--exercised", "--providers"])).rejects.toThrow("one suite");
 });

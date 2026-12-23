@@ -3,21 +3,35 @@ import { contextualSuites, providerSuites, inputsFor } from "./suites.ts";
 import { scanSessions } from "./scan.ts";
 import { report } from "./report.ts";
 
+async function selectSuites({
+  providers,
+  exercised,
+  holdout,
+}: {
+  providers?: boolean;
+  exercised?: boolean;
+  holdout?: boolean;
+}) {
+  if ([providers, exercised, holdout].filter(Boolean).length > 1)
+    throw new Error("Select only one suite");
+  if (providers) return providerSuites;
+  if (exercised)
+    return [{ name: "Previously exercised", cases: (await import("./exercised.ts")).exercised }];
+  if (holdout) return [{ name: "Holdout", cases: (await import("./holdout.ts")).holdout }];
+  return contextualSuites;
+}
+
 export async function run(args: string[]) {
   const { values } = parseArgs({
     args,
     options: {
       holdout: { type: "boolean" },
       providers: { type: "boolean" },
+      exercised: { type: "boolean" },
       check: { type: "boolean" },
     },
   });
-  if (values.providers && values.holdout) throw new Error("Select only one suite");
-  const suites = values.providers
-    ? providerSuites
-    : values.holdout
-      ? [{ name: "Holdout", cases: (await import("./holdout.ts")).holdout }]
-      : contextualSuites;
+  const suites = await selectSuites(values);
   const lines: string[] = [];
   let exitCode = 0;
   for (const { name, cases } of suites) {

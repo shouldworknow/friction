@@ -8,11 +8,12 @@ From the repository root, run `vp test run capabilities/ingestion/testing/redact
 
 ## Inspect a report
 
-Run the contextual suites and the provider suites separately from the repository root.
+Run the contextual suites, provider suites and previously exercised cases separately from the repository root.
 
 ```sh
 node capabilities/ingestion/testing/redaction-benchmark/cli.ts --check
 node capabilities/ingestion/testing/redaction-benchmark/cli.ts --providers --check
+node capabilities/ingestion/testing/redaction-benchmark/cli.ts --exercised --check
 ```
 
 The report gives the redaction and Kingfisher versions, dataset revision and generation seed where applicable. Record the Git revision and any uncommitted changes when sharing results. Failures identify the case, unit and check without printing the sensitive value. A unit represents one message, MCP Action or MCP Feedback. A count of `0/0` means no examples applied.
@@ -25,7 +26,9 @@ These checks measure the annotated examples. Run the [import and persistence tes
 
 ## Reserve the holdout
 
-Only run `node capabilities/ingestion/testing/redaction-benchmark/cli.ts --holdout --check` when the implementation is ready for an independent check. Keep reserved inputs and expectations out of tuning. Distinguish previously exercised cases from fresh evidence. Earlier runs informed fixes for signed URLs, cookie attributes, invitation codes and one-time passcodes.
+The seven [previously exercised cases](exercised.ts) retain their original annotations for repeat comparisons. They are no longer independent evidence. Review missed locations even if hard checks pass.
+
+Only run `node capabilities/ingestion/testing/redaction-benchmark/cli.ts --holdout --check` when the implementation is ready for an independent check. Keep reserved inputs, expectations and reports out of tuning. Earlier runs informed fixes for signed URLs, cookie attributes, invitation codes and one-time passcodes.
 
 When a failure guides a fix, move its whole family into [curated cases](curated.ts) and reserve a fresh family. Keep generated variations with their original family.
 
