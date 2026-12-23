@@ -23,7 +23,7 @@ From another project, use
 Sources
   import codex <session-id|path> [--workspace <name>]  Review and save masked Records
   sources list [--workspace <name>]                    List imported Sources
-  sources show <source-id> [--workspace <name>]        Inspect saved Records
+  sources show <source-id|record-ref> [--workspace <name>]  Inspect a Source or one Record
   sources remove <source-id> [--workspace <name>]      Remove a Source and its Records
 
 MCP access and setup
