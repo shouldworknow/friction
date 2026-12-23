@@ -11,7 +11,7 @@ const meta = {
   tags: ["draft"],
   args: {
     label: "What changed",
-    description: "Friction uses it to explain differences between the Runs.",
+    description: "Friction uses it to explain differences between the runs.",
     onValueChange: fn(),
   },
   decorators: [
@@ -38,7 +38,7 @@ export const WithHint: Story = {
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const input = canvas.getByRole("textbox", { name: "What changed" });
     await expect(input).toHaveAccessibleDescription(
-      "Friction uses it to explain differences between the Runs.",
+      "Friction uses it to explain differences between the runs.",
     );
     await expect(getComputedStyle(input).borderTopColor).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("border.control", canvasElement)),
@@ -60,7 +60,7 @@ export const WithHint: Story = {
   },
 };
 
-/** A longer answer, such as a description of a Change, in a few lines that can grow. */
+/** A longer answer, such as a description of a change, in a few lines that can grow. */
 export const Multiline: Story = {
   args: { multiline: true },
   play: async ({ canvas }) => {
@@ -79,12 +79,12 @@ export const WithPrefix: Story = {
   name: "With a prefix",
   args: {
     label: "System’s address",
-    description: "Where the Actors reach the System.",
+    description: "Where the actors reach the system.",
     prefix: "https://",
   },
   play: async ({ canvas, canvasElement, userEvent }) => {
     const input = canvas.getByRole("textbox", { name: "System’s address" });
-    await expect(input).toHaveAccessibleDescription("Where the Actors reach the System. https://");
+    await expect(input).toHaveAccessibleDescription("Where the actors reach the system. https://");
     const prefix = canvas.getByText("https://");
     await userEvent.click(prefix);
     await expect(input).toHaveFocus();
@@ -107,7 +107,7 @@ export const Invalid: Story = {
   args: {
     label: "System’s address",
     type: "url",
-    description: "Where the Actors reach the System.",
+    description: "Where the actors reach the system.",
     defaultValue: "tracker.internal",
     error: "Enter the address with its scheme, such as https://tracker.example.com.",
   },

@@ -10,14 +10,14 @@ type BadgeTone =
       icon?: LucideIcon;
     }
   | {
-      /** A change for better or worse, such as an Improvement or a Regression. */
+      /** A change for better or worse, such as an improvement or a regression. */
       tone: "better" | "worse";
       /** The shape that says which way, so the color never says it alone. */
       icon: LucideIcon;
     };
 
 export type BadgeProps = BadgeTone & {
-  /** Marks something not yet settled, such as a Hypothesis, with a dashed edge. */
+  /** Marks something not yet settled, such as a hypothesis, with a dashed edge. */
   tentative?: boolean;
   /** Drops the tint, for dense views such as a table, where tints pile up. */
   plain?: boolean;
@@ -25,21 +25,21 @@ export type BadgeProps = BadgeTone & {
 };
 
 /**
- * A short label that classifies something, such as an Actor's kind or a
+ * A short label that classifies something, such as an actor's kind or a
  * Hypothesis. Its words carry the meaning; color and an icon reinforce them.
  *
  * ## When to use
  *
  * - **Neutral**, the default, to classify without drawing attention, such as
- *   an Actor's kind.
+ *   an actor's kind.
  * - **Success**, **warning** and **error**, the tones notices and toasts use,
  *   for an outcome, such as a check that passed or failed.
  * - **Interpretation** for Friction's own classification, such as a
- *   Hypothesis, in the accent.
- * - **Tentative** for something not yet settled, such as a Hypothesis, with a
+ *   hypothesis, in the accent.
+ * - **Tentative** for something not yet settled, such as a hypothesis, with a
  *   dashed edge.
- * - **Better** and **worse** for a change, such as an Improvement or a
- *   Regression, always with an icon whose shape says which way. A change
+ * - **Better** and **worse** for a change, such as an improvement or a
+ *   regression, always with an icon whose shape says which way. A change
  *   isn't an outcome, so these have colors of their own.
  * - **An icon** where a shape helps tell kinds apart, such as a person from
  *   an AI agent.
@@ -48,7 +48,7 @@ export type BadgeProps = BadgeTone & {
  *
  * ## Avoid
  *
- * - Saying where something is in its course, such as a Run under way: use
+ * - Saying where something is in its course, such as a run under way: use
  *   `Status`.
  * - More than a word or two: a badge stays on one line.
  *

@@ -22,44 +22,44 @@ const request = `{ "team": "web", "name": "Cycle 31",
 export const Playground: Story = {
   args: {
     label: "Request",
-    origin: { label: "R2 S14", name: "Run 2, Step 14" },
+    origin: { label: "R2 S14", name: "Run 2, step 14" },
     children: request,
   },
 };
 
 /**
- * Part of an Experience, exactly as captured, such as a request and the
+ * Part of an experience, exactly as captured, such as a request and the
  * response it received. Its caption says what it is and where it came from.
  */
 export const RequestAndResponse: Story = {
   name: "A request and its response",
   args: {
     label: "Request",
-    origin: { label: "R2 S14", name: "Run 2, Step 14", href: "#run-2-step-14" },
+    origin: { label: "R2 S14", name: "Run 2, step 14", href: "#run-2-step-14" },
     children: request,
   },
   render: (args) => (
     <Stack gap={3}>
       <Record {...args} />
-      <Record label="Response" origin={{ label: "R2 S14", name: "Run 2, Step 14" }}>
+      <Record label="Response" origin={{ label: "R2 S14", name: "Run 2, step 14" }}>
         {`{ "id": "cyc_31", "status": "created" }`}
       </Record>
     </Stack>
   ),
   play: async ({ canvas, userEvent }) => {
-    const record = canvas.getByRole("figure", { name: "Request, Run 2, Step 14" });
+    const record = canvas.getByRole("figure", { name: "Request, Run 2, step 14" });
     // Its origin shows briefly, in the citations' notation, and leads to the
     // surrounding interactions as a citation does.
-    const origin = within(record).getByRole("link", { name: "R2 S14, Run 2, Step 14" });
+    const origin = within(record).getByRole("link", { name: "R2 S14, Run 2, step 14" });
     await expect(origin).toHaveAttribute("href", "#run-2-step-14");
     // Without a link, still in the notation's monospace, and copied with a space.
-    const response = canvas.getByRole("figure", { name: "Response, Run 2, Step 14" });
+    const response = canvas.getByRole("figure", { name: "Response, Run 2, step 14" });
     const brief = within(response).getByText("R2 S14");
     await expect(getComputedStyle(brief).fontFamily).toBe(getComputedStyle(origin).fontFamily);
     await expect(response.querySelector("figcaption > span")?.textContent).toBe("Response R2 S14");
     // Verbatim: line breaks and indentation stay as captured.
     await expect(record.querySelector("pre")?.textContent).toBe(request);
-    // Its copy button's corners follow the Record's, as hover and focus fill it.
+    // Its copy button's corners follow the record's, as hover and focus fill it.
     const copy = within(record).getByRole("button", { name: "Copy Request" });
     await expect(radius(copy)).toBe(nestedRadius(copy, record));
     // Copied as captured.
@@ -78,7 +78,7 @@ export const LongLine: Story = {
   name: "A long line",
   args: {
     label: "Message",
-    origin: { label: "R4 S9", name: "Run 4, Step 9" },
+    origin: { label: "R4 S9", name: "Run 4, step 9" },
     children:
       "Cycle 31 runs 4–15 January. Assigning 42 points across 4 members: amira, jonas, priya and wen, with the rest held for the next cycle.",
   },
@@ -98,7 +98,7 @@ export const LongLine: Story = {
   },
 };
 
-// A server's log, longer than a Record shows at first.
+// A server's log, longer than a record shows at first.
 const log = Array.from(
   { length: 40 },
   (_, line) => `12:04:${String(line).padStart(2, "0")} plan_cycle: assigned ENG-${100 + line}`,
@@ -148,7 +148,7 @@ export const Long: Story = {
   },
 };
 
-// A single line of minified output, longer than a Record shows at first.
+// A single line of minified output, longer than a record shows at first.
 const minified = Array.from({ length: 300 }, (_, index) => `ENG-${1000 + index}:planned`).join(";");
 
 /**
@@ -175,12 +175,12 @@ export const Json: Story = {
   name: "JSON",
   args: {
     label: "Response",
-    origin: { label: "R2 S15", name: "Run 2, Step 15" },
+    origin: { label: "R2 S15", name: "Run 2, step 15" },
     format: "json",
     children: `{"cycle": {"id": "cyc_31", "status": "draft"}, "assigned": ["ENG-142", "ENG-157"], "points": 42}`,
   },
   play: async ({ canvas }) => {
-    const record = canvas.getByRole("figure", { name: "Response, Run 2, Step 15" });
+    const record = canvas.getByRole("figure", { name: "Response, Run 2, step 15" });
     const tree = within(record).getByRole("list", { name: "Response" });
     await expect(within(tree).getByText("cycle:")).toBeVisible();
     await expect(within(tree).getByText('"cyc_31"')).toBeVisible();
@@ -192,7 +192,7 @@ export const JsonCutShort: Story = {
   name: "JSON cut short",
   args: {
     label: "Response",
-    origin: { label: "R2 S15", name: "Run 2, Step 15" },
+    origin: { label: "R2 S15", name: "Run 2, step 15" },
     format: "json",
     children: `{"cycle": {"id": "cyc_31", "status": "dr`,
   },

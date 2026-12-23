@@ -21,7 +21,7 @@ export interface CheckboxProps {
 
 /**
  * A choice a person turns on or off, with its label beside it, such as
- * repeating only the Runs with a Finding.
+ * repeating only the runs with a finding.
  *
  * ## When to use
  *

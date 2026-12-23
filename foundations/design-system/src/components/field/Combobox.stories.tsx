@@ -20,8 +20,8 @@ const meta = {
   tags: ["draft"],
   args: {
     label: "Scenario",
-    description: "What the Actors try to do.",
-    placeholder: "Search Scenarios",
+    description: "What the actors try to do.",
+    placeholder: "Search scenarios",
     options: scenarios,
     onValueChange: fn(),
   },
@@ -48,7 +48,7 @@ export const Playground: Story = {};
 export const Search: Story = {
   play: async ({ args, canvas, userEvent }) => {
     const input = canvas.getByRole("combobox", { name: "Scenario" });
-    await expect(input).toHaveAccessibleDescription("What the Actors try to do.");
+    await expect(input).toHaveAccessibleDescription("What the actors try to do.");
     await userEvent.click(input);
     await userEvent.keyboard("pass");
     const listbox = await screen.findByRole("listbox");
@@ -84,6 +84,7 @@ export const Browse: Story = {
 
 /** When nothing matches, it says so, and assistive technologies hear it. */
 export const NoMatches: Story = {
+  name: "No matches",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   play: async ({ canvas, userEvent }) => {
@@ -95,7 +96,7 @@ export const NoMatches: Story = {
 
 /** Invalid, it says why, and its whole edge turns red. */
 export const Invalid: Story = {
-  args: { error: "Choose the Scenario the Actors should try." },
+  args: { error: "Choose the scenario the actors should try." },
   play: async ({ canvas, canvasElement }) => {
     const input = canvas.getByRole("combobox", { name: "Scenario" });
     await expect(input).toHaveAttribute("aria-invalid", "true");

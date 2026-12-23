@@ -92,17 +92,17 @@ export interface MenuCheckboxItemProps {
 
 /**
  * Actions, choices or places that would crowd a view, behind a button: such
- * as how to sort a list, whether to show interrupted Runs, or a workspace's
+ * as how to sort a list, whether to show interrupted runs, or a workspace's
  * settings. Build it from its parts: a `Trigger` that opens it, and a `Popup`
  * that holds its items.
  *
  * ## When to use
  *
- * - **Items** for actions on something, such as copying a Record, behind a
+ * - **Items** for actions on something, such as copying a record, behind a
  *   button with only an icon.
  * - **A radio group** to choose one of a few options, such as how to sort a
  *   list, and **a checkbox item** to turn a setting on or off, such as
- *   showing interrupted Runs.
+ *   showing interrupted runs.
  * - **Link items** for places to go, such as a workspace's settings.
  *
  * Name groups of items with `Group`, and set groups apart with `Separator`.
@@ -128,7 +128,7 @@ export interface MenuCheckboxItemProps {
  *   assistive technologies hear.
  * - An item's shortcut shows at its end and is announced with it.
  * - A destructive item is red, which forced colors drop, so its label says
- *   what it does, such as "Delete Investigation".
+ *   what it does, such as "Delete investigation".
  */
 function Root(props: MenuRootProps) {
   return <BaseMenu.Root {...props} />;

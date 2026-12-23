@@ -1,11 +1,11 @@
 import { occurrences as occurrencesRecipe } from "../../../styled-system/recipes";
 
 export interface OccurrencesProps {
-  /** For each of a set, in order, whether it showed something, such as a Finding in each Run. Without any, it shows nothing. */
+  /** For each of a set, in order, whether it showed something, such as a finding in each run. Without any, it shows nothing. */
   occurrences: boolean[];
-  /** What each of the set is, such as "Run". */
+  /** What each of the set is, such as "run". */
   unit: string;
-  /** What more than one are, such as "Runs". */
+  /** What more than one are, such as "runs". */
   plural: string;
   /**
    * Leaves out which ones for assistive technologies, where the count says
@@ -15,7 +15,7 @@ export interface OccurrencesProps {
   /**
    * Whether to draw a square for each. By default, only up to ten, past
    * which squares grow too wide to compare at a glance. Occurrences shown
-   * together, such as before and after a Change, should agree.
+   * together, such as before and after a change, should agree.
    */
   squares?: boolean;
   /**
@@ -34,30 +34,30 @@ export const mostSquares = 10;
 const list = new Intl.ListFormat("en", { type: "conjunction" });
 
 /**
- * How widespread something is across a set, such as a Finding across the
- * Runs of an Investigation: a square for each, filled where it appeared, and
- * the count in words, such as "4 of 5 Runs". Past ten, the count stands
+ * How widespread something is across a set, such as a finding across the
+ * runs of an investigation: a square for each, filled where it appeared, and
+ * the count in words, such as "4 of 5 runs". Past ten, the count stands
  * alone. Without any in the set, it shows nothing.
  *
  * ## When to use
  *
- * - Showing how widespread something is, such as a Finding across Runs,
+ * - Showing how widespread something is, such as a finding across runs,
  *   without reducing it to a single score.
  * - **Brief** where the count says enough for assistive technologies, such
  *   as in a list.
  * - **Aligned**, in a surrounding grid, so Occurrences shown one above
  *   another line up on their squares and their counts.
  * - **Squares** set alike for Occurrences shown together, such as before
- *   and after a Change, so they agree.
+ *   and after a change, so they agree.
  *
  * ## Avoid
  *
- * - A count that isn't out of a set, such as the Steps of a Run: use `Count`.
+ * - A count that isn't out of a set, such as the steps of a run: use `Count`.
  *
  * ## Accessibility
  *
  * - Its squares are an image named by which ones showed it, such as "Seen in
- *   Runs 1, 2, 3, and 5", followed by the count in words. A brief one hides
+ *   runs 1, 2, 3, and 5", followed by the count in words. A brief one hides
  *   its squares from assistive technologies, leaving the count.
  * - Its squares are filled or outlined, in the text color, so they don't rely
  *   on color and forced colors keep them.

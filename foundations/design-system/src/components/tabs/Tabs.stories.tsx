@@ -38,18 +38,18 @@ function FindingTabs() {
       <Tabs.Panel value="summary">
         Agents believe the cycle ends on the date they asked for.
       </Tabs.Panel>
-      <Tabs.Panel value="evidence">Run 2, Step 7: the server replied ok.</Tabs.Panel>
-      <Tabs.Panel value="runs">Five Runs.</Tabs.Panel>
+      <Tabs.Panel value="evidence">Run 2, step 7: the server replied ok.</Tabs.Panel>
+      <Tabs.Panel value="runs">Five runs.</Tabs.Panel>
     </Tabs.Root>
   );
 }
 
 /**
- * Views of a Finding, underlined. Arrow keys move between tabs, and Enter
+ * Views of a finding, underlined. Arrow keys move between tabs, and Enter
  * selects one; a disabled tab can be focused but not selected.
  */
 export const ViewsOfAFinding: Story = {
-  name: "Views of a Finding",
+  name: "Views of a finding",
   render: FindingTabs,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     const summary = canvas.getByRole("tab", { name: "Summary" });
@@ -69,7 +69,7 @@ export const ViewsOfAFinding: Story = {
       await expect(evidence).toHaveAttribute("aria-selected", "true");
       // The previous panel stays until its exit transition ends.
       await settled();
-      await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Run 2, Step 7");
+      await expect(canvas.getByRole("tabpanel")).toHaveTextContent("Run 2, step 7");
     });
 
     await step("moves with arrow keys, and can't select a faded, disabled tab", async () => {
@@ -88,7 +88,7 @@ const runs = ["1", "2", "3", "4", "5"];
 
 /**
  * Segmented tabs switch between parallel things of the same kind, such as the
- * Runs of an Investigation, in a compact space like the Evidence pane.
+ * runs of an investigation, in a compact space like the evidence pane.
  */
 export const Segmented: Story = {
   render: () => (
@@ -171,7 +171,7 @@ export const Narrow: Story = {
       <Tabs.Root defaultValue="summary">
         <Tabs.List>
           <Tabs.Tab value="summary">Summary</Tabs.Tab>
-          <Tabs.Tab value="evidence">Supporting Evidence</Tabs.Tab>
+          <Tabs.Tab value="evidence">Supporting evidence</Tabs.Tab>
           <Tabs.Tab value="runs">Runs</Tabs.Tab>
         </Tabs.List>
         <Tabs.Panel value="summary">

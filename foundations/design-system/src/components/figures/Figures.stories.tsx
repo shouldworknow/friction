@@ -11,13 +11,13 @@ import { Count, Duration, Time } from "./Figures.tsx";
  *
  * ## When to use
  *
- * - **`Time`** for a moment, such as a Run's start, in the person's time
- *   zone. Exact times suit Evidence; relative ones, such as "3 hours ago",
+ * - **`Time`** for a moment, such as a run's start, in the person's time
+ *   zone. Exact times suit evidence; relative ones, such as "3 hours ago",
  *   suit recent activity and keep up as time passes.
- * - **`Duration`** for a length of time, such as a Step's, as precise as
+ * - **`Duration`** for a length of time, such as a step's, as precise as
  *   helps, such as "850 ms" or "1 min 12 s".
- * - **`Count`** for a count of something, such as "5 Runs", with its plural
- *   given, since many of the things counted, such as Hypotheses, don't take
+ * - **`Count`** for a count of something, such as "5 runs", with its plural
+ *   given, since many of the things counted, such as hypotheses, don't take
  *   an "s".
  *
  * Align figures people compare to the end of their column. Until a page has
@@ -27,9 +27,9 @@ import { Count, Duration, Time } from "./Figures.tsx";
  *
  * ## Avoid
  *
- * - How widespread something is across a set, such as a Finding across
- *   Runs: use `Occurrences`.
- * - Relative times down a long list, such as a table of Runs, or within a
+ * - How widespread something is across a set, such as a finding across
+ *   runs: use `Occurrences`.
+ * - Relative times down a long list, such as a table of runs, or within a
  *   link: each takes focus of its own, a stop too many in a list and one
  *   that can't be inside a link. Show exact ones there.
  *
@@ -83,7 +83,7 @@ export const InATable: Story = {
               <Duration milliseconds={took!} />
             </Table.Cell>
             <Table.Cell align="end">
-              <Count count={steps!} unit="Step" plural="Steps" />
+              <Count count={steps!} unit="step" plural="steps" />
             </Table.Cell>
           </Table.Row>
         ))}
@@ -96,7 +96,7 @@ export const InATable: Story = {
     await expect(time!.tagName).toBe("TIME");
     await expect(time).toHaveAttribute("datetime", "2027-01-04T14:01:40.000Z");
     await expect(canvas.getByText("1 min 12 s")).toHaveAttribute("datetime", "PT1M12S");
-    await expect(canvas.getByText("1 Step")).toBeVisible();
+    await expect(canvas.getByText("1 step")).toBeVisible();
     await expect(getComputedStyle(time!).fontVariantNumeric).toBe("tabular-nums");
   },
 };

@@ -19,8 +19,8 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {
   args: {
     tone: "warning",
-    title: "Run 3 was interrupted after Step 9.",
-    children: "The connection to the server closed. The Evidence up to Step 9 is kept.",
+    title: "Run 3 was interrupted after step 9.",
+    children: "The connection to the server closed. The evidence up to step 9 is kept.",
   },
 };
 
@@ -69,22 +69,22 @@ export const Tones: Story = {
   args: { title: "" },
   render: () => (
     <Stack gap={3}>
-      <Notice title="Runs keep their Evidence when they’re interrupted.">
-        Start a new Run to try again, or leave the interrupted one as it is.
+      <Notice title="Runs keep their evidence when they’re interrupted.">
+        Start a new run to try again, or leave the interrupted one as it is.
       </Notice>
-      <Notice tone="success" title="The Investigation started.">
-        Its five Runs are waiting to start.
+      <Notice tone="success" title="The investigation started.">
+        Its five runs are waiting to start.
       </Notice>
       <Notice
         tone="warning"
-        title="Run 3 was interrupted after Step 9."
-        action={<Button size="small">Start a new Run</Button>}
+        title="Run 3 was interrupted after step 9."
+        action={<Button size="small">Start a new run</Button>}
       >
-        The connection to the server closed. The Evidence up to Step 9 is kept.
+        The connection to the server closed. The evidence up to step 9 is kept.
       </Notice>
       <Notice
         tone="error"
-        title="The Investigation couldn’t start."
+        title="The investigation couldn’t start."
         action={<Button size="small">Try again</Button>}
       >
         The server at localhost:8931 didn’t respond. Check that it’s running.
@@ -104,7 +104,7 @@ export const Tones: Story = {
     await expect(canvas.getByRole("alert")).toBe(notices.error);
     await expect(canvas.queryByRole("status")).toBeNull();
     await expect(notices.warning).toHaveTextContent(
-      "Run 3 was interrupted after Step 9.The connection to the server closed.",
+      "Run 3 was interrupted after step 9.The connection to the server closed.",
     );
     await expect(notices.error).toContainElement(canvas.getByRole("button", { name: "Try again" }));
     for (const tone of ["neutral", "success", "warning", "error"] as const) {

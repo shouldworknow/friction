@@ -23,7 +23,7 @@ export const Playground: Story = {
 };
 
 /**
- * Whether an Actor is a person or an AI agent, in words and by shape, with an
+ * Whether an actor is a person or an AI agent, in words and by shape, with an
  * agent's configuration where it matters.
  */
 export const PersonOrAgent: Story = {

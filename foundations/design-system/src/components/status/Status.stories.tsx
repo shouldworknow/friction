@@ -20,35 +20,35 @@ type Story = StoryObj<typeof meta>;
 
 /** Try each prop. */
 export const Playground: Story = {
-  args: { kind: "active", children: "Running", detail: "at Step 14", progress: 14 },
+  args: { kind: "active", children: "Running", detail: "at step 14", progress: 14 },
 };
 
 const runs: { run: number; kind: StatusKind; status: string; detail?: string }[] = [
-  { run: 1, kind: "done", status: "Finished", detail: "in 18 Steps" },
-  { run: 2, kind: "done", status: "Finished", detail: "in 1 Step" },
-  { run: 3, kind: "attention", status: "Interrupted", detail: "after Step 9" },
-  { run: 4, kind: "attention", status: "Interrupted", detail: "before Step 1" },
-  { run: 5, kind: "active", status: "Running", detail: "at Step 14" },
+  { run: 1, kind: "done", status: "Finished", detail: "in 18 steps" },
+  { run: 2, kind: "done", status: "Finished", detail: "in 1 step" },
+  { run: 3, kind: "attention", status: "Interrupted", detail: "after step 9" },
+  { run: 4, kind: "attention", status: "Interrupted", detail: "before step 1" },
+  { run: 5, kind: "active", status: "Running", detail: "at step 14" },
   { run: 6, kind: "active", status: "Running" },
   { run: 7, kind: "waiting", status: "Waiting" },
 ];
 
 /**
- * The Runs of an Investigation under way, each saying where it is and how far
- * it got. A notice says what happened to an interrupted Run and what a person
+ * The runs of an investigation under way, each saying where it is and how far
+ * it got. A notice says what happened to an interrupted run and what a person
  * can do about it.
  */
 export const InAnInvestigation: Story = {
-  name: "In an Investigation",
+  name: "In an investigation",
   args: { kind: "active", children: "Running" },
   render: () => (
     <Stack gap={4}>
       <Notice
         tone="warning"
-        title="Run 3 was interrupted after Step 9."
-        action={<Button size="small">Start a new Run</Button>}
+        title="Run 3 was interrupted after step 9."
+        action={<Button size="small">Start a new run</Button>}
       >
-        The connection to the server closed. The Evidence up to Step 9 is kept.
+        The connection to the server closed. The evidence up to step 9 is kept.
       </Notice>
       <Table.Root caption="Runs">
         <Table.Head>
@@ -76,11 +76,11 @@ export const InAnInvestigation: Story = {
     const status = (run: number) => canvas.getByRole("row", { name: new RegExp(`^Run ${run} `) });
     const said = runs.map(({ run }) => status(run).querySelector("td")!.textContent);
     await expect(said).toEqual([
-      "Finished in 18 Steps",
-      "Finished in 1 Step",
-      "Interrupted after Step 9",
-      "Interrupted before Step 1",
-      "Running at Step 14",
+      "Finished in 18 steps",
+      "Finished in 1 step",
+      "Interrupted after step 9",
+      "Interrupted before step 1",
+      "Running at step 14",
       "Running",
       "Waiting",
     ]);
@@ -116,11 +116,11 @@ function Advancing() {
   const [steps, setSteps] = useState(3);
   return (
     <Stack gap={3} align="start">
-      <Status kind="active" detail={`at Step ${steps}`} progress={steps}>
+      <Status kind="active" detail={`at step ${steps}`} progress={steps}>
         Running
       </Status>
       <Button size="small" onClick={() => setSteps(steps + 1)}>
-        Take a Step
+        Take a step
       </Button>
     </Stack>
   );
@@ -128,7 +128,7 @@ function Advancing() {
 
 /**
  * Something under way turns its icon once as it progresses, such as with
- * each Step of a Run, so one that stalls stops moving.
+ * each step of a run, so one that stalls stops moving.
  */
 export const Progressing: Story = {
   args: { kind: "active", children: "Running" },
@@ -136,8 +136,8 @@ export const Progressing: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const first = turning(canvasElement);
     await turnsOnce(first);
-    await userEvent.click(canvas.getByRole("button", { name: "Take a Step" }));
-    await expect(canvasElement).toHaveTextContent("Running at Step 4");
+    await userEvent.click(canvas.getByRole("button", { name: "Take a step" }));
+    await expect(canvasElement).toHaveTextContent("Running at step 4");
     const next = turning(canvasElement);
     await expect(next).not.toBe(first);
     await turnsOnce(next);

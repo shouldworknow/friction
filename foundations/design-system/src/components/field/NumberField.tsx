@@ -7,7 +7,7 @@ import { type AffixesProps, Frame, Group } from "./Frame.tsx";
 const styles = field();
 
 export interface NumberFieldProps extends AffixesProps {
-  /** Names the field, above it, such as "Runs per Scenario". */
+  /** Names the field, above it, such as "Runs per scenario". */
   label: string;
   /** A hint that helps a person fill it in, beneath the label. */
   description?: string;
@@ -32,7 +32,7 @@ export interface NumberFieldProps extends AffixesProps {
 }
 
 /**
- * A labelled number, such as how many Runs to start or a timeout, with its
+ * A labelled number, such as how many runs to start or a timeout, with its
  * unit inside its edge. It says numbers the way the rest of Friction does.
  *
  * ## When to use

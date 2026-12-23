@@ -15,7 +15,7 @@ export interface StackProps extends Semantics {
   /** A step of the spacing scale between children. 0 suits children with their own padding. */
   gap?: Gap;
   /**
-   * How children fill the width: `stretch` for rows such as Findings, `start`
+   * How children fill the width: `stretch` for rows such as findings, `start`
    * to keep a button or link at its natural width.
    */
   align?: "stretch" | "start" | "center" | "end";
@@ -28,11 +28,11 @@ export interface StackProps extends Semantics {
  *
  * ## When to use
  *
- * - **`Stack`** for a vertical flow, such as a list of Findings. Keep an
+ * - **`Stack`** for a vertical flow, such as a list of findings. Keep an
  *   action after content at its natural width with `align="start"`.
  * - **`Inline`** for things side by side, such as context and its action,
  *   separated with `justify="between"`. They wrap when they don't fit.
- * - **`Reading`** for prose, such as a Finding's explanation, at a
+ * - **`Reading`** for prose, such as a finding's explanation, at a
  *   comfortable measure.
  *
  * Space children with a step of the spacing scale, as `gap`; 0 suits children
@@ -99,7 +99,7 @@ export interface ReadingProps extends Semantics {
 }
 
 /**
- * Sets prose, such as a Finding's explanation, as Reading text at a
+ * Sets prose, such as a finding's explanation, as Reading text at a
  * comfortable measure. Constrain the prose itself, so the controls and
  * columns around it keep their width.
  */

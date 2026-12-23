@@ -4,7 +4,7 @@ import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 export const properties = defineSlotRecipe({
   className: "properties",
-  description: "Labelled values that describe something, such as a Run's configuration.",
+  description: "Labelled values that describe something, such as a run's configuration.",
   slots: ["root", "item", "label", "value", "sections", "section", "title", "list"],
   base: {
     // Labels in a column as wide as the longest, values beside them.

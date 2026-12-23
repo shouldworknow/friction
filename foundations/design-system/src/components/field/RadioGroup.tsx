@@ -26,7 +26,7 @@ export interface RadioGroupProps {
 }
 
 /**
- * One choice among a few options, all visible at once, such as which Runs to
+ * One choice among a few options, all visible at once, such as which runs to
  * repeat, named above them.
  *
  * ## When to use

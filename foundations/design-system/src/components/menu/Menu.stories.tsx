@@ -38,7 +38,7 @@ type Order = "consequence" | "recurrence" | "evidence";
 const orders: MenuOption<Order>[] = [
   { value: "consequence", label: "Consequence" },
   { value: "recurrence", label: "Recurrence" },
-  { value: "evidence", label: "Strength of Evidence" },
+  { value: "evidence", label: "Strength of evidence" },
 ];
 
 const sorted = fn();
@@ -62,7 +62,7 @@ function SortFindings({ defaultOpen = false }: Pick<MenuRootProps, "defaultOpen"
         />
         <Menu.Separator />
         <Menu.CheckboxItem checked={interrupted} onCheckedChange={setInterrupted}>
-          Show interrupted Runs
+          Show interrupted runs
         </Menu.CheckboxItem>
       </Menu.Popup>
     </Menu.Root>
@@ -82,7 +82,7 @@ const lefts = (elements: Element[]) =>
   );
 
 /**
- * Actions on something, such as a Record, behind a button with only an icon,
+ * Actions on something, such as a record, behind a button with only an icon,
  * which names them in its tooltip. An icon can lead an action; labels line
  * up whether or not one does, and the group's name starts where its icons do.
  */
@@ -94,12 +94,12 @@ export const Actions: Story = {
         <Menu.Popup>
           <Menu.Group label="Record">
             <Menu.Item icon={Copy} onClick={copied}>
-              Copy Record
+              Copy record
             </Menu.Item>
             <Menu.Item icon={Link} disabled>
               Copy link
             </Menu.Item>
-            <Menu.Item>Show in its Run</Menu.Item>
+            <Menu.Item>Show in its run</Menu.Item>
           </Menu.Group>
         </Menu.Popup>
       </Menu.Root>
@@ -124,10 +124,10 @@ export const Actions: Story = {
     await expect(lefts(edges).size).toBe(1);
     // An item's corners follow the popup's, once it's grown to its size.
     await settled();
-    const first = screen.getByRole("menuitem", { name: "Copy Record" });
+    const first = screen.getByRole("menuitem", { name: "Copy record" });
     await expect(radius(first)).toBe(nestedRadius(first, menu));
 
-    await userEvent.click(screen.getByRole("menuitem", { name: "Copy Record" }));
+    await userEvent.click(screen.getByRole("menuitem", { name: "Copy record" }));
     await expect(copied).toHaveBeenCalledOnce();
     await closed();
     await expect(trigger).toHaveFocus();
@@ -166,21 +166,22 @@ export const WithoutIcons: Story = {
 
 /** Items in a fragment, such as ones shown only sometimes, keep their icons and line up. */
 export const InAFragment: Story = {
+  name: "In a fragment",
   tags: ["!dev", "!autodocs"],
   render: () => (
     <Menu.Root defaultOpen>
       <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />
       <Menu.Popup>
         <>
-          <Menu.Item icon={Copy}>Copy Record</Menu.Item>
-          <Menu.Item>Show in its Run</Menu.Item>
+          <Menu.Item icon={Copy}>Copy record</Menu.Item>
+          <Menu.Item>Show in its run</Menu.Item>
         </>
       </Menu.Popup>
     </Menu.Root>
   ),
   play: async () => {
     const menu = await screen.findByRole("menu");
-    const copy = screen.getByRole("menuitem", { name: "Copy Record" });
+    const copy = screen.getByRole("menuitem", { name: "Copy record" });
     await expect(copy.querySelector("svg")).not.toBeNull();
     await expect(lefts([...menu.querySelectorAll("[class*=menu__label]")]).size).toBe(1);
   },
@@ -188,7 +189,7 @@ export const InAFragment: Story = {
 
 /**
  * Choices that would crowd a view, such as how to sort a list and whether to
- * show interrupted Runs, behind a button whose chevron says it opens a menu.
+ * show interrupted runs, behind a button whose chevron says it opens a menu.
  * A check marks what's chosen.
  */
 export const SortAndShow: Story = {
@@ -236,7 +237,7 @@ export const SortAndShow: Story = {
     await step("toggles a setting", async () => {
       await userEvent.click(trigger);
       const interrupted = await screen.findByRole("menuitemcheckbox", {
-        name: "Show interrupted Runs",
+        name: "Show interrupted runs",
       });
       await expect(interrupted).not.toBeChecked();
       await userEvent.click(interrupted);
@@ -324,7 +325,7 @@ export const ShortcutsAndDelete: Story = {
           </Menu.Item>
           <Menu.Separator />
           <Menu.Item icon={Trash2} tone="destructive" shortcut="Mod+Backspace">
-            Delete Investigation
+            Delete investigation
           </Menu.Item>
         </Menu.Popup>
       </Menu.Root>
@@ -334,7 +335,7 @@ export const ShortcutsAndDelete: Story = {
     const duplicate = await screen.findByRole("menuitem", { name: "Duplicate" });
     await expect(duplicate).toHaveAttribute("aria-keyshortcuts", "Control+D");
     await expect(keysShown(duplicate)).toEqual(["Ctrl", "D"]);
-    const remove = screen.getByRole("menuitem", { name: "Delete Investigation" });
+    const remove = screen.getByRole("menuitem", { name: "Delete investigation" });
     const red = resolvedColor("destructive.text", canvasElement);
     await expect(getComputedStyle(remove).color).toBe(whenForced(systemColor("CanvasText"), red));
     // Still red while highlighted.

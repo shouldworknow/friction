@@ -19,7 +19,7 @@ export interface SwitchProps {
 
 /**
  * A setting that takes effect as soon as a person turns it on or off, such as
- * recording screenshots during Runs, with its label beside it.
+ * recording screenshots during runs, with its label beside it.
  *
  * ## When to use
  *

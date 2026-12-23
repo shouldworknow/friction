@@ -33,8 +33,8 @@ const chosen = fn();
 export const Playground: Story = {
   args: {
     label: "Scenario",
-    description: "What every Run asks the agent to do.",
-    placeholder: "Choose a Scenario",
+    description: "What every run asks the agent to do.",
+    placeholder: "Choose a scenario",
     options: scenarios,
   },
 };
@@ -44,11 +44,11 @@ export const Playground: Story = {
  * keys open its options, and Enter chooses one.
  */
 export const ChooseAScenario: Story = {
-  name: "Choose a Scenario",
+  name: "Choose a scenario",
   args: {
     label: "Scenario",
-    description: "What every Run asks the agent to do.",
-    placeholder: "Choose a Scenario",
+    description: "What every run asks the agent to do.",
+    placeholder: "Choose a scenario",
     options: scenarios,
     onValueChange: chosen,
   },
@@ -59,8 +59,8 @@ export const ChooseAScenario: Story = {
   ),
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     const select = canvas.getByRole("combobox", { name: "Scenario" });
-    await expect(select).toHaveAccessibleDescription("What every Run asks the agent to do.");
-    await expect(select).toHaveTextContent("Choose a Scenario");
+    await expect(select).toHaveAccessibleDescription("What every run asks the agent to do.");
+    await expect(select).toHaveTextContent("Choose a scenario");
 
     await step("shows focus on its edge, as a text field does", async () => {
       await userEvent.tab();
@@ -122,13 +122,13 @@ export const Open: Story = {
 export const Invalid: Story = {
   args: {
     label: "Scenario",
-    placeholder: "Choose a Scenario",
+    placeholder: "Choose a scenario",
     options: scenarios,
-    error: "Choose the Scenario to repeat.",
+    error: "Choose the scenario to repeat.",
   },
   play: async ({ canvas, canvasElement }) => {
     const select = canvas.getByRole("combobox", { name: "Scenario" });
-    await expect(select).toHaveAccessibleDescription("Choose the Scenario to repeat.");
+    await expect(select).toHaveAccessibleDescription("Choose the scenario to repeat.");
     await expect(select).toHaveAttribute("data-invalid");
     await expect(select).toBeInvalid();
     await expect(getComputedStyle(select).borderColor).toBe(
@@ -165,6 +165,7 @@ const many: SelectOption<string>[] = [
  * the window, and many options scroll within the room there is.
  */
 export const ManyLongOptions: Story = {
+  name: "Many long options",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { label: "Scenario", options: many, defaultValue: "long" },

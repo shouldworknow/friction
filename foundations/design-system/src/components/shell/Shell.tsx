@@ -166,7 +166,7 @@ function Drawer({ handle, open, setOpen, children }: DrawerProps) {
  *   page's actions. Where space runs out, where the page sits shortens, and
  *   in a narrow window the actions move beneath it.
  * - `Shell.Content` for a `Shell.Main`, then a `Shell.Pane` where something
- *   supports the main content, such as a Finding's Evidence.
+ *   supports the main content, such as a finding's evidence.
  *
  * ## Avoid
  *
@@ -267,7 +267,7 @@ function Main({ children }: ShellMainProps) {
   );
 }
 
-/** Supports the main content, such as a Finding's Evidence. */
+/** Supports the main content, such as a finding's evidence. */
 function Pane({ children, ...props }: ShellPaneProps) {
   return (
     <>

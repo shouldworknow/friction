@@ -62,7 +62,7 @@ const requirements = [
     minimum: 3,
   },
   { foreground: ["progress.fill"], background: ["progress.track"], minimum: 3 },
-  // A graphic that marks a Finding, wherever one is shown.
+  // A graphic that marks a finding, wherever one is shown.
   { foreground: ["spark"], background: ["surface", "interpretation.surface"], minimum: 3 },
 ];
 // Roles that only separate or decorate, so need no minimum contrast.

@@ -20,7 +20,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Try each prop. */
 export const Playground: Story = {
-  args: { href: "https://docs.example.com/runs", children: "Guide to Runs", external: true },
+  args: { href: "https://docs.example.com/runs", children: "Guide to runs", external: true },
 };
 
 const navigate = fn<Navigate>();
@@ -57,12 +57,12 @@ export const WithinText: StoryObj = {
   render: () => (
     <LinkProvider navigate={navigate}>
       <Text as="p" variant="supporting">
-        It recurs in <Link href="/findings/2">another Finding</Link> and{" "}
+        It recurs in <Link href="/findings/2">another finding</Link> and{" "}
         <Link href="?run=3">Run 3</Link>, cites <Link href="#step-14">Step 14</Link>, has a{" "}
         <Link href="#">summary</Link>, links to <Link href="https://example.com/">a site</Link> and
         follows the{" "}
         <Link href="https://docs.example.com/runs" external>
-          guide to Runs
+          guide to runs
         </Link>
         .
       </Text>
@@ -70,7 +70,7 @@ export const WithinText: StoryObj = {
   ),
   play: async ({ canvas, userEvent }) =>
     recordingClicks(async (browserFollowed) => {
-      const finding = canvas.getByRole("link", { name: "another Finding" });
+      const finding = canvas.getByRole("link", { name: "another finding" });
       await userEvent.click(finding);
       await expect(navigate).toHaveBeenLastCalledWith("/findings/2");
       // Relative to the page, as the browser would resolve it.
@@ -87,7 +87,7 @@ export const WithinText: StoryObj = {
       }
       // The word joiner that keeps the arrow with the text goes unspoken.
       const external = canvas.getByRole("link", {
-        name: /^guide to Runs\u2060? \(opens in a new tab\)$/u,
+        name: /^guide to runs\u2060? \(opens in a new tab\)$/u,
       });
       await expect(external).toHaveAttribute("target", "_blank");
       await userEvent.click(external);
@@ -102,6 +102,7 @@ const widths = Array.from({ length: 41 }, (_, step) => 140 + step);
 
 /** An external link's arrow stays on the line with its last word, however the text wraps. */
 export const ArrowOnItsLine: StoryObj = {
+  name: "Arrow on its line",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => (
@@ -111,7 +112,7 @@ export const ArrowOnItsLine: StoryObj = {
           <Text as="p" variant="supporting">
             Follow the{" "}
             <Link href="https://docs.example.com/runs" external>
-              guide to Runs
+              guide to runs
             </Link>
           </Text>
         </div>
@@ -136,10 +137,10 @@ export const ArrowOnItsLine: StoryObj = {
 /** Without a router, as in a static page, the browser follows every link. */
 export const WithoutARouter: StoryObj = {
   name: "Without a router",
-  render: () => <Link href="/findings/2">Another Finding</Link>,
+  render: () => <Link href="/findings/2">Another finding</Link>,
   play: async ({ canvas, userEvent }) =>
     recordingClicks(async (browserFollowed) => {
-      await userEvent.click(canvas.getByRole("link", { name: "Another Finding" }));
+      await userEvent.click(canvas.getByRole("link", { name: "Another finding" }));
       await expect(browserFollowed).toEqual([true]);
     }),
 };

@@ -22,7 +22,7 @@ export default meta;
 const lefts = (elements: HTMLElement[]) =>
   new Set(elements.map((element) => element.getBoundingClientRect().left));
 
-// The Actor's configuration and a Run, for an Investigation.
+// The actor's configuration and a run, for an investigation.
 function Configuration() {
   return (
     <Properties.Root>
@@ -42,11 +42,11 @@ function Configuration() {
 }
 
 /**
- * Labelled values that describe something, such as an Actor's configuration.
+ * Labelled values that describe something, such as an actor's configuration.
  * Labels line up in a column, and a long value wraps beside its label.
  */
 export const ActorConfiguration: StoryObj = {
-  name: "An Actor's configuration",
+  name: "An actor's configuration",
   render: () => (
     <Reading>
       <Configuration />
@@ -83,14 +83,14 @@ export const LongLabel: StoryObj = {
     <Reading>
       <Properties.Root>
         <Properties.Item label="Model">claude-sonnet</Properties.Item>
-        <Properties.Item label="Most tool calls in a Step">
+        <Properties.Item label="Most tool calls in a step">
           <Count count={20} unit="call" plural="calls" />
         </Properties.Item>
       </Properties.Root>
     </Reading>
   ),
   play: async ({ canvas }) => {
-    const label = canvas.getByText("Most tool calls in a Step");
+    const label = canvas.getByText("Most tool calls in a step");
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
     await expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(8 * rem);
     await expect(label.getBoundingClientRect().height).toBeGreaterThan(

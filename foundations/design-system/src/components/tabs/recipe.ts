@@ -43,7 +43,7 @@ export const tabs = defineSlotRecipe({
   },
   variants: {
     appearance: {
-      // Views of one thing, such as a Finding's summary and Evidence.
+      // Views of one thing, such as a finding's summary and evidence.
       underline: {
         list: {
           gap: "2",
@@ -69,7 +69,7 @@ export const tabs = defineSlotRecipe({
           },
         },
       },
-      // Parallel things of one kind, such as Runs, in a compact space.
+      // Parallel things of one kind, such as runs, in a compact space.
       segmented: {
         list: {
           alignSelf: "flex-start",

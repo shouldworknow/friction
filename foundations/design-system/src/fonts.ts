@@ -1,4 +1,4 @@
-// IBM Plex Sans for interface and reading text, IBM Plex Mono for Records and identifiers.
+// IBM Plex Sans for interface and reading text, IBM Plex Mono for records and identifiers.
 import "@fontsource/ibm-plex-sans/400.css";
 import "@fontsource/ibm-plex-sans/500.css";
 import "@fontsource/ibm-plex-mono/400.css";

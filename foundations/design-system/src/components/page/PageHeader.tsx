@@ -26,7 +26,7 @@ export interface PageHeaderProps {
  * ## When to use
  *
  * - At the top of `Shell.Main`, on a page whose content has no main heading
- *   of its own, such as a list of Findings.
+ *   of its own, such as a list of findings.
  * - With what narrows the content beneath it, such as `Tabs` or a
  *   `FilterBar`.
  *

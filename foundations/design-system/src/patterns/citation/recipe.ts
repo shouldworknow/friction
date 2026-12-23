@@ -6,7 +6,7 @@ import type { StrictRecipe } from "../../theme/strict.ts";
 
 export const citation = defineRecipe({
   className: "citation",
-  description: "A link from a statement to the Evidence that shows it, such as a step of a Run.",
+  description: "A link from a statement to the evidence that shows it, such as a step of a run.",
   base: {
     paddingInline: "1",
     textStyle: "record.12",
@@ -22,7 +22,7 @@ export const citation = defineRecipe({
     transitionDuration: "fast",
     transitionTimingFunction: "standard",
     _hover: { borderColor: "border.control" },
-    // The Evidence shown beside the statement.
+    // The evidence shown beside the statement.
     "&[aria-current=true]": { ...currentItem, borderColor: "border.control" },
     _focusVisible: { ...focusUnderline, ...focusTint },
   },

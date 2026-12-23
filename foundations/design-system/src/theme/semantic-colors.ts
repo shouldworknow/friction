@@ -17,7 +17,7 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     sunken: {
       description:
-        "Content set into its surroundings, such as a Record or the track of segmented tabs.",
+        "Content set into its surroundings, such as a record or the track of segmented tabs.",
       value: { base: "{colors.gray.light.2}", _dark: "{colors.gray.dark.1}" },
     },
     raised: {
@@ -122,7 +122,7 @@ export const semanticColors = defineSemanticTokens.colors({
   },
   interpretation: {
     text: {
-      description: "Friction's voice, such as the label of its interpretation or a Hypothesis.",
+      description: "Friction's voice, such as the label of its interpretation or a hypothesis.",
       value: { base: "{colors.mulberry.light.11}", _dark: "{colors.mulberry.dark.11}" },
     },
     surface: {
@@ -136,7 +136,7 @@ export const semanticColors = defineSemanticTokens.colors({
   },
   spark: {
     description:
-      "Marks a Finding, and nothing else, such as the sparks of Friction's icon. Never an action, a status or text.",
+      "Marks a finding, and nothing else, such as the sparks of Friction's icon. Never an action, a status or text.",
     value: { base: "{colors.spark.light}", _dark: "{colors.spark.dark}" },
   },
   // A checkbox or radio button a person has chosen. Neutral, like selection.
@@ -208,7 +208,7 @@ export const semanticColors = defineSemanticTokens.colors({
   // Always alongside an icon and words, which say the same.
   warning: {
     text: {
-      description: "Something that needs attention but isn't an error, such as an interrupted Run.",
+      description: "Something that needs attention but isn't an error, such as an interrupted run.",
       value: { base: "{colors.amber.light.11}", _dark: "{colors.amber.dark.11}" },
     },
     surface: {
@@ -223,7 +223,7 @@ export const semanticColors = defineSemanticTokens.colors({
   success: {
     text: {
       description:
-        "Something that went as a person intended, such as an Investigation that started.",
+        "Something that went as a person intended, such as an investigation that started.",
       value: { base: "{colors.green.light.11}", _dark: "{colors.green.dark.11}" },
     },
     surface: {
@@ -316,7 +316,7 @@ export const semanticColors = defineSemanticTokens.colors({
       },
     },
     flag: {
-      description: "The flag that marks the Goal, in the accent.",
+      description: "The flag that marks the goal, in the accent.",
       value: { base: "{colors.mulberry.light.9}", _dark: "{colors.mulberry.dark.11}" },
     },
     fur: {
@@ -379,7 +379,7 @@ export const semanticColors = defineSemanticTokens.colors({
       },
     },
   },
-  // A change for better or worse, such as how an Experience differs after a
+  // A change for better or worse, such as how an experience differs after a
   // Change. Apart from success and error, since a change isn't an outcome.
   change: {
     better: {
@@ -393,11 +393,11 @@ export const semanticColors = defineSemanticTokens.colors({
   },
   changeSurface: {
     better: {
-      description: "Behind a change for the better, such as an Improvement's badge.",
+      description: "Behind a change for the better, such as an improvement's badge.",
       value: { base: "{colors.teal.light.2}", _dark: "{colors.teal.dark.3}" },
     },
     worse: {
-      description: "Behind a change for the worse, such as a Regression's badge.",
+      description: "Behind a change for the worse, such as a regression's badge.",
       value: { base: "{colors.orange.light.2}", _dark: "{colors.orange.dark.3}" },
     },
   },

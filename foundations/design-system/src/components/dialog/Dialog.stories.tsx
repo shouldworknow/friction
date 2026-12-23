@@ -40,16 +40,16 @@ interface CompareProps extends Pick<DialogRootProps, "defaultOpen"> {
   children?: ReactNode;
 }
 
-// The primary action starts the Comparison, then closes the dialog by
+// The primary action starts the comparison, then closes the dialog by
 // controlling whether it's open.
 function Compare({ defaultOpen = false, children }: CompareProps) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger icon={conceptIcons.Comparison}>Compare after a Change</Dialog.Trigger>
+      <Dialog.Trigger icon={conceptIcons.Comparison}>Compare after a change</Dialog.Trigger>
       <Dialog.Popup
-        title="Compare after a Change"
-        description="Friction runs the Scenario again against the changed System, and compares each Experience with this Investigation as the Baseline."
+        title="Compare after a change"
+        description="Friction runs the scenario again against the changed system, and compares each experience with this investigation as the baseline."
       >
         {children}
         <Dialog.Actions>
@@ -61,7 +61,7 @@ function Compare({ defaultOpen = false, children }: CompareProps) {
               setOpen(false);
             }}
           >
-            Start Comparison
+            Start comparison
           </Button>
         </Dialog.Actions>
       </Dialog.Popup>
@@ -72,20 +72,20 @@ function Compare({ defaultOpen = false, children }: CompareProps) {
 const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
 /**
- * A task that needs a person's attention, such as starting a Comparison. The
+ * A task that needs a person's attention, such as starting a comparison. The
  * dialog explains what will happen, and its one filled primary action
  * completes it and closes the dialog.
  */
 export const CompareAfterAChange: Story = {
-  name: "Compare after a Change",
+  name: "Compare after a change",
   render: () => <Compare />,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
-    const trigger = canvas.getByRole("button", { name: "Compare after a Change" });
+    const trigger = canvas.getByRole("button", { name: "Compare after a change" });
 
     await step("opens, names itself and moves focus inside", async () => {
       await userEvent.click(trigger);
-      const dialog = await screen.findByRole("dialog", { name: "Compare after a Change" });
-      await expect(dialog).toHaveAccessibleDescription(/compares each Experience/);
+      const dialog = await screen.findByRole("dialog", { name: "Compare after a change" });
+      await expect(dialog).toHaveAccessibleDescription(/compares each experience/);
       await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
       await settled();
       await expect(getComputedStyle(dialog).backgroundColor).toBe(
@@ -94,7 +94,7 @@ export const CompareAfterAChange: Story = {
     });
 
     await step("completes with its one primary action, then closes", async () => {
-      const primary = screen.getByRole("button", { name: "Start Comparison" });
+      const primary = screen.getByRole("button", { name: "Start comparison" });
       await expect(getComputedStyle(primary).backgroundColor).toBe(
         whenForced(systemColor("ButtonFace"), resolvedColor("accent.solid", canvasElement)),
       );
@@ -129,12 +129,12 @@ export const Open: Story = {
   parameters: framed("36rem"),
   render: () => <Compare defaultOpen />,
   play: async () => {
-    await screen.findByRole("dialog", { name: "Compare after a Change" });
+    await screen.findByRole("dialog", { name: "Compare after a change" });
     await settled();
   },
 };
 
-/** Asks only for what the task needs, such as which Runs to repeat and what changed. */
+/** Asks only for what the task needs, such as which runs to repeat and what changed. */
 export const WithFields: Story = {
   name: "With fields",
   parameters: framed("36rem"),
@@ -147,22 +147,22 @@ export const WithFields: Story = {
           options={[
             {
               value: "all",
-              label: "All 5 Runs",
-              description: "Shows whether the Change helped everywhere.",
+              label: "All 5 runs",
+              description: "Shows whether the change helped everywhere.",
             },
-            { value: "affected", label: "The 4 Runs with this Finding" },
+            { value: "affected", label: "The 4 runs with this finding" },
           ]}
         />
         <TextField
           label="What changed"
-          description="Friction uses it to explain differences between the Runs."
+          description="Friction uses it to explain differences between the runs."
           multiline
         />
       </Stack>
     </Compare>
   ),
   play: async () => {
-    const dialog = await screen.findByRole("dialog", { name: "Compare after a Change" });
+    const dialog = await screen.findByRole("dialog", { name: "Compare after a change" });
     await settled();
     await expect(within(dialog).getByRole("radiogroup", { name: "Runs to repeat" })).toBeVisible();
     await expect(within(dialog).getByRole("textbox", { name: "What changed" })).toBeVisible();
@@ -174,7 +174,7 @@ export const WithFields: Story = {
     // Corners soften with size: a dialog's most, and a field's as much as the button beside it.
     await expect(`${radius(dialog)}px`).toBe(resolvedLength("radii.xl", dialog));
     await expect(radius(within(dialog).getByRole("textbox", { name: "What changed" }))).toBe(
-      radius(within(dialog).getByRole("button", { name: "Start Comparison" })),
+      radius(within(dialog).getByRole("button", { name: "Start comparison" })),
     );
     // A secondary action keeps a button's own fill, which stays raised in a dialog.
     const cancel = within(dialog).getByRole("button", { name: "Cancel" });
@@ -189,18 +189,19 @@ export const WithFields: Story = {
  * with the actions, and comes after the task for the keyboard.
  */
 export const ClosedFromItsCorner: Story = {
+  name: "Closed from its corner",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   parameters: framed("36rem"),
   render: () => <Compare />,
   play: async ({ canvas, userEvent }) => {
-    const trigger = canvas.getByRole("button", { name: "Compare after a Change" });
+    const trigger = canvas.getByRole("button", { name: "Compare after a change" });
     await userEvent.click(trigger);
-    const dialog = await screen.findByRole("dialog", { name: "Compare after a Change" });
+    const dialog = await screen.findByRole("dialog", { name: "Compare after a change" });
     await settled();
     const close = within(dialog).getByRole("button", { name: "Close" });
-    const complete = within(dialog).getByRole("button", { name: "Start Comparison" });
-    const title = within(dialog).getByRole("heading", { name: "Compare after a Change" });
+    const complete = within(dialog).getByRole("button", { name: "Start comparison" });
+    const title = within(dialog).getByRole("heading", { name: "Compare after a change" });
 
     const titleLine = parseFloat(getComputedStyle(title).lineHeight);
     const titleTop = title.getBoundingClientRect().top;
@@ -228,15 +229,15 @@ export const Tall: Story = {
       <Stack gap={2}>
         {Array.from({ length: 30 }, (_, run) => (
           <p key={run}>
-            Run {run + 1} repeats the Scenario with the same Actors, so its Experience can be
-            compared with the same Run before the Change.
+            Run {run + 1} repeats the scenario with the same actors, so its experience can be
+            compared with the same run before the change.
           </p>
         ))}
       </Stack>
     </Compare>
   ),
   play: async () => {
-    const dialog = await screen.findByRole("dialog", { name: "Compare after a Change" });
+    const dialog = await screen.findByRole("dialog", { name: "Compare after a change" });
     await settled();
     const viewport = dialog.parentElement!;
     await expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
@@ -246,7 +247,7 @@ export const Tall: Story = {
     await expect(cancel.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
     // Scrolling back up reaches the title.
     viewport.scrollTop = 0;
-    const title = screen.getByRole("heading", { name: "Compare after a Change" });
+    const title = screen.getByRole("heading", { name: "Compare after a change" });
     await waitFor(() => expect(title.getBoundingClientRect().top).toBeGreaterThanOrEqual(0));
   },
 };

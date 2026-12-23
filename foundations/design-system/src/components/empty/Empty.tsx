@@ -5,7 +5,7 @@ import type { EmptyLayout } from "./layout.ts";
 import { View } from "./View.tsx";
 
 interface Words {
-  /** What isn't there, such as "No Findings yet". */
+  /** What isn't there, such as "No findings yet". */
   title: string;
   /** Why, or what will fill it, in a sentence. */
   description?: string;
@@ -35,8 +35,8 @@ export type EmptyProps = Words &
   );
 
 /**
- * Stands in for a view with nothing to show, such as Findings before any Run
- * has finished, or Findings filtered until none are left. It says so quietly,
+ * Stands in for a view with nothing to show, such as findings before any run
+ * has finished, or findings filtered until none are left. It says so quietly,
  * why, and what fills it.
  *
  * ## When to use
@@ -50,12 +50,12 @@ export type EmptyProps = Words &
  * - As a **page** for a whole view, or **inline** for part of one, such as a
  *   `Table.Message`, a pane or a tab's panel, in a row.
  *
- * Say what isn't there in its title, such as "No Findings yet" or "No
- * Findings match your filters", and what the view is for, or what will fill
+ * Say what isn't there in its title, such as "No findings yet" or "No
+ * findings match your filters", and what the view is for, or what will fill
  * it, in its description. Add to the title rather than repeat it.
  *
  * Give its action as a small secondary `Button` with an icon, such as "New
- * Investigation" with a plus, so its words lead and the icon says what the
+ * investigation" with a plus, so its words lead and the icon says what the
  * action does at a glance.
  *
  * ## Avoid

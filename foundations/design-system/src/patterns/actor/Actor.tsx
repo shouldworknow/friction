@@ -3,12 +3,12 @@ import { Bot, UserRound } from "lucide-react";
 import { actor } from "../../../styled-system/recipes";
 import { Badge } from "../../components/badge/Badge.tsx";
 
-/** Whether an Actor is a person or an AI agent. */
+/** Whether an actor is a person or an AI agent. */
 export type ActorKind = "person" | "agent";
 
 export interface ActorProps {
   kind: ActorKind;
-  /** What the Actor is called, such as "Planner" or a participant's name. */
+  /** What the actor is called, such as "Planner" or a participant's name. */
   name: string;
   /** How an AI agent is set up where it matters, such as its model and tools. */
   configuration?: string;
@@ -22,19 +22,19 @@ const kinds = {
 const styles = actor();
 
 /**
- * Someone interacting with a System: their name, whether they're a person or
+ * Someone interacting with a system: their name, whether they're a person or
  * an AI agent, in words and by shape, and an agent's configuration where it
  * matters.
  *
  * ## When to use
  *
- * - Naming an Actor, so a person can always tell people from AI agents.
+ * - Naming an actor, so a person can always tell people from AI agents.
  * - **Configuration** where it matters, such as an agent's model and tools,
  *   in a few words.
  *
  * ## Avoid
  *
- * - Describing an Actor's configuration in full, such as its model, tools
+ * - Describing an actor's configuration in full, such as its model, tools
  *   and Instructions: use `Properties`.
  *
  * ## Accessibility

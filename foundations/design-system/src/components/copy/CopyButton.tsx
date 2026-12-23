@@ -8,9 +8,9 @@ import { Button } from "../button/Button.tsx";
 export const resultFor = 2000;
 
 export interface CopyButtonProps {
-  /** What to copy, such as a Record's content. */
+  /** What to copy, such as a record's content. */
   text: string;
-  /** Names what it copies, such as "Copy Record". */
+  /** Names what it copies, such as "Copy record". */
   label?: string;
   size?: "default" | "small";
   disabled?: boolean;
@@ -27,20 +27,20 @@ const icons = { ready: Copy, copied: Check, failed: CircleAlert } as const;
 const failure = "Couldn’t copy";
 
 /**
- * Copies text, such as a Record, to the clipboard, from a button with only
+ * Copies text, such as a record, to the clipboard, from a button with only
  * an icon. It announces through the `Announcer` around it, such as the
  * Shell's.
  *
  * ## When to use
  *
- * - Copying text a person will use elsewhere, such as a Record's content.
+ * - Copying text a person will use elsewhere, such as a record's content.
  *
- * Name what it copies in its label, such as "Copy Record".
+ * Name what it copies in its label, such as "Copy record".
  *
  * ## Avoid
  *
  * - Copying as one of several actions on something: offer it as an item in
- *   their `Menu`, such as "Copy Record".
+ *   their `Menu`, such as "Copy record".
  *
  * ## Accessibility
  *

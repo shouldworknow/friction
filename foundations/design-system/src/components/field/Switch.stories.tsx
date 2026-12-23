@@ -11,7 +11,7 @@ const meta = {
   tags: ["draft"],
   args: {
     label: "Record screenshots",
-    description: "Each Step keeps a screenshot as Evidence. Runs take a little longer.",
+    description: "Each step keeps a screenshot as evidence. Runs take a little longer.",
     onCheckedChange: fn(),
   },
 } satisfies Meta<typeof Switch>;
@@ -65,13 +65,13 @@ export const States: Story = {
     <Stack gap={3}>
       <Switch label="Record screenshots" defaultChecked />
       <Switch label="Record network requests" />
-      <Switch label="Share Findings with the workspace" disabled defaultChecked />
+      <Switch label="Share findings with the workspace" disabled defaultChecked />
     </Stack>
   ),
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("switch", { name: "Record screenshots" })).toBeChecked();
     await expect(
-      canvas.getByRole("switch", { name: "Share Findings with the workspace" }),
+      canvas.getByRole("switch", { name: "Share findings with the workspace" }),
     ).toHaveAttribute("data-disabled");
   },
 };

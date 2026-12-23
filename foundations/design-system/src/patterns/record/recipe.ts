@@ -18,7 +18,7 @@ type Slot =
 
 export const record = defineSlotRecipe({
   className: "record",
-  description: "Part of an Experience, exactly as captured.",
+  description: "Part of an experience, exactly as captured.",
   slots: [
     "root",
     "caption",
@@ -55,7 +55,7 @@ export const record = defineSlotRecipe({
       paddingInlineEnd: "1",
       textStyle: "interface.12",
       color: "text.muted",
-      // Its copy button follows the Record's corner, less the space between.
+      // Its copy button follows the record's corner, less the space between.
       "& button": { borderRadius: "sm" },
     },
     label: { color: "text.default" },

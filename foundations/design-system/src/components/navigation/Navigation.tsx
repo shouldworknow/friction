@@ -19,7 +19,7 @@ export interface NavigationListProps {
 
 interface ItemShared {
   href: string;
-  /** How many things the view holds, such as Findings. */
+  /** How many things the view holds, such as findings. */
   count?: number;
   /** Whether the link leads to the page a person is on. */
   current?: boolean;
@@ -59,12 +59,12 @@ const Nested = createContext(false);
  * Give a view that shows one of Friction's concepts its `concept`, which
  * gives it the concept's icon, or an `icon` otherwise. Names line up whether
  * or not a view has an icon, and items in a sublist go without. A `count`
- * says how many things the view holds, such as Findings.
+ * says how many things the view holds, such as findings.
  *
  * ## Avoid
  *
- * - Moving between views of one thing, such as a Finding's summary and
- *   Evidence: use `Tabs`.
+ * - Moving between views of one thing, such as a finding's summary and
+ *   evidence: use `Tabs`.
  * - Showing where a page sits: use `Breadcrumbs`.
  * - Leading somewhere from within text: use a `Link`.
  *

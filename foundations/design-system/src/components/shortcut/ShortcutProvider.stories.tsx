@@ -30,8 +30,8 @@ function Delete() {
       <Confirmation
         open={open}
         onOpenChange={setOpen}
-        title="Delete this Investigation?"
-        description="Its Findings and Runs go with it."
+        title="Delete this investigation?"
+        description="Its findings and runs go with it."
         confirm="Delete"
         onConfirm={() => setOpen(false)}
         tone="destructive"
@@ -46,7 +46,7 @@ function Page() {
   const { showAll } = useShortcuts();
   useShortcut("Mod+K", searched, { label: "Search" });
   useShortcut("/", () => filter.current?.querySelector("input")?.focus(), {
-    label: "Filter Findings",
+    label: "Filter findings",
   });
   return (
     <Stack gap={4}>
@@ -58,7 +58,7 @@ function Page() {
         <Button onClick={showAll}>Keyboard shortcuts</Button>
         <Dialog.Root>
           <Dialog.Trigger>Rename</Dialog.Trigger>
-          <Dialog.Popup title="Rename the Investigation">
+          <Dialog.Popup title="Rename the investigation">
             <Rename />
             <Dialog.Actions>
               <Dialog.Close>Cancel</Dialog.Close>
@@ -150,7 +150,7 @@ export const Listed: Story = {
       .map((term) => [term.textContent, keysShown(term.nextElementSibling!)]);
     await expect(listed).toEqual([
       ["Search", ["Ctrl", "K"]],
-      ["Filter Findings", ["/"]],
+      ["Filter findings", ["/"]],
       ["Keyboard shortcuts", ["?", "Ctrl", "/"]],
     ]);
     // Spoken in words, for assistive technologies.
@@ -187,7 +187,7 @@ export const WithinADialog: Story = {
     searched.mockClear();
     renamed.mockClear();
     await userEvent.click(canvas.getByRole("button", { name: "Rename" }));
-    const dialog = await screen.findByRole("dialog", { name: "Rename the Investigation" });
+    const dialog = await screen.findByRole("dialog", { name: "Rename the investigation" });
     await settled();
     const name = within(dialog).getByRole("textbox", { name: "Name" });
     await expect(name).toHaveFocus();
@@ -213,7 +213,7 @@ export const WithinAConfirmation: Story = {
   play: async ({ canvas, userEvent }) => {
     searched.mockClear();
     await userEvent.click(canvas.getByRole("button", { name: "Delete" }));
-    await screen.findByRole("alertdialog", { name: "Delete this Investigation?" });
+    await screen.findByRole("alertdialog", { name: "Delete this investigation?" });
     await settled();
     await userEvent.keyboard("{Control>}k{/Control}?");
     await expect(searched).not.toHaveBeenCalled();
@@ -225,6 +225,7 @@ const changed = fn();
 
 /** A person's choice of single keys, kept elsewhere, such as in their settings. */
 export const KeptChoice: Story = {
+  name: "Kept choice",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { characterKeys: false, onCharacterKeysChange: changed },
@@ -245,7 +246,7 @@ export const KeptChoice: Story = {
 
 // Search again, on the same keys.
 function Clash() {
-  useShortcut("Mod+k", () => undefined, { label: "Search Runs" });
+  useShortcut("Mod+k", () => undefined, { label: "Search runs" });
   return null;
 }
 
@@ -308,7 +309,7 @@ export const ListedWithWhatsOnThePage: Story = {
               <Table.SelectAll
                 selected="none"
                 onSelectedChange={() => undefined}
-                label="Select all Runs"
+                label="Select all runs"
               />
               <Table.Header>Run</Table.Header>
             </Table.Row>
@@ -318,7 +319,7 @@ export const ListedWithWhatsOnThePage: Story = {
               <Table.SelectCell
                 selected={false}
                 onSelectedChange={() => undefined}
-                label="Select Run 1"
+                label="Select run 1"
               />
               <Table.RowHeader>Run 1</Table.RowHeader>
             </Table.Row>

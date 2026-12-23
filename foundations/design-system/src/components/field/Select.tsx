@@ -23,7 +23,7 @@ export interface SelectProps<Value extends string> {
   /** Why the choice can't be used, and how to fix it. Marks the field invalid. */
   error?: string;
   options: readonly SelectOption<Value>[];
-  /** Shown until a person chooses, such as "Choose a Scenario". */
+  /** Shown until a person chooses, such as "Choose a scenario". */
   placeholder?: string;
   name?: string;
   value?: Value | null;
@@ -35,16 +35,16 @@ export interface SelectProps<Value extends string> {
 
 /**
  * A labelled choice of one option from a list too long for radio buttons,
- * such as a Scenario. It looks like a text field, so a form reads as one.
+ * such as a scenario. It looks like a text field, so a form reads as one.
  * Its options open beneath it: a long one wraps, and many scroll within the
  * room there is.
  *
  * ## When to use
  *
- * - Choosing one of several options, such as the Scenario an Investigation
+ * - Choosing one of several options, such as the scenario an investigation
  *   repeats, where showing them all at once would take too much room.
  *
- * Give it a placeholder, such as "Choose a Scenario", until a person
+ * Give it a placeholder, such as "Choose a scenario", until a person
  * chooses. When the choice can't be used, say why in its error, and how to
  * fix it.
  *

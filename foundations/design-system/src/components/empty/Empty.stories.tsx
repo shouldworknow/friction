@@ -23,7 +23,7 @@ const meta = {
         None: undefined,
         Button: (
           <Button size="small" icon={Plus}>
-            New Investigation
+            New investigation
           </Button>
         ),
       },
@@ -38,28 +38,28 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {
   args: {
     scene: "experiences",
-    title: "No Experiences yet",
+    title: "No experiences yet",
     description:
-      "An Experience is what it’s like for an Actor to use your software. Start an Investigation to see the first one.",
+      "An experience is what it’s like for an actor to use your software. Start an investigation to see the first one.",
   },
 };
 
 /**
  * A whole view with nothing yet draws its scene from the mole's world, says
  * what the view is for and offers the one action that fills it. Findings
- * draws roots across the mole's way: Friction, which Findings bring to light.
+ * draws roots across the mole's way: Friction, which findings bring to light.
  * What it says reads from the scene's edge, in a block centered in the view.
  */
 export const NothingYet: Story = {
   name: "Nothing yet",
   args: {
     scene: "findings",
-    title: "No Findings yet",
+    title: "No findings yet",
     description:
-      "Findings show what helps an Actor and what gets in their way. Friction looks for them once an Investigation’s first Run finishes.",
+      "Findings show what helps an actor and what gets in their way. Friction looks for them once an investigation’s first run finishes.",
     action: (
       <Button size="small" icon={Plus}>
-        New Investigation
+        New investigation
       </Button>
     ),
   },
@@ -70,8 +70,8 @@ export const NothingYet: Story = {
     );
     await expectDrawingInPlace(canvasElement);
     // One leading edge for the words and the action.
-    const title = canvas.getByText("No Findings yet");
-    const action = canvas.getByRole("button", { name: "New Investigation" });
+    const title = canvas.getByText("No findings yet");
+    const action = canvas.getByRole("button", { name: "New investigation" });
     await expect(action.getBoundingClientRect().left).toBe(title.getBoundingClientRect().left);
     // Its action follows the words rather than leading: a small button, with
     // an icon that says what it does at a glance.
@@ -83,7 +83,7 @@ export const NothingYet: Story = {
     const root = canvasElement.querySelector(".empty__root")!.getBoundingClientRect();
     const view = canvasElement.getBoundingClientRect();
     await expect(Math.abs(root.left - view.left - (view.right - root.right))).toBeLessThan(1);
-    await expect(getComputedStyle(canvas.getByText(/first Run finishes/u)).color).toBe(
+    await expect(getComputedStyle(canvas.getByText(/first run finishes/u)).color).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
     );
   },
@@ -93,12 +93,12 @@ export const NothingYet: Story = {
 export const Experiences: Story = {
   args: {
     scene: "experiences",
-    title: "No Experiences yet",
+    title: "No experiences yet",
     description:
-      "An Experience is what it’s like for an Actor to use your software. Start an Investigation to see the first one.",
+      "An experience is what it’s like for an actor to use your software. Start an investigation to see the first one.",
     action: (
       <Button size="small" icon={Plus}>
-        New Investigation
+        New investigation
       </Button>
     ),
   },
@@ -111,12 +111,12 @@ export const Experiences: Story = {
 export const Investigations: Story = {
   args: {
     scene: "investigations",
-    title: "No Investigations yet",
+    title: "No investigations yet",
     description:
-      "An Investigation sets out to understand Experiences, guided by a question or a Goal.",
+      "An investigation sets out to understand experiences, guided by a question or a goal.",
     action: (
       <Button size="small" icon={Plus}>
-        New Investigation
+        New investigation
       </Button>
     ),
   },
@@ -126,18 +126,18 @@ export const Investigations: Story = {
 };
 
 /**
- * Changes draws the roots cut and the mole still on its way, since Runs
- * before and after a Change show whether it helped.
+ * Changes draws the roots cut and the mole still on its way, since runs
+ * before and after a change show whether it helped.
  */
 export const Changes: Story = {
   args: {
     scene: "changes",
-    title: "No Changes yet",
+    title: "No changes yet",
     description:
-      "A Change is anything that may affect how Actors experience your software. Compare Runs before and after one to see what it did.",
+      "A change is anything that may affect how actors experience your software. Compare runs before and after one to see what it did.",
     action: (
       <Button size="small" icon={Plus}>
-        New Change
+        New change
       </Button>
     ),
   },
@@ -150,8 +150,8 @@ export const Changes: Story = {
 export const WithoutAScene: Story = {
   name: "Without a scene",
   args: {
-    title: "No Scenarios yet",
-    description: "A Scenario describes a situation in which an Actor uses your software.",
+    title: "No scenarios yet",
+    description: "A scenario describes a situation in which an actor uses your software.",
   },
   play: async ({ canvasElement }) => {
     await expect(canvasElement.querySelector(".empty__drawing, .empty__icon")).toBeNull();
@@ -166,8 +166,8 @@ export const NoResults: Story = {
   name: "No results",
   args: {
     kind: "noResults",
-    title: "No Findings match your filters",
-    description: "Try fewer filters, or clear them to see every Finding.",
+    title: "No findings match your filters",
+    description: "Try fewer filters, or clear them to see every finding.",
     action: (
       <Button size="small" icon={FilterX}>
         Clear filters
@@ -188,8 +188,8 @@ export const Inline: Story = {
   args: {
     layout: "inline",
     kind: "noResults",
-    title: "No Runs match your filters",
-    description: "Clear them to see every Run.",
+    title: "No runs match your filters",
+    description: "Clear them to see every run.",
     action: (
       <Button size="small" icon={FilterX}>
         Clear filters
@@ -199,7 +199,7 @@ export const Inline: Story = {
   play: async ({ canvas, canvasElement }) => {
     // No drawing, and no icon of its own: only a failure has one inline.
     await expect(canvasElement.querySelector(".empty__drawing, .empty__icon")).toBeNull();
-    const title = canvas.getByText("No Runs match your filters");
+    const title = canvas.getByText("No runs match your filters");
     const action = canvas.getByRole("button", { name: "Clear filters" });
     const root = canvasElement.querySelector(".empty__root")!.getBoundingClientRect();
     // Words from the start, the action at the end, level with the words.

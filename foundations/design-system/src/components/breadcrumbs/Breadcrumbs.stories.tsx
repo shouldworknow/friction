@@ -29,11 +29,11 @@ export const Playground: Story = {
 };
 
 /**
- * A Finding, beneath its Investigation and the Investigation's Findings. Each
+ * A finding, beneath its investigation and the investigation's findings. Each
  * step above it is a link; the current page isn't.
  */
 export const FindingInItsInvestigation: Story = {
-  name: "A Finding in its Investigation",
+  name: "A finding in its investigation",
   play: async ({ canvas, canvasElement, userEvent }) => {
     await expect(canvas.getByRole("navigation", { name: "Breadcrumb" })).toBeVisible();
     await expect(canvas.getAllByRole("listitem")).toHaveLength(3);

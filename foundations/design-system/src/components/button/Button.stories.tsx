@@ -24,7 +24,7 @@ const meta = {
   title: "Components/Actions/Button",
   component: Button,
   tags: ["draft"],
-  args: { children: "Start Investigation", onClick: fn() },
+  args: { children: "Start investigation", onClick: fn() },
   argTypes: {
     icon: {
       control: "select",
@@ -44,7 +44,7 @@ export const Playground: Story = {};
 export const Primary: Story = {
   args: { tone: "primary" },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Start Investigation" });
+    const button = canvas.getByRole("button", { name: "Start investigation" });
     await expect(getComputedStyle(button).backgroundColor).toBe(
       whenForced(systemColor("ButtonFace"), resolvedColor("accent.solid", canvasElement)),
     );
@@ -112,12 +112,12 @@ export const Plain: Story = {
 
 /**
  * Confirms an action that can't be undone, such as deleting an
- * Investigation, in place of a primary one.
+ * investigation, in place of a primary one.
  */
 export const Destructive: Story = {
-  args: { tone: "destructive", children: "Delete Investigation" },
+  args: { tone: "destructive", children: "Delete investigation" },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Delete Investigation" });
+    const button = canvas.getByRole("button", { name: "Delete investigation" });
     await expect(getComputedStyle(button).backgroundColor).toBe(
       whenForced(systemColor("ButtonFace"), resolvedColor("destructive.solid", canvasElement)),
     );
@@ -129,9 +129,9 @@ export const Destructive: Story = {
 /** An icon leads the label when it helps recognize the action at a glance. */
 export const WithIcon: Story = {
   name: "With an icon",
-  args: { children: "Compare after a Change", icon: conceptIcons.Comparison },
+  args: { children: "Compare after a change", icon: conceptIcons.Comparison },
   play: async ({ canvas }) => {
-    const button = canvas.getByRole("button", { name: "Compare after a Change" });
+    const button = canvas.getByRole("button", { name: "Compare after a change" });
     const icon = button.querySelector("svg");
     await expect(icon).toHaveAttribute("aria-hidden", "true");
     await expect(button.firstElementChild).toBe(icon);
@@ -140,13 +140,13 @@ export const WithIcon: Story = {
 
 /**
  * An icon alone, for familiar actions in a toolbar, such as moving to the
- * next Finding. Its label names it for assistive technologies.
+ * next finding. Its label names it for assistive technologies.
  */
 export const IconOnly: Story = {
   name: "Icon only",
-  render: () => <Button icon={ChevronRight} label="Next Finding" />,
+  render: () => <Button icon={ChevronRight} label="Next finding" />,
   play: async ({ canvas, canvasElement, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Next Finding" });
+    const button = canvas.getByRole("button", { name: "Next finding" });
     const { width, height } = button.getBoundingClientRect();
     await expect(width).toBe(height);
     await expect(`${height}px`).toBe(resolvedLength("sizes.control", canvasElement));
@@ -154,7 +154,7 @@ export const IconOnly: Story = {
     // a tooltip shows the name.
     await userEvent.tab();
     await expect(button).toHaveFocus();
-    const tooltip = await screen.findByText("Next Finding");
+    const tooltip = await screen.findByText("Next finding");
     await waitFor(() => expect(tooltip).toBeVisible());
     await settled();
     const focused = focusedControlStyle(canvasElement);
@@ -175,12 +175,12 @@ export const IconOnly: Story = {
 export const IconOnlyWithShortcut: Story = {
   name: "Icon only, with a shortcut",
   beforeEach: onPlatform("mac"),
-  render: () => <Button icon={ChevronRight} label="Next Finding" shortcut="Mod+]" />,
+  render: () => <Button icon={ChevronRight} label="Next finding" shortcut="Mod+]" />,
   play: async ({ canvas, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Next Finding" });
+    const button = canvas.getByRole("button", { name: "Next finding" });
     await expect(button).toHaveAttribute("aria-keyshortcuts", "Meta+]");
     await userEvent.tab();
-    const tooltip = await screen.findByText("Next Finding");
+    const tooltip = await screen.findByText("Next finding");
     await waitFor(() => expect(tooltip).toBeVisible());
     // Its shortcut follows, with ⌘ drawn on its cap rather than written.
     await expect(keysShown(tooltip)).toEqual(["icon:command", "]"]);
@@ -191,10 +191,10 @@ export const IconOnlyWithShortcut: Story = {
 export const Small: Story = {
   render: () => (
     <Inline gap={2} align="center">
-      <Button size="small" icon={ChevronLeft} label="Previous Finding" />
-      <Button size="small" icon={ChevronRight} label="Next Finding" />
+      <Button size="small" icon={ChevronLeft} label="Previous finding" />
+      <Button size="small" icon={ChevronRight} label="Next finding" />
       <Button size="small" icon={conceptIcons.Comparison}>
-        Compare after a Change
+        Compare after a change
       </Button>
     </Inline>
   ),
@@ -230,7 +230,7 @@ export const Pending: Story = {
 export const Disabled: Story = {
   args: { tone: "primary", disabled: true },
   play: async ({ args, canvas, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Start Investigation" });
+    const button = canvas.getByRole("button", { name: "Start investigation" });
     await expect(button).toBeDisabled();
     await expect(getComputedStyle(button).opacity).toBe(token("opacity.disabled"));
     await userEvent.click(button);
@@ -240,17 +240,18 @@ export const Disabled: Story = {
 
 /** Hovering an icon-only button shows its name after a moment, and leaving hides it. */
 export const IconOnlyHovered: Story = {
+  name: "Icon only hovered",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
-  render: () => <Button icon={ChevronRight} label="Next Finding" />,
+  render: () => <Button icon={ChevronRight} label="Next finding" />,
   play: async ({ canvas, userEvent }) => {
-    const button = canvas.getByRole("button", { name: "Next Finding" });
+    const button = canvas.getByRole("button", { name: "Next finding" });
     await userEvent.hover(button);
-    const tooltip = await screen.findByText("Next Finding");
+    const tooltip = await screen.findByText("Next finding");
     await waitFor(() => expect(tooltip).toBeVisible());
     await userEvent.unhover(button);
-    await waitFor(() => expect(screen.queryByText("Next Finding")).toBeNull());
+    await waitFor(() => expect(screen.queryByText("Next finding")).toBeNull());
     await userEvent.hover(button);
-    await waitFor(() => expect(screen.getByText("Next Finding")).toBeVisible());
+    await waitFor(() => expect(screen.getByText("Next finding")).toBeVisible());
   },
 };

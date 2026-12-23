@@ -58,7 +58,7 @@ export interface AnnouncerProps {
  * ## When to use
  *
  * - Announcing what happened where nothing visible changes that a person
- *   would notice, such as Findings refreshed or a copy that succeeded, with
+ *   would notice, such as findings refreshed or a copy that succeeded, with
  *   `useAnnounce`.
  * - Urgent, with `announce(message, { urgent: true })`, for what a person
  *   must hear now, such as an action that failed. Otherwise a message waits

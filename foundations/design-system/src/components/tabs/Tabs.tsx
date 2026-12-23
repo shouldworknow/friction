@@ -9,9 +9,9 @@ const Styles = createContext(tabs());
 // Tabs are styled for a horizontal list only.
 export type TabsRootProps = Omit<Contract<ComponentProps<typeof BaseTabs.Root>>, "orientation"> & {
   /**
-   * `underline` shows views of one thing, such as a Finding's summary and
+   * `underline` shows views of one thing, such as a finding's summary and
    * Evidence. `segmented` switches between parallel things of one kind, such
-   * as Runs, in a compact space.
+   * as runs, in a compact space.
    */
   appearance?: NonNullable<TabsVariant["appearance"]>;
 };
@@ -20,16 +20,16 @@ export type TabsTabProps = Contract<ComponentProps<typeof BaseTabs.Tab>>;
 export type TabsPanelProps = Contract<ComponentProps<typeof BaseTabs.Panel>>;
 
 /**
- * Views of related content, one at a time, such as a Finding's summary and
- * Evidence, or one Run among several. Build it from a `List` of `Tab`s and a
+ * Views of related content, one at a time, such as a finding's summary and
+ * evidence, or one run among several. Build it from a `List` of `Tab`s and a
  * `Panel` for each, matched by their `value`.
  *
  * ## When to use
  *
- * - **Underline**, the default, for views of one thing, such as a Finding's
- *   summary and Evidence.
+ * - **Underline**, the default, for views of one thing, such as a finding's
+ *   summary and evidence.
  * - **Segmented** to switch between parallel things of one kind, such as
- *   Runs, in a compact space like the Evidence pane.
+ *   runs, in a compact space like the evidence pane.
  * - A disabled tab for a view that isn't available yet.
  *
  * Labels stay on one line, and the list scrolls when the tabs don't fit.
@@ -42,7 +42,7 @@ export type TabsPanelProps = Contract<ComponentProps<typeof BaseTabs.Panel>>;
  * ## Accessibility
  *
  * - A tab list, with each tab naming its panel. Where a label alone doesn't
- *   say what a tab is, such as a Run's number, name it with `aria-label`,
+ *   say what a tab is, such as a run's number, name it with `aria-label`,
  *   and name the list too.
  * - Arrow keys move between tabs, looping at the ends, and Home and End go to
  *   the first and last. Enter or Space selects the focused tab.

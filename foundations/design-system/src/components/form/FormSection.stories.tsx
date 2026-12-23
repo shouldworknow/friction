@@ -22,21 +22,21 @@ function SystemSettings() {
     <>
       <FormSection
         title="System"
-        description="Where the Actors reach the software Friction investigates."
+        description="Where the actors reach the software Friction investigates."
       >
         <TextField label="Name" defaultValue="Tracker" />
         <TextField label="Address" prefix="https://" defaultValue="tracker.example.com" />
         <SecretField
           label="API key"
           showLabel="Show API key"
-          description="From the System’s settings. Friction uses it to start Runs."
+          description="From the system’s settings. Friction uses it to start runs."
         />
       </FormSection>
-      <FormSection title="Runs" description="How every Investigation of this System runs.">
+      <FormSection title="Runs" description="How every investigation of this system runs.">
         <NumberField label="Timeout" suffix="seconds" defaultValue={30} min={1} />
         <Switch
           label="Record screenshots"
-          description="Each Step keeps a screenshot as Evidence."
+          description="Each step keeps a screenshot as evidence."
           defaultChecked
         />
         <Inline>
@@ -48,7 +48,7 @@ function SystemSettings() {
 }
 
 /**
- * Parts of a longer form, such as a System's settings, each named beside its
+ * Parts of a longer form, such as a system's settings, each named beside its
  * fields, and divided where they meet. Each is a group, named by its heading
  * and described by what it's for, announced on moving into its fields.
  */
@@ -57,7 +57,7 @@ export const Settings: StoryObj = {
   play: async ({ canvas }) => {
     const system = canvas.getByRole("group", { name: "System" });
     await expect(system).toHaveAccessibleDescription(
-      "Where the Actors reach the software Friction investigates.",
+      "Where the actors reach the software Friction investigates.",
     );
     await expect(within(system).getByRole("heading", { level: 2 })).toHaveTextContent("System");
     const heading = within(system).getByRole("heading").getBoundingClientRect();

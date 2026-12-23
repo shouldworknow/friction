@@ -61,7 +61,7 @@ function Icons() {
         <div className={styles.row}>
           <span className={styles.item}>
             <Icon icon={conceptIcons.Comparison} />
-            Compare after a Change
+            Compare after a change
           </span>
           <Badge icon={Check}>Confirmed</Badge>
           <Badge icon={TriangleAlert}>Interrupted</Badge>

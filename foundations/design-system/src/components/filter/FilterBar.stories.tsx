@@ -71,7 +71,7 @@ function FindingFilters({ initial = {} }: { initial?: Chosen }) {
   const applied = fieldNames.filter((field) => (chosen[field] ?? []).length > 0);
   return (
     <FilterBar.Root
-      label="Filter Findings"
+      label="Filter findings"
       menu={fieldNames.map((field) => (
         <Menu.Group key={field} label={field} icon={icons[field]}>
           <Values field={field} chosen={chosen} onChange={choose(field)} />
@@ -109,7 +109,7 @@ async function opened() {
 export const Applied: StoryObj = {
   render: () => <FindingFilters initial={{ Strength: ["Strong", "Moderate"], Run: ["Run 2"] }} />,
   play: async ({ canvas, canvasElement }) => {
-    const bar = canvas.getByRole("group", { name: "Filter Findings" });
+    const bar = canvas.getByRole("group", { name: "Filter findings" });
     await expect(bar.querySelector("button")).toHaveAccessibleName("Filter");
     // Edged like a panel, not a control, with its remove button inside.
     const strength = canvas.getByRole("group", { name: "Strength filter" });
@@ -128,7 +128,7 @@ export const Applied: StoryObj = {
     await expect(getComputedStyle(icon!).color).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
     );
-    const remove = canvas.getByRole("button", { name: "Remove Strength filter" });
+    const remove = canvas.getByRole("button", { name: "Remove strength filter" });
     await expect(getComputedStyle(remove).borderInlineStartStyle).toBe("none");
     await expect(remove.getBoundingClientRect().width).toBeGreaterThanOrEqual(
       Number.parseFloat(resolvedLength("sizes.targetMin", canvasElement)),
@@ -142,7 +142,7 @@ export const Applied: StoryObj = {
 };
 
 /**
- * Filter adds a filter for a field's values, such as Strong Findings. Each
+ * Filter adds a filter for a field's values, such as Strong findings. Each
  * filter says what it keeps, and can change or go.
  */
 export const Filtering: StoryObj = {
@@ -180,7 +180,7 @@ export const FromTheKeyboard: StoryObj = {
   play: async ({ canvas, userEvent }) => {
     const filter = canvas.getByRole("button", { name: "Filter" });
     await expect(filter).toHaveAttribute("aria-keyshortcuts", "/");
-    await userEvent.click(canvas.getByRole("group", { name: "Filter Findings" }));
+    await userEvent.click(canvas.getByRole("group", { name: "Filter findings" }));
     await userEvent.keyboard("/");
     await opened();
     // Down reaches the first value, Strong, and Enter keeps it.
@@ -194,7 +194,7 @@ export const FromTheKeyboard: StoryObj = {
     // The list of shortcuts names it after the filter bar.
     await userEvent.keyboard("?");
     const list = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
-    const named = within(list).getByText("Filter Findings", { selector: "dt" });
+    const named = within(list).getByText("Filter findings", { selector: "dt" });
     await expect(keysShown(named.nextElementSibling!)).toEqual(["/"]);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
@@ -248,7 +248,7 @@ export const Removing: StoryObj = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const add = canvas.getByRole("button", { name: "Filter" });
     // A focused cross is underlined by a bar, as focused text is.
-    const remove = canvas.getByRole("button", { name: "Remove Strength filter" });
+    const remove = canvas.getByRole("button", { name: "Remove strength filter" });
     add.focus();
     await userEvent.tab();
     await userEvent.tab();

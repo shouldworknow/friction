@@ -17,11 +17,11 @@ const items = menu();
 const { backdrop } = dialog();
 
 interface CommandShared {
-  /** Tells the command apart from the others, such as a Finding's id. */
+  /** Tells the command apart from the others, such as a finding's id. */
   id: string;
-  /** What it leads to or does, such as a Finding's title or "Copy link". */
+  /** What it leads to or does, such as a finding's title or "Copy link". */
   label: string;
-  /** Where it sits, such as a Finding's Investigation. Searched with its label. */
+  /** Where it sits, such as a finding's investigation. Searched with its label. */
   within?: string;
   /** Runs as the palette closes, such as by following a link. */
   onSelect: () => void;
@@ -61,7 +61,7 @@ interface PaletteShared {
   placeholder?: string;
   /**
    * Says what typing will search, until a person types, such as "Type to
-   * search every Finding, Investigation and Run."
+   * search every finding, investigation and run."
    */
   hint?: string;
   /** The commands, in groups, shown in the order given. */
@@ -240,7 +240,7 @@ function Keys() {
 }
 
 /**
- * Searches and commands in a dialog, such as a workspace's Findings and what
+ * Searches and commands in a dialog, such as a workspace's findings and what
  * a person can do with the one they're on. Opened from the sidebar's search,
  * or with its shortcut.
  *
@@ -252,11 +252,11 @@ function Keys() {
  *   `onQueryChange` and `searching`, and it shows the results as they are.
  *
  * Put the commands in named groups, such as "Go to", "Findings" and "This
- * Finding". When something else searches, offer places to go before a query,
+ * finding". When something else searches, offer places to go before a query,
  * such as a "Go to" group, and say what typing will search in its `hint`, so
  * it never opens bare. Give a command that leads to one of Friction's concepts its
  * `concept`, which gives it its icon, and say where it sits with `within`,
- * such as a Finding's Investigation.
+ * such as a finding's investigation.
  *
  * ## Avoid
  *

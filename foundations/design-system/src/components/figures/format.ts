@@ -60,9 +60,9 @@ const plurals = new Intl.PluralRules(locale);
 const numbers = new Intl.NumberFormat(locale);
 
 /**
- * A count of something, such as "5 Runs", in the singular or plural as it
+ * A count of something, such as "5 runs", in the singular or plural as it
  * needs. The plural is given, since many of the things counted, such as
- * Hypotheses and Evidence, don't take an "s".
+ * hypotheses and evidence, don't take an "s".
  */
 export function formatCount(count: number, unit: string, plural: string): string {
   return `${numbers.format(count)} ${plurals.select(count) === "one" ? unit : plural}`;

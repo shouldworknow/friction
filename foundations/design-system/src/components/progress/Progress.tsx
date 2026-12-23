@@ -20,7 +20,7 @@ export interface ProgressProps {
 }
 
 /**
- * How much of a task is done, such as the Runs of an Investigation that have
+ * How much of a task is done, such as the runs of an investigation that have
  * finished. It says how much in words, beside its label.
  *
  * ## When to use
@@ -34,7 +34,7 @@ export interface ProgressProps {
  * ## Avoid
  *
  * - A view or a list that's loading: use `Loading` or `Skeleton`.
- * - An action a person just started, such as starting an Investigation: make
+ * - An action a person just started, such as starting an investigation: make
  *   its `Button` pending.
  *
  * ## Accessibility

@@ -12,7 +12,7 @@ const meta = {
   args: {
     label: "API key",
     showLabel: "Show API key",
-    description: "From the System’s settings. Friction uses it to start Runs.",
+    description: "From the system’s settings. Friction uses it to start runs.",
     onValueChange: fn(),
   },
   decorators: [
@@ -64,7 +64,7 @@ export const Token: Story = {
   args: {
     label: "Token",
     showLabel: "Show token",
-    description: "Agents use it to report Runs. Keep it somewhere safe.",
+    description: "Agents use it to report runs. Keep it somewhere safe.",
     defaultValue: key,
     readOnly: true,
     copyLabel: "Copy token",

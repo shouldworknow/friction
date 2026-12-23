@@ -38,7 +38,7 @@ export interface SecretFieldProps {
  *
  * ## When to use
  *
- * - A secret a person types, such as the API key Friction uses to start Runs.
+ * - A secret a person types, such as the API key Friction uses to start runs.
  * - A secret Friction made, such as a token, which a person copies rather
  *   than types: make it read-only and offer to copy it.
  *

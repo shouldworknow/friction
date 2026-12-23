@@ -2,7 +2,7 @@
 const middleDot = "\u00B7";
 
 export const middleDotMessage =
-  "Avoid the middle dot: say how the parts relate in words, such as “Finished in 18 Steps”, or set them apart with space.";
+  "Avoid the middle dot: say how the parts relate in words, such as “Finished in 18 steps”, or set them apart with space.";
 
 /** Where each middle dot is in a file's text, as offsets, comments and all. */
 export function middleDots(text: string): number[] {

@@ -4,7 +4,7 @@ import type { StrictRecipe } from "../../theme/strict.ts";
 
 export const badge = defineRecipe({
   className: "badge",
-  description: "A short label that classifies something, such as an Actor's kind.",
+  description: "A short label that classifies something, such as an actor's kind.",
   base: {
     display: "inline-flex",
     alignItems: "center",
@@ -36,7 +36,7 @@ export const badge = defineRecipe({
       better: { color: "change.better", background: "changeSurface.better" },
       worse: { color: "change.worse", background: "changeSurface.worse" },
     },
-    // Something not yet settled, such as a Hypothesis, has a dashed edge.
+    // Something not yet settled, such as a hypothesis, has a dashed edge.
     tentative: { true: { borderStyle: "dashed", borderColor: "currentColor" } },
     // Without its tint, for dense views such as a table, where tints pile up.
     plain: { true: { background: "transparent", borderStyle: "none", paddingInline: "0" } },

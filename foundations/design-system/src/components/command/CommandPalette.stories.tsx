@@ -77,12 +77,12 @@ const groups: CommandGroup[] = [
     ],
   },
   {
-    label: "This Finding",
+    label: "This finding",
     commands: [
       { id: "link", label: "Copy link", icon: Link, onSelect: select("link") },
       {
         id: "compare",
-        label: "Compare after a Change",
+        label: "Compare after a change",
         concept: "Comparison",
         onSelect: select("compare"),
       },
@@ -124,7 +124,7 @@ const closed = () => waitFor(() => expect(screen.queryByRole("dialog")).toBeNull
 
 /**
  * Press Search, then type to narrow the commands, by name or by where they
- * sit, such as a Finding's Investigation. The first match is highlighted, so Enter runs
+ * sit, such as a finding's investigation. The first match is highlighted, so Enter runs
  * it; arrow keys move to another.
  */
 export const SearchAndGo: Story = {
@@ -249,7 +249,7 @@ export const WithAShortcut: Story = {
   },
 };
 
-/** A Finding found by where it sits, as a person narrows the commands. */
+/** A finding found by where it sits, as a person narrows the commands. */
 export const Narrowed: Story = {
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
@@ -269,7 +269,7 @@ export const Narrowed: Story = {
 
 const findings = groups[1]!.commands;
 
-/** Finds Findings whose names start with the query, a moment later, as a server might. */
+/** Finds findings whose names start with the query, a moment later, as a server might. */
 function useServerSearch(query: string) {
   const [results, setResults] = useState<{ query: string; found: Command[] }>({
     query: "",
@@ -301,7 +301,7 @@ function SearchedOnAServer() {
         label="Search Acme"
         placeholder="Search or go to…"
         groups={query.trim() === "" ? [groups[0]!] : [{ label: "Findings", commands: found }]}
-        hint="Type to search every Finding, Investigation and Run."
+        hint="Type to search every finding, investigation and run."
         query={query}
         onQueryChange={setQuery}
         searching={searching}
@@ -315,7 +315,7 @@ function SearchedOnAServer() {
  * results as they are, without narrowing them again, and says while they're
  * on their way. Before a query, it offers places to go and says what typing
  * will search. It says nothing matches only once a search has found nothing.
- * Here a server finds Findings whose names start with the query, such as
+ * Here a server finds findings whose names start with the query, such as
  * "the".
  */
 export const SearchedElsewhere: Story = {
@@ -329,7 +329,7 @@ export const SearchedElsewhere: Story = {
 
     await step("before a query, offers places to go and says what typing searches", async () => {
       await expect(screen.getByRole("group", { name: "Go to" })).toBeInTheDocument();
-      const hint = screen.getByText("Type to search every Finding, Investigation and Run.");
+      const hint = screen.getByText("Type to search every finding, investigation and run.");
       await expect(hint).toBeVisible();
       await expect(field).toHaveAccessibleDescription(hint.textContent);
       await expect(screen.queryByText("No matches")).toBeNull();
@@ -383,6 +383,7 @@ const longGroups: CommandGroup[] = [
  * row, and shortens to fit.
  */
 export const LongNames: Story = {
+  name: "Long names",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { open: true, onOpenChange: () => undefined, label: "", groups: longGroups },

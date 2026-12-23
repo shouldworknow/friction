@@ -19,7 +19,7 @@ function Refresh() {
 }
 
 /**
- * Tells assistive technologies what happened, unseen, such as Findings
+ * Tells assistive technologies what happened, unseen, such as findings
  * refreshed. A message stays long enough to be read, then clears, so nobody
  * browsing the page later comes across it. Stories have one around them, as
  * an app's shell does.

@@ -8,7 +8,7 @@ const edge = { borderWidth: "thin", borderStyle: "solid", borderColor: "transpar
 
 export const progress = defineSlotRecipe({
   className: "progress",
-  description: "How much of a task is done, such as the Runs of an Investigation.",
+  description: "How much of a task is done, such as the runs of an investigation.",
   slots: ["root", "header", "label", "value", "track", "indicator"],
   base: {
     root: { display: "flex", flexDirection: "column", gap: "2", textStyle: "interface.13" },

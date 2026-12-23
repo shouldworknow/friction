@@ -25,7 +25,7 @@ interface Labelled extends Shared {
    * Primary for the one action that completes a dialog or form, secondary for
    * every other action. Plain for an action within something else, such as a
    * toast's "Undo". Destructive completes a confirmation of something that
-   * can't be undone, such as deleting an Investigation.
+   * can't be undone, such as deleting an investigation.
    */
   tone?: "primary" | "secondary" | "plain" | "destructive";
   /**
@@ -34,7 +34,7 @@ interface Labelled extends Shared {
    */
   shortcut?: string | undefined;
   /**
-   * Whether the action it started is under way, such as an Investigation
+   * Whether the action it started is under way, such as an investigation
    * starting. It turns in place of its icon, ignores clicks and keeps focus;
    * say so in its label too, such as "Starting…".
    */
@@ -51,7 +51,7 @@ interface IconOnly extends Shared {
   tone?: "plain" | "secondary";
   pending?: never;
   children?: never;
-  /** Stands alone, for familiar actions in a toolbar, such as moving to the next Finding. */
+  /** Stands alone, for familiar actions in a toolbar, such as moving to the next finding. */
   icon: LucideIcon;
   /**
    * Names the action, since it has no visible label: for assistive
@@ -89,7 +89,7 @@ function withTooltip(element: ReactElement, label?: string, shortcut?: string) {
 }
 
 /**
- * An action a person can take, such as starting an Investigation.
+ * An action a person can take, such as starting an investigation.
  *
  * ## When to use
  *
@@ -99,9 +99,9 @@ function withTooltip(element: ReactElement, label?: string, shortcut?: string) {
  * - **Plain** for an action within something else, which already shows where
  *   it is, such as a toast's "Undo" or a button inside a field.
  * - **Destructive** in place of the primary button, to confirm something that
- *   can't be undone, such as deleting an Investigation.
+ *   can't be undone, such as deleting an investigation.
  * - **An icon alone** for familiar actions in a toolbar, such as moving to the
- *   next Finding. Its label shows in a tooltip. It's plain unless it stands
+ *   next finding. Its label shows in a tooltip. It's plain unless it stands
  *   on its own.
  * - **Small** in a dense header or toolbar, and after the words that explain
  *   it, such as an empty state's action, so the words lead. Keep its icon,

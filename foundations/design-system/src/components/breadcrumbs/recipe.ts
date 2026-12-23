@@ -6,7 +6,7 @@ import { focusTint, focusUnderline } from "../../theme/focus.ts";
 
 export const breadcrumbs = defineSlotRecipe({
   className: "breadcrumbs",
-  description: "Where a view sits, from the Investigation down to the current page.",
+  description: "Where a view sits, from the investigation down to the current page.",
   slots: ["root", "list", "item", "separator", "link", "last", "current"],
   base: {
     root: { minWidth: "0" },

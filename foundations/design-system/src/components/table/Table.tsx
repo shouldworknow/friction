@@ -24,7 +24,7 @@ export interface TableSectionProps {
 }
 
 export interface TableRowProps {
-  /** The row a person is looking at, such as the Run shown beside the table. */
+  /** The row a person is looking at, such as the run shown beside the table. */
   current?: boolean;
   children: ReactNode;
 }
@@ -44,14 +44,14 @@ export interface TableHeaderProps extends TableCellProps {
 
 export interface TableRowHeaderProps {
   children: ReactNode;
-  /** Where the row leads, such as the Run it describes. The whole row responds to the pointer. */
+  /** Where the row leads, such as the run it describes. The whole row responds to the pointer. */
   href?: string;
 }
 
 export interface TableSelectCellProps {
   selected: boolean;
   onSelectedChange: (selected: boolean) => void;
-  /** Names the choice for assistive technologies, such as "Select Run 2". */
+  /** Names the choice for assistive technologies, such as "Select run 2". */
   label: string;
 }
 
@@ -60,12 +60,12 @@ export interface TableSelectAllProps {
   selected: "all" | "some" | "none";
   /** Selects every row, or none once all are. */
   onSelectedChange: (selected: boolean) => void;
-  /** Such as "Select all Runs". */
+  /** Such as "Select all runs". */
   label: string;
 }
 
 export interface TableLoadingProps {
-  /** What's loading, such as "Loading Runs", for assistive technologies. */
+  /** What's loading, such as "Loading runs", for assistive technologies. */
   label: string;
   /** How many columns the table has, so each row fills them. */
   columns: number;
@@ -86,13 +86,13 @@ export interface TableDataProps extends TableCellProps {
 }
 
 /**
- * Values to compare across rows, such as a Finding in each Run. Build it
+ * Values to compare across rows, such as a finding in each run. Build it
  * from its parts: a `Head` and a `Body` of `Row`s, with a `Header` naming
  * each column, a `RowHeader` naming each row and a `Cell` for each value.
  *
  * ## When to use
  *
- * - Comparing the same values across several things, such as the Runs of an
+ * - Comparing the same values across several things, such as the runs of an
  *   Investigation.
  * - Sorting by a column, where people look for the most or least of
  *   something.
@@ -116,7 +116,7 @@ export interface TableDataProps extends TableCellProps {
  *   column and row, which assistive technologies announce with it.
  * - A sortable column's header is a button, and the column says which way
  *   it's sorted.
- * - Each row's checkbox is named by its label, such as "Select Run 2". The
+ * - Each row's checkbox is named by its label, such as "Select run 2". The
  *   checkbox for every row is partly checked while only some are.
  * - While the rows load, assistive technologies hear what's loading.
  * - Tab reaches each control in the rows. Beside it, while focus is on one,
@@ -190,7 +190,7 @@ function Header({ align = "start", sort, onSort, children }: TableHeaderProps) {
   );
 }
 
-/** Names its row, such as the Run the row describes, and can lead to it. */
+/** Names its row, such as the run the row describes, and can lead to it. */
 function RowHeader({ children, href }: TableRowHeaderProps) {
   const follow = useFollow();
   return (
@@ -306,7 +306,7 @@ function Loading({ label, columns, rows = 5 }: TableLoadingProps) {
   ));
 }
 
-/** Stands in for the rows when there are none, such as before any Run has finished. */
+/** Stands in for the rows when there are none, such as before any run has finished. */
 function Message({ columns, children }: TableMessageProps) {
   return (
     <tr className={styles.row}>
@@ -317,7 +317,7 @@ function Message({ columns, children }: TableMessageProps) {
   );
 }
 
-/** Values to compare across rows, such as a Finding in each Run. `Root` says how to use it. */
+/** Values to compare across rows, such as a finding in each run. `Root` says how to use it. */
 export const Table = {
   Root,
   Head,

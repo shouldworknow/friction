@@ -22,7 +22,7 @@ const indicator = (canvas: HTMLElement) => canvas.querySelector(".progress__indi
 
 /**
  * How much of a task is done, in a neutral fill, and in words beside its
- * label, such as the Runs of an Investigation that have finished.
+ * label, such as the runs of an investigation that have finished.
  */
 export const Counted: Story = {
   args: { label: "Runs", value: 3, max: 8, valueText: "3 of 8 finished" },
@@ -53,7 +53,7 @@ export const Counted: Story = {
 
 /** Without words of its own, it says how much is done as a percentage. */
 export const Percentage: Story = {
-  args: { label: "Recording Evidence", value: 40 },
+  args: { label: "Recording evidence", value: 40 },
   play: async ({ canvas }) => {
     await expect(canvas.getByText("40%")).toBeVisible();
     await expect(canvas.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "40%");
@@ -66,9 +66,9 @@ export const Percentage: Story = {
  */
 export const NotKnownYet: Story = {
   name: "Not known yet",
-  args: { label: "Preparing Runs", value: null },
+  args: { label: "Preparing runs", value: null },
   play: async ({ canvas, canvasElement }) => {
-    const bar = canvas.getByRole("progressbar", { name: "Preparing Runs" });
+    const bar = canvas.getByRole("progressbar", { name: "Preparing runs" });
     await expect(bar).not.toHaveAttribute("aria-valuenow");
     await expect(indicator(canvasElement)).not.toBeVisible();
     await expect(getComputedStyle(indicator(canvasElement).parentElement!).animationName).toBe(
@@ -89,6 +89,7 @@ export const SaidInWords: Story = {
 
 /** Before anything is done, nothing of the bar is filled. */
 export const NoneDone: Story = {
+  name: "None done",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { label: "Runs", value: 0, max: 8, valueText: "0 of 8 finished" },

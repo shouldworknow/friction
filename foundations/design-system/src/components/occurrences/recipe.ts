@@ -4,7 +4,7 @@ import type { StrictSlotRecipe } from "../../theme/strict.ts";
 
 export const occurrences = defineSlotRecipe({
   className: "occurrences",
-  description: "Which of a set show something, such as the Runs that show a Finding, and how many.",
+  description: "Which of a set show something, such as the runs that show a finding, and how many.",
   slots: ["root", "squares", "count"],
   base: {
     // The squares take the text color, which forced colors replace: an SVG's own color they keep.

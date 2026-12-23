@@ -9,7 +9,7 @@ export type { NoticeTone };
 export interface NoticeProps {
   /**
    * Neutral to inform, success for something that went as intended, warning
-   * for something that needs attention, such as an interrupted Run, and error
+   * for something that needs attention, such as an interrupted run, and error
    * for something a person can fix.
    */
   tone?: NoticeTone;
@@ -22,15 +22,15 @@ export interface NoticeProps {
 }
 
 /**
- * Tells a person something about the page or what they did, such as a Run
+ * Tells a person something about the page or what they did, such as a run
  * that was interrupted, and what they can do about it. It stays while it
  * applies.
  *
  * ## When to use
  *
- * - **Neutral**, the default, to inform, such as how Runs keep their Evidence.
+ * - **Neutral**, the default, to inform, such as how runs keep their evidence.
  * - **Success** for something that went as intended, where it matters later.
- * - **Warning** for something that needs attention, such as an interrupted Run.
+ * - **Warning** for something that needs attention, such as an interrupted run.
  * - **Error** for something a person can fix, saying how.
  *
  * Say what happened in its title, in a sentence. Below it, say what it means
@@ -38,7 +38,7 @@ export interface NoticeProps {
  *
  * ## Avoid
  *
- * - Confirming what a person just did, such as starting an Investigation:
+ * - Confirming what a person just did, such as starting an investigation:
  *   show a toast with `useToast`, which goes by itself.
  * - Standing in for a page that has nothing to show, or that failed to load:
  *   use `Empty` or `ErrorState`.

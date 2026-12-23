@@ -145,7 +145,7 @@ export const shell = defineSlotRecipe({
       paddingBlock: "8",
       paddingInline: "4",
       _sidebarBeside: { paddingInline: "10" },
-      // Tighter beside the pane, so the Finding keeps a comfortable measure.
+      // Tighter beside the pane, so the finding keeps a comfortable measure.
       _paneBeside: { overflowY: "auto", paddingInline: "8" },
       _focusVisible: focusEdge,
     },

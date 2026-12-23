@@ -11,7 +11,7 @@ export interface ErrorStateProps {
    * error they can fix and stays quiet.
    */
   kind?: Extract<Situation, "failure" | "notFound">;
-  /** What failed, such as "Couldn’t load Findings". */
+  /** What failed, such as "Couldn’t load findings". */
   title: string;
   /** Why, if known, and what a person can do, in a sentence. */
   description?: string;
@@ -31,7 +31,7 @@ export interface ErrorStateProps {
 }
 
 /**
- * Stands in for a view that couldn't show its content, such as Findings that
+ * Stands in for a view that couldn't show its content, such as findings that
  * failed to load, or a page that doesn't exist. It says what failed, what to
  * do, and keeps technical detail at hand.
  *
@@ -49,7 +49,7 @@ export interface ErrorStateProps {
  * - With `detail` for a report, such as the error and a request's
  *   identifier. It stays hidden until asked for, and can be copied.
  *
- * Say what failed in its title, such as "Couldn’t load Findings", and why,
+ * Say what failed in its title, such as "Couldn’t load findings", and why,
  * if known, and what a person can do in its description. Give its action as
  * a small secondary `Button` with an icon, such as "Try again", so its words
  * lead.
@@ -59,7 +59,7 @@ export interface ErrorStateProps {
  * - A view with nothing in it yet, or nothing left after filtering: use
  *   `Empty`.
  * - Something that went wrong while the view's content still shows, such as
- *   an interrupted Run: use a `Notice`.
+ *   an interrupted run: use a `Notice`.
  *
  * ## Accessibility
  *

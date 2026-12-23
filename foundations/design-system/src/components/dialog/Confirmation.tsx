@@ -11,11 +11,11 @@ export interface ConfirmationProps {
   /** Whether it's open, such as after choosing "Delete" from a menu. */
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The question, such as "Delete this Investigation?" */
+  /** The question, such as "Delete this investigation?" */
   title: string;
   /** What follows, such as what else goes with it and that it can't be undone. */
   description: string;
-  /** Names the action, such as "Delete Investigation", and "Deleting…" while pending. */
+  /** Names the action, such as "Delete investigation", and "Deleting…" while pending. */
   confirm: string;
   /** Starts the action. The confirmation stays open until `open` turns false, even for a quick one. */
   onConfirm: () => void;
@@ -39,13 +39,13 @@ export interface ConfirmationProps {
  * ## When to use
  *
  * - **Destructive**, the default, before an action that can't be undone, such
- *   as deleting an Investigation, opened from where it's offered, such as a
+ *   as deleting an investigation, opened from where it's offered, such as a
  *   menu.
  * - **Primary** before any other action that needs a decision first.
  *
- * Ask in its title, such as "Delete this Investigation?", and say what
+ * Ask in its title, such as "Delete this investigation?", and say what
  * follows in its description, such as what else goes with it and that it
- * can't be undone. Name the action, such as "Delete Investigation". While the
+ * can't be undone. Name the action, such as "Delete investigation". While the
  * action is under way, it's pending and says so, such as "Deleting…", and
  * it stays open until `open` turns false. When the action fails, say why
  * inside it, such as in a `Notice`, so a person can try again.

@@ -148,7 +148,7 @@ const mainContent = (
     <Stack gap={4}>
       <Heading level={1}>Main content</Heading>
       <Text as="p" variant="supporting">
-        The page itself, such as a Finding, in a column a comfortable width to read. It scrolls on
+        The page itself, such as a finding, in a column a comfortable width to read. It scrolls on
         its own.
       </Text>
     </Stack>
@@ -163,7 +163,7 @@ const paneContent = (
     </Heading>
     {Array.from({ length: 40 }, (_, index) => (
       <Text key={index} as="p" variant="supporting">
-        What the page refers to, such as Evidence, line {index + 1}.
+        What the page refers to, such as evidence, line {index + 1}.
       </Text>
     ))}
   </Stack>
@@ -346,6 +346,7 @@ export const Drawer: Story = {
 
 /** Escape closes the drawer at once, returning focus to its button. */
 export const DrawerEscape: Story = {
+  name: "Drawer escape",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { sidebar, children: null },
@@ -363,6 +364,7 @@ export const DrawerEscape: Story = {
 
 /** Without a link to the current page, focus starts on the drawer itself, and Escape still closes it at once. */
 export const DrawerWithoutACurrentPage: Story = {
+  name: "Drawer without a current page",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { sidebar, children: null },
@@ -562,6 +564,7 @@ export const Shortcuts: Story = {
  * drawer closes first, and focus returns to its menu button after.
  */
 export const SearchFromTheDrawer: Story = {
+  name: "Search from the drawer",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { sidebar, children: null },
@@ -610,6 +613,7 @@ function ScreenWithADialog() {
 
 /** A dialog opened from the page dims it, as it would outside the shell. */
 export const WithADialog: Story = {
+  name: "With a dialog",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   args: { sidebar, children: null },

@@ -16,13 +16,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** A vertical flow, such as a list of Findings. Choose the element with `as`. */
+/** A vertical flow, such as a list of findings. Choose the element with `as`. */
 export const Vertical: Story = {
   render: () => (
     <Stack as="ul" gap={3}>
       <li>The agent assigned issues before checking the team's capacity.</li>
       <li>The server accepted a cycle that ends before it starts.</li>
-      <li>Three Runs retried the same request after a timeout.</li>
+      <li>Three runs retried the same request after a timeout.</li>
     </Stack>
   ),
   play: async ({ canvas, canvasElement }) => {
@@ -41,9 +41,9 @@ export const ActionAtNaturalWidth: Story = {
   render: () => (
     <Stack align="start" gap={3}>
       <Text as="p" variant="supporting">
-        No Runs have reproduced this Finding since the last change.
+        No runs have reproduced this finding since the last change.
       </Text>
-      <Button>Repeat Investigation</Button>
+      <Button>Repeat investigation</Button>
     </Stack>
   ),
   play: async ({ canvas }) => {
@@ -60,8 +60,8 @@ export const ActionAtNaturalWidth: Story = {
 export const Horizontal: Story = {
   render: () => (
     <Inline justify="between">
-      <Text variant="supporting">5 Runs and 2 Findings</Text>
-      <Button tone="primary">Start Investigation</Button>
+      <Text variant="supporting">5 runs and 2 findings</Text>
+      <Button tone="primary">Start investigation</Button>
     </Inline>
   ),
   play: async ({ canvas, canvasElement }) => {
@@ -80,8 +80,8 @@ export const Wrapping: Story = {
     <div style={{ width: "16rem" }}>
       <Inline>
         <Button>Compare</Button>
-        <Button>Export Evidence</Button>
-        <Button>Repeat Investigation</Button>
+        <Button>Export evidence</Button>
+        <Button>Repeat investigation</Button>
       </Inline>
     </div>
   ),

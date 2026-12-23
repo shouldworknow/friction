@@ -67,7 +67,7 @@ export const scales = defineTokens({
     sm: { value: "4px" },
     // A control: a button, field, chip or navigation link.
     md: { value: "6px" },
-    // A panel, popover, notice or Record.
+    // A panel, popover, notice or record.
     lg: { value: "8px" },
     // A dialog, the largest thing on the page.
     xl: { value: "12px" },
@@ -117,7 +117,7 @@ export const scales = defineTokens({
     standard: { value: "cubic-bezier(0.2, 0, 0, 1)" },
   },
   animations: {
-    // One turn as something advances, such as a Run taking a Step. It ends,
+    // One turn as something advances, such as a run taking a step. It ends,
     // so nothing moves for long beside what a person is reading.
     spin: { value: "spin 0.8s {easings.standard}" },
     // Turns steadily while something loads. With reduced motion, it stays still.

@@ -17,7 +17,7 @@ const record = '{"name": "Cycle 14", "starts": "2027-01-04", "ends": "2027-01-15
 
 /** Try each prop. */
 export const Playground: Story = {
-  args: { text: record, label: "Copy Record" },
+  args: { text: record, label: "Copy record" },
 };
 
 /** The shape of a button's icon, to tell a copy icon from a check or an alert. */
@@ -31,16 +31,16 @@ const wait = (milliseconds: number) =>
   });
 
 /**
- * Copies text, such as a Record. A check confirms it worked for a moment, and
+ * Copies text, such as a record. A check confirms it worked for a moment, and
  * assistive technologies hear "Copied", each time.
  */
 export const CopyingARecord: Story = {
-  name: "Copying a Record",
-  args: { text: record, label: "Copy Record" },
+  name: "Copying a record",
+  args: { text: record, label: "Copy record" },
   play: async ({ canvas, userEvent }) => {
     const write = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     try {
-      const button = canvas.getByRole("button", { name: "Copy Record" });
+      const button = canvas.getByRole("button", { name: "Copy record" });
       const copyIcon = shape(button);
       const status = region("status");
 
@@ -49,7 +49,7 @@ export const CopyingARecord: Story = {
       await waitFor(() => expect(status).toHaveTextContent("Copied"));
       const check = shape(button);
       await expect(check).not.toBe(copyIcon);
-      await expect(button).toHaveAccessibleName("Copy Record");
+      await expect(button).toHaveAccessibleName("Copy record");
 
       // A second copy is a new message, announced again, and shows its check for the full time.
       await wait(resultFor * 0.75);
@@ -74,19 +74,19 @@ export const CopyingARecord: Story = {
  */
 export const CannotCopy: Story = {
   name: "Cannot copy",
-  args: { text: record, label: "Copy Record" },
+  args: { text: record, label: "Copy record" },
   play: async ({ canvas, userEvent }) => {
     const write = spyOn(navigator.clipboard, "writeText").mockRejectedValue(
       new DOMException("Denied", "NotAllowedError"),
     );
     try {
-      const button = canvas.getByRole("button", { name: "Copy Record" });
+      const button = canvas.getByRole("button", { name: "Copy record" });
       const copyIcon = shape(button);
       await userEvent.click(button);
       await waitFor(() => expect(region("alert")).toHaveTextContent("Couldn’t copy"));
       await expect(button).toHaveAccessibleName("Couldn’t copy");
       await expect(shape(button)).not.toBe(copyIcon);
-      await waitFor(() => expect(button).toHaveAccessibleName("Copy Record"), {
+      await waitFor(() => expect(button).toHaveAccessibleName("Copy record"), {
         timeout: resultFor * 2,
       });
     } finally {
@@ -97,16 +97,17 @@ export const CannotCopy: Story = {
 
 /** Without a clipboard, as on a page served insecurely, it fails the same way. */
 export const WithoutAClipboard: Story = {
+  name: "Without a clipboard",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
-  args: { text: record, label: "Copy Record" },
+  args: { text: record, label: "Copy record" },
   play: async ({ canvas, userEvent }) => {
     const clipboard = spyOn(navigator, "clipboard", "get").mockReturnValue(
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Stands in for a browser without the API.
       undefined as unknown as Clipboard,
     );
     try {
-      await userEvent.click(canvas.getByRole("button", { name: "Copy Record" }));
+      await userEvent.click(canvas.getByRole("button", { name: "Copy record" }));
       await waitFor(() => expect(region("alert")).toHaveTextContent("Couldn’t copy"));
     } finally {
       clipboard.mockRestore();
@@ -119,9 +120,10 @@ export const WithoutAClipboard: Story = {
  * technologies, its announcements are still heard.
  */
 export const InADialog: Story = {
+  name: "In a dialog",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
-  args: { text: record, label: "Copy Record" },
+  args: { text: record, label: "Copy record" },
   render: (args) => (
     <Dialog.Root defaultOpen>
       <Dialog.Popup title="Record">
@@ -133,7 +135,7 @@ export const InADialog: Story = {
     const write = spyOn(navigator.clipboard, "writeText").mockResolvedValue();
     try {
       const dialog = await screen.findByRole("dialog", { name: "Record" });
-      await userEvent.click(screen.getByRole("button", { name: "Copy Record" }));
+      await userEvent.click(screen.getByRole("button", { name: "Copy record" }));
       await waitFor(() => expect(region("status")).toHaveTextContent("Copied"));
       await expect(dialog).toBeVisible();
       for (const role of ["status", "alert"] as const) {

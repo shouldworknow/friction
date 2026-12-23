@@ -29,7 +29,7 @@ const findings = [
 
 /**
  * The views of a workspace, in the sidebar. The open view shows what it holds
- * beneath it, such as the most pressing Findings, and the current page stands
+ * beneath it, such as the most pressing findings, and the current page stands
  * out. A view's name lines up with the others whether or not it has an icon.
  */
 export const WorkspaceViews: StoryObj = {

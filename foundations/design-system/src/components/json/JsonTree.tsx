@@ -44,7 +44,7 @@ export interface JsonTreeProps {
  *
  * ## Avoid
  *
- * - Showing part of an Experience as captured, with what it is and where it
+ * - Showing part of an experience as captured, with what it is and where it
  *   came from: use a `Record` with the `json` format, which shows this tree
  *   and copies its content.
  *
@@ -68,7 +68,7 @@ export function JsonTree({ json, label }: JsonTreeProps) {
   return <JsonNodeTree node={node} label={label} />;
 }
 
-/** A value already read, such as a Record's, as a tree. */
+/** A value already read, such as a record's, as a tree. */
 export function JsonNodeTree({ node, label }: { node: JsonNode; label: string }) {
   const keys = useKeyOptions();
   useKeyHints("JSON trees", treeHints);

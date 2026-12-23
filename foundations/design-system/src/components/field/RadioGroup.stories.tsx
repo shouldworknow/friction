@@ -15,10 +15,10 @@ const meta = {
     options: [
       {
         value: "all",
-        label: "All 5 Runs",
-        description: "Shows whether the Change helped everywhere.",
+        label: "All 5 runs",
+        description: "Shows whether the change helped everywhere.",
       },
-      { value: "affected", label: "The 4 Runs with this Finding" },
+      { value: "affected", label: "The 4 runs with this finding" },
     ],
     onValueChange: fn(),
   },
@@ -39,12 +39,12 @@ export const RunsToRepeat: Story = {
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const group = canvas.getByRole("radiogroup", { name: "Runs to repeat" });
     await expect(group).toBeVisible();
-    const all = canvas.getByRole("radio", { name: "All 5 Runs" });
-    const affected = canvas.getByRole("radio", { name: "The 4 Runs with this Finding" });
+    const all = canvas.getByRole("radio", { name: "All 5 runs" });
+    const affected = canvas.getByRole("radio", { name: "The 4 runs with this finding" });
     await expect(all).toBeChecked();
-    await expect(all).toHaveAccessibleDescription("Shows whether the Change helped everywhere.");
+    await expect(all).toHaveAccessibleDescription("Shows whether the change helped everywhere.");
 
-    await userEvent.click(canvas.getByText("The 4 Runs with this Finding"));
+    await userEvent.click(canvas.getByText("The 4 runs with this finding"));
     await expect(affected).toBeChecked();
     await expect(args.onValueChange).toHaveBeenLastCalledWith("affected", expect.anything());
     await expect(affected.querySelector("svg")).toBeVisible();
@@ -64,7 +64,7 @@ export const RunsToRepeat: Story = {
     await expect(all).toBeChecked();
     await expect(all).toHaveFocus();
     await settled();
-    await expect(getComputedStyle(canvas.getByText("All 5 Runs")).textDecorationLine).toBe(
+    await expect(getComputedStyle(canvas.getByText("All 5 runs")).textDecorationLine).toBe(
       "underline",
     );
   },
@@ -74,8 +74,8 @@ export const RunsToRepeat: Story = {
 export const Disabled: Story = {
   args: { disabled: true },
   play: async ({ canvas, userEvent }) => {
-    const affected = canvas.getByRole("radio", { name: "The 4 Runs with this Finding" });
-    await userEvent.click(canvas.getByText("The 4 Runs with this Finding"));
+    const affected = canvas.getByRole("radio", { name: "The 4 runs with this finding" });
+    await userEvent.click(canvas.getByText("The 4 runs with this finding"));
     await expect(affected).not.toBeChecked();
     const faded = token("opacity.disabled");
     await expect(getComputedStyle(canvas.getByText("Runs to repeat")).opacity).toBe(faded);

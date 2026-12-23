@@ -33,12 +33,12 @@ export interface PropertiesItemProps {
 
 /**
  * Labelled values that describe something, such as the configuration of an
- * Actor or a Run's model and duration. Build it from a `Root` holding an
+ * actor or a run's model and duration. Build it from a `Root` holding an
  * `Item` for each value, with its label.
  *
  * ## When to use
  *
- * - Describing one thing by its values, such as an Actor's configuration.
+ * - Describing one thing by its values, such as an actor's configuration.
  *
  * Its values can be of any kind, such as a name, a `Count` or a `Duration`.
  * Put them in the order a person looks for them. Labels line up in a column,
@@ -51,8 +51,8 @@ export interface PropertiesItemProps {
  *
  * ## Avoid
  *
- * - Comparing the same values across several things, such as the Runs of an
- *   Investigation: use `Table`.
+ * - Comparing the same values across several things, such as the runs of an
+ *   investigation: use `Table`.
  *
  * ## Accessibility
  *

@@ -19,7 +19,7 @@ export interface ComboboxProps<Value extends string> {
   /** Why the choice can't be used, and how to fix it. Marks the field invalid. */
   error?: string;
   options: readonly SelectOption<Value>[];
-  /** Shown until a person types, such as "Search Scenarios". */
+  /** Shown until a person types, such as "Search scenarios". */
   placeholder?: string;
   name?: string;
   value?: Value | null;
@@ -62,7 +62,7 @@ function Options({ anchor }: { anchor: RefObject<HTMLDivElement | null> }) {
 
 /**
  * A labelled choice of one option from a list long enough to search, such as
- * a workspace's Scenarios. Typing narrows the options, and the field then
+ * a workspace's scenarios. Typing narrows the options, and the field then
  * reads as the option chosen.
  *
  * ## When to use

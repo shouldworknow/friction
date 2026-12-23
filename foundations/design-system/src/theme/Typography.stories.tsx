@@ -32,7 +32,7 @@ const samples = [
     style: "reading.16",
     sample: (
       <p className={css({ textStyle: "reading.16", maxWidth: "measure", margin: "0" })}>
-        In four of five Runs, the agent asked <code>create_cycle</code> for a three-week cycle. The
+        In four of five runs, the agent asked <code>create_cycle</code> for a three-week cycle. The
         server replied <code>ok</code> but stored a cycle ending a week earlier. No agent noticed,
         so each of those plans assigned a week more work than the cycle can hold.
       </p>
@@ -51,7 +51,7 @@ const samples = [
     style: "interface.14",
     sample: (
       <p className={css({ textStyle: "interface.14", margin: "0" })}>
-        No agent read the cycle back after creating it. <a href="#run-2">Run 2, Step 7</a>
+        No agent read the cycle back after creating it. <a href="#run-2">Run 2, step 7</a>
       </p>
     ),
   },
@@ -59,7 +59,7 @@ const samples = [
     style: "interface.13",
     sample: (
       <p className={css({ textStyle: "interface.13", color: "text.muted", margin: "0" })}>
-        5 Runs by the AI agent with planner configuration 3, completed 18 Dec, 14:32
+        5 runs by the AI agent with planner configuration 3, completed 18 Dec, 14:32
       </p>
     ),
   },

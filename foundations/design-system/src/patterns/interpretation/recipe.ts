@@ -33,7 +33,7 @@ export const interpretation = defineSlotRecipe({
     },
   },
   variants: {
-    // Not yet settled, such as a Hypothesis, with a dashed edge like a tentative badge's.
+    // Not yet settled, such as a hypothesis, with a dashed edge like a tentative badge's.
     tentative: { true: { root: { borderInlineStartStyle: "dashed" } } },
   },
   staticCss: ["*"],

@@ -7,21 +7,21 @@ export interface InterpretationProps {
   heading: string;
   /** The heading's level, which keeps the outline meaningful. */
   level: 2 | 3 | 4;
-  /** Marks it as not yet settled: a Hypothesis, which its author names. */
+  /** Marks it as not yet settled: a hypothesis, which its author names. */
   tentative?: boolean;
   children: ReactNode;
 }
 
 /**
  * What Friction concluded, set apart from what it observed, such as why a
- * Finding matters. Friction is named as its author above its heading, so a
- * developer can always tell interpretation from Evidence.
+ * finding matters. Friction is named as its author above its heading, so a
+ * developer can always tell interpretation from evidence.
  *
  * ## When to use
  *
- * - Friction's own writing about what it observed, such as why a Finding
+ * - Friction's own writing about what it observed, such as why a finding
  *   matters or what might help. Its heading says what it's about.
- * - **Tentative** for a Hypothesis, whose author reads Friction's
+ * - **Tentative** for a hypothesis, whose author reads Friction's
  *   hypothesis, with a dashed edge.
  *
  * Set its heading's level to fit the page's outline.
@@ -30,7 +30,7 @@ export interface InterpretationProps {
  *
  * - What Friction observed, such as a request and its response: show it as
  *   a `Record`.
- * - An Observation, which states plainly what happened: set it in `Reading`,
+ * - An observation, which states plainly what happened: set it in `Reading`,
  *   without the accent.
  *
  * ## Accessibility

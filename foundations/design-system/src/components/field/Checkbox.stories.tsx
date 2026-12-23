@@ -10,7 +10,7 @@ const meta = {
   title: "Components/Forms/Checkbox",
   component: Checkbox,
   tags: ["draft"],
-  args: { label: "Repeat only the Runs with this Finding", onCheckedChange: fn() },
+  args: { label: "Repeat only the runs with this finding", onCheckedChange: fn() },
 } satisfies Meta<typeof Checkbox>;
 
 export default meta;
@@ -18,7 +18,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Try each prop. */
 export const Playground: Story = {
-  args: { description: "4 of the 5 Runs. The others didn’t show it." },
+  args: { description: "4 of the 5 runs. The others didn’t show it." },
 };
 
 /**
@@ -28,7 +28,7 @@ export const Playground: Story = {
  */
 export const TurnedOnAndOff: Story = {
   name: "Turned on and off",
-  args: { description: "4 of the 5 Runs. The others didn’t show it." },
+  args: { description: "4 of the 5 runs. The others didn’t show it." },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const checkbox = canvas.getByRole("checkbox", { name: args.label });
     await expect(checkbox).toHaveAccessibleDescription(args.description!);
@@ -62,16 +62,16 @@ export const TurnedOnAndOff: Story = {
 export const Several: Story = {
   render: () => (
     <Stack gap={3}>
-      <Checkbox label="Repeat only the Runs with this Finding" defaultChecked />
-      <Checkbox label="Tell me when the Comparison is ready" />
-      <Checkbox label="Keep the earlier Runs’ Records" disabled defaultChecked />
+      <Checkbox label="Repeat only the runs with this finding" defaultChecked />
+      <Checkbox label="Tell me when the comparison is ready" />
+      <Checkbox label="Keep the earlier runs’ records" disabled defaultChecked />
     </Stack>
   ),
   play: async ({ canvas, userEvent }) => {
     await expect(canvas.getAllByRole("checkbox")).toHaveLength(3);
-    const disabled = canvas.getByRole("checkbox", { name: "Keep the earlier Runs’ Records" });
+    const disabled = canvas.getByRole("checkbox", { name: "Keep the earlier runs’ records" });
     await expect(disabled).toHaveAttribute("aria-disabled", "true");
-    await userEvent.click(canvas.getByText("Keep the earlier Runs’ Records"));
+    await userEvent.click(canvas.getByText("Keep the earlier runs’ records"));
     await expect(disabled).toBeChecked();
     await expect(getComputedStyle(disabled.closest("label")!.parentElement!).opacity).toBe(
       token("opacity.disabled"),

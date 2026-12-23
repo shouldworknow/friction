@@ -16,7 +16,7 @@ export default meta;
 
 /** Try each prop. */
 export const Playground: StoryObj<typeof meta> = {
-  args: { as: "p", variant: "supporting", children: "Seen in 4 of 5 Runs.", numeric: true },
+  args: { as: "p", variant: "supporting", children: "Seen in 4 of 5 runs.", numeric: true },
 };
 
 /**
@@ -32,10 +32,10 @@ export const Roles: StoryObj = {
           start date, and the server replied <Text variant="emphasis">ok</Text>.
         </p>
         <Text as="p" variant="supporting" numeric>
-          Seen in 4 of 5 Runs.
+          Seen in 4 of 5 runs.
         </Text>
         <Text as="p" variant="caption">
-          Evidence from Run 2, Step 7.
+          Evidence from run 2, step 7.
         </Text>
       </Stack>
     </Reading>
@@ -43,11 +43,11 @@ export const Roles: StoryObj = {
   play: async ({ canvas, canvasElement }) => {
     const style = (text: string) => getComputedStyle(canvas.getByText(text));
     // Forced colors set all text alike, so supporting text relies on its wording.
-    await expect(style("Seen in 4 of 5 Runs.").color).toBe(
+    await expect(style("Seen in 4 of 5 runs.").color).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
     );
-    await expect(style("Seen in 4 of 5 Runs.").fontVariantNumeric).toBe("tabular-nums");
-    await expect(style("Evidence from Run 2, Step 7.").fontSize).toBe(
+    await expect(style("Seen in 4 of 5 runs.").fontVariantNumeric).toBe("tabular-nums");
+    await expect(style("Evidence from run 2, step 7.").fontSize).toBe(
       resolvedLength("fontSizes.13", canvasElement),
     );
     await expect(style("create_cycle").fontFamily).toMatch(/^"?IBM Plex Mono/u);
@@ -62,7 +62,7 @@ export const Roles: StoryObj = {
 export const Headings: StoryObj = {
   render: () => (
     <Stack>
-      <Heading level={1}>Cycle planning Investigation</Heading>
+      <Heading level={1}>Cycle planning investigation</Heading>
       <Heading level={2}>Findings</Heading>
       <Heading level={3}>The agent ignored existing commitments</Heading>
       <Heading level={4}>Evidence</Heading>
@@ -77,7 +77,7 @@ export const Headings: StoryObj = {
     const token = (pixels: 25 | 20 | 16 | 14) =>
       resolvedLength(`fontSizes.${pixels}`, canvasElement);
     await expect([
-      size(1, "Cycle planning Investigation"),
+      size(1, "Cycle planning investigation"),
       size(2, "Findings"),
       size(3, "The agent ignored existing commitments"),
       size(4, "Evidence"),

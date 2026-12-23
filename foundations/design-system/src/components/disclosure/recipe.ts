@@ -8,7 +8,7 @@ type Slot = "root" | "trigger" | "icon" | "label" | "panel" | "detail";
 
 export const disclosure = defineSlotRecipe({
   className: "disclosure",
-  description: "Detail a person shows or hides in place, such as a Step's Evidence.",
+  description: "Detail a person shows or hides in place, such as a step's evidence.",
   slots: ["root", "trigger", "icon", "label", "panel", "detail"],
   base: {
     root: { display: "flex", flexDirection: "column" },

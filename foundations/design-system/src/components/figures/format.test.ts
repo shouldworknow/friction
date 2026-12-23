@@ -37,17 +37,17 @@ describe("formatDuration", () => {
 
 describe("formatCount", () => {
   test.each([
-    [0, "0 Runs"],
-    [1, "1 Run"],
-    [5, "5 Runs"],
-    [1234, "1,234 Runs"],
+    [0, "0 runs"],
+    [1, "1 run"],
+    [5, "5 runs"],
+    [1234, "1,234 runs"],
   ])("%i reads as %s", (count, text) => {
-    expect(formatCount(count, "Run", "Runs")).toBe(text);
+    expect(formatCount(count, "run", "runs")).toBe(text);
   });
 
   test("takes an irregular plural", () => {
-    expect(formatCount(2, "Evidence", "Evidence")).toBe("2 Evidence");
-    expect(formatCount(3, "Step summary", "Step summaries")).toBe("3 Step summaries");
+    expect(formatCount(2, "evidence", "evidence")).toBe("2 evidence");
+    expect(formatCount(3, "step summary", "step summaries")).toBe("3 step summaries");
   });
 });
 

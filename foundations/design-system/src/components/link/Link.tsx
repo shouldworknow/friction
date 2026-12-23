@@ -79,7 +79,7 @@ export interface LinkProps {
 }
 
 /**
- * Leads to another page from within text, such as a Finding mentioned in a
+ * Leads to another page from within text, such as a finding mentioned in a
  * sentence.
  *
  * ## When to use
@@ -95,7 +95,7 @@ export interface LinkProps {
  *
  * ## Avoid
  *
- * - Taking an action, such as starting an Investigation: use a `Button`.
+ * - Taking an action, such as starting an investigation: use a `Button`.
  * - Leading somewhere from outside text: use the component that holds the
  *   link, such as `Navigation`, `Breadcrumbs`, a `Table.RowHeader` with an
  *   `href` or a `Menu.LinkItem`. They go through the router too.

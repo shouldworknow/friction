@@ -55,7 +55,7 @@ const tones = [
   },
   {
     title: "Run interrupted",
-    description: "The Actor stopped after 12 Steps.",
+    description: "The actor stopped after 12 steps.",
     tone: "warning",
   },
 ] as const satisfies ToastOptions[];
@@ -117,7 +117,7 @@ export const Tones: Story = {
 };
 
 /**
- * Something that failed, such as a Run that couldn't start. Assistive
+ * Something that failed, such as a run that couldn't start. Assistive
  * technologies hear it in turn, like any toast: an error a person must act on
  * stays on the page, in a notice.
  */
@@ -128,8 +128,8 @@ export const AnError: Story = {
       <Show
         toasts={[
           {
-            title: "Couldn't start the Run",
-            description: "The Actor's model isn't available. Try again later.",
+            title: "Couldn't start the run",
+            description: "The actor's model isn't available. Try again later.",
             tone: "error",
           },
         ]}
@@ -140,9 +140,9 @@ export const AnError: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Show" }));
     const toasts = screen.getByRole("region", { name: "Notifications" });
     await expect(toasts).toHaveAttribute("aria-live", "polite");
-    const toast = await within(toasts).findByRole("dialog", { name: "Couldn't start the Run" });
+    const toast = await within(toasts).findByRole("dialog", { name: "Couldn't start the run" });
     await expect(toast).toHaveAccessibleDescription(
-      "The Actor's model isn't available. Try again later.",
+      "The actor's model isn't available. Try again later.",
     );
     const icon = within(toast).getByRole("img", { name: "Error" });
     await expect(getComputedStyle(icon).color).toBe(
@@ -208,7 +208,7 @@ export const Undo: Story = {
   },
 };
 
-// Says when a Run starts, and takes that away once it finishes.
+// Says when a run starts, and takes that away once it finishes.
 function RunToast() {
   const { show, dismiss } = useToast();
   const started = useRef<string | null>(null);
@@ -283,7 +283,7 @@ const runs = ["Run 1 finished", "Run 2 finished", "Run 3 finished"];
 const box = (element: Element) => element.getBoundingClientRect();
 const stackOfThree = () => (
   <ToastProvider>
-    <Show toasts={runs.map((title) => ({ title, description: "No Findings changed." }))} />
+    <Show toasts={runs.map((title) => ({ title, description: "No findings changed." }))} />
   </ToastProvider>
 );
 // Where each sits, as plain numbers that compare.
@@ -291,7 +291,7 @@ const places = (toasts: HTMLElement[]) =>
   toasts.map((toast) => ({ top: box(toast).top, width: box(toast).width }));
 
 /**
- * Toasts that arrive together, such as three Runs finishing, stack in the
+ * Toasts that arrive together, such as three runs finishing, stack in the
  * corner: the newest in front, the two before it peeking above it, a little
  * smaller. Pointing at the stack, or moving focus into it, fans it out, newest
  * at the bottom, and pauses every toast's timer.
@@ -396,6 +396,7 @@ export const AtMostThree: Story = {
 
 /** A toast shown from a dialog sits above it, where it can be read and used. */
 export const AboveADialog: Story = {
+  name: "Above a dialog",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => (
@@ -403,7 +404,7 @@ export const AboveADialog: Story = {
       <Dialog.Root>
         <Dialog.Trigger>Rename</Dialog.Trigger>
         <Dialog.Popup
-          title="Rename the Investigation"
+          title="Rename the investigation"
           description="Its name shows in the sidebar and in links to it."
         >
           <Dialog.Actions>
@@ -415,7 +416,7 @@ export const AboveADialog: Story = {
   ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Rename" }));
-    const dialog = await screen.findByRole("dialog", { name: "Rename the Investigation" });
+    const dialog = await screen.findByRole("dialog", { name: "Rename the investigation" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Save" }));
     const toast = await toastNamed("Investigation renamed");
     await settled();
@@ -431,6 +432,7 @@ export const AboveADialog: Story = {
  * stays longer, to give a person time to find it.
  */
 export const GoesByItself: Story = {
+  name: "Goes by itself",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => (
@@ -461,13 +463,14 @@ function SaveInvestigation() {
   const { show } = useToast();
   const [failed, setFailed] = useState(false);
   useEffect(() => {
-    if (failed) show({ title: "Couldn't save the Investigation", tone: "error" });
+    if (failed) show({ title: "Couldn't save the investigation", tone: "error" });
   }, [failed, show]);
   return <Button onClick={() => setFailed(true)}>Save</Button>;
 }
 
 /** Showing a toast leaves `show` as it was, so effects can depend on it. */
 export const FromAnEffect: Story = {
+  name: "From an effect",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => (
@@ -477,13 +480,14 @@ export const FromAnEffect: Story = {
   ),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(canvas.getByRole("button", { name: "Save" }));
-    await toastNamed("Couldn't save the Investigation");
+    await toastNamed("Couldn't save the investigation");
     await expect(screen.getAllByRole("dialog")).toHaveLength(1);
   },
 };
 
 /** The Shell shows toasts, without a provider of the page's own. */
 export const InTheShell: Story = {
+  name: "In the shell",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => (

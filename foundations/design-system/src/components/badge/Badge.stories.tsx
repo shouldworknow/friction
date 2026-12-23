@@ -35,7 +35,7 @@ export const Playground: Story = {
   args: { tone: "interpretation", tentative: true, children: "Hypothesis" },
 };
 
-/** A neutral badge classifies without drawing attention, such as an Actor's kind. */
+/** A neutral badge classifies without drawing attention, such as an actor's kind. */
 export const Neutral: Story = {
   args: { children: "AI agent" },
   play: async ({ canvas, canvasElement }) => {
@@ -48,7 +48,7 @@ export const Neutral: Story = {
 };
 
 /**
- * A Hypothesis is Friction's own, unsettled explanation: it takes the accent,
+ * A hypothesis is Friction's own, unsettled explanation: it takes the accent,
  * and a dashed edge marks it as tentative.
  */
 export const Hypothesis: Story = {
@@ -108,12 +108,12 @@ export const Outcomes: Story = {
 };
 
 /**
- * A change for better or worse, such as an Improvement or a Regression, takes
+ * A change for better or worse, such as an improvement or a regression, takes
  * a color of its own and an icon whose shape says which way, so the color
  * never says it alone. In a dense view, such as a table, it drops its tint.
  */
 export const ImprovementOrRegression: Story = {
-  name: "Improvement or Regression",
+  name: "Improvement or regression",
   args: { children: "Improvement" },
   render: () => (
     <Inline gap={2} align="center">
@@ -124,7 +124,7 @@ export const ImprovementOrRegression: Story = {
         Regression
       </Badge>
       <Badge tone="better" icon={TrendingUp} plain>
-        2 Improvements
+        2 improvements
       </Badge>
     </Inline>
   ),
@@ -140,6 +140,6 @@ export const ImprovementOrRegression: Story = {
     // Told apart by shape too, which assistive technologies skip.
     const shapes = [better, worse].map((badge) => badge.querySelector("svg[aria-hidden=true]"));
     await expect(shapes[0]?.innerHTML).not.toBe(shapes[1]?.innerHTML);
-    await expect(getComputedStyle(canvas.getByText("2 Improvements")).borderTopStyle).toBe("none");
+    await expect(getComputedStyle(canvas.getByText("2 improvements")).borderTopStyle).toBe("none");
   },
 };

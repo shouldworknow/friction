@@ -18,14 +18,14 @@ export interface DisclosureProps {
 }
 
 /**
- * Detail a person shows or hides in place, such as a Step's Evidence, so a
+ * Detail a person shows or hides in place, such as a step's evidence, so a
  * view stays brief until they want more. A chevron after its summary turns
  * to point down at the detail once it's shown, and the detail grows into
  * place, moving what follows down with it.
  *
  * ## When to use
  *
- * - Detail that only some people want, such as a Run's configuration or the
+ * - Detail that only some people want, such as a run's configuration or the
  *   technical detail of an error.
  * - Shown from the start with `defaultOpen`, when the detail is usually
  *   wanted.
@@ -34,8 +34,8 @@ export interface DisclosureProps {
  *
  * ## Avoid
  *
- * - Switching between views of one thing, such as a Finding's summary and
- *   Evidence: use `Tabs`.
+ * - Switching between views of one thing, such as a finding's summary and
+ *   evidence: use `Tabs`.
  *
  * ## Accessibility
  *

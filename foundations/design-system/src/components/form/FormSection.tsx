@@ -23,7 +23,7 @@ export interface FormSectionProps {
  *
  * ## When to use
  *
- * - Dividing a longer form, such as a System's settings, into parts a person
+ * - Dividing a longer form, such as a system's settings, into parts a person
  *   can scan by name.
  * - Saying what a part's fields are for, or what changing them affects.
  * - An action that saves its fields, last among them.

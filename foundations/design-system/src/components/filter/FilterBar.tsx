@@ -26,12 +26,18 @@ const addKeys = "/";
 // Where focus goes once the filter it was on is gone.
 const AddButton = createContext<RefObject<HTMLButtonElement | null> | null>(null);
 
+// A field's name within a sentence, such as "strength" in "Remove strength
+// filter": in lower case, as Friction writes its concepts, unless it's an
+// acronym, such as URL.
+const inSentence = (name: string) =>
+  /^\p{Lu}\p{Ll}/u.test(name) ? name[0]!.toLocaleLowerCase() + name.slice(1) : name;
+
 export interface FilterBarRootProps {
-  /** Names the filters for assistive technologies, such as "Filter Findings". */
+  /** Names the filters for assistive technologies, such as "Filter findings". */
   label: string;
   /**
    * What a filter can be added for, in the menu that adds one: a
-   * `Menu.Group` of checkbox items for each field, such as Strength.
+   * `Menu.Group` of checkbox items for each field, such as strength.
    */
   menu: ReactNode;
   /** Removes every filter. Pass it while any applies, which shows a button that does. */
@@ -53,15 +59,15 @@ export interface FilterBarFilterProps {
 }
 
 /**
- * Filters that narrow a list, such as Findings by Strength, each showing
+ * Filters that narrow a list, such as findings by strength, each showing
  * what it keeps. Filter comes first and adds one from a menu. Each filter is
  * a quiet chip: pressing it changes its values, and its cross removes it.
  * Give it a `Filter` for each filter that applies.
  *
  * ## When to use
  *
- * - Narrowing a list by the values of its fields, such as Findings by
- *   Strength or Run, with a filter for each field.
+ * - Narrowing a list by the values of its fields, such as findings by
+ *   strength or run, with a filter for each field.
  * - Showing what each filter keeps, such as "Strength Strong or Moderate",
  *   and changing its values from the filter itself.
  * - Telling filters apart at a glance: give each field an icon, the same on
@@ -70,22 +76,22 @@ export interface FilterBarFilterProps {
  *
  * ## Avoid
  *
- * - A single choice about a view, such as whether to show interrupted Runs
+ * - A single choice about a view, such as whether to show interrupted runs
  *   or how to sort a list: use a `Menu`.
  *
  * ## Accessibility
  *
- * - The filters are a group, named by its label, such as "Filter Findings".
+ * - The filters are a group, named by its label, such as "Filter findings".
  *   Each filter is a group named after its field, such as "Strength filter".
  * - A filter's values open a menu that changes them. Its remove button is
- *   named after it, such as "Remove Strength filter", and shows that name in
+ *   named after it, such as "Remove strength filter", and shows that name in
  *   a tooltip.
  * - Once the filter focus was on is gone, whether removed, cleared or emptied
  *   from its own menu, focus moves to the menu that adds filters, so a person
  *   doesn't lose their place.
  * - The list it narrows changes out of sight of a screen reader. Announce how
  *   many items remain once a filter changes, with `useAnnounce`, such as "3
- *   Findings", or that none do.
+ *   findings", or that none do.
  */
 function Root({ label, menu, onClear, children }: FilterBarRootProps) {
   const add = useRef<HTMLButtonElement>(null);
@@ -173,9 +179,9 @@ function Filter({ field, icon, value, onRemove, children }: FilterBarFilterProps
           <Menu.Popup>{children}</Menu.Popup>
         </Menu.Root>
       )}
-      <Tooltip label={`Remove ${field} filter`}>
+      <Tooltip label={`Remove ${inSentence(field)} filter`}>
         <BaseButton
-          aria-label={`Remove ${field} filter`}
+          aria-label={`Remove ${inSentence(field)} filter`}
           onClick={() => {
             onRemove();
             add?.current?.focus();
@@ -189,5 +195,5 @@ function Filter({ field, icon, value, onRemove, children }: FilterBarFilterProps
   );
 }
 
-/** Filters that narrow a list, such as Findings by Strength. `Root` says how to use it. */
+/** Filters that narrow a list, such as findings by strength. `Root` says how to use it. */
 export const FilterBar = { Root, Filter };

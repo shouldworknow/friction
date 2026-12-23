@@ -11,7 +11,7 @@ const placeholder = skeleton();
 export const loadingDelay = 400;
 
 export interface LoadingProps {
-  /** What's loading, such as "Loading Findings". */
+  /** What's loading, such as "Loading findings". */
   label: string;
 }
 
@@ -32,7 +32,7 @@ export function useNoticeable(): boolean {
  * ## When to use
  *
  * - **Loading** for a view, saying what's loading, such as "Loading
- *   Findings".
+ *   findings".
  * - **Skeleton** for a list, with about as many rows as it will have, so
  *   nothing jumps when it arrives.
  *
@@ -42,7 +42,7 @@ export function useNoticeable(): boolean {
  * ## Avoid
  *
  * - A table's rows: use `Table.Loading`, in its body.
- * - A task that says how much is done, such as Runs finishing: use
+ * - A task that says how much is done, such as runs finishing: use
  *   `Progress`.
  * - An action a person just started: make its `Button` pending.
  *
@@ -71,7 +71,7 @@ export function Loading({ label }: LoadingProps) {
 }
 
 export interface SkeletonProps {
-  /** What's loading, such as "Loading Findings", for assistive technologies. */
+  /** What's loading, such as "Loading findings", for assistive technologies. */
   label: string;
   /** About as many rows as the list will have, so little moves when it arrives. */
   rows?: number;

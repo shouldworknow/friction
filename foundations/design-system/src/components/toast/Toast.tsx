@@ -23,7 +23,7 @@ export interface ToastOptions {
    * One thing a person can do about it, such as undoing what they just did.
    * The toast goes once it's done, and stays a while longer to give a person
    * time to find it. Since it still goes, the page offers the same action
-   * too, such as restoring an archived Investigation from where it's listed.
+   * too, such as restoring an archived investigation from where it's listed.
    */
   action?: { label: string; onClick: () => void };
 }
@@ -42,19 +42,19 @@ const ToastContext = createContext<Toasts | null>(null);
 const { viewport } = toast();
 
 /**
- * Tells a person about something that just happened, such as a Run that
+ * Tells a person about something that just happened, such as a run that
  * started, while they carry on. Show one with `useToast`, within a
  * `ToastProvider`. `Shell.Root` includes one, so add one only where there's
  * no shell: a second would show its toasts in the same corner.
  *
  * ## When to use
  *
- * - **Neutral**, the default, to inform, such as a Run that started.
+ * - **Neutral**, the default, to inform, such as a run that started.
  * - **Success** for something that went as intended, such as an archived
  *   Investigation.
  * - **Warning** for something that needs attention, such as an interrupted
  *   Run.
- * - **Error** for something that failed, such as a Run that couldn't start.
+ * - **Error** for something that failed, such as a run that couldn't start.
  * - **An action** for one thing a person can do about it, such as undoing
  *   what they just did. Since the toast goes, the page offers the same action
  *   too.
@@ -62,10 +62,10 @@ const { viewport } = toast();
  * Show one with `show({ title, description, tone, action })`, which returns
  * its id. Its title says what just happened, in a sentence; a description, a
  * tone and an action are there when they help. Take it away with
- * `dismiss(id)` once it no longer applies, such as when the Run it announced
+ * `dismiss(id)` once it no longer applies, such as when the run it announced
  * finishes.
  *
- * Toasts that arrive together, such as three Runs finishing, stack in the
+ * Toasts that arrive together, such as three runs finishing, stack in the
  * corner: the newest in front and the two before it peeking above it. Pointing
  * at the stack, or moving focus into it, fans it out, newest at the bottom.
  * Three show at a time: beyond that, the oldest makes way for the newest.

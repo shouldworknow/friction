@@ -21,7 +21,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Try each prop. */
 export const Playground: Story = {
-  args: { title: "Runs", description: "Every Run of this Investigation, newest first." },
+  args: { title: "Runs", description: "Every run of this investigation, newest first." },
 };
 
 /** A page's name, which is its main heading, and what it holds. */
@@ -29,7 +29,7 @@ export const NameAndDescription: Story = {
   name: "Name and description",
   args: {
     title: "Findings",
-    description: "What got in agents’ way across this Investigation’s Runs, most pressing first.",
+    description: "What got in agents’ way across this investigation’s runs, most pressing first.",
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole("heading", { level: 1, name: "Findings" })).toBeVisible();
@@ -44,10 +44,10 @@ export const WithFilters: Story = {
   name: "With filters",
   args: {
     title: "Findings",
-    description: "What got in agents’ way across this Investigation’s Runs, most pressing first.",
+    description: "What got in agents’ way across this investigation’s runs, most pressing first.",
     children: (
       <FilterBar.Root
-        label="Filter Findings"
+        label="Filter findings"
         menu={
           <Menu.Group label="Strength">
             <Menu.CheckboxItem checked onCheckedChange={() => undefined}>
@@ -62,7 +62,7 @@ export const WithFilters: Story = {
     ),
   },
   play: async ({ canvas }) => {
-    await expect(canvas.getByRole("group", { name: "Filter Findings" })).toBeVisible();
+    await expect(canvas.getByRole("group", { name: "Filter findings" })).toBeVisible();
   },
 };
 

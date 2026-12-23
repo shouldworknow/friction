@@ -19,11 +19,11 @@ type Story = StoryObj<typeof meta>;
  * assistive technologies announce the message when it appears.
  */
 export const Findings: Story = {
-  args: { label: "Loading Findings" },
+  args: { label: "Loading findings" },
   play: async ({ canvas }) => {
     const status = canvas.getByRole("status");
     await expect(status).toBeEmptyDOMElement();
-    await waitFor(() => expect(status).toHaveTextContent("Loading Findings"), {
+    await waitFor(() => expect(status).toHaveTextContent("Loading findings"), {
       timeout: loadingDelay * 3,
     });
 
@@ -44,12 +44,12 @@ export const Findings: Story = {
  */
 export const ListSkeleton: Story = {
   name: "List skeleton",
-  args: { label: "Loading Findings" },
+  args: { label: "Loading findings" },
   render: (args) => <Skeleton label={args.label} rows={4} />,
   play: async ({ canvas }) => {
     const status = canvas.getByRole("status");
     await expect(status).toBeEmptyDOMElement();
-    await waitFor(() => expect(status).toHaveTextContent("Loading Findings"), {
+    await waitFor(() => expect(status).toHaveTextContent("Loading findings"), {
       timeout: loadingDelay * 3,
     });
     const rows = status.querySelectorAll("[data-row]");

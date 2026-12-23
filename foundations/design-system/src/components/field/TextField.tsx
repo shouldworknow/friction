@@ -12,7 +12,7 @@ export interface TextFieldProps extends AffixesProps {
   description?: string;
   /** Why the value can't be used, and how to fix it. Marks the field invalid. */
   error?: string;
-  /** For a longer answer, such as a description of a Change. It takes no prefix or suffix. */
+  /** For a longer answer, such as a description of a change. It takes no prefix or suffix. */
   multiline?: boolean;
   name?: string;
   /** What a single line holds. Browsers don't mark spelling in addresses. */
@@ -27,13 +27,13 @@ export interface TextFieldProps extends AffixesProps {
 
 /**
  * A labelled text field, with a hint and an error when needed, such as the
- * address where the Actors reach a System.
+ * address where the actors reach a system.
  *
  * ## When to use
  *
  * - Text a person types on a single line, such as a name or an address.
  *   Give an address its `type`, so browsers don't mark its spelling.
- * - A longer answer, such as a description of a Change, on several lines
+ * - A longer answer, such as a description of a change, on several lines
  *   that can grow.
  * - Words inside its edge, such as a scheme before an address or a unit
  *   after a value. A multiline field takes none.

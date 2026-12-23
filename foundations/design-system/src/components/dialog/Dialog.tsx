@@ -17,7 +17,7 @@ export type DialogRootProps = Pick<
 export type DialogTriggerProps = TriggerProps;
 
 export interface DialogPopupProps {
-  /** Names the task, such as "Compare after a Change". */
+  /** Names the task, such as "Compare after a change". */
   title: string;
   /** What will happen, in a sentence or two. */
   description?: string;
@@ -37,16 +37,16 @@ export interface DialogSectionProps {
 
 /**
  * A task that needs a person's attention before they return to the page,
- * such as starting a Comparison. Build it from its parts: a `Trigger` that
+ * such as starting a comparison. Build it from its parts: a `Trigger` that
  * opens it, and a `Popup` that names the task, says what will happen and
  * holds the task's content, ending with its `Actions`.
  *
  * ## When to use
  *
  * - A task a person completes, or cancels, before returning to the page,
- *   such as starting a Comparison.
+ *   such as starting a comparison.
  *
- * Ask only for what the task needs, such as which Runs to repeat and what
+ * Ask only for what the task needs, such as which runs to repeat and what
  * changed. End it with its `Actions`: a `Close`, such as "Cancel", then the
  * one primary button that completes the task. That button closes the dialog
  * once its task has started, by controlling `open`.
@@ -54,7 +54,7 @@ export interface DialogSectionProps {
  * ## Avoid
  *
  * - Confirming an action before it happens, such as deleting an
- *   Investigation: use a `Confirmation`, which a click outside doesn't
+ *   investigation: use a `Confirmation`, which a click outside doesn't
  *   dismiss.
  * - Saying more about something on the page, such as what a term means: use
  *   a `Popover`, which keeps the page usable.
@@ -128,6 +128,6 @@ function Close({ children }: DialogSectionProps) {
 
 /**
  * A task that needs a person's attention before they return to the page, such
- * as starting a Comparison. `Root` says how to use it.
+ * as starting a comparison. `Root` says how to use it.
  */
 export const Dialog = { Root, Trigger, Popup, Actions, Close };

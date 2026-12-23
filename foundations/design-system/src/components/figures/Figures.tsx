@@ -15,14 +15,14 @@ const className = styles.root;
 export interface TimeProps {
   /**
    * The moment, as a date or an ISO 8601 string with its offset, such as a
-   * Run's start: "2027-01-04T14:01:40Z". Without one, a server and a browser
+   * run's start: "2027-01-04T14:01:40Z". Without one, a server and a browser
    * would read it in different time zones.
    */
   value: Date | string;
   /**
    * How much of it shows, or how long ago it was, such as "3 hours ago", with
    * the exact moment on hover or focus. Relative times suit recent activity;
-   * exact ones suit Evidence.
+   * exact ones suit evidence.
    */
   shows?: MomentShown | "relative";
 }
@@ -83,7 +83,7 @@ function Relative({ moment, exact, fallback }: RelativeProps) {
 }
 
 export interface DurationProps {
-  /** How long, in milliseconds, such as a Step's. */
+  /** How long, in milliseconds, such as a step's. */
   milliseconds: number;
 }
 
@@ -103,15 +103,15 @@ export function Duration({ milliseconds }: DurationProps) {
 }
 
 export interface CountProps {
-  /** How many, such as a Finding's Runs. */
+  /** How many, such as a finding's runs. */
   count: number;
-  /** What's counted, in the singular, such as "Run" or "Hypothesis". */
+  /** What's counted, in the singular, such as "run" or "hypothesis". */
   unit: string;
-  /** Its plural, such as "Runs" or "Hypotheses". */
+  /** Its plural, such as "runs" or "hypotheses". */
   plural: string;
 }
 
-/** A count of something, such as "5 Runs", with digits that line up. */
+/** A count of something, such as "5 runs", with digits that line up. */
 export function Count({ count, unit, plural }: CountProps) {
   return <span className={className}>{formatCount(count, unit, plural)}</span>;
 }

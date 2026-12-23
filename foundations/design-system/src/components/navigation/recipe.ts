@@ -8,7 +8,7 @@ type Slot = "root" | "list" | "item" | "link" | "glyph" | "label" | "count" | "s
 
 export const navigation = defineSlotRecipe({
   className: "navigation",
-  description: "Links to the views of a place, such as an Investigation, in a sidebar.",
+  description: "Links to the views of a place, such as an investigation, in a sidebar.",
   slots: ["root", "list", "item", "link", "glyph", "label", "count", "spoken", "sublist"],
   base: {
     root: { display: "flex", flexDirection: "column" },

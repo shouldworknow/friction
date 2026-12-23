@@ -16,13 +16,13 @@ export interface BreadcrumbsProps {
 const styles = breadcrumbs();
 
 /**
- * Where a view sits, from the Investigation down to the current page, such as
- * a Finding. Each step above it is a link.
+ * Where a view sits, from the investigation down to the current page, such as
+ * a finding. Each step above it is a link.
  *
  * ## When to use
  *
  * - At the start of `Shell.Header`, on a page within another, such as a
- *   Finding within an Investigation.
+ *   finding within an investigation.
  *
  * When space runs out, the trail stays on one line: the current page
  * shortens first, down to a readable length, then the steps above it.

@@ -26,10 +26,10 @@ type Story = StoryObj<typeof meta>;
 function Baseline({ defaultOpen = false }: Pick<PopoverRootProps, "defaultOpen">) {
   return (
     <Popover.Root defaultOpen={defaultOpen}>
-      <Popover.Trigger icon={CircleHelp} label="What a Baseline is" size="small" />
+      <Popover.Trigger icon={CircleHelp} label="What a baseline is" size="small" />
       <Popover.Popup
         title="Baseline"
-        description="A reference point against which an Experience is compared."
+        description="A reference point against which an experience is compared."
       />
     </Popover.Root>
   );
@@ -44,14 +44,14 @@ export const ExplainATerm: Story = {
   name: "Explain a term",
   render: () => <Baseline />,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
-    const trigger = canvas.getByRole("button", { name: "What a Baseline is" });
+    const trigger = canvas.getByRole("button", { name: "What a baseline is" });
 
     await step("opens from the keyboard, named and described, with focus inside", async () => {
       await userEvent.tab();
       await userEvent.keyboard("{Enter}");
       const popover = await screen.findByRole("dialog", { name: "Baseline" });
       await expect(popover).toHaveAccessibleDescription(
-        "A reference point against which an Experience is compared.",
+        "A reference point against which an experience is compared.",
       );
       await waitFor(() => expect(popover).toHaveFocus());
       await settled();

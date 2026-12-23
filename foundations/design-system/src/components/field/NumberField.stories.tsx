@@ -10,7 +10,7 @@ const meta = {
   tags: ["draft"],
   args: {
     label: "Timeout",
-    description: "How long an Actor may take over one Step.",
+    description: "How long an actor may take over one step.",
     suffix: "seconds",
     defaultValue: 30,
     min: 1,
@@ -41,7 +41,7 @@ export const Timeout: Story = {
   play: async ({ args, canvas, userEvent }) => {
     const input = canvas.getByRole("textbox", { name: "Timeout" });
     await expect(input).toHaveAccessibleDescription(
-      "How long an Actor may take over one Step. seconds",
+      "How long an actor may take over one step. seconds",
     );
     await userEvent.click(input);
     await userEvent.keyboard("{ArrowUp}");
@@ -83,9 +83,9 @@ export const Limits: Story = {
 
 /** A fractional step lets it take fractions, as precise as the step. */
 export const Fractions: Story = {
-  args: { label: "Pause between Steps", suffix: "seconds", step: 0.5, defaultValue: 1 },
+  args: { label: "Pause between steps", suffix: "seconds", step: 0.5, defaultValue: 1 },
   play: async ({ canvas, userEvent }) => {
-    const input = canvas.getByRole("textbox", { name: "Pause between Steps" });
+    const input = canvas.getByRole("textbox", { name: "Pause between steps" });
     await userEvent.click(input);
     await userEvent.keyboard("{ArrowUp}");
     await expect(input).toHaveValue("1.5");
@@ -96,7 +96,7 @@ export const Fractions: Story = {
 
 /** Invalid, it says why, and its edge turns red. */
 export const Invalid: Story = {
-  args: { error: "Give an Actor at least 5 seconds; most Steps take a few.", defaultValue: 2 },
+  args: { error: "Give an actor at least 5 seconds; most steps take a few.", defaultValue: 2 },
   play: async ({ canvas }) => {
     const input = canvas.getByRole("textbox", { name: "Timeout" });
     await expect(input).toHaveAttribute("aria-invalid", "true");

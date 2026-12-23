@@ -7,7 +7,7 @@ type Slot = "root" | "icon" | "detail";
 export const status = defineSlotRecipe({
   className: "status",
   description:
-    "Where something is in its course, such as a Run: waiting, under way, done or needing attention.",
+    "Where something is in its course, such as a run: waiting, under way, done or needing attention.",
   slots: ["root", "icon", "detail"],
   base: {
     root: {

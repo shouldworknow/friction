@@ -25,31 +25,31 @@ const tooltip = (name: string) => screen.queryByText(name, { ignore: "a, a *" })
 
 /** Try each prop. */
 export const Playground: Story = {
-  args: { label: "R2 S14", name: "Run 2, Step 14", href: "#run-2-step-14" },
+  args: { label: "R2 S14", name: "Run 2, step 14", href: "#run-2-step-14" },
 };
 
 /**
- * Cites the Evidence for a statement briefly, in a link's color and framed,
- * with its full name in a tooltip. The Evidence shown beside the statement is
+ * Cites the evidence for a statement briefly, in a link's color and framed,
+ * with its full name in a tooltip. The evidence shown beside the statement is
  * marked. Copying the statement copies only what's shown.
  */
 export const InAStatement: Story = {
   name: "In a statement",
-  args: { label: "R2 S14", name: "Run 2, Step 14", href: "#run-2-step-14" },
+  args: { label: "R2 S14", name: "Run 2, step 14", href: "#run-2-step-14" },
   render: () => (
     <Reading>
       <p>
         Agents asked for a cycle from 4 to 15 January{" "}
-        <Citation label="R2 S14" name="Run 2, Step 14" href="#run-2-step-14" current />, then
+        <Citation label="R2 S14" name="Run 2, step 14" href="#run-2-step-14" current />, then
         assigned two weeks of work{" "}
-        <Citation label="R2 S15" name="Run 2, Step 15" href="#run-2-step-15" />.
+        <Citation label="R2 S15" name="Run 2, step 15" href="#run-2-step-15" />.
       </p>
     </Reading>
   ),
   play: async ({ canvas, canvasElement, userEvent }) => {
     // The brief form comes first, so a person can say what they see.
-    const shown = canvas.getByRole("link", { name: "R2 S14, Run 2, Step 14" });
-    const next = canvas.getByRole("link", { name: "R2 S15, Run 2, Step 15" });
+    const shown = canvas.getByRole("link", { name: "R2 S14, Run 2, step 14" });
+    const next = canvas.getByRole("link", { name: "R2 S15, Run 2, step 15" });
     await expect(shown).toHaveAttribute("aria-current", "true");
     await expect(next).not.toHaveAttribute("aria-current");
     await expect(getComputedStyle(next).color).toBe(
@@ -76,11 +76,11 @@ export const InAStatement: Story = {
     shown.focus();
     await userEvent.tab();
     await expect(next).toHaveFocus();
-    await waitFor(() => expect(tooltip("Run 2, Step 15")).toBeVisible());
+    await waitFor(() => expect(tooltip("Run 2, step 15")).toBeVisible());
     await settled();
     const focused = focusedControlStyle(canvasElement);
     await expect(computedStyle(next, ...Object.keys(focused))).toEqual(focused);
     next.blur();
-    await waitFor(() => expect(tooltip("Run 2, Step 15")).toBeNull());
+    await waitFor(() => expect(tooltip("Run 2, step 15")).toBeNull());
   },
 };

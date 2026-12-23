@@ -8,13 +8,13 @@ import { JsonNodeTree } from "../../components/json/JsonTree.tsx";
 import { parseJson } from "../../components/json/parse.ts";
 
 export interface RecordProps {
-  /** What the Record captures, such as "Request" or "Message". */
+  /** What the record captures, such as "Request" or "Message". */
   label: string;
   /**
    * Where it came from, as a citation gives it: briefly, as shown, such as
-   * "R2 S14", in full, such as "Run 2, Step 14", and where the surrounding
+   * "R2 S14", in full, such as "Run 2, step 14", and where the surrounding
    * interactions are. Leave it out where the surroundings say, as within a
-   * Step of a Run.
+   * step of a run.
    */
   origin?: { label: string; name: string; href?: string };
   /**
@@ -34,7 +34,7 @@ export const linesShown = 12;
 export const charactersShown = 2000;
 
 /**
- * Part of an Experience, exactly as captured, such as a request or the
+ * Part of an experience, exactly as captured, such as a request or the
  * response it received. Its caption says what it is and where it came from,
  * and copies it as captured.
  *
@@ -49,20 +49,20 @@ export const charactersShown = 2000;
  *   tree whose objects and arrays open and close. JSON that doesn't parse,
  *   such as a response cut short, shows as text.
  *
- * Give it an origin, such as R2 S14 for Step 14 of Run 2, which cites it
+ * Give it an origin, such as R2 S14 for step 14 of run 2, which cites it
  * like a `Citation` and can lead to the surrounding interactions. Leave it
- * out where the surroundings say, as within a Step of a Run.
+ * out where the surroundings say, as within a step of a run.
  *
  * ## Avoid
  *
  * - Tidying what was captured, such as reformatting its JSON: give it the
  *   content exactly as it was.
- * - Friction's own writing about it, such as why a Finding matters: use an
+ * - Friction's own writing about it, such as why a finding matters: use an
  *   `Interpretation`.
  *
  * ## Accessibility
  *
- * - A figure named by its caption, such as "Request, Run 2, Step 14", since
+ * - A figure named by its caption, such as "Request, Run 2, step 14", since
  *   not every assistive technology names it unprompted.
  * - Its copy button is named after it, such as "Copy Request".
  * - The button that shows the rest of long text says how much there is,

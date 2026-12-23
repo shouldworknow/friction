@@ -56,7 +56,7 @@ function DeleteInvestigation({ fails = false, takes = 200, starts = "closed" }: 
         <Menu.Trigger icon={Ellipsis} label="More actions" />
         <Menu.Popup>
           <Menu.Item icon={Trash2} onClick={() => setOpen(true)}>
-            Delete Investigation
+            Delete investigation
           </Menu.Item>
         </Menu.Popup>
       </Menu.Root>
@@ -66,14 +66,14 @@ function DeleteInvestigation({ fails = false, takes = 200, starts = "closed" }: 
           setOpen(next);
           setFailed(false);
         }}
-        title="Delete this Investigation?"
-        description="Its 3 Runs and their Evidence go with it. You can't undo this."
-        confirm={pending ? "Deleting…" : "Delete Investigation"}
+        title="Delete this investigation?"
+        description="Its 3 runs and their evidence go with it. You can't undo this."
+        confirm={pending ? "Deleting…" : "Delete investigation"}
         onConfirm={remove}
         pending={pending}
       >
         {failed && (
-          <Notice tone="error" title="Couldn't delete the Investigation">
+          <Notice tone="error" title="Couldn't delete the investigation">
             Friction couldn't reach its storage. Try again in a moment.
           </Notice>
         )}
@@ -86,8 +86,8 @@ const openFromTheMenu = async (
   userEvent: Parameters<NonNullable<Story["play"]>>[0]["userEvent"],
 ) => {
   await userEvent.click(screen.getByRole("button", { name: "More actions" }));
-  await userEvent.click(await screen.findByRole("menuitem", { name: "Delete Investigation" }));
-  return screen.findByRole("alertdialog", { name: "Delete this Investigation?" });
+  await userEvent.click(await screen.findByRole("menuitem", { name: "Delete investigation" }));
+  return screen.findByRole("alertdialog", { name: "Delete this investigation?" });
 };
 
 // A closing dialog stays in the page while it fades, so this waits past
@@ -100,7 +100,7 @@ const staysOpen = async (confirmation: HTMLElement) => {
   await expect(confirmation).not.toHaveAttribute("data-ending-style");
 };
 
-const shown = () => screen.findByRole("alertdialog", { name: "Delete this Investigation?" });
+const shown = () => screen.findByRole("alertdialog", { name: "Delete this investigation?" });
 
 /**
  * Confirms an action that can't be undone, such as deleting an
@@ -113,12 +113,12 @@ export const Delete: Story = {
     const confirmation = await shown();
     const dialog = within(confirmation);
     await expect(confirmation).toHaveAccessibleDescription(
-      "Its 3 Runs and their Evidence go with it. You can't undo this.",
+      "Its 3 runs and their evidence go with it. You can't undo this.",
     );
     await waitFor(() => expect(dialog.getByRole("button", { name: "Cancel" })).toHaveFocus());
     // It asks for a decision, so it has no close button of its own.
     await expect(dialog.queryByRole("button", { name: "Close" })).toBeNull();
-    const remove = dialog.getByRole("button", { name: "Delete Investigation" });
+    const remove = dialog.getByRole("button", { name: "Delete investigation" });
     await expect(getComputedStyle(remove).backgroundColor).toBe(
       whenForced(systemColor("ButtonFace"), resolvedColor("destructive.solid", canvasElement)),
     );
@@ -146,8 +146,8 @@ export const Failed: Story = {
   render: () => <DeleteInvestigation starts="failed" />,
   play: async () => {
     const dialog = within(await shown());
-    await expect(dialog.getByText("Couldn't delete the Investigation")).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Delete Investigation" })).toBeEnabled();
+    await expect(dialog.getByText("Couldn't delete the investigation")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Delete investigation" })).toBeEnabled();
   },
 };
 
@@ -156,6 +156,7 @@ export const Failed: Story = {
  * focus returns to the menu's button.
  */
 export const FromAMenu: Story = {
+  name: "From a menu",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => <DeleteInvestigation />,
@@ -179,9 +180,9 @@ export const Failing: Story = {
   render: () => <DeleteInvestigation fails />,
   play: async ({ userEvent }) => {
     const dialog = within(await openFromTheMenu(userEvent));
-    await userEvent.click(dialog.getByRole("button", { name: "Delete Investigation" }));
-    await expect(await dialog.findByText("Couldn't delete the Investigation")).toBeVisible();
-    await expect(dialog.getByRole("button", { name: "Delete Investigation" })).toBeEnabled();
+    await userEvent.click(dialog.getByRole("button", { name: "Delete investigation" }));
+    await expect(await dialog.findByText("Couldn't delete the investigation")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Delete investigation" })).toBeEnabled();
   },
 };
 
@@ -202,7 +203,7 @@ export const Deleting: Story = {
     const cancel = dialog.getByRole("button", { name: "Cancel" });
     await waitFor(() => expect(cancel).toHaveFocus());
     // As Safari does: the click leaves focus on cancel.
-    dialog.getByRole("button", { name: "Delete Investigation" }).click();
+    dialog.getByRole("button", { name: "Delete investigation" }).click();
     const pending = await dialog.findByRole("button", { name: "Deleting…" });
     await expect(pending).toHaveAttribute("aria-disabled", "true");
     await waitFor(() => expect(pending).toHaveFocus());
@@ -216,6 +217,7 @@ export const Deleting: Story = {
 
 /** A click outside doesn't dismiss it, since it asks for a decision. */
 export const ClickOutside: Story = {
+  name: "Click outside",
   // Tests behaviour only: off the sidebar and docs page, still tested.
   tags: ["!dev", "!autodocs"],
   render: () => <DeleteInvestigation />,

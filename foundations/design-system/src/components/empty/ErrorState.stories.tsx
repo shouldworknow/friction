@@ -30,7 +30,7 @@ const meta = {
             Try again
           </Button>
         ),
-        Link: <Link href="/runs">Go to Runs</Link>,
+        Link: <Link href="/runs">Go to runs</Link>,
       },
     },
   },
@@ -44,7 +44,7 @@ const detail = "GET /api/findings failed: connect ECONNREFUSED 127.0.0.1:4317 (r
 /** Try each prop. */
 export const Playground: Story = {
   args: {
-    title: "Couldn’t load Runs",
+    title: "Couldn’t load runs",
     description: "Friction couldn’t reach its server. Check that it’s running, then try again.",
     action: (
       <Button size="small" icon={RotateCcw}>
@@ -63,7 +63,7 @@ export const Playground: Story = {
 export const FailedToLoad: Story = {
   name: "Failed to load",
   args: {
-    title: "Couldn’t load Findings",
+    title: "Couldn’t load findings",
     description: "Friction couldn’t reach its server. Check that it’s running, then try again.",
     action: (
       <Button size="small" icon={RotateCcw}>
@@ -76,7 +76,7 @@ export const FailedToLoad: Story = {
     await expect(canvasElement.querySelector(".empty__drawing")).toBeNull();
     // Its icon, above the words on their edge, takes the error's color.
     const icon = canvasElement.querySelector(".empty__icon")!;
-    const title = canvas.getByText("Couldn’t load Findings").getBoundingClientRect();
+    const title = canvas.getByText("Couldn’t load findings").getBoundingClientRect();
     await expect(icon.getBoundingClientRect().left).toBe(title.left);
     await expect(icon.getBoundingClientRect().bottom).toBeLessThan(title.top);
     await expect(getComputedStyle(icon).color).toBe(
@@ -96,7 +96,7 @@ export const FailedToLoad: Story = {
     await expect(canvas.getByRole("button", { name: "Copy details" })).toBeVisible();
     // Details open on the same edge as the words.
     await expect(details.getBoundingClientRect().left).toBe(
-      canvas.getByText("Couldn’t load Findings").getBoundingClientRect().left,
+      canvas.getByText("Couldn’t load findings").getBoundingClientRect().left,
     );
   },
 };
@@ -110,14 +110,14 @@ export const NotFound: Story = {
   name: "Not found",
   args: {
     kind: "notFound",
-    title: "This Finding doesn’t exist",
+    title: "This finding doesn’t exist",
     description: "It may have been removed, or the link may be wrong.",
-    action: <Link href="/findings">Go to Findings</Link>,
+    action: <Link href="/findings">Go to findings</Link>,
   },
   play: async ({ canvas, canvasElement }) => {
     await expectDrawingInPlace(canvasElement);
     await expect(canvasElement.querySelector(".empty__icon")).toBeNull();
-    await expect(canvas.getByRole("link", { name: "Go to Findings" })).toBeVisible();
+    await expect(canvas.getByRole("link", { name: "Go to findings" })).toBeVisible();
     await expect(canvas.queryByRole("button", { name: "Details" })).toBeNull();
   },
 };
@@ -130,7 +130,7 @@ export const NotFound: Story = {
 export const Inline: Story = {
   args: {
     layout: "inline",
-    title: "Couldn’t load Runs",
+    title: "Couldn’t load runs",
     description: "Friction couldn’t reach its server.",
     action: (
       <Button size="small" icon={RotateCcw}>
@@ -145,7 +145,7 @@ export const Inline: Story = {
     await expect(getComputedStyle(icon).color).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("error.text", canvasElement)),
     );
-    const title = canvas.getByText("Couldn’t load Runs");
+    const title = canvas.getByText("Couldn’t load runs");
     await expect(Math.abs(middle(icon) - middle(title))).toBeLessThan(1);
     await expect(canvas.getByRole("button", { name: "Details" }).getBoundingClientRect().left).toBe(
       title.getBoundingClientRect().left,

@@ -107,7 +107,7 @@ export const colors = defineTokens.colors({
       12: { value: "oklch(0.930 0.046 342)" },
     },
   },
-  // Marks a Finding, and nothing else, such as the sparks of Friction's icon.
+  // Marks a finding, and nothing else, such as the sparks of Friction's icon.
   spark: {
     light: { value: "oklch(0.640 0.210 357)" },
     dark: { value: "oklch(0.700 0.220 354)" },
@@ -249,8 +249,8 @@ export const colors = defineTokens.colors({
       12: { value: "oklch(0.949 0.031 58)" },
     },
   },
-  // For a warning, such as an interrupted Run. Toward yellow, apart from the
-  // orange of a Regression.
+  // For a warning, such as an interrupted run. Toward yellow, apart from the
+  // orange of a regression.
   amber: {
     light: {
       1: { value: "oklch(0.993 0.004 86)" },
@@ -281,7 +281,7 @@ export const colors = defineTokens.colors({
       12: { value: "oklch(0.949 0.040 88)" },
     },
   },
-  // For success, such as an Investigation that started.
+  // For success, such as an investigation that started.
   green: {
     light: {
       1: { value: "oklch(0.993 0.006 150)" },
