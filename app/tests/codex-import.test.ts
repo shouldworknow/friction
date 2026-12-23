@@ -7,9 +7,12 @@ import { createWorkspace } from "../testing/workspaces.ts";
 import { openCodexImports } from "@friction/ingestion";
 import { listSources, readRecord, readSource } from "@friction/sources/testing";
 import { Effect, Schema } from "effect";
-import { expect, test, vi } from "vite-plus/test";
+import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { RedactedRecord, SourceId } from "@friction/sources/core";
 import { run } from "../testing/database.ts";
+import { prepareScanner } from "@friction/ingestion/testing";
+
+beforeAll(prepareScanner, 90_000);
 
 const sessionId = "0ea2a176-c725-43fc-9d79-eab51264b182";
 

@@ -56,6 +56,36 @@ If `developer.token` exists but the database is missing, Friction stops. Check t
 
 Friction refuses to open databases with no recorded environment. This includes older databases and a first startup interrupted between PostgreSQL initialization and recording the environment. Leave the old directory intact. To start fresh, set `FRICTION_DATA_DIR` (installed) or `FRICTION_DEV_DATA_DIR` (development) to a new directory for both the server and CLI. The new instance starts empty. There is no migration for unidentified databases.
 
+### Import a Codex session
+
+With the server running, open a terminal in your project and use the [CLI path set above](#create-and-select-a-local-workspace). Choose one session by its full UUID or by the path to its uncompressed JSONL rollout.
+
+```sh
+"$friction_node" "$friction_cli" import codex "$session_id"
+# Or select a file relative to the current directory
+"$friction_node" "$friction_cli" import codex ./rollout.jsonl
+```
+
+The server looks up UUIDs under its own `$CODEX_HOME/sessions` (default `~/.codex/sessions`). Use a path if several files match. For any command in this section, add `--workspace harbor` to select a Workspace for that invocation. Put `--dev` before the command to use the development instance.
+
+Check the destination, clients with read access and any omitted or pending turns. **Automatic masking can miss sensitive information.** Press `r` then Enter to review the proposed Records and `n` for the next page. Type `save` to accept all additions or press Enter at an empty prompt to cancel. Import requires an interactive terminal.
+
+Run the same import again to append newly completed turns. Friction skips duplicates and refuses to overwrite conflicting history. If the preview expires or the Workspace, grants or saved history change, review a fresh preview. If Friction flags a possible prior disclosure, check the cited Records, review Workspace access and rotate any exposed credentials. See [what Friction keeps and masks](../capabilities/ingestion/README.md).
+
+#### Inspect or remove a Source
+
+Use the Source ID from the import result or `sources list`. It differs from the Codex session UUID.
+
+```sh
+"$friction_node" "$friction_cli" sources list
+"$friction_node" "$friction_cli" sources show "$source_id"
+"$friction_node" "$friction_cli" sources remove "$source_id"
+```
+
+`show` pages through saved Records with their citations. Use `n` to continue or Enter to close. Redirecting output writes the full Source, so keep the destination private.
+
+Removal requires typing `remove` in a terminal. It deletes the Source and its Records from this Workspace and invalidates their citations. The original transcript and copies in other Workspaces remain intact. Reimporting creates a new Source ID.
+
 ### Connect Codex to a Workspace
 
 Run `vp run friction setup codex` from this checkout. Setup works offline, leaves your configuration untouched and grants no access. Add the printed `[mcp_servers.friction]` block to the indicated `config.toml`. If it already exists, update its settings in place. Repeat setup if the checkout, Node executable, port or data directory changes.

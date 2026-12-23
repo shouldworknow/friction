@@ -30,5 +30,5 @@ export function assembleCli(entrypoints: string) {
     return execute(cliSettings(directory, port, dev), cwd, args);
   }
 
-  return { executeCli };
+  return { cliSettings, executeCli };
 }
