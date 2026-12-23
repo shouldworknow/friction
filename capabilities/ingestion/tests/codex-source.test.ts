@@ -1,9 +1,10 @@
 import type { Detection } from "../core/redaction/engine.ts";
 import { beforeAll, describe, expect, test } from "vite-plus/test";
+import { hash } from "node:crypto";
 import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DisclosureCheck } from "../operations/redaction/index.ts";
+import { DisclosureCheck, redactSession } from "../operations/redaction/index.ts";
 import { openKingfisher } from "../integrations/kingfisher.ts";
 import { prepareCodexImport, projectCodexSource as project } from "../operations/codex/index.ts";
 const projectCodexSource = (jsonl: string) => project(jsonl, async () => []);
@@ -537,11 +538,23 @@ test("wrapped Bearer values and embedded private fields stay out of eligible con
   expect(JSON.stringify(result)).toContain("title");
 });
 
-describe("preparing a selected session with Kingfisher", () => {
+describe("session isolation with Kingfisher", () => {
   let scanner: Awaited<ReturnType<typeof openKingfisher>>;
   beforeAll(async () => {
     scanner = await openKingfisher();
     return () => scanner[Symbol.asyncDispose]();
+  }, 90_000);
+
+  test("concurrent sessions can share the offline scanner without sharing credentials", async () => {
+    const value = "npm_" + hash("sha256", "fictional package").slice(0, 36);
+    // Appending letters prevents a standalone provider match.
+    const unlabelled = { kind: "text", input: value + "xyz" } as const;
+    const [identified, independent] = await Promise.all([
+      redactSession([unlabelled, { kind: "text", input: value }], scanner.detect),
+      redactSession([unlabelled], scanner.detect),
+    ]);
+    expect(identified.records[0]?.preview).toBe("[REDACTED]xyz");
+    expect(independent.records[0]?.preview).toBe(unlabelled.input);
   });
 
   test("checks a previously saved echo without exposing it", async () => {

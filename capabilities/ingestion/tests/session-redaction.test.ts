@@ -1,5 +1,3 @@
-import { hash } from "node:crypto";
-import { openKingfisher } from "../integrations/kingfisher.ts";
 import { expect, test } from "vite-plus/test";
 import { DisclosureCheck } from "../operations/redaction/propagation.ts";
 import { redactSession } from "../operations/redaction/session.ts";
@@ -329,19 +327,6 @@ test("masks the entire overlapping credential across split copies", async () => 
     }).input,
   );
 });
-
-test("concurrent sessions can share the offline scanner without sharing credentials", async () => {
-  await using scanner = await openKingfisher();
-  const value = "npm_" + hash("sha256", "fictional package").slice(0, 36);
-  // Appending letters prevents a standalone provider match.
-  const unlabelled = text(value + "xyz");
-  const [identified, independent] = await Promise.all([
-    redactSession([unlabelled, text(value)], scanner.detect),
-    redactSession([unlabelled], scanner.detect),
-  ]);
-  expect(identified.records[0]?.preview).toBe("[REDACTED]xyz");
-  expect(independent.records[0]?.preview).toBe(unlabelled.input);
-}, 90000);
 
 test("a signed URL protects encoded and decoded copies in other Records", async () => {
   const raw = "demo%2Btest%2Fvalue%3D";
