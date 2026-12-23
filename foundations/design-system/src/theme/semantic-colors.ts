@@ -5,6 +5,18 @@ import { defineSemanticTokens } from "@pandacss/dev";
  * Components and features use these, never the primitive scales. Keys become
  * tokens such as `colors.text.muted`.
  */
+// Values roles share because they mean the same, so they change together.
+const shared = {
+  // Red, for an error and for what can't be undone.
+  redText: { value: { base: "{colors.red.light.11}", _dark: "{colors.red.dark.11}" } },
+  redEdge: { value: { base: "{colors.red.light.9}", _dark: "{colors.red.dark.9}" } },
+  // Mulberry's edge, for Friction's own: its primary action and its voice.
+  mulberryEdge: { value: { base: "{colors.mulberry.light.9}", _dark: "{colors.mulberry.dark.9}" } },
+  // Slate, quiet and low in chroma, for what leads somewhere or has focus.
+  slateText: { value: { base: "{colors.slate.light.11}", _dark: "{colors.slate.dark.11}" } },
+  slateTint: { value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" } },
+};
+
 export const semanticColors = defineSemanticTokens.colors({
   surface: {
     page: {
@@ -51,10 +63,6 @@ export const semanticColors = defineSemanticTokens.colors({
       description: "A raised button under the pointer.",
       value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.6}" },
     },
-    emphasis: {
-      description: "Content Friction highlights for attention. Distinct from selection.",
-      value: { base: "{colors.slate.light.3}", _dark: "{colors.slate.dark.3}" },
-    },
   },
   border: {
     default: {
@@ -72,7 +80,7 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.gray.light.6}", _dark: "{colors.gray.dark.7}" },
     },
     strong: {
-      description: "Edges that need more weight than a panel's, such as a table header.",
+      description: "What needs more weight than an edge, such as a scrollbar's thumb.",
       value: { base: "{colors.gray.light.7}", _dark: "{colors.gray.dark.7}" },
     },
     control: {
@@ -102,7 +110,7 @@ export const semanticColors = defineSemanticTokens.colors({
   link: {
     text: {
       description: "A link: quiet, low in chroma.",
-      value: { base: "{colors.slate.light.11}", _dark: "{colors.slate.dark.11}" },
+      ...shared.slateText,
     },
     underline: {
       description: "The subtle underline of a link.",
@@ -125,7 +133,7 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     edge: {
       description: "The edge of the primary action, which carries its contrast in dark.",
-      value: { base: "{colors.mulberry.light.9}", _dark: "{colors.mulberry.dark.9}" },
+      ...shared.mulberryEdge,
     },
   },
   interpretation: {
@@ -139,7 +147,7 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     edge: {
       description: "The bar on the leading edge of Friction's interpretation.",
-      value: { base: "{colors.mulberry.light.9}", _dark: "{colors.mulberry.dark.9}" },
+      ...shared.mulberryEdge,
     },
   },
   spark: {
@@ -175,11 +183,11 @@ export const semanticColors = defineSemanticTokens.colors({
   error: {
     text: {
       description: "An error a person can fix, such as why a field is invalid.",
-      value: { base: "{colors.red.light.11}", _dark: "{colors.red.dark.11}" },
+      ...shared.redText,
     },
     edge: {
       description: "The edge of an invalid field.",
-      value: { base: "{colors.red.light.9}", _dark: "{colors.red.dark.9}" },
+      ...shared.redEdge,
     },
     surface: {
       description: "Behind a notice of an error.",
@@ -193,7 +201,7 @@ export const semanticColors = defineSemanticTokens.colors({
   destructive: {
     text: {
       description: "An action that can't be undone among others, such as a menu's Delete.",
-      value: { base: "{colors.red.light.11}", _dark: "{colors.red.dark.11}" },
+      ...shared.redText,
     },
     solid: {
       description:
@@ -210,7 +218,7 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     edge: {
       description: "Its edge, which carries its contrast in dark.",
-      value: { base: "{colors.red.light.9}", _dark: "{colors.red.dark.9}" },
+      ...shared.redEdge,
     },
   },
   // Always alongside an icon and words, which say the same.
@@ -255,17 +263,17 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     background: {
       description: "The tint behind a focused control, such as a tab. Distinct from hover.",
-      value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" },
+      ...shared.slateTint,
     },
     text: {
       description: "The label of a focused control on its tint.",
-      value: { base: "{colors.slate.light.11}", _dark: "{colors.slate.dark.11}" },
+      ...shared.slateText,
     },
   },
   selection: {
     background: {
       description: "Text a person has selected.",
-      value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" },
+      ...shared.slateTint,
     },
   },
   // The mole's world, drawn in the scenes of empty views. Above the ground, a
