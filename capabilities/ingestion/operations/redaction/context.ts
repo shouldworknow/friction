@@ -1,0 +1,396 @@
+import { cookieField, cookieHeaders } from "../../core/redaction/cookies.ts";
+import { Predicate } from "effect";
+import { childField, documents, rootField, type FieldContext } from "./embedded.ts";
+import { isCredential } from "../../core/redaction/fields.ts";
+import type { Detection } from "../../core/redaction/engine.ts";
+
+// A quoted credential may contain JSON-looking fragments. Allow a matching
+// closing delimiter beyond the prose segment. Bare values stay within it.
+function valueAt(text: string, remaining: string, start: number, bare: RegExp) {
+  const quoted = /"((?:\\.|[^"\\])*)"|'([^']*)'|(`+)(?!`)([^\r\n]+?)\3/dy;
+  quoted.lastIndex = start;
+  const parts = quoted.exec(remaining)?.indices;
+  const span = parts?.[1] ?? parts?.[2] ?? parts?.[4];
+  if (span) return { start: span[0], end: span[1], after: quoted.lastIndex };
+  bare.lastIndex = start;
+  if (bare.test(text)) return { start, end: bare.lastIndex, after: bare.lastIndex };
+  return undefined;
+}
+
+function authorization(text: string, remaining: string) {
+  const found: Detection[] = [];
+  const headers = /\b(?:proxy-)?authorization["']?[ \t]*[:=]\s*(?:(?:bearer|basic)\s+)?/gi;
+  const first = /(?![\w-]+:)[^\r\n]+/y;
+  const fold = /[ \t]*(?:\r?\n)+[ \t]+([\w+./~-]+=*)[ \t]*(?=\r?\n|\(|$)/dy;
+  for (const header of text.matchAll(headers)) {
+    const value = valueAt(text, remaining, header.index + header[0].length, first);
+    if (!value || value.start === value.end) continue;
+    const { start, end, after } = value;
+    const match = { kind: "credential", start, end } as const;
+    found.push(...(after === end ? proseValue(text, match) : [match]));
+    fold.lastIndex = after;
+    for (let next = fold.exec(text); next; next = fold.exec(text)) {
+      const span = next.indices?.[1];
+      if (span) found.push({ kind: "credential", start: span[0], end: span[1] });
+    }
+  }
+  return found;
+}
+
+function labelKind(label: string) {
+  if (isCredential(label)) return "credential";
+  if (/^authentication$/i.test(label)) return "possible-credential";
+  return undefined;
+}
+
+const labels = /(?<![\w-])(api key|private key|session id|[\w-]+)["']?[ \t]*([:=])\s*/gi;
+
+function pendingLabel(prefix: string) {
+  for (const match of prefix.matchAll(labels)) {
+    if (match.index + match[0].length === prefix.length) return labelKind(match[1]!);
+  }
+  return undefined;
+}
+
+// A sentence-ending mark may belong to a password. Mask the full match and
+// also recognize a copy that was written without the punctuation.
+function proseValue(text: string, match: Detection): Detection[] {
+  const { start, end } = match;
+  if (end - start > 1 && /[.!?]/.test(text[end - 1]!) && !/\S/.test(text[end] ?? ""))
+    return [match, { ...match, end: end - 1 }];
+  return [match];
+}
+
+function assignments(text: string, remaining: string) {
+  const found: Detection[] = [];
+  const bare = /[^\s,;&}]+/y;
+  for (const match of text.matchAll(labels)) {
+    const name = match[1] ?? "";
+    const kind = labelKind(name);
+    if (!kind || (/authorization$/i.test(name) && match[2] === ":")) continue;
+    const start = match.index + match[0].length;
+    const value = valueAt(text, remaining, start, bare);
+    if (!value || value.start === value.end) continue;
+    const span: Detection = { kind, start: value.start, end: value.end };
+    found.push(...(value.after === value.end ? proseValue(text, span) : [span]));
+  }
+  return found;
+}
+
+export function decodeUrlPart(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    // Malformed percent escapes still need literal matching.
+    return value;
+  }
+}
+
+// Signature labels also occur in public metadata. Decode only the parameter
+// name here and keep the original value offsets, including encoded padding.
+function signedParameters(text: string) {
+  const found: Detection[] = [];
+  const names = /(?:\?|&(?:amp;)?)([\w%.-]+)=(?:[ \t]*\r?\n[ \t]*)?/gi;
+  const value = /(?!\[(?:REDACTED|OMITTED)\])[^\s?&#"'<>\x60\])}\\|“”‘’]+/y;
+  for (const match of text.matchAll(names)) {
+    if (!/^(?:sig|signature|x-(?:amz|goog)-signature)$/i.test(decodeUrlPart(match[1]!))) continue;
+    const start = match.index + match[0].length;
+    value.lastIndex = start;
+    if (!value.test(text)) continue;
+    const end = signatureEnd(text, start, value.lastIndex, match[0].includes("\n"));
+    if (end > start) found.push({ kind: "url-signature", start, end });
+  }
+  return found;
+}
+
+function signatureEnd(text: string, start: number, end: number, wrapped: boolean) {
+  if (end < text.length && !/\s/.test(text[end]!)) return end;
+  // A line break may continue the URL or introduce a diagnostic.
+  if (wrapped && /^[a-z]{1,16}:?$/i.test(text.slice(start, end)) && /[ \t]/.test(text[end] ?? ""))
+    return start;
+  while (end > start && /[.,;:!?]/.test(text[end - 1]!)) end--;
+  return end;
+}
+
+// Require an explicit authentication cue next to the digits. An SMS
+// can also mention an error code, request ID or expiry in the same line.
+const passcodeLabel =
+  /(?:[th]?otp(?:[ _-]?code)?|passcode|one[ _\u2010\u2011-]?time[ _-]?(?:passcode|password|code)|(?:2fa|mfa|authentication|verification|sign[ _\u2010\u2011-]?in|login|sms)[ _-]?code)/
+    .source;
+const separators = [" ", "\u00a0", "\u202f", "\u2010", "\u2011", "-"];
+const digitSeparator = "[" + separators.join("") + "]";
+const passcodeDigits = String.raw`(?:\d{3}${digitSeparator}\d{3}|\d{4}${digitSeparator}\d{4}|\d{4,8})`;
+
+// The displayed SMS and the submitted value may group the same digits differently.
+export function passcodeCopies(value: string) {
+  const digits = value.replace(/\D/g, "");
+  if (digits.length !== 6 && digits.length !== 8) return [value];
+  const half = digits.length / 2;
+  const grouped = separators.map((s) => digits.slice(0, half) + s + digits.slice(half));
+  return [digits, ...grouped];
+}
+
+const passcodeField = new RegExp("^" + passcodeLabel + "$", "i");
+const passcodeValue = new RegExp(String.raw`^\s*(${passcodeDigits})\s*$`, "d");
+const codeAfterLabel = new RegExp(
+  String.raw`\b${passcodeLabel}\b[)"'\x60]?(?:\s+(?:is|was)\b)?(?:\s*[:=]\s*|\s+)["'\x60‘“*]{0,2}(${passcodeDigits})\b`,
+  "dgi",
+);
+const codeBeforeLabel = new RegExp(
+  String.raw`\b(${passcodeDigits})["'\x60’”*]{0,2}\s+(?:is|as)\s+(?:(?:your|the)\s+)?${passcodeLabel}\b`,
+  "dgi",
+);
+
+function passcodes(text: string) {
+  const found: Detection[] = [];
+  for (const pattern of [codeAfterLabel, codeBeforeLabel]) {
+    for (const match of text.matchAll(pattern)) {
+      const [start, end] = match.indices![1]!;
+      found.push({ kind: "passcode", start, end });
+    }
+  }
+  return found;
+}
+
+function credentialPatterns(text: string) {
+  const found: Detection[] = [];
+  // In prose, look for base64 padding or the username/password separator
+  // so an ordinary word following a plan name can remain visible.
+  for (const match of text.matchAll(/\bbasic\s+([\w+/]+={0,2})/dgi)) {
+    if (match[1]!.endsWith("=") || Buffer.from(match[1]!, "base64").includes(0x3a)) {
+      const [start, end] = match.indices![1]!;
+      found.push({ kind: "credential", start, end });
+    }
+  }
+  for (const pattern of [
+    /:\/\/([^/\s@]+)@/dg,
+    /:\/\/[^/:\s@]*:([^/\s@]+)@/dg,
+    /\bbearer\s+([\w+./~-]+=*)/dgi,
+  ]) {
+    for (const match of text.matchAll(pattern)) {
+      const [start, end] = match.indices![1]!;
+      found.push(...proseValue(text, { kind: "credential", start, end }));
+    }
+  }
+  return found;
+}
+
+function codeField(text: string, label: string): Detection[] {
+  if (passcodeField.test(label)) {
+    const span = passcodeValue.exec(text)?.indices?.[1];
+    if (span) return [{ kind: "passcode", start: span[0], end: span[1] }];
+  }
+  if (
+    !/^(?:invite|invitation|join)[ _-]?code$/i.test(label) ||
+    !/^[a-z0-9][\w.-]{2,}[a-z0-9]$/i.test(text)
+  )
+    return [];
+  return [{ kind: "invitation-code", start: 0, end: text.length }];
+}
+
+export function numericContext(text: string, field: FieldContext): Detection[] {
+  const found = field.flatMap((label) => codeField(text, label));
+  for (const label of field) {
+    const kind = labelKind(label);
+    if (kind) found.push({ kind, start: 0, end: text.length });
+  }
+  return found;
+}
+
+// An invitation may grant access or just identify a team. Require a
+// label and a plausible code so ordinary discussion remains readable.
+function invitationCodes(text: string) {
+  const found: Detection[] = [];
+  const pattern =
+    /(?<![\w-])(?:invite|invitation|join)[ _-]?code\b["']?(?:\s*([:=])\s*|\s+(?:(?:of|is|was)\s+)?)(["'\x60“‘]?)([a-z0-9][\w.-]{2,}[a-z0-9])/dgi;
+  for (const match of text.matchAll(pattern)) {
+    const [, separator, quote, value] = match;
+    if (!quote && separator !== "=" && !/\d|[A-Z][._-][A-Z]/.test(value!)) continue;
+    const [start, end] = match.indices![3]!;
+    found.push({ kind: "invitation-code", start, end });
+  }
+  return found;
+}
+
+function prose(text: string, remaining: string): Detection[] {
+  const found = [
+    ...authorization(text, remaining),
+    ...cookieHeaders(text),
+    ...invitationCodes(text),
+    ...assignments(text, remaining),
+    ...credentialPatterns(text),
+    ...passcodes(text),
+    ...signedParameters(text),
+  ];
+  const logins = new Set(
+    [...text.matchAll(/:\/\/[^/\s@]+@/g)].map((m) => m.index + m[0].length - 1),
+  );
+  for (const match of text.matchAll(/(?<![\w.+%-])[\w.+%-]+@[\w.-]+\.[a-z]{2,}/gi)) {
+    if (logins.has(match.index + match[0].indexOf("@"))) continue;
+    found.push({ kind: "email", start: match.index, end: match.index + match[0].length });
+  }
+  for (const match of text.matchAll(
+    /(?:\/(?:Users|home)\/|[A-Za-z]:[\\/]Users[\\/]|~\/)[^\s"'<>]+/g,
+  )) {
+    found.push({ kind: "home", start: match.index, end: match.index + match[0].length });
+  }
+  return found;
+}
+
+function keys(text: string, ranges: { start: number; end: number }[]) {
+  const found: Detection[] = [];
+  let cursor = 0;
+  function containing(position: number) {
+    while (cursor < ranges.length && ranges[cursor]!.end <= position) cursor++;
+    const candidate = ranges[cursor];
+    return candidate && candidate.start <= position ? candidate.end : undefined;
+  }
+  for (const key of text.matchAll(
+    /-----BEGIN [\w ]*PRIVATE KEY-----[\s\S]*?(?:-----END [\w ]*PRIVATE KEY-----|$)/g,
+  )) {
+    // Decoded strings own markers inside their documents. Carry an open key
+    // into later blocks without slicing through a JSON string or escape.
+    let start = key.index,
+      end = start + key[0].length;
+    start = containing(start) ?? start;
+    end = containing(end - 1) ?? end;
+    if (start < end) found.push({ kind: "credential", start, end });
+  }
+  return found;
+}
+
+function fieldDetections(text: string, label: string) {
+  const found = codeField(text, label);
+  const kind = labelKind(label);
+  if (/^(set-)?cookie$/i.test(label)) {
+    found.push(...cookieField(text, /^set-/i.test(label)));
+  } else if (kind) {
+    found.push({ kind, start: 0, end: text.length });
+  }
+  if (/authorization$/i.test(label)) {
+    const token = /^\s*(?:Bearer|Basic)\s+([^\s,;]+)/di.exec(text)?.indices?.[1];
+    if (token) found.push({ kind: "credential", start: token[0], end: token[1] });
+  }
+  return found;
+}
+
+type ProviderScan = (text: string) => Promise<Detection[]>;
+
+async function inspect(
+  text: string,
+  field: FieldContext,
+  depth: number,
+  provider?: ProviderScan,
+): Promise<Detection[]> {
+  if (!text) return [];
+  const found = field.flatMap((label) => fieldDetections(text, label));
+  if (depth > 12) return [...found, { kind: "uninspectable", start: 0, end: text.length }];
+  if (depth && provider) found.push(...(await provider(text)));
+  const docs = documents(text, async (value, member, numeric) =>
+    numeric ? numericContext(value, member) : inspect(value, member, depth + 1, provider),
+  );
+  // Request cookie pairs already have their own rules for short values.
+  // Inspect embedded documents without treating each pair as an assignment.
+  return scanParts(
+    text,
+    found,
+    docs,
+    field.some((label) => /^cookie$/i.test(label)) ? signedParameters : prose,
+  );
+}
+
+async function scanParts(
+  text: string,
+  found: Detection[],
+  docs: ReturnType<typeof documents>,
+  scanText: typeof prose,
+) {
+  function add(spans: Detection[], offset: number) {
+    for (const span of spans)
+      found.push({ ...span, start: span.start + offset, end: span.end + offset });
+  }
+  const ranges = [];
+  let cursor = 0;
+  for await (const doc of docs) {
+    ranges.push({ start: doc.start, end: doc.end });
+    const prefix = text.slice(cursor, doc.start);
+    add(scanText(prefix, text.slice(cursor)), cursor);
+    const pending = pendingLabel(prefix);
+    if (pending) found.push({ kind: pending, start: doc.start, end: doc.end });
+    // The outer mask controls rendering. Keep nested detections so copies
+    // of individual values elsewhere in the session are protected too.
+    add(doc.spans, doc.start);
+    cursor = doc.end;
+  }
+  const tail = text.slice(cursor);
+  add(scanText(tail, tail), cursor);
+  add(keys(text, ranges), 0);
+  return found;
+}
+
+export function detectContext(
+  text: string,
+  field: string | FieldContext = rootField,
+  provider?: ProviderScan,
+) {
+  return inspect(text, typeof field === "string" ? [field] : field, 0, provider);
+}
+
+export async function detectBlocks(blocks: string[], provider?: ProviderScan) {
+  return projectBlocks(blocks, await inspect(blocks.join("\n"), rootField, 0, provider));
+}
+
+export function projectBlocks(blocks: string[], detections: Detection[]) {
+  const spans = detections.toSorted((a, b) => a.start - b.start);
+  const result = blocks.map((): Detection[] => []);
+  let offset = 0,
+    first = 0;
+  for (const span of spans) {
+    while (first < blocks.length && offset + blocks[first]!.length <= span.start) {
+      offset += blocks[first]!.length + 1;
+      first++;
+    }
+    let base = offset;
+    for (let i = first; i < blocks.length && base < span.end; i++) {
+      const length = blocks[i]!.length;
+      const start = Math.max(0, span.start - base);
+      const end = Math.min(length, span.end - base);
+      if (end > start) result[i]!.push({ ...span, start, end });
+      base += length + 1;
+    }
+  }
+  return result;
+}
+
+export function resultBlocks(payload: unknown) {
+  if (!Predicate.isObject(payload) || !Array.isArray(payload["content"])) return [];
+  return payload["content"].flatMap((item: unknown) => {
+    if (
+      !Predicate.isObject(item) ||
+      typeof item["text"] !== "string" ||
+      typeof item["type"] !== "string" ||
+      !/^text$/i.test(item["type"])
+    )
+      return [];
+    return [{ block: item, text: item["text"] }];
+  });
+}
+
+// Keep block identity separate from text. Two identical blocks can have
+// different preceding headers within the same MCP result.
+export async function resultContext(payload: unknown, provider?: ProviderScan) {
+  const blocks = new Map<object, Detection[]>();
+  const texts = resultBlocks(payload);
+  if (!texts.length) return blocks;
+  const spans = await detectBlocks(
+    texts.map((item) => item.text),
+    provider,
+  );
+  texts.forEach(({ block }, i) => blocks.set(block, spans[i] ?? []));
+  return blocks;
+}
+
+export function memberField(object: Record<string, unknown>, key: string, parent: FieldContext) {
+  const alias = object["name"] ?? object["key"];
+  return childField(parent, key === "value" && typeof alias === "string" ? alias : key);
+}

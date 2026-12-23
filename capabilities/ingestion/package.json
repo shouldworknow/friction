@@ -1,0 +1,16 @@
+{
+  "name": "@friction/ingestion",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts"
+  },
+  "dependencies": {
+    "@friction/access": "workspace:*",
+    "@friction/sources": "workspace:*",
+    "@friction/workspaces": "workspace:*",
+    "effect": "catalog:",
+    "jsonc-parser": "catalog:",
+    "kingfisher-secret-scanner": "catalog:"
+  }
+}
