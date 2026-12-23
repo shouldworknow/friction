@@ -57,6 +57,7 @@ function prepareWorkspace(parent: string, files: Files) {
   symlinkSync(resolve("node_modules"), join(parent, "node_modules"), "dir");
 
   for (const file of [
+    ".fallowrc.jsonc",
     ".gitignore",
     ".node-version",
     "package.json",

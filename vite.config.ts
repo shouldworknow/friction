@@ -55,8 +55,15 @@ export default defineConfig({
         "examples/**/*.ts",
         "tools/**/*.ts",
       ],
-      reporter: ["text"],
-      thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
+      // Fallow reads the JSON report to score complex functions by their coverage.
+      reporter: ["text", "json"],
+      thresholds: {
+        lines: 90,
+        branches: 90,
+        functions: 90,
+        statements: 90,
+        "capabilities/*/core/**/*.ts": { lines: 100, branches: 100 },
+      },
     },
   },
 });
