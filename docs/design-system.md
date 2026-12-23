@@ -78,7 +78,7 @@ Use IBM Plex Sans for interface and reading text and IBM Plex Mono for Records. 
 
 ### Icons
 
-Use Lucide icons at 16px beside interface text and 12px in badges, with a 1.2px line, and 1px in dark mode, where light lines look heavier. Give each of Friction’s concepts one icon wherever it appears, and keep the flag for the Goal. Let an icon support a label rather than replace it. Show an icon alone only for familiar actions in a toolbar, and name the action in a tooltip and for assistive technologies.
+Use Lucide icons at 16px beside interface text and 12px in badges, with a 1.2px line, and 1px in dark mode, where light lines look heavier. Give each concept a person navigates to one icon wherever it appears, and keep the flag for the Goal. Let an icon support a label rather than replace it. Show an icon alone only for familiar actions in a toolbar, and name the action in a tooltip and for assistive technologies.
 
 ### Drawings
 

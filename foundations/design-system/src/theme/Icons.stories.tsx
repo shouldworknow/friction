@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Check, Scale, TriangleAlert } from "lucide-react";
+import { Check, TriangleAlert } from "lucide-react";
+import { expect } from "storybook/test";
 
 import { css } from "../../styled-system/css";
 import { foundation } from "./foundation.ts";
@@ -10,7 +11,17 @@ import { Icon } from "../components/icon/Icon.tsx";
 const styles = {
   row: css({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8" }),
   item: css({ display: "inline-flex", alignItems: "center", gap: "2", textStyle: "interface.14" }),
+  region: css({
+    display: "flex",
+    alignItems: "center",
+    gap: "2",
+    padding: "4",
+    background: "surface.panel",
+    color: "text.default",
+  }),
 };
+
+const themes = ["light", "dark"] as const;
 
 function Icons() {
   return (
@@ -38,7 +49,7 @@ function Icons() {
         <p className={foundation.text}>16px beside interface text, 12px in badges.</p>
         <div className={styles.row}>
           <span className={styles.item}>
-            <Icon icon={Scale} />
+            <Icon icon={conceptIcons.Comparison} />
             Compare after a Change
           </span>
           <Badge icon={Check}>Confirmed</Badge>
@@ -60,3 +71,29 @@ export default meta;
 
 /** How icons are drawn, sized and used for Friction's concepts. */
 export const Usage: StoryObj<typeof meta> = {};
+
+/**
+ * The line follows the theme of the region an icon sits in, not only the
+ * page's: 1.2px on screen, and 1px in dark, in the icon's 24-unit drawing.
+ */
+export const InAThemedRegion: StoryObj<typeof meta> = {
+  name: "In a themed region",
+  render: () => (
+    <div className={styles.row}>
+      {themes.map((theme) => (
+        <div key={theme} data-theme={theme} className={styles.region}>
+          <Icon icon={conceptIcons.Finding} />
+          <Icon icon={conceptIcons.Finding} size={12} />
+        </div>
+      ))}
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    const lines = (theme: (typeof themes)[number]) =>
+      [...canvasElement.querySelectorAll(`[data-theme=${theme}] svg`)].map(
+        (svg) => getComputedStyle(svg).strokeWidth,
+      );
+    await expect(lines("light")).toEqual(["1.8px", "2.4px"]);
+    await expect(lines("dark")).toEqual(["1.5px", "2px"]);
+  },
+};

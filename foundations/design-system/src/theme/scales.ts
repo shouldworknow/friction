@@ -139,7 +139,7 @@ export const keyframes = {
  * values, because one derived from another wouldn't follow a dark region
  * inside a light page.
  */
-export const lines = defineSemanticTokens.borderWidths({
+export const iconLines = defineSemanticTokens.borderWidths({
   icon: {
     "16": { value: { base: "1.8px", _dark: "1.5px" } },
     "12": { value: { base: "2.4px", _dark: "2px" } },

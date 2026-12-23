@@ -1,5 +1,4 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Scale } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { expect, fn, screen, waitFor, within } from "storybook/test";
 
@@ -16,6 +15,7 @@ import {
   systemColor,
   whenForced,
 } from "../testing.ts";
+import { conceptIcons } from "../icon/concepts.ts";
 import { Dialog, type DialogRootProps } from "./Dialog.tsx";
 import { framed } from "../docs.ts";
 
@@ -46,7 +46,7 @@ function Compare({ defaultOpen = false, children }: CompareProps) {
   const [open, setOpen] = useState(defaultOpen);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger icon={Scale}>Compare after a Change</Dialog.Trigger>
+      <Dialog.Trigger icon={conceptIcons.Comparison}>Compare after a Change</Dialog.Trigger>
       <Dialog.Popup
         title="Compare after a Change"
         description="Friction runs the Scenario again against the changed System, and compares each Experience with this Investigation as the Baseline."

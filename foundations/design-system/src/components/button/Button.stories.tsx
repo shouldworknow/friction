@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ChevronLeft, ChevronRight, Scale } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { token } from "../../../styled-system/tokens";
@@ -17,6 +17,7 @@ import {
   systemColor,
   whenForced,
 } from "../testing.ts";
+import { conceptIcons } from "../icon/concepts.ts";
 import { Button } from "./Button.tsx";
 
 const meta = {
@@ -27,8 +28,8 @@ const meta = {
   argTypes: {
     icon: {
       control: "select",
-      options: ["None", "Scale", "ChevronRight"],
-      mapping: { None: undefined, Scale, ChevronRight },
+      options: ["None", "Comparison", "ChevronRight"],
+      mapping: { None: undefined, Comparison: conceptIcons.Comparison, ChevronRight },
     },
   },
 } satisfies Meta<typeof Button>;
@@ -128,7 +129,7 @@ export const Destructive: Story = {
 /** An icon leads the label when it helps recognize the action at a glance. */
 export const WithIcon: Story = {
   name: "With an icon",
-  args: { children: "Compare after a Change", icon: Scale },
+  args: { children: "Compare after a Change", icon: conceptIcons.Comparison },
   play: async ({ canvas }) => {
     const button = canvas.getByRole("button", { name: "Compare after a Change" });
     const icon = button.querySelector("svg");
@@ -192,7 +193,7 @@ export const Small: Story = {
     <Inline gap={2} align="center">
       <Button size="small" icon={ChevronLeft} label="Previous Finding" />
       <Button size="small" icon={ChevronRight} label="Next Finding" />
-      <Button size="small" icon={Scale}>
+      <Button size="small" icon={conceptIcons.Comparison}>
         Compare after a Change
       </Button>
     </Inline>
@@ -210,7 +211,7 @@ export const Small: Story = {
  * pressing Enter doesn't lose their place.
  */
 export const Pending: Story = {
-  args: { tone: "primary", pending: true, icon: Scale, children: "Starting…" },
+  args: { tone: "primary", pending: true, icon: conceptIcons.Comparison, children: "Starting…" },
   play: async ({ args, canvas, userEvent }) => {
     const button = canvas.getByRole("button", { name: "Starting…" });
     await expect(button).toHaveAttribute("aria-disabled", "true");
