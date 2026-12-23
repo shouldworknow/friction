@@ -71,6 +71,69 @@ test("grant, read, revoke and regrant preserve discovery but never restore old a
   expect(await status()).toContain("Never");
 }, 20_000);
 
+async function sessionlessRequest(
+  url: URL,
+  method: "tools/list" | "tools/call",
+  headers: Record<string, string> = {},
+) {
+  const version = "2026-07-28";
+  const call = method === "tools/call";
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      ...headers,
+      "Content-Type": "application/json",
+      Accept: "application/json, text/event-stream",
+      "Mcp-Protocol-Version": version,
+      "Mcp-Method": method,
+      ...(call ? { "Mcp-Name": "probe" } : {}),
+    },
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method,
+      params: {
+        _meta: {
+          "io.modelcontextprotocol/protocolVersion": version,
+          "io.modelcontextprotocol/clientCapabilities": {},
+        },
+        ...(call ? { name: "probe", arguments: {} } : {}),
+      },
+    }),
+  });
+  expect(response.status).toBe(200);
+  expect(response.headers.has("mcp-session-id")).toBe(false);
+  const body: unknown = await response.json();
+  return body;
+}
+
+test("sessionless MCP allows discovery and checks the grant on every read", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-sessionless-"));
+  await using server = await runtime(data.path);
+  const workspace = await server.run("init");
+  const id = Schema.decodeUnknownSync(Schema.NonEmptyString)(workspace.split("\t")[1]);
+  await server.run("access", "grant", "codex");
+  const headers = await server.headers();
+  const read = () => sessionlessRequest(server.url, "tools/call", headers);
+  function expectDenied(response: unknown) {
+    expect(response).toMatchObject({ result: { isError: true } });
+    expect(response).not.toHaveProperty("result.structuredContent");
+    expect(JSON.stringify(response)).toContain("access status");
+    expect(JSON.stringify(response)).not.toContain(id);
+  }
+
+  expect(await sessionlessRequest(server.url, "tools/list")).toMatchObject({
+    result: { tools: [{ name: "probe" }] },
+  });
+  expectDenied(await sessionlessRequest(server.url, "tools/call"));
+  expect(await read()).toMatchObject({
+    result: { structuredContent: { id } },
+  });
+
+  await server.run("access", "revoke", "codex");
+  expectDenied(await read());
+}, 20_000);
+
 test.each(["anonymous", "granted"] as const)(
   "refreshing headers cannot transfer a session opened with %s access",
   async (initial) => {
