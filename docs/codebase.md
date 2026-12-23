@@ -30,3 +30,13 @@ Operations coordinate work across persistence and external integrations. Keep th
 Some collaborators need narrower access. Only application assembly can choose credential verification through Access’s `./assembly`. Only Ingestion can submit reviewed imports through Sources’ `./changes`. Sources can lock a Workspace and Workspaces can lock Access grants through their respective `./locks` entry points. Keep these operations out of the general package exports, including indirect re-exports.
 
 Use `tests/` for behavior tests. See [working across module boundaries](development.md#work-across-module-boundaries) for the diagnostic commands and [the boundary policies](../boundaries.config.ts) for exact import rules.
+
+## Workspace data and access
+
+[Access](../capabilities/access/operations/access.ts) authenticates the caller and issues permissions for the duration of a request. Check the permission for the operation before reading or writing data. Use the Workspace ID returned by that check to scope queries.
+
+[Sources](../capabilities/sources/operations/changes.ts) previews an import against the selected Workspace, its active grants and the saved history. Confirmation rechecks all three under lock. If any differ, ask for a new preview. An import can append Records to a matching history. It cannot replace earlier evidence.
+
+For table ownership, migrations and generated types, see [changing a database schema](development.md#change-a-database-schema).
+
+Run one Friction server per local database. A preview for a new Source tracks its absence in the server process. If another server imported and then removed that Source, the first server could still accept the original preview. Supporting multiple writers would require sharing this state.

@@ -1,0 +1,106 @@
+import * as Schema from "effect/Schema";
+
+export const SourceId = Schema.String.check(
+  Schema.isPattern(/^src_[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/),
+);
+
+const text = Schema.String.check(
+  Schema.makeFilter((value) => !value.includes("\0") && value.isWellFormed()),
+);
+const nonempty = text.check(Schema.isNonEmpty());
+const positive = Schema.Int.check(Schema.isGreaterThan(0));
+export const RedactionCategory = Schema.Literals(["credential", "email", "home", "omission"]);
+const provenance = {
+  turn: positive,
+  line: positive,
+  timestamp: Schema.optionalKey(nonempty),
+  originalBytes: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
+  truncated: Schema.optionalKey(Schema.Literal(true)),
+  redactions: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ category: RedactionCategory, reason: nonempty })),
+  ),
+  // Retain developer-only metadata on Records saved before automatic masking (v9).
+  acknowledgedWarnings: Schema.optionalKey(Schema.Array(Schema.Struct({ reason: nonempty }))),
+};
+
+// Keep redacted MCP payloads as JSON text across the JS/SQL boundary. Parsing
+// and re-encoding them as JS values can round identifiers larger than 2^53.
+const payloadJson = text.check(
+  Schema.makeFilter((value) => {
+    try {
+      JSON.parse(value);
+      return true;
+    } catch {
+      return false;
+    }
+  }),
+);
+
+export const RedactedRecord = Schema.Union([
+  Schema.Struct({ ...provenance, kind: Schema.Literal("request"), text }),
+  Schema.Struct({
+    ...provenance,
+    kind: Schema.Literal("agent"),
+    phase: Schema.Literals(["intermediate", "final"]),
+    text,
+  }),
+  Schema.Struct({
+    ...provenance,
+    kind: Schema.Literal("action"),
+    server: nonempty,
+    tool: nonempty,
+    payloadJson,
+  }),
+  Schema.Struct({
+    ...provenance,
+    kind: Schema.Literal("feedback"),
+    actionPosition: positive,
+    status: Schema.Literals(["completed", "failed"]),
+    payloadJson,
+  }),
+  Schema.Struct({
+    ...provenance,
+    kind: Schema.Literal("omission"),
+    reason: Schema.Literal("interrupted"),
+  }),
+]).check(Schema.makeFilter((record) => !record.truncated || record.originalBytes !== undefined));
+export type RedactedRecord = typeof RedactedRecord.Type;
+
+// Input order is the order selected by the importer. A response can arrive
+// after any number of intervening Records, but belongs to exactly one call.
+function linkedActions(records: readonly RedactedRecord[]) {
+  const open = new Set<number>();
+  for (const [index, record] of records.entries()) {
+    if (record.kind === "action") open.add(index + 1);
+    if (record.kind === "feedback") {
+      if (!open.delete(record.actionPosition)) return false;
+      if (records[record.actionPosition - 1]?.turn !== record.turn) return false;
+    }
+  }
+  return open.size === 0;
+}
+
+function validTurns(records: readonly RedactedRecord[]) {
+  return (
+    records.at(-1)?.kind !== "omission" &&
+    records.every((record, index) => {
+      const previous = records[index - 1];
+      if (!previous || previous.turn < record.turn) return true;
+      return (
+        previous.turn === record.turn && previous.kind !== "omission" && record.kind !== "omission"
+      );
+    })
+  );
+}
+
+export const SourceImport = Schema.Struct({
+  type: Schema.Literal("codex"),
+  externalId: Schema.String.check(Schema.isUUID()),
+  importerVersion: nonempty,
+  redactionVersion: nonempty,
+  records: Schema.NonEmptyArray(RedactedRecord).check(
+    Schema.makeFilter(validTurns),
+    Schema.makeFilter(linkedActions),
+  ),
+});
+export type SourceImport = typeof SourceImport.Type;
