@@ -7,6 +7,8 @@ import { foundation } from "./foundation.ts";
 import { Badge } from "../components/badge/Badge.tsx";
 import { conceptIcons } from "../components/icon/concepts.ts";
 import { Icon } from "../components/icon/Icon.tsx";
+import favicon from "../../brand/favicon.svg?raw";
+import icon from "../../brand/icon.svg?raw";
 
 const styles = {
   row: css({ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8" }),
@@ -22,6 +24,15 @@ const styles = {
 };
 
 const themes = ["light", "dark"] as const;
+
+// Friction's icon at the sizes it's drawn for: the favicon's bolder sparks
+// below 48px, and the full icon from there up.
+const appIcons = [
+  { svg: favicon, size: 16 },
+  { svg: favicon, size: 32 },
+  { svg: icon, size: 48 },
+  { svg: icon, size: 128 },
+];
 
 function Icons() {
   return (
@@ -54,6 +65,24 @@ function Icons() {
           </span>
           <Badge icon={Check}>Confirmed</Badge>
           <Badge icon={TriangleAlert}>Interrupted</Badge>
+        </div>
+      </section>
+      <section className={foundation.section}>
+        <h2 className={foundation.heading}>Friction’s icon</h2>
+        <p className={foundation.text}>
+          Sparks thrown from one point, on a mulberry tile. The favicon’s three bolder sparks stay
+          clear below 48px.
+        </p>
+        <div className={styles.row}>
+          {appIcons.map(({ svg, size }) => (
+            <img
+              key={size}
+              src={`data:image/svg+xml,${encodeURIComponent(svg)}`}
+              width={size}
+              height={size}
+              alt={`Friction’s icon at ${size}px`}
+            />
+          ))}
         </div>
       </section>
     </div>

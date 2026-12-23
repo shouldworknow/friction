@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { contrast, inGamut, luminance, resolve } from "./contrast.ts";
+import { contrast, distance, hex, inGamut, luminance, resolve } from "./contrast.ts";
 import { definitions, valueIn } from "./definitions.ts";
 import { primitiveColors } from "./primitive-colors.ts";
 import { semanticColors } from "./semantic-colors.ts";
@@ -53,7 +53,6 @@ const requirements = [
       "focus.ring",
       "accent.edge",
       "interpretation.edge",
-      "spark",
       "error.edge",
       "destructive.edge",
       "choice.checked",
@@ -63,6 +62,8 @@ const requirements = [
     minimum: 3,
   },
   { foreground: ["progress.fill"], background: ["progress.track"], minimum: 3 },
+  // A graphic that marks a Finding, wherever one is shown.
+  { foreground: ["spark"], background: ["surface", "interpretation.surface"], minimum: 3 },
 ];
 // Roles that only separate or decorate, so need no minimum contrast.
 const decorative = [
@@ -103,6 +104,21 @@ describe("conversion", () => {
   test("gives the maximum contrast between white and black in either order", () => {
     expect(contrast("oklch(0 0 0)", "oklch(1 0 0)")).toBeCloseTo(21, 2);
     expect(contrast("oklch(1 0 0)", "oklch(0 0 0)")).toBeCloseTo(21, 2);
+  });
+
+  test("gives the hex of white, black and an sRGB primary", () => {
+    expect(hex("oklch(1 0 0)")).toBe("#ffffff");
+    expect(hex("oklch(0 0 0)")).toBe("#000000");
+    expect(hex("oklch(0.627955 0.257683 29.2339)")).toBe("#ff0000");
+  });
+
+  test("measures no distance between a color and itself, and the same either way", () => {
+    expect(distance("oklch(0.5 0.1 30)", "oklch(0.5 0.1 30)")).toBe(0);
+    expect(distance("oklch(0 0 0)", "oklch(1 0 0)")).toBeCloseTo(1, 6);
+    expect(distance("oklch(0.5 0.1 30)", "oklch(0.6 0.2 200)")).toBeCloseTo(
+      distance("oklch(0.6 0.2 200)", "oklch(0.5 0.1 30)"),
+      12,
+    );
   });
 
   test("tells colors within the sRGB gamut from those outside it", () => {
@@ -171,3 +187,18 @@ test("in dark, a button's fill is lighter than a dialog's", () => {
   expect(fill("surface.button")).toBeGreaterThan(fill("surface.raised"));
   expect(fill("surface.buttonHover")).toBeGreaterThan(fill("surface.button"));
 });
+
+// The roles the spark could be mistaken for: Friction's interpretation, which
+// shares its family, and an error, which shares its warmth.
+const lookalikes = ["interpretation.text", "error.text", "error.edge", "destructive"];
+
+test.each(["light", "dark"] as const)(
+  "in %s, the spark stands apart from what it could be mistaken for",
+  (theme) => {
+    const [spark] = named(["spark"]);
+    const close = named(lookalikes).filter(
+      (role) => distance(resolve(valueIn(spark!, theme)), resolve(valueIn(role, theme))) < 0.12,
+    );
+    expect(close.map(({ path }) => path)).toEqual([]);
+  },
+);

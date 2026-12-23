@@ -103,14 +103,14 @@ export const colors = defineTokens.colors({
       8: { value: "oklch(0.420 0.112 342)" },
       9: { value: "oklch(0.565 0.147 342)" },
       10: { value: "oklch(0.630 0.140 342)" },
-      11: { value: "oklch(0.800 0.126 342)" },
+      11: { value: "oklch(0.800 0.090 342)" },
       12: { value: "oklch(0.930 0.046 342)" },
     },
   },
-  // What Friction finds, and nothing else, such as the sparks of its icon.
+  // Marks a Finding, and nothing else, such as the sparks of Friction's icon.
   spark: {
     light: { value: "oklch(0.640 0.210 357)" },
-    dark: { value: "oklch(0.750 0.165 357)" },
+    dark: { value: "oklch(0.700 0.220 354)" },
   },
   // The mole's world, for the scenes of empty views. Named for what each
   // color draws rather than in steps, since a scene isn't built from scales.

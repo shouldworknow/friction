@@ -9,3 +9,7 @@ for `settled()`.
 
 If it fails again, check what `settled()` waits for while the panel's height
 transition runs, rather than loosening the comparison.
+
+It failed again the same day, in forced colors this time, during a full
+verify of an unrelated color change: 7.7px against 8px, and it passed alone
+three times.

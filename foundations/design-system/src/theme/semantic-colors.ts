@@ -136,7 +136,7 @@ export const semanticColors = defineSemanticTokens.colors({
   },
   spark: {
     description:
-      "What Friction finds, and nothing else, such as the sparks of its icon. Never an action, a status or text.",
+      "Marks a Finding, and nothing else, such as the sparks of Friction's icon. Never an action, a status or text.",
     value: { base: "{colors.spark.light}", _dark: "{colors.spark.dark}" },
   },
   // A checkbox or radio button a person has chosen. Neutral, like selection.
