@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Reading, Stack } from "../layout/Layout.tsx";
-import { forcedColors, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import {
+  forcedColors,
+  resolvedColor,
+  resolvedLength,
+  settled,
+  systemColor,
+  whenForced,
+} from "../testing.ts";
 import { Select, type SelectOption } from "./Select.tsx";
 
 const meta = {
@@ -174,7 +181,7 @@ export const ManyLongOptions: Story = {
       <Select {...args} />
     </div>
   ),
-  play: async ({ canvas, userEvent }) => {
+  play: async ({ canvas, canvasElement, userEvent }) => {
     await userEvent.click(canvas.getByRole("combobox", { name: "Scenario" }));
     const list = (await screen.findByRole("listbox")).closest("[class*=menu__popup]")!;
     await settled();
@@ -184,6 +191,17 @@ export const ManyLongOptions: Story = {
     // Its options scroll within it.
     const options = screen.getByRole("listbox").closest("[class*=scrollArea__viewport]")!;
     await expect(options.scrollHeight).toBeGreaterThan(options.clientHeight);
+    // Moving down past the fold, the highlighted option stops clear of the
+    // fade beneath it.
+    await userEvent.keyboard("{Home}");
+    for (let moves = 0; options.scrollTop === 0 && moves < many.length; moves += 1) {
+      await userEvent.keyboard("{ArrowDown}");
+    }
+    const highlighted = screen.getByRole("listbox").querySelector("[data-highlighted]")!;
+    const fade = Number.parseFloat(resolvedLength("spacing.6", canvasElement));
+    await expect(highlighted.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      options.getBoundingClientRect().bottom - fade + 1,
+    );
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("listbox")).toBeNull());
   },

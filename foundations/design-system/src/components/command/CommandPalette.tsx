@@ -170,7 +170,7 @@ function Results({
 }) {
   return (
     <div className={styles.scroll}>
-      <ScrollArea>
+      <ScrollArea list>
         <Autocomplete.List aria-busy={searching} className={styles.results}>
           {(group: Group) => (
             <Autocomplete.Group key={group.label} items={group.items} className={styles.group}>

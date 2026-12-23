@@ -115,7 +115,7 @@ function Options<Value extends string>({ choices }: { choices: readonly SelectOp
         className={options.positioner}
       >
         <BaseSelect.Popup className={options.popup}>
-          <ScrollArea>
+          <ScrollArea list>
             <BaseSelect.List className={options.content}>
               {choices.map((option) => (
                 <BaseSelect.Item key={option.value} value={option.value} className={options.item}>

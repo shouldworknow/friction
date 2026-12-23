@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { settled, systemColor, whenForced, resolvedColor } from "../testing.ts";
+import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
 import { css } from "../../../styled-system/css";
 import { ScrollArea } from "./ScrollArea.tsx";
 
@@ -32,14 +32,22 @@ const steps = [
   "Closed the planning view",
 ];
 
-// A panel of a fixed height, as a pane or a popup would give it.
-function Panel({ label, links = false }: { label?: string | undefined; links?: boolean }) {
+type Scroll = { label: string } | { list: true };
+
+// A panel of a fixed height, as a pane or a popup would give it, scrolled
+// partway down if asked.
+function Panel({ scroll, scrolled = false }: { scroll: Scroll; scrolled?: boolean }) {
+  const links = "list" in scroll;
   return (
     <div
+      ref={(panel) => {
+        const viewport = panel?.querySelector("[class*=scrollArea__viewport]");
+        if (scrolled && viewport) viewport.scrollTop = viewport.scrollHeight / 4;
+      }}
       className={css({ layerStyle: "panel" })}
-      style={{ display: "flex", flexDirection: "column", height: "14rem", maxWidth: "22rem" }}
+      style={{ height: "14rem", maxWidth: "22rem" }}
     >
-      <ScrollArea {...(label === undefined ? {} : { label })}>
+      <ScrollArea {...scroll}>
         <ol style={{ margin: 0, padding: "0.5rem 1rem 0.5rem 2.25rem", lineHeight: "2rem" }}>
           {steps.map((step) => (
             <li key={step}>{links ? <a href={`#${step}`}>{step}</a> : step}</li>
@@ -60,7 +68,7 @@ const scrollbarOf = (canvasElement: HTMLElement) =>
  */
 export const InAPanel: Story = {
   name: "In a panel",
-  render: ({ label }) => <Panel label={label} />,
+  render: ({ label }) => <Panel scroll={{ label: label! }} />,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     const region = canvas.getByRole("region", { name: "Run 2's steps" });
 
@@ -87,36 +95,39 @@ export const InAPanel: Story = {
       await expect(getComputedStyle(scrollbar).opacity).toBe("0");
     });
 
-    // The browser scrolls a focused region with the arrow keys.
-    await step("is reached with Tab, to scroll from the keyboard", async () => {
+    // The browser scrolls a focused region with the arrow keys. Its focus
+    // shows outside the fade, which would fade it too.
+    await step("is reached with Tab, and shows its focus unfaded", async () => {
       await userEvent.tab();
       await expect(region).toHaveFocus();
-      await expect(getComputedStyle(region).overflowY).toBe("scroll");
+      const root = getComputedStyle(region.parentElement!);
+      await expect(whenForced(root.outlineStyle, root.backgroundImage)).toMatch(
+        whenForced(/^solid$/u, /gradient/u),
+      );
     });
   },
 };
 
 /** Partway down: both edges fade, so the list reads as continuing both ways. */
 export const Scrolled: Story = {
-  render: ({ label }) => <Panel label={label} />,
+  render: ({ label }) => <Panel scroll={{ label: label! }} scrolled />,
   play: async ({ canvas }) => {
     const region = canvas.getByRole("region", { name: "Run 2's steps" });
-    region.scrollTop = (region.scrollHeight - region.clientHeight) / 2;
     await waitFor(() => expect(region).toHaveAttribute("data-overflow-y-start"));
     await expect(region).toHaveAttribute("data-overflow-y-end");
   },
 };
 
 /**
- * Without a label, for a list a person moves through by its items, such as a
- * menu's: it takes no stop of its own, and Tab goes on to its first item.
+ * A list a person moves through by its items, such as a menu's: it takes no
+ * stop of its own, and Tab goes on to its first item.
  */
-export const WithoutALabel: Story = {
-  name: "Without a label",
+export const AList: Story = {
+  name: "A list",
   render: () => (
     <>
       <button type="button">Before</button>
-      <Panel links />
+      <Panel scroll={{ list: true }} />
     </>
   ),
   play: async ({ canvas, userEvent }) => {

@@ -153,7 +153,7 @@ function Popup({ children }: MenuPopupProps) {
     <BaseMenu.Portal>
       <BaseMenu.Positioner side="bottom" align="start" sideOffset={4} className={styles.positioner}>
         <BaseMenu.Popup className={styles.popup}>
-          <ScrollArea>
+          <ScrollArea list>
             <div className={styles.content}>
               <Glyphs value={hasGlyphs(children)}>{children}</Glyphs>
             </div>

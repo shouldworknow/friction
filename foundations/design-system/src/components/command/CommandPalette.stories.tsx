@@ -197,8 +197,12 @@ export const Open: Story = {
       resolvedLength("fontSizes.16", canvasElement),
     );
     await expect(search.parentElement?.querySelector("svg")).not.toBeNull();
-    // Nothing between the field and its results, which fade in beneath it.
+    // Nothing between the field and its results, which fade where there are
+    // more to see.
     await expect(getComputedStyle(search.parentElement!).borderBottomWidth).toBe("0px");
+    await expect(dialog.querySelector("[class*=scrollArea__viewport]")).toHaveAttribute(
+      "data-overflow-y-end",
+    );
     // Roomy results.
     await expect(`${options()[0]!.offsetHeight}px`).toBe(
       resolvedLength("sizes.commandResult", canvasElement),

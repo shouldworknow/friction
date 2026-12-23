@@ -90,15 +90,13 @@ export const commandPalette = defineSlotRecipe({
       _placeholder: { color: "text.muted" },
     },
     body: { display: "flex", flexDirection: "column", minHeight: "0", padding: "2" },
-    // Where the results scroll, no taller than leaves room around the palette.
+    // Where the results scroll: about ten of them at most.
     scroll: {
       display: "flex",
       flexDirection: "column",
       minHeight: "0",
       maxHeight: "commandPaletteResults",
     },
-    // Spaced from the field by their own margin rather than a gap, which
-    // the messages would add to while empty: they stay, to be announced.
     results: {
       // Roomier than a menu's items, as in a launcher.
       "& .commandPalette__result": { minHeight: "commandResult" },

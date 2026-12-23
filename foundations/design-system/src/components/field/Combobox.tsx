@@ -42,20 +42,26 @@ function Options({ anchor }: { anchor: RefObject<HTMLDivElement | null> }) {
         className={options.positioner}
       >
         <BaseCombobox.Popup className={options.popup}>
-          <BaseCombobox.Empty className={parts.empty}>No matches</BaseCombobox.Empty>
-          <ScrollArea>
-            <BaseCombobox.List className={options.content}>
-              {(option: SelectOption<string>) => (
-                <BaseCombobox.Item key={option.value} value={option.value} className={options.item}>
-                  <span className={options.glyph}>
-                    <BaseCombobox.ItemIndicator>
-                      <Icon icon={Check} />
-                    </BaseCombobox.ItemIndicator>
-                  </span>
-                  <span className={options.label}>{option.label}</span>
-                </BaseCombobox.Item>
-              )}
-            </BaseCombobox.List>
+          <ScrollArea list>
+            <div className={options.content}>
+              <BaseCombobox.Empty className={parts.empty}>No matches</BaseCombobox.Empty>
+              <BaseCombobox.List>
+                {(option: SelectOption<string>) => (
+                  <BaseCombobox.Item
+                    key={option.value}
+                    value={option.value}
+                    className={options.item}
+                  >
+                    <span className={options.glyph}>
+                      <BaseCombobox.ItemIndicator>
+                        <Icon icon={Check} />
+                      </BaseCombobox.ItemIndicator>
+                    </span>
+                    <span className={options.label}>{option.label}</span>
+                  </BaseCombobox.Item>
+                )}
+              </BaseCombobox.List>
+            </div>
           </ScrollArea>
         </BaseCombobox.Popup>
       </BaseCombobox.Positioner>

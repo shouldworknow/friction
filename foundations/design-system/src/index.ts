@@ -139,6 +139,7 @@ export {
   type PropertiesSectionProps,
   type PropertiesSectionsProps,
 } from "./components/properties/Properties.tsx";
+export { ScrollArea, type ScrollAreaProps } from "./components/scroll/ScrollArea.tsx";
 export {
   Table,
   type TableCellProps,
