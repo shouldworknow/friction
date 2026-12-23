@@ -40,6 +40,10 @@ catalog:
   vite-plus: 1.11.1
   zod: 4.6.7
 
+overrides:
+  # Reuse Drizzle Kit's esbuild until it removes its legacy loader (GHSA-67mh-4wv8-2f99).
+  "@esbuild-kit/core-utils@3.3.2>esbuild": 0.25.12
+
 catalogMode: strict
 disallowWorkspaceCycles: true
 saveExact: true
