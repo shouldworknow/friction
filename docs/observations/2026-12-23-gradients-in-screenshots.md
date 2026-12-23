@@ -24,3 +24,11 @@ Two process lessons. `vp test run --update` with a path updated every story in
 two of three tries, so a baseline could come from a full run and then fail in a narrower
 one. And a threshold wouldn't have been the right fix: the comparison is
 strict on purpose, and loosening it would have hidden faint changes elsewhere.
+
+A mask did the same later that day. The scroll area fades its edges with a
+gradient `mask-image`, and the command palette's icons drew a shade or two
+apart, by 1 to 4 of 255 levels, whenever the palette ran with other files, but
+never on its own. Waiting for it to settle changed nothing. The mask now
+applies only while there's more to scroll, since there's nothing to fade
+otherwise. Scroll areas that do overflow, still masked, passed repeated and
+full runs. If they start to vary, suspect the mask first.
