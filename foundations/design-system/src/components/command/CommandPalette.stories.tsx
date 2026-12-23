@@ -353,6 +353,8 @@ export const SearchedElsewhere: Story = {
       await closed();
       await userEvent.click(canvas.getByRole("button", { name: "Search" }));
       await expect(await screen.findByRole("combobox")).toHaveValue("");
+      // Opened, before it's captured.
+      await settled();
     });
   },
 };

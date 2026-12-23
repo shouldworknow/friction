@@ -34,7 +34,10 @@ export const scrollArea = defineSlotRecipe({
       minHeight: "0",
       overscrollBehavior: "contain",
       scrollPaddingBlock: "6",
-      maskImage: `linear-gradient(to bottom, transparent, black ${fade("start")}, black calc(100% - ${fade("end")}), transparent)`,
+      // Only while there's more to see: a mask paints what it covers apart.
+      "&[data-has-overflow-y]": {
+        maskImage: `linear-gradient(to bottom, transparent, black ${fade("start")}, black calc(100% - ${fade("end")}), transparent)`,
+      },
       outlineStyle: "none",
     },
     // A thin bar over the content, with no track, shown while a person
