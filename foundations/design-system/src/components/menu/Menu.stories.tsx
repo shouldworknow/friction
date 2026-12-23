@@ -83,8 +83,8 @@ const lefts = (elements: Element[]) =>
 
 /**
  * Actions on something, such as a record, behind a button with only an icon,
- * which names them in its tooltip. An icon can lead an action; labels line
- * up whether or not one does, and the group's name starts where its icons do.
+ * which names them in its tooltip, so they need no heading of their own. An
+ * icon can lead an action; labels line up whether or not one does.
  */
 export const Actions: Story = {
   render: () => (
@@ -92,15 +92,13 @@ export const Actions: Story = {
       <Menu.Root>
         <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />
         <Menu.Popup>
-          <Menu.Group label="Record">
-            <Menu.Item icon={Copy} onClick={copied}>
-              Copy record
-            </Menu.Item>
-            <Menu.Item icon={Link} disabled>
-              Copy link
-            </Menu.Item>
-            <Menu.Item>Show in its run</Menu.Item>
-          </Menu.Group>
+          <Menu.Item icon={Copy} onClick={copied}>
+            Copy record
+          </Menu.Item>
+          <Menu.Item icon={Link} disabled>
+            Copy link
+          </Menu.Item>
+          <Menu.Item>Show in its run</Menu.Item>
         </Menu.Popup>
       </Menu.Root>
     </div>
@@ -109,19 +107,14 @@ export const Actions: Story = {
     const trigger = canvas.getByRole("button", { name: "More actions" });
     await userEvent.click(trigger);
     const menu = await screen.findByRole("menu");
-    await expect(screen.getByRole("group", { name: "Record" })).toBeInTheDocument();
     await expect(screen.getByRole("menuitem", { name: "Copy link" })).toHaveAttribute(
       "aria-disabled",
       "true",
     );
-    // Labels line up whether or not an icon leads them, and the group's
-    // name starts at its items' edge, where their icons do.
+    // Labels line up whether or not an icon leads them.
     const labels = [...menu.querySelectorAll("[class*=menu__label]")];
     await expect(labels).toHaveLength(3);
     await expect(lefts(labels).size).toBe(1);
-    const edges = [...menu.querySelectorAll("[role=menuitem], [class*=menu__groupLabel]")];
-    await expect(edges).toHaveLength(4);
-    await expect(lefts(edges).size).toBe(1);
     // An item's corners follow the popup's, once it's grown to its size.
     await settled();
     const first = screen.getByRole("menuitem", { name: "Copy record" });
@@ -134,10 +127,7 @@ export const Actions: Story = {
   },
 };
 
-/**
- * Actions without icons start at the items' edge, with the name of their
- * group, rather than past an empty column.
- */
+/** Actions without icons start at the items' edge, rather than past an empty column. */
 export const WithoutIcons: Story = {
   name: "Without icons",
   render: () => (
@@ -145,10 +135,8 @@ export const WithoutIcons: Story = {
       <Menu.Root>
         <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />
         <Menu.Popup>
-          <Menu.Group label="Investigation">
-            <Menu.Item>Rename</Menu.Item>
-            <Menu.Item>Duplicate</Menu.Item>
-          </Menu.Group>
+          <Menu.Item>Rename</Menu.Item>
+          <Menu.Item>Duplicate</Menu.Item>
         </Menu.Popup>
       </Menu.Root>
     </div>
@@ -157,9 +145,7 @@ export const WithoutIcons: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
     const menu = await screen.findByRole("menu");
     await expect(menu.querySelector("[class*=menu__glyph]")).toBeNull();
-    const starts = [
-      ...menu.querySelectorAll("[class*=menu__label], [role=menuitem], [class*=menu__groupLabel]"),
-    ];
+    const starts = [...menu.querySelectorAll("[class*=menu__label], [role=menuitem]")];
     await expect(lefts(starts).size).toBe(1);
   },
 };
@@ -206,7 +192,13 @@ export const SortAndShow: Story = {
       await waitFor(() =>
         expect(screen.getByRole("menuitemradio", { name: "Consequence" })).toHaveFocus(),
       );
+      // A choice is named, and its name starts at its items' edge, where
+      // their checks do.
       await expect(screen.getByRole("group", { name: "Sort by" })).toBeInTheDocument();
+      const menu = screen.getByRole("menu");
+      const edges = [...menu.querySelectorAll("[role=menuitemradio], [class*=menu__groupLabel]")];
+      await expect(edges).toHaveLength(4);
+      await expect(lefts(edges).size).toBe(1);
       await expect(screen.getByRole("menuitemradio", { name: "Consequence" })).toBeChecked();
     });
 

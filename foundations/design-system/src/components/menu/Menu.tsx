@@ -106,7 +106,10 @@ export interface MenuCheckboxItemProps {
  *   showing interrupted runs.
  * - **Link items** for places to go, such as a workspace's settings.
  *
- * Name groups of items with `Group`, and set groups apart with `Separator`.
+ * Set groups of items apart with `Separator`. Name a group with `Group` only
+ * where its items need a heading to be understood, such as the values of a
+ * filter's field, or a choice, such as "Sort by": the trigger already names
+ * what a menu's actions act on.
  * An action that can't be undone, such as deleting, is destructive and comes
  * last, after a separator; it opens a `Confirmation`.
  *
@@ -125,8 +128,8 @@ export interface MenuCheckboxItemProps {
  *   focus to its trigger.
  * - The highlighted item is tinted apart from the menu, and forced colors
  *   outline it.
- * - Groups are named by their labels, and a check marks what's chosen, which
- *   assistive technologies hear.
+ * - A named group is announced by its name, and a check marks what's chosen,
+ *   which assistive technologies hear.
  * - An item's shortcut shows at its end and is announced with it.
  * - A destructive item is red, which forced colors drop, so its label says
  *   what it does, such as "Delete investigation".

@@ -116,8 +116,6 @@ export const Delete: Story = {
       "Its 3 runs and their evidence go with it. You can't undo this.",
     );
     await waitFor(() => expect(dialog.getByRole("button", { name: "Cancel" })).toHaveFocus());
-    // It asks for a decision, so it has no close button of its own.
-    await expect(dialog.queryByRole("button", { name: "Close" })).toBeNull();
     const remove = dialog.getByRole("button", { name: "Delete investigation" });
     await expect(getComputedStyle(remove).backgroundColor).toBe(
       whenForced(systemColor("ButtonFace"), resolvedColor("destructive.solid", canvasElement)),
@@ -137,6 +135,11 @@ export const UnderWay: Story = {
       "true",
     );
     await expect(dialog.getByRole("button", { name: "Cancel" })).toBeDisabled();
+    // Still focusable, as an icon button is, so its name can be read.
+    await expect(dialog.getByRole("button", { name: "Close" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
   },
 };
 
@@ -215,7 +218,10 @@ export const Deleting: Story = {
   },
 };
 
-/** A click outside doesn't dismiss it, since it asks for a decision. */
+/**
+ * A click outside doesn't dismiss it, since it asks for a decision, but
+ * Escape and its close button do, as a dialog's.
+ */
 export const ClickOutside: Story = {
   name: "Click outside",
   // Tests behaviour only: off the sidebar and docs page, still tested.
@@ -227,6 +233,15 @@ export const ClickOutside: Story = {
     await userEvent.click(confirmation.parentElement!);
     await staysOpen(confirmation);
     await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    const again = within(await openFromTheMenu(userEvent));
+    // Its close button comes last for the keyboard, after the decision.
+    await waitFor(() => expect(again.getByRole("button", { name: "Cancel" })).toHaveFocus());
+    await userEvent.tab();
+    await expect(again.getByRole("button", { name: "Delete investigation" })).toHaveFocus();
+    await userEvent.tab();
+    await expect(again.getByRole("button", { name: "Close" })).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
   },
 };

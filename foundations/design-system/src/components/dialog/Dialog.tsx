@@ -1,6 +1,6 @@
 import { Dialog as BaseDialog } from "@base-ui/react/dialog";
 import { X } from "lucide-react";
-import { type ComponentProps, type ReactNode, useRef } from "react";
+import { type ComponentProps, type ReactNode, type RefObject, useRef } from "react";
 
 import { dialog, heading } from "../../../styled-system/recipes";
 import { Button, type TriggerProps } from "../button/Button.tsx";
@@ -83,14 +83,46 @@ function Trigger(props: DialogTriggerProps) {
 function Popup({ title, description, children, initialFocus = "control" }: DialogPopupProps) {
   const popup = useRef<HTMLDivElement>(null);
   return (
+    <DialogFrame
+      title={title}
+      description={description}
+      initialFocus={initialFocus === "dialog" ? popup : true}
+      popup={popup}
+    >
+      {children}
+    </DialogFrame>
+  );
+}
+
+interface DialogFrameProps {
+  title: string;
+  description?: string | undefined;
+  children: ReactNode;
+  /** What to focus first: the first control (`true`), or an element. */
+  initialFocus: true | RefObject<HTMLElement | null>;
+  popup?: RefObject<HTMLDivElement | null>;
+  /** Whether closing is unavailable, such as while a confirmed action is under way. */
+  closeDisabled?: boolean;
+}
+
+/**
+ * A dialog's frame, shared by `Dialog` and `Confirmation`, whose alert dialog
+ * is built from the same parts: its title and description, its content, and
+ * the close button in its corner.
+ */
+export function DialogFrame({
+  title,
+  description,
+  children,
+  initialFocus,
+  popup,
+  closeDisabled = false,
+}: DialogFrameProps) {
+  return (
     <BaseDialog.Portal>
       <BaseDialog.Backdrop className={styles.backdrop} />
       <BaseDialog.Viewport className={styles.viewport}>
-        <BaseDialog.Popup
-          ref={popup}
-          initialFocus={initialFocus === "dialog" ? popup : true}
-          className={styles.popup}
-        >
+        <BaseDialog.Popup ref={popup} initialFocus={initialFocus} className={styles.popup}>
           <ShortcutLayer>
             <div className={styles.header}>
               <BaseDialog.Title className={heading({ size: "16" })}>{title}</BaseDialog.Title>
@@ -103,7 +135,10 @@ function Popup({ title, description, children, initialFocus = "control" }: Dialo
             {children}
             {/* Last, so focus reaches the task before it. */}
             <span className={styles.close}>
-              <BaseDialog.Close render={<Button size="small" icon={X} label="Close" />} />
+              <BaseDialog.Close
+                disabled={closeDisabled}
+                render={<Button size="small" icon={X} label="Close" />}
+              />
             </span>
           </ShortcutLayer>
         </BaseDialog.Popup>
