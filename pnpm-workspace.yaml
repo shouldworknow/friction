@@ -1,12 +1,16 @@
 packages:
-  - apps/*
+  - app
   - capabilities/*
   - evals
   - examples/*
+  - foundations/*
+  - interfaces/*
   - packages/*
   - tools/*
 
 catalog:
+  "@boundaries/config": 1.0.3
+  "@boundaries/policies": 1.1.0
   "@commitlint/cli": 21.3.0
   "@commitlint/config-conventional": 21.3.0
   "@effect/ai-anthropic": 4.2.1

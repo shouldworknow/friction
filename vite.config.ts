@@ -1,5 +1,5 @@
 import { defineConfig } from "vite-plus";
-import { policies, settings } from "./boundaries.config.ts";
+import { dependencyOptions, settings } from "./boundaries.config.ts";
 
 export default defineConfig({
   fmt: {},
@@ -12,7 +12,7 @@ export default defineConfig({
   lint: {
     options: { typeAware: true, typeCheck: true },
     plugins: ["typescript", "unicorn", "oxc", "vitest", "import"],
-    jsPlugins: ["eslint-plugin-boundaries"],
+    jsPlugins: ["eslint-plugin-boundaries", "./boundaries.plugin.ts"],
     settings,
     categories: { correctness: "error", suspicious: "error" },
     overrides: [
@@ -22,17 +22,8 @@ export default defineConfig({
     rules: {
       "boundaries/no-unknown-files": "error",
       "boundaries/no-unknown-dependencies": "error",
-      "boundaries/dependencies": [
-        "error",
-        {
-          default: "disallow",
-          checkInternals: true,
-          checkAllOrigins: true,
-          policies,
-          message:
-            "Cannot import {{dependency.source}} here. Use a permitted public export across packages and keep core/ dependencies pure. See boundaries.config.ts and rerun vp lint.",
-        },
-      ],
+      "boundaries/dependencies": ["error", dependencyOptions],
+      "friction/reexports": "error",
       "import/no-cycle": ["error", { ignoreTypes: false }],
       // Cycle detection needs import declarations to see type dependencies.
       "typescript/consistent-type-imports": ["error", { disallowTypeAnnotations: true }],
@@ -55,7 +46,15 @@ export default defineConfig({
   test: {
     allowOnly: false,
     coverage: {
-      include: ["capabilities/**/*.ts", "evals/**/*.ts", "examples/**/*.ts", "tools/**/*.ts"],
+      include: [
+        "app/**/*.ts",
+        "interfaces/**/*.ts",
+        "foundations/**/*.ts",
+        "capabilities/**/*.ts",
+        "evals/**/*.ts",
+        "examples/**/*.ts",
+        "tools/**/*.ts",
+      ],
       reporter: ["text"],
       thresholds: { lines: 90, branches: 90, functions: 90, statements: 90 },
     },
