@@ -8,7 +8,11 @@ import { Effect, Schema } from "effect";
 const username = "postgres";
 const port = 5432;
 
-export const openCluster = (directory: string) =>
+export class MissingCluster extends Error {}
+
+type ClusterMode = "existing" | "createIfMissing";
+
+export const openCluster = (directory: string, mode: ClusterMode) =>
   Effect.gen(function* () {
     // A private, short path keeps Unix sockets within macOS's path limit.
     const { path: host } = yield* Effect.acquireRelease(
@@ -17,7 +21,7 @@ export const openCluster = (directory: string) =>
     );
     const server = yield* Effect.acquireRelease(
       Effect.tryPromise({
-        try: () => start(directory, host),
+        try: () => start(directory, host, mode),
         catch: (cause) =>
           cause instanceof Error ? cause : new Error("Cannot start PostgreSQL", { cause }),
       }),
@@ -29,11 +33,12 @@ export const openCluster = (directory: string) =>
     return {
       config: { host, port, username, database: "postgres" },
       initialized: server.initialized,
+      stopped: Effect.promise(() => server.closed),
     };
   });
 
 export const postgres = (directory: string) =>
-  Effect.map(openCluster(directory), (cluster) => cluster.config);
+  Effect.map(openCluster(directory, "createIfMissing"), (cluster) => cluster.config);
 
 const decodeLinks = Schema.decodeUnknownSync(
   Schema.fromJsonString(
@@ -41,7 +46,7 @@ const decodeLinks = Schema.decodeUnknownSync(
   ),
 );
 
-async function start(directory: string, host: string) {
+async function start(directory: string, host: string, mode: ClusterMode) {
   const entry = import.meta.resolve(`@embedded-postgres/${process.platform}-${process.arch}`);
   const native = fileURLToPath(new URL("../native/", entry));
   const links = decodeLinks(readFileSync(join(native, "pg-symlinks.json"), "utf8"));
@@ -53,6 +58,7 @@ async function start(directory: string, host: string) {
   const env = { LC_ALL: "C", LD_LIBRARY_PATH: `${host}:${join(native, "lib")}` };
   const initialized = !existsSync(join(directory, "PG_VERSION"));
   if (initialized) {
+    if (mode === "existing") throw new MissingCluster();
     await promisify(execFile)(
       join(native, "bin/initdb"),
       [
@@ -91,5 +97,5 @@ async function start(directory: string, host: string) {
     child.kill("SIGINT");
     return closed;
   };
-  return { ready, stop, initialized };
+  return { ready, closed, stop, initialized };
 }

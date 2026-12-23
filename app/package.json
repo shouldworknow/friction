@@ -9,8 +9,10 @@
     "check-migrations": "drizzle-kit check --config database/drizzle.config.ts && squawk --assume-in-transaction database/migrations/*.sql && node database/check.ts"
   },
   "dependencies": {
+    "@effect/platform-node": "catalog:",
     "@effect/sql-pg": "catalog:",
     "@friction/access": "workspace:*",
+    "@friction/cli": "workspace:*",
     "@friction/database": "workspace:*",
     "@friction/sources": "workspace:*",
     "@friction/workspaces": "workspace:*",

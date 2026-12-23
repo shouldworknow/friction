@@ -13,15 +13,26 @@ interface Credentials extends GrantCredentials {
   verify(authorization: string | undefined): { id: string; digest: string } | undefined;
 }
 
-export function createAccess(credentials: Credentials) {
-  const grants = developerOperations(credentials);
-  const authenticateDeveloper = Effect.fn(function* <A, E, R>(
+export type DeveloperPermissions = ReturnType<typeof authorizationRequest>["developer"];
+export type DeveloperAuthenticator = ReturnType<typeof createDeveloperAuthenticator>;
+
+export function createDeveloperAuthenticator(credentials: Pick<Credentials, "verifyDeveloper">) {
+  return Effect.fn(function* <A, E, R>(
     authorization: string | undefined,
-    operation: (developer: Developer) => Effect.Effect<A, E, R>,
+    operation: (developer: DeveloperPermissions) => Effect.Effect<A, E, R>,
   ) {
     if (!credentials.verifyDeveloper(authorization)) return undefined;
-    return yield* withRequest(({ developer }) => operation({ ...grants, ...developer }));
+    return yield* withRequest(({ developer }) => operation(developer));
   });
+}
+
+export function createAccess(credentials: Credentials) {
+  const grants = developerOperations(credentials);
+  const authenticate = createDeveloperAuthenticator(credentials);
+  const authenticateDeveloper = <A, E, R>(
+    authorization: string | undefined,
+    operation: (developer: Developer) => Effect.Effect<A, E, R>,
+  ) => authenticate(authorization, (developer) => operation({ ...grants, ...developer }));
 
   const read = Effect.fn(function* <Action extends string, A, E, R>(
     authorization: string | undefined,
@@ -44,5 +55,4 @@ export function createAccess(credentials: Credentials) {
 }
 
 export type Access = ReturnType<typeof createAccess>;
-export type Developer = ReturnType<typeof developerOperations> &
-  ReturnType<typeof authorizationRequest>["developer"];
+export type Developer = ReturnType<typeof developerOperations> & DeveloperPermissions;
