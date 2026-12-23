@@ -12,10 +12,14 @@ export const Operation = Schema.Union([
 ]);
 export type Operation = typeof Operation.Type;
 
-export const Workspaces = Schema.Array(
-  Schema.Struct({
-    id: Schema.String.check(Schema.isUUID()),
-    name,
-  }),
-);
+export const Workspace = Schema.Struct({
+  id: Schema.String.check(Schema.isUUID()),
+  name,
+});
+export const Workspaces = Schema.Array(Workspace);
+export const WorkspaceFailure = Schema.Union([
+  Schema.String,
+  Schema.Struct({ kind: Schema.Literal("ProjectUnlinked") }),
+  Schema.Struct({ kind: Schema.Literal("WorkspaceUnknown"), name }),
+]);
 export const path = "/api/workspaces";

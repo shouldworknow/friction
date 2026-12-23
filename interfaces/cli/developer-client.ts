@@ -1,8 +1,6 @@
 import { request, type IncomingMessage } from "node:http";
 import { Effect, Schema } from "effect";
-import { cliCommand, serverCommand, type CliSettings } from "./commands.ts";
-
-const Failure = Schema.Struct({ error: Schema.String });
+import { serverCommand, type CliSettings } from "./commands.ts";
 
 // Never send the developer bearer or Workspace data through an environment proxy.
 // node:http also leaves redirects to the caller. Only accept the local API response.
@@ -42,10 +40,11 @@ async function readJson(response: IncomingMessage): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-export const developerRequest = Effect.fn(function* (
+export const developerRequest = Effect.fn(function* <E>(
   settings: CliSettings,
   path: `/api/${string}`,
   body: object,
+  failure: Schema.Decoder<E>,
 ) {
   const result = yield* Effect.tryPromise({
     try: async () => {
@@ -65,16 +64,13 @@ export const developerRequest = Effect.fn(function* (
         throw new Error("Unexpected local response.");
       }
       const json = await readJson(response);
-      return response.statusCode === 200 ? { json } : Schema.decodeUnknownSync(Failure)(json);
+      return response.statusCode === 200
+        ? { json }
+        : Schema.decodeUnknownSync(Schema.Struct({ error: failure }))(json);
     },
     catch: () =>
       `Cannot reach Friction. Check the port and private data directory. To start the server, run\n  ${serverCommand(settings)}`,
   });
-  if ("error" in result) return yield* Effect.fail(recovery(result.error, settings));
+  if ("error" in result) return yield* Effect.fail(result.error);
   return result.json;
 });
-
-// Expand only command lines, never text within the Workspace name.
-function recovery(message: string, settings: CliSettings) {
-  return message.replaceAll(/^  friction /gm, () => "  " + cliCommand(settings) + " ");
-}

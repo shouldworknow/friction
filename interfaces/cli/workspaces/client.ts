@@ -1,12 +1,11 @@
 import { parseArgs } from "node:util";
-import type { Workspace } from "@friction/workspaces";
 import { Effect, Schema } from "effect";
 import { cliCommand, type CliSettings } from "../commands.ts";
 import { developerRequest } from "../developer-client.ts";
-import { type Operation, path, Workspaces } from "./contract.ts";
+import { type Operation, path, Workspace, WorkspaceFailure, Workspaces } from "./contract.ts";
 import { identifyProject } from "./project.ts";
 
-function describe(workspace: Workspace) {
+function describe(workspace: typeof Workspace.Type) {
   return workspace.name + "\t" + workspace.id;
 }
 
@@ -59,6 +58,16 @@ function operation(cwd: string, { command, override }: ReturnType<typeof parse>)
   return { action: "initialize", projectKey, name };
 }
 
+function recovery(error: typeof WorkspaceFailure.Type, settings: CliSettings) {
+  if (typeof error === "string") return error;
+  const cli = cliCommand(settings);
+  if (error.kind === "WorkspaceUnknown")
+    return `Unknown Workspace "${error.name}". To see available Workspaces, run\n  ${cli} workspace list`;
+  return `No Workspace linked to this project. Create one here\n  ${cli} init\nor link an existing Workspace\n  ${cli} workspace link <name>`;
+}
+
+const invalidResponse = () => "Invalid Workspace response from Friction.";
+
 export const workspaceCommand = Effect.fn(function* (
   settings: CliSettings,
   cwd: string,
@@ -70,8 +79,18 @@ export const workspaceCommand = Effect.fn(function* (
     try: () => operation(cwd, selection),
     catch: () => "Could not identify the current project. Check Git and the current directory.",
   });
-  const response = yield* developerRequest(settings, path, body);
-  const result = yield* Schema.decodeUnknownEffect(Workspaces)(response);
+  const response = yield* developerRequest(settings, path, body, WorkspaceFailure).pipe(
+    Effect.mapError((error) => recovery(error, settings)),
+  );
+  if (body.action !== "list") {
+    const selected = yield* Schema.decodeUnknownEffect(Workspace)(response).pipe(
+      Effect.mapError(invalidResponse),
+    );
+    return describe(selected);
+  }
+  const result = yield* Schema.decodeUnknownEffect(Workspaces)(response).pipe(
+    Effect.mapError(invalidResponse),
+  );
   return (
     result.map(describe).join("\n") ||
     `No Workspaces. To create one in this project, run\n  ${cliCommand(settings)} init`

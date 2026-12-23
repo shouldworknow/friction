@@ -66,17 +66,11 @@ export const lookup = Effect.fn(function* (selection: WorkspaceSelection) {
   if ("name" in selection) {
     const name = yield* workspaceName(selection.name);
     const [workspace] = yield* findWorkspace("name", name);
-    if (!workspace)
-      return yield* Effect.fail(
-        `Unknown Workspace "${name}". To see available Workspaces, run\n  friction workspace list`,
-      );
+    if (!workspace) return yield* Effect.fail({ kind: "WorkspaceUnknown", name } as const);
     return workspace;
   }
   const [workspace] = yield* linkedWorkspace(selection.projectKey);
-  if (!workspace)
-    return yield* Effect.fail(
-      "No Workspace linked to this project. Create one here\n  friction init\nor link an existing Workspace\n  friction workspace link <name>",
-    );
+  if (!workspace) return yield* Effect.fail({ kind: "ProjectUnlinked" } as const);
   return workspace;
 });
 

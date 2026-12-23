@@ -1,5 +1,5 @@
 import type { DeveloperAuthenticator } from "@friction/access";
-import { ByteSize, Effect, Option } from "effect";
+import { ByteSize, Effect, Option, Schema } from "effect";
 import {
   HttpRouter,
   HttpServerRequest,
@@ -7,7 +7,7 @@ import {
   HttpIncomingMessage,
 } from "effect/http";
 import { SqlClient } from "effect/sql";
-import { Operation, path } from "./workspaces/contract.ts";
+import { Operation, path, WorkspaceFailure } from "./workspaces/contract.ts";
 import { manageWorkspaces } from "./workspaces/server.ts";
 
 interface Options {
@@ -16,7 +16,7 @@ interface Options {
   sql: SqlClient.SqlClient;
 }
 
-function failure(status: number, error: string) {
+function failure(status: number, error: typeof WorkspaceFailure.Type) {
   return Response.jsonUnsafe({ error }, { status });
 }
 
@@ -39,11 +39,11 @@ export function cliRoutes({ acceptRequest, authenticate, sql }: Options) {
             Effect.provideService(SqlClient.SqlClient, sql),
             Effect.match({
               onFailure: (error) =>
-                typeof error === "string"
+                Schema.is(WorkspaceFailure)(error)
                   ? failure(400, error)
                   : failure(500, "Could not access the Workspace database."),
-              onSuccess: (rows) =>
-                Response.jsonUnsafe(rows, { headers: { "cache-control": "no-store" } }),
+              onSuccess: (result) =>
+                Response.jsonUnsafe(result, { headers: { "cache-control": "no-store" } }),
             }),
           );
         }),

@@ -175,6 +175,21 @@ test("an independent clone needs an explicit link, even when it has the same nam
   expect(local.ok(clone, "workspace", "current")).toBe(initial);
 }, 40_000);
 
+test("recovery commands keep the development instance and the requested name", async () => {
+  using local = sandbox();
+  await using dev = await local.serve(true);
+  const current = (...args: string[]) =>
+    local.run(local.root, "--dev", "workspace", "current", ...args);
+  const missing = current();
+  expect(missing.status).toBe(1);
+  expect(missing.stderr).toMatch(/cli\.ts' --dev init.*cli\.ts' --dev workspace link <name>/s);
+  const unknown = current("--workspace", "friction workspace list");
+  expect(unknown.status).toBe(1);
+  expect(unknown.stderr).toContain('Unknown Workspace "friction workspace list"');
+  expect(unknown.stderr).toContain("FRICTION_DEV_PORT=" + dev.port);
+  expect(unknown.stderr).toContain("cli.ts' --dev workspace list");
+}, 20_000);
+
 test("creating and selecting a named Workspace leaves the directory's default unchanged", async () => {
   using local = sandbox();
   const dir = join(local.root, "web");

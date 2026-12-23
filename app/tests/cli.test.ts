@@ -144,3 +144,26 @@ test("the CLI rejects redirected or oversized responses from a replacement liste
   server.once("request", (_request, response) => response.end(" ".repeat(8 * 1024 * 1024) + "[]"));
   expect(await list()).toContain("Cannot reach Friction");
 });
+
+test("only listing Workspaces accepts a collection as a successful response", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-response-"));
+  const workspace = { id: "34520f14-fdf4-4f82-b369-636dd91929ad", name: "Harbor" };
+  await using server = createServer();
+  const port = await listen(server);
+  publishRuntime(data.path, port);
+  function run(reply: unknown, ...args: string[]) {
+    server.once("request", (_request, response) => response.end(JSON.stringify(reply)));
+    return executeCli(join(data.path, "postgres"), args, data.path, port);
+  }
+  const link = ["workspace", "link", "Harbor"];
+  for (const reply of [[], [workspace], [workspace, workspace]]) {
+    expect(await Effect.runPromise(Effect.flip(run(reply, ...link)))).toContain(
+      "Invalid Workspace response",
+    );
+  }
+  expect(await Effect.runPromise(run(workspace, ...link))).toBe("Harbor\t" + workspace.id);
+  expect(await Effect.runPromise(Effect.flip(run(workspace, "workspace", "list")))).toContain(
+    "Invalid Workspace response",
+  );
+  expect(await Effect.runPromise(run([], "workspace", "list"))).toContain("No Workspaces");
+});
