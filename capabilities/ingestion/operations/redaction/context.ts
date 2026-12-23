@@ -7,7 +7,7 @@ import type { Detection } from "../../core/redaction/engine.ts";
 // A quoted credential may contain JSON-looking fragments. Allow a matching
 // closing delimiter beyond the prose segment. Bare values stay within it.
 function valueAt(text: string, remaining: string, start: number, bare: RegExp) {
-  const quoted = /"((?:\\.|[^"\\])*)"|'([^']*)'|(`+)(?!`)([^\r\n]+?)\3/dy;
+  const quoted = /"((?:\\.|[^"\\])*)"|'([^']*)'|(`+)(?!`)([^\r\n]+?)(?<!`)\3(?!`)/dy;
   quoted.lastIndex = start;
   const parts = quoted.exec(remaining)?.indices;
   const span = parts?.[1] ?? parts?.[2] ?? parts?.[4];
@@ -29,7 +29,7 @@ function authorization(text: string, remaining: string) {
     const match = { kind: "credential", start, end } as const;
     found.push(...(after === end ? proseValue(text, match) : [match]));
     fold.lastIndex = after;
-    for (let next = fold.exec(text); next; next = fold.exec(text)) {
+    for (let next = fold.exec(remaining); next; next = fold.exec(remaining)) {
       const span = next.indices?.[1];
       if (span) found.push({ kind: "credential", start: span[0], end: span[1] });
     }

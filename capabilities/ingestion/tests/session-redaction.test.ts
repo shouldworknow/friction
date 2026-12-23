@@ -12,6 +12,8 @@ const textBlocks = (...lines: string[]) =>
 const noProviders = async () => [];
 
 test.each([
+  ["password=``demo```tide``", "demo```tide"],
+  ['Authorization: "demo[1234]tide"\n  fold_tail\nWarning: retry', "fold_tail"],
   ['password="demo[1234]tide"', "demo[1234]tide"],
   ['password="[fictional]"', "[fictional]"],
   ['Authorization: "demo[1234]tide"', "demo[1234]tide"],
