@@ -8,6 +8,12 @@ Practice domain-driven design. Develop a shared language and use it consistently
 
 Challenge assumptions, explore concrete scenarios, and refine the model as our understanding deepens. Make important distinctions and rules explicit in the code.
 
+## Focus on what matters most
+
+Identify the few things likely to contribute most to the intended outcome. Prioritize them and revisit your assumptions as you learn.
+
+Weigh the expected benefit of further work against its cost in time, complexity and maintenance. Stop when the intended outcome is achieved and further effort is unlikely to make a meaningful difference.
+
 ## Design for change
 
 Build for what we understand today. Keep decisions easy to revisit as we learn.
