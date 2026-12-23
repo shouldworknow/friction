@@ -6,7 +6,8 @@
     ".": "./src/index.ts",
     "./preset": "./src/preset.ts",
     "./fonts": "./src/fonts.ts",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./brand/*": "./brand/*"
   },
   "scripts": {
     "prepare": "panda codegen --spec",

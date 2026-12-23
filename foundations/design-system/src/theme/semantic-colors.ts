@@ -104,35 +104,40 @@ export const semanticColors = defineSemanticTokens.colors({
   accent: {
     solid: {
       description:
-        "Aubergine for the one primary action in a dialog or form. Tonal in dark, so it doesn't glare.",
-      value: { base: "{colors.aubergine.light.9}", _dark: "{colors.aubergine.dark.6}" },
+        "Mulberry for the one primary action in a dialog or form. Tonal in dark, so it doesn't glare.",
+      value: { base: "{colors.mulberry.light.9}", _dark: "{colors.mulberry.dark.6}" },
     },
     hover: {
       description: "The primary action under the pointer.",
-      value: { base: "{colors.aubergine.light.10}", _dark: "{colors.aubergine.dark.7}" },
+      value: { base: "{colors.mulberry.light.10}", _dark: "{colors.mulberry.dark.7}" },
     },
     onSolid: {
       description: "Text on the primary action.",
-      value: { base: "{colors.white}", _dark: "{colors.aubergine.dark.12}" },
+      value: { base: "{colors.white}", _dark: "{colors.mulberry.dark.12}" },
     },
     edge: {
       description: "The edge of the primary action, which carries its contrast in dark.",
-      value: { base: "{colors.aubergine.light.9}", _dark: "{colors.aubergine.dark.9}" },
+      value: { base: "{colors.mulberry.light.9}", _dark: "{colors.mulberry.dark.9}" },
     },
   },
   interpretation: {
     text: {
       description: "Friction's voice, such as the label of its interpretation or a Hypothesis.",
-      value: { base: "{colors.aubergine.light.11}", _dark: "{colors.aubergine.dark.11}" },
+      value: { base: "{colors.mulberry.light.11}", _dark: "{colors.mulberry.dark.11}" },
     },
     surface: {
       description: "Sets Friction's interpretation apart from what it observed.",
-      value: { base: "{colors.aubergine.light.3}", _dark: "{colors.aubergine.dark.3}" },
+      value: { base: "{colors.mulberry.light.3}", _dark: "{colors.mulberry.dark.3}" },
     },
     edge: {
       description: "The bar on the leading edge of Friction's interpretation.",
-      value: { base: "{colors.aubergine.light.9}", _dark: "{colors.aubergine.dark.9}" },
+      value: { base: "{colors.mulberry.light.9}", _dark: "{colors.mulberry.dark.9}" },
     },
+  },
+  spark: {
+    description:
+      "What Friction finds, and nothing else, such as the sparks of its icon. Never an action, a status or text.",
+    value: { base: "{colors.spark.light}", _dark: "{colors.spark.dark}" },
   },
   // A checkbox or radio button a person has chosen. Neutral, like selection.
   choice: {
@@ -312,7 +317,7 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     flag: {
       description: "The flag that marks the Goal, in the accent.",
-      value: { base: "{colors.aubergine.light.9}", _dark: "{colors.aubergine.dark.11}" },
+      value: { base: "{colors.mulberry.light.9}", _dark: "{colors.mulberry.dark.11}" },
     },
     fur: {
       description: "The mole's velvet fur.",

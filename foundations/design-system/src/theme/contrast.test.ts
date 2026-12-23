@@ -53,6 +53,7 @@ const requirements = [
       "focus.ring",
       "accent.edge",
       "interpretation.edge",
+      "spark",
       "error.edge",
       "destructive.edge",
       "choice.checked",

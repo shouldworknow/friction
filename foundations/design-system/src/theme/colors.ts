@@ -5,7 +5,7 @@ import { defineTokens } from "@pandacss/dev";
  * 1–2 backgrounds, 3–5 component fills, 6–8 borders, 9–10 solid fills and
  * edges that need 3:1 contrast, and 11–12 text. Dark scales are designed
  * separately rather than reversed, and gray is neutral, without hue.
- * Aubergine, the accent, is deep: its light solid steps are darker than its
+ * Mulberry, the accent, is deep: its light solid steps are darker than its
  * text step, so both read on white.
  * Components and features use the semantic roles instead.
  */
@@ -77,35 +77,40 @@ export const colors = defineTokens.colors({
       12: { value: "oklch(0.949 0.024 256)" },
     },
   },
-  aubergine: {
+  mulberry: {
     light: {
-      1: { value: "oklch(0.993 0.004 330)" },
-      2: { value: "oklch(0.978 0.008 330)" },
-      3: { value: "oklch(0.965 0.015 330)" },
-      4: { value: "oklch(0.950 0.022 330)" },
-      5: { value: "oklch(0.935 0.029 330)" },
-      6: { value: "oklch(0.918 0.036 330)" },
-      7: { value: "oklch(0.850 0.055 330)" },
-      8: { value: "oklch(0.770 0.075 330)" },
-      9: { value: "oklch(0.370 0.100 330)" },
-      10: { value: "oklch(0.310 0.095 330)" },
-      11: { value: "oklch(0.420 0.110 330)" },
-      12: { value: "oklch(0.217 0.050 330)" },
+      1: { value: "oklch(0.993 0.004 342)" },
+      2: { value: "oklch(0.978 0.011 342)" },
+      3: { value: "oklch(0.965 0.021 342)" },
+      4: { value: "oklch(0.950 0.031 342)" },
+      5: { value: "oklch(0.935 0.041 342)" },
+      6: { value: "oklch(0.918 0.050 342)" },
+      7: { value: "oklch(0.850 0.077 342)" },
+      8: { value: "oklch(0.770 0.105 342)" },
+      9: { value: "oklch(0.400 0.140 342)" },
+      10: { value: "oklch(0.340 0.133 342)" },
+      11: { value: "oklch(0.450 0.154 342)" },
+      12: { value: "oklch(0.217 0.070 342)" },
     },
     dark: {
-      1: { value: "oklch(0.145 0.008 330)" },
-      2: { value: "oklch(0.182 0.014 330)" },
-      3: { value: "oklch(0.212 0.024 330)" },
-      4: { value: "oklch(0.238 0.034 330)" },
-      5: { value: "oklch(0.258 0.042 330)" },
-      6: { value: "oklch(0.285 0.052 330)" },
-      7: { value: "oklch(0.330 0.062 330)" },
-      8: { value: "oklch(0.420 0.080 330)" },
-      9: { value: "oklch(0.560 0.105 330)" },
-      10: { value: "oklch(0.630 0.100 330)" },
-      11: { value: "oklch(0.800 0.090 330)" },
-      12: { value: "oklch(0.930 0.040 330)" },
+      1: { value: "oklch(0.145 0.011 342)" },
+      2: { value: "oklch(0.182 0.020 342)" },
+      3: { value: "oklch(0.212 0.034 342)" },
+      4: { value: "oklch(0.238 0.048 342)" },
+      5: { value: "oklch(0.258 0.059 342)" },
+      6: { value: "oklch(0.285 0.073 342)" },
+      7: { value: "oklch(0.330 0.087 342)" },
+      8: { value: "oklch(0.420 0.112 342)" },
+      9: { value: "oklch(0.565 0.147 342)" },
+      10: { value: "oklch(0.630 0.140 342)" },
+      11: { value: "oklch(0.800 0.126 342)" },
+      12: { value: "oklch(0.930 0.046 342)" },
     },
+  },
+  // What Friction finds, and nothing else, such as the sparks of its icon.
+  spark: {
+    light: { value: "oklch(0.640 0.210 357)" },
+    dark: { value: "oklch(0.750 0.165 357)" },
   },
   // The mole's world, for the scenes of empty views. Named for what each
   // color draws rather than in steps, since a scene isn't built from scales.
