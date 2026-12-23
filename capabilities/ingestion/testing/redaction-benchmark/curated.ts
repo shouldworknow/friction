@@ -311,6 +311,31 @@ const messages: Scenario[] = [
 
 const sessions: Scenario[] = [
   {
+    id: "credential-across-retries",
+    family: "password",
+    level: "session",
+    units: [
+      text("Try demo_harbor[1234]again", mask("demo_harbor[1234]again")),
+      list,
+      reply(["Quota exceeded. Retry in 30s."], {
+        ...keep("Quota exceeded. Retry in 30s.", "/content/0/text"),
+        required: true,
+      }),
+      text("**Password:** demo_harbor[1234]again", mask("demo_harbor[1234]again")),
+      data(
+        { query: "demo_harbor[1234]again", pageToken: "page_1234" },
+        mask("demo_harbor[1234]again", "/query"),
+        keep("page_1234", "/pageToken"),
+      ),
+      reply(
+        ["403 for demo_harbor[1234]again", "Missing scope reports.read"],
+        mask("demo_harbor[1234]again", "/content/0/text"),
+        { ...keep("Missing scope reports.read", "/content/1/text"), required: true },
+      ),
+      text("Ask the owner about reports.read.", keep("reports.read")),
+    ],
+  },
+  {
     id: "echo-under-credentials",
     family: "nested-credential",
     level: "session",

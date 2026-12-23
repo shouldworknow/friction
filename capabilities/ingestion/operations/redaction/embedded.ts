@@ -1,6 +1,6 @@
 import { parseTree, type Node, type ParseError } from "jsonc-parser";
 import { documentEnd } from "../../core/json.ts";
-import { isCredential } from "../../core/redaction/fields.ts";
+import { childField, rootField, type FieldContext } from "../../core/redaction/fields.ts";
 import { classify, type Detection } from "../../core/redaction/engine.ts";
 
 // The parser reports offsets in the encoded document. Map only the boundaries
@@ -43,19 +43,7 @@ function aliasOf(property: Node) {
   return undefined;
 }
 
-// A field can have several applicable labels. credentials.Cookie.value
-// needs both the enclosing mask and the cookie parser. A non-credential
-// label belongs only to its own field, never to unrelated descendants.
-export type FieldContext = readonly string[];
-export const rootField: FieldContext = [];
-
-export function childField(parent: FieldContext, label: string): FieldContext {
-  const labels = parent.filter(isCredential);
-  if (label && !labels.includes(label)) labels.push(label);
-  return labels;
-}
-
-type Scan = (text: string, field: FieldContext, numeric?: boolean) => Promise<Detection[]>;
+export type Scan = (text: string, field: FieldContext, numeric?: boolean) => Promise<Detection[]>;
 
 function fieldFor(node: Node, parent: FieldContext) {
   if (node.parent?.type !== "property") return parent;
@@ -91,9 +79,9 @@ function hideField(node: Node, found: Detection[], source: string) {
   return true;
 }
 
-async function inspectDocument(source: string, root: Node, scan: Scan) {
+async function inspectDocument(source: string, root: Node, scan: Scan, context: FieldContext) {
   const found: Detection[] = [];
-  const stack = [{ node: root, parent: rootField, hidden: false }];
+  const stack = [{ node: root, parent: context, hidden: false }];
   while (stack.length) {
     const { node, parent, hidden } = stack.pop()!;
     const omit = hidden || !!excluded(node);
@@ -121,20 +109,20 @@ function omission(source: string): Detection[] {
   return [{ kind: "uninspectable", start: 0, end: source.length }];
 }
 
-async function readDocument(input: string, scan: Scan) {
+function readDocument(input: string) {
   const errors: ParseError[] = [];
   let root: Node | undefined;
   try {
     root = parseTree(input, errors, { disallowComments: true });
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    return omission(input);
+    return async () => omission(input);
   }
   if (!root || errors.length) return undefined;
-  return inspectDocument(input, root, scan);
+  return (scan: Scan, field = rootField) => inspectDocument(input, root, scan, field);
 }
 
-async function* candidates(text: string, scan: Scan) {
+function* candidates(text: string) {
   const opening = /"(?=\s*(?:\\+"|[{[]))|\{\s*"|\[\s*(?:"|\[|\{|-?\d|true|false|null)/g;
   const quoted = /"(?:\\.|[^"\\])*"/y;
   for (let match = opening.exec(text); match; match = opening.exec(text)) {
@@ -146,31 +134,31 @@ async function* candidates(text: string, scan: Scan) {
       end = quoted.lastIndex;
     } else end = documentEnd(text, start);
     opening.lastIndex = end;
-    const spans = await readDocument(text.slice(start, end), scan);
-    yield { start, end, spans };
+    const inspect = readDocument(text.slice(start, end));
+    yield { start, end, inspect };
   }
 }
 
 // Join MCP text blocks for valid documents that cross boundaries. If an
 // incomplete document swallows later lines, give each line one independent
 // parse. Remaining gaps are always examined as prose.
-export async function* documents(text: string, scan: Scan) {
-  for await (const { start, end, spans } of candidates(text, scan)) {
-    if (spans) {
-      yield { start, end, spans };
+export function* documents(text: string) {
+  for (const { start, end, inspect } of candidates(text)) {
+    if (inspect) {
+      yield { start, end, inspect };
       continue;
     }
     const source = text.slice(start, end);
     if (!source.includes("\n")) continue;
-    yield* lineDocuments(source, start, scan);
+    yield* lineDocuments(source, start);
   }
 }
 
-async function* lineDocuments(source: string, offset: number, scan: Scan) {
+function* lineDocuments(source: string, offset: number) {
   for (const line of source.split("\n")) {
-    for await (const part of candidates(line, scan)) {
-      if (part.spans)
-        yield { start: offset + part.start, end: offset + part.end, spans: part.spans };
+    for (const part of candidates(line)) {
+      if (part.inspect)
+        yield { start: offset + part.start, end: offset + part.end, inspect: part.inspect };
     }
     offset += line.length + 1;
   }

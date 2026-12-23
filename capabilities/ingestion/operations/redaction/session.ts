@@ -1,12 +1,12 @@
 import { Predicate } from "effect";
-import { rootField, type FieldContext } from "./embedded.ts";
+import { rootField, type FieldContext } from "../../core/redaction/fields.ts";
 import { detectContext, memberField, numericContext, resultContext } from "./context.ts";
 import { cleanText } from "../../core/content.ts";
 import { parseLosslessJson } from "../../core/json.ts";
 import { redactSpans, type Detection } from "../../core/redaction/engine.ts";
 import { propagate, type DisclosureCheck, type OriginalField } from "./propagation.ts";
 
-export const redactionVersion = "12";
+export const redactionVersion = "13";
 
 type Input = { kind: "text" | "data" | "result"; input: string };
 export type Detect = (text: string) => Promise<Detection[]>;

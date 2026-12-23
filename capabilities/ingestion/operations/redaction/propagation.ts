@@ -146,11 +146,12 @@ async function copies(input: string | string[], values: Values, depth = 0): Prom
   const found: Detection[] = [];
   if (!text || depth > 12) return found;
   const ranges = [];
-  for await (const doc of documents(text, async (value, _label, numeric) =>
-    numeric ? exact(value, values) : copies(value, values, depth + 1),
-  )) {
-    ranges.push({ start: doc.start, end: doc.end });
-    for (const span of doc.spans)
+  for (const doc of documents(text)) {
+    ranges.push(doc);
+    const matches = await doc.inspect(async (value, _label, numeric) =>
+      numeric ? exact(value, values) : copies(value, values, depth + 1),
+    );
+    for (const span of matches)
       found.push({ ...span, start: doc.start + span.start, end: doc.start + span.end });
   }
   fieldCopies(typeof input === "string" ? [input] : input, values, ranges, found);

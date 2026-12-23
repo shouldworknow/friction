@@ -8,3 +8,15 @@ export function isCredential(key: string) {
     )
   );
 }
+
+// A field can have several applicable labels. credentials.Cookie.value
+// needs both the enclosing mask and the cookie parser. A non-credential
+// label belongs only to its own field, never to unrelated descendants.
+export type FieldContext = readonly string[];
+export const rootField: FieldContext = [];
+
+export function childField(parent: FieldContext, label: string): FieldContext {
+  const labels = parent.filter(isCredential);
+  if (label && !labels.includes(label)) labels.push(label);
+  return labels;
+}

@@ -36,6 +36,43 @@ test.each([
   expect(await disclosure.matches(echo, false)).toBe(true);
 });
 
+test.each([
+  [text('password=["demo_tide"]'), "password=[REDACTED]"],
+  [text('credentials={"pass":"demo\\u005ftide"}'), "credentials=[REDACTED]"],
+  [text('{"password":["demo_tide"]}'), '{"password":["[REDACTED]"]}'],
+  [action({ password: ["demo_tide"] }), '{"password":["[REDACTED]"]}'],
+  [text("**Password:** demo_tide"), "**Password:** [REDACTED]"],
+  [text("**Password**: demo_tide"), "**Password**: [REDACTED]"],
+  [text("password: **demo_tide**"), "password: **[REDACTED]**"],
+  [text("`password=demo_tide`"), "`password=[REDACTED]`"],
+  [text('**Password:** ["demo_tide"]'), "**Password:** [REDACTED]"],
+])(
+  "credential fields protect decoded copies and identify earlier disclosures (%#)",
+  async (input, expected) => {
+    using disclosure = new DisclosureCheck();
+    const echo = text("retry demo_tide after 30s");
+    const { records } = await redactSession([echo, input, echo], noProviders, { disclosure });
+    const masked = "retry [REDACTED] after 30s";
+    expect(records.map((record) => record.preview)).toEqual([masked, expected, masked]);
+    expect(await disclosure.matches(echo.input, false)).toBe(true);
+    expect(await disclosure.matches(masked, false)).toBe(false);
+  },
+);
+
+test("a JSON-looking fragment inside a bare password stays part of the credential", async () => {
+  using disclosure = new DisclosureCheck();
+  const echo = text("earlier demo_tide[1234]oops");
+  const assignment = text('password=demo_tide[1234]oops; retry {"count":1234}');
+  const { records } = await redactSession([echo, assignment, echo], noProviders, { disclosure });
+  expect(records.map((record) => record.preview)).toEqual([
+    "earlier [REDACTED]",
+    'password=[REDACTED]; retry {"count":1234}',
+    "earlier [REDACTED]",
+  ]);
+  expect(await disclosure.matches(echo.input, false)).toBe(true);
+  expect(await disclosure.matches("earlier demo_tide", false)).toBe(false);
+});
+
 test("a later Action protects earlier Feedback and every subsequent copy in this session", async () => {
   const value = "example_tide";
   const first = feedback({ content: [{ type: "text", text: "🧭 " + value }] });

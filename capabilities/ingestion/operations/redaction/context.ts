@@ -1,17 +1,24 @@
 import { cookieField, cookieHeaders } from "../../core/redaction/cookies.ts";
 import { Predicate } from "effect";
-import { childField, documents, rootField, type FieldContext } from "./embedded.ts";
-import { isCredential } from "../../core/redaction/fields.ts";
+import { documents, type Scan } from "./embedded.ts";
+import {
+  childField,
+  rootField,
+  isCredential,
+  type FieldContext,
+} from "../../core/redaction/fields.ts";
 import type { Detection } from "../../core/redaction/engine.ts";
 
-// A quoted credential may contain JSON-looking fragments. Allow a matching
-// closing delimiter beyond the prose segment. Bare values stay within it.
+// A quoted credential can extend beyond the current prose segment.
 function valueAt(text: string, remaining: string, start: number, bare: RegExp) {
-  const quoted = /"((?:\\.|[^"\\])*)"|'([^']*)'|(`+)(?!`)([^\r\n]+?)(?<!`)\3(?!`)/dy;
+  const quoted =
+    /"((?:\\.|[^"\\])*)"|'([^']*)'|(`+)(?!`)([^\r\n]+?)(?<!`)\3(?!`)|(\*{1,3})(?!\*)([^\r\n]+?)(?<!\*)\5(?!\*)/dy;
   quoted.lastIndex = start;
   const parts = quoted.exec(remaining)?.indices;
-  const span = parts?.[1] ?? parts?.[2] ?? parts?.[4];
-  if (span) return { start: span[0], end: span[1], after: quoted.lastIndex };
+  if (parts) {
+    const [from, end] = parts[1] ?? parts[2] ?? parts[4] ?? parts[6]!;
+    return { start: from, end, after: quoted.lastIndex };
+  }
   bare.lastIndex = start;
   if (bare.test(text)) return { start, end: bare.lastIndex, after: bare.lastIndex };
   return undefined;
@@ -43,11 +50,29 @@ function labelKind(label: string) {
   return undefined;
 }
 
-const labels = /(?<![\w-])(api key|private key|session id|[\w-]+)["']?[ \t]*([:=])\s*/gi;
+// Markdown can wrap the label, the label and colon, or the entire assignment.
+// Only treat a delimiter as formatting when its opening and closing runs match.
+function* labels(text: string) {
+  const pattern =
+    /(?<![\w`-])(`+|\*{1,3}|_{1,3})?(api key|private key|session id|[\w-]+)["']?(\1)?[ \t]*([:=])(\1(?=\s))?\s*/gi;
+  for (const match of text.matchAll(pattern)) {
+    const [, delimiter, label, before, separator, after] = match;
+    const kind = labelKind(label!);
+    if (!kind) continue;
+    const wrapper = before || after ? undefined : delimiter;
+    yield {
+      label: label!,
+      kind,
+      wrapper,
+      separator,
+      start: match.index + match[0].length,
+    } as const;
+  }
+}
 
 function pendingLabel(prefix: string) {
-  for (const match of prefix.matchAll(labels)) {
-    if (match.index + match[0].length === prefix.length) return labelKind(match[1]!);
+  for (const match of labels(prefix)) {
+    if (match.start === prefix.length) return match;
   }
   return undefined;
 }
@@ -61,16 +86,29 @@ function proseValue(text: string, match: Detection): Detection[] {
   return [match];
 }
 
+function assignmentValue(text: string, remaining: string, start: number, wrapper?: string) {
+  // A bare password may contain a JSON-looking array. A document at
+  // the start of the value belongs to the field traversal instead.
+  const input = start < text.length && remaining[text.length] === "[" ? remaining : text;
+  const value = valueAt(input, remaining, start, /[^\s,;&}]+/y);
+  if (!value || value.start === value.end) return undefined;
+  if (
+    wrapper &&
+    value.end === value.after &&
+    value.end - start > wrapper.length &&
+    remaining.endsWith(wrapper, value.end)
+  ) {
+    value.end -= wrapper.length;
+  }
+  return value;
+}
+
 function assignments(text: string, remaining: string) {
   const found: Detection[] = [];
-  const bare = /[^\s,;&}]+/y;
-  for (const match of text.matchAll(labels)) {
-    const name = match[1] ?? "";
-    const kind = labelKind(name);
-    if (!kind || (/authorization$/i.test(name) && match[2] === ":")) continue;
-    const start = match.index + match[0].length;
-    const value = valueAt(text, remaining, start, bare);
-    if (!value || value.start === value.end) continue;
+  for (const { label, kind, wrapper, separator, start } of labels(text)) {
+    if (/authorization$/i.test(label) && separator === ":") continue;
+    const value = assignmentValue(text, remaining, start, wrapper);
+    if (!value) continue;
     const span: Detection = { kind, start: value.start, end: value.end };
     found.push(...(value.after === value.end ? proseValue(text, span) : [span]));
   }
@@ -286,40 +324,34 @@ async function inspect(
   const found = field.flatMap((label) => fieldDetections(text, label));
   if (depth > 12) return [...found, { kind: "uninspectable", start: 0, end: text.length }];
   if (depth && provider) found.push(...(await provider(text)));
-  const docs = documents(text, async (value, member, numeric) =>
-    numeric ? numericContext(value, member) : inspect(value, member, depth + 1, provider),
-  );
+  const scan: Scan = async (value, member, numeric) =>
+    numeric ? numericContext(value, member) : inspect(value, member, depth + 1, provider);
   // Request cookie pairs already have their own rules for short values.
   // Inspect embedded documents without treating each pair as an assignment.
   return scanParts(
     text,
     found,
-    docs,
+    scan,
     field.some((label) => /^cookie$/i.test(label)) ? signedParameters : prose,
   );
 }
 
-async function scanParts(
-  text: string,
-  found: Detection[],
-  docs: ReturnType<typeof documents>,
-  scanText: typeof prose,
-) {
+async function scanParts(text: string, found: Detection[], scan: Scan, scanText: typeof prose) {
   function add(spans: Detection[], offset: number) {
     for (const span of spans)
       found.push({ ...span, start: span.start + offset, end: span.end + offset });
   }
   const ranges = [];
   let cursor = 0;
-  for await (const doc of docs) {
+  for (const doc of documents(text)) {
     ranges.push({ start: doc.start, end: doc.end });
     const prefix = text.slice(cursor, doc.start);
     add(scanText(prefix, text.slice(cursor)), cursor);
     const pending = pendingLabel(prefix);
-    if (pending) found.push({ kind: pending, start: doc.start, end: doc.end });
+    if (pending) found.push({ kind: pending.kind, start: doc.start, end: doc.end });
     // The outer mask controls rendering. Keep nested detections so copies
     // of individual values elsewhere in the session are protected too.
-    add(doc.spans, doc.start);
+    add(await doc.inspect(scan, pending && [pending.label]), doc.start);
     cursor = doc.end;
   }
   const tail = text.slice(cursor);

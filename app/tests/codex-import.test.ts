@@ -48,22 +48,25 @@ function rollout(externalId: string) {
   );
 }
 
-const tail =
-  JSON.stringify({
-    type: "event_msg",
-    payload: {
-      type: "item_completed",
-      turn_id: "two",
-      thread_id: sessionId,
-      item: { type: "UserMessage", content: [{ type: "text", text: "Retry private-reference" }] },
-    },
-  }) +
-  "\n" +
-  JSON.stringify({
-    type: "event_msg",
-    payload: { type: "task_complete", turn_id: "two", last_agent_message: "OK" },
-  }) +
-  "\n";
+function tail(text = "Retry private-reference") {
+  return (
+    JSON.stringify({
+      type: "event_msg",
+      payload: {
+        type: "item_completed",
+        turn_id: "two",
+        thread_id: sessionId,
+        item: { type: "UserMessage", content: [{ type: "text", text }] },
+      },
+    }) +
+    "\n" +
+    JSON.stringify({
+      type: "event_msg",
+      payload: { type: "task_complete", turn_id: "two", last_agent_message: "OK" },
+    }) +
+    "\n"
+  );
+}
 
 test.each([
   { name: "a Workspace read", permission: authorizeRead("workspace", "sources.read") },
@@ -145,7 +148,7 @@ test("prepares a selected session without writes, then persists exactly the reda
     const first = yield* inspect(requirePreviewId(preview.previewId));
     expectMaskedPage(first);
     expect(yield* listSources(id)).toEqual([]);
-    writeFileSync(path, initial + tail);
+    writeFileSync(path, initial + tail());
     const created = yield* confirm(requirePreviewId(preview.previewId));
     expect(created.added).toBe(4);
     const ref = created.sourceId + ".R3";
@@ -161,7 +164,7 @@ test("prepares a selected session without writes, then persists exactly the reda
       added: 2,
     });
     expect((yield* fromFile()).outcome).toBe("duplicate");
-    writeFileSync(path, rollout("9007199254740992") + tail);
+    writeFileSync(path, rollout("9007199254740992") + tail());
     expect((yield* fromFile()).outcome).toBe("conflict");
     expect(yield* readRecord(id, ref)).toEqual(evidence);
     const saved = yield* readSource(id, created.sourceId);
@@ -171,7 +174,7 @@ test("prepares a selected session without writes, then persists exactly the reda
         position: index + 1,
         ref: created.sourceId + ".R" + (index + 1),
         importerVersion: "2",
-        redactionVersion: "12",
+        redactionVersion: "13",
       })),
     );
     expect(JSON.stringify(saved)).not.toContain("private-");
@@ -197,10 +200,20 @@ test("later context warns about prior disclosure without rewriting saved Evidenc
     const ref = saved.sourceId + ".R3";
     const before = yield* readRecord(id, ref);
     expect(JSON.stringify(before)).toContain("echo demo_tide");
-    writeFileSync(path, original + tail.replace("Retry private-reference", "password=`demo_tide`"));
-    const conflict = yield* preview();
-    expect(conflict).toMatchObject({ outcome: "conflict", disclosureRefs: [ref], previewId: null });
-    expect(JSON.stringify(conflict)).not.toContain("demo_tide");
+    for (const assignment of [
+      "password=`demo_tide`",
+      "**Password:** demo_tide",
+      'password=["demo_tide"]',
+    ]) {
+      writeFileSync(path, original + tail(assignment));
+      const conflict = yield* preview();
+      expect(conflict).toMatchObject({
+        outcome: "conflict",
+        disclosureRefs: [ref],
+        previewId: null,
+      });
+      expect(JSON.stringify(conflict)).not.toContain("demo_tide");
+    }
     expect(yield* readRecord(id, ref)).toEqual(before);
   });
   await run(join(data.path, "postgres"), Effect.scoped(verify));
