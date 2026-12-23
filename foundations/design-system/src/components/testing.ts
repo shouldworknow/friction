@@ -105,24 +105,49 @@ export function computedStyle(element: Element, ...properties: string[]): Record
   );
 }
 
-/** Waits for running style transitions to finish, which they take a frame to do even with reduced motion. */
+/**
+ * Waits for running style transitions to finish, which they take a frame to do even with reduced
+ * motion, and for what their ends set off.
+ */
 export async function settled(): Promise<void> {
-  // Changes that reach the DOM a frame later start their transitions then,
-  // as does something opening, once Base UI lifts its starting style. A
-  // hidden panel keeps it, ready to grow from it once shown.
+  // What a transition's end sets off, such as Base UI releasing a panel's
+  // measured height, commits later and can start more transitions, so look
+  // again until none are running and no panel is held at a measured size.
+  for (let round = 0; ; round += 1) {
+    await startedTransitions();
+    // Reading animations applies pending style changes, which start transitions.
+    const transitions = document
+      .getAnimations()
+      .filter((animation) => animation instanceof CSSTransition);
+    if (transitions.length === 0 && measuredPanel() === undefined) return;
+    if (round === 60) {
+      const held = measuredPanel()?.outerHTML.slice(0, 120);
+      throw new Error(`Still settling after a second${held ? `: ${held}` : ""}`);
+    }
+    // A transition another change interrupts is cancelled, which also settles it.
+    await Promise.allSettled(transitions.map((transition) => transition.finished));
+  }
+}
+
+// Base UI holds a panel at its measured height while it opens or closes, and
+// releases it to fit its content, `auto`, once it has.
+function measuredPanel(): HTMLElement | undefined {
+  return [...document.querySelectorAll<HTMLElement>("[style*='--collapsible-panel-height']")].find(
+    (panel) => panel.style.getPropertyValue("--collapsible-panel-height") !== "auto",
+  );
+}
+
+// Changes that reach the DOM a frame later start their transitions then, as
+// does something opening, once Base UI lifts its starting style. A hidden
+// panel keeps it, ready to grow from it once shown.
+async function startedTransitions(): Promise<void> {
   for (let frame = 0; ; frame += 1) {
     await new Promise((resolve) => requestAnimationFrame(resolve));
     const starting = document.querySelector("[data-starting-style]:not([hidden])");
-    if (starting === null) break;
+    if (starting === null) return;
     if (frame === 60)
       throw new Error(`Still starting to open after a second: ${starting.outerHTML.slice(0, 120)}`);
   }
-  // Reading animations applies pending style changes, which start transitions.
-  const transitions = document
-    .getAnimations()
-    .filter((animation) => animation instanceof CSSTransition);
-  // A transition another change interrupts is cancelled, which also settles it.
-  await Promise.allSettled(transitions.map((transition) => transition.finished));
 }
 
 const userAgents = {
