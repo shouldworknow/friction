@@ -32,12 +32,12 @@ export function createAccess(credentials: Credentials) {
     if (!credential) return yield* Effect.fail(accessDenied);
     const grant = yield* findAccess(credential.digest);
     if (!grant || grant.id !== credential.id) return yield* Effect.fail(accessDenied);
-    const result = yield* withRequest((request) =>
-      operation(request.read(grant.workspaceId, action)),
+    const result = yield* Effect.result(
+      withRequest((request) => operation(request.read(grant.workspaceId, action))),
     );
-    // The read-only snapshot has ended. A replacement grant cannot release this result.
+    // Both values and errors can contain Workspace data. Recheck the original grant.
     if (!(yield* recordAccess(grant.id))) return yield* Effect.fail(accessDenied);
-    return result;
+    return yield* Effect.fromResult(result);
   });
 
   return { authenticateDeveloper, read };

@@ -10,7 +10,7 @@ import {
   recordAccess,
   revokeAccess,
 } from "@friction/access/testing";
-import { requireRead } from "@friction/access";
+import { accessDenied, requireRead } from "@friction/access";
 import { createWorkspace } from "../testing/workspaces.ts";
 import { Effect } from "effect";
 import { expect, test } from "vite-plus/test";
@@ -134,6 +134,42 @@ test("credential write failure rolls back a grant, but cleanup failure leaves it
   );
 }, 20_000);
 
+function reader(grant: { id: string }) {
+  return createAccess({
+    verifyDeveloper: () => false,
+    verify: () => ({ id: grant.id, digest: first }),
+    inspect: () => ({ state: "missing" }),
+    issue: () => {
+      throw new Error("Unexpected grant");
+    },
+    remove: () => Effect.void,
+  });
+}
+
+test("revoking a grant during a read withholds both results and errors", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-revoke-"));
+  await run(
+    data.path,
+    Effect.gen(function* () {
+      const { id } = yield* createWorkspace("Demo");
+      for (const outcome of [Effect.succeed("private result"), Effect.fail("private error")]) {
+        const { grant } = yield* grantAccess(id, "codex", first);
+        const access = reader(grant);
+        const read = access.read("credential", "sources.read", (permission) =>
+          Effect.gen(function* () {
+            yield* requireRead(permission, "sources.read");
+            yield* revokeAccess(id, "codex");
+            yield* grantAccess(id, "codex", second);
+            return yield* outcome;
+          }),
+        );
+        expect(yield* Effect.flip(read)).toBe(accessDenied);
+        yield* revokeAccess(id, "codex");
+      }
+    }),
+  );
+}, 20_000);
+
 test("a read permission expires as soon as the granted operation ends", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-granted-"));
   await run(
@@ -141,15 +177,12 @@ test("a read permission expires as soon as the granted operation ends", async ()
     Effect.gen(function* () {
       const { id } = yield* createWorkspace("Demo");
       const { grant } = yield* grantAccess(id, "codex", first);
-      const access = createAccess({
-        verifyDeveloper: () => false,
-        verify: () => ({ id: grant.id, digest: first }),
-        inspect: () => ({ state: "missing" }),
-        issue: () => {
-          throw new Error("Unexpected grant");
-        },
-        remove: () => Effect.void,
-      });
+      const access = reader(grant);
+      expect(
+        yield* Effect.flip(
+          access.read("credential", "sources.read", () => Effect.fail("read failed")),
+        ),
+      ).toBe("read failed");
       const permission = yield* access.read("credential", "sources.read", (read) =>
         Effect.succeed(read),
       );
