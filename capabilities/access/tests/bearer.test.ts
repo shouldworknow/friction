@@ -11,7 +11,11 @@ test("an MCP authorization header identifies its grant", () => {
 test.each([
   ["another scheme", `Basic ${grantId}.${secret}`],
   ["no grant", `Bearer ${secret}`],
+  ["a non-hexadecimal grant ID", `Bearer g${grantId.slice(1)}.${secret}`],
+  ["a misplaced hyphen", `Bearer 0f8fad5-bd9cb-469f-a165-70867728950e.${secret}`],
+  ["a different separator", `Bearer ${grantId}:${secret}`],
   ["no secret", `Bearer ${grantId}`],
+  ["a non-hexadecimal secret", `Bearer ${grantId}.g${secret.slice(1)}`],
   ["a short secret", `Bearer ${grantId}.${secret.slice(1)}`],
   ["a long secret", `Bearer ${grantId}.${secret}a`],
   ["text before the scheme", `x Bearer ${grantId}.${secret}`],
