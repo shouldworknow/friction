@@ -38,7 +38,7 @@ const verifyEnvironment = Effect.fn(function* (dev: boolean, initialized: boolea
 
 export const openInstallation = Effect.fn(function* (directory: string, dev: boolean) {
   const existing = yield* prepareDirectory(directory, dev);
-  const { config, initialized } = yield* openCluster(
+  const { config, initialized, stopped } = yield* openCluster(
     directory,
     existing ? "existing" : "createIfMissing",
   ).pipe(
@@ -57,11 +57,11 @@ export const openInstallation = Effect.fn(function* (directory: string, dev: boo
         : "Cannot migrate the Friction database. Check the data directory and retry.",
     ),
   );
-  if (existing) return { database, secret: existing };
+  if (existing) return { database, stopped, secret: existing };
   const secret = yield* createDeveloperCredential(directory, dev);
   if (!initialized)
     yield* Effect.sync(() =>
       console.warn("Recovered the missing developer credential by creating a new developer.token."),
     );
-  return { database, secret };
+  return { database, stopped, secret };
 });

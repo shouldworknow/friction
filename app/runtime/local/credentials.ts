@@ -6,6 +6,7 @@ import {
   lstatSync,
   openSync,
   readFileSync,
+  readdirSync,
   mkdirSync,
   rmSync,
   renameSync,
@@ -63,13 +64,17 @@ function bearer(secret: Buffer, salt: string) {
   );
 }
 
+function publications(root: string) {
+  return readdirSync(root).filter((file) => /^runtime\.[a-f0-9]{64}$/.test(file));
+}
+
 export function developerAuthorization(database: string, port: number, dev: boolean) {
   const root = dirname(database);
   const secret = key(root, dev);
-  const [address, salt] = privateValue(join(root, "runtime")).split(":");
-  if (address !== String(port) || !salt || !/^[a-f0-9]{64}$/.test(salt))
+  const [file, extra] = publications(root);
+  if (!file || extra || privateValue(join(root, file)) !== String(port))
     throw new Error("No matching runtime.");
-  return bearer(secret, salt);
+  return bearer(secret, file.slice("runtime.".length));
 }
 
 const privateDirectory =
@@ -124,10 +129,13 @@ export function serverCredentials(database: string, secret: Buffer) {
       return actual.length === expected.length && timingSafeEqual(actual, expected);
     },
     publish(port: number) {
-      const path = join(root, "runtime");
-      const tmp = path + "." + salt;
-      writeFileSync(tmp, port + ":" + salt, { flag: "wx", mode: 0o600 });
+      // Only the cluster owner publishes. Retire stale launches, but let each
+      // finalizer remove only its own file, even when the port is reused.
+      const path = join(root, "runtime." + salt);
+      const tmp = path + ".tmp";
+      writeFileSync(tmp, String(port), { flag: "wx", mode: 0o600 });
       try {
+        for (const previous of publications(root)) rmSync(join(root, previous), { force: true });
         renameSync(tmp, path);
       } finally {
         rmSync(tmp, { force: true });

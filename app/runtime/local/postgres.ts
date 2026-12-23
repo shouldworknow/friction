@@ -33,6 +33,7 @@ export const openCluster = (directory: string, mode: ClusterMode) =>
     return {
       config: { host, port, username, database: "postgres" },
       initialized: server.initialized,
+      stopped: Effect.promise(() => server.closed),
     };
   });
 
@@ -96,5 +97,5 @@ async function start(directory: string, host: string, mode: ClusterMode) {
     child.kill("SIGINT");
     return closed;
   };
-  return { ready, stop, initialized };
+  return { ready, closed, stop, initialized };
 }

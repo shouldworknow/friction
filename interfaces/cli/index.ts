@@ -23,9 +23,9 @@ const command = Effect.fn(function* (settings: CliSettings, cwd: string, args: r
   const usage = help(settings.cliPath);
   const [action] = args;
   if (action === "serve" && args.length === 1) {
-    const url = yield* settings.start();
+    const { url, stopped } = yield* settings.start();
     console.log("Friction is listening at " + url.href);
-    return yield* Effect.never;
+    return yield* stopped;
   }
   if (isWorkspaceCommand(action)) return yield* workspaceCommand(settings, cwd, args, usage);
   return yield* Effect.fail(usage);

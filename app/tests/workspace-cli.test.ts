@@ -38,7 +38,7 @@ async function startServer(cwd: string, env: NodeJS.ProcessEnv, dev: boolean) {
   child.stderr.on("data", (chunk: Buffer) => {
     log += chunk.toString();
   });
-  const exit = once(child, "exit");
+  const exit = once(child, "close");
   const stop = async () => {
     child.kill("SIGINT");
     await exit;
@@ -51,7 +51,14 @@ async function startServer(cwd: string, env: NodeJS.ProcessEnv, dev: boolean) {
     const port = /http:\/\/127\.0\.0\.1:(\d+)/.exec(String(first[0]))?.[1];
     if (!port) throw new Error("Server failed: " + log);
     env[dev ? "FRICTION_DEV_PORT" : "FRICTION_PORT"] = port;
-    return { port: Number(port), [Symbol.asyncDispose]: stop };
+    return {
+      port: Number(port),
+      async waitForExit() {
+        await once(child, "close", { signal: AbortSignal.timeout(5000) });
+        return { code: child.exitCode, stderr: log };
+      },
+      [Symbol.asyncDispose]: stop,
+    };
   } catch (error) {
     await stop();
     throw error;
@@ -62,7 +69,9 @@ async function startInProcess(database: string) {
   const scope = await Effect.runPromise(Scope.make());
   const close = () => Effect.runPromise(Scope.close(scope, Exit.void));
   try {
-    const url = await Effect.runPromise(Scope.provide(startRuntime(dirname(database), 0), scope));
+    const { url } = await Effect.runPromise(
+      Scope.provide(startRuntime(dirname(database), 0), scope),
+    );
     return { port: Number(url.port), [Symbol.asyncDispose]: close };
   } catch (error) {
     await close();
@@ -291,6 +300,25 @@ exit 128
     vi.unstubAllEnvs();
   }
 });
+
+test("losing PostgreSQL stops the server and allows the same Workspace to restart", async () => {
+  using local = sandbox();
+  await using first = await local.serve();
+  const workspace = local.ok(local.root, "init");
+  const pid = Number.parseInt(readFileSync(join(local.database, "postmaster.pid"), "utf8"), 10);
+  assert(pid > 1);
+  const closed = first.waitForExit();
+  process.kill(pid, "SIGINT");
+  const { code, stderr } = await closed;
+  expect(code).toBe(1);
+  expect(stderr).toContain("PostgreSQL stopped");
+  expect(readdirSync(dirname(local.database)).filter((file) => file.startsWith("runtime"))).toEqual(
+    [],
+  );
+  await using next = await local.serve();
+  expect(next.port).toBeGreaterThan(0);
+  expect(local.ok(local.root, "workspace", "current")).toBe(workspace);
+}, 20_000);
 
 test("the server reuses a private credential and a persistent catalog across restarts", async () => {
   using local = sandbox();

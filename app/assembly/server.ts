@@ -16,7 +16,7 @@ export const start = Effect.fn("Friction.start")(function* (
   dev: boolean = false,
 ) {
   const directory = join(root, "postgres");
-  const { database, secret } = yield* openInstallation(directory, dev);
+  const { database, secret, stopped } = yield* openInstallation(directory, dev);
   const credentials = serverCredentials(directory, secret);
   const sql = Context.get(database, SqlClient.SqlClient);
   const api = cliRoutes({
@@ -40,5 +40,11 @@ export const start = Effect.fn("Friction.start")(function* (
     Effect.try(() => credentials.publish(Number(url.port || 80))),
     (unpublish) => Effect.sync(unpublish),
   );
-  return url;
+  return {
+    url,
+    stopped: Effect.andThen(
+      stopped,
+      Effect.fail("PostgreSQL stopped unexpectedly. Restart Friction to reconnect."),
+    ),
+  };
 });

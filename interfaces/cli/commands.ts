@@ -7,7 +7,11 @@ export interface CliSettings {
   cliPath: string;
   devPath: string;
   authorization: () => string;
-  start: () => Effect.Effect<URL, unknown, Scope.Scope>;
+  start: () => Effect.Effect<
+    { url: URL; stopped: Effect.Effect<never, string> },
+    unknown,
+    Scope.Scope
+  >;
 }
 
 export function shellQuote(value: string) {

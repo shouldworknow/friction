@@ -6,6 +6,7 @@ import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
+import { serverCredentials } from "../runtime/local/credentials.ts";
 import { commandLine, executeCli } from "../entrypoints/cli.ts";
 import { expect, test, vi } from "vite-plus/test";
 
@@ -43,7 +44,7 @@ test("a bad development port gives a short, actionable startup error", () => {
 });
 
 function publishRuntime(directory: string, port: number) {
-  writeFileSync(join(directory, "runtime"), port + ":" + "a".repeat(64), { mode: 0o600 });
+  serverCredentials(join(directory, "postgres"), Buffer.from("b".repeat(64), "hex")).publish(port);
   writeFileSync(join(directory, "developer.token"), "installed:" + "b".repeat(64), { mode: 0o600 });
 }
 

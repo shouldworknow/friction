@@ -14,7 +14,7 @@ After setup, start the shared server in the Friction checkout and keep that term
 vp run friction serve
 ```
 
-Wait for the local API address. The foreground server starts PostgreSQL, migrates the existing Workspace catalog and accepts concurrent CLI commands. Ctrl-C stops both services. The server stays up between commands.
+Wait for the local API address. The foreground server starts PostgreSQL, migrates the existing Workspace catalog and accepts concurrent CLI commands. Ctrl-C stops both services. The server stays up between commands. Restart it after updating the checkout so the CLI and server use the same protocol.
 
 In another terminal, run `vp run friction init` from the Friction repository. To associate another project, set the CLI path in the Friction checkout before changing directories.
 

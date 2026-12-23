@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import {
   existsSync,
+  readdirSync,
   mkdtempDisposableSync,
   writeFileSync,
   renameSync,
@@ -14,6 +15,23 @@ import { Effect } from "effect";
 import { assert, expect, test, vi } from "vite-plus/test";
 import { start } from "../assembly/server.ts";
 import { localSettings } from "../runtime/local/settings.ts";
+import { developerAuthorization, serverCredentials } from "../runtime/local/credentials.ts";
+
+test("closing an old server cannot unpublish a newer launch on the same port", () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-publish-"));
+  const directory = join(data.path, "postgres");
+  const secret = Buffer.alloc(32, 1);
+  writeFileSync(join(data.path, "developer.token"), "installed:" + secret.toString("hex"), {
+    mode: 0o600,
+  });
+  const stopFirst = serverCredentials(directory, secret).publish(4783);
+  const next = serverCredentials(directory, secret);
+  const stopNext = next.publish(4783);
+  stopFirst();
+  expect(next.verifyDeveloper(developerAuthorization(directory, 4783, false))).toBe(true);
+  stopNext();
+  expect(readdirSync(data.path).filter((entry) => entry.startsWith("runtime"))).toEqual([]);
+});
 
 test("installed and development settings have independent defaults and overrides", () => {
   try {
@@ -64,7 +82,7 @@ test("a port conflict releases PostgreSQL without publishing another runtime", a
   assert(address, "Missing test address.");
   assert(typeof address !== "string", "Missing test port.");
   expect(await failure(data.path, address.port)).toContain("port is in use");
-  expect(existsSync(join(data.path, "runtime"))).toBe(false);
+  expect(readdirSync(data.path).filter((entry) => entry.startsWith("runtime"))).toEqual([]);
   expect(existsSync(join(data.path, "postgres/postmaster.pid"))).toBe(false);
   expect(other.listening).toBe(true);
 }, 20_000);
@@ -102,7 +120,7 @@ test.each([true, false])(
     renameSync(file, join(data.path, "original"));
     await expect(boot(data.path, !dev)).rejects.toContain("different environment");
     expect(existsSync(file)).toBe(false);
-    expect(existsSync(join(data.path, "runtime"))).toBe(false);
+    expect(readdirSync(data.path).filter((entry) => entry.startsWith("runtime"))).toEqual([]);
     expect(existsSync(join(data.path, "postgres/postmaster.pid"))).toBe(false);
   },
   20_000,

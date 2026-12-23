@@ -2,6 +2,7 @@ import {
   mkdirSync,
   mkdtempDisposableSync,
   existsSync,
+  readdirSync,
   readFileSync,
   renameSync,
   writeFileSync,
@@ -104,7 +105,7 @@ test("only a restart recovers the development credential while the server is run
   const file = join(data.path, "developer.token");
   const directory = join(data.path, "postgres");
   const run = Effect.gen(function* () {
-    const url = yield* start(data.path, 0, true);
+    const { url } = yield* start(data.path, 0, true);
     const workspace = (action: string, ...args: string[]) =>
       executeCli(directory, ["workspace", action, ...args], data.path, Number(url.port), true);
     yield* workspace("create", "Harbor");
@@ -118,7 +119,7 @@ test("only a restart recovers the development credential while the server is run
   const current = await Effect.runPromise(
     Effect.scoped(
       Effect.gen(function* () {
-        const url = yield* start(data.path, 0, true);
+        const { url } = yield* start(data.path, 0, true);
         return yield* executeCli(
           directory,
           ["workspace", "current"],
@@ -146,7 +147,7 @@ test("development ignores existing prototype tables and leaves their contents in
     }),
   );
   const list = Effect.gen(function* () {
-    const url = yield* start(data.path, 0, true);
+    const { url } = yield* start(data.path, 0, true);
     return yield* executeCli(directory, ["workspace", "list"], data.path, Number(url.port), true);
   });
   expect(await Effect.runPromise(Effect.scoped(list))).toContain("No Workspaces");
@@ -176,7 +177,7 @@ test("serve explains a divergent migration history and leaves the server offline
   );
   expect(error).toContain("Database history differs at migration 1");
   expect(error).toContain("matching version");
-  expect(existsSync(join(data.path, "runtime"))).toBe(false);
+  expect(readdirSync(data.path).filter((file) => file.startsWith("runtime"))).toEqual([]);
   expect(existsSync(join(directory, "postmaster.pid"))).toBe(false);
 }, 20_000);
 
@@ -188,7 +189,7 @@ test("an existing credential prevents replacing a missing or empty database", as
     Effect.runPromise(
       Effect.scoped(
         Effect.gen(function* () {
-          const url = yield* start(data.path, 0);
+          const { url } = yield* start(data.path, 0);
           return yield* executeCli(directory, args, data.path, Number(url.port));
         }),
       ),
