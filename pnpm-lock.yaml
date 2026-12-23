@@ -559,6 +559,12 @@ importers:
       '@friction/access':
         specifier: workspace:*
         version: link:../../capabilities/access
+      '@friction/ingestion':
+        specifier: workspace:*
+        version: link:../../capabilities/ingestion
+      '@friction/sources':
+        specifier: workspace:*
+        version: link:../../capabilities/sources
       '@friction/workspaces':
         specifier: workspace:*
         version: link:../../capabilities/workspaces

@@ -1,7 +1,10 @@
+import { sourcesCommand } from "./sources/client.ts";
+import { importCommand } from "./import/client.ts";
+import type { Ask } from "./terminal.ts";
 import { accessCommand, isAccessCommand } from "./access/client.ts";
 import { Effect } from "effect";
 import { shellQuote, type CliSettings } from "./commands.ts";
-import { isWorkspaceCommand, workspaceCommand } from "./workspaces/client.ts";
+import { commandName, isWorkspaceCommand, workspaceCommand } from "./workspaces/client.ts";
 
 export type { CliSettings } from "./commands.ts";
 
@@ -17,6 +20,12 @@ From another project, use
   workspace list                          List local Workspaces
   workspace link <name>                   Set this project's default Workspace
 
+Sources
+  import codex <session-id|path> [--workspace <name>]  Review and save masked Records
+  sources list [--workspace <name>]                    List imported Sources
+  sources show <source-id> [--workspace <name>]        Inspect saved Records
+  sources remove <source-id> [--workspace <name>]      Remove a Source and its Records
+
 MCP access and setup
   setup codex [--client <name>]  Print Codex configuration
   access grant <client> [--workspace <name>]     Allow reads of all current and future Sources
@@ -28,7 +37,12 @@ MCP access and setup
 Start the development server with vp run dev from the Friction checkout. Use --dev for its CLI commands.`;
 }
 
-const command = Effect.fn(function* (settings: CliSettings, cwd: string, args: readonly string[]) {
+const command = Effect.fn(function* (
+  settings: CliSettings,
+  cwd: string,
+  args: readonly string[],
+  ask?: Ask,
+) {
   const usage = help(settings.cliPath);
   const [action] = args;
   if (action === "serve" && args.length === 1) {
@@ -36,13 +50,16 @@ const command = Effect.fn(function* (settings: CliSettings, cwd: string, args: r
     console.log("Friction is listening at " + url.href);
     return yield* stopped;
   }
+  const name = commandName(args);
+  if (name === "sources") return yield* sourcesCommand(settings, cwd, args, usage, ask);
+  if (name === "import") return yield* importCommand(settings, cwd, args, usage, ask);
   if (isAccessCommand(args)) return yield* accessCommand(settings, cwd, args, usage);
   if (isWorkspaceCommand(action)) return yield* workspaceCommand(settings, cwd, args, usage);
   return yield* Effect.fail(usage);
 });
 
-export function execute(settings: CliSettings, cwd: string, args: readonly string[]) {
-  return Effect.scoped(command(settings, cwd, args)).pipe(
+export function execute(settings: CliSettings, cwd: string, args: readonly string[], ask?: Ask) {
+  return Effect.scoped(command(settings, cwd, args, ask)).pipe(
     Effect.mapError((error) =>
       typeof error === "string"
         ? error

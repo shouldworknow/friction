@@ -18,6 +18,9 @@ test.each([
   "interfaces/cli/server.ts",
   "interfaces/cli/workspaces/server.ts",
   "interfaces/cli/access/server.ts",
+  "interfaces/cli/import/server.ts",
+  "interfaces/cli/sources/server.ts",
+  "capabilities/ingestion/index.ts",
   "interfaces/mcp/index.ts",
   "capabilities/workspaces/persistence/workspaces.ts",
 ])("the CLI test guard rejects a direct import of %s", (file) => {
@@ -44,6 +47,8 @@ test("help and setup use the running CLI from another project without loading th
   const help = run("--help");
   expect(help).toContain(quoted + " [--dev] <command>");
   expect(help).toContain("workspace current");
+  expect(help).toContain("import codex");
+  expect(help).toContain("sources remove");
   const setup = run("setup", "codex");
   expect(setup).toContain(quoted + " mcp headers --client codex");
   expect(setup).toContain(quoted + " serve");
@@ -74,6 +79,32 @@ async function listen(server: Server) {
   if (!address || typeof address === "string") throw new Error("Missing test port.");
   return address.port;
 }
+
+test("the CLI flushes long disclosure warnings before exiting with an error", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-warning-"));
+  const warning =
+    "Possible prior disclosure in " +
+    "src_test.R1, ".repeat(38000) +
+    "Review access and rotate credentials.";
+  await using api = createServer((_request, response) => {
+    response.writeHead(400).end(JSON.stringify({ error: warning }));
+  });
+  const port = await listen(api);
+  publishRuntime(data.path, port);
+  const stderr = await promisify(execFile)(
+    process.execPath,
+    [join(import.meta.dirname, "../entrypoints/cli.ts"), "sources", "list", "--workspace", "Demo"],
+    {
+      env: { ...process.env, FRICTION_PORT: String(port), FRICTION_DATA_DIR: data.path },
+      timeout: 8000,
+    },
+  ).then(
+    () => "",
+    (error: { stderr: string }) => error.stderr,
+  );
+  expect(stderr.length).toBe(warning.length + 1);
+  expect(stderr.endsWith("Review access and rotate credentials.\n")).toBe(true);
+});
 
 test("Workspace commands connect directly even when Node uses an HTTP proxy", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-proxy-"));
@@ -112,6 +143,8 @@ test("help and development startup guidance remain available with invalid settin
     vi.stubEnv("FRICTION_DEV_PORT", "-1");
     const help = await Effect.runPromise(commandLine([]));
     expect(help).toContain("workspace current");
+    expect(help).toContain("import codex");
+    expect(help).toContain("sources remove");
     expect(await Effect.runPromise(commandLine(["--dev", "--help"]))).toBe(help);
     expect(await Effect.runPromise(Effect.flip(commandLine(["--dev", "serve"])))).toContain(
       "vp run dev",

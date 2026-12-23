@@ -1,0 +1,172 @@
+import { resolve } from "node:path";
+import { Effect, Schema } from "effect";
+import { developerRequest } from "../developer-client.ts";
+import { importPath, Summary, Page, Saved, type ImportRequest } from "./contract.ts";
+import { uncertainChange, type CliSettings } from "../commands.ts";
+import { recordScreens, visible } from "../record-display.ts";
+import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
+import { workspaceArgs, workspaceSelection, workspaceRecovery } from "../workspaces/client.ts";
+import { WorkspaceFailure } from "../workspaces/contract.ts";
+
+export function requestImport(settings: CliSettings, body: object, unavailable?: string) {
+  // Reading and scanning a large session can take longer than a local API query.
+  const timeoutMs =
+    "action" in body && (body.action === "preview" || body.action === "confirm") ? 120_000 : 10_000;
+  return developerRequest(settings, importPath, body, WorkspaceFailure, {
+    timeoutMs,
+    unavailable,
+  }).pipe(Effect.mapError((error) => workspaceRecovery(error, settings)));
+}
+
+function parse(args: readonly string[], cwd: string) {
+  const { positionals, name } = workspaceArgs(args);
+  const [command, kind, target] = positionals;
+  if (command !== "import" || kind !== "codex" || !target || positionals.length !== 3)
+    throw new Error();
+  const transcript = Schema.is(Schema.String.check(Schema.isUUID()))(target)
+    ? { sessionId: target }
+    : { path: resolve(cwd, target) };
+  return { name, transcript };
+}
+
+type Preview = typeof Summary.Type;
+
+function describe(summary: Preview) {
+  const { workspace, clients, sessionId, servers, completedTurns, omittedTurns, pendingTurns } =
+    summary;
+  const lines = [
+    "Codex session " + sessionId,
+    "MCP servers   " + (servers.map(visible).join(", ") || "None"),
+    "Turns         " +
+      completedTurns +
+      " completed · omitted " +
+      (omittedTurns.join(", ") || "none") +
+      " · pending " +
+      (pendingTurns.join(", ") || "none"),
+  ];
+  const { disclosureRefs } = summary;
+  if (disclosureRefs.length) {
+    lines.push(
+      "Possible prior disclosure of credentials in " + disclosureRefs.map(visible).join(", "),
+      "Review access to the Workspace and rotate any credentials that may have been exposed.",
+    );
+    if (summary.outcome !== "conflict")
+      lines.push(
+        "Consider removing the Source and reimporting it. This invalidates earlier citations.",
+      );
+  }
+  lines.push("Workspace     " + workspace, "Read access   " + (clients.join(", ") || "No clients"));
+  return lines.join("\n");
+}
+
+function introduction(summary: Preview) {
+  const { sourceId, added } = summary;
+  return [
+    describe(summary),
+    (sourceId ? "Append to " + sourceId : "Create a Source") + " · " + added + " new Records",
+    "Automatic redaction can miss sensitive information. Review the Records before saving.",
+  ].join("\n");
+}
+
+function conflict(summary: Preview) {
+  const { sourceId, workspace } = summary;
+  return [
+    describe(summary),
+    `The saved history for ${sourceId} in Workspace ${workspace} differs. Nothing changed.`,
+    "You can remove the Source and reimport the original transcript. This invalidates its citations.",
+  ].join("\n");
+}
+
+const confirm = Effect.fn(function* (settings: CliSettings, previewId: string, workspace: string) {
+  const request: ImportRequest = { action: "confirm", previewId };
+  const unavailable = uncertainChange(settings, workspace);
+  const result = yield* requestImport(settings, request, unavailable);
+  const saved = yield* Schema.decodeUnknownEffect(Saved)(result).pipe(
+    Effect.mapError(() => unavailable),
+  );
+  return `Saved ${saved.added} Records to ${saved.sourceId} in Workspace ${workspace}.`;
+});
+
+function navigation(answer: string, more: boolean) {
+  if (answer === "save") return "confirm";
+  if (answer === "r" || answer === "review") return "review";
+  if (more && (answer === "n" || answer === "next")) return "next";
+  return "cancel";
+}
+
+const review = Effect.fn(function* (
+  settings: CliSettings,
+  ask: Ask,
+  summary: Preview,
+  previewId: string,
+) {
+  const controls = ` · type save to add ${summary.added} Records to ${summary.workspace} · [Enter] cancel\n`;
+  let offset = 0;
+  let screen = introduction(summary);
+  let remaining: string[] = [];
+  while (true) {
+    const more = remaining.length > 0 || (offset > 0 && offset < summary.added);
+    const choice = yield* ask(screen + "\n\n" + (more ? "[n]ext" : "[r]eview") + controls);
+    const answer = navigation(choice.trim().toLowerCase(), more);
+    if (answer === "confirm") return answer;
+    if (answer === "cancel") {
+      yield* requestImport(settings, { action: "cancel", previewId });
+      return answer;
+    }
+    if (answer === "review") offset = 0;
+    else if (remaining.length) {
+      yield* requestImport(settings, { action: "continue", previewId });
+      screen = `Additions through ${offset} of ${summary.added} (continued)\n\n${remaining.shift()}`;
+      continue;
+    }
+    const data = yield* requestImport(settings, {
+      action: "inspect",
+      previewId,
+      offset,
+    });
+    const page = yield* Schema.decodeUnknownEffect(Page)(data);
+    const from = offset + 1;
+    offset += page.records.length;
+    remaining = recordScreens(page.position, page.records);
+    screen =
+      "Additions " + from + "–" + offset + " of " + summary.added + "\n\n" + remaining.shift();
+  }
+});
+
+export const importCommand = Effect.fn(function* (
+  settings: CliSettings,
+  cwd: string,
+  args: readonly string[],
+  usage: string,
+  ask?: Ask,
+) {
+  const { name, transcript } = yield* Effect.try({
+    try: () => parse(args, cwd),
+    catch: () => usage,
+  });
+  if (!ask && !interactiveTerminal())
+    return yield* Effect.fail(
+      "Import requires an interactive terminal. Repeat the original command there with the same Workspace selection, without pipes or redirection.",
+    );
+  const selection = yield* workspaceSelection(cwd, name);
+  const request: ImportRequest = { action: "preview", selection, transcript };
+  const data = yield* requestImport(settings, request);
+  const summary = yield* Schema.decodeUnknownEffect(Summary)(data);
+  const { previewId, sourceId, workspace } = summary;
+  if (summary.outcome === "duplicate")
+    return (
+      describe(summary) +
+      "\nAlready imported as " +
+      sourceId +
+      " in Workspace " +
+      workspace +
+      ". No new Records."
+    );
+  if (summary.outcome === "conflict") return yield* Effect.fail(conflict(summary));
+  if (!previewId) return yield* Effect.fail("Could not open the import preview.");
+  const answer = yield* review(settings, ask ?? terminal, summary, previewId).pipe(
+    Effect.onError(() => Effect.ignore(requestImport(settings, { action: "cancel", previewId }))),
+  );
+  if (answer === "cancel") return "Cancelled. No Records saved.";
+  return yield* confirm(settings, previewId, workspace);
+});
