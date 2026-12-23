@@ -10,9 +10,9 @@ Challenge assumptions, explore concrete scenarios, and refine the model as our u
 
 ## Focus on what matters most
 
-Apply the Pareto principle. Identify the few things that contribute most to the intended outcome and prioritize them.
+Identify the few things likely to contribute most to the intended outcome. Prioritize them and revisit your assumptions as you learn.
 
-Consider the value of further work against its cost in time, complexity and maintenance. Recognize diminishing returns and know when to stop.
+Weigh the expected benefit of further work against its cost in time, complexity and maintenance. Stop when the intended outcome is achieved and further effort is unlikely to make a meaningful difference.
 
 ## Design for change
 
