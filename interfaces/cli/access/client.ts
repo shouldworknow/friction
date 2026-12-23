@@ -34,7 +34,7 @@ Discovery needs no grant. Expect an empty tool list until Source tools are avail
 
 In your project directory, check the selected Workspace.
   ${cli} workspace current
-If you need a new Workspace, create and link it here.
+If this project is unlinked, create and link a Workspace here.
   ${cli} init
 
 Optional access for ${client}

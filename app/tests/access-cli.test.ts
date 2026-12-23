@@ -38,6 +38,7 @@ test("setup prints project-aware Codex configuration offline without granting ac
   expect(result).toContain("http_headers_helper");
   expect(result).toContain("mcp headers --client review");
   expect(result).toMatch(/check \/mcp\b.*workspace current.*Optional.*access grant review/s);
+  expect(result).toMatch(/If this project is unlinked.*cli\.ts' init/s);
   expect(result).toContain("cli.ts' access grant review");
   expect(result).toContain("all projects linked to this Workspace");
   expect(result).toContain("future imports");
