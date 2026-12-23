@@ -14,12 +14,14 @@
     "@friction/access": "workspace:*",
     "@friction/cli": "workspace:*",
     "@friction/database": "workspace:*",
+    "@friction/mcp": "workspace:*",
     "@friction/sources": "workspace:*",
     "@friction/workspaces": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@modelcontextprotocol/sdk": "catalog:",
     "@types/pg": "catalog:",
     "drizzle-kit": "catalog:",
     "kysely": "catalog:",

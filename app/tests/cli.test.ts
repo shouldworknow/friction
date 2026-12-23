@@ -17,6 +17,8 @@ test.each([
   "foundations/database/migrations.ts",
   "interfaces/cli/server.ts",
   "interfaces/cli/workspaces/server.ts",
+  "interfaces/cli/access/server.ts",
+  "interfaces/mcp/index.ts",
   "capabilities/workspaces/persistence/workspaces.ts",
 ])("the CLI test guard rejects a direct import of %s", (file) => {
   const entry = join(import.meta.dirname, "../..", file);
@@ -25,7 +27,7 @@ test.each([
   expect(result.stderr).toContain("CLI client loaded server code: " + file);
 });
 
-test("help uses the running CLI from another project without loading the server", () => {
+test("help and setup use the running CLI from another project without loading the server", () => {
   using project = mkdtempDisposableSync(join(tmpdir(), "friction-entry-"));
   const cli = join(import.meta.dirname, "../entrypoints/cli.ts");
   function run(...args: string[]) {
@@ -42,6 +44,9 @@ test("help uses the running CLI from another project without loading the server"
   const help = run("--help");
   expect(help).toContain(quoted + " [--dev] <command>");
   expect(help).toContain("workspace current");
+  const setup = run("setup", "codex");
+  expect(setup).toContain(quoted + " mcp headers --client codex");
+  expect(setup).toContain(quoted + " serve");
   expect(existsSync(join(project.path, "postgres"))).toBe(false);
 });
 

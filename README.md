@@ -18,6 +18,8 @@ See the [development guide](docs/development.md) for prerequisites, Git hooks an
 
 Start the local server with `vp run friction serve`. In a second terminal in this checkout, run `vp run friction init` and then `vp run friction workspace current`. See [the Workspace guide](docs/development.md#create-and-select-a-local-workspace) to link another project or use a separate development database.
 
+Run `vp run friction setup codex` for [Codex configuration and Workspace access](docs/development.md#connect-codex-to-a-workspace). MCP discovery currently returns an empty tool list.
+
 ## Try Harbor
 
 After setup, run `vp run analyze` offline to explore five saved Runs of the [Harbor example](examples/harbor/README.md). Run `vp run compare` to see what changed when Harbor exposed remaining estimates. Each command prints a file URL. Open it and expand Evidence under a Claim to inspect its sources.

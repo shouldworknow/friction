@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import {
   accessDenied,
   withRequest,
@@ -14,25 +14,16 @@ interface Credentials extends GrantCredentials {
 }
 
 export type DeveloperPermissions = ReturnType<typeof authorizationRequest>["developer"];
-export type DeveloperAuthenticator = ReturnType<typeof createDeveloperAuthenticator>;
-
-export function createDeveloperAuthenticator(credentials: Pick<Credentials, "verifyDeveloper">) {
-  return Effect.fn(function* <A, E, R>(
-    authorization: string | undefined,
-    operation: (developer: DeveloperPermissions) => Effect.Effect<A, E, R>,
-  ) {
-    if (!credentials.verifyDeveloper(authorization)) return undefined;
-    return yield* withRequest(({ developer }) => operation(developer));
-  });
-}
 
 export function createAccess(credentials: Credentials) {
   const grants = developerOperations(credentials);
-  const authenticate = createDeveloperAuthenticator(credentials);
-  const authenticateDeveloper = <A, E, R>(
+  const authenticateDeveloper = Effect.fn(function* <A, E, R>(
     authorization: string | undefined,
     operation: (developer: Developer) => Effect.Effect<A, E, R>,
-  ) => authenticate(authorization, (developer) => operation({ ...grants, ...developer }));
+  ) {
+    if (!credentials.verifyDeveloper(authorization)) return undefined;
+    return yield* withRequest(({ developer }) => operation({ ...grants, ...developer }));
+  });
 
   const read = Effect.fn(function* <Action extends string, A, E, R>(
     authorization: string | undefined,
@@ -47,7 +38,10 @@ export function createAccess(credentials: Credentials) {
       withRequest((request) => operation(request.read(grant.workspaceId, action))),
     );
     // Both values and errors can contain Workspace data. Recheck the original grant.
-    if (!(yield* recordAccess(grant.id))) return yield* Effect.fail(accessDenied);
+    const active = Result.isSuccess(result)
+      ? yield* recordAccess(grant.id)
+      : (yield* findAccess(credential.digest))?.id === grant.id;
+    if (!active) return yield* Effect.fail(accessDenied);
     return yield* Effect.fromResult(result);
   });
 

@@ -359,6 +359,9 @@ importers:
       '@friction/database':
         specifier: workspace:*
         version: link:../foundations/database
+      '@friction/mcp':
+        specifier: workspace:*
+        version: link:../interfaces/mcp
       '@friction/sources':
         specifier: workspace:*
         version: link:../capabilities/sources
@@ -372,6 +375,9 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
     devDependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: 'catalog:'
+        version: 1.32.3(supports-color@7.2.0)(zod@4.6.7)
       '@types/pg':
         specifier: 'catalog:'
         version: 8.23.1
@@ -526,6 +532,15 @@ importers:
       '@friction/workspaces':
         specifier: workspace:*
         version: link:../../capabilities/workspaces
+      effect:
+        specifier: 'catalog:'
+        version: 4.2.1
+
+  interfaces/mcp:
+    dependencies:
+      '@friction/access':
+        specifier: workspace:*
+        version: link:../../capabilities/access
       effect:
         specifier: 'catalog:'
         version: 4.2.1

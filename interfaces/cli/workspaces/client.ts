@@ -9,6 +9,11 @@ function describe(workspace: typeof Workspace.Type) {
   return workspace.name + "\t" + workspace.id;
 }
 
+export function commandName(args: readonly string[]) {
+  const offset = args[0] === "--workspace" ? 2 : args[0]?.startsWith("--workspace=") ? 1 : 0;
+  return args[offset];
+}
+
 export function isWorkspaceCommand(action = "") {
   return (
     action === "init" ||
@@ -39,6 +44,13 @@ function workspaceArgs(args: readonly string[]) {
   return { positionals, name };
 }
 
+export function workspaceSelection(cwd: string, name: string | undefined) {
+  return Effect.try({
+    try: () => (name ? { name } : { projectKey: identifyProject(cwd).projectKey }),
+    catch: () => "Could not identify the current project. Check Git and the current directory.",
+  });
+}
+
 function parse(args: readonly string[]) {
   const { positionals, name } = workspaceArgs(args);
   const command = parseCommand(positionals);
@@ -58,7 +70,7 @@ function operation(cwd: string, { command, override }: ReturnType<typeof parse>)
   return { action: "initialize", projectKey, name };
 }
 
-function recovery(error: typeof WorkspaceFailure.Type, settings: CliSettings) {
+export function workspaceRecovery(error: typeof WorkspaceFailure.Type, settings: CliSettings) {
   if (typeof error === "string") return error;
   const cli = cliCommand(settings);
   if (error.kind === "WorkspaceUnknown")
@@ -80,7 +92,7 @@ export const workspaceCommand = Effect.fn(function* (
     catch: () => "Could not identify the current project. Check Git and the current directory.",
   });
   const response = yield* developerRequest(settings, path, body, WorkspaceFailure).pipe(
-    Effect.mapError((error) => recovery(error, settings)),
+    Effect.mapError((error) => workspaceRecovery(error, settings)),
   );
   if (body.action !== "list") {
     const selected = yield* Schema.decodeUnknownEffect(Workspace)(response).pipe(
