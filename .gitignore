@@ -23,6 +23,9 @@ node_modules/
 # Local Vite+ toolchain
 .vite-plus/
 
+# Test coverage
+/coverage/
+
 # Local analysis reports
 /tools/analysis/output/
 /tools/harbor-analysis/output/

@@ -88,7 +88,19 @@ Use `fnox exec -- <command>` only for a trusted command that needs the key. It r
 
 While editing, use `vp check` for static checks, `vp fmt <path>` to format a file, `vp test` to run tests in watch mode and `vp test run` for a single run without coverage.
 
-Before requesting review, run `vp run verify`. It checks formatting, lint, types and dependency cycles, then runs tests with [coverage](../vite.config.ts). It leaves source files unchanged. [CI](../.github/workflows/verify.yml) runs the same command.
+Before requesting review, run `vp run verify`. It checks formatting, lint, types, dependency cycles and duplication, then runs tests with [coverage](../vite.config.ts) and checks [complexity against that coverage](../.fallowrc.jsonc). It leaves source files unchanged. [CI](../.github/workflows/verify.yml) runs the same command.
+
+### Respond to complexity and duplication failures
+
+Treat a failure as a prompt to look at the design. Splitting a readable function or sharing code that only looks alike can satisfy the check and leave the code worse.
+
+- **CRAP** flags complex functions with little coverage. Test the behavior that matters or simplify the function. Coverage shows that code ran, so check that the tests would catch a mistake. After changing tests, run `vp test run --coverage` before `vp exec fallow health --complexity`.
+- **Unmatched coverage** means Fallow could not find a measurement for a function whose estimated score reaches the limit. Check that [Vitest includes the file](../vite.config.ts) and that the report is current. The [named exceptions](../.fallowrc.jsonc) cover lint functions that run in a separate process.
+- **Cognitive complexity** flags code that is hard to follow, often because of nesting. Look for a simpler structure before extracting a helper.
+- **Duplication** flags copied code outside `*.test.ts` files. Run `vp exec fallow dupes` to see it. Combine the copies when they express the same decision and would change together.
+- **Coverage of `core/`** must be complete for lines and branches. Question a branch that no test can reach.
+
+Exceptions need [explicit agreement](development-environment.md#quality-safeguards). Keep them narrow and explain why the code should stay as it is. Verification rejects Fallow suppressions without a reason. Use the form `// fallow-ignore-next-line complexity -- <reason>`.
 
 ### Change a database schema
 
