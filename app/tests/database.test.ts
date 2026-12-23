@@ -62,6 +62,31 @@ test("adding Sources preserves Workspace links and grants across upgrades and re
   await run(data.path, verify);
 }, 20_000);
 
+function expectDivergence(error: Error, migration: number) {
+  expect(error).toMatchObject({ kind: "BadState" });
+  expect(error.message).toContain(`migration ${migration}`);
+}
+
+test("an upgrade refuses a divergent migration history before applying pending SQL", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-history-"));
+  await run(
+    data.path,
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      expectDivergence(yield* Effect.flip(migrate(history, 1)), 2);
+      yield* sql`UPDATE workspace_migrations SET name = 'different' WHERE migration_id = 1`;
+      expectDivergence(yield* Effect.flip(migrateDatabase), 1);
+
+      yield* sql`DELETE FROM workspace_migrations WHERE migration_id = 1`;
+      expectDivergence(yield* Effect.flip(migrateDatabase), 1);
+      expect(yield* sql`SELECT to_regclass('public.workspace_sources') AS sources`).toEqual([
+        { sources: null },
+      ]);
+    }),
+    migrate(history, 2),
+  );
+}, 20_000);
+
 test("the migrated Workspace tables agree with the declared schema and committed types", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-schema-"));
   const inspect = Effect.gen(function* () {
