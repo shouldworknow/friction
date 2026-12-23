@@ -1,0 +1,223 @@
+import { assert, expect, test } from "vite-plus/test";
+import { runInWorkspace } from "./testing.ts";
+
+type Example = { rule: string; file?: string; rejected: string; accepted: string };
+
+const examples: Record<string, Example> = {
+  "unexplained compiler suppression": {
+    rule: "typescript(ban-ts-comment)",
+    rejected: `// @ts-expect-error\nexport const count: number = "one";\n`,
+    accepted: `// @ts-expect-error Text cannot stand in for a number.\nexport const count: number = "one";\n`,
+  },
+  "ignored compiler error": {
+    rule: "typescript(ban-ts-comment)",
+    rejected: `// @ts-ignore Text cannot stand in for a number.\nexport const count: number = "one";\n`,
+    accepted: `export const count: number = 1;\n`,
+  },
+  "asserted presence": {
+    rule: "typescript(no-non-null-assertion)",
+    rejected: `export const size = (names: string[]) => names[0]!.length;\n`,
+    accepted: `export const size = (names: string[]) => names[0]?.length;\n`,
+  },
+  "swallowed failure": {
+    rule: "eslint(no-empty)",
+    rejected: `export function read(load: () => string) {
+  try {
+    return load();
+  } catch {}
+  return undefined;
+}
+`,
+    accepted: `export function read(load: () => string) {
+  try {
+    return load();
+  } catch {
+    return undefined;
+  }
+}
+`,
+  },
+  "thrown text": {
+    rule: "typescript(only-throw-error)",
+    rejected: `export function stop() {\n  throw "Stopped";\n}\n`,
+    accepted: `export function stop() {\n  throw new Error("Stopped");\n}\n`,
+  },
+  "rejected text": {
+    rule: "typescript(prefer-promise-reject-errors)",
+    rejected: `export const stop = () => Promise.reject("Stopped");\n`,
+    accepted: `export const stop = () => Promise.reject(new Error("Stopped"));\n`,
+  },
+  "promise escaping its catch": {
+    rule: "typescript(return-await)",
+    rejected: `export async function read(load: () => Promise<string>) {
+  try {
+    return load();
+  } catch {
+    return "missing";
+  }
+}
+`,
+    accepted: `export async function read(load: () => Promise<string>) {
+  try {
+    return await load();
+  } catch {
+    return "missing";
+  }
+}
+`,
+  },
+  "impossible check": {
+    rule: "typescript(no-unnecessary-condition)",
+    rejected: `export const size = (names: string[]) => (names ? names.length : 0);\n`,
+    accepted: `export async function wait(ready: () => Promise<boolean>, names?: string[]) {
+  while (true) {
+    if (await ready()) return names ? names.length : 0;
+  }
+}
+`,
+  },
+  "chained check": {
+    rule: "typescript(prefer-optional-chain)",
+    rejected: `export const size = (names?: string[]) => names && names.length;\n`,
+    accepted: `export const size = (names?: string[]) => names?.length;\n`,
+  },
+  "default replacing zero": {
+    rule: "typescript(prefer-nullish-coalescing)",
+    rejected: `export const listen = (port?: number) => port || 3000;\n`,
+    accepted: `export const listen = (port?: number) => port ?? 3000;\n`,
+  },
+  "loose equality": {
+    rule: "eslint(eqeqeq)",
+    rejected: `export const absent = (name: string | null) => name == null;\n`,
+    accepted: `export const absent = (name: string | null) => name === null;\n`,
+  },
+  "reassigned parameter": {
+    rule: "eslint(no-param-reassign)",
+    rejected: `export function tidy(name: string) {\n  name = name.trim();\n  return name;\n}\n`,
+    accepted: `export function tidy(name: string) {\n  const tidied = name.trim();\n  return tidied;\n}\n`,
+  },
+  "mutable export": {
+    rule: "import(no-mutable-exports)",
+    rejected: `export let count = 0;\nexport function add() {\n  count += 1;\n}\n`,
+    accepted: `let count = 0;\nexport function add() {\n  count += 1;\n  return count;\n}\n`,
+  },
+  "unused assignment": {
+    rule: "eslint(no-useless-assignment)",
+    rejected: `export function double(n: number) {\n  let result = 0;\n  result = n * 2;\n  return result;\n}\n`,
+    accepted: `export function double(n: number) {\n  const result = n * 2;\n  return result;\n}\n`,
+  },
+  "nested ternary": {
+    rule: "eslint(no-nested-ternary)",
+    rejected: `export const label = (n: number) => (n > 1 ? "many" : n === 1 ? "one" : "none");\n`,
+    accepted: `export const label = (n: number) => (n > 1 ? "many" : "few");\n`,
+  },
+  "else after return": {
+    rule: "eslint(no-else-return)",
+    rejected: `export function label(n: number) {
+  if (n > 1) {
+    return "many";
+  } else {
+    return "few";
+  }
+}
+`,
+    accepted: `export function label(n: number) {\n  if (n > 1) return "many";\n  return "few";\n}\n`,
+  },
+  "unfinished work": {
+    rule: "eslint(no-warning-comments)",
+    rejected: `// TODO: support other ports\nexport const port = 3000;\n`,
+    accepted: `// Other tools expect this port.\nexport const port = 3000;\n`,
+  },
+  "deprecated API": {
+    rule: "typescript(no-deprecated)",
+    rejected: `/** @deprecated Use port. */\nconst legacyPort = 3000;\nexport const address = "localhost:" + legacyPort;\n`,
+    accepted: `const port = 3000;\nexport const address = "localhost:" + port;\n`,
+  },
+  "debug output in a capability": {
+    rule: "eslint(no-console)",
+    file: "capabilities/analysis/debug.ts",
+    rejected: `export function add(a: number, b: number) {\n  console.log(a, b);\n  return a + b;\n}\n`,
+    accepted: `export function add(a: number, b: number) {\n  return a + b;\n}\n`,
+  },
+  "debug output in a foundation": {
+    rule: "eslint(no-console)",
+    file: "foundations/database/debug.ts",
+    rejected: `export function add(a: number, b: number) {\n  console.log(a, b);\n  return a + b;\n}\n`,
+    accepted: `export function add(a: number, b: number) {\n  return a + b;\n}\n`,
+  },
+  "vague assertion": {
+    rule: "vitest(no-restricted-matchers)",
+    file: "tools/vague.test.ts",
+    rejected: `import { expect, test } from "vite-plus/test";
+
+test("vague", async () => {
+  expect("name").toBeTruthy();
+  expect("").not.toBeTruthy();
+  expect("name").toBeDefined();
+  expect.soft("name").toBeTruthy();
+  await expect(Promise.resolve("name")).resolves.toBeTruthy();
+  await expect(Promise.reject(new Error("Stopped"))).rejects.toBeDefined();
+});
+`,
+    accepted: `import { expect, test } from "vite-plus/test";
+
+test("precise", () => {
+  expect("name").toBe("name");
+});
+`,
+  },
+  "suppression without a reason": {
+    rule: "friction(suppression-reason)",
+    rejected: `// oxlint-disable-next-line no-nested-ternary\nexport const label = (n: number) => (n > 1 ? "many" : n === 1 ? "one" : "none");\n`,
+    accepted: `// oxlint-disable-next-line no-nested-ternary -- The three cases read as a table.\nexport const label = (n: number) => (n > 1 ? "many" : n === 1 ? "one" : "none");\n`,
+  },
+  "suppression of the check for reasons": {
+    rule: "friction(suppression-reason)",
+    rejected: `/* oxlint-disable friction/suppression-reason */\nexport const port = 3000;\n`,
+    accepted: `export const port = 3000;\n`,
+  },
+  "suppression of every rule": {
+    rule: "friction(suppression-reason)",
+    rejected: `/* oxlint-disable -- Generated. */\nexport const label = (n: number) => (n > 1 ? "many" : n === 1 ? "one" : "none");\n`,
+    accepted: `/* eslint-disable no-nested-ternary -- The three cases read as a table. */\nexport const label = (n: number) => (n > 1 ? "many" : n === 1 ? "one" : "none");\n`,
+  },
+};
+
+function fileFor(name: string) {
+  return examples[name]?.file ?? `tools/${name.replaceAll(" ", "-")}.ts`;
+}
+
+function lint(variant: "rejected" | "accepted") {
+  const files: Record<string, string> = {};
+  for (const [name, example] of Object.entries(examples)) files[fileFor(name)] = example[variant];
+  return runInWorkspace(["lint", "--format=unix"], files);
+}
+
+test("lint accepts clear code and explained exceptions", () => {
+  const result = lint("accepted");
+  assert.strictEqual(result.status, 0, result.output);
+});
+
+test("lint rejects shortcuts that hide mistakes or intent", () => {
+  const result = lint("rejected");
+  const findings = result.output.split("\n").filter((line) => line.includes("[Error/"));
+  const rules = Object.keys(examples).map((name) => {
+    const reported = findings
+      .filter((line) => line.includes(fileFor(name) + ":"))
+      .map((line) => line.slice(line.lastIndexOf("[Error/") + "[Error/".length, -1));
+    return [name, [...new Set(reported)]];
+  });
+
+  expect(Object.fromEntries(rules)).toEqual(
+    Object.fromEntries(Object.entries(examples).map(([name, { rule }]) => [name, [rule]])),
+  );
+  expect(findings.filter((line) => line.includes("vague.test.ts"))).toHaveLength(6);
+});
+
+test("lint rejects suppressions that no longer apply", () => {
+  const result = runInWorkspace(["lint"], {
+    "tools/stale.ts": `// oxlint-disable-next-line no-nested-ternary -- The cases read as a table.\nexport const port = 3000;\n`,
+  });
+  assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toContain("Unused oxlint-disable directive");
+});

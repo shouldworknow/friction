@@ -10,8 +10,10 @@ function describe(workspace: typeof Workspace.Type) {
 }
 
 export function commandName(args: readonly string[]) {
-  const offset = args[0] === "--workspace" ? 2 : args[0]?.startsWith("--workspace=") ? 1 : 0;
-  return args[offset];
+  const [first] = args;
+  if (first === "--workspace") return args[2];
+  if (first?.startsWith("--workspace=")) return args[1];
+  return first;
 }
 
 export function isWorkspaceCommand(action = "") {

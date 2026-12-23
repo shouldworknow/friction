@@ -28,7 +28,7 @@ test("a grant survives restart and exposes only its metadata in its Workspace", 
       const other = yield* createWorkspace("other");
       const { grant, created } = yield* grantAccess(workspace.id, "codex", first);
       expect(created).toBe(true);
-      expect(grant.id).toBeTruthy();
+      expect(grant.id).toMatch(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/);
       expect(grant).toEqual({
         id: grant.id,
         workspaceId: workspace.id,

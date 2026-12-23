@@ -106,7 +106,13 @@ Treat a failure as a prompt to look at the design. Splitting a readable function
 - **Duplication** flags copied code outside `*.test.ts` files. Run `vp exec fallow dupes` to see it. Combine the copies when they express the same decision and would change together.
 - **Coverage of `core/`** must be complete for lines and branches. Question a branch that no test can reach.
 
-Exceptions need [explicit agreement](development-environment.md#quality-safeguards). Keep them narrow and explain why the code should stay as it is. Verification rejects Fallow suppressions without a reason. Use the form `// fallow-ignore-next-line complexity -- <reason>`.
+Exceptions need [explicit agreement](development-environment.md#quality-safeguards). Keep them narrow and explain why the code should stay as it is. Verification rejects suppressions without a reason. Name the rule and use one of these forms:
+
+- `// oxlint-disable-next-line <rule> -- <reason>` for lint
+- `// @ts-expect-error <reason>` for types
+- `// fallow-ignore-next-line complexity -- <reason>` for Fallow
+
+The `no-unnecessary-condition` rule cannot see variables assigned inside a callback, so it can call a reachable branch impossible. Check how the value changes before deleting the branch. Returning the value from the callback, or using a method such as `some`, usually makes the code clearer.
 
 ### Change a database schema
 
@@ -157,6 +163,6 @@ Setup installs [Vite+ hooks](../.vite-hooks/) unless Git already uses other hook
 
 - Test setup and hooks with `./tools/test-setup.sh`. It needs network access and uses a clean checkout of the last commit, so commit your changes first.
 - Run `vp test run tools/docs.test.ts` to check local Markdown links, heading anchors and observation filenames. Guides under `docs/` must be reachable by following links from `README.md` or `AGENTS.md`. Individual [observations](observations/) are exempt.
-- Run `vp test run tools/safeguards.test.ts tools/module-boundaries.test.ts` to exercise verification and import rules in disposable workspaces.
+- Run `vp test run tools/safeguards.test.ts tools/lint.test.ts tools/module-boundaries.test.ts` to exercise verification, lint and import rules in disposable workspaces. When adding a lint rule, add code it should reject and accept to `tools/lint.test.ts`.
 - Test commit and PR title rules with `vp test run tools/commit-message.test.ts`.
 - When updating Vite+, update `vite-plus` and match `@vitest/coverage-v8` in the [dependency catalog](../pnpm-workspace.yaml) to the Vitest version shown by `vp --version`, and update `VP_VERSION` and its installer SHA-256 `checksum` in [`setup`](../setup).

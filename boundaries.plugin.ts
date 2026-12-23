@@ -77,7 +77,8 @@ function dynamicNamespace(node: ESTree.Node) {
   return source.type === "Literal" && typeof source.value === "string" ? source.value : undefined;
 }
 
-function importedSource(context: Context, node: ESTree.Node, members: number) {
+function importedSource(context: Context, node: ESTree.Node, depth: number) {
+  let members = depth;
   const seen = new Set<ESTree.Node>();
   let expression = unwrap(node);
   while (!seen.has(expression)) {
@@ -139,4 +140,29 @@ const reexports = defineRule({
   },
 });
 
-export default definePlugin({ meta: { name: "friction" }, rules: { reexports } });
+const suppression = /^\s*(?:oxlint|eslint)-disable/;
+const explained = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?\s+[@a-z].*?\s--\s+\S/s;
+
+// Suppressions cannot hide a report at the very start of the file.
+const fileStart = { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } };
+
+const suppressionReason = defineRule({
+  create(context) {
+    return {
+      Program() {
+        for (const comment of context.sourceCode.getAllComments()) {
+          if (!suppression.test(comment.value) || explained.test(comment.value)) continue;
+          context.report({
+            loc: fileStart,
+            message: `The suppression on line ${comment.loc.start.line} needs a rule and a reason why the code should stay as it is. Use "oxlint-disable-next-line <rule> -- <reason>".`,
+          });
+        }
+      },
+    };
+  },
+});
+
+export default definePlugin({
+  meta: { name: "friction" },
+  rules: { reexports, "suppression-reason": suppressionReason },
+});

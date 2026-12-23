@@ -81,6 +81,14 @@ export function developerAuthorization(database: string, port: number, dev: bool
 const privateDirectory =
   "Friction needs a private data directory and a private developer.token file owned by the current user.";
 
+function credentialProblem(error: unknown) {
+  if (error instanceof EnvironmentMismatch)
+    return "The developer credential belongs to a different environment. Check the data directory.";
+  if (error instanceof InvalidCredential)
+    return "The developer credential is malformed. Check developer.token in the private data directory.";
+  return privateDirectory;
+}
+
 export function prepareDirectory(database: string, dev: boolean) {
   return Effect.try({
     try: () => {
@@ -92,12 +100,7 @@ export function prepareDirectory(database: string, dev: boolean) {
       if (lstatSync(database, { throwIfNoEntry: false })) checkDirectory(database);
       return secret;
     },
-    catch: (error) =>
-      error instanceof EnvironmentMismatch
-        ? "The developer credential belongs to a different environment. Check the data directory."
-        : error instanceof InvalidCredential
-          ? "The developer credential is malformed. Check developer.token in the private data directory."
-          : privateDirectory,
+    catch: credentialProblem,
   });
 }
 

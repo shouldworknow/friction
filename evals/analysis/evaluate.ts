@@ -42,13 +42,13 @@ export function compareCitations(before: Evaluation, after: Evaluation) {
   for (const [statement, previous] of before.byStatement) {
     const current = after.byStatement.get(statement);
     if (!current) continue;
-    if (previous.length !== 1 || current.length !== 1) {
+    const [from, ...otherPrevious] = previous;
+    const [to, ...otherCurrent] = current;
+    if (!from || !to || otherPrevious.length || otherCurrent.length) {
       ambiguous++;
       continue;
     }
     matched++;
-    const from = previous[0]!;
-    const to = current[0]!;
     const oldIds = new Set(from.evidence);
     const newIds = new Set(to.evidence);
     const added = [...newIds].filter((id) => !oldIds.has(id));
