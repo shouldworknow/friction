@@ -408,20 +408,6 @@ export function resultBlocks(payload: unknown) {
   });
 }
 
-// Keep block identity separate from text. Two identical blocks can have
-// different preceding headers within the same MCP result.
-export async function resultContext(payload: unknown, provider?: ProviderScan) {
-  const blocks = new Map<object, Detection[]>();
-  const texts = resultBlocks(payload);
-  if (!texts.length) return blocks;
-  const spans = await detectBlocks(
-    texts.map((item) => item.text),
-    provider,
-  );
-  texts.forEach(({ block }, i) => blocks.set(block, spans[i] ?? []));
-  return blocks;
-}
-
 export function memberField(object: Record<string, unknown>, key: string, parent: FieldContext) {
   const alias = object["name"] ?? object["key"];
   return childField(parent, key === "value" && typeof alias === "string" ? alias : key);

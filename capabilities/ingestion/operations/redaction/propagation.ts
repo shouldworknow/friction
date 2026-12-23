@@ -3,7 +3,14 @@ import { resultBlocks, projectBlocks, decodeUrlPart, passcodeCopies } from "./co
 import { documents } from "./embedded.ts";
 import { classify, type Detection } from "../../core/redaction/engine.ts";
 
-export type OriginalField = { text: string; scalar?: boolean; detections: Detection[] };
+import type { FieldContext } from "../../core/redaction/fields.ts";
+
+export type OriginalField = {
+  text: string;
+  context: FieldContext;
+  scalar?: boolean;
+  detections: Detection[];
+};
 type Copy = "credential-copy" | "possible-copy";
 type Match = "literal" | "identifier" | "field";
 type Values = Map<string, { kind: Copy; match: Match }>;
@@ -147,7 +154,7 @@ async function copies(input: string | string[], values: Values, depth = 0): Prom
   if (!text || depth > 12) return found;
   const ranges = [];
   for (const doc of documents(text)) {
-    ranges.push(doc);
+    ranges.push({ start: doc.start, end: doc.end });
     const matches = await doc.inspect(async (value, _label, numeric) =>
       numeric ? exact(value, values) : copies(value, values, depth + 1),
     );

@@ -73,6 +73,15 @@ test("a JSON-looking fragment inside a bare password stays part of the credentia
   expect(await disclosure.matches("earlier demo_tide", false)).toBe(false);
 });
 
+test("identical MCP blocks retain distinct reasons for masking", async () => {
+  const input = textBlocks("demo_tide", "Authorization: Bearer", "demo_tide");
+  const { records } = await redactSession([input], noProviders);
+  expect(records[0]?.redactions).toMatchObject([
+    { at: "/content/0/text", reason: "Copy of a credential in this session" },
+    { at: "/content/2/text", reason: "Credential in context" },
+  ]);
+});
+
 test("a later Action protects earlier Feedback and every subsequent copy in this session", async () => {
   const value = "example_tide";
   const first = feedback({ content: [{ type: "text", text: "🧭 " + value }] });

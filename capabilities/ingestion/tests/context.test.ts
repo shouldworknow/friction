@@ -1,7 +1,7 @@
 import { hash } from "node:crypto";
 import { scanSessions } from "../testing/redaction-benchmark/scan.ts";
 import { expect, test } from "vite-plus/test";
-import { detectContext, detectBlocks, resultContext } from "../operations/redaction/context.ts";
+import { detectContext, detectBlocks, resultBlocks } from "../operations/redaction/context.ts";
 import { redactSpans } from "../core/redaction/engine.ts";
 
 async function inspect(text: string, label?: string) {
@@ -228,11 +228,12 @@ test("associates split credentials with the right block across non-text content"
     { type: "resource", text: "ignored" },
     after,
   ];
-  const matches = await resultContext({ content });
-  expect(matches.size).toBe(3);
-  expect(redactSpans(before.text, matches.get(before)!).preview).toBe("same");
-  expect(redactSpans(after.text, matches.get(after)!).preview).toBe("[REDACTED]");
-  expect((await resultContext({ structuredContent: {} })).size).toBe(0);
+  const blocks = resultBlocks({ content });
+  expect(blocks.map(({ block }) => block)).toEqual([before, content[1], after]);
+  const matches = await detectBlocks(blocks.map(({ text }) => text));
+  expect(redactSpans(before.text, matches[0]!).preview).toBe("same");
+  expect(redactSpans(after.text, matches[2]!).preview).toBe("[REDACTED]");
+  expect(resultBlocks({ structuredContent: {} })).toEqual([]);
 });
 
 const failingScan = () => Promise.reject(new Error("Credential scan failed"));

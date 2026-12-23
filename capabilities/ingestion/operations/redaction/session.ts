@@ -1,6 +1,12 @@
 import { Predicate } from "effect";
 import { rootField, type FieldContext } from "../../core/redaction/fields.ts";
-import { detectContext, memberField, numericContext, resultContext } from "./context.ts";
+import {
+  detectContext,
+  memberField,
+  numericContext,
+  resultBlocks,
+  detectBlocks,
+} from "./context.ts";
 import { cleanText } from "../../core/content.ts";
 import { parseLosslessJson } from "../../core/json.ts";
 import { redactSpans, type Detection } from "../../core/redaction/engine.ts";
@@ -24,73 +30,75 @@ function parse(input: string): unknown {
   }
 }
 
-function scalar(value: unknown, fieldContext: FieldContext, scopes: OriginalField[][]): Build {
-  if (value === null || typeof value === "boolean") return () => value;
-  const text = JSON.stringify(value);
-  const field: OriginalField = {
-    text,
-    scalar: true,
-    detections: numericContext(text, fieldContext),
-  };
-  scopes.push([field]);
-  return (render, at) => {
-    const preview = render(field, at);
-    return preview === text ? value : preview;
-  };
-}
-
-// Collect original fields before rendering anything. The temporary builders
-// retain structure and block identity only until this session is assembled.
-async function prepare(input: Input, detect: Detect, scopes: OriginalField[][]) {
+// Keep each field in its original location. Only text blocks from the same
+// MCP result share a scope for matching across field boundaries.
+function extract(input: Input, scopes: OriginalField[][]) {
   const root = input.kind === "text" ? input.input : parse(input.input);
-  const blocks = input.kind === "result" ? await resultContext(root, detect) : undefined;
-
+  const blocks = new Set(
+    input.kind === "result" ? resultBlocks(root).map(({ block }) => block) : [],
+  );
   const blockFields: OriginalField[] = [];
-  if (blocks?.size) scopes.push(blockFields);
+  if (blocks.size) scopes.push(blockFields);
 
-  async function leaf(text: string, fieldContext: FieldContext, context?: Detection[]) {
-    const providers = await detect(text);
-    const detections = [
-      ...providers,
-      ...(context ?? (await detectContext(text, fieldContext, detect))),
-    ];
-    const field = { text, detections };
-    if (context) blockFields.push(field);
+  function leaf(text: string, context: FieldContext, block = false, scalar = false) {
+    const field: OriginalField = { text, context, scalar, detections: [] };
+    if (block) blockFields.push(field);
     else scopes.push([field]);
     return (render: Render, at: string) => render(field, at);
   }
-  async function visit(
-    value: unknown,
-    fieldContext = rootField,
-    context?: Detection[],
-  ): Promise<Build> {
-    if (typeof value === "string") return leaf(value, fieldContext, context);
+
+  function visit(value: unknown, context = rootField, block = false): Build {
+    if (typeof value === "string") return leaf(value, context, block);
+    if (value === null || typeof value === "boolean") return () => value;
     if (Array.isArray(value)) {
-      const items: Build[] = [];
-      for (const item of value) items.push(await visit(item, fieldContext));
+      const items = value.map((item) => visit(item, context));
       return (render, at) => items.map((build, i) => build(render, at + "/" + i));
     }
     if (!Predicate.isObject(value) || JSON.isRawJSON(value)) {
-      return scalar(value, fieldContext, scopes);
+      const text = JSON.stringify(value);
+      const number = leaf(text, context, false, true);
+      return (render, at) => {
+        const preview = number(render, at);
+        return preview === text ? value : preview;
+      };
     }
-    return visitObject(value, fieldContext);
+    return visitObject(value, context);
   }
-  async function visitObject(value: Record<string, unknown>, fieldContext: FieldContext) {
+
+  function visitObject(value: Record<string, unknown>, context: FieldContext) {
     const members: Member[] = [];
     for (const [name, item] of Object.entries(value)) {
       // Even an omitted key can identify a credential copied elsewhere in the session.
       const cleaned = cleanText(name);
-      if (cleaned !== name) await leaf(name, rootField);
-      const key = await leaf(cleaned, rootField);
-      const spans = name === "text" ? blocks?.get(value) : undefined;
+      if (cleaned !== name) leaf(name, rootField);
       members.push({
-        key,
-        build: await visit(item, memberField(value, name, fieldContext), spans),
+        key: leaf(cleaned, rootField),
+        build: visit(item, memberField(value, name, context), name === "text" && blocks.has(value)),
       });
     }
     return objectBuilder(members);
   }
   return visit(root);
+}
+
+async function identify(fields: OriginalField[], detect: Detect) {
+  const blocks =
+    fields.length > 1
+      ? await detectBlocks(
+          fields.map((f) => f.text),
+          detect,
+        )
+      : undefined;
+  for (const [index, field] of fields.entries()) {
+    const { text, context } = field;
+    if (field.scalar) {
+      field.detections = numericContext(text, context);
+      continue;
+    }
+    const providers = await detect(text);
+    const spans = blocks?.[index] ?? (await detectContext(text, context, detect));
+    field.detections = [...providers, ...spans];
+  }
 }
 
 type Member = {
@@ -136,8 +144,8 @@ export async function redactSession(
   { disclosure }: { disclosure?: DisclosureCheck | undefined } = {},
 ) {
   const scopes: OriginalField[][] = [];
-  const builders: Build[] = [];
-  for (const input of inputs) builders.push(await prepare(input, detect, scopes));
+  const builders = inputs.map((input) => extract(input, scopes));
+  for (const fields of scopes) await identify(fields, detect);
   await propagate(scopes, disclosure);
   return { records: builders.map((build, i) => renderRecord(build, inputs[i]!.kind)) };
 }
