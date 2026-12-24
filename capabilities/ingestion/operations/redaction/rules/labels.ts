@@ -20,24 +20,31 @@ export function isResponseCookie(label: string) {
   return /^set-cookie$/i.test(label);
 }
 
+const delimiterPattern = "(?<delimiter>(?<!`)`+|\\*{1,3}|_{1,3})";
+const namePattern = String.raw`(?<name>api key|private key|pre[ -]?shared key|session id|[\w-]+?)`;
+const labelQuotePattern = `(?<labelQuote>["'])`;
+
 // Markdown can wrap the label, the label and colon, or the entire assignment.
-const assignmentLabel =
-  /(?<![\w-])(?<delimiter>(?<!`)`+|\*{1,3}|_{1,3})?(?<name>api key|private key|pre[ -]?shared key|session id|[\w-]+?)(?<labelQuote>["'])?(?<closedBefore>\k<delimiter>)?[ \t]*(?<separator>[:=])(?<closedAfter>\k<delimiter>(?=\s))?\s*/gi;
+const closedBeforePattern = String.raw`(?<closedBefore>\k<delimiter>)`;
+const closedAfterPattern = String.raw`(?<closedAfter>\k<delimiter>(?=\s))`;
+
+const assignmentLabel = new RegExp(
+  String.raw`(?<![\w-])${delimiterPattern}?${namePattern}${labelQuotePattern}?${closedBeforePattern}?[ \t]*(?<separator>[:=])${closedAfterPattern}?\s*`,
+  "gi",
+);
 
 export function* credentialLabels(text: string) {
   for (const match of text.matchAll(assignmentLabel)) {
-    const { delimiter, name, labelQuote, closedBefore, separator, closedAfter } = requiredCapture(
-      match.groups,
-    );
-    const label = withoutCookiePrefix(requiredCapture(name));
+    const parts = requiredCapture(match.groups);
+    const label = withoutCookiePrefix(requiredCapture(parts["name"]));
     const kind = credentialKind(label);
     if (!kind) continue;
-    const wrapper =
-      closedBefore || closedAfter
-        ? undefined
-        : (delimiter ?? openingQuote(text, match.index, labelQuote));
+
+    const closesBeforeValue = [parts["closedBefore"], parts["closedAfter"]].some(Boolean);
+    const opening = parts["delimiter"] ?? openingQuote(text, match.index, parts["labelQuote"]);
+    const wrapper = closesBeforeValue ? undefined : opening;
     const value = valueStart(text, match.index + match[0].length, wrapper);
-    yield { label, kind, separator, ...value } as const;
+    yield { label, kind, separator: parts["separator"], ...value } as const;
   }
 }
 

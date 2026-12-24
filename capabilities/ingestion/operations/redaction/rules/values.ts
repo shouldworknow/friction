@@ -11,13 +11,17 @@ const quotedValues = [
   /(?<stars>\*{1,3})(?!\*)(?<value>[^\r\n]+?)(?<!\*)\k<stars>(?=$|[\s,;&}.!?])/dy,
 ];
 
-// A quoted credential can extend beyond the current prose segment.
+// The text stops at the next JSON document. A quoted value can continue into what remains.
+export type ValuePosition = {
+  text: string;
+  remaining: string;
+  start: number;
+  wrapper: string | undefined;
+};
+
 export function valueAt(
-  text: string,
-  remaining: string,
-  start: number,
+  { text, remaining, start, wrapper }: ValuePosition,
   bare: RegExp,
-  wrapper?: string,
 ): Value | undefined {
   for (const pattern of quotedValues) {
     const quoted = matchAt(pattern, remaining, start);

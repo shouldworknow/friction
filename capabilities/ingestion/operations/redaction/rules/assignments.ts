@@ -3,36 +3,37 @@ import type { Detection } from "../../../core/redaction/engine.ts";
 import { matchAt } from "../spans.ts";
 import { authorization } from "./authorization.ts";
 import { credentialLabels, isAuthorization, isRequestCookie, isResponseCookie } from "./labels.ts";
-import { valueAt, valueDetections } from "./values.ts";
+import { valueAt, valueDetections, type ValuePosition } from "./values.ts";
 
 export function* assignments(text: string, remaining: string): Generator<Detection> {
   for (const { label, kind, separator, start, wrapper } of credentialLabels(text)) {
-    const header = headerText(text, start, wrapper);
+    const position = { text: untilClosingQuote(text, start, wrapper), remaining, start, wrapper };
     const isHeader = separator === ":";
-    if (isAuthorization(label)) {
-      yield* authorization(header, remaining, start, wrapper);
-      if (isHeader) continue;
-    }
+
+    if (isAuthorization(label)) yield* authorization(position);
+    if (isHeader && isAuthorization(label)) continue;
+
     if (isHeader && (isRequestCookie(label) || isResponseCookie(label)))
-      yield* cookieHeader(header, start, isResponseCookie(label));
-    const value = assignedValue(header, remaining, start, wrapper);
+      yield* cookieHeader(position.text, start, isResponseCookie(label));
+
+    const value = assignedValue(position);
     if (value) yield* valueDetections(text, value, kind);
   }
 }
 
-// A quoted header can be followed by more command arguments. Keep those
-// out of the credential even for headers that normally consume a whole line.
-function headerText(text: string, start: number, wrapper?: string) {
+// In curl -H "Authorization: Bearer x" localhost, the header ends at the quote.
+function untilClosingQuote(text: string, start: number, wrapper?: string) {
   if ((wrapper !== '"' && wrapper !== "'") || text[start] === wrapper) return text;
-  const body =
+  const quoted =
     wrapper === '"' ? /(?:\\.|[^"\\\r\n])*"(?=$|[\s|&;<>])/y : /[^'\r\n]*'(?=$|[\s|&;<>])/y;
-  const quoted = matchAt(body, text, start);
-  return quoted ? text.slice(0, start + quoted[0].length - 1) : text;
+  const match = matchAt(quoted, text, start);
+  return match ? text.slice(0, start + match[0].length - 1) : text;
 }
 
-function assignedValue(text: string, remaining: string, start: number, wrapper?: string) {
+function assignedValue(position: ValuePosition) {
+  const { text, remaining, start } = position;
   // A bare password may contain a JSON-looking array. A document at
   // the start of the value belongs to the field traversal instead.
-  const input = start < text.length && remaining[text.length] === "[" ? remaining : text;
-  return valueAt(input, remaining, start, /[^\s,;&}]+/y, wrapper);
+  const continues = start < text.length && remaining[text.length] === "[";
+  return valueAt({ ...position, text: continues ? remaining : text }, /[^\s,;&}]+/y);
 }

@@ -1,16 +1,16 @@
 import type { Detection } from "../../../core/redaction/engine.ts";
 import { captures, matchAt } from "../spans.ts";
-import { valueAt, valueDetections, withAndWithoutPunctuation } from "./values.ts";
+import {
+  valueAt,
+  valueDetections,
+  withAndWithoutPunctuation,
+  type ValuePosition,
+} from "./values.ts";
 
-export function* authorization(
-  text: string,
-  remaining: string,
-  start: number,
-  wrapper?: string,
-): Generator<Detection> {
+export function* authorization(position: ValuePosition): Generator<Detection> {
+  const { text, remaining, start } = position;
   const scheme = matchAt(/(?:bearer|basic)\s+/iy, text, start)?.[0] ?? "";
-  const line = /(?![\w-]+:)[^\r\n]+/y;
-  const value = valueAt(text, remaining, start + scheme.length, line, wrapper);
+  const value = valueAt({ ...position, start: start + scheme.length }, /(?![\w-]+:)[^\r\n]+/y);
   if (!value) return;
   yield* valueDetections(text, value, "credential");
   yield* foldedLines(remaining, value.after);

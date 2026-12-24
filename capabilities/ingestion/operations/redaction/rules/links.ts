@@ -33,7 +33,17 @@ function signatureEnd(text: string, start: number, limit: number, wrapped: boole
   return end;
 }
 
-export function decodeUrlPart(value: string) {
+// A client can echo the original query value or the decoded signature,
+// sometimes without its trailing base64 padding.
+export function signatureCopies(value: string) {
+  return [value, decodeUrlPart(value)].flatMap((copy) => {
+    const unpadded = copy.replace(/(?:%3d|=){1,2}$/i, "");
+    const isPlaceholder = unpadded.trim().length < 4;
+    return isPlaceholder ? [] : [copy, unpadded];
+  });
+}
+
+function decodeUrlPart(value: string) {
   try {
     return decodeURIComponent(value);
   } catch {
