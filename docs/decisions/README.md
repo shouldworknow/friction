@@ -9,7 +9,7 @@ Each page is a lightweight ADR: one decision that would be expensive to reverse 
 
 Keep each section to a few sentences. Don't rewrite an accepted decision. Add a new one that supersedes it and link the two. The [architecture](../architecture.md) says what is built.
 
-Trials behind the first decisions used small, mostly synthetic workloads on Apple silicon.
+Decisions 1 to 12 were made before the repository existed, and their date is when they entered it. Their trials used small, mostly synthetic workloads on Apple silicon.
 
 1. [Build the backend with Effect](0001-effect-backend.md)
 2. [Call models through Effect AI](0002-effect-ai-models.md)

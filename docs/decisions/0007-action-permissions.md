@@ -4,7 +4,7 @@
 
 ## Context
 
-An agent under investigation acts on a real System. Permissions can change during a Run, and what an agent chooses when an Action is restricted is itself worth observing.
+An agent under investigation acts on a real System. Permissions can change during a Run. Hiding a restricted tool would also hide a useful Finding, such as an agent choosing `delete_issue` when it meant `archive_issue`. Simulating a response would invent Feedback.
 
 ## Decision
 

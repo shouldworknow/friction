@@ -4,7 +4,7 @@
 
 ## Context
 
-Friction investigates other MCP servers and offers one of its own. As a client, the official TypeScript SDK preserved tool changes and cancellation over stdio and Streamable HTTP. As a server, Effect MCP reused our schemas and absorbed a contract change without adapter edits. Both trials used controlled fixtures.
+Friction investigates other MCP servers and offers one of its own. As a client, the official TypeScript SDK passed every check. Effect's client missed notifications that tools had changed, and Vercel's left cancelled work running on the server. As a server, Effect MCP absorbed a contract change without adapter edits.
 
 ## Decision
 

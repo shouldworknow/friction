@@ -4,7 +4,7 @@
 
 ## Context
 
-Friction needs its own agent loop across model providers. Effect AI and Vercel AI SDK both passed 25 simulated OpenAI and Anthropic cases. Vercel needed less adapter code. Effect gave the same typed failures for every provider. Live checks covered only successful Anthropic calls.
+Friction has to control what an agent sees, which tools it has and when it stops, so a framework can't own the agent loop. We tried six libraries for the model calls. Only Effect AI and Vercel AI SDK passed all 25 simulated OpenAI and Anthropic cases. Effect gave the same typed failures for every provider. Live checks covered only successful Anthropic calls.
 
 ## Decision
 
