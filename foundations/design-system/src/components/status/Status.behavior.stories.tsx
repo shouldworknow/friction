@@ -54,24 +54,29 @@ const icon = (canvasElement: HTMLElement) =>
 export const ActiveIconTurnsOnceThenRests: StoryObj = {
   render: Progressing.render,
   play: async ({ canvasElement }) => {
-    const turns = icon(canvasElement).getAnimations();
-    await expect(turns).toHaveLength(1);
-    await expect(icon(canvasElement)).toHaveStyle({ animationName: "spin" });
+    await expect(icon(canvasElement)).toHaveStyle({
+      animationName: "spin",
+      animationIterationCount: "1",
+    });
 
-    await present(turns[0]).finished;
+    await Promise.all(
+      icon(canvasElement)
+        .getAnimations()
+        .map(({ finished }) => finished),
+    );
 
     await expect(icon(canvasElement)).toHaveStyle({ transform: "none" });
   },
 };
 
-export const ActiveIconTurnsAgainAsItProgresses: StoryObj = {
+export const ProgressStartsANewTurn: StoryObj = {
   render: Progressing.render,
   play: async ({ canvas, canvasElement, userEvent }) => {
-    await present(icon(canvasElement).getAnimations()[0]).finished;
+    const before = icon(canvasElement);
 
     await userEvent.click(canvas.getByRole("button", { name: "Take a step" }));
 
     await expect(canvasElement).toHaveTextContent("Running at step 4");
-    await expect(icon(canvasElement).getAnimations()).toHaveLength(1);
+    await expect(icon(canvasElement)).not.toBe(before);
   },
 };

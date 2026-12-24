@@ -3,7 +3,6 @@ import { semanticColors } from "../../theme/semantic-colors.ts";
 import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 const illustration = semanticColors.illustration;
-// Object.keys gives plain strings: this narrows them to the roles' names.
 const roles = Object.keys(illustration).filter(
   (role): role is keyof typeof illustration => role in illustration,
 );

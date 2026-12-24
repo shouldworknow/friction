@@ -312,7 +312,7 @@ function Loading({ label, columns, rows = 5 }: TableLoadingProps) {
           colSpan={shown ? undefined : columns}
           className={shown ? tableCell({ kind: "data" }) : styles.status}
         >
-          {/* Assistive technologies announce text added to a status, but not a status added with its text. */}
+          {/* Assistive technologies announce only text added to a status that's already there. */}
           {row === 0 && column === 0 && (
             <span role="status" className={styles.status}>
               {shown && label}
