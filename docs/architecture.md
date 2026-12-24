@@ -38,12 +38,15 @@ When Friction blocks an Action, tell the agent and let it continue. Record the i
 
 - **Durable Investigations** on [Temporal](decisions/0006-temporal.md), with workers in a separate process and Records saved as a Run progresses.
 - **Permission policies** for each environment, [checked before every Action](decisions/0007-action-permissions.md).
+- **Workspace isolation in PostgreSQL**, with [row-level security](decisions/0014-workspace-isolation.md). Today it depends on each query.
 - **Managed environments**, provisioned and cleaned up independently of the agent loop. Limit concurrency in each, because one Run can change what another encounters.
 - **Scenarios in the repository or in Friction**, snapshotted when an Investigation starts.
 - **The web application**, with [TanStack and Redact](decisions/0008-web-application.md), and investigating other web applications with Playwright.
 - **Observability** with [OpenTelemetry, OpenObserve and PostHog](decisions/0010-observability.md).
 - **Distribution and hosting**, from [one application](decisions/0011-local-and-hosted.md). Local Friction will run only while a session is connected, sharing one instance across a repository's worktrees.
 - **Large artifacts** such as screenshots in local files or S3-compatible storage, with retention policies for each kind of Record.
+- **Repeated analysis of [original Records](decisions/0016-original-records.md)** as Friction improves.
+- **Use without [external AI providers](decisions/0015-external-ai-providers.md)**, once the rest works.
 - **Enforced [merge approval](decisions/0012-merge-approval.md).** Today GitHub requires a pull request and passing checks, but no approval.
 
 When you build one of these, move it to [what exists today](#what-exists-today).
