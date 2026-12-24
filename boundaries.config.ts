@@ -22,6 +22,10 @@ export const settings = {
       category: "test",
       pattern: [
         "**/*.{test,spec}.*",
+        // A story's play function tests the component it shows, and Storybook
+        // renders and tests the stories.
+        "**/*.stories.*",
+        "foundations/*/.storybook/**",
         `${roots}/tests/**`,
         ...testHelperPatterns.map((pattern) => `${roots}/${pattern}`),
       ],
@@ -210,6 +214,13 @@ const policies: DependenciesPolicy[] = [
     from: { element: { path: "capabilities/access" } },
     disallow: { to: { element: { path: "capabilities/workspaces" } } },
     message: "Resolve Workspace selections before calling Access. Pass the resolved identity.",
+  },
+  {
+    // Globs skip dot folders, so Storybook's configuration belongs to no package.
+    from: { file: { path: "foundations/design-system/.storybook/**" } },
+    allow: {
+      to: { file: { path: "foundations/design-system/{src,styled-system,.storybook}/**" } },
+    },
   },
   {
     from: { file: { categories: { noneOf: ["test"] } } },

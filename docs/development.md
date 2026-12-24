@@ -83,4 +83,4 @@ Setup installs [Vite+ hooks](../.vite-hooks/) unless Git already uses other hook
 - Run `vp test run tools/docs.test.ts` to check local Markdown links, heading anchors and observation filenames. Guides under `docs/` must be reachable by following links from `README.md` or `AGENTS.md`. Individual [observations](observations/) are exempt.
 - Run `vp test run tools/safeguards.test.ts tools/module-boundaries.test.ts` to exercise verification and import rules in disposable workspaces.
 - Test commit and PR title rules with `vp test run tools/commit-message.test.ts`.
-- When updating Vite+, update `vite-plus` and match `@vitest/coverage-v8` in the [dependency catalog](../pnpm-workspace.yaml) to the Vitest version shown by `vp --version`, and update `VP_VERSION` and its installer SHA-256 `checksum` in [`setup`](../setup).
+- When updating Vite+, update `vite-plus` and match `@vitest/coverage-v8` and `@vitest/browser-playwright` in the [dependency catalog](../pnpm-workspace.yaml) to the Vitest version shown by `vp --version`, and update `VP_VERSION` and its installer SHA-256 `checksum` in [`setup`](../setup).

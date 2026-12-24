@@ -7,6 +7,7 @@ packages:
   - interfaces/*
 
 catalog:
+  "@base-ui/react": 1.10.0
   "@boundaries/config": 1.0.3
   "@boundaries/policies": 1.1.0
   "@commitlint/cli": 21.3.0
@@ -17,9 +18,21 @@ catalog:
   "@embedded-postgres/darwin-x64": 18.7.0-beta.19
   "@embedded-postgres/linux-arm64": 18.7.0-beta.19
   "@embedded-postgres/linux-x64": 18.7.0-beta.19
+  "@fontsource/ibm-plex-mono": 5.3.2
+  "@fontsource/ibm-plex-sans": 5.3.1
   "@modelcontextprotocol/sdk": 1.32.3
+  "@oxlint/plugins": 1.98.0
+  "@pandacss/dev": 2.7.0
+  "@pandacss/preset-base": 2.7.0
+  "@storybook/addon-a11y": 11.0.7
+  "@storybook/addon-docs": 11.0.7
+  "@storybook/addon-vitest": 11.0.7
+  "@storybook/react-vite": 11.0.7
   "@types/node": 26.6.12
   "@types/pg": 8.23.1
+  "@types/react": 19.3.4
+  "@types/react-dom": 19.3.0
+  "@vitest/browser-playwright": 5.1.2
   "@vitest/coverage-v8": 5.1.2
   drizzle-kit: 0.31.11
   drizzle-orm: 0.45.4
@@ -30,11 +43,16 @@ catalog:
   github-slugger: 2.0.0
   kysely-codegen: 0.20.0
   kysely: 0.29.10
+  lucide-react: 1.94.0
   mdast-util-from-markdown: 2.1.0
   mdast-util-to-string: 4.0.0
   opensrc: 0.7.3
   pg: 8.23.1
+  playwright: 1.63.0
+  react-dom: 19.3.1
+  react: 19.3.1
   squawk-cli: 2.75.0
+  storybook: 11.0.7
   typescript: 7.1.2
   unist-util-visit: 5.2.0
   vite-plus: 1.11.1
@@ -50,7 +68,9 @@ saveExact: true
 minimumReleaseAge: 1440
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
+# These ship prebuilt binaries, so their install scripts are unnecessary.
 allowBuilds:
+  "@parcel/watcher": false
   esbuild: false
   "@embedded-postgres/darwin-arm64": false
   "@embedded-postgres/darwin-x64": false
@@ -58,3 +78,7 @@ allowBuilds:
   "@embedded-postgres/linux-x64": false
   # The package already includes the native binaries.
   opensrc: false
+# Bundled agent skills need approval. Panda's are pinned with its version and teach its v2 API.
+permissions:
+  "@pandacss/dev":
+    skills: true

@@ -17,7 +17,9 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    # Story tests run one file at a time in three browsers, which takes about
+    # 9 minutes on 4 cores.
+    timeout-minutes: 20
     env:
       VP_HOME: ${{ github.workspace }}/.vite-plus
     steps:
@@ -50,3 +52,14 @@ jobs:
 
       - name: Verify workspace
         run: vp run verify
+
+      - name: Upload screenshot diffs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshot-diffs
+          path: .vitest/attachments/
+          # The directory is hidden, which the action skips unless told otherwise.
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
