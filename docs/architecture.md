@@ -8,7 +8,7 @@ One local Node.js process serves the CLI's API and an MCP server. It starts and 
 
 Agent execution and analysis work only in the [Harbor example](../examples/harbor/README.md). It saves its Records to files, separately from the application's database. The analyst runs in Codex CLI.
 
-There is no web application yet, only its [design system](design-system.md).
+There is no web application yet, only its [design system](../foundations/design-system/README.md).
 
 ## Design rules
 

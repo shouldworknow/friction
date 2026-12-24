@@ -33,7 +33,7 @@ All worktrees share this [keychain](https://fnox.jdx.dev/providers/keychain) ent
 | `vp test run <path>` | Run some tests once                                                      |
 | `vp run verify`      | Everything CI runs, except screenshots. Run it before requesting review. |
 
-To compare screenshots locally, start the [reference browser](design-system.md#documentation).
+To compare screenshots locally, start the [reference browser](../foundations/design-system/README.md#check-how-it-looks).
 
 To check whether your tests would catch a mistake, commit your changes and run `vp exec fallow mutation --base origin/main`. It makes small changes to the code you changed and reports the ones no test notices. Add `--plan` to see them without running tests, or `--max-mutants <n>` to limit a long run.
 

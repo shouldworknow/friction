@@ -7,7 +7,7 @@ Friction helps developers understand and improve how humans and AI agents experi
 Before substantive work, read the [engineering principles](docs/engineering.md) and [glossary](docs/glossary.md). Apply the principles and use the domain language consistently.
 
 - [Product](docs/product.md) for the vision and success criterion. [Strategy](docs/strategy.md) for priorities and direction.
-- [Experience](docs/experience.md) for interactions and communication. [Design system](docs/design-system.md) for the visual language and how the interface is built.
+- [Experience](docs/experience.md) for interactions and communication. [Design system](foundations/design-system/README.md) for its components and visual rules.
 - [Architecture](docs/architecture.md) for system boundaries, implementation choices and what is built today.
 - [Development guide](docs/development.md) for setting up, checking and submitting a change. [Codebase design](docs/codebase.md) for where it belongs.
 - [End-to-end prototype](docs/prototype.md) for the initial product experiment and its success criteria.
