@@ -5,7 +5,7 @@ import type { ImportRequest, Summary } from "./contract.ts";
 
 export const importService = Effect.fn(function* () {
   const imports = yield* openCodexImports();
-  return Effect.fn(function* (request: ImportRequest, developer: Developer) {
+  return Effect.fn(function* (request: typeof ImportRequest.Type, developer: Developer) {
     const authorize = (id: string) => developer.authorize("ingestion.importCodex", id);
     if (request.action !== "preview") return yield* imports.review(authorize, request);
     const summary = yield* imports.preview(

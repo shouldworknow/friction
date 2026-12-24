@@ -3,8 +3,8 @@ import { Schema } from "effect";
 const projectKey = Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/));
 const name = Schema.String;
 export const WorkspaceSelection = Schema.Union([
-  Schema.Struct({ projectKey }),
-  Schema.Struct({ name: Schema.NonEmptyString }),
+  Schema.Struct({ type: Schema.tagDefaultOmit("project"), projectKey }),
+  Schema.Struct({ type: Schema.tagDefaultOmit("name"), name: Schema.NonEmptyString }),
 ]);
 
 export const Operation = Schema.Union([

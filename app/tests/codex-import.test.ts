@@ -99,14 +99,14 @@ async function openImports() {
         imports.preview(
           developer.installation("workspaces.resolve"),
           authorize,
-          { name },
+          { type: "name", name },
           transcript,
         ),
       );
 
     function previewFile(contents: string) {
       writeFileSync(path, contents);
-      return preview({ path });
+      return preview({ type: "file", path });
     }
 
     async function review(contents: string) {
@@ -148,7 +148,7 @@ test.for([
 
   await expect(
     // @ts-expect-error Both the type and the runtime check must reject unrelated permissions.
-    workspace.preview({ path: "missing" }, () => permission),
+    workspace.preview({ type: "file", path: "missing" }, () => permission),
   ).rejects.toMatch(/developer/i);
 });
 
@@ -165,7 +165,7 @@ test("a session can be selected by its ID", async ({ onTestFinished }) => {
   );
   const workspace = await imports.createWorkspace();
 
-  expect(await workspace.preview({ sessionId })).toMatchObject({
+  expect(await workspace.preview({ type: "session", sessionId })).toMatchObject({
     outcome: "created",
     sessionId,
     servers: ["rail"],
@@ -319,7 +319,7 @@ test("permission for another Workspace is checked before the transcript is opene
   const other = await imports.createWorkspace();
 
   await expect(
-    workspace.preview({ path: "missing" }, () => authorizeImport(other.id)),
+    workspace.preview({ type: "file", path: "missing" }, () => authorizeImport(other.id)),
   ).rejects.toMatch(/authorization/i);
 });
 

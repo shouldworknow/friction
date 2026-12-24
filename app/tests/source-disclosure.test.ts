@@ -218,7 +218,7 @@ test("a preview can't skip the check", async () => {
   const permission = developer.authorize("ingestion.importCodex", workspace.id);
 
   // @ts-expect-error A preview must always supply the session credential check.
-  const unchecked = previewSource(permission, { name: workspace.name }, conversation);
+  const unchecked = previewSource(permission, { type: "name", name: workspace.name }, conversation);
 
   await expect(database.run(unchecked)).rejects.toBe(cannotCheck);
 });

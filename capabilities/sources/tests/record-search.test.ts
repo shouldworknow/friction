@@ -116,3 +116,8 @@ test("an interruption has nothing to search", () => {
   const omission = { kind: "omission", turn: 1, line: 1, reason: "interrupted" } as const;
   expect(searchRecord("interrupted", omission)).toBeUndefined();
 });
+
+test("a truncated payload that isn't a preview is searched as it is", () => {
+  const record = { ...feedback, truncated: true, originalBytes: 5000000 } as const;
+  expect(searchRecord("IssueId", record)?.hits[0]?.contentOffset).toBe(2);
+});

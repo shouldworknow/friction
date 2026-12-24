@@ -10,8 +10,8 @@ export const ImportRequest = Schema.Union([
     action: Schema.Literal("preview"),
     selection: WorkspaceSelection,
     transcript: Schema.Union([
-      Schema.Struct({ sessionId: uuid }),
-      Schema.Struct({ path: Schema.NonEmptyString }),
+      Schema.Struct({ type: Schema.tagDefaultOmit("session"), sessionId: uuid }),
+      Schema.Struct({ type: Schema.tagDefaultOmit("file"), path: Schema.NonEmptyString }),
     ]),
   }),
   Schema.Struct({ action: Schema.Literal("inspect"), previewId: uuid, offset: count }),
@@ -19,7 +19,7 @@ export const ImportRequest = Schema.Union([
   Schema.Struct({ action: Schema.Literal("cancel"), previewId: uuid }),
   Schema.Struct({ action: Schema.Literal("continue"), previewId: uuid }),
 ]);
-export type ImportRequest = typeof ImportRequest.Type;
+export type ImportRequest = typeof ImportRequest.Encoded;
 
 export const Summary = Schema.Struct({
   workspace: Schema.String,

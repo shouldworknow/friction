@@ -1,10 +1,13 @@
 import { constants, open, readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
+import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
-export type CodexSelection = { sessionId: string } | { path: string };
+export type CodexSelection =
+  | { type: "session"; sessionId: string }
+  | { type: "file"; path: string };
 
 export class CodexSelectionError extends Error {}
 
@@ -69,32 +72,35 @@ function defaultCodexHome() {
   return join(homedir(), ".codex");
 }
 
-export async function readCodexTranscript(
-  selection: CodexSelection,
-  codexHome = defaultCodexHome(),
-): Promise<string> {
-  const path =
-    "path" in selection ? selection.path : await rolloutPath(selection.sessionId, codexHome);
+async function readTranscript(path: string) {
   if (path.toLowerCase().endsWith(".jsonl.zst"))
     throw new CodexSelectionError(
       "Compressed Codex session. Provide an uncompressed JSONL transcript.",
     );
   const bytes = await readTranscriptFile(path);
-  let transcript: string;
   try {
-    transcript = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
     throw new CodexSelectionError("Expected a UTF-8 Codex transcript.");
   }
-  if ("sessionId" in selection) {
-    const header = decodeHeader(transcript.split("\n", 1)[0]);
-    if (
-      Option.isNone(header) ||
-      header.value.payload.id.toLowerCase() !== selection.sessionId.toLowerCase()
-    )
-      throw new CodexSelectionError(
-        "Codex transcript metadata does not match the selected session.",
-      );
-  }
+}
+
+async function readSession(sessionId: string, codexHome: string) {
+  const transcript = await readTranscript(await rolloutPath(sessionId, codexHome));
+  const header = decodeHeader(transcript.split("\n", 1)[0]);
+  if (Option.isNone(header) || header.value.payload.id.toLowerCase() !== sessionId.toLowerCase())
+    throw new CodexSelectionError("Codex transcript metadata does not match the selected session.");
   return transcript;
+}
+
+export function readCodexTranscript(
+  selection: CodexSelection,
+  codexHome = defaultCodexHome(),
+): Promise<string> {
+  return Match.value(selection).pipe(
+    Match.discriminatorsExhaustive("type")({
+      session: ({ sessionId }) => readSession(sessionId, codexHome),
+      file: ({ path }) => readTranscript(path),
+    }),
+  );
 }

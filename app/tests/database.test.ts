@@ -45,7 +45,9 @@ test("adding Sources preserves Workspace links and grants across upgrades and re
   );
 
   const verify = Effect.gen(function* () {
-    expect(yield* resolveWorkspace({ projectKey: "project" })).toEqual(before.workspace);
+    expect(yield* resolveWorkspace({ type: "project", projectKey: "project" })).toEqual(
+      before.workspace,
+    );
     expect(yield* findAccess("token-hash")).toEqual(before.grant);
     expect(yield* listSources(before.workspace.id)).toEqual([]);
     const sql = yield* SqlClient.SqlClient;

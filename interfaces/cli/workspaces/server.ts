@@ -28,13 +28,13 @@ export const manageWorkspaces = Effect.fn(function* (
         input.name,
       );
     case "link": {
-      const { id } = yield* resolve({ name: input.name });
+      const { id } = yield* resolve({ type: "name", name: input.name });
       return yield* linkWorkspace(developer.authorize("workspaces.link", id), input.projectKey);
     }
     case "resolve":
-      return yield* resolve({ projectKey: input.projectKey });
+      return yield* resolve({ type: "project", projectKey: input.projectKey });
     case "select":
-      return yield* resolve({ name: input.name });
+      return yield* resolve({ type: "name", name: input.name });
     default:
       throw new Error("Unknown Workspace operation.");
   }

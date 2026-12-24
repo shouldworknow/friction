@@ -1,21 +1,29 @@
 import { lockGrants } from "@friction/access/locks";
-import { Effect } from "effect";
+import { Effect, Match } from "effect";
 import { lockProjectLink, lockWorkspaceRow } from "../persistence/workspaces.ts";
 import { lookup, workspaceName, type WorkspaceSelection } from "./workspaces.ts";
 
-// The caller owns the transaction. A project may have been relinked since resolution.
-export const lockWorkspace = Effect.fn(function* (
-  workspaceId: string,
-  selection?: WorkspaceSelection,
-) {
-  if (selection && "projectKey" in selection) {
-    const [linked] = yield* lockProjectLink(selection.projectKey);
-    if (linked?.workspace_id !== workspaceId) return false;
-  }
-  const name = selection && "name" in selection ? yield* workspaceName(selection.name) : undefined;
+// The caller owns the transaction.
+export const lockWorkspace = Effect.fn(function* (workspaceId: string, name?: string) {
   const [workspace] = yield* lockWorkspaceRow(workspaceId, name);
   return workspace !== undefined;
 });
+
+// A project may have been relinked since resolution.
+const lockLinkedWorkspace = Effect.fn(function* (workspaceId: string, projectKey: string) {
+  const [linked] = yield* lockProjectLink(projectKey);
+  if (linked?.workspace_id !== workspaceId) return false;
+  return yield* lockWorkspace(workspaceId);
+});
+
+export const lockSelection = (workspaceId: string, selection: WorkspaceSelection) =>
+  Match.value(selection).pipe(
+    Match.discriminatorsExhaustive("type")({
+      project: ({ projectKey }) => lockLinkedWorkspace(workspaceId, projectKey),
+      name: ({ name }) =>
+        Effect.flatMap(workspaceName(name), (valid) => lockWorkspace(workspaceId, valid)),
+    }),
+  );
 
 export const lockSelectedWorkspace = Effect.fn(function* (
   workspaceId: string,
@@ -24,7 +32,7 @@ export const lockSelectedWorkspace = Effect.fn(function* (
   const workspace = yield* lookup(selection);
   // FOR UPDATE blocks new grants. Defer locking existing grants so revocations
   // can still complete while the caller inspects the Workspace.
-  if (workspace.id !== workspaceId || !(yield* lockWorkspace(workspaceId, selection)))
+  if (workspace.id !== workspaceId || !(yield* lockSelection(workspaceId, selection)))
     return undefined;
   return {
     workspace,

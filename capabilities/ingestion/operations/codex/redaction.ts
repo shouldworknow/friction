@@ -1,4 +1,5 @@
 import type { RedactedRecord, SourceImport } from "@friction/sources/core";
+import { parseLosslessJson } from "../../core/json.ts";
 import { limitedPayload, message, type CapturedRecord } from "./content.ts";
 import {
   redactionVersion,
@@ -65,7 +66,10 @@ function assemble(record: CapturedRecord, fields: Session["records"]): RedactedR
     case "feedback": {
       const payload =
         fields.length === 2
-          ? '{"result":' + preview(0) + ',"error":' + preview(1) + "}"
+          ? JSON.stringify({
+              result: parseLosslessJson(preview(0)),
+              error: parseLosslessJson(preview(1)),
+            })
           : preview(0);
       return {
         ...location,

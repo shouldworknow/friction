@@ -259,13 +259,13 @@ describe("session isolation with Kingfisher", () => {
       const first = [request("one", echo), finish("one", "OK")];
       using initial = new DisclosureCheck();
       writeFileSync(path, transcript(...first));
-      const original = await prepareCodexImport({ path }, scanner.detect, initial);
+      const original = await prepareCodexImport({ type: "file", path }, scanner.detect, initial);
       expect(original.source.records[0]).toMatchObject({ text: echo });
       expect(await initial.matches(echo, false)).toBe(false);
 
       using resumed = new DisclosureCheck();
       writeFileSync(path, transcript(...first, ...events, finish("two", "Done")));
-      const next = await prepareCodexImport({ path }, scanner.detect, resumed);
+      const next = await prepareCodexImport({ type: "file", path }, scanner.detect, resumed);
       expect(next.source.records).toMatchObject([
         { text: "Retry [REDACTED] after 30s" },
         { text: "OK" },

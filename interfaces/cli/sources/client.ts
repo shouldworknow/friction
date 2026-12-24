@@ -2,7 +2,8 @@ import { parseRecordRef } from "@friction/sources/core";
 import { Effect, Schema } from "effect";
 import { developerRequest } from "../developer-client.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
-import { displayRecords, recordScreens, visible } from "../record-display.ts";
+import { fields, indent, lines, type Output, sections, text } from "../output.ts";
+import { displayRecords, recordScreens } from "../record-display.ts";
 import {
   sourcesPath,
   Catalog,
@@ -46,26 +47,26 @@ function parse(args: readonly string[]) {
 
 function describe(source: (typeof Details.Type)["source"]) {
   const { id, externalId, recordCount, startedAt, endedAt, servers } = source;
-  const time = [...new Set([startedAt, endedAt])].flatMap((stamp) =>
-    stamp ? [visible(stamp)] : [],
-  );
-  return [
-    `Source ${id} · ${recordCount} ${recordCount === 1 ? "Record" : "Records"}`,
-    "  Codex session " + externalId,
-    time.length ? "  " + time.join(" – ") : undefined,
-    servers.length ? "  MCP servers  " + servers.map(visible).join(", ") : undefined,
-  ]
-    .filter(Boolean)
-    .join("\n");
+  const times = [...new Set([startedAt, endedAt])].filter((time) => time !== null);
+  return lines([
+    text`Source ${id} · ${recordCount} ${recordCount === 1 ? "Record" : "Records"}`,
+    indent(
+      lines([
+        fields({ "Codex session": externalId }),
+        times.length > 0 && text`${times.join(" – ")}`,
+        servers.length > 0 && fields({ "MCP servers": servers.join(", ") }),
+      ]),
+    ),
+  ]);
 }
 
 function list({ workspace, sources }: typeof Catalog.Type) {
-  if (!sources.length) return "No Sources in Workspace " + workspace + ".";
-  return ["Workspace " + workspace, ...sources.map(describe)].join("\n\n");
+  if (!sources.length) return text`No Sources in Workspace ${workspace}.`;
+  return sections([text`Workspace ${workspace}`, ...sources.map(describe)]);
 }
 
 function heading({ workspace, source }: typeof Details.Type) {
-  return "Workspace " + workspace + "\n\n" + describe(source);
+  return sections([text`Workspace ${workspace}`, describe(source)]);
 }
 
 type Range = { position: number; through: number };
@@ -93,7 +94,7 @@ const printRecords = Effect.fn(function* (
     output.push(displayRecords(position, records));
     position += records.length;
   }
-  return output.join("\n\n");
+  return sections(output);
 });
 
 const browseRecords = Effect.fn(function* (
@@ -102,21 +103,21 @@ const browseRecords = Effect.fn(function* (
   { position: first, through }: Range,
   ask: Ask,
 ) {
-  let introduction = heading(details) + "\n\n";
+  let introduction: Output | undefined = heading(details);
   let position = first;
   while (true) {
     const records = yield* read({ position, through });
     const screens = recordScreens(position, records);
     position += records.length;
 
-    for (const [index, { text }] of screens.entries()) {
-      const screen = introduction + text;
-      introduction = "";
+    for (const [index, { text: shown }] of screens.entries()) {
+      const screen = sections([introduction, shown]);
+      introduction = undefined;
       const lastScreen = position > through && index === screens.length - 1;
       if (lastScreen) return screen;
 
-      const answer = yield* ask(screen + "\n\n[n]ext · [Enter] close\n");
-      if (!wantsNext(answer)) return "Closed Source " + details.source.id + ".";
+      const answer = yield* ask(sections([screen, text`[n]ext · [Enter] close\n`]));
+      if (!wantsNext(answer)) return text`Closed Source ${details.source.id}.`;
     }
   }
 });
@@ -134,14 +135,14 @@ const remove = Effect.fn(function* (
   if (!ask) return yield* Effect.fail("Removing a Source requires an interactive terminal.");
   const { id, recordCount } = details.source;
   const answer = yield* ask(
-    [
+    lines([
       heading(details),
-      "Removing this Source deletes its Records and invalidates their citations.",
-      "The original transcript and copies in other Workspaces will stay intact.",
-      `Type remove to delete ${id} from Workspace ${details.workspace} · [Enter] cancel\n`,
-    ].join("\n"),
+      text`Removing this Source deletes its Records and invalidates their citations.`,
+      text`The original transcript and copies in other Workspaces will stay intact.`,
+      text`Type remove to delete ${id} from Workspace ${details.workspace} · [Enter] cancel\n`,
+    ]),
   );
-  if (answer.trim() !== "remove") return "Cancelled. The Source was kept.";
+  if (answer.trim() !== "remove") return text`Cancelled. The Source was kept.`;
   const unavailable = uncertainChange(settings, details.workspace);
   const response = yield* requestSources(
     settings,
@@ -156,7 +157,7 @@ const remove = Effect.fn(function* (
   yield* Schema.decodeUnknownEffect(Schema.Struct({ removed: Schema.Literal(id) }))(response).pipe(
     Effect.mapError(() => unavailable),
   );
-  return `Removed ${id} and ${recordCount} Records from Workspace ${details.workspace}.`;
+  return text`Removed ${id} and ${recordCount} Records from Workspace ${details.workspace}.`;
 });
 
 export const sourcesCommand = Effect.fn(function* (
@@ -182,7 +183,7 @@ export const sourcesCommand = Effect.fn(function* (
   if (command.action === "remove") return yield* remove(settings, selection, details, prompt);
   const { position } = command;
   if (position !== undefined && position > details.source.recordCount)
-    return yield* Effect.fail(`Record R${position} not found.\n${heading(details)}`);
+    return yield* Effect.fail(lines([text`Record R${position} not found.`, heading(details)]));
 
   const range =
     position === undefined

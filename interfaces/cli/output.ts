@@ -1,0 +1,73 @@
+import { Brand } from "effect";
+
+/**
+ * Text that's safe to print. Recorded text can hold control codes that move
+ * the cursor or hide what's on screen, so never cast a string to this type.
+ */
+export type Output = string & Brand.Brand<"Output">;
+const output = Brand.nominal<Output>();
+
+type Optional = Output | false | undefined;
+
+export function text(literals: TemplateStringsArray, ...values: (string | number)[]) {
+  return output(String.raw({ raw: literals }, ...values.map((value) => clean(String(value)))));
+}
+
+export function fields(values: { [label: string]: string | number | undefined }) {
+  const labelWidth = "Codex session".length;
+  return lines(
+    Object.entries(values).map(
+      ([label, value]) => value !== undefined && text`${label.padEnd(labelWidth)} ${value}`,
+    ),
+  );
+}
+
+export const inline = (parts: Optional[]) => join(parts, " · ");
+export const lines = (parts: Optional[]) => join(parts, "\n");
+export const sections = (parts: Optional[]) => join(parts, "\n\n");
+
+function join(parts: Optional[], separator: string) {
+  return output(parts.filter((part) => part !== undefined && part !== false).join(separator));
+}
+
+export function trustedLines(value: string) {
+  return lines(value.split("\n").map((line) => text`${line}`));
+}
+
+export function indent(block: Output) {
+  return lines(block.split("\n").map((line) => text`  ${line}`));
+}
+
+function clean(value: string) {
+  return value.replaceAll(
+    /[\p{Cc}\p{Bidi_Control}\p{Zl}\p{Zp}]/gu,
+    (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, "0")}`,
+  );
+}
+
+const screenSize = 4096;
+const screenLines = 40;
+
+export function fitTogether(first: Output, second: Output) {
+  return (
+    sections([first, second]).length <= screenSize &&
+    lines([first, second]).split("\n").length <= screenLines
+  );
+}
+
+export function splitScreens(block: Output) {
+  const screens: Output[] = [];
+  let start = 0;
+  let lineCount = 0;
+  for (let i = 0; i < block.length; i++) {
+    if (block[i] === "\n") lineCount++;
+    if (i + 1 - start >= screenSize || lineCount >= screenLines) {
+      const end = i + ((block.codePointAt(i) ?? 0) > 0xffff ? 2 : 1);
+      screens.push(output(block.slice(start, end)));
+      start = end;
+      lineCount = 0;
+    }
+  }
+  if (start < block.length) screens.push(output(block.slice(start)));
+  return screens;
+}

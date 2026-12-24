@@ -5,7 +5,10 @@ import { fillPage } from "@friction/sources/core";
 import { Effect } from "effect";
 import type { SourcesRequest } from "./contract.ts";
 
-export const manageSources = Effect.fn(function* (request: SourcesRequest, developer: Developer) {
+export const manageSources = Effect.fn(function* (
+  request: typeof SourcesRequest.Type,
+  developer: Developer,
+) {
   const { id: workspaceId, name: workspace } = yield* resolveWorkspace(
     developer.installation("workspaces.resolve"),
     request.selection,
