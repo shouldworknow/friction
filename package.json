@@ -6,6 +6,7 @@
     "dev": "node app/entrypoints/dev.ts",
     "friction": "node app/entrypoints/cli.ts",
     "storybook": "vp run --filter @friction/design-system storybook",
+    "export-design-system": "vp run --filter @friction/design-system export",
     "investigate": "node examples/harbor/execution/cli.ts",
     "analyze": "node examples/harbor/analysis/cli.ts",
     "compare": "node examples/harbor/analysis/cli.ts compare",

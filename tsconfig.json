@@ -51,5 +51,6 @@
     "boundaries.plugin.ts",
     "vite.config.ts",
     "commitlint.config.ts"
-  ]
+  ],
+  "exclude": ["**/node_modules", "foundations/design-system/export/output"]
 }

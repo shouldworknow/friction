@@ -86,3 +86,7 @@ node tools/reference-browser.ts
 Set `FRICTION_REFERENCE_BROWSER` to the endpoint it prints, which contains a secret. Add `stop` to the command to stop it. It runs for amd64, and we haven't confirmed that Apple silicon renders the same.
 
 After an intended change, run `vp test run --update` and review every changed image. It can update all stories even when you give it a path. When CI fails, download its `screenshot-diffs` artifact.
+
+## Use it outside this repository
+
+`vp run export-design-system` writes the design system to `export/output/` as a Design System artifact for Claude, so people and agents can design with its real tokens and components. It comes from the code and the rules on this page. What only its readers need is written in `export/`.
