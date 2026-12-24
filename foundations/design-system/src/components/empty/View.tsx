@@ -19,7 +19,6 @@ interface ViewProps {
   detail?: string | undefined;
 }
 
-// A plain, small button, beside the action, that opens the details.
 const detailsButton = button({ size: "small", emphasis: "plain" });
 
 interface MoreProps {
@@ -28,8 +27,6 @@ interface MoreProps {
   detail: string | undefined;
 }
 
-// Its action and the button for its details on one row, and the details
-// beneath, laid out as the state's own parts.
 function More({ styles, action, detail }: MoreProps) {
   return (
     <Collapsible.Root className={styles.more}>
@@ -60,20 +57,14 @@ function More({ styles, action, detail }: MoreProps) {
   );
 }
 
-/**
- * What every empty state shows: its words, beneath its scene on a page, or in
- * a row inline, and marked with the error's icon beside its title where it's
- * a failure. Its action and the button that opens its details share a row,
- * and the details open beneath, in a quiet panel.
- */
 export function View({ situation, layout, scene, title, description, action, detail }: ViewProps) {
   const resolved = layout ?? use(DefaultLayout);
   const failure = situation === "failure";
   const styles = empty({ layout: resolved, tone: failure ? "error" : "quiet" });
-  const page = resolved === "page";
+  const isPage = resolved === "page";
   return (
     <div className={styles.root}>
-      {page && scene && <Drawing scene={scene} className={styles.drawing} />}
+      {isPage && scene && <Drawing scene={scene} className={styles.drawing} />}
       <div className={styles.words}>
         <p className={styles.title}>
           {failure && (

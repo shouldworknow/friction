@@ -6,9 +6,5 @@ import { createContext } from "react";
  */
 export type EmptyLayout = "page" | "inline";
 
-/**
- * The layout an empty state takes when none is given: inline within a part of
- * a view that says so, such as a table's message, otherwise a page. It lives
- * apart from the empty state, so a table can set it without loading scenes.
- */
+// Apart from the empty state, so a table can set it without loading scenes.
 export const DefaultLayout = createContext<EmptyLayout>("page");

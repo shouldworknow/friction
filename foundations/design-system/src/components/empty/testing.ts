@@ -1,35 +1,30 @@
 import { expect } from "storybook/test";
 
-import { resolvedColor, systemColor, whenForced, present } from "../testing.ts";
+import { part, present, resolvedColor, systemColor, whenForced } from "../testing.ts";
 
-/**
- * Checks a page's scene: it starts where the words beneath start and is as
- * wide as them, it paints its faces from the theme, or the canvas in forced
- * colors, and it leaves its shading and texture out in forced colors.
- */
 export async function expectDrawingInPlace(canvasElement: HTMLElement) {
-  const drawing = present(canvasElement.querySelector(".empty__drawing"));
-  const scene = present(drawing.querySelector("svg")).getBoundingClientRect();
-  const words = present(canvasElement.querySelector(".empty__words")).getBoundingClientRect();
-  await expect(Math.abs(scene.left - words.left)).toBeLessThan(1);
-  await expect(
-    Math.abs(
-      scene.right -
-        present(canvasElement.querySelector(".empty__root")).getBoundingClientRect().right +
-        paddingOf(canvasElement),
-    ),
-  ).toBeLessThan(1);
-  await expect(getComputedStyle(present(drawing.querySelector('[data-fill="soil"]'))).fill).toBe(
-    whenForced(systemColor("Canvas"), resolvedColor("illustration.soil", canvasElement)),
-  );
-  await expect(getComputedStyle(present(drawing.querySelector("[data-hidden]"))).display).toBe(
-    whenForced("none", "inline"),
-  );
+  await expectAsWideAsTheWords(canvasElement);
+  await expectPaintedFromTheTheme(canvasElement);
 }
 
-// The space between the block's edge and what it says.
-function paddingOf(canvasElement: HTMLElement): number {
-  return Number.parseFloat(
-    getComputedStyle(present(canvasElement.querySelector(".empty__root"))).paddingInlineEnd,
+async function expectAsWideAsTheWords(canvasElement: HTMLElement) {
+  const root = present(canvasElement.querySelector(part("empty", "root")));
+  const words = present(canvasElement.querySelector(part("empty", "words")));
+  const scene = present(canvasElement.querySelector(`${part("empty", "drawing")} svg`));
+  const { left, right } = scene.getBoundingClientRect();
+  const contentRight =
+    root.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(root).paddingInlineEnd);
+
+  await expect(Math.abs(left - words.getBoundingClientRect().left)).toBeLessThan(1);
+  await expect(Math.abs(right - contentRight)).toBeLessThan(1);
+}
+
+async function expectPaintedFromTheTheme(canvasElement: HTMLElement) {
+  const soil = present(canvasElement.querySelector('[data-fill="soil"]'));
+  const shading = present(canvasElement.querySelector("[data-hidden]"));
+
+  await expect(getComputedStyle(soil).fill).toBe(
+    whenForced(systemColor("Canvas"), resolvedColor("illustration.soil", canvasElement)),
   );
+  await expect(getComputedStyle(shading).display).toBe(whenForced("none", "inline"));
 }

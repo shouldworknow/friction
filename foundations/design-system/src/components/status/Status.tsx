@@ -22,9 +22,8 @@ export interface StatusProps {
 const icons = {
   waiting: CircleDashed,
   active: LoaderCircle,
-  // A full circle rather than a check: being done isn't succeeding.
+  // Not a check: being done isn't succeeding.
   done: CircleDot,
-  // The shape of a warning, as in a notice.
   attention: TriangleAlert,
 } as const;
 
@@ -67,7 +66,7 @@ export function Status({ kind, children, detail, progress }: StatusProps) {
   const styles = statusRecipe({ kind });
   return (
     <span className={styles.root}>
-      {/* A new element as it progresses, so its turn starts again. */}
+      {/* A new key restarts the turn. */}
       <span key={kind === "active" ? progress : undefined} className={styles.icon}>
         <Icon icon={icons[kind]} />
       </span>

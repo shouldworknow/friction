@@ -1,8 +1,6 @@
 import { focusEdge } from "../../theme/focus.ts";
 import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-// How far an edge fades where there's more to see: as far as there is, up to
-// a few lines' worth, so it fades in as a person starts to scroll.
 const fade = (edge: "start" | "end") =>
   `min(var(--scroll-area-overflow-y-${edge}), token(spacing.6))`;
 
@@ -11,20 +9,15 @@ export const scrollArea = defineStrictSlotRecipe({
   description: "Content that scrolls within a popup or a panel, with a thin bar while in use.",
   slots: ["root", "viewport", "scrollbar", "thumb"],
   base: {
-    // Takes the height it's given, such as a popup's, and no more: a flex
-    // column's share, or else its parent's height. Focused, the region marks
-    // its leading edge here, outside the fade, which would fade it too.
     root: {
       display: "flex",
       flexDirection: "column",
       flex: "1",
       minHeight: "0",
       maxHeight: "full",
+      // Not on the viewport, whose mask would fade it.
       "&:has(> :focus-visible)": focusEdge,
     },
-    // Its edges fade where there's more above or below, rather than meeting
-    // a line, so what scrolls reads as continuing. What's brought into view,
-    // such as a highlighted option, stops clear of the fade.
     viewport: {
       flex: "1",
       minHeight: "0",
@@ -36,12 +29,6 @@ export const scrollArea = defineStrictSlotRecipe({
       },
       outlineStyle: "none",
     },
-    // A thin bar over the content, with no track, shown while a person
-    // scrolls or points at it, as in a chat. It's wider than its thumb, to be
-    // easier to grab. Hidden, it lets a touch or a click through to what's
-    // beneath. It lingers a little once a person stops, unlike a popup,
-    // which closes faster than it opens, so it doesn't flicker between
-    // scrolls.
     scrollbar: {
       display: "flex",
       width: "scrollbarWidth",
@@ -58,7 +45,7 @@ export const scrollArea = defineStrictSlotRecipe({
         transitionDuration: "fast",
       },
     },
-    // Edged in its own fill, which forced colors paint as text, so it shows there too.
+    // Forced colors drop its fill but paint its edge.
     thumb: {
       width: "full",
       borderRadius: "full",

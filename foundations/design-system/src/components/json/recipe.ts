@@ -3,10 +3,8 @@ import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 const row = {
   display: "flex",
-  // Wrapped names and values start level with their chevron.
   alignItems: "flex-start",
   gap: "1",
-  // Large enough to press, as close together as that allows.
   minHeight: "targetMin",
   minWidth: "0",
   paddingBlock: "lineInTarget",
@@ -35,7 +33,6 @@ export const jsonTree = defineStrictSlotRecipe({
   ],
   base: {
     root: { margin: "0", padding: "0", listStyle: "none", textStyle: "record.13" },
-    // What an object or array holds, set in along a guide.
     group: {
       margin: "0",
       paddingInlineStart: "4",
@@ -45,19 +42,14 @@ export const jsonTree = defineStrictSlotRecipe({
       borderInlineStartStyle: "solid",
       borderInlineStartColor: "border.default",
     },
-    // A value without contents lines up with the names past the chevrons.
     leaf: { ...row, paddingInlineStart: "4" },
-    // Its members grow into place as they fade in, and back as they're
-    // hidden, as a disclosure's detail does. Browsers that can't grow to the
-    // height of its contents still fade them, and those that can't animate
-    // its contents at all show and hide them at once.
     branch: {
       minWidth: "0",
       interpolateSize: "allow-keywords",
       "&::details-content": {
         height: "0",
         opacity: "hidden",
-        // Clipped as it grows, but not the focus rings at its edge.
+        // Leaves room for focus rings, which clipping would cut off.
         overflow: "clip",
         overflowClipMargin: "{spacing.1}",
         transitionProperty: "height, opacity, content-visibility",
@@ -77,10 +69,8 @@ export const jsonTree = defineStrictSlotRecipe({
       color: "text.default",
       cursor: "pointer",
       "&::-webkit-details-marker": { display: "none" },
-      // The whole row shows focus, with a ring of its own in forced colors.
       _focusVisible: { ...focusUnderline, ...focusTint },
     },
-    // Points at the contents: across while hidden, down once shown.
     icon: {
       display: "flex",
       flexShrink: "0",
@@ -93,9 +83,7 @@ export const jsonTree = defineStrictSlotRecipe({
       [open]: { transform: "rotate(90deg)" },
     },
     hidden: { srOnly: true },
-    // Long keys wrap, leaving room for what they name.
     name: { flexShrink: "0", maxWidth: "1/2", overflowWrap: "anywhere", color: "text.default" },
-    // What a closed one holds, in brief, on one line.
     preview: {
       minWidth: "0",
       overflow: "hidden",
@@ -104,10 +92,8 @@ export const jsonTree = defineStrictSlotRecipe({
       color: "text.muted",
       [open]: { display: "none" },
     },
-    // How much an open one holds, as it shows beneath it.
     count: { color: "text.muted", [closed]: { display: "none" } },
     value: { minWidth: "0", color: "text.default", overflowWrap: "anywhere" },
-    // A long string, decoded, set in like members.
     string: {
       margin: "0",
       marginInlineStart: "2",
@@ -119,7 +105,6 @@ export const jsonTree = defineStrictSlotRecipe({
       borderInlineStartStyle: "solid",
       borderInlineStartColor: "border.default",
     },
-    // Shows the next members of a long object or array.
     more: {
       padding: "0",
       font: "inherit",

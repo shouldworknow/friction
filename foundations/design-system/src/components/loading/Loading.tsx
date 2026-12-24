@@ -7,7 +7,6 @@ import { Icon } from "../icon/Icon.tsx";
 const styles = loading();
 const placeholder = skeleton();
 
-// Most views load faster than this, so nothing flashes before they appear.
 export const loadingDelay = 400;
 
 export interface LoadingProps {
@@ -55,7 +54,7 @@ export function useNoticeable(): boolean {
  */
 export function Loading({ label }: LoadingProps) {
   const shown = useNoticeable();
-  // The status is there from the start, so its message is announced when it appears.
+  // Assistive technologies announce text added to a status, but not a status added with its text.
   return (
     <div role="status" className={styles.root}>
       {shown && (

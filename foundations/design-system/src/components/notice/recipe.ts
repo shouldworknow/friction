@@ -17,7 +17,6 @@ export const notice = defineStrictSlotRecipe({
       textStyle: "interface.14",
       color: "text.default",
     },
-    // Centred on the title's first line.
     icon: { display: "flex", alignItems: "center", height: "line" },
     content: { display: "flex", flexDirection: "column", gap: "1", flex: "1", minWidth: "0" },
     title: { textStyle: "label.14" },
@@ -25,7 +24,6 @@ export const notice = defineStrictSlotRecipe({
     action: { display: "flex", gap: "2", flexShrink: "0", alignSelf: "center" },
   },
   variants: {
-    // The icon carries the tone's color; its shape and the words say the same.
     tone: {
       neutral: {
         root: { background: "surface.sunken", borderColor: "border.default" },

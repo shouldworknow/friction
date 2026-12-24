@@ -8,7 +8,6 @@ export const formSection = defineStrictSlotRecipe({
     root: {
       containerType: "inline-size",
       containerName: "form-section",
-      // Sections that follow one another divide where they meet.
       "& + &": {
         marginBlockStart: "8",
         paddingBlockStart: "8",
@@ -17,7 +16,6 @@ export const formSection = defineStrictSlotRecipe({
         borderBlockStartColor: "border.default",
       },
     },
-    // Its name above its fields, or beside them once there's room.
     layout: {
       display: "grid",
       gap: "4",
@@ -25,7 +23,6 @@ export const formSection = defineStrictSlotRecipe({
     },
     header: { display: "flex", flexDirection: "column", gap: "1" },
     description: { textStyle: "interface.13", color: "text.muted" },
-    // No wider than a comfortable line, however wide the section.
     fields: {
       display: "flex",
       flexDirection: "column",

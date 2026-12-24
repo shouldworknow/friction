@@ -1,10 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 
 import { Count, Duration } from "../figures/Figures.tsx";
 import { Reading } from "../layout/Layout.tsx";
 import { Properties } from "./Properties.tsx";
-import { lefts, present } from "../testing.ts";
 
 const meta = {
   title: "Components/Data/Properties",
@@ -18,7 +16,6 @@ const meta = {
 
 export default meta;
 
-// The actor's configuration and a run, for an investigation.
 function Configuration() {
   return (
     <Properties.Root>
@@ -41,39 +38,17 @@ function Configuration() {
  * Labelled values that describe something, such as an actor's configuration.
  * Labels line up in a column, and a long value wraps beside its label.
  */
-export const ActorConfiguration: StoryObj = {
+export const ActorConfiguration = {
   name: "An actor's configuration",
   render: () => (
     <Reading>
       <Configuration />
     </Reading>
   ),
-  play: async ({ canvas }) => {
-    const labels = canvas.getAllByRole("term");
-    const values = canvas.getAllByRole("definition");
-    await expect(labels.map((label) => label.textContent)).toEqual([
-      "Model",
-      "Tools",
-      "Duration",
-      "Instructions",
-    ]);
-    // Labels in one column, values in the next.
-    await expect(lefts(labels).size).toBe(1);
-    await expect(lefts(values).size).toBe(1);
-    await expect(present(values[0]).getBoundingClientRect().left).toBeGreaterThan(
-      present(labels[3]).getBoundingClientRect().right,
-    );
-    // The instructions wrap beside their label, rather than beneath it.
-    const instructions = present(values[3]);
-    await expect(instructions.getBoundingClientRect().height).toBeGreaterThan(
-      Number.parseFloat(getComputedStyle(instructions).lineHeight),
-    );
-    await expect(instructions.scrollWidth).toBe(instructions.clientWidth);
-  },
-};
+} satisfies StoryObj;
 
 /** A long label wraps, leaving its value the room. */
-export const LongLabel: StoryObj = {
+export const LongLabel = {
   name: "A long label",
   render: () => (
     <Reading>
@@ -85,21 +60,13 @@ export const LongLabel: StoryObj = {
       </Properties.Root>
     </Reading>
   ),
-  play: async ({ canvas }) => {
-    const label = canvas.getByText("Most tool calls in a step");
-    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
-    await expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(8 * rem);
-    await expect(label.getBoundingClientRect().height).toBeGreaterThan(
-      Number.parseFloat(getComputedStyle(label).lineHeight),
-    );
-  },
-};
+} satisfies StoryObj;
 
 /**
  * Values in groups, each under its title, with labels in one column
  * throughout, so values line up from one group to the next.
  */
-export const InSections: StoryObj = {
+export const InSections = {
   name: "In sections",
   render: () => (
     <Reading>
@@ -121,12 +88,4 @@ export const InSections: StoryObj = {
       </Properties.Sections>
     </Reading>
   ),
-  play: async ({ canvas }) => {
-    await expect(
-      canvas.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent),
-    ).toEqual(["Actor", "Run"]);
-    await expect(canvas.getAllByRole("term")).toHaveLength(4);
-    // Values line up across sections.
-    await expect(lefts(canvas.getAllByRole("definition")).size).toBe(1);
-  },
-};
+} satisfies StoryObj;

@@ -82,15 +82,13 @@ export function LandmarkScrollArea({ children, viewport }: LandmarkScrollAreaPro
       <BaseScrollArea.Viewport
         className={styles.viewport}
         {...(viewport === "list"
-          ? // No stop of its own, and nothing focusable between a list, such
-            // as a menu, and its items.
+          ? // Nothing focusable between a list, such as a menu, and its items.
             {
               render: (props: HTMLProps<HTMLDivElement>) => <div {...props} tabIndex={undefined} />,
             }
           : { role: viewport.role, "aria-label": viewport.label })}
       >
-        {/* As wide as the viewport, rather than its content, so content wider
-            than it, such as a table, scrolls sideways on its own. */}
+        {/* Lets content wider than the viewport, such as a table, scroll sideways on its own. */}
         <BaseScrollArea.Content style={{ minWidth: 0 }}>{children}</BaseScrollArea.Content>
       </BaseScrollArea.Viewport>
       <BaseScrollArea.Scrollbar className={styles.scrollbar}>

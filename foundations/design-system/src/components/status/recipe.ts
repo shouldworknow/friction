@@ -20,10 +20,7 @@ export const status = defineStrictSlotRecipe({
   variants: {
     kind: {
       waiting: { root: { color: "text.muted" } },
-      // Turns once as it progresses, and stays still for anyone who prefers
-      // less motion.
       active: { icon: { animation: "spin" } },
-      // Neutral: being done says nothing about how it went.
       done: {},
       attention: { root: { color: "warning.text" } },
     },

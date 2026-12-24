@@ -11,15 +11,11 @@ import { type JsonNode, parseJson } from "./parse.ts";
 
 const styles = jsonTree();
 
-// Objects and arrays start open this deep, when they're short enough to read at a glance.
-const openBelow = 2;
-const openUpTo = 20;
-// How many members show at a time, so a long array stays quick to show and to pass.
+const openDepth = 2;
+const openMemberLimit = 20;
 export const shownAtOnce = 100;
-// Longer strings, and any with line breaks, show decoded beneath their key.
-const longString = 80;
-// How much of a string a preview names.
-const shortened = { members: 6, characters: 40 };
+const longStringLength = 80;
+const previewLimit = { members: 6, characters: 40 };
 
 interface JsonTreeProps {
   /** The value, read from the JSON as captured, with `parseJson`. */
@@ -74,10 +70,8 @@ export function JsonTree({ node, label }: JsonTreeProps) {
 
 interface MemberProps {
   node: JsonNode;
-  /** Its key, or its index in an array; nothing for the value itself. */
   name: string | null;
   depth: number;
-  /** Names the value itself, for assistive technologies. */
   label?: string;
 }
 
@@ -91,7 +85,7 @@ function Member({ node, name, depth, label }: MemberProps) {
     <Branch
       name={name}
       label={label}
-      open={depth < openBelow && members.length <= openUpTo}
+      open={depth < openDepth && members.length <= openMemberLimit}
       preview={previewed(node)}
       count={counted(node.kind, members.length)}
     >
@@ -112,7 +106,7 @@ function StringMember({
       <Branch
         name={name}
         tag="JSON in a string"
-        open={depth < openBelow && members.length <= openUpTo}
+        open={depth < openDepth && members.length <= openMemberLimit}
         preview={previewed(embedded)}
         count={counted(embedded.kind, members.length)}
       >
@@ -120,7 +114,7 @@ function StringMember({
       </Branch>
     );
   }
-  if (node.value.length <= longString && !node.value.includes("\n")) {
+  if (node.value.length <= longStringLength && !node.value.includes("\n")) {
     return <Leaf name={name}>{node.source}</Leaf>;
   }
   return (
@@ -149,14 +143,11 @@ interface BranchProps {
   label?: string | undefined;
   tag?: string;
   open: boolean;
-  /** What it holds, in brief, while it's closed. */
   preview: string;
-  /** How much it holds, once it's open. */
   count: string;
   children: ReactNode;
 }
 
-// The browser's own disclosure, which find-in-page opens.
 function Branch({ name, label, tag, open, preview, count, children }: BranchProps) {
   return (
     <li>
@@ -181,7 +172,6 @@ function Name({ name }: { name: string }) {
   return <span className={styles.name}>{name === "" ? '""' : name}:</span>;
 }
 
-// A hundred members at a time, and a button that shows more.
 function Members({ members, depth }: { members: [string, JsonNode][]; depth: number }) {
   const [shown, setShown] = useState(shownAtOnce);
   const rest = members.length - shown;
@@ -208,14 +198,12 @@ function Members({ members, depth }: { members: [string, JsonNode][]; depth: num
   );
 }
 
-// An object's or array's members, named, or null for any other value.
 function contents(node: JsonNode): [string, JsonNode][] | null {
   if (node.kind === "object") return node.entries.map(({ key, value }) => [key, value]);
   if (node.kind === "array") return node.items.map((item, index) => [`${index}`, item]);
   return null;
 }
 
-// An object or array a string holds, such as a tool's result as text.
 function embeddedJson(value: string): JsonNode | null {
   const first = value.trimStart()[0];
   if (first !== "{" && first !== "[") return null;
@@ -235,13 +223,12 @@ function counted(kind: JsonNode["kind"], length: number): string {
   return `{${formatCount(length, "key", "keys")}}`;
 }
 
-// While it's closed, an array by its length, and an object by its first members.
 function previewed(node: JsonNode): string {
   if (node.kind !== "object") return counted(node.kind, contents(node)?.length ?? 0);
   const named = node.entries
-    .slice(0, shortened.members)
+    .slice(0, previewLimit.members)
     .map(({ key, value }) => `${key}: ${briefly(value)}`);
-  return `{${named.join(", ")}${node.entries.length > shortened.members ? ", …" : ""}}`;
+  return `{${named.join(", ")}${node.entries.length > previewLimit.members ? ", …" : ""}}`;
 }
 
 function briefly(node: JsonNode): string {
@@ -250,10 +237,9 @@ function briefly(node: JsonNode): string {
   return brief(node.source);
 }
 
-// The start of a long value, so a preview stays short.
 function brief(source: string): string {
   const firstLine = source.split("\\n", 1)[0] ?? "";
-  return firstLine.length > shortened.characters || firstLine !== source
-    ? `${firstLine.slice(0, shortened.characters - 1)}…`
+  return firstLine.length > previewLimit.characters || firstLine !== source
+    ? `${firstLine.slice(0, previewLimit.characters - 1)}…`
     : source;
 }

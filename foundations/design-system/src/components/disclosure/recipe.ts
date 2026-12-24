@@ -8,7 +8,6 @@ export const disclosure = defineStrictSlotRecipe({
   slots: ["root", "trigger", "icon", "label", "panel", "detail"],
   base: {
     root: { display: "flex", flexDirection: "column" },
-    // Only its words and the chevron after them respond to the pointer.
     trigger: {
       display: "flex",
       alignItems: "center",
@@ -22,11 +21,9 @@ export const disclosure = defineStrictSlotRecipe({
       borderStyle: "none",
       cursor: "pointer",
       textAlign: "start",
-      // Its label shows focus, with a ring of its own in forced colors.
+      // Its label shows focus instead.
       _focusVisible: { outlineStyle: "none" },
     },
-    // Points across while hidden, and down at the detail once shown, turning
-    // as long as the detail takes to grow or shrink.
     icon: {
       display: "flex",
       color: "text.muted",
@@ -38,7 +35,6 @@ export const disclosure = defineStrictSlotRecipe({
     },
     label: { "button:focus-visible > &": { ...focusUnderline, ...focusTint } },
     panel: reveal,
-    // Lined up with the summary.
     detail: { paddingBlockEnd: "2" },
   },
 });
