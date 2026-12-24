@@ -1,5 +1,6 @@
 import type { SqlClient } from "effect/sql";
-import { Context, Effect } from "effect";
+import { Brand, Context, Effect } from "effect";
+import type { AuthorizedWorkspaceId } from "../core/authorized-workspace.ts";
 
 export const accessDenied = Symbol("Access denied");
 const brand = Symbol("authorization");
@@ -10,6 +11,8 @@ type Permission<K extends Kind, A extends string> = {
 export type ReadAuthorization<A extends string> = Permission<"read", A>;
 export type DeveloperAuthorization<A extends string> = Permission<"developer", A>;
 export type InstallationAuthorization<A extends string> = Permission<"installation", A>;
+
+export const authorized = Brand.nominal<AuthorizedWorkspaceId>();
 
 // Read tools supply their action and query. Access selects the Workspace from the grant.
 export class WorkspaceRead extends Context.Service<
@@ -92,7 +95,7 @@ export function requireDeveloper<A extends string>(
   return Effect.flatMap(check(permission, "developer", action), (grant) => {
     const id = grant?.workspaceId;
     return id
-      ? Effect.succeed(id)
+      ? Effect.succeed(authorized(id))
       : Effect.fail("Developer authorization required for this Workspace.");
   });
 }
@@ -103,6 +106,8 @@ export function requireRead<A extends string>(
 ) {
   return Effect.flatMap(check(permission, "read", action), (grant) => {
     const id = grant?.workspaceId;
-    return id ? Effect.succeed(id) : Effect.fail("Workspace read authorization required.");
+    return id
+      ? Effect.succeed(authorized(id))
+      : Effect.fail("Workspace read authorization required.");
   });
 }

@@ -1,3 +1,4 @@
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { Effect, Schema, Struct } from "effect";
@@ -20,7 +21,7 @@ type SourceChange =
   | { outcome: "duplicate" | "conflict"; added: 0; source: SavedSource };
 
 export const compareSource = Effect.fn(function* (
-  workspaceId: string,
+  workspaceId: AuthorizedWorkspaceId,
   session: SourceImport,
   matches?: MatchesCredential,
 ) {
@@ -89,7 +90,7 @@ function evidence(record: RedactedRecord) {
 }
 
 export const save = Effect.fn(function* (
-  workspaceId: string,
+  workspaceId: AuthorizedWorkspaceId,
   session: SourceImport,
   change: SourceChange,
 ) {

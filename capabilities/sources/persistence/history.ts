@@ -1,10 +1,11 @@
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect } from "effect";
 import { sql } from "kysely";
 import type { RedactedRecord, SourceId, SourceImport } from "../core/source.ts";
 import { db, query } from "./query.ts";
 import { summaries } from "./catalog.ts";
 
-export function findSource(workspaceId: string, session: SourceImport) {
+export function findSource(workspaceId: AuthorizedWorkspaceId, session: SourceImport) {
   return query(
     summaries(workspaceId)
       .where("type", "=", session.type)
@@ -25,7 +26,7 @@ export function savedRecords(id: SourceId, start: number, end: number) {
 }
 
 export function createSource(
-  workspaceId: string,
+  workspaceId: AuthorizedWorkspaceId,
   { id, type, externalId }: { id: SourceId; type: string; externalId: string },
 ) {
   return query(
@@ -35,7 +36,7 @@ export function createSource(
   );
 }
 
-export function deleteSource(workspaceId: string, id: SourceId) {
+export function deleteSource(workspaceId: AuthorizedWorkspaceId, id: SourceId) {
   return query(
     db
       .deleteFrom("workspace_sources")

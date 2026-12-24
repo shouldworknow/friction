@@ -7,6 +7,9 @@ export {
   revokeAccess,
 } from "./persistence/grants.ts";
 import { authorizationRequest } from "./operations/authorization.ts";
+
+// Test helpers reach a Workspace's data without a permission.
+export { authorized as withoutPermission } from "./operations/authorization.ts";
 export const {
   read: authorizeRead,
   developer,
