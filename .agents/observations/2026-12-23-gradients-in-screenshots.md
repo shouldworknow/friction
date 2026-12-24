@@ -32,3 +32,20 @@ never on its own. Waiting for it to settle changed nothing. The mask now
 applies only while there's more to scroll, since there's nothing to fade
 otherwise. Scroll areas that do overflow, still masked, passed repeated and
 full runs. If they start to vary, suspect the mask first.
+
+The next day a story with neither failed CI twice, once on `main`: one pixel
+on the focus ring beside a secret field's buttons, in forced colors. Alone
+and with its neighbors it passed every time. Varying the frames between its
+focus, click and capture reproduced that pixel in 2 of about 400 captures, and
+smaller differences in about a third. Chromium had repainted only part of the
+page, which draws some edges slightly differently. After a full repaint, the
+captures agreed with each other and differed from the reference, which had
+been saved from a partial repaint.
+
+Each story is now repainted in full before its screenshot, which changed two
+references: this one, and an icon in the command palette. The gradient and
+the mask may have varied for the same reason, but neither has been tried again.
+
+Refreshing the palette's reference caught its text cursor between blinks, and
+5 of 12 runs then failed. Playwright hides the cursor with a color, which
+forced colors override. It no longer blinks there.
