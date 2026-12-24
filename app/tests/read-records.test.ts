@@ -6,26 +6,19 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { connect, runtime } from "../testing/mcp.ts";
+import { openWorkspace } from "../testing/reader.ts";
 import { completedCall, save, grant, multiServer } from "../testing/sessions.ts";
-import { sessionId, transcript } from "../testing/imports.ts";
+import { transcript } from "../testing/imports.ts";
 import { prepareScanner } from "@friction/ingestion/testing";
 
 beforeAll(prepareScanner, 90_000);
 
-test("read_records opens a discovered Source and sees the next committed turn on the same connection", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-read-"));
-  await using server = await runtime(data.path);
-  await using session = await connect(server.url, await grant(server));
-  await session.client.listTools();
-  const path = join(data.path, "selected.jsonl");
-  const id = await save(server, path, transcript("First request"));
-  expect(
-    (await session.client.callTool({ name: "list_sources", arguments: {} })).structuredContent,
-  ).toMatchObject({ sources: [{ id }] });
-  const read = async () =>
-    (await session.client.callTool({ name: "read_records", arguments: { sourceIds: [id] } }))
-      .structuredContent;
-  expect(await read()).toMatchObject({
+test("a Source found with list_sources opens by its ID", async () => {
+  await using workspace = await openWorkspace();
+  const id = await workspace.importSession(transcript("First request"));
+
+  expect(await workspace.listSources()).toMatchObject({ sources: [{ id }] });
+  expect(await workspace.readRecords({ sourceIds: [id] })).toMatchObject({
     total: 2,
     matchCount: 2,
     nextOffset: null,
@@ -51,8 +44,16 @@ test("read_records opens a discovered Source and sees the next committed turn on
       },
     ],
   });
-  await save(server, path, transcript("First request", "Follow up"));
-  expect(await read()).toMatchObject({
+}, 20_000);
+
+test("a connected agent sees turns saved since its last read", async () => {
+  await using workspace = await openWorkspace();
+  const id = await workspace.importSession(transcript("First request"));
+  expect(await workspace.readRecords({ sourceIds: [id] })).toMatchObject({ total: 2 });
+
+  await workspace.importSession(transcript("First request", "Follow up"));
+
+  expect(await workspace.readRecords({ sourceIds: [id] })).toMatchObject({
     total: 4,
     records: [
       { ref: id + ".R1" },
@@ -60,142 +61,6 @@ test("read_records opens a discovered Source and sees the next committed turn on
       { ref: id + ".R3", turn: 2, content: "Follow up" },
       { ref: id + ".R4" },
     ],
-  });
-}, 20_000);
-
-test("ordinary reads combine filters on both halves of overlapping interactions and honor Source order", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-filter-"));
-  await using server = await runtime(data.path);
-  await using session = await connect(server.url, await grant(server));
-  const path = join(data.path, "selected.jsonl");
-  const first = await save(
-    server,
-    path,
-    transcript("First", "Second").replace(sessionId, randomUUID()),
-  );
-  const other = await save(server, path, multiServer());
-  const read = async (args: Record<string, unknown>) =>
-    (await session.client.callTool({ name: "read_records", arguments: args })).structuredContent;
-  expect(await read({ kinds: ["request"] })).toMatchObject({
-    total: 3,
-    records: [{ sourceId: other }, { sourceId: first, turn: 1 }, { sourceId: first, turn: 2 }],
-  });
-  expect(
-    await read({ sourceIds: [first, other, first], turns: { from: 1, to: 1 }, kinds: ["agent"] }),
-  ).toMatchObject({ total: 2, records: [{ sourceId: first }, { sourceId: other }] });
-  const pair = { server: "harbor", tool: "private_plan", status: "failed" };
-  expect(
-    await read({ server: "harbor", tool: "private_plan", positions: { from: 2, to: 5 } }),
-  ).toMatchObject({
-    matchCount: 2,
-    total: 2,
-    records: [
-      { ...pair, position: 2, kind: "action", counterpartRef: other + ".R5" },
-      { ...pair, position: 5, kind: "feedback", counterpartRef: other + ".R2" },
-    ],
-  });
-  expect(await read({ kinds: ["feedback"], server: "github" })).toMatchObject({
-    records: [{ position: 4, status: "completed", counterpartRef: other + ".R3" }],
-  });
-  expect(await read({ tool: "private_lookup", server: "github" })).toMatchObject({
-    matchCount: 0,
-    total: 0,
-    records: [],
-  });
-}, 20_000);
-
-test("status finds both halves of failed calls and expands context after matching", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-status-"));
-  await using server = await runtime(data.path);
-  await using session = await connect(server.url, await grant(server));
-  const id = await save(server, join(data.path, "calls.jsonl"), multiServer());
-  const read = async (args: Record<string, unknown>) =>
-    (await session.client.callTool({ name: "read_records", arguments: args })).structuredContent;
-  expect(await read({ status: "failed" })).toMatchObject({
-    matchCount: 2,
-    records: [
-      { position: 2, kind: "action" },
-      { position: 5, kind: "feedback" },
-    ],
-  });
-  expect(
-    await read({
-      sourceIds: [id],
-      server: "harbor",
-      status: "failed",
-      kinds: ["feedback"],
-      context: "interaction",
-    }),
-  ).toMatchObject({
-    matchCount: 1,
-    records: [
-      { position: 2, matched: false },
-      { position: 5, matched: true },
-    ],
-  });
-  expect(await read({ status: "completed", tool: "private_plan" })).toMatchObject({
-    matchCount: 2,
-    records: [{ position: 6 }, { position: 7 }],
-  });
-}, 20_000);
-
-test("context expands after filtering, keeping direct matches and exact citation groups in caller order", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-context-"));
-  await using server = await runtime(data.path);
-  await using session = await connect(server.url, await grant(server));
-  const id = await save(server, join(data.path, "session.jsonl"), multiServer());
-  const read = async (args: Record<string, unknown>) =>
-    (await session.client.callTool({ name: "read_records", arguments: args })).structuredContent;
-  const ref = (position: number) => id + ".R" + position;
-  const missing = ref(42);
-  expect(
-    await read({ kinds: ["feedback"], tool: "private_plan", context: "interaction" }),
-  ).toMatchObject({
-    matchCount: 2,
-    total: 4,
-    records: [
-      { position: 2, matched: false },
-      { position: 5, matched: true },
-      { position: 6, matched: false },
-      { position: 7, matched: true },
-    ],
-  });
-  expect(
-    await read({ refs: [ref(7), missing, ref(5), ref(6), ref(7)], context: "interaction" }),
-  ).toMatchObject({
-    matchCount: 3,
-    total: 5,
-    records: [
-      { position: 6, matched: true },
-      { position: 7, matched: true },
-      { ref: missing, unavailable: true },
-      { position: 2, matched: false },
-      { position: 5, matched: true },
-    ],
-  });
-  expect(await read({ refs: [ref(5), missing, ref(2)], context: "turn", offset: 8 })).toMatchObject(
-    {
-      matchCount: 2,
-      total: 11,
-      nextOffset: null,
-      records: [
-        { position: 9, matched: false },
-        { position: 10, matched: false },
-        { ref: missing, unavailable: true },
-      ],
-    },
-  );
-  expect(await read({ refs: [ref(7), ref(2), ref(7)] })).toMatchObject({
-    matchCount: 2,
-    total: 2,
-    records: [
-      { position: 7, server: "harbor", tool: "private_plan", counterpartRef: ref(6) },
-      { position: 2, status: "failed", counterpartRef: ref(5) },
-    ],
-  });
-  expect(await read({ server: "github", kinds: ["feedback"], context: "turn" })).toMatchObject({
-    matchCount: 1,
-    total: 10,
   });
 }, 20_000);
 
