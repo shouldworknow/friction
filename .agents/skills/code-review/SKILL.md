@@ -29,6 +29,7 @@ If review began early, check what changed or went unreviewed before handing the 
 - **Verification.** Would the tests and evaluations detect meaningful regressions?
 - **Experience.** What is it like to use? Where might someone encounter unnecessary friction?
 - **Documentation.** Who needs this information, and when? Is it accurate? Is it where readers would look for it? Does it repeat information maintained elsewhere? What could be removed without making the system harder to understand or use?
+- **Comments.** What would a reader lose without this comment? Remove it if it repeats the code, or if a clearer name would say the same. Keep reasons and constraints the code can't show, and the JSDoc Storybook displays.
 
 Adjust the depth of review to the complexity, uncertainty and risk of the change. Use independent reviewers, specialized perspectives and adversarial investigation where they would improve the assessment.
 
