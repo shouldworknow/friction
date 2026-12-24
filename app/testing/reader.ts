@@ -1,6 +1,8 @@
-import { mkdtempDisposableSync } from "node:fs";
+import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Effect, Schema } from "effect";
+import { requestImport, requestSources, Summary } from "@friction/cli/testing";
 import { connect, runtime } from "./mcp.ts";
 import { grant, save } from "./sessions.ts";
 
@@ -17,9 +19,30 @@ export async function openWorkspace() {
   const call = (name: string, args: Record<string, unknown> = {}) =>
     client.callTool({ name, arguments: args });
 
+  const path = join(data.path, "session.jsonl");
+  const request = (body: object) => Effect.runPromise(requestImport(server.settings, body));
+
   return {
-    importSession: (transcript: string) =>
-      save(server, join(data.path, "session.jsonl"), transcript),
+    importSession: (transcript: string, workspace = "Harbor") =>
+      save(server, path, transcript, workspace),
+    /** What a developer sees before saving: the summary and the first page of Records. */
+    previewImport: async (transcript: string) => {
+      writeFileSync(path, transcript);
+      const selection = { name: "Harbor" };
+      const summary = await request({ action: "preview", selection, transcript: { path } });
+      const { previewId } = Schema.decodeUnknownSync(Summary)(summary);
+      return { summary, records: await request({ action: "inspect", previewId, offset: 0 }) };
+    },
+    removeSource: (id: string, recordCount: number) =>
+      Effect.runPromise(
+        requestSources(server.settings, {
+          action: "remove",
+          selection: { name: "Harbor" },
+          id,
+          recordCount,
+        }),
+      ),
+    cli: server.run,
     listSources: async () => (await call("list_sources")).structuredContent,
     readRecords: async (filter: Record<string, unknown>) =>
       (await call("read_records", filter)).structuredContent,
