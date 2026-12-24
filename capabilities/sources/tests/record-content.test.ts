@@ -44,6 +44,12 @@ test("full chunks also bound serialized bytes, including JSON escape sequences",
   expect(first.content.length).toBeGreaterThan(0);
 });
 
+test("content can always be read from its start, even when it's empty", () => {
+  const request = { kind: "request", turn: 1, line: 1 } as const;
+  expect(canContinueAt({ ...request, text: "📚ok" }, 0)).toBe(true);
+  expect(canContinueAt({ ...request, text: "" }, 0)).toBe(true);
+});
+
 test("content continues only from the start of a character, with zero allowed for empty text", () => {
   const request = { kind: "request", turn: 1, line: 1, text: "📚ok" } as const;
   expect(canContinueAt(request, 2)).toBe(true);
