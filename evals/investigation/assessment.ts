@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
 import { conditions, hasEachConditionOnce } from "./conditions.ts";
 import { citations, labelGroup, packetId } from "./packet.ts";
-import { TokenUsage } from "./trial.ts";
+import { TokenUsage } from "./results.ts";
 
 const Text = Schema.String.check(Schema.isNonEmpty());
 const Rating = Schema.Literals(["strong", "partial", "missed"]);

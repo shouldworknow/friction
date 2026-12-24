@@ -2,7 +2,6 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
 import { conditions, type Condition } from "./conditions.ts";
-import { TokenUsage } from "./trial.ts";
 
 const Manifest = Schema.Struct({ repeats: Schema.Literals([1, 2, 3]) });
 
@@ -16,6 +15,12 @@ const SavedCase = Schema.Struct({
   ),
 });
 export type SavedCase = typeof SavedCase.Type;
+
+export const TokenUsage = Schema.Struct({
+  input_tokens: Schema.Int,
+  output_tokens: Schema.Int,
+  cached_input_tokens: Schema.optionalKey(Schema.Int),
+});
 
 const SavedTrial = Schema.Struct({
   condition: Schema.Literals(conditions),

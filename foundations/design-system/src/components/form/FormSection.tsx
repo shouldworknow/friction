@@ -44,8 +44,6 @@ export interface FormSectionProps {
 export function FormSection({ title, description, level = 2, children }: FormSectionProps) {
   const heading = useId();
   const hint = useId();
-  // A group, rather than a landmark each: moving into its fields announces
-  // its name and what it's for.
   return (
     <div
       role="group"

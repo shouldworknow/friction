@@ -26,7 +26,6 @@ test("lists every token by its path, with its values under each condition", () =
   ]);
 });
 
-// The token at a path, so tests can use it directly.
 function token(path: string) {
   const found = definitions(tree).find((definition) => definition.path === path);
   if (!found) throw new Error(`No token ${path}`);

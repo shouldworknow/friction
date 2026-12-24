@@ -33,7 +33,7 @@ async function startServer(command: string[], cwd: string, env: NodeJS.ProcessEn
   const port = await reportedPort(child.stdout);
   if (!port) {
     await stop();
-    throw new Error("Server failed: " + (await stderr));
+    throw new Error(`Server failed: ${await stderr}`);
   }
 
   return {

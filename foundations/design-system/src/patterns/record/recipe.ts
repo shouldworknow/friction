@@ -18,8 +18,7 @@ export const record = defineStrictSlotRecipe({
     "opened",
   ],
   base: {
-    // Set into its surroundings rather than framed. Forced colors drop the
-    // fill and show the transparent border instead.
+    // Forced colors drop the fill and show this edge instead.
     root: {
       margin: "0",
       overflow: "hidden",
@@ -29,7 +28,6 @@ export const record = defineStrictSlotRecipe({
       borderColor: "transparent",
       borderRadius: "lg",
     },
-    // What it is and where it came from, with its copy button at the end.
     caption: {
       display: "flex",
       alignItems: "center",
@@ -40,12 +38,9 @@ export const record = defineStrictSlotRecipe({
       paddingInlineEnd: "1",
       textStyle: "label.12",
       color: "text.muted",
-      // Its copy button follows the record's corner, less the space between.
       "& button": { borderRadius: "sm" },
     },
     label: { color: "text.default" },
-    // Brief, after a gap rather than a separator, in parentheses as a
-    // citation, and in monospace, as the caption's identifier.
     origin: { marginInlineStart: "1", textStyle: "record.12" },
     content: { paddingBlockEnd: "2", paddingInline: "3" },
     text: {
@@ -55,10 +50,8 @@ export const record = defineStrictSlotRecipe({
       overflowWrap: "anywhere",
     },
     long: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1" },
-    // Hidden as a block, since inline text can't be. Once shown, it carries
-    // on from where the text was cut, on its line or the next.
+    // Inline text can't be hidden until found, so it's a block while closed.
     rest: { display: "block", "&[data-open]": { display: "inline" } },
-    // Shows the rest of long text, or only its first lines again.
     more: {
       minHeight: "targetMin",
       padding: "0",

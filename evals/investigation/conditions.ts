@@ -1,7 +1,7 @@
 export const conditions = ["transcript", "files", "mcp", "skill"] as const;
 export type Condition = (typeof conditions)[number];
 
-export function usesFriction(condition: Condition) {
+export function usesMcp(condition: Condition) {
   return condition === "mcp" || condition === "skill";
 }
 

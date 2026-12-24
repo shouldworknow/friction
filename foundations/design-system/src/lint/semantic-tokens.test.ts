@@ -64,7 +64,6 @@ test("reports only the properties that bypass the semantic tokens", () => {
   expect(reports).toEqual(["Use a semantic role instead of the primitive color gray.light.5."]);
 });
 
-// A property's parents, from the nearest: an object within a property named `key`.
 const within = (key: string, parent: unknown = null) => ({
   type: "ObjectExpression",
   parent: { type: "Property", key: identifier(key), parent },

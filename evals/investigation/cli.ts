@@ -3,22 +3,37 @@ import { mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { cases, type InvestigationCase } from "./cases.ts";
-import { investigate, model } from "./codex.ts";
+import { claude } from "./claude.ts";
+import { codex } from "./codex.ts";
 import { conditions } from "./conditions.ts";
+import { investigate, type Investigator } from "./investigator.ts";
 import { saveResult, trialName } from "./results.ts";
 import { openWorkspace, type Workspace } from "./workspace.ts";
 
-export function plan(args: string[]) {
+type Plan = {
+  selection: readonly InvestigationCase[];
+  repeats: number;
+  investigator: Investigator;
+};
+
+export function plan(args: string[]): Plan {
   const { values } = parseArgs({
     args,
-    options: { live: { type: "string" }, case: { type: "string" } },
+    options: {
+      live: { type: "string" },
+      case: { type: "string" },
+      investigator: { type: "string", default: "codex" },
+    },
   });
   const selection = cases.filter(({ id }) => values.case === undefined || id === values.case);
+  const investigator = [codex, claude].find(({ command }) => command === values.investigator);
   const hasValidRepeats = values.live === undefined || /^[123]$/.test(values.live);
-  if (!selection.length || !hasValidRepeats) {
-    throw new Error("Usage: node evals/investigation/cli.ts [--case <id>] [--live 1|2|3]");
+  if (!selection.length || !investigator || !hasValidRepeats) {
+    throw new Error(
+      "Usage: node evals/investigation/cli.ts [--case <id>] [--live 1|2|3] [--investigator codex|claude]",
+    );
   }
-  return { selection, repeats: Number(values.live ?? 0) };
+  return { selection, repeats: Number(values.live ?? 0), investigator };
 }
 
 function printEvidence({ id, transcripts }: InvestigationCase, { records }: Workspace) {
@@ -32,26 +47,24 @@ async function checkCases(selection: readonly InvestigationCase[]) {
   }
 }
 
-export async function runLive(
-  selection: readonly InvestigationCase[],
-  repeats: number,
-  root: string,
-) {
-  const dir = startRun(selection, repeats, root);
-  for (const example of selection) {
+export async function runLive(live: Plan, root: string) {
+  const dir = startRun(live, root);
+  for (const example of live.selection) {
     await using workspace = await openWorkspace(example.transcripts);
     printEvidence(example, workspace);
-    await runCase(example, workspace, repeats, dir);
+    await runCase(example, workspace, live, dir);
   }
   return dir;
 }
 
-function startRun(selection: readonly InvestigationCase[], repeats: number, root: string) {
+function startRun({ selection, repeats, investigator }: Plan, root: string) {
+  const { command, model } = investigator;
   mkdirSync(root, { recursive: true });
   const dir = mkdtempSync(join(root, "run-"));
   saveResult(dir, "manifest", {
+    investigator: command,
     model,
-    version: execFileSync("codex", ["--version"], { encoding: "utf8" }).trim(),
+    version: execFileSync(command, ["--version"], { encoding: "utf8" }).trim(),
     conditions,
     repeats,
     cases: selection.map(({ id }) => id),
@@ -64,7 +77,7 @@ function startRun(selection: readonly InvestigationCase[], repeats: number, root
 async function runCase(
   { id, question, expectations }: InvestigationCase,
   workspace: Workspace,
-  repeats: number,
+  { repeats, investigator }: Plan,
   dir: string,
 ) {
   const { records, skill, token } = workspace;
@@ -77,7 +90,7 @@ async function runCase(
 
   save(id, { question, records, skill, expectations });
   for (let repeat = 1; repeat <= repeats; repeat++) {
-    const { completed, failed } = await investigateEachWay(question, workspace);
+    const { completed, failed } = await investigateEachWay(investigator, question, workspace);
     for (const trial of completed) {
       save(trialName(id, repeat, trial.condition), trial);
       console.log(id, repeat, trial.condition, trial.calls.length, "tool calls");
@@ -90,9 +103,13 @@ async function runCase(
   }
 }
 
-async function investigateEachWay(question: string, workspace: Workspace) {
+async function investigateEachWay(
+  investigator: Investigator,
+  question: string,
+  workspace: Workspace,
+) {
   const results = await Promise.allSettled(
-    conditions.map((condition) => investigate(condition, question, workspace)),
+    conditions.map((condition) => investigate(investigator, condition, question, workspace)),
   );
   return {
     completed: results.filter((result) => result.status === "fulfilled").map(({ value }) => value),
@@ -101,7 +118,7 @@ async function investigateEachWay(question: string, workspace: Workspace) {
 }
 
 if (import.meta.main) {
-  const { selection, repeats } = plan(process.argv.slice(2));
-  if (repeats) await runLive(selection, repeats, join(import.meta.dirname, "output"));
-  else await checkCases(selection);
+  const requested = plan(process.argv.slice(2));
+  if (requested.repeats) await runLive(requested, join(import.meta.dirname, "output"));
+  else await checkCases(requested.selection);
 }

@@ -26,16 +26,11 @@ const space = (describe: (step: Step) => string) =>
 export const scales = defineTokens({
   spacing: {
     ...space((step) => between[step]),
-    // Centers a line of text in a target, while a second line can follow.
     lineInTarget: { value: "calc(({sizes.targetMin} - 1lh) / 2)" },
-    // Centers a switch's thumb in its track, as far from each side.
     switchInset: {
       value: "calc(({sizes.switchHeight} - {sizes.switchThumb}) / 2 - {borderWidths.thin})",
     },
-    // Centers a scrollbar's thumb in it.
     scrollbarInset: { value: "calc(({sizes.scrollbarWidth} - {sizes.scrollbarThumb}) / 2)" },
-    // How far a switch's thumb slides when on: across its track, less its
-    // edges, insets and the thumb itself.
     switchTravel: {
       value:
         "calc({sizes.switchWidth} - 2 * ({borderWidths.thin} + {spacing.switchInset}) - {sizes.switchThumb})",
@@ -46,7 +41,6 @@ export const scales = defineTokens({
       (step) => `The width or height of an icon or fixed part, ${step} steps of the 4px scale.`,
     ),
     full: { value: "100%", description: "All the space there is." },
-    // One line of the text an element sits in.
     line: { value: "1lh" },
     measure: { value: "38rem", description: "A comfortable measure for reading text." },
     targetMin: {
@@ -55,7 +49,6 @@ export const scales = defineTokens({
     },
     control: { value: "2rem", description: "The height of a button or field." },
     controlSmall: { value: "1.75rem", description: "A control in a dense header or toolbar." },
-    // The window's height, as the shell fills it.
     viewport: { value: "100dvh" },
     sidebar: { value: "16.5rem", description: "The shell's sidebar." },
     rail: {
@@ -112,8 +105,6 @@ export const scales = defineTokens({
       description: "The least a shortened name shows before the names around it give way.",
     },
   },
-  // Corners soften as things grow, and what sits inside something is never
-  // rounder than it, less the space between: a menu's items inside its popup.
   radii: {
     none: { value: "0", description: "Tables, the shell's lines and drawings." },
     sm: { value: "4px", description: "A badge, checkbox or keycap." },
@@ -147,11 +138,9 @@ export const scales = defineTokens({
       value: "2px",
       description: "Marks a region along its leading edge, such as Friction's interpretation.",
     },
-    // Half a progress bar's height inside its edge, so the edges of what's
-    // done meet and fill it in forced colors, which paint borders but not fills.
+    // Half its height, so in forced colors, which paint borders but not fills, its edges meet and fill it.
     progress: { value: "2px", description: "Fills a progress bar in forced colors." },
-    // Half a switch's thumb, so its edge fills it when on in forced colors,
-    // where on and off then differ in more than where the thumb sits.
+    // Half its height, so in forced colors its edge fills it, which tells on from off.
     thumb: { value: "calc({sizes.switchThumb} / 2)" },
   },
   opacity: {
@@ -184,12 +173,8 @@ export const scales = defineTokens({
     },
   },
   animations: {
-    // One turn as something advances, such as a run taking a step. It ends,
-    // so nothing moves for long beside what a person is reading.
     spin: { value: "spin 0.8s {easings.standard}" },
-    // Turns steadily while something loads. With reduced motion, it stays still.
     loading: { value: "spin 1s linear infinite" },
-    // Fades in and out while a placeholder waits for content. With reduced motion, it stays still.
     skeleton: { value: "pulse 1.6s ease-in-out infinite" },
   },
 });

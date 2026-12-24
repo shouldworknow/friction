@@ -5,7 +5,6 @@ export const loading = defineStrictSlotRecipe({
   description: "Says that a view is loading, once it takes long enough to notice.",
   slots: ["root", "icon"],
   base: {
-    // Centered in the view it stands in for, like an empty one.
     root: {
       display: "flex",
       alignItems: "center",
@@ -20,8 +19,7 @@ export const loading = defineStrictSlotRecipe({
   },
 });
 
-// A placeholder's bar. Forced colors drop fills but paint every border, so
-// its edge, transparent otherwise, shows it there.
+// Forced colors drop fills but paint every border, even a transparent one.
 const bar = {
   display: "block",
   borderRadius: "sm",
@@ -39,7 +37,6 @@ export const skeleton = defineStrictSlotRecipe({
   base: {
     root: { display: "flex", flexDirection: "column", animation: "skeleton" },
     label: { srOnly: true },
-    // Rows of a list, divided like one.
     row: {
       display: "flex",
       flexDirection: "column",
@@ -51,7 +48,6 @@ export const skeleton = defineStrictSlotRecipe({
         borderBlockStartColor: "border.default",
       },
     },
-    // Names of different lengths, as real ones are.
     title: {
       ...bar,
       height: "3",

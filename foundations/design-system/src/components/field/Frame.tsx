@@ -7,7 +7,6 @@ import { Icon } from "../icon/Icon.tsx";
 
 const styles = field();
 
-// Each passes on its field's own props, which may be undefined.
 interface FrameProps {
   label: string;
   description?: string | undefined;
@@ -17,7 +16,6 @@ interface FrameProps {
   children: ReactNode;
 }
 
-/** A field's label, hint and error around its control, connected to it for assistive technologies. */
 export function Frame({ label, description, error, name, disabled, children }: FrameProps) {
   return (
     <Field.Root name={name} disabled={disabled} invalid={Boolean(error)} className={styles.root}>
@@ -50,21 +48,14 @@ interface GroupProps {
   suffix?: string | undefined;
   invalid: boolean;
   disabled?: boolean | undefined;
-  /** For a number, whose unit then stays near it. */
   narrow?: boolean;
   /** The input, styled with the `groupInput` slot. */
   children: ReactNode;
-  /** Plain buttons after the input, inside its edge, such as a secret field's. */
   actions?: ReactNode;
 }
 
 const attribute = (on: boolean | undefined) => (on ? "" : undefined);
 
-/**
- * An input with words or buttons inside its edge. Assistive technologies hear
- * the words as part of the field's description, and a click beside the
- * buttons focuses the input.
- */
 export function Group({
   prefix,
   suffix,
@@ -98,8 +89,6 @@ export function Group({
       {prefix && affix(prefix)}
       {children}
       {suffix && affix(suffix)}
-      {/* Passed over, with the field, while it's unavailable: Tab and
-          assistive technologies skip them, as the field says it's unavailable. */}
       {actions && (
         <div className={styles.actions} inert={disabled}>
           {actions}

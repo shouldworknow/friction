@@ -161,7 +161,7 @@ test("a rejected developer credential is reported", async () => {
   await expect(api.run("access", "list")).rejects.toContain("rejected");
 });
 
-const bearer = "Bearer 9a7ce24f-6bbc-4a05-aa32-8c8de83aa277." + "a".repeat(64);
+const bearer = `Bearer 9a7ce24f-6bbc-4a05-aa32-8c8de83aa277.${"a".repeat(64)}`;
 
 test("the helper returns only the authorization header", async () => {
   await using api = await openApi();
@@ -205,7 +205,7 @@ test.for([
   { reply: "no grant", body: { headers: {} }, status: 200 },
   {
     reply: "a malformed credential",
-    body: { headers: { Authorization: "Bearer " + "b".repeat(64) } },
+    body: { headers: { Authorization: `Bearer ${"b".repeat(64)}` } },
     status: 200,
   },
   { reply: "an unlinked project", body: { error: { kind: "ProjectUnlinked" } }, status: 400 },
@@ -220,7 +220,7 @@ test.for([
 test.for([
   "access grant",
   "access grant !bad",
-  "access grant " + "a".repeat(64),
+  `access grant ${"a".repeat(64)}`,
   "access status codex --client other",
   "access revoke codex --workspace ",
   "access list --workspace=one --workspace=two",

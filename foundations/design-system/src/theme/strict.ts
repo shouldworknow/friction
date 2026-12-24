@@ -7,11 +7,8 @@ import {
 
 import type { SystemStyleObject } from "../../styled-system/types";
 
-// Panda's define* helpers accept any CSS value. Defining recipes with these,
-// or checking styles with `satisfies` against the types below, holds them to
-// Friction's tokens, as css() is.
+// Panda's define* helpers accept any CSS value, where these accept only Friction's tokens.
 
-/** A recipe's styles. */
 interface StrictRecipe {
   className: string;
   description: string;
@@ -25,7 +22,6 @@ interface StrictRecipe {
   defaultVariants?: Record<string, string>;
 }
 
-/** A slot recipe's styles. */
 interface StrictSlotRecipe<Slot extends string> {
   className: string;
   description: string;
@@ -40,12 +36,9 @@ interface StrictSlotRecipe<Slot extends string> {
   defaultVariants?: Record<string, string>;
 }
 
-/** Global styles, by selector. */
 export type StrictGlobalStyles = Record<string, SystemStyleObject>;
 
-// Friction's styles are a narrower type than Panda's, which TypeScript can't
-// see across their index signatures, so each recipe is handed to Panda as its
-// config once its styles are checked.
+// TypeScript can't see that these styles are narrower than Panda's, across their index signatures.
 
 /**
  * A recipe held to Friction's tokens, with CSS for every variant, so a

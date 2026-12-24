@@ -48,7 +48,7 @@ export function Actor({ kind, name, configuration }: ActorProps) {
   const { label, icon } = kinds[kind];
   return (
     <span className={styles.root}>
-      {/* Spaces keep the words apart for assistive technologies; the gap does visually. */}
+      {/* The spaces keep the words apart for assistive technologies. */}
       <span className={styles.name}>{name}</span> <Badge icon={icon}>{label}</Badge>
       {configuration && <span className={styles.configuration}> {configuration}</span>}
     </span>

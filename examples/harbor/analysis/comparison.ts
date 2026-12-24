@@ -1,77 +1,18 @@
 import { findingsRequest } from "@friction/analysis";
+import { groupEvidence, issueLookups, reviewLookups } from "./evidence-groups.ts";
 import { harbor } from "./harbor.ts";
+import { qualifyRecords } from "./record-links.ts";
 import changed from "../records/changed.json" with { type: "json" };
 
-type Records = typeof harbor.records | typeof changed;
-
-function qualify(prefix: string, source: Records) {
-  const entries = Object.entries(source).map(([id, record]) => {
-    const value =
-      typeof record === "object" && "result" in record
-        ? { ...record, result: prefix + record.result }
-        : record;
-    return [prefix + id, value] as const;
-  });
-  return Object.fromEntries(entries);
-}
-
-function issueLookups(records: ReturnType<typeof qualify>) {
-  const lookups = new Map<string, string>();
-  for (const [id, value] of Object.entries(records)) {
-    if (typeof value !== "object" || !("tool" in value) || value.tool !== "get_issue") continue;
-    if ("issueId" in value.arguments && typeof value.arguments.issueId === "string") {
-      lookups.set(id, value.arguments.issueId);
-    }
-  }
-
-  return lookups;
-}
-
-function investigation(prefix: string, label: string, source: Records) {
-  const records = qualify(prefix, source);
-  const lookups = issueLookups(records);
-  const runs = [1, 2, 3, 4, 5].map((number) => {
-    const start = `${prefix}R${number}.`;
-    const reads = [...lookups].filter(([id]) => id.startsWith(start));
-    const calls = reads.map(([id]) => id);
-    const issues = reads.map(([, issueId]) => issueId);
-    const opened = new Set(issues);
-    const repeated = [...opened].filter((id) => issues.indexOf(id) !== issues.lastIndexOf(id));
-    const skipped = source.BEFORE.issues
-      .filter((issue) => issue.status !== "done" && !opened.has(issue.id))
-      .map((issue) => issue.id);
-
-    return { number, start, calls, distinct: opened.size, repeated, skipped };
-  });
-
-  function evidence(ids: readonly string[]) {
-    const refs = ids.filter((id) => id.startsWith(prefix));
-    const cited = new Set(refs);
-    const shared = refs.filter((id) => !runs.some((run) => id.startsWith(run.start)));
-    const byRun = runs.map((run) => ({
-      ...run,
-      ids: refs.filter((id) => id.startsWith(run.start)),
-      cited: run.calls.filter((id) => cited.has(id)).length,
-    }));
-
-    return {
-      label,
-      refs,
-      shared,
-      byRun,
-      lookups,
-      cited: byRun.reduce((sum, run) => sum + run.cited, 0),
-    };
-  }
-
-  return { records, evidence, draft: draftTotals(source.AFTER) };
-}
+type SavedRecords = typeof harbor.records | typeof changed;
 
 const capacity = 30;
 
-function draftTotals(snapshot: typeof changed.AFTER | typeof harbor.records.AFTER) {
-  const draft = snapshot.cycles.find((cycle) => cycle.id === "cycle-14");
+function draftTotals({ cycles }: SavedRecords["AFTER"]) {
+  const draft = cycles.find((cycle) => cycle.id === "cycle-14");
   if (!draft) throw new Error("Expected a draft of cycle 14");
+
+  // The Baseline has no remaining estimates, so both drafts use the later ones.
   const issues = changed.BEFORE.issues.filter((issue) => draft.issueIds.includes(issue.id));
   const original = issues.reduce((sum, issue) => sum + issue.estimate, 0);
   const remaining = issues.reduce((sum, issue) => sum + issue.remainingEstimate, 0);
@@ -79,19 +20,35 @@ function draftTotals(snapshot: typeof changed.AFTER | typeof harbor.records.AFTE
   return { issues: issues.length, original, remaining, buffer: capacity - remaining };
 }
 
-const baseline = investigation("B.", "Baseline", harbor.records);
-const after = investigation("C.", "After the Change", changed);
+function savedInvestigation(prefix: string, label: string, source: SavedRecords) {
+  const records = qualifyRecords(source, prefix);
+  const lookups = issueLookups(records);
+  const unfinishedIssues = source.BEFORE.issues
+    .filter((issue) => issue.status !== "done")
+    .map((issue) => issue.id);
 
-function groupEvidence(ids: readonly string[]) {
-  return [baseline.evidence(ids), after.evidence(ids)].filter((group) => group.refs.length > 0);
+  const runs = [1, 2, 3, 4, 5].map((number) =>
+    reviewLookups({ number, prefix: `${prefix}R${number}.` }, lookups, unfinishedIssues),
+  );
+
+  return { prefix, label, records, lookups, runs, draft: draftTotals(source.AFTER) };
 }
 
-export type EvidenceGroup = ReturnType<typeof groupEvidence>[number];
+const baseline = savedInvestigation("B.", "Baseline", harbor.records);
+const after = savedInvestigation("C.", "After the Change", changed);
+
+function evidenceByInvestigation(ids: readonly string[]) {
+  return [baseline, after]
+    .map((investigation) => groupEvidence(investigation, ids))
+    .filter((group) => group.ids.length > 0);
+}
 
 const change =
   "Harbor now exposes remaining estimates alongside original estimates and explains their meaning.";
 const intent =
   "Help agents account for partially completed work when planning capacity and communicate a more reliable workload forecast.";
+
+export type SavedComparison = typeof harborComparison.comparison;
 
 export const harborComparison = {
   kind: "comparison" as const,
@@ -119,6 +76,6 @@ Support comparative Claims with Records from both Investigations. For group-wide
       "C.BEFORE": "Issue estimates",
       "C.TASK": "Capacity",
     },
-    groupEvidence,
+    evidenceByInvestigation,
   },
 };

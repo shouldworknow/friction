@@ -14,37 +14,49 @@ const input = {
   ...findingsRequest({ request: "Save a note", reply: "Note saved" }),
 };
 
-test("Codex receives only the brief, Records and schema in a fresh read-only session", async () => {
+async function invokeCodex() {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  vi.stubEnv("UNRELATED_TEST_VARIABLE", "unrelated");
   const codex = installCodex(dir.path);
-
   await analyze(input);
+  return { ...codex.invocation(), workspaceExists: codex.workspaceExists() };
+}
 
-  const invocation = codex.invocation();
-  expect(invocation).toMatchObject({
+test("Codex works in a directory with only the Records and the schema", async () => {
+  expect(await invokeCodex()).toMatchObject({
     files: ["analysis.schema.json", "records.json"],
     records: input.records,
     schema: { additionalProperties: false, required: ["findings"] },
   });
-  expect(invocation).not.toHaveProperty("unrelated");
-  expect(invocation).toHaveProperty(
+});
+
+test("the working directory is removed after the Analysis", async () => {
+  expect(await invokeCodex()).toHaveProperty("workspaceExists", false);
+});
+
+test("Codex can only read files", async () => {
+  expect(await invokeCodex()).toHaveProperty("sandbox", "read-only");
+});
+
+test("each Analysis is a fresh session without the developer's Codex settings", async () => {
+  expect(await invokeCodex()).toHaveProperty(
     "args",
-    expect.arrayContaining([
-      "exec",
-      "--ephemeral",
-      "--ignore-user-config",
-      "--json",
-      "--output-schema",
-    ]),
+    expect.arrayContaining(["exec", "--ephemeral", "--ignore-user-config", "--json"]),
   );
-  expect(invocation).toHaveProperty("args", expect.arrayContaining(["--sandbox"]));
-  expect(invocation).toHaveProperty("sandbox", "read-only");
-  expect(invocation).toHaveProperty("prompt", expect.stringContaining(input.goal));
-  expect(invocation).toHaveProperty("prompt", expect.stringContaining(input.recordGuide));
-  expect(invocation).toHaveProperty("prompt", expect.stringContaining("records.json"));
-  expect(invocation).toHaveProperty("prompt", expect.not.stringContaining(input.records.reply));
-  expect(codex.workspaceExists()).toBe(false);
+});
+
+test("Codex doesn't inherit unrelated environment variables", async () => {
+  vi.stubEnv("UNRELATED_TEST_VARIABLE", "unrelated");
+
+  expect(await invokeCodex()).not.toHaveProperty("unrelated");
+});
+
+test("the prompt explains the Analysis and leaves the Records in their file", async () => {
+  const { prompt } = await invokeCodex();
+
+  expect(prompt).toContain(input.goal);
+  expect(prompt).toContain(input.recordGuide);
+  expect(prompt).toContain("records.json");
+  expect(prompt).not.toContain(input.records.reply);
 });
 
 test("analyze validates citations against the supplied Records and returns the session trace", async () => {

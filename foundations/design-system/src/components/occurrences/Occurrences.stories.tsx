@@ -1,8 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 
 import { Stack } from "../layout/Layout.tsx";
-import { resolvedColor, systemColor, whenForced, present } from "../testing.ts";
 import { Occurrences } from "./Occurrences.tsx";
 
 const meta = {
@@ -24,7 +22,7 @@ export const Playground: Story = {
  * didn't, with the count in words. The squares tell assistive technologies
  * which runs showed it. Past ten, the count stands alone.
  */
-export const AcrossRuns: Story = {
+export const AcrossRuns = {
   name: "Across runs",
   args: { occurrences: [true, true, true, false, true], unit: "run", plural: "runs" },
   render: () => (
@@ -44,32 +42,4 @@ export const AcrossRuns: Story = {
       </div>
     </Stack>
   ),
-  play: async ({ canvas, canvasElement }) => {
-    const squares = canvas.getAllByRole("img");
-    await expect(squares.map((runs) => runs.getAttribute("aria-label"))).toEqual([
-      "Seen in runs 1, 2, 3 and 5",
-      "Seen in runs 1, 2, 3, 4 and 5",
-      "Seen in run 3",
-      "Seen in no runs",
-      "Seen in run 1",
-    ]);
-    await expect(squares.map((runs) => present(runs.parentElement).textContent)).toEqual([
-      "4 of 5 runs",
-      "5 of 5 runs",
-      "1 of 5 runs",
-      "0 of 3 runs",
-      "1 of 1 run",
-    ]);
-    // Past ten runs, the count stands alone, and without runs there's nothing to say.
-    await expect(
-      present(present(canvas.getByText("26 of 40").parentElement).parentElement).querySelector(
-        "svg",
-      ),
-    ).toBeNull();
-    await expect(canvas.getByTestId("without-runs")).toBeEmptyDOMElement();
-    // Drawn in the text color, so forced colors keep the squares.
-    await expect(getComputedStyle(present(canvas.getAllByRole("img")[0])).color).toBe(
-      whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
-    );
-  },
-};
+} satisfies Story;

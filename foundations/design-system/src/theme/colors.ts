@@ -14,8 +14,6 @@ export const colors = defineTokens.colors({
   black: { value: "oklch(0 0 0)" },
   transparent: { value: "transparent" },
   currentColor: { value: "currentColor" },
-  // The window's background, which follows the color scheme. For forced
-  // colors, such as the faces of a drawing, where the system sets every color.
   canvas: { value: "Canvas" },
   gray: {
     light: {
@@ -107,13 +105,11 @@ export const colors = defineTokens.colors({
       12: { value: "oklch(0.930 0.046 342)" },
     },
   },
-  // Marks a finding, and nothing else, such as the sparks of Friction's icon.
   spark: {
     light: { value: "oklch(0.630 0.210 357)" },
     dark: { value: "oklch(0.700 0.220 354)" },
   },
-  // The mole's world, for the scenes of empty views. Named for what each
-  // color draws rather than in steps, since a scene isn't built from scales.
+  // Named for what each color draws, since a scene isn't built from scales.
   illustration: {
     light: {
       cheek: { value: "oklch(0.780 0.080 350)" },
@@ -154,7 +150,6 @@ export const colors = defineTokens.colors({
       tunnel: { value: "oklch(0.150 0.008 330)" },
       tunnelEdge: { value: "oklch(0.330 0.012 60)" },
       whisker: { value: "oklch(0.620 0.012 330)" },
-      // Light on the lens, as white would show through it over the dark.
       shine: { value: "oklch(0.450 0.008 330)" },
     },
   },
@@ -188,7 +183,6 @@ export const colors = defineTokens.colors({
       12: { value: "oklch(0.949 0.072 183)" },
     },
   },
-  // For errors a person can fix, such as an invalid field.
   red: {
     light: {
       1: { value: "oklch(0.993 0.003 25)" },
@@ -249,8 +243,7 @@ export const colors = defineTokens.colors({
       12: { value: "oklch(0.949 0.031 58)" },
     },
   },
-  // For a warning, such as an interrupted run. Toward yellow, apart from the
-  // orange of a regression.
+  // Toward yellow, apart from the orange of a regression.
   amber: {
     light: {
       1: { value: "oklch(0.993 0.004 86)" },
@@ -281,7 +274,6 @@ export const colors = defineTokens.colors({
       12: { value: "oklch(0.949 0.040 88)" },
     },
   },
-  // For success, such as an investigation that started.
   green: {
     light: {
       1: { value: "oklch(0.993 0.006 150)" },

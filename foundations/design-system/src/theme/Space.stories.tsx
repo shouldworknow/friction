@@ -68,7 +68,6 @@ function Space() {
 
 const meta = {
   title: "Foundations/Space and sizes",
-  // A page of its own, without a generated docs page.
   tags: ["!autodocs"],
   component: Space,
 } satisfies Meta<typeof Space>;

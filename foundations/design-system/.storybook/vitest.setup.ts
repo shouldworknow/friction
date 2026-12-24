@@ -9,7 +9,6 @@ declare module "vite-plus/test/browser" {
   }
 }
 
-// Storybook's Vitest plugin puts each story on its test's context.
 declare module "vite-plus/test" {
   interface TestContext {
     story?: { tags: string[] };
@@ -20,9 +19,7 @@ beforeAll(async () => {
   if (forcedColors()) await commands.restoreForcedColors();
 });
 
-// Whether a story's final state has a reference screenshot: those that only
-// test behaviour, kept off the sidebar with "!dev", have none, unless tagged
-// "screenshot" for their layout.
+// Stories tagged "!dev" only test behavior, unless "screenshot" says their layout matters too.
 function screenshotted(story: { tags: string[] } | undefined): boolean {
   if (story === undefined) throw new Error("The test isn't a story's.");
   return story.tags.includes("dev") || story.tags.includes("screenshot");
@@ -35,21 +32,15 @@ declare module "vite-plus/test" {
   }
 }
 
-// Compare each story's final state, after its play function, with a reference
-// screenshot, in the browser the references come from, since text renders
-// differently elsewhere.
 afterEach(async ({ expect, task, story }) => {
   if (!inject("compareScreenshots") || task.result?.state !== "pass") return;
   if (!screenshotted(story)) return;
-  // Stories render into a container beside Storybook's own wrappers.
   const canvas = document.body.querySelector(":scope > div:not(.sb-wrapper, [data-announcer])");
   if (canvas === null) throw new Error("The story's canvas is missing.");
   await document.fonts.ready;
   if (!popupOpen(canvas)) {
-    // Stories render in a frame the window's size, and the browser paints
-    // nothing beyond it, so a taller story needs a taller frame. Its height
-    // rounds up, since capturing even part of a pixel beyond the frame drops
-    // forced colors, from then on.
+    // The browser paints nothing beyond the frame, so a taller story needs a taller one. Rounded up,
+    // since capturing even part of a pixel beyond it drops forced colors from then on.
     const { innerWidth: width, innerHeight: height } = window;
     const storyHeight = Math.ceil(canvas.getBoundingClientRect().height);
     const tall = storyHeight > height;
@@ -62,8 +53,7 @@ afterEach(async ({ expect, task, story }) => {
     }
     return;
   }
-  // A popup, such as a dialog or tooltip, renders outside the canvas, so
-  // capture the whole window through an element that covers it.
+  // Popups render outside the canvas.
   const whole = document.createElement("div");
   whole.style.cssText = "position: fixed; inset: 0; pointer-events: none";
   document.body.append(whole);
@@ -75,8 +65,6 @@ afterEach(async ({ expect, task, story }) => {
   }
 });
 
-// Whether a popup is open in a container beside the canvas. The Announcer's
-// regions sit there too, unseen.
 function popupOpen(canvas: Element): boolean {
   return [...document.body.children].some(
     (child) =>
@@ -88,10 +76,8 @@ function popupOpen(canvas: Element): boolean {
   );
 }
 
-// Capturing beyond the frame, even part of a pixel, makes Chromium capture
-// without forced colors from then on, while computed styles still show them,
-// so a screenshot would record the dark theme in their place. A magenta probe
-// captured afterwards comes out in a system color only while they still apply.
+// Computed styles still show forced colors after a capture has dropped them, so this captures a
+// magenta probe, which comes out in a system color only while they apply.
 async function expectForcedColorsKept(): Promise<void> {
   if (!forcedColors()) return;
   const probe = document.createElement("div");
