@@ -1,15 +1,17 @@
 import {
-  linkSync,
   copyFileSync,
   existsSync,
+  linkSync,
   mkdirSync,
-  mkdtempDisposableSync,
+  mkdtempSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, assert, expect, test, vi } from "vite-plus/test";
+import type { Schema } from "effect";
+import { afterEach, assert, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { installCodex } from "@friction/analysis/testing";
 import { actor, calls, create, stop } from "../execution/testing.ts";
 import { complete, loadCompleted } from "../execution/records.ts";
@@ -27,7 +29,11 @@ const draftClaim = {
 };
 const result = { assessment: [draftClaim], recommendation: null, findings: [] };
 
-async function collectInvestigations(dir: string) {
+type Investigations = Awaited<ReturnType<typeof collectInvestigations>>;
+
+async function collectInvestigations() {
+  const dir = mkdtempSync(join(tmpdir(), "compare-"));
+  onTestFinished(() => rmSync(dir, { recursive: true }));
   const baseline = join(dir, "baseline");
   const after = join(dir, "after");
   mkdirSync(baseline);
@@ -44,7 +50,17 @@ async function collectInvestigations(dir: string) {
   await collect(after);
   vi.stubEnv("FRICTION_ANTHROPIC_API_KEY", undefined);
 
-  const args = [
+  return { dir, baseline, after, actorRequests };
+}
+
+function replaceRecords(dir: string, changes: Record<string, Schema.Json | undefined>) {
+  const { count, records } = loadCompleted(dir);
+  writeFileSync(join(dir, "records.json"), JSON.stringify({ ...records, ...changes }));
+  complete(dir, count);
+}
+
+function compareArgs({ baseline, after }: Pick<Investigations, "baseline" | "after">) {
+  return [
     "compare",
     "--codex",
     "--baseline",
@@ -54,31 +70,39 @@ async function collectInvestigations(dir: string) {
     "--change",
     "Clarify <create>",
   ];
-  return { args, baseline, after, actorRequests };
 }
 
-test("sends both Investigations to Codex once without repeating any Runs", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "compare-"));
-  const { args, actorRequests } = await collectInvestigations(dir.path);
-  const codex = installCodex(dir.path, { result: JSON.stringify(result) });
+async function compare(investigations: Investigations, analysis: object, ...context: string[]) {
+  const { dir } = investigations;
+  const codex = installCodex(dir, { result: JSON.stringify(analysis) });
 
-  await run(args, dir.path);
+  const report = await run([...compareArgs(investigations), ...context], dir);
+
+  function readJson(file: string): unknown {
+    return JSON.parse(readFileSync(join(dirname(report), file), "utf8"));
+  }
+  return { codex, prompt: codex.invocation().prompt, html: readFileSync(report, "utf8"), readJson };
+}
+
+function section(html: string, start: string, end: string) {
+  const contents = html.split(start)[1]?.split(end)[0];
+  assert.isDefined(contents, start);
+  return contents;
+}
+
+test("both Investigations go to Codex once, without repeating any Runs", async () => {
+  const investigations = await collectInvestigations();
+
+  const { codex } = await compare(investigations, result);
 
   expect(codex.invocations()).toHaveLength(1);
-  expect(actorRequests).toHaveLength(5);
+  expect(investigations.actorRequests).toHaveLength(5);
+});
 
-  const invocation = codex.invocation();
-  expect(invocation).toMatchObject({
-    schema: {
-      required: ["assessment", "recommendation", "findings"],
-      properties: { assessment: { type: "array", minItems: 1 } },
-    },
-  });
-  expect(invocation.prompt).toContain("No differences detected");
-  expect(invocation.prompt).toContain("Clarify <create>");
-  expect(invocation.prompt).toContain("not paired");
+test("the analyst receives Records whose IDs and links name their Investigation", async () => {
+  const { codex } = await compare(await collectInvestigations(), result);
 
-  expect(invocation).toMatchObject({
+  expect(codex.invocation()).toMatchObject({
     records: {
       "B.R1.PLAN": "No plan",
       "C.R1.PLAN": "Saved",
@@ -87,163 +111,290 @@ test("sends both Investigations to Codex once without repeating any Runs", async
   });
 });
 
-test("shows each saved draft and keeps Evidence with its assessment Claim or Finding", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "report-"));
-  const { args } = await collectInvestigations(dir.path);
-  const findings = [
-    {
-      title: "Draft creation",
-      claims: [{ statement: "The actor proposed a draft.", evidence: ["C.R1.TURN1"] }],
+test("the analyst must return at least one assessment Claim", async () => {
+  const { codex } = await compare(await collectInvestigations(), result);
+
+  expect(codex.invocation()).toMatchObject({
+    schema: {
+      required: ["assessment", "recommendation", "findings"],
+      properties: { assessment: { type: "array", minItems: 1 } },
     },
-  ];
-  const handoff = { statement: "Handoffs differed.", evidence: ["B.R1.PLAN", "C.R1.PLAN"] };
-  const comparison = { ...result, assessment: [draftClaim, handoff], findings };
-  installCodex(dir.path, { result: JSON.stringify(comparison) });
-
-  const report = await run(args, dir.path);
-  const html = readFileSync(report, "utf8");
-
-  expect(JSON.parse(readFileSync(join(dirname(report), "analysis.json"), "utf8"))).toEqual(
-    comparison,
-  );
-
-  expect(html).toContain("Clarify &lt;create&gt;");
-  expect(html).toContain("No draft saved");
-  expect(html).toContain("cycle-14");
-
-  const assessment = html.split("<h2>Assessment</h2>")[1]?.split("</article>")[0];
-  assert.isDefined(assessment);
-  const [draftEvidence, handoffEvidence] = assessment.split(handoff.statement);
-  expect(assessment).toContain(draftClaim.statement);
-  expect(draftEvidence).toContain("B.R1.AFTER");
-  expect(handoffEvidence).toContain("C.R1.PLAN");
-
-  expect(html).toContain("The actor proposed a draft.");
-  expect(html).toContain('id="record-C.R1.TURN1"');
-  expect(html).toContain("C.R1.REQUEST1");
-  expect(html).not.toContain("Recommendation");
-
-  for (const id of ["B.R1.AFTER", "C.R1.AFTER", "C.R1.STEP1", "B.R1.REF"]) {
-    expect(html).toContain(`popovertarget="record-${id}"`);
-    expect(html.split(`id="record-${id}"`)).toHaveLength(2);
-  }
+  });
 });
 
-test("cited turns and reflections expose the request settings even when conditions match", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "requests-"));
-  const { args } = await collectInvestigations(dir.path);
-  const claim = {
-    statement: "The actors responded.",
-    evidence: ["B.R1.REFLECTION", "C.R1.TURN1", "C.R1.REF"],
-  };
-  const comparison = { ...result, findings: [{ title: "Responses", claims: [claim] }] };
-  installCodex(dir.path, { result: JSON.stringify(comparison) });
+test("the prompt gives the Change and says that Runs are not paired", async () => {
+  const { prompt } = await compare(await collectInvestigations(), result);
 
-  const html = readFileSync(await run(args, dir.path), "utf8");
+  expect(prompt).toContain("Clarify <create>");
+  expect(prompt).toContain("not paired");
+});
 
-  for (const [source, request] of [
+test("the analyst learns when no starting condition differs", async () => {
+  const { prompt } = await compare(await collectInvestigations(), result);
+
+  expect(prompt).toContain("No differences detected");
+});
+
+test("the Analysis is saved as returned", async () => {
+  const claim = { statement: "The actor proposed a draft.", evidence: ["C.R1.TURN1"] };
+  const analysis = { ...result, findings: [{ title: "Draft creation", claims: [claim] }] };
+
+  const { readJson } = await compare(await collectInvestigations(), analysis);
+
+  expect(readJson("analysis.json")).toEqual(analysis);
+});
+
+test("the report is titled as a Comparison of the Runs from both Investigations", async () => {
+  const { html } = await compare(await collectInvestigations(), result);
+
+  expect(html).toContain("<h1>Comparing cycle planning in Harbor</h1>");
+  expect(html).toContain("<small>Friction · 2 Runs · Codex CLI</small>");
+});
+
+test("the report shows what each Run saved", async () => {
+  const { html } = await compare(await collectInvestigations(), result);
+
+  expect(section(html, "Baseline · 1 Run", "After the Change")).toContain("No draft saved");
+  expect(section(html, "After the Change · 1 Run", "</section>")).toContain("cycle-14");
+});
+
+test("each assessment Claim shows its own Evidence", async () => {
+  const handoffs = { statement: "Handoffs differed.", evidence: ["B.R1.PLAN", "C.R1.PLAN"] };
+  const analysis = { ...result, assessment: [draftClaim, handoffs] };
+
+  const { html } = await compare(await collectInvestigations(), analysis);
+
+  const assessment = section(html, "<h2>Assessment</h2>", "</article>");
+  const [drafts, afterDrafts] = assessment.split(handoffs.statement);
+  expect(drafts).toContain(draftClaim.statement);
+  expect(drafts).toContain("B.R1.AFTER");
+  expect(drafts).not.toContain("C.R1.PLAN");
+  expect(afterDrafts).toContain("C.R1.PLAN");
+});
+
+test("a Finding appears with its Evidence", async () => {
+  const claim = { statement: "The actor proposed a draft.", evidence: ["C.R1.TURN1"] };
+  const analysis = { ...result, findings: [{ title: "Draft creation", claims: [claim] }] };
+
+  const { html } = await compare(await collectInvestigations(), analysis);
+
+  const finding = section(html, "Draft creation</h2>", "</article>");
+  expect(finding).toContain(claim.statement);
+  expect(finding).toContain('popovertarget="record-C.R1.TURN1"');
+});
+
+test("a Recommendation follows the assessment when there is one", async () => {
+  const recommendation = { statement: "Repeat the task.", evidence: ["B.TASK", "C.TASK"] };
+
+  const { html } = await compare(await collectInvestigations(), { ...result, recommendation });
+
+  const assessment = section(html, "<h2>Assessment</h2>", "</article>");
+  expect(assessment.split("<h2>Recommendation</h2>")[1]).toContain(recommendation.statement);
+});
+
+test("the report has no Recommendation when the analyst made none", async () => {
+  const { html } = await compare(await collectInvestigations(), result);
+
+  expect(html).not.toContain("Recommendation");
+});
+
+test("every Record linked from the report opens exactly once", async () => {
+  const investigations = await collectInvestigations();
+  replaceRecords(investigations.after, { MODEL: "another model" });
+
+  const { html } = await compare(investigations, result);
+
+  const linked = [...html.matchAll(/<button popovertarget="record-([^"]+)"/g)].map(([, id]) => id);
+  const opened = [...html.matchAll(/<aside popover id="record-([^"]+)"/g)].map(([, id]) => id);
+  expect(new Set(opened)).toEqual(new Set(linked));
+  expect(opened).toHaveLength(new Set(opened).size);
+  expect(opened).toEqual(
+    expect.arrayContaining([
+      "B.TASK",
+      "C.TASK",
+      "B.R1.PLAN",
+      "B.R1.REF",
+      "C.R1.AFTER",
+      "C.R1.STEP1",
+      "C.MODEL",
+    ]),
+  );
+});
+
+test("cited turns and reflections show the request settings behind them", async () => {
+  const evidence = ["B.R1.REFLECTION", "C.R1.TURN1", "C.R1.REF"];
+  const claims = [{ statement: "The actors responded.", evidence }];
+
+  const { html } = await compare(await collectInvestigations(), {
+    ...result,
+    findings: [{ title: "Responses", claims }],
+  });
+
+  for (const [id, request] of [
     ["B.R1.REFLECTION", "B.R1.REQUEST2"],
     ["C.R1.TURN1", "C.R1.REQUEST1"],
     ["C.R1.REF", "C.R1.REQUEST3"],
   ]) {
-    const popover = html.split(`<aside popover id="record-${source}">`)[1]?.split("</aside>")[0];
+    const popover = section(html, `<aside popover id="record-${id}">`, "</aside>");
     expect(popover).toContain(`<summary>Request settings · ${request}</summary>`);
     expect(popover).toContain("max_tokens");
   }
 });
 
-test("saves the Change and source hashes beside the report without sending hashes to Codex", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "sources-"));
-  const { args, baseline, after } = await collectInvestigations(dir.path);
-  const codex = installCodex(dir.path, { result: JSON.stringify(result) });
-  const report = await run(
-    [...args, "--intent", "Fewer errors", "--finding", "Missing drafts"],
-    dir.path,
-  );
+test("the Change, its context and the source hashes are saved beside the report", async () => {
+  const investigations = await collectInvestigations();
+  const context = ["--intent", "Fewer errors", "--finding", "Missing drafts"];
 
-  const baselineHash = loadCompleted(baseline).sha256;
-  const afterHash = loadCompleted(after).sha256;
-  expect(JSON.parse(readFileSync(join(dirname(report), "comparison.json"), "utf8"))).toEqual({
+  const { readJson } = await compare(investigations, result, ...context);
+
+  expect(readJson("comparison.json")).toEqual({
     change: "Clarify <create>",
     intent: "Fewer errors",
     finding: "Missing drafts",
-    baseline: { prefix: "B.", sha256: baselineHash },
-    after: { prefix: "C.", sha256: afterHash },
+    baseline: { prefix: "B.", sha256: loadCompleted(investigations.baseline).sha256 },
+    after: { prefix: "C.", sha256: loadCompleted(investigations.after).sha256 },
   });
+});
+
+test("source hashes are not sent to Codex", async () => {
+  const investigations = await collectInvestigations();
+
+  const { codex } = await compare(investigations, result);
 
   const invocation = JSON.stringify(codex.invocation());
-  expect(invocation).not.toContain(baselineHash);
-  expect(invocation).not.toContain(afterHash);
+  expect(invocation).not.toContain(loadCompleted(investigations.baseline).sha256);
+  expect(invocation).not.toContain(loadCompleted(investigations.after).sha256);
 });
 
-test("flags differences across Runs in both the analyst prompt and the report", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "conditions-"));
-  const { args, after } = await collectInvestigations(dir.path);
+test("the developer's context reaches the analyst as written and the report as plain text", async () => {
+  const context = ["--intent", "Fewer <errors>", "--finding", "Missing <drafts>"];
 
-  actor(...Array.from({ length: 5 }, () => [stop("None"), stop("Fine")]).flat());
-  const { records } = await collect(after, 5);
-  records["MODEL"] = "another model";
-  records["TASK"] = "Plan a shorter cycle";
-  records["FOLLOWUP"] = "Was this useful?";
-  records["LIMITS"] = { turns: 3 };
-  records["R5.BEFORE"] = { cycles: [], issues: [] };
-  records["R4.INTERFACE"] = { tools: [] };
-  records["R3.REQUEST1"] = { system: "new system prompt" };
-  writeFileSync(join(after, "records.json"), JSON.stringify(records));
-  complete(after, 5);
+  const { prompt, html } = await compare(await collectInvestigations(), result, ...context);
 
-  const recommendation = {
-    statement: "Repeat with the same task.",
-    evidence: ["B.TASK", "C.TASK"],
-  };
-  const codex = installCodex(dir.path, {
-    result: JSON.stringify({
-      ...result,
-      assessment: [{ statement: "Inconclusive", evidence: ["B.MODEL", "C.MODEL"] }],
-      recommendation,
-    }),
-  });
-  const report = await run(
-    [...args, "--intent", "Fewer errors", "--finding", "Missing <drafts>"],
-    dir.path,
-  );
-  const html = readFileSync(report, "utf8");
-  const { prompt } = codex.invocation();
-
-  for (const text of [
-    "Run count",
-    "Planning request",
-    "Reflection instructions",
-    "Actor model",
-    "Execution limits",
-    "Starting state",
-    "Advertised interface",
-    "Initial request settings",
-    "Fewer errors",
-  ]) {
+  for (const text of ["Clarify <create>", "Fewer <errors>", "Missing <drafts>"]) {
     expect(prompt).toContain(text);
-    expect(html).toContain(text);
+    expect(html).toContain(text.replace("<", "&lt;").replace(">", "&gt;"));
+    expect(html).not.toContain(text);
+  }
+});
+
+test.each([
+  ["Planning request", "TASK", "Plan a shorter cycle"],
+  ["Reflection instructions", "FOLLOWUP", "Was this useful?"],
+  ["Actor model", "MODEL", "another model"],
+  ["Execution limits", "LIMITS", { turns: 3 }],
+  ["Starting state", "R1.BEFORE", { cycles: [], issues: [] }],
+  ["Advertised interface", "R1.INTERFACE", { tools: [] }],
+  ["Initial request settings", "R1.REQUEST1", { system: "new system prompt" }],
+])("a different %s is flagged to the analyst and in the report", async (label, id, value) => {
+  const investigations = await collectInvestigations();
+  replaceRecords(investigations.after, { [id]: value });
+
+  const { prompt, html } = await compare(investigations, result);
+
+  expect(prompt).toContain(`Differences or gaps across Runs and Investigations include ${label}.`);
+  expect(section(html, `<summary>${label}</summary>`, "</details>")).toContain(`record-C.${id}`);
+});
+
+async function collectFiveRuns(dir: string) {
+  actor(...Array.from({ length: 5 }, () => [stop("None"), stop("Fine")]).flat());
+  await collect(dir, 5);
+}
+
+test("a different number of Runs is flagged to the analyst and in the report", async () => {
+  const investigations = await collectInvestigations();
+  await collectFiveRuns(investigations.after);
+
+  const { prompt, html } = await compare(investigations, result);
+
+  expect(html).toContain("After the Change · 5 Runs");
+  for (const text of [prompt, html]) expect(text).toContain("include Run count.");
+});
+
+test("a condition is flagged even when only the last Run differs", async () => {
+  const investigations = await collectInvestigations();
+  await collectFiveRuns(investigations.after);
+  replaceRecords(investigations.after, { "R5.BEFORE": { cycles: [], issues: [] } });
+
+  const { prompt, html } = await compare(investigations, result);
+
+  expect(prompt).toContain("include Run count, Starting state.");
+  expect(section(html, "<summary>Starting state</summary>", "</details>")).toContain("C.R5.BEFORE");
+});
+
+test("settings missing from a Run are reported as missing instead of matching", async () => {
+  const investigations = await collectInvestigations();
+  replaceRecords(investigations.after, { "R1.REQUEST1": undefined });
+
+  const { prompt, html } = await compare(investigations, result);
+
+  for (const text of [prompt, html]) expect(text).toContain("Missing C.R1.REQUEST1");
+  const available = section(html, "(Missing C.R1.REQUEST1)</summary>", "</details>");
+  expect(available).toContain("record-B.R1.REQUEST1");
+});
+
+test("a cited turn explains that its settings are unavailable and doesn't link to them", async () => {
+  const investigations = await collectInvestigations();
+  replaceRecords(investigations.after, { "R1.REQUEST1": undefined });
+  const claims = [{ statement: "Draft proposed.", evidence: ["C.R1.TURN1"] }];
+
+  const { html } = await compare(investigations, {
+    ...result,
+    findings: [{ title: "Draft", claims }],
+  });
+
+  expect(html).toContain("Request settings unavailable · C.R1.REQUEST1");
+  expect(html).not.toContain('popovertarget="record-C.R1.REQUEST1"');
+});
+
+test("copied Records are flagged together with the settings both copies lack", async () => {
+  const investigations = await collectInvestigations();
+  const { baseline, after } = investigations;
+  replaceRecords(baseline, { "R1.REQUEST1": undefined });
+  for (const file of ["records.json", "harbor.json"]) {
+    copyFileSync(join(baseline, file), join(after, file));
   }
 
-  expect(prompt).toContain("Missing <drafts>");
-  expect(html).toContain("Missing &lt;drafts&gt;");
-  expect(html).toContain("After the Change · 5 Runs");
-  expect(html).toContain("Recommendation");
-  expect(html).toContain(recommendation.statement);
-  expect(html).toContain('id="record-C.R5.BEFORE"');
-  expect(html).toContain('id="record-C.R3.REQUEST1"');
+  const { prompt, html } = await compare(investigations, result);
+
+  for (const text of [prompt, html]) {
+    expect(text).toContain("identical Records");
+    expect(text).toContain("Missing B.R1.REQUEST1, C.R1.REQUEST1");
+    expect(text).not.toContain("Runs are independent");
+  }
 });
 
-test("refuses a repeated directory or replaced Records before calling Codex", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "invalid-"));
-  const { args, baseline, after } = await collectInvestigations(dir.path);
-  const codex = installCodex(dir.path);
+test("the same directory cannot stand for both Investigations", async () => {
+  const { dir, baseline } = await collectInvestigations();
+  const codex = installCodex(dir);
 
-  const repeated = args.with(args.indexOf(after), `${baseline}/.`);
-  await expect(run(repeated, dir.path)).rejects.toThrow("two different");
+  const args = compareArgs({ baseline, after: `${baseline}/.` });
 
+  await expect(run(args, dir)).rejects.toThrow("two different");
+  expect(codex.invocations()).toHaveLength(0);
+});
+
+test("two directories sharing one Records file cannot stand for separate Investigations", async () => {
+  const { dir, baseline } = await collectInvestigations();
+  const linked = join(dir, "linked");
+  mkdirSync(linked);
+  linkSync(join(baseline, "records.json"), join(linked, "records.json"));
+  copyFileSync(join(baseline, "harbor.json"), join(linked, "harbor.json"));
+  const codex = installCodex(dir);
+
+  await expect(run(compareArgs({ baseline, after: linked }), dir)).rejects.toThrow("two different");
+  expect(codex.invocations()).toHaveLength(0);
+});
+
+test("replaced Records are refused before calling Codex", async () => {
+  const investigations = await collectInvestigations();
+  const { dir, after } = investigations;
   writeFileSync(join(after, "records.json"), "{}");
-  await expect(run(args, dir.path)).rejects.toThrow("completed Harbor Investigation");
+  const codex = installCodex(dir);
+
+  await expect(run(compareArgs(investigations), dir)).rejects.toThrow(
+    "completed Harbor Investigation",
+  );
   expect(codex.invocations()).toHaveLength(0);
 });
 
@@ -273,13 +424,13 @@ test.each([
     { ...result, assessment: [{ ...draftClaim, evidence: ["B.R1.AFTER", "C.R2.AFTER"] }] },
     /Unknown Evidence/,
   ],
-] as const)("rejects %s before publishing", async (_reason, candidate, error) => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "citation-"));
-  const { args } = await collectInvestigations(dir.path);
-  installCodex(dir.path, { result: JSON.stringify(candidate) });
-  const reports = join(dir.path, "reports");
+] as const)("rejects %s before publishing", async (_reason, analysis, error) => {
+  const investigations = await collectInvestigations();
+  const { dir } = investigations;
+  installCodex(dir, { result: JSON.stringify(analysis) });
+  const reports = join(dir, "reports");
 
-  await expect(run(args, reports)).rejects.toThrow(error);
+  await expect(run(compareArgs(investigations), reports)).rejects.toThrow(error);
   expect(existsSync(reports)).toBe(false);
 });
 
@@ -292,68 +443,4 @@ test.each([
   await expect(
     run(["compare", "--codex", "--baseline", "before", "--after", "after", ...args], "."),
   ).rejects.toThrow("Usage");
-});
-
-function omitInitialRequest(dir: string) {
-  const { count, records } = loadCompleted(dir);
-  const { ["R1.REQUEST1"]: _settings, ...remaining } = records;
-  writeFileSync(join(dir, "records.json"), JSON.stringify(remaining));
-  complete(dir, count);
-}
-
-test("warns about copied Records and missing settings together", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "copies-"));
-  const { args, baseline, after } = await collectInvestigations(dir.path);
-  omitInitialRequest(baseline);
-  for (const file of ["records.json", "harbor.json"]) {
-    copyFileSync(join(baseline, file), join(after, file));
-  }
-
-  const codex = installCodex(dir.path, {
-    result: JSON.stringify({
-      ...result,
-      assessment: [{ ...draftClaim, statement: "Inconclusive" }],
-    }),
-  });
-
-  const html = readFileSync(await run(args, dir.path), "utf8");
-
-  for (const text of [html, codex.invocation().prompt]) {
-    expect(text).toContain("identical Records");
-    expect(text).toContain("Missing B.R1.REQUEST1, C.R1.REQUEST1");
-  }
-  expect(html).not.toContain("Runs are independent");
-});
-
-test("two directories sharing one Records file cannot stand for separate Investigations", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "shared-"));
-  const { args, baseline, after } = await collectInvestigations(dir.path);
-
-  const linked = join(dir.path, "linked");
-  mkdirSync(linked);
-  linkSync(join(baseline, "records.json"), join(linked, "records.json"));
-  copyFileSync(join(baseline, "harbor.json"), join(linked, "harbor.json"));
-
-  const codex = installCodex(dir.path);
-  await expect(run(args.with(args.indexOf(after), linked), dir.path)).rejects.toThrow(
-    "two different",
-  );
-  expect(codex.invocations()).toHaveLength(0);
-});
-
-test("marks missing initial settings as unknown and links only available Records", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "missing-"));
-  const { args, after } = await collectInvestigations(dir.path);
-  omitInitialRequest(after);
-
-  const claim = { statement: "Draft proposed.", evidence: ["C.R1.TURN1"] };
-  const comparison = { ...result, findings: [{ title: "Draft", claims: [claim] }] };
-  const codex = installCodex(dir.path, { result: JSON.stringify(comparison) });
-
-  const html = readFileSync(await run(args, dir.path), "utf8");
-
-  expect(html).toContain("Request settings unavailable · C.R1.REQUEST1");
-  expect(codex.invocation().prompt).toContain("Missing C.R1.REQUEST1");
-  expect(html).toContain("Missing C.R1.REQUEST1");
-  expect(html).not.toContain('popovertarget="record-C.R1.REQUEST1"');
 });

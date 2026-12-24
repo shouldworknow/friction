@@ -42,7 +42,7 @@ export function decodeNested(encoded: string, depth = 0) {
 
 function decodeContent(content: string) {
   try {
-    const value: unknown = JSON.parse('"' + content + '"');
+    const value: unknown = JSON.parse(`"${content}"`);
     if (typeof value === "string") return value;
   } catch {
     // Don't let the parser's message quote the credential.
