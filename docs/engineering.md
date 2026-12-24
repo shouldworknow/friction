@@ -50,7 +50,7 @@ Substantiate claims with evidence others can reproduce. Be honest about what rem
 
 ## Make the right thing easy
 
-Design the codebase and [development environment](development-environment.md) so that good practices come naturally.
+Design the codebase and [development environment](development.md) so that good practices come naturally.
 
 When mistakes recur, address them through architecture, types, tooling, or automated checks. Reserve written guidance for decisions that require judgment.
 
