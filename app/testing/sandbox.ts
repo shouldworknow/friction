@@ -4,49 +4,46 @@ import { once } from "node:events";
 import { mkdirSync, mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { createInterface } from "node:readline";
+import type { Readable } from "node:stream";
+import { text } from "node:stream/consumers";
 import { runtime } from "./mcp.ts";
 
 export const cli = join(import.meta.dirname, "../entrypoints/cli.ts");
+const devServer = join(import.meta.dirname, "../entrypoints/dev.ts");
 
-async function startServer(cwd: string, env: NodeJS.ProcessEnv, dev: boolean) {
-  const child = spawn(
-    process.execPath,
-    dev ? [join(import.meta.dirname, "../entrypoints/dev.ts")] : [cli, "serve"],
-    {
-      cwd,
-      env: { ...env, FRICTION_PORT: "0", FRICTION_DEV_PORT: "0" },
-      stdio: ["ignore", "pipe", "pipe"],
-    },
-  );
-  let log = "";
-  child.stderr.on("data", (chunk: Buffer) => {
-    log += chunk.toString();
-  });
-  const exit = once(child, "close");
+async function reportedPort(output: Readable) {
+  const lines = createInterface({ input: output, signal: AbortSignal.timeout(15_000) });
+  for await (const line of lines) {
+    const port = /http:\/\/127\.0\.0\.1:(\d+)/.exec(line)?.[1];
+    if (port) return port;
+  }
+  return undefined;
+}
+
+async function startServer(command: string[], cwd: string, env: NodeJS.ProcessEnv) {
+  const child = spawn(process.execPath, command, { cwd, env, stdio: ["ignore", "pipe", "pipe"] });
+  const exited = once(child, "exit");
+  const stderr = text(child.stderr);
   const stop = async () => {
     child.kill("SIGINT");
-    await exit;
+    await exited;
   };
-  try {
-    const first = await Promise.race([
-      once(child.stdout, "data", { signal: AbortSignal.timeout(15_000) }),
-      exit,
-    ]);
-    const port = /http:\/\/127\.0\.0\.1:(\d+)/.exec(String(first[0]))?.[1];
-    if (!port) throw new Error("Server failed: " + log);
-    env[dev ? "FRICTION_DEV_PORT" : "FRICTION_PORT"] = port;
-    return {
-      port: Number(port),
-      async waitForExit() {
-        await once(child, "close", { signal: AbortSignal.timeout(5000) });
-        return { code: child.exitCode, stderr: log };
-      },
-      [Symbol.asyncDispose]: stop,
-    };
-  } catch (error) {
+
+  const port = await reportedPort(child.stdout);
+  if (!port) {
     await stop();
-    throw error;
+    throw new Error("Server failed: " + (await stderr));
   }
+
+  return {
+    port: Number(port),
+    waitForExit: async () => {
+      await exited;
+      return { code: child.exitCode, stderr: await stderr };
+    },
+    [Symbol.asyncDispose]: stop,
+  };
 }
 
 export async function startInProcess(database: string) {
@@ -58,13 +55,21 @@ export function sandbox() {
   const temp = mkdtempDisposableSync(join(tmpdir(), "friction-project-"));
   const home = join(temp.path, "user");
   mkdirSync(home, { mode: 0o700 });
-  const env = {
+  const env: NodeJS.ProcessEnv = {
     PATH: process.env["PATH"],
     HOME: home,
     FRICTION_PORT: "0",
+    FRICTION_DEV_PORT: "0",
     FRICTION_DEV_DATA_DIR: join(temp.path, "development"),
   };
   const database = join(home, ".local/share/friction/postgres");
+  async function serve(dev = false) {
+    const command = dev ? [devServer] : [cli, "serve"];
+    const setting = dev ? "FRICTION_DEV_PORT" : "FRICTION_PORT";
+    const server = await startServer(command, temp.path, { ...env, [setting]: "0" });
+    env[setting] = String(server.port);
+    return server;
+  }
   function run(cwd: string, ...args: string[]) {
     const result = spawnSync(process.execPath, [cli, ...args], {
       cwd,
@@ -81,23 +86,13 @@ export function sandbox() {
     return result.stdout.trim();
   }
   function git(cwd: string, ...args: string[]) {
-    execFileSync(
-      "git",
-      [
-        "-c",
-        "user.name=Tester",
-        "-c",
-        "user.email=test@example.com",
-        "-c",
-        "commit.gpgSign=false",
-        ...args,
-      ],
-      { cwd, env, stdio: "pipe" },
-    );
+    const identity = ["-c", "user.name=Tester", "-c", "user.email=test@example.com"];
+    const options = [...identity, "-c", "commit.gpgSign=false"];
+    execFileSync("git", [...options, ...args], { cwd, env, stdio: "pipe" });
   }
   return {
     root: temp.path,
-    serve: (dev = false) => startServer(temp.path, env, dev),
+    serve,
     database,
     ok,
     run,

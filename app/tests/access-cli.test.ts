@@ -1,8 +1,8 @@
-import { once } from "node:events";
-import { createServer } from "node:http";
 import { mkdtempDisposableSync } from "node:fs";
+import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { json } from "node:stream/consumers";
 import { identifyProject } from "@friction/cli/testing";
 import { Effect } from "effect";
 import { expect, test } from "vite-plus/test";
@@ -12,51 +12,41 @@ import {
   prepareDirectory,
   serverCredentials,
 } from "../runtime/local/credentials.ts";
+import { listen } from "../testing/listen.ts";
+
+async function createCredentials(directory: string) {
+  await Effect.runPromise(prepareDirectory(directory, false));
+  const secret = await Effect.runPromise(createDeveloperCredential(directory, false));
+  return serverCredentials(directory, secret);
+}
 
 async function openApi() {
   await using setup = new AsyncDisposableStack();
   const local = setup.use(mkdtempDisposableSync(join(tmpdir(), "friction-access-")));
   const directory = join(local.path, "postgres");
-  await Effect.runPromise(prepareDirectory(directory, false));
-  const credentials = serverCredentials(
-    directory,
-    await Effect.runPromise(createDeveloperCredential(directory, false)),
-  );
+  const credentials = await createCredentials(directory);
+
   const requests: unknown[] = [];
-  let reply: unknown = {};
-  let status = 200;
-  const server = setup.use(
-    createServer((request, response) => {
-      if (
-        !credentials.verifyDeveloper(request.headers.authorization) ||
-        request.method !== "POST" ||
-        request.url !== "/api/access"
-      ) {
-        response.writeHead(401).end();
-        return;
-      }
-      let body = "";
-      request.setEncoding("utf8").on("data", (chunk: string) => {
-        body += chunk;
-      });
-      request.on("end", () => {
-        requests.push(JSON.parse(body));
-        response.writeHead(status).end(JSON.stringify(reply));
-      });
-    }),
-  );
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const address = server.address();
-  if (!address || typeof address === "string") throw new Error();
-  const { port } = address;
+  let reply: { status: number; body: unknown } = { status: 200, body: {} };
+  async function answer(request: IncomingMessage, response: ServerResponse) {
+    const authorized = credentials.verifyDeveloper(request.headers.authorization);
+    if (!authorized || request.method !== "POST" || request.url !== "/api/access") {
+      response.writeHead(401).end();
+      return;
+    }
+    requests.push(await json(request));
+    response.writeHead(reply.status).end(JSON.stringify(reply.body));
+  }
+
+  const server = setup.use(createServer((request, response) => void answer(request, response)));
+  const port = await listen(server);
   setup.defer(credentials.publish(port));
   const opened = setup.move();
+
   return {
     requests,
-    respond: (body: unknown, code = 200) => {
-      status = code;
-      reply = body;
+    respond: (body: unknown, status = 200) => {
+      reply = { status, body };
     },
     run: (...args: string[]) =>
       Effect.runPromise(executeCli(directory, args, import.meta.dirname, port)),
