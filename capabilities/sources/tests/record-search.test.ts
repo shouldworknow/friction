@@ -111,3 +111,8 @@ test("truncated previews preserve literal JSON field matches and map offsets thr
     payloadJson.indexOf("unfinished"),
   );
 });
+
+test("an interruption has nothing to search", () => {
+  const omission = { kind: "omission", turn: 1, line: 1, reason: "interrupted" } as const;
+  expect(searchRecord("interrupted", omission)).toBeUndefined();
+});
