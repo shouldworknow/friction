@@ -9,7 +9,6 @@ import {
 } from "./feature-styles.ts";
 
 const identifier = (name: string) => ({ type: "Identifier", name });
-// A property in an object that is an argument of a call to `callee`.
 const argument = (callee: unknown) => ({
   type: "ObjectExpression",
   parent: { type: "CallExpression", callee, parent: null },
@@ -94,7 +93,6 @@ test("requires styles written out in css(), which it can check", () => {
 test("rejects spreads in css()", () => {
   expect(checkSpread({ parent: css })).toMatch("instead of spreading");
   expect(checkSpread({ parent: argument(identifier("fetch")) })).toBeUndefined();
-  // A spread argument is already reported as a call that isn't written out.
   expect(
     checkSpread({ parent: { type: "CallExpression", callee: identifier("css") } }),
   ).toBeUndefined();

@@ -31,13 +31,11 @@ export const requirements: Requirement[] = [
     background: ["surface", "selection", "focus.background", "interpretation.surface"],
     minimum: 4.5,
   },
-  // A notice's words, and a control within it, hovered or not.
   {
     foreground: ["text", "link.text", "error.text", "warning.text", "success.text"],
     background: ["error.surface", "warning.surface", "success.surface", "surface.hover"],
     minimum: 4.5,
   },
-  // A change's badge.
   { foreground: ["change"], background: ["changeSurface"], minimum: 4.5 },
   {
     foreground: ["border.control", "focus.ring"],
@@ -51,7 +49,6 @@ export const requirements: Requirement[] = [
     minimum: 4.5,
   },
   { foreground: ["choice.onChecked"], background: ["choice.checked"], minimum: 3 },
-  // Edges and fills that identify a control or its state.
   {
     foreground: [
       "border.control",
@@ -66,8 +63,7 @@ export const requirements: Requirement[] = [
     background: ["surface"],
     minimum: 3,
   },
-  // A primary button and an interpretation's frame never sit on a hovered
-  // row, so need only the surfaces beneath one.
+  // These never sit on a hovered row.
   {
     foreground: ["accent.edge", "interpretation.edge"],
     background: ["surface"],
@@ -75,7 +71,6 @@ export const requirements: Requirement[] = [
     besideWash: false,
   },
   { foreground: ["progress.fill"], background: ["progress.track"], minimum: 3 },
-  // A graphic that marks a finding, wherever one is shown.
   { foreground: ["spark"], background: ["surface", "interpretation.surface"], minimum: 3 },
 ];
 
@@ -84,17 +79,16 @@ export const decorative = [
   "backdrop",
   "border.default",
   "border.quiet",
-  // A button's label identifies it, so its edge only adds to its fill.
+  // A button's label identifies it.
   "border.button",
   "border.strong",
-  // What's done shows against it; the track itself only sets the bar's extent.
+  // What's done shows against the track.
   "progress.track",
   "link.underline",
   "error.border",
   "warning.border",
   "success.border",
-  // A scene is hidden from assistive technologies, and the words beneath it
-  // say what it shows.
+  // The words beneath a scene say what it shows.
   "illustration",
 ];
 

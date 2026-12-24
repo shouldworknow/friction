@@ -60,7 +60,6 @@ import {
   useToast,
 } from "../src/index.ts";
 
-// What the examples use from the page around them.
 const open = false;
 const steps = ["Opened the planning view", "Read the cycle’s dates"];
 const noop = () => {};

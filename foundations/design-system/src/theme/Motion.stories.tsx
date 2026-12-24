@@ -47,7 +47,6 @@ function Motion() {
 
 const meta = {
   title: "Foundations/Motion",
-  // A page of its own, without a generated docs page.
   tags: ["!autodocs"],
   component: Motion,
 } satisfies Meta<typeof Motion>;

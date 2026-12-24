@@ -5,8 +5,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { hex, resolve } from "./contrast.ts";
 
-// Friction's icon is a file of its own, for places tokens can't reach, such
-// as a browser tab, so its colors are written out rather than referenced.
+// Tokens can't reach these files, such as in a browser tab, so their colors are written out.
 const directory = join(import.meta.dirname, "../../brand");
 
 describe.each(["icon", "favicon"])("%s.svg", (name) => {

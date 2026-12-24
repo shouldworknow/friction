@@ -25,8 +25,6 @@ const styles = {
 
 const themes = ["light", "dark"] as const;
 
-// Friction's icon at the sizes it's drawn for: the favicon's bolder sparks
-// below 48px, and the full icon from there up.
 const appIcons = [
   { svg: favicon, size: 16 },
   { svg: favicon, size: 32 },
@@ -91,7 +89,6 @@ function Icons() {
 
 const meta = {
   title: "Foundations/Icons",
-  // A page of its own, without a generated docs page.
   tags: ["!autodocs"],
   component: Icons,
 } satisfies Meta<typeof Icons>;

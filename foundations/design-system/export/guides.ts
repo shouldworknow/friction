@@ -27,7 +27,7 @@ function declared(file: string, source: string): ReadonlyMap<string, Declared> {
           name,
           {
             code: source.slice(statement.start, statement.end),
-            doc: describes ? plain(above.value) : "",
+            doc: describes ? withoutStars(above.value) : "",
           },
         ] as const,
       ];
@@ -47,8 +47,7 @@ function nameOf(statement: Statement): string | undefined {
     : undefined;
 }
 
-/** A doc comment's text, without its stars. */
-function plain(comment: string): string {
+function withoutStars(comment: string): string {
   return comment.replaceAll(/^ *\*+ ?/gmu, "").trim();
 }
 

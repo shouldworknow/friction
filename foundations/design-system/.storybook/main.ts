@@ -4,10 +4,7 @@ const config: StorybookConfig = {
   framework: "@storybook/react-vite",
   stories: ["../src/**/*.mdx", "../src/**/*.stories.tsx"],
   addons: ["@storybook/addon-a11y", "@storybook/addon-docs"],
-  // Friction's icon, as the favicon.
   staticDirs: [{ from: "../brand", to: "/" }],
-  // Foundations in the order people build with them, and components by what
-  // they're for.
   storySorts: [
     {
       order: [

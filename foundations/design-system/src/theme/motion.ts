@@ -17,17 +17,13 @@ const grown = {
   transitionProperty: "opacity, transform",
   transitionDuration: "normal",
   transitionTimingFunction: "standard",
-  // Barely smaller, so it reads as coming from where it opened, not as moving.
   "&[data-starting-style], &[data-ending-style]": { opacity: "hidden", transform: "scale(0.97)" },
-  // It goes a little faster than it came.
   "&[data-ending-style]": { transitionDuration: "fast" },
 } as const;
 
 const origins = {
-  // What opened it, which Base UI measures.
   fromTrigger: "var(--transform-origin)",
   fromCentre: "center",
-  // Its top, so what's at the top, such as a launcher's field, stays still.
   fromTop: "top",
 } as const;
 
@@ -48,7 +44,7 @@ export function appear(from: keyof typeof origins) {
  * spacing belongs to what's inside, since the panel shrinks to nothing.
  */
 export const reveal = {
-  // Clipped as it grows, but not the focus rings and shadows at its edge.
+  // Clipping would otherwise cut off focus rings and shadows at its edge.
   overflow: "clip",
   overflowClipMargin: "{spacing.1}",
   height: "var(--collapsible-panel-height)",

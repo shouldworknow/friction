@@ -53,10 +53,8 @@ import { textStyles, typography } from "./theme/typography.ts";
  * must not set a prefix or hash either.
  */
 export const settings = {
-  // Define the light theme's variables on [data-theme=light] too, so a light
-  // section inside a dark page works like a dark section inside a light page.
+  // Also on [data-theme=light], so a light section works inside a dark page.
   cssVarRoot: ":where(:root, :host, [data-theme=light])",
-  // Components and css() are the only ways to style, so no style props.
   jsxStyleProps: "none",
   strictTokens: true,
   strictPropertyValues: true,
@@ -78,9 +76,8 @@ export const friction = definePreset({
   plugins: [{ name: "without-base-patterns", hooks: { "preset:resolved": withoutBasePatterns } }],
   conditions: {
     extend: {
-      // Follow the system setting unless a data-theme attribute overrides it.
-      // These match any themed ancestor, not the nearest, so only semantic
-      // tokens use them: their variables follow the nearest theme.
+      // These match any themed ancestor, not the nearest, so only semantic tokens use them: their
+      // variables follow the nearest theme.
       light: {
         "[data-theme=light] &": "@slot",
         "@media (prefers-color-scheme: light)": { ":root:not([data-theme=dark]) &": "@slot" },
@@ -90,8 +87,7 @@ export const friction = definePreset({
         "@media (prefers-color-scheme: dark)": { ":root:not([data-theme=light]) &": "@slot" },
       },
       hoverEnabled: "&:hover:not([data-disabled])",
-      // The shell's layout follows the space it has, not the window's, so it
-      // also adapts inside a narrower frame.
+      // The shell's own width, not the window's, so it also adapts inside a narrower frame.
       sidebarBeside: "@container shell (min-width: 48rem)",
       paneBeside: "@container shell (min-width: 75rem)",
       headerBeside: "@container form-section (min-width: 40rem)",

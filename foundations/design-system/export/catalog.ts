@@ -54,7 +54,9 @@ export interface Catalog {
 
 /** Reads the components, stories and icons from the code itself. */
 export async function catalog(): Promise<Catalog> {
-  const files = globSync("src/**/*.stories.tsx", { cwd: root }).toSorted();
+  const files = globSync("src/**/*.stories.tsx", { cwd: root })
+    .filter((file) => !file.endsWith(".behavior.stories.tsx"))
+    .toSorted();
   const { module } = await runnerImport<Loaded>("virtual:catalog", {
     configFile: false,
     root,
@@ -72,7 +74,6 @@ export async function catalog(): Promise<Catalog> {
       }),
     ],
   });
-  // Storybook lists groups by what they're for, and those it doesn't name last.
   const order = module.storybook.storySorts.flatMap((sort) => sort.order.flat());
   const position = ({ group }: Card) =>
     order.includes(group) ? order.indexOf(group) : order.length;
@@ -91,8 +92,7 @@ function card(file: string, { default: meta, ...stories }: StoryFile, Friction: 
     (name) => name !== undefined,
   );
   const [section = "", group = section] = meta.title.split("/");
-  // Internal components show through the ones that use them. Of the pages on
-  // foundations, the tokens already say what the rest do.
+  // Internal components show through the ones that use them.
   if (members.length === 0 && !/^Foundations\/(Icons|Materials)$/u.test(meta.title)) return [];
   const stem = basename(file, ".stories.tsx");
   return [

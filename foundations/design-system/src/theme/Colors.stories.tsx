@@ -34,7 +34,6 @@ const styles = {
     borderStyle: "solid",
     borderColor: "border.default",
   }),
-  // The theme's name above its color, so every row lines up however long the color's name.
   reference: css({
     display: "flex",
     flexDirection: "column",
@@ -46,7 +45,6 @@ const styles = {
 function Swatch({ role, theme }: { role: Definition; theme: Theme }) {
   return (
     <div className={styles.theme}>
-      {/* The role's CSS variable under its own theme, so both themes show at once. */}
       <span
         data-theme={theme}
         className={styles.swatch}
@@ -88,7 +86,6 @@ function ColorRoles() {
 
 const meta = {
   title: "Foundations/Color",
-  // A page of its own, without a generated docs page.
   tags: ["!autodocs"],
   component: ColorRoles,
 } satisfies Meta<typeof ColorRoles>;
