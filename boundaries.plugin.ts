@@ -140,12 +140,40 @@ const reexports = defineRule({
   },
 });
 
-const suppression = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?(?:\s+(.*))?$/s;
-const explained = /^[@a-z].*?\s--\s+\S/s;
+const lintDirective = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?(?:\s+(.*))?$/s;
+const explainedLint = /^[@a-z].*?\s--\s+\S/s;
 
-function unexplainedSuppression(comment: string) {
-  const directive = suppression.exec(comment);
-  return directive && !explained.test(directive[1] ?? "");
+// effect-tsgo obeys a directive anywhere in a file, even inside text, and applies every
+// "<rule>:<level>" setting that follows it, including settings within the reason. It only
+// reports an unused directive when a single rule is suppressed for the next line.
+const effectDirective = /@effect-diagnostics(?:-next-line)?\s+[^\n]*/g;
+const effectSetting = /[\w*]:(?:off|skip-file|error|warn|warning|message|suggestion)\b/gi;
+const explainedEffect = /^\s*@effect-diagnostics-next-line[ \t]+\w+:off[ \t]+--[ \t]+\S/;
+
+function unexplainedSuppressions({ sourceCode }: Context) {
+  const comments = sourceCode.getAllComments();
+  const lint = comments.flatMap(({ value, loc }) => {
+    const directive = lintDirective.exec(value);
+    if (!directive || explainedLint.test(directive[1] ?? "")) return [];
+    return [{ line: loc.start.line, example: "oxlint-disable-next-line <rule>" }];
+  });
+  // Match the exact directive in the comment. The range includes the opening // or /*.
+  const explained = new Set(
+    comments
+      .filter(({ value }) => explainedEffect.test(value))
+      .map(({ range, value }) => range[0] + 2 + value.indexOf("@")),
+  );
+  const effect = Array.from(sourceCode.text.matchAll(effectDirective))
+    .filter((match) => {
+      const levels = match[0].match(effectSetting);
+      if (!levels) return false;
+      return levels.length > 1 || !explained.has(match.index);
+    })
+    .map(({ index }) => ({
+      line: sourceCode.getLocFromIndex(index).line,
+      example: "@effect-diagnostics-next-line <rule>:off",
+    }));
+  return [...lint, ...effect];
 }
 
 // Suppressions cannot hide a report at the very start of the file.
@@ -155,11 +183,10 @@ const suppressionReason = defineRule({
   create(context) {
     return {
       Program() {
-        for (const comment of context.sourceCode.getAllComments()) {
-          if (!unexplainedSuppression(comment.value)) continue;
+        for (const { line, example } of unexplainedSuppressions(context)) {
           context.report({
             loc: fileStart,
-            message: `The suppression on line ${comment.loc.start.line} needs a rule and a reason why the code should stay as it is. Use "oxlint-disable-next-line <rule> -- <reason>".`,
+            message: `The suppression on line ${line} needs a rule and a reason why the code should stay as it is. Use "${example} -- <reason>".`,
           });
         }
       },

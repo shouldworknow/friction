@@ -1,6 +1,7 @@
 import { once } from "node:events";
 import {
   existsSync,
+  mkdirSync,
   readdirSync,
   mkdtempDisposableSync,
   writeFileSync,
@@ -14,6 +15,7 @@ import { join } from "node:path";
 import { Effect } from "effect";
 import { assert, expect, test, vi } from "vite-plus/test";
 import { start } from "../assembly/server.ts";
+import { executeCli } from "../entrypoints/cli.ts";
 import { localSettings } from "../runtime/local/settings.ts";
 import { developerAuthorization, serverCredentials } from "../runtime/local/credentials.ts";
 
@@ -85,6 +87,18 @@ test("a port conflict releases PostgreSQL without publishing another runtime", a
   expect(readdirSync(data.path).filter((entry) => entry.startsWith("runtime"))).toEqual([]);
   expect(existsSync(join(data.path, "postgres/postmaster.pid"))).toBe(false);
   expect(other.listening).toBe(true);
+}, 20_000);
+
+test("an unwritable runtime file is not reported as a database problem", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-unpublished-"));
+  // Publishing cannot retire a stale launch that is a directory.
+  mkdirSync(join(data.path, "runtime." + "a".repeat(64)));
+  const directory = join(data.path, "postgres");
+  const message = await Effect.runPromise(
+    Effect.flip(executeCli(directory, ["serve"], data.path, 0)),
+  );
+  expect(message).toBe("Cannot publish the server address. Check the Friction data directory.");
+  expect(existsSync(join(directory, "postmaster.pid"))).toBe(false);
 }, 20_000);
 
 test("refuse malformed or exposed credentials before starting PostgreSQL", async () => {

@@ -59,7 +59,10 @@ export const start = Effect.fn("Friction.start")(function* (
   const { address } = Context.get(running, HttpServer.HttpServer);
   const url = new URL("/api", HttpServer.formatAddress(address));
   yield* Effect.acquireRelease(
-    Effect.try(() => credentials.publish(Number(url.port || 80))),
+    Effect.try({
+      try: () => credentials.publish(Number(url.port || 80)),
+      catch: () => "Cannot publish the server address. Check the Friction data directory.",
+    }),
     (unpublish) => Effect.sync(unpublish),
   );
   return {

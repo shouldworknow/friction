@@ -151,9 +151,11 @@ Use `fnox exec -- <command>` only for a trusted command that needs the key. It r
 
 ## Check your changes
 
-While editing, use `vp check` for static checks, `vp fmt <path>` to format a file, `vp test` to run tests in watch mode and `vp test run` for a single run without coverage.
+While editing, use `vp check` for formatting, lint and types, `vp fmt <path>` to format a file, `vp test` to run tests in watch mode and `vp test run` for a single run without coverage.
 
-Before requesting review, run `vp run verify`. It checks formatting, lint, types, dependency cycles and duplication, then runs tests with [coverage](../vite.config.ts) and checks [complexity against that coverage](../.fallowrc.jsonc). It leaves source files unchanged. [CI](../.github/workflows/verify.yml) runs the same command.
+Run `vp run check:effect` to check for common Effect mistakes such as a missing `yield*`. These diagnostics also run during verification. The pre-commit hook and `vp check` only check the syntax of Effect suppressions.
+
+Before requesting review, run `vp run verify`. It checks formatting, lint, types, [Effect mistakes](../tsconfig.json), dependency cycles and duplication, then runs tests with [coverage](../vite.config.ts) and checks [complexity against that coverage](../.fallowrc.jsonc). It leaves source files unchanged. [CI](../.github/workflows/verify.yml) runs the same command.
 
 ### Respond to complexity and duplication failures
 
@@ -165,10 +167,11 @@ Treat a failure as a prompt to look at the design. Splitting a readable function
 - **Duplication** flags copied code outside `*.test.ts` files. Run `vp exec fallow dupes` to see it. Combine the copies when they express the same decision and would change together.
 - **Coverage of `core/`** must be complete for lines and branches. Question a branch that no test can reach.
 
-Exceptions need [explicit agreement](development-environment.md#quality-safeguards). Keep them narrow and explain why the code should stay as it is. Verification rejects unexplained suppressions and unused lint directives. Give the reason in the comment and name the rule for lint and Fallow.
+Exceptions need [explicit agreement](development-environment.md#quality-safeguards). Keep them narrow and explain why the code should stay as it is. Verification rejects unexplained suppressions and unused lint and Effect directives. Give the reason in the comment and name the rule for lint and Fallow.
 
 - `// oxlint-disable-next-line <rule> -- <reason>` for lint
 - `// @ts-expect-error <reason>` for types
+- `// @effect-diagnostics-next-line <rule>:off -- <reason>` for Effect. Use one rule per comment. The tool also reads directives inside strings, so split the directive name when writing examples in test fixtures.
 - `// fallow-ignore-next-line complexity -- <reason>` for Fallow
 
 The `no-unnecessary-condition` rule cannot see variables assigned inside a callback, so it can call a reachable branch impossible. Check how the value changes before deleting the branch. Returning the value from the callback, or using a method such as `some`, usually makes the code clearer.
@@ -222,6 +225,6 @@ Setup installs [Vite+ hooks](../.vite-hooks/) unless Git already uses other hook
 
 - Test setup and hooks with `./tools/test-setup.sh`. It needs network access and uses a clean checkout of the last commit, so commit your changes first.
 - Run `vp test run tools/docs.test.ts` to check local Markdown links, heading anchors and observation filenames. Guides under `docs/` must be reachable by following links from `README.md` or `AGENTS.md`. Individual [observations](observations/) are exempt.
-- Run `vp test run tools/safeguards.test.ts tools/lint.test.ts tools/module-boundaries.test.ts` to exercise verification, lint and import rules in disposable workspaces. When adding a lint rule, add code it should reject and accept to `tools/lint.test.ts`.
+- Run `vp test run tools/safeguards.test.ts tools/lint.test.ts tools/effect.test.ts tools/module-boundaries.test.ts` to exercise verification, lint, Effect and import rules in disposable workspaces. When adding a rule, add code it should reject and accept to `tools/lint.test.ts` or `tools/effect.test.ts`.
 - Test commit and PR title rules with `vp test run tools/commit-message.test.ts`.
 - When updating Vite+, update `vite-plus` and match `@vitest/coverage-v8` in the [dependency catalog](../pnpm-workspace.yaml) to the Vitest version shown by `vp --version`, and update `VP_VERSION` and its installer SHA-256 `checksum` in [`setup`](../setup).

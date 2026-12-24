@@ -16,7 +16,10 @@ export const openCluster = (directory: string, mode: ClusterMode) =>
   Effect.gen(function* () {
     // A private, short path keeps Unix sockets within macOS's path limit.
     const { path: host } = yield* Effect.acquireRelease(
-      Effect.try(() => mkdtempDisposableSync("/tmp/friction-pg-")),
+      Effect.try({
+        try: () => mkdtempDisposableSync("/tmp/friction-pg-"),
+        catch: (cause) => new Error("Cannot create the PostgreSQL socket directory", { cause }),
+      }),
       (temporary) => Effect.sync(() => temporary.remove()),
     );
     const server = yield* Effect.acquireRelease(
