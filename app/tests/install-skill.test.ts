@@ -1,23 +1,23 @@
 import realFs, {
-  realpathSync,
-  rmSync,
-  renameSync,
-  mkdirSync,
-  symlinkSync,
-  unlinkSync,
   cpSync,
-  writeFileSync,
-  statSync,
   existsSync,
+  mkdirSync,
   mkdtempDisposableSync,
   readFileSync,
   readdirSync,
+  realpathSync,
+  renameSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Effect } from "effect";
-import { expect, test, vi, afterEach } from "vite-plus/test";
 import { installSkill } from "@friction/cli/testing";
+import { Effect } from "effect";
+import { afterEach, expect, test, vi } from "vite-plus/test";
 import { skillBundle as bundle } from "../assembly/cli.ts";
 import { executeCli } from "../entrypoints/cli.ts";
 
@@ -31,234 +31,317 @@ vi.mock(import("node:fs"), async (importOriginal) => {
   };
 });
 
+afterEach(() => vi.unstubAllEnvs());
+
 const name = "friction-investigate";
 const files = ["SKILL.md", "agents/openai.yaml"];
-function fixture() {
+
+function openHome() {
   const local = mkdtempDisposableSync(join(tmpdir(), "friction-skill-"));
-  const home = join(local.path, "custom codex");
-  const destination = join(home, "skills", name);
-  vi.stubEnv("HOME", local.path);
+  const root = local.path;
+  const home = join(root, "custom codex");
+  const skills = join(home, "skills");
+  const installed = join(skills, name);
+  vi.stubEnv("HOME", root);
   vi.stubEnv("CODEX_HOME", home);
-  const command = (...args: string[]) => executeCli(join(local.path, "postgres"), args, local.path);
-  const setup = (...args: string[]) => Effect.runPromise(command("setup", "codex", ...args));
+
+  const run = (args: string[], port?: number) =>
+    Effect.runPromise(executeCli(join(root, "postgres"), args, root, port));
+  const setup = (...args: string[]) => run(["setup", "codex", ...args]);
+
+  function createOlderBundle() {
+    const older = join(root, "older");
+    cpSync(bundle, older, { recursive: true });
+    writeFileSync(join(older, "SKILL.md"), "Earlier instructions");
+    writeFileSync(join(older, "agents/openai.yaml"), "Earlier metadata");
+    return older;
+  }
+
   return {
-    root: local.path,
+    root,
     home,
-    destination,
-    command,
+    skills,
+    installed,
+    work: join(skills, `.${name}.install`),
+    run,
     setup,
+    install: () => setup("--install-skill"),
+    createOlderBundle,
+    installOlder: () => Effect.runPromise(installSkill(createOlderBundle())),
+    read: (file: string) => readFileSync(join(installed, file), "utf8"),
     [Symbol.dispose]: () => local[Symbol.dispose](),
   };
 }
-afterEach(() => vi.unstubAllEnvs());
 
-test("offline setup advertises the skill and installs the bundle only on request", async () => {
-  using local = fixture();
-  const instructions = await local.setup();
-  expect(existsSync(local.home)).toBe(false);
-  expect(instructions).toContain(join(local.home, "config.toml"));
-  const install = instructions
-    .split("\n")
-    .find((line) => line.includes("cli.ts' setup codex --install-skill"));
-  expect(install).toContain(`CODEX_HOME='${local.home}'`);
-  const result = await local.setup("--install-skill", "--client", "review");
-  expect(result).toContain("mcp headers --client review");
-  expect(result).toContain("workspace current");
-  expect(result).toContain("access status review");
-  expect(result).toContain("Installed");
-  expect(result).toContain(local.destination);
-  expect(result).toContain("$friction-investigate");
-  for (const file of files)
-    expect(readFileSync(join(local.destination, file))).toEqual(readFileSync(join(bundle, file)));
-  const skill = readFileSync(join(local.destination, "SKILL.md"), "utf8");
-  expect(skill).toContain("setup codex");
-  expect(skill).not.toContain("access status codex");
-  expect(readdirSync(local.home)).toEqual(["skills"]);
+const bundled = (file: string) => readFileSync(join(bundle, file), "utf8");
+const moveOutside = /move.*outside.*skills/i;
+
+test("setup offers to install the skill in the same Codex home, without installing it", async () => {
+  using codex = openHome();
+
+  const instructions = await codex.setup();
+
+  const offer = instructions.split("\n").find((line) => line.includes("--install-skill"));
+  expect(offer).toContain(`CODEX_HOME='${codex.home}'`);
+  expect(offer).toContain("cli.ts' setup codex --install-skill");
+  expect(existsSync(codex.home)).toBe(false);
 });
 
-test("setup uses the same physical Codex home for config, instructions and installation", async () => {
-  using local = fixture();
-  const link = join(local.root, "link");
-  const target = join(local.home, "target");
+test("installing copies the bundled files and touches nothing else in the Codex home", async () => {
+  using codex = openHome();
+
+  await codex.install();
+
+  for (const file of files) expect(codex.read(file)).toBe(bundled(file));
+  expect(readdirSync(codex.home)).toEqual(["skills"]);
+  expect(readdirSync(codex.skills)).toEqual([name]);
+});
+
+test("installing says where the skill is and how to use it", async () => {
+  using codex = openHome();
+
+  const output = await codex.install();
+
+  expect(output).toContain(`Installed the Investigation skill at ${codex.installed}`);
+  expect(output).toContain("$friction-investigate");
+});
+
+test("installing still prints the instructions for the chosen client", async () => {
+  using codex = openHome();
+
+  const output = await codex.setup("--install-skill", "--client", "review");
+
+  expect(output).toContain("mcp headers --client review");
+  expect(output).toContain("workspace current");
+  expect(output).toContain("access status review");
+});
+
+test("the skill refers to the instructions from setup instead of assuming a client", () => {
+  expect(bundled("SKILL.md")).toContain("setup codex");
+  expect(bundled("SKILL.md")).not.toContain("access status codex");
+});
+
+function linkCodexHome({ root, home }: ReturnType<typeof openHome>) {
+  const target = join(home, "target");
   mkdirSync(target, { recursive: true });
-  symlinkSync(target, link);
-  const config = join(local.home, "config.toml");
-  writeFileSync(config, "# existing configuration");
-  vi.stubEnv("CODEX_HOME", `${link}/..`);
-  const instructions = await local.setup("--client", "review");
-  const home = realpathSync(local.home);
-  expect(instructions).toContain(join(home, "config.toml"));
-  expect(instructions).toContain(`CODEX_HOME='${home}'`);
-  await local.setup("--install-skill");
-  expect(existsSync(local.destination)).toBe(true);
-  expect(readFileSync(config, "utf8")).toBe("# existing configuration");
-  expect(existsSync(join(local.root, "skills"))).toBe(false);
-});
-
-test("a repeat is a no-op and a new bundle replaces an unmodified installation offline", async () => {
-  using local = fixture();
-  const previous = olderBundle(local.root);
-  writeFileSync(join(previous, "agents/openai.yaml"), "Earlier metadata");
-  await Effect.runPromise(installSkill(previous));
-  expect(readFileSync(join(local.destination, "SKILL.md"), "utf8")).toBe("Earlier instructions");
-  const result = await local.setup("--install-skill");
-  expect(result).toContain("Updated");
-  for (const file of files)
-    expect(readFileSync(join(local.destination, file))).toEqual(readFileSync(join(bundle, file)));
-  const before = statSync(local.destination);
-  expect(await local.setup("--install-skill")).toContain("up to date");
-  expect(statSync(local.destination).ino).toBe(before.ino);
-  expect(readdirSync(join(local.home, "skills"))).toEqual([name]);
-});
-
-function olderBundle(root: string) {
-  const previous = join(root, "old");
-  cpSync(bundle, previous, { recursive: true });
-  writeFileSync(join(previous, "SKILL.md"), "Earlier instructions");
-  return previous;
+  symlinkSync(target, join(root, "link"));
+  vi.stubEnv("CODEX_HOME", `${join(root, "link")}/..`);
 }
 
-test.each(["SKILL.md", "agents/openai.yaml", "notes.md", ".friction-install.json"])(
-  "preserves local changes to %s and offers a recovery path",
+test("the instructions name the Codex home that a link leads to", async () => {
+  using codex = openHome();
+  linkCodexHome(codex);
+
+  const instructions = await codex.setup();
+
+  const home = realpathSync(codex.home);
+  expect(instructions).toContain(join(home, "config.toml"));
+  expect(instructions).toContain(`CODEX_HOME='${home}'`);
+});
+
+test("the skill is installed in the Codex home that a link leads to", async () => {
+  using codex = openHome();
+  linkCodexHome(codex);
+
+  await codex.install();
+
+  expect(existsSync(codex.installed)).toBe(true);
+  expect(existsSync(join(codex.root, "skills"))).toBe(false);
+});
+
+test("installing leaves the Codex configuration alone", async () => {
+  using codex = openHome();
+  const config = join(codex.home, "config.toml");
+  mkdirSync(codex.home);
+  writeFileSync(config, "# existing configuration");
+
+  await codex.install();
+
+  expect(readFileSync(config, "utf8")).toBe("# existing configuration");
+});
+
+test("installing replaces an older version that hasn't been modified", async () => {
+  using codex = openHome();
+  await codex.installOlder();
+  expect(codex.read("SKILL.md")).toBe("Earlier instructions");
+
+  expect(await codex.install()).toContain("Updated");
+
+  for (const file of files) expect(codex.read(file)).toBe(bundled(file));
+  expect(readdirSync(codex.skills)).toEqual([name]);
+});
+
+test("installing the same version again changes nothing", async () => {
+  using codex = openHome();
+  await codex.install();
+  const before = statSync(codex.installed);
+
+  expect(await codex.install()).toContain("up to date");
+
+  expect(statSync(codex.installed).ino).toBe(before.ino);
+  expect(readdirSync(codex.skills)).toEqual([name]);
+});
+
+test.for([...files, "notes.md", ".friction-install.json"])(
+  "a local change to %s is kept, and the error says how to continue",
   async (file) => {
-    using local = fixture();
-    await Effect.runPromise(installSkill(olderBundle(local.root)));
-    const path = join(local.destination, file);
-    writeFileSync(path, "private customization");
-    const main = join(local.destination, "SKILL.md");
-    const before = readFileSync(main);
-    const error = await Effect.runPromise(
-      Effect.flip(local.command("setup", "codex", "--install-skill")),
-    );
-    expect(error).toContain(local.destination);
-    expect(error).toMatch(/move.*outside.*skills/i);
+    using codex = openHome();
+    await codex.installOlder();
+    writeFileSync(join(codex.installed, file), "private customization");
+    const instructions = codex.read("SKILL.md");
+
+    const error = await codex.install().catch(String);
+
+    expect(error).toContain(codex.installed);
+    expect(error).toMatch(moveOutside);
     expect(error).not.toContain("private customization");
-    expect(readFileSync(path, "utf8")).toBe("private customization");
-    expect(readFileSync(main)).toEqual(before);
+    expect(codex.read(file)).toBe("private customization");
+    expect(codex.read("SKILL.md")).toBe(instructions);
   },
 );
 
-test("preserves an installation with a missing file", async () => {
-  using local = fixture();
-  await Effect.runPromise(installSkill(olderBundle(local.root)));
-  const path = join(local.destination, "agents/openai.yaml");
-  unlinkSync(path);
-  await expect(local.setup("--install-skill")).rejects.toMatch(/move.*outside.*skills/i);
-  expect(existsSync(path)).toBe(false);
+test("an installation with a missing file is kept as it is", async () => {
+  using codex = openHome();
+  await codex.installOlder();
+  const metadata = join(codex.installed, "agents/openai.yaml");
+  unlinkSync(metadata);
+
+  await expect(codex.install()).rejects.toMatch(moveOutside);
+
+  expect(existsSync(metadata)).toBe(false);
 });
 
-test("keeps an unfamiliar directory and never adopts an identical unmanaged copy", async () => {
-  using local = fixture();
-  mkdirSync(local.destination, { recursive: true });
-  await expect(local.setup("--install-skill")).rejects.toMatch(/move.*outside.*skills/i);
-  expect(readdirSync(local.destination)).toEqual([]);
-  cpSync(bundle, local.destination, { recursive: true });
-  expect(await local.setup("--install-skill")).toContain("up to date");
-  expect(readdirSync(local.destination).toSorted()).toEqual(["SKILL.md", "agents"]);
-  await expect(Effect.runPromise(installSkill(olderBundle(local.root)))).rejects.toMatch(
-    /move.*outside.*skills/i,
-  );
+test("an unfamiliar directory with the skill's name is kept", async () => {
+  using codex = openHome();
+  mkdirSync(codex.installed, { recursive: true });
+
+  await expect(codex.install()).rejects.toMatch(moveOutside);
+
+  expect(readdirSync(codex.installed)).toEqual([]);
 });
 
-test("a symlink replacing metadata is preserved even if its contents match the original", async () => {
-  using local = fixture();
-  const previous = olderBundle(local.root);
-  await Effect.runPromise(installSkill(previous));
-  const path = join(local.destination, "agents/openai.yaml");
-  unlinkSync(path);
-  symlinkSync(join(previous, "agents/openai.yaml"), path);
-  await expect(local.setup("--install-skill")).rejects.toMatch(/move.*outside.*skills/i);
-  expect(readFileSync(join(local.destination, "SKILL.md"), "utf8")).toBe("Earlier instructions");
+test("a copy made by hand counts as up to date but never becomes managed", async () => {
+  using codex = openHome();
+  cpSync(bundle, codex.installed, { recursive: true });
+
+  expect(await codex.install()).toContain("up to date");
+
+  expect(readdirSync(codex.installed).toSorted()).toEqual(["SKILL.md", "agents"]);
+  await expect(codex.installOlder()).rejects.toMatch(moveOutside);
 });
 
-test("never follows a linked skills directory to write elsewhere", async () => {
-  using local = fixture();
-  const elsewhere = join(local.root, "elsewhere");
+test("a file replaced by a link is kept, even if the contents are the same", async () => {
+  using codex = openHome();
+  await codex.installOlder();
+  const metadata = join(codex.installed, "agents/openai.yaml");
+  const elsewhere = join(codex.root, "openai.yaml");
+  renameSync(metadata, elsewhere);
+  symlinkSync(elsewhere, metadata);
+
+  await expect(codex.install()).rejects.toMatch(moveOutside);
+
+  expect(codex.read("SKILL.md")).toBe("Earlier instructions");
+});
+
+test("installing never writes through a linked skills directory", async () => {
+  using codex = openHome();
+  const elsewhere = join(codex.root, "elsewhere");
   mkdirSync(elsewhere);
-  mkdirSync(local.home);
-  symlinkSync(elsewhere, join(local.home, "skills"));
-  await expect(local.setup("--install-skill")).rejects.toMatch(/link/i);
+  mkdirSync(codex.home);
+  symlinkSync(elsewhere, codex.skills);
+
+  await expect(codex.install()).rejects.toMatch(/link/i);
+
   expect(readdirSync(elsewhere)).toEqual([]);
 });
 
-test("respects an in-progress or interrupted installation and points to its recovery copy", async () => {
-  using local = fixture();
-  const work = join(local.home, "skills", `.${name}.install`);
-  const recovery = join(work, "previous");
-  mkdirSync(recovery, { recursive: true });
-  writeFileSync(join(recovery, "SKILL.md"), "unpublished");
-  await expect(local.setup("--install-skill")).rejects.toMatch(/outside.*skills/i);
-  await expect(local.setup("--install-skill")).rejects.toContain(work);
-  expect(readFileSync(join(recovery, "SKILL.md"), "utf8")).toBe("unpublished");
-  expect(existsSync(local.destination)).toBe(false);
+test("an unfinished installation is left alone, and the error says where it is", async () => {
+  using codex = openHome();
+  const unfinished = join(codex.work, "previous", "SKILL.md");
+  mkdirSync(join(codex.work, "previous"), { recursive: true });
+  writeFileSync(unfinished, "unpublished");
+
+  const error = await codex.install().catch(String);
+
+  expect(error).toContain(codex.work);
+  expect(error).toMatch(/outside.*skills/i);
+  expect(readFileSync(unfinished, "utf8")).toBe("unpublished");
+  expect(existsSync(codex.installed)).toBe(false);
 });
 
-test("restores a local edit made just as setup replaces an older installation", async () => {
-  using local = fixture();
-  await Effect.runPromise(installSkill(olderBundle(local.root)));
+test("an edit made while an older version is being replaced is restored", async () => {
+  using codex = openHome();
+  await codex.installOlder();
   vi.mocked(renameSync).mockImplementationOnce((from, to) => {
-    writeFileSync(join(local.destination, "SKILL.md"), "edited during setup");
+    writeFileSync(join(codex.installed, "SKILL.md"), "edited during setup");
     realFs.renameSync(from, to);
   });
-  await expect(local.setup("--install-skill")).rejects.toContain("changed during setup");
-  expect(readFileSync(join(local.destination, "SKILL.md"), "utf8")).toBe("edited during setup");
-  expect(readdirSync(join(local.home, "skills"))).toEqual([name]);
+
+  await expect(codex.install()).rejects.toContain("changed during setup");
+
+  expect(codex.read("SKILL.md")).toBe("edited during setup");
+  expect(readdirSync(codex.skills)).toEqual([name]);
 });
 
-test("identifies the recovery copy if a new file blocks rollback", async () => {
-  using local = fixture();
-  await Effect.runPromise(installSkill(olderBundle(local.root)));
+test("if the older version can't be restored, the error says where it is", async () => {
+  using codex = openHome();
+  await codex.installOlder();
   vi.mocked(renameSync).mockImplementationOnce((from, to) => {
     realFs.renameSync(from, to);
-    writeFileSync(local.destination, "concurrent file");
+    writeFileSync(codex.installed, "concurrent file");
   });
-  const recovery = join(local.home, "skills", `.${name}.install`, "previous");
-  await expect(local.setup("--install-skill")).rejects.toContain(recovery);
-  expect(readFileSync(local.destination, "utf8")).toBe("concurrent file");
-  expect(readFileSync(join(recovery, "SKILL.md"), "utf8")).toBe("Earlier instructions");
+
+  const older = join(codex.work, "previous");
+  await expect(codex.install()).rejects.toContain(older);
+
+  expect(readFileSync(codex.installed, "utf8")).toBe("concurrent file");
+  expect(readFileSync(join(older, "SKILL.md"), "utf8")).toBe("Earlier instructions");
 });
 
-test("reports a completed update even if cleanup fails", async () => {
-  using local = fixture();
-  await Effect.runPromise(installSkill(olderBundle(local.root)));
+test("an update still counts as done if its temporary files can't be removed", async () => {
+  using codex = openHome();
+  await codex.installOlder();
   vi.mocked(rmSync).mockImplementationOnce(() => {
     throw new Error("Cannot remove");
   });
-  const result = await local.setup("--install-skill");
-  expect(result).toContain("Updated");
-  expect(result).toContain(join(local.home, "skills", `.${name}.install`));
-  expect(readFileSync(join(local.destination, "SKILL.md"))).toEqual(
-    readFileSync(join(bundle, "SKILL.md")),
-  );
+
+  const output = await codex.install();
+
+  expect(output).toContain("Updated");
+  expect(output).toContain(codex.work);
+  expect(codex.read("SKILL.md")).toBe(bundled("SKILL.md"));
 });
 
-test("an incomplete bundle cannot damage the existing installation", async () => {
-  using local = fixture();
-  const previous = olderBundle(local.root);
-  await Effect.runPromise(installSkill(previous));
-  unlinkSync(join(previous, "agents/openai.yaml"));
-  await expect(Effect.runPromise(installSkill(previous))).rejects.toContain("Could not install");
-  expect(readFileSync(join(local.destination, "SKILL.md"), "utf8")).toBe("Earlier instructions");
-  expect(readdirSync(join(local.home, "skills"))).toEqual([name]);
+test("an incomplete bundle can't damage the installed skill", async () => {
+  using codex = openHome();
+  const incomplete = codex.createOlderBundle();
+  await Effect.runPromise(installSkill(incomplete));
+  unlinkSync(join(incomplete, "agents/openai.yaml"));
+
+  await expect(Effect.runPromise(installSkill(incomplete))).rejects.toContain("Could not install");
+
+  expect(codex.read("SKILL.md")).toBe("Earlier instructions");
+  expect(readdirSync(codex.skills)).toEqual([name]);
 });
 
-test("rejects ambiguous setup and unrelated flags before writing or connecting", async () => {
-  using local = fixture();
-  for (const args of [
-    ["setup", "codex", "--install-skill", "--install-skill"],
-    ["setup", "codex", "--workspace", "example", "--install-skill"],
-    ["access", "grant", "codex", "--install-skill"],
-    ["mcp", "headers", "--install-skill"],
-    ["setup", "codex", "--client", "!invalid", "--install-skill"],
-  ]) {
-    await expect(Effect.runPromise(local.command(...args))).rejects.toContain("Usage");
-  }
-  const invalidPort = executeCli(
-    join(local.root, "postgres"),
-    ["setup", "codex", "--install-skill"],
-    local.root,
-    0,
-  );
-  await expect(Effect.runPromise(invalidPort)).rejects.toContain("port");
-  expect(existsSync(local.home)).toBe(false);
+test.for([
+  "setup codex --install-skill --install-skill",
+  "setup codex --workspace example --install-skill",
+  "setup codex --client !invalid --install-skill",
+  "access grant codex --install-skill",
+  "mcp headers --install-skill",
+])("'%s' shows usage without installing", async (command) => {
+  using codex = openHome();
+
+  await expect(codex.run(command.split(" "))).rejects.toContain("Usage");
+
+  expect(existsSync(codex.home)).toBe(false);
+});
+
+test("installing needs the server's actual port", async () => {
+  using codex = openHome();
+
+  await expect(codex.run(["setup", "codex", "--install-skill"], 0)).rejects.toContain("port");
+
+  expect(existsSync(codex.home)).toBe(false);
 });
