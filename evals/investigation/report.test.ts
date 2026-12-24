@@ -5,7 +5,7 @@ import { cases } from "./cases.ts";
 import { expect, test } from "vite-plus/test";
 import { assess, summarize, readSuite } from "./report.ts";
 import { packet } from "./review.ts";
-import { conditions } from "./codex.ts";
+import { conditions } from "./investigator.ts";
 
 const ref = "src_f05d53f2-4cfd-488e-b656-f5bce62e4e63.R1";
 const { blind, key } = packet(
