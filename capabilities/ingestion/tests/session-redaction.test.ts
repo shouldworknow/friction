@@ -508,12 +508,7 @@ test("one-time passcodes in Actions and Feedback and their echoes stay masked", 
     action({ oneTimePasscode: "008531", errorCode: "008532", otpExpiresIn: 1200 }),
     feedback({ structuredContent: { otp: 429036, requestId: 429037 } }),
     text(String.raw`Trace {"verification_code":"032\u003889","status":"sent"}`),
-    feedback({
-      content: [
-        { type: "text", text: "One-time code:" },
-        { type: "text", text: "839274. Retry in 60 seconds." },
-      ],
-    }),
+    textBlocks("One-time code:", "839274. Retry in 60 seconds."),
     text("Echoes 008531 429036 032889 839274"),
   ];
   const result = await redactSession(inputs, noProviders);
@@ -521,7 +516,7 @@ test("one-time passcodes in Actions and Feedback and their echoes stay masked", 
     '{"oneTimePasscode":"[REDACTED]","errorCode":"008532","otpExpiresIn":1200}',
     '{"structuredContent":{"otp":"[REDACTED]","requestId":429037}}',
     'Trace {"verification_code":"[REDACTED]","status":"sent"}',
-    inputs[3]!.input.replace("839274", "[REDACTED]"),
+    textBlocks("One-time code:", "[REDACTED]. Retry in 60 seconds.").input,
     "Echoes [REDACTED] [REDACTED] [REDACTED] [REDACTED]",
   ]);
 });

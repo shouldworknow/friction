@@ -1,6 +1,7 @@
+import { requiredCapture } from "../../core/redaction/captures.ts";
 import { cookieField, cookieHeader } from "../../core/redaction/cookies.ts";
 import { Predicate } from "effect";
-import { documents, type Scan } from "./embedded.ts";
+import { documentCursor, documents, type DocumentRange, type Scan } from "./embedded.ts";
 import {
   childField,
   rootField,
@@ -14,9 +15,10 @@ function valueAt(text: string, remaining: string, start: number, bare: RegExp, w
   const quoted =
     /"((?:\\.|[^"\\])*)"|'([^']*)'|(`+)(?!`)([^\r\n]+?)(?<!`)\3(?!`)|(\*{1,3})(?!\*)([^\r\n]+?)(?<!\*)\5(?=$|[\s,;&}.!?])/dy;
   quoted.lastIndex = start;
-  const parts = quoted.exec(remaining)?.indices;
-  if (parts) {
-    const [from, end] = parts[1] ?? parts[2] ?? parts[4] ?? parts[6]!;
+  const match = quoted.exec(remaining);
+  if (match) {
+    const parts = requiredCapture(match.indices);
+    const [from, end] = requiredCapture(parts[1] ?? parts[2] ?? parts[4] ?? parts[6]);
     return { start: from, end, after: quoted.lastIndex };
   }
   bare.lastIndex = start;
@@ -45,8 +47,8 @@ function authorization(text: string, remaining: string, offset: number, wrapper?
   const fold = /[ \t]*(?:\r?\n)+[ \t]+([\w+./~-]+=*)[ \t]*(?=\r?\n|\(|$)/dy;
   fold.lastIndex = after;
   for (let next = fold.exec(remaining); next; next = fold.exec(remaining)) {
-    const span = next.indices![1]!;
-    found.push({ kind: "credential", start: span[0], end: span[1] });
+    const [from, to] = requiredCapture(next.indices?.[1]);
+    found.push({ kind: "credential", start: from, end: to });
   }
   return found;
 }
@@ -63,8 +65,9 @@ function* labels(text: string) {
   const pattern =
     /(?<![\w-])((?<!`)`+|\*{1,3}|_{1,3})?(api key|private key|pre[ -]?shared key|session id|[\w-]+?)["']?(\1)?[ \t]*([:=])(\1(?=\s))?\s*/gi;
   for (const match of text.matchAll(pattern)) {
-    const [, delimiter, name, before, separator, after] = match;
-    const label = /\b(?:set-)?cookie$/i.exec(name!)?.[0] ?? name!;
+    const [, delimiter, rawName, before, separator, after] = match;
+    const name = requiredCapture(rawName);
+    const label = /\b(?:set-)?cookie$/i.exec(name)?.[0] ?? name;
     const kind = labelKind(label);
     if (!kind) continue;
     const wrapper = before || after ? undefined : delimiter;
@@ -89,7 +92,7 @@ function pendingLabel(prefix: string) {
 // also recognize a copy that was written without the punctuation.
 function proseValue(text: string, match: Detection): Detection[] {
   const { start, end } = match;
-  if (end - start > 1 && /[.!?]/.test(text[end - 1]!) && !/\S/.test(text[end] ?? ""))
+  if (end - start > 1 && /[.!?]/.test(text.charAt(end - 1)) && !/\S/.test(text.charAt(end)))
     return [match, { ...match, end: end - 1 }];
   return [match];
 }
@@ -136,7 +139,8 @@ function signedParameters(text: string) {
   const names = /(?:\?|&(?:amp;)?)([\w%.-]+)=(?:[ \t]*\r?\n[ \t]*)?/gi;
   const value = /(?!\[(?:REDACTED|OMITTED)\])[^\s?&#"'<>\x60\])}\\|“”‘’]+/y;
   for (const match of text.matchAll(names)) {
-    if (!/^(?:sig|signature|x-(?:amz|goog)-signature)$/i.test(decodeUrlPart(match[1]!))) continue;
+    const name = decodeUrlPart(requiredCapture(match[1]));
+    if (!/^(?:sig|signature|x-(?:amz|goog)-signature)$/i.test(name)) continue;
     const start = match.index + match[0].length;
     value.lastIndex = start;
     if (!value.test(text)) continue;
@@ -146,12 +150,13 @@ function signedParameters(text: string) {
   return found;
 }
 
-function signatureEnd(text: string, start: number, end: number, wrapped: boolean) {
-  if (end < text.length && !/\s/.test(text[end]!)) return end;
+function signatureEnd(text: string, start: number, limit: number, wrapped: boolean) {
+  let end = limit;
+  if (end < text.length && !/\s/.test(text.charAt(end))) return end;
   // A line break may continue the URL or introduce a diagnostic.
-  if (wrapped && /^[a-z]{1,16}:?$/i.test(text.slice(start, end)) && /[ \t]/.test(text[end] ?? ""))
+  if (wrapped && /^[a-z]{1,16}:?$/i.test(text.slice(start, end)) && /[ \t]/.test(text.charAt(end)))
     return start;
-  while (end > start && /[.,;:!?]/.test(text[end - 1]!)) end--;
+  while (end > start && /[.,;:!?]/.test(text.charAt(end - 1))) end--;
   return end;
 }
 
@@ -188,7 +193,7 @@ function passcodes(text: string) {
   const found: Detection[] = [];
   for (const pattern of [codeAfterLabel, codeBeforeLabel]) {
     for (const match of text.matchAll(pattern)) {
-      const [start, end] = match.indices![1]!;
+      const [start, end] = requiredCapture(match.indices?.[1]);
       found.push({ kind: "passcode", start, end });
     }
   }
@@ -200,8 +205,9 @@ function credentialPatterns(text: string) {
   // In prose, look for base64 padding or the username/password separator
   // so an ordinary word following a plan name can remain visible.
   for (const match of text.matchAll(/\bbasic\s+([\w+/]+={0,2})/dgi)) {
-    if (match[1]!.endsWith("=") || Buffer.from(match[1]!, "base64").includes(0x3a)) {
-      const [start, end] = match.indices![1]!;
+    const token = requiredCapture(match[1]);
+    if (token.endsWith("=") || Buffer.from(token, "base64").includes(0x3a)) {
+      const [start, end] = requiredCapture(match.indices?.[1]);
       found.push({ kind: "credential", start, end });
     }
   }
@@ -211,7 +217,7 @@ function credentialPatterns(text: string) {
     /\bbearer\s+([\w+./~-]+=*)/dgi,
   ]) {
     for (const match of text.matchAll(pattern)) {
-      const [start, end] = match.indices![1]!;
+      const [start, end] = requiredCapture(match.indices?.[1]);
       found.push(...proseValue(text, { kind: "credential", start, end }));
     }
   }
@@ -248,8 +254,8 @@ function invitationCodes(text: string) {
     /(?<![\w-])(?:invite|invitation|join)[ _-]?code\b["']?(?:\s*([:=])\s*|\s+(?:(?:of|is|was)\s+)?)(["'\x60“‘]?)([a-z0-9][\w.-]{2,}[a-z0-9])/dgi;
   for (const match of text.matchAll(pattern)) {
     const [, separator, quote, value] = match;
-    if (!quote && separator !== "=" && !/\d|[A-Z][._-][A-Z]/.test(value!)) continue;
-    const [start, end] = match.indices![3]!;
+    if (!quote && separator !== "=" && !/\d|[A-Z][._-][A-Z]/.test(requiredCapture(value))) continue;
+    const [start, end] = requiredCapture(match.indices?.[3]);
     found.push({ kind: "invitation-code", start, end });
   }
   return found;
@@ -278,12 +284,11 @@ function prose(text: string, remaining: string): Detection[] {
   return found;
 }
 
-function keys(text: string, ranges: { start: number; end: number }[]) {
+function keys(text: string, ranges: DocumentRange[]) {
   const found: Detection[] = [];
-  let cursor = 0;
+  const advance = documentCursor(ranges);
   function containing(position: number) {
-    while (cursor < ranges.length && ranges[cursor]!.end <= position) cursor++;
-    const candidate = ranges[cursor];
+    const candidate = advance(position);
     return candidate && candidate.start <= position ? candidate.end : undefined;
   }
   for (const key of text.matchAll(
@@ -377,24 +382,26 @@ export async function detectBlocks(blocks: string[], provider?: ProviderScan) {
 
 export function projectBlocks(blocks: string[], detections: Detection[]) {
   const spans = detections.toSorted((a, b) => a.start - b.start);
-  const result = blocks.map((): Detection[] => []);
-  let offset = 0,
-    first = 0;
+  let offset = 0;
+  const ranges = blocks.map((block) => {
+    const start = offset;
+    const end = start + block.length;
+    offset = end + 1;
+    const matches: Detection[] = [];
+    return { start, end, matches };
+  });
+
+  let first = 0;
   for (const span of spans) {
-    while (first < blocks.length && offset + blocks[first]!.length <= span.start) {
-      offset += blocks[first]!.length + 1;
-      first++;
-    }
-    let base = offset;
-    for (let i = first; i < blocks.length && base < span.end; i++) {
-      const length = blocks[i]!.length;
-      const start = Math.max(0, span.start - base);
-      const end = Math.min(length, span.end - base);
-      if (end > start) result[i]!.push({ ...span, start, end });
-      base += length + 1;
+    let block = ranges[first];
+    while (block && block.end <= span.start) block = ranges[++first];
+    for (let i = first; block && block.start < span.end; block = ranges[++i]) {
+      const start = Math.max(0, span.start - block.start);
+      const end = Math.min(block.end, span.end) - block.start;
+      if (end > start) block.matches.push({ ...span, start, end });
     }
   }
-  return result;
+  return ranges.map((block) => block.matches);
 }
 
 export function resultBlocks(payload: unknown) {

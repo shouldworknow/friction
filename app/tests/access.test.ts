@@ -149,7 +149,6 @@ test.each(["anonymous", "granted"] as const)(
     await server.run("access", "grant", "codex");
     const b = await server.headers();
     const sessionId = Schema.decodeUnknownSync(Schema.NonEmptyString)(first.transport.sessionId);
-    expect(sessionId).toBeTruthy();
     const response = await fetch(server.url, {
       method: "POST",
       headers: {

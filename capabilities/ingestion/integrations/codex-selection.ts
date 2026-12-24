@@ -63,9 +63,15 @@ const decodeHeader = Schema.decodeUnknownOption(
   ),
 );
 
+function defaultCodexHome() {
+  const home = process.env["CODEX_HOME"];
+  if (home) return home;
+  return join(homedir(), ".codex");
+}
+
 export async function readCodexTranscript(
   selection: CodexSelection,
-  codexHome = process.env["CODEX_HOME"] || join(homedir(), ".codex"),
+  codexHome = defaultCodexHome(),
 ): Promise<string> {
   const path =
     "path" in selection ? selection.path : await rolloutPath(selection.sessionId, codexHome);

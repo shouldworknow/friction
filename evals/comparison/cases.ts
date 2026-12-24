@@ -85,7 +85,7 @@ export function misleadingComparison() {
   const saved = savedComparison("project-count");
   return {
     ...saved,
-    assessment: [{ ...saved.assessment[0]!, statement: overclaim.assessment }],
+    assessment: saved.assessment.map((claim) => ({ ...claim, statement: overclaim.assessment })),
     recommendation: { ...saved.recommendation, statement: overclaim.recommendation },
   };
 }

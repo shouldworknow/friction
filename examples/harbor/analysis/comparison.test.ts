@@ -58,9 +58,15 @@ test("the starting conditions match except for remaining estimates", () => {
   expect({ ...changed.BEFORE, issues }).toEqual(harbor.records.BEFORE);
 });
 
+function savedDraft(fixture: typeof harbor.records | typeof changed) {
+  const draft = fixture.AFTER.cycles.at(-1);
+  assert.isDefined(draft);
+  return draft;
+}
+
 test("the changed draft adds PLT-43 and uses a different basis for the same reported total", () => {
-  const before = harbor.records.AFTER.cycles.at(-1)!.issueIds;
-  const after = changed.AFTER.cycles.at(-1)!.issueIds;
+  const before = savedDraft(harbor.records).issueIds;
+  const after = savedDraft(changed).issueIds;
   expect(before).toHaveLength(7);
   expect(after).toEqual([...before, "PLT-43"]);
 
@@ -90,11 +96,13 @@ test("each Run saved the issues shown in its Investigation’s final snapshot", 
     ["B", harbor.records],
     ["C", changed],
   ] as const) {
-    const draft = fixture.AFTER.cycles.at(-1)!;
+    const draft = savedDraft(fixture);
     for (const run of [1, 2, 3, 4, 5]) {
       const ids = assignments.filter((ref) => ref.startsWith(`${prefix}.R${run}.`));
       expect(ids).toHaveLength(1);
-      const call = callRecord(ids[0]!);
+      const [id] = ids;
+      assert.isDefined(id);
+      const call = callRecord(id);
       expect(call.arguments).toEqual({ cycleId: draft.id, issueIds: draft.issueIds });
       expect(records[call.result]).toEqual(draft);
     }
@@ -109,7 +117,7 @@ test("each issue lookup resolves to the requested issue in its own Investigation
 });
 
 function callRecord(id: string) {
-  const call = records[id]!;
+  const call = records[id];
   assert(typeof call === "object" && "result" in call, id);
   return call;
 }

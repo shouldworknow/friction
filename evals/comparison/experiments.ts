@@ -99,10 +99,10 @@ function actionHistory(records: Schema.JsonObject, prefix: string) {
 
 function savedDraft(records: Schema.JsonObject, prefix: string) {
   const { cycles } = readAfter(records[prefix + "AFTER"]);
-  const drafts = cycles.filter((cycle) => cycle.status === "draft");
-  if (drafts.length !== 1) throw new Error("Expected one draft");
+  const [draft, ...others] = cycles.filter((cycle) => cycle.status === "draft");
+  if (!draft || others.length) throw new Error("Expected one draft");
 
-  const { issueIds } = drafts[0]!;
+  const { issueIds } = draft;
   const { issues } = readBefore(records[prefix + "BEFORE"]);
   const saved = issues.filter((item) => issueIds.includes(item.id));
   if (saved.length !== issueIds.length) throw new Error("Unknown or duplicate issue");

@@ -65,8 +65,8 @@ function compareStartingConditions(
       return;
     }
 
-    const first = records[ids[0]!];
-    if (ids.some((id) => !isDeepStrictEqual(records[id], first))) {
+    const [first, ...others] = ids.map((id) => records[id]);
+    if (others.some((record) => !isDeepStrictEqual(record, first))) {
       warnings.push({ label, ids });
     }
   }
