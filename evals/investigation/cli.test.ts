@@ -28,7 +28,6 @@ test("Codex investigates unless Claude is selected", () => {
   expect(plan(["--investigator", "claude"]).investigator.command).toBe("claude");
 });
 
-// Each fake prints one MCP read, one file search and a final answer in its CLI's own event format.
 const fakes = {
   codex: {
     read: '{"type":"item.completed","item":{"type":"mcp_tool_call","server":"friction","tool":"read_records","arguments":{},"status":"completed","result":"private"}}',

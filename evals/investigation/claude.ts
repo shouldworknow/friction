@@ -11,7 +11,7 @@ import type { Workspace } from "./workspace.ts";
 const model = "claude-sonnet-5-6";
 const frictionPrefix = "mcp__friction__";
 const frictionTools = ["list_sources", "read_records"] as const;
-const searchTools = { Read: "read", Grep: "grep", Glob: "glob" } as const;
+const searchTools = ["Read", "Grep", "Glob"];
 
 function claudeArguments(condition: Condition, workspace: Workspace) {
   const args = [
@@ -30,7 +30,7 @@ function claudeArguments(condition: Condition, workspace: Workspace) {
     "stream-json",
     "--verbose",
     "--tools",
-    condition === "files" ? ["Bash", ...Object.keys(searchTools)].join(",") : "",
+    condition === "files" ? ["Bash", ...searchTools].join(",") : "",
   ];
   if (usesMcp(condition)) {
     // Claude Code expands the variable, which keeps the token out of the command line.
@@ -85,7 +85,7 @@ function toolCall(condition: Condition, { name, input }: typeof toolUse.Type) {
   if (condition === "files" && name === "Bash" && Schema.is(command)(input)) {
     return { tool: "shell", arguments: { command: input.command } };
   }
-  if (condition === "files" && Object.hasOwn(searchTools, name)) {
+  if (condition === "files" && searchTools.includes(name)) {
     return { tool: name.toLowerCase(), arguments: input };
   }
   const tool = frictionTools.find((candidate) => name === frictionPrefix + candidate);
