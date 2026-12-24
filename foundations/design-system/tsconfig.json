@@ -11,6 +11,7 @@
   // TypeScript skips dot directories unless a pattern names them.
   "include": [
     "src",
+    "export",
     ".storybook/*.ts",
     ".storybook/*.tsx",
     "panda.config.ts",
