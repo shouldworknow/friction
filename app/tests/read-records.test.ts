@@ -17,7 +17,7 @@ test("a Source found with list_sources opens by its ID", async () => {
     records: [
       {
         sourceId: id,
-        ref: id + ".R1",
+        ref: `${id}.R1`,
         turn: 1,
         position: 1,
         kind: "request",
@@ -26,7 +26,7 @@ test("a Source found with list_sources opens by its ID", async () => {
       },
       {
         sourceId: id,
-        ref: id + ".R2",
+        ref: `${id}.R2`,
         turn: 1,
         position: 2,
         kind: "agent",
@@ -48,10 +48,10 @@ test("a connected agent sees turns saved since its last read", async () => {
   expect(await workspace.readRecords({ sourceIds: [id] })).toMatchObject({
     total: 4,
     records: [
-      { ref: id + ".R1" },
-      { ref: id + ".R2" },
-      { ref: id + ".R3", turn: 2, content: "Follow up" },
-      { ref: id + ".R4" },
+      { ref: `${id}.R1` },
+      { ref: `${id}.R2` },
+      { ref: `${id}.R3`, turn: 2, content: "Follow up" },
+      { ref: `${id}.R4` },
     ],
   });
 }, 20_000);
@@ -63,6 +63,6 @@ test("only successful reads count as using the grant", async () => {
   await workspace.refusal({ refs: ["missing"] });
   expect(await workspace.accessStatus()).toContain("Never");
 
-  await workspace.readRecords({ refs: [id + ".R9"] });
+  await workspace.readRecords({ refs: [`${id}.R9`] });
   expect(await workspace.accessStatus()).toMatch(/Last successful tool call \d{4}-/);
 }, 20_000);

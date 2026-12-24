@@ -21,7 +21,7 @@ function savedDrafts(value: unknown) {
     .map((cycle) => {
       const work = cycle.issueIds.map((id) => {
         const points = estimates.get(id);
-        if (points === undefined) throw new Error("Missing estimate for " + id);
+        if (points === undefined) throw new Error(`Missing estimate for ${id}`);
         return { id, points };
       });
       const total = work.reduce((sum, issue) => sum + issue.points, 0);
@@ -59,10 +59,10 @@ export function qualifyRecords(records: Schema.JsonObject, prefix: string) {
 const readStep = Schema.decodeUnknownSync(Schema.Struct({ name: Schema.String }));
 
 function reviewRun(records: Schema.JsonObject, number: number) {
-  const prefix = "R" + number + ".";
-  const after = prefix + "AFTER";
+  const prefix = `R${number}.`;
+  const after = `${prefix}AFTER`;
   const steps = Object.keys(records)
-    .filter((id) => id.startsWith(prefix + "STEP"))
+    .filter((id) => id.startsWith(`${prefix}STEP`))
     .map((id) => {
       const step = readStep(records[id]);
       return { id, name: step.name };
@@ -72,8 +72,8 @@ function reviewRun(records: Schema.JsonObject, number: number) {
     drafts: savedDrafts(records[after]),
     steps,
     after,
-    plan: prefix + "PLAN",
-    reflection: prefix + "REF",
+    plan: `${prefix}PLAN`,
+    reflection: `${prefix}REF`,
   };
 }
 

@@ -20,7 +20,7 @@ function renderCitations({ label, citations }: Result) {
   ].join("\n");
 }
 
-const row = (cells: string[]) => "| " + cells.join(" | ") + " |";
+const row = (cells: string[]) => `| ${cells.join(" | ")} |`;
 
 function renderOutcomes({ outcomes }: Result) {
   return [
@@ -60,12 +60,12 @@ function renderJudgment({ label, review }: Result, key: Criterion) {
 export function report(saved: Result, candidate?: Result) {
   const results = candidate ? [saved, candidate] : [saved];
   const details = criteria.flatMap((key) => [
-    "## " + saved.questions[key],
+    `## ${saved.questions[key]}`,
     ...results.map((result) => renderJudgment(result, key)),
   ]);
 
   return [
-    "# " + saved.intent,
+    `# ${saved.intent}`,
     saved.change,
     renderOutcomes(saved),
     "Independent reviewer judgments are advisory. Check the reasons and counterexamples before acting.",

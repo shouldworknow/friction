@@ -84,7 +84,7 @@ test("setup uses the same physical Codex home for config, instructions and insta
   symlinkSync(target, link);
   const config = join(local.home, "config.toml");
   writeFileSync(config, "# existing configuration");
-  vi.stubEnv("CODEX_HOME", link + "/..");
+  vi.stubEnv("CODEX_HOME", `${link}/..`);
   const instructions = await local.setup("--client", "review");
   const home = realpathSync(local.home);
   expect(instructions).toContain(join(home, "config.toml"));
@@ -183,7 +183,7 @@ test("never follows a linked skills directory to write elsewhere", async () => {
 
 test("respects an in-progress or interrupted installation and points to its recovery copy", async () => {
   using local = fixture();
-  const work = join(local.home, "skills", "." + name + ".install");
+  const work = join(local.home, "skills", `.${name}.install`);
   const recovery = join(work, "previous");
   mkdirSync(recovery, { recursive: true });
   writeFileSync(join(recovery, "SKILL.md"), "unpublished");
@@ -212,7 +212,7 @@ test("identifies the recovery copy if a new file blocks rollback", async () => {
     realFs.renameSync(from, to);
     writeFileSync(local.destination, "concurrent file");
   });
-  const recovery = join(local.home, "skills", "." + name + ".install", "previous");
+  const recovery = join(local.home, "skills", `.${name}.install`, "previous");
   await expect(local.setup("--install-skill")).rejects.toContain(recovery);
   expect(readFileSync(local.destination, "utf8")).toBe("concurrent file");
   expect(readFileSync(join(recovery, "SKILL.md"), "utf8")).toBe("Earlier instructions");
@@ -226,7 +226,7 @@ test("reports a completed update even if cleanup fails", async () => {
   });
   const result = await local.setup("--install-skill");
   expect(result).toContain("Updated");
-  expect(result).toContain(join(local.home, "skills", "." + name + ".install"));
+  expect(result).toContain(join(local.home, "skills", `.${name}.install`));
   expect(readFileSync(join(local.destination, "SKILL.md"))).toEqual(
     readFileSync(join(bundle, "SKILL.md")),
   );

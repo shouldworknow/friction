@@ -6,7 +6,7 @@ import { manifest, savedComparison, type Experiment } from "./cases.ts";
 import { run } from "./cli.ts";
 
 function reviewFile(name: Experiment) {
-  return join(import.meta.dirname, "cases", name + ".review.json");
+  return join(import.meta.dirname, "cases", `${name}.review.json`);
 }
 
 function writeCandidate(directory: string) {

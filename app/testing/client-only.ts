@@ -16,7 +16,7 @@ registerHooks({
     if (url.startsWith(root)) {
       const file = url.slice(root.length);
       if (serverModules.some((matches) => matches(file)))
-        throw new Error("CLI client loaded server code: " + file);
+        throw new Error(`CLI client loaded server code: ${file}`);
     }
     return next(url, context);
   },

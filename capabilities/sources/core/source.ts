@@ -7,7 +7,7 @@ export const SourceId = Schema.String.check(
 export type Citation = { id: string; position: number };
 
 export function recordRef(sourceId: string, position: number | string) {
-  return sourceId + ".R" + position;
+  return `${sourceId}.R${position}`;
 }
 
 export function parseRecordRef(ref: string): Citation | undefined {

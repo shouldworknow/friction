@@ -19,7 +19,7 @@ test.for([
   { problem: "no header", jsonl: lines(said), line: 1, reason: /start with a session_meta header/ },
   {
     problem: "an unfinished line",
-    jsonl: lines(header, said) + '\n{"private-cut',
+    jsonl: `${lines(header, said)}\n{"private-cut`,
     line: 3,
     reason: /isn't complete JSON.*try again/,
   },

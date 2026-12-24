@@ -100,7 +100,7 @@ test("names are trimmed, printable and bounded even after collision suffixes", a
       const longName = "🌊".repeat(128);
       yield* createWorkspace(longName);
       const other = yield* initializeWorkspace("other", longName);
-      expect(other.name).toBe("🌊".repeat(126) + "-2");
+      expect(other.name).toBe(`${"🌊".repeat(126)}-2`);
     }),
   );
 }, 20_000);

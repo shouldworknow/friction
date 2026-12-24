@@ -21,14 +21,14 @@ test("the two Investigations keep independent Run IDs and call results", () => {
       expect(records[`${prefix}.R${n}.REF`]).toBeTypeOf("string");
     }
     const calls = Object.entries(records).filter(([id]) =>
-      new RegExp("^" + prefix + "\\.R[1-5]\\.L").test(id),
+      new RegExp(`^${prefix}\\.R[1-5]\\.L`).test(id),
     );
     expect(calls).toHaveLength(count);
     for (const [id, value] of calls) {
       expect(evidenceText(records, id)).toContain("\n\n");
       expect(value).toHaveProperty(
         "result",
-        expect.stringMatching(new RegExp("^" + prefix + "\\.D[0-9]+$")),
+        expect.stringMatching(new RegExp(`^${prefix}\\.D[0-9]+$`)),
       );
     }
   }
@@ -132,10 +132,10 @@ test.each([
   ["B", [29, 29, 29, 29, 25]],
   ["C", [29, 29, 29, 25, 29]],
 ] as const)("%s has four exhaustive Runs and one shorter search", (prefix, expected) => {
-  const group = lookups.filter((id) => id.startsWith(prefix + "."));
+  const group = lookups.filter((id) => id.startsWith(`${prefix}.`));
   const counts = [1, 2, 3, 4, 5].map((run) => {
     const ids = group
-      .filter((id) => id.startsWith(prefix + ".R" + run + "."))
+      .filter((id) => id.startsWith(`${prefix}.R${run}.`))
       .map((id) => issueLookup(id).issueId);
     return new Set(ids).size;
   });

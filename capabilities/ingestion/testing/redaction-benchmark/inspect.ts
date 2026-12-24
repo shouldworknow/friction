@@ -33,13 +33,13 @@ export function inspect(unit: Unit, input: string) {
   function visit(path: string, value: unknown) {
     if (typeof value === "string") {
       fields.set(path, value);
-      shape.set(path, path.endsWith("/type") ? "type:" + value : "string");
+      shape.set(path, path.endsWith("/type") ? `type:${value}` : "string");
     } else if (value instanceof Numeric) {
-      shape.set(path, "number:" + value.token);
+      shape.set(path, `number:${value.token}`);
     } else if (typeof value === "object" && value !== null) {
       shape.set(path, Array.isArray(value) ? "array" : "object");
       for (const [key, child] of Object.entries(value)) {
-        visit(path + "/" + key.replaceAll("~", "~0").replaceAll("/", "~1"), child);
+        visit(`${path}/${key.replaceAll("~", "~0").replaceAll("/", "~1")}`, child);
       }
     } else shape.set(path, String(value));
   }

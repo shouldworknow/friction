@@ -61,7 +61,7 @@ test("restricted capability exports cannot be published under another name", () 
 
 test("Workspaces cannot publish the former Source and Record entry points", () => {
   for (const name of ["sources", "records"]) {
-    const manifest = { exports: { ["./" + name]: "./" + name + ".ts" } };
+    const manifest = { exports: { [`./${name}`]: `./${name}.ts` } };
     expect(() => checkPackageExports(manifest, "capabilities/workspaces/package.json")).toThrow(
       /Invalid export/,
     );
@@ -112,7 +112,7 @@ function checkCapabilityExport(file: string, subpath: string, target: string) {
   ]);
   for (const entry of Object.values(restrictedExports)) {
     if (matchesGlob(file, `capabilities/${entry.owner}/package.json`)) {
-      entries.set("./" + entry.subpath, "./" + entry.target);
+      entries.set(`./${entry.subpath}`, `./${entry.target}`);
     }
   }
   const pattern = entries.get(subpath);

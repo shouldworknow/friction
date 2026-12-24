@@ -44,7 +44,7 @@ function citationChanges(baseline: Result, result: Result) {
 }
 
 function reviewerEvidence(ids: readonly string[]) {
-  return "Reviewer evidence · " + ids.join(", ");
+  return `Reviewer evidence · ${ids.join(", ")}`;
 }
 
 function notes({ name, review, coverage, counts: checks }: Result) {
@@ -56,7 +56,7 @@ function notes({ name, review, coverage, counts: checks }: Result) {
     lines.push(reviewerEvidence(evidence));
   }
 
-  lines.push("**Accuracy** " + review.accuracy.reason, reviewerEvidence(review.accuracy.evidence));
+  lines.push(`**Accuracy** ${review.accuracy.reason}`, reviewerEvidence(review.accuracy.evidence));
   for (const [key, label] of counts) {
     const { reported, reference } = checks[key];
     if (reported)
@@ -64,7 +64,7 @@ function notes({ name, review, coverage, counts: checks }: Result) {
   }
 
   lines.push(
-    "**Evidence support** " + review.support.reason,
+    `**Evidence support** ${review.support.reason}`,
     reviewerEvidence(review.support.evidence),
   );
   for (const [key, label, records] of assertions) {
@@ -73,8 +73,8 @@ function notes({ name, review, coverage, counts: checks }: Result) {
     lines.push(
       `**${label}** ${excerpt(item)}`,
       item.reason,
-      records + " cited · " + (item.cited.join(", ") || "none"),
-      records + " missing · " + (item.missing.join(", ") || "none"),
+      `${records} cited · ${item.cited.join(", ") || "none"}`,
+      `${records} missing · ${item.missing.join(", ") || "none"}`,
     );
   }
   return lines.join("\n\n");

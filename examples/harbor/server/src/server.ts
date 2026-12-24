@@ -55,9 +55,7 @@ function registerReads(server: McpServer, harbor: Harbor) {
   server.registerTool(
     "list_issues",
     {
-      description:
-        "List issue summaries across the team, including completed work and issues without a project. Optional filters apply together. " +
-        pointDefinitions,
+      description: `List issue summaries across the team, including completed work and issues without a project. Optional filters apply together. ${pointDefinitions}`,
       inputSchema: filters,
     },
     (input) => result({ issues: harbor.listIssues(input) }),
@@ -66,8 +64,7 @@ function registerReads(server: McpServer, harbor: Harbor) {
   server.registerTool(
     "get_issue",
     {
-      description:
-        "Get an issue's full description and all its cycle memberships. " + pointDefinitions,
+      description: `Get an issue's full description and all its cycle memberships. ${pointDefinitions}`,
       inputSchema: z.strictObject({ issueId: identifier }),
     },
     ({ issueId }) => result(harbor.getIssue(issueId)),

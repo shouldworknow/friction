@@ -23,7 +23,7 @@ test("the offline report separates omitted counts, wrong counts and partial disc
   );
 });
 
-const path = (file: string) => fileURLToPath(new URL("./cases/" + file, import.meta.url));
+const path = (file: string) => fileURLToPath(new URL(`./cases/${file}`, import.meta.url));
 
 test("a single review shows the source of each judgment and count", () => {
   const candidate = path("sonnet.json");
@@ -75,11 +75,11 @@ test("the comparison surfaces reviewer judgments beyond the checklist and distin
   const report = run(["--against", "curated", path("sonnet.json"), path("sonnet.review.json")]);
   expect(report).toContain(harbor.goal);
   expect(report).toContain("## What reviewers found important");
-  expect(report).toContain("**Candidate** " + sonnetReview.significance.reason);
+  expect(report).toContain(`**Candidate** ${sonnetReview.significance.reason}`);
   expect(report.indexOf(sonnetReview.significance.reason)).toBeLessThan(
     report.indexOf("## Curated"),
   );
-  expect(report).toContain("Reviewer evidence · " + sonnetReview.significance.evidence.join(", "));
+  expect(report).toContain(`Reviewer evidence · ${sonnetReview.significance.evidence.join(", ")}`);
   expect(report).toContain("examples/harbor/records/baseline.json");
   expect(report).toContain("0 of 8 Claims");
   expect(report).not.toContain("Matching Claims cite the same Records.");

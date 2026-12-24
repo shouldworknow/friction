@@ -124,8 +124,8 @@ test("shows each saved draft and keeps Evidence with its assessment Claim or Fin
   expect(html).not.toContain("Recommendation");
 
   for (const id of ["B.R1.AFTER", "C.R1.AFTER", "C.R1.STEP1", "B.R1.REF"]) {
-    expect(html).toContain('popovertarget="record-' + id + '"');
-    expect(html.split('id="record-' + id + '"')).toHaveLength(2);
+    expect(html).toContain(`popovertarget="record-${id}"`);
+    expect(html.split(`id="record-${id}"`)).toHaveLength(2);
   }
 });
 
@@ -239,7 +239,7 @@ test("refuses a repeated directory or replaced Records before calling Codex", as
   const { args, baseline, after } = await collectInvestigations(dir.path);
   const codex = installCodex(dir.path);
 
-  const repeated = args.with(args.indexOf(after), baseline + "/.");
+  const repeated = args.with(args.indexOf(after), `${baseline}/.`);
   await expect(run(repeated, dir.path)).rejects.toThrow("two different");
 
   writeFileSync(join(after, "records.json"), "{}");

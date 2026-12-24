@@ -16,9 +16,9 @@ test("all fifteen Runs share recorded starting conditions but lack original prov
       expect(records[key]).toEqual(baseline[key]);
 
     for (let i = 1; i <= 5; i++) {
-      expect(records["R" + i + ".BEFORE"]).toEqual(baseline["R1.BEFORE"]);
-      expect(records["R" + i + ".INTERFACE"]).toEqual(baseline["R1.INTERFACE"]);
-      expect(records["R" + i + ".REQUEST1"]).toBeUndefined();
+      expect(records[`R${i}.BEFORE`]).toEqual(baseline["R1.BEFORE"]);
+      expect(records[`R${i}.INTERFACE`]).toEqual(baseline["R1.INTERFACE"]);
+      expect(records[`R${i}.REQUEST1`]).toBeUndefined();
     }
   }
 });

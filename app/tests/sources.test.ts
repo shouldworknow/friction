@@ -51,7 +51,7 @@ test("the list describes each Source without showing its conversation", async ()
 
   const listed = await cli("sources", "list");
 
-  expect(listed).toContain("Workspace " + workspace);
+  expect(listed).toContain(`Workspace ${workspace}`);
   expect(listed).toContain(id);
   expect(listed).toContain(sessionId);
   expect(listed).toContain("2 Records");
@@ -98,11 +98,11 @@ test("showing a Source prints every Record in order, with its citation", async (
 
   const { stdout: shown } = await fromScript(directory, "sources", "show", id);
 
-  expect(shown).toContain("Workspace " + workspace);
+  expect(shown).toContain(`Workspace ${workspace}`);
   expect(shown).toContain(sessionId);
   expect(shown).toContain("12 Records");
-  expect(shown).toContain(id + ".R1 · Turn 1 · Line 2");
-  expect(shown).toContain(id + ".R12 · Turn 6 · Line 13");
+  expect(shown).toContain(`${id}.R1 · Turn 1 · Line 2`);
+  expect(shown).toContain(`${id}.R12 · Turn 6 · Line 13`);
   expect(shown).toMatch(/User {2}One.*User {2}Last.*Agent \(final\) {2}Done/s);
 }, 20_000);
 
@@ -140,9 +140,9 @@ test("showing a citation prints only that Record", async () => {
   const { cli, importSession } = await createProject();
   const id = await importSession(sessionWithTools());
 
-  const shown = await cli("sources", "show", id + ".R5");
+  const shown = await cli("sources", "show", `${id}.R5`);
 
-  expect(shown).toContain(id + ".R5");
+  expect(shown).toContain(`${id}.R5`);
   expect(shown).toContain("Feedback for R2");
   expect(shown).toContain("private reply");
   expect(shown).not.toMatch(/Look up tickets|private args|\.R[46]/);
@@ -162,9 +162,9 @@ test("a large Record gets a page of its own, and the rest still follow", async (
   const shown = await cli("sources", "show", id);
 
   expect(page).toHaveLength(1);
-  expect(shown).toContain(id + ".R2");
+  expect(shown).toContain(`${id}.R2`);
   expect(shown).toMatch(/\.R3 .*User {2}Last/s);
-  expect(shown).toContain(id + ".R4");
+  expect(shown).toContain(`${id}.R4`);
 });
 
 const sixTurns = ["First", "Two", "Three", "Four", "Five", "Last"];
@@ -194,7 +194,7 @@ test("a Source being read doesn't grow when Records are added", async () => {
     id,
   );
 
-  expect(firstScreen).toContain(id + ".R10");
+  expect(firstScreen).toContain(`${id}.R10`);
   expect(firstScreen).not.toContain("Last");
   expect(lastScreen).toContain("Last");
   expect(lastScreen).not.toContain("Added");
@@ -216,12 +216,12 @@ test("removal explains what will be lost, and Enter keeps the Source", async () 
     id,
   );
 
-  expect(explanation).toContain("Workspace " + workspace);
+  expect(explanation).toContain(`Workspace ${workspace}`);
   expect(explanation).toContain("2 Records");
   expect(explanation).toContain("invalidates their citations");
   expect(explanation).not.toContain("Review this");
   expect(cancelled).toContain("Cancelled");
-  expect(await cli("sources", "show", id)).toContain(id + ".R1");
+  expect(await cli("sources", "show", id)).toContain(`${id}.R1`);
 });
 
 test("confirming removal deletes the Source and keeps the transcript", async () => {
@@ -231,7 +231,7 @@ test("confirming removal deletes the Source and keeps the transcript", async () 
 
   const removed = await answering(() => "remove", "sources", "remove", id);
 
-  expect(removed).toContain("Removed " + id);
+  expect(removed).toContain(`Removed ${id}`);
   expect(await cli("sources", "list")).toContain("No Sources");
   await expect(cli("sources", "show", id)).rejects.toMatch(/not found/);
   expect(readFileSync(transcriptPath, "utf8")).toBe(original);
@@ -347,7 +347,7 @@ test.for([
   expect(await cli("sources", "list")).toContain(id);
 });
 
-const sourceId = "src_" + sessionId;
+const sourceId = `src_${sessionId}`;
 
 test.for([
   "sources",

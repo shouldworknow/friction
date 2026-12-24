@@ -48,7 +48,7 @@ test("unidentified databases stay untouched even with a valid developer credenti
   const dev = Effect.scoped(start(data.path, 0, true));
   expect(await Effect.runPromise(Effect.flip(dev))).toContain("FRICTION_DEV_DATA_DIR");
   expect(existsSync(file)).toBe(false);
-  const credential = "installed:" + "b".repeat(64);
+  const credential = `installed:${"b".repeat(64)}`;
   writeFileSync(file, credential, { mode: 0o600 });
   expect(await failure()).toContain("FRICTION_DATA_DIR");
   expect(readFileSync(file, "utf8")).toBe(credential);
@@ -71,7 +71,7 @@ test("an identified database never replaces an invalid, conflicting or exposed c
   for (const [text, mode, message] of [
     [valid.replace("installed", "development"), 0o600, "different environment"],
     [valid, 0o644, "private data directory"],
-    [valid + ":extra", 0o600, "malformed"],
+    [`${valid}:extra`, 0o600, "malformed"],
   ] as const) {
     writeFileSync(file, text);
     chmodSync(file, mode);
