@@ -1,0 +1,61 @@
+# Evaluate an Investigation
+
+How well does Codex answer a developer’s question given different ways to inspect the same evidence? Each [controlled case](cases.ts) contains synthetic Codex sessions, one question and separate reviewer expectations. Four fresh Codex processes answer in parallel.
+
+| Condition  | How the investigator gets the same masked Records                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| transcript | Full Records inline, including references and timing                                                                                       |
+| files      | One JSONL file per Source in a temporary directory, with read-only shell and search tools                                                  |
+| mcp        | Friction’s read-only `list_sources` and `read_records` tools                                                                               |
+| skill      | The same MCP tools with the bundled [Investigation skill](../../interfaces/skills/friction-investigate/SKILL.md) prepended to the question |
+
+Use files as the baseline for a coding agent that can search saved sessions. The transcript condition measures what happens when the agent can see everything at once. MCP alone helps isolate the contribution of the skill. All four benefit from Friction’s import, masking, Action and Feedback pairing, and stable references. This comparison excludes skill discovery, installation and the cost of preparing evidence.
+
+The eight cases include an exception across five Sources, a misleading success report, a later correction and a case where restraint is appropriate. For example, in `confidently-wrong` the receipt records 23 assignments and one pending approval. The agent reported all 24 assigned. The Records establish a misleading report. Whether the user missed the handoff remains unknown.
+
+## Run the cases
+
+```sh
+vp test run evals/investigation
+node evals/investigation/cli.ts
+```
+
+Run from the repository root after [setup](../../docs/development.md). Both commands work without model calls. The CLI starts a disposable local Friction instance per case, imports synthetic Codex sessions, grants read access and retrieves all pages through MCP. It stops if any Source is missing or a full Record needs a continuation. Each case must fit in the transcript condition's context.
+
+Live runs spend Codex allowance. Start with one group of four, or run all eight cases three times for 96 answers. Each invocation has a two-minute timeout. A failure stops subsequent groups and keeps completed answers in the printed directory.
+
+```sh
+node evals/investigation/cli.ts --case hidden-counterexample --live 1
+node evals/investigation/cli.ts --live 3
+```
+
+Use a signed-in Codex CLI with the [configured model and flags](codex.ts). Use a clean profile for controlled comparisons. Only the files condition enables the shell. Only MCP conditions receive a temporary grant. The runner disables user configuration, memories, apps, plugins, web search and delegation. A read-only shell can still read outside its working directory. Use an isolated environment without unrelated files, project guidance or private data. Keep answer keys, previous results and rubrics outside the investigator’s context. Use only the bundled synthetic cases.
+
+Keep the output directory private. Record the Git revision, any local changes and the reviewer settings. The runner saves the masked Records, skill, settings, answers, commands or MCP arguments and usage. It discards raw command outputs and Codex event logs. Check for unexpected commands, failed lookups and missing evidence before interpreting a trial. One shell command can examine all sessions. The number of tool calls alone is a poor measure of effort.
+
+## Review a group
+
+Set `dir` to the printed directory. Prepare each case once. This shuffles the answers within each repetition and saves a separate key.
+
+```sh
+case_id=hidden-counterexample
+node evals/investigation/review.ts "$dir" "$case_id"
+```
+
+Give a reviewer **only** the printed `-blind.json` packet and the response format below. The reviewer should have no access to the run directory. The answers can still hint at how they were produced. Save the reply as `$dir/$case_id-review.json`.
+
+> Follow the packet rubric. Return JSON with the packet's `id`, a `judgments` array with one entry per answer, and a `preferences` array with one entry per numbered group.
+>
+> Each judgment needs `label`, `discovery`, `accuracy`, `support`, `significance`, `usefulness`, `excerpt`, `evidence` and `reason`. Use `strong`, `partial` or `missed` for each dimension. Copy a short exact excerpt from the answer. Give an array of supporting or contrary Record references. Short positions like `R2` work for a single Source.
+>
+> Each preference needs the numeric `group`, an array of preferred `labels` from that group and a `reason`. List all tied choices or use an empty array for neither.
+
+```sh
+node evals/investigation/report.ts "$dir" "$case_id"
+# After reviewing all eight cases
+node evals/investigation/report.ts "$dir" --all
+```
+
+The report checks packet identity, labels, excerpts and references. It counts distinct explicit `src_….R1` references per answer. Shorthand and intermediate Records in ranges require judgment. Inspect the saved calls for failed retrievals and compare the answers with the Records. Counts of strong judgments, preferences, timings and token usage answer different questions. Input totals include cached tokens.
+
+Use these cases to catch regressions. Calibrate model judgments with developers, repeat disputed reviews and reserve unfamiliar sessions before tuning. A blind review of known cases cannot establish generalization.
