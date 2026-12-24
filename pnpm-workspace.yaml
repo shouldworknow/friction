@@ -50,7 +50,8 @@ overrides:
 catalogMode: strict
 disallowWorkspaceCycles: true
 saveExact: true
-minimumReleaseAge: 1440
+# Three days in minutes, matching security:minimumReleaseAgeNpm in .github/renovate.json.
+minimumReleaseAge: 4320
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
 allowBuilds:
