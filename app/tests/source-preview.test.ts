@@ -92,7 +92,9 @@ test("a preview is valid again once its project is linked back to the same Works
   const other = await database.createWorkspace();
   const projectKey = randomUUID();
   await workspace.linkProject(projectKey);
-  const preview = await workspace.preview(conversation, { selection: { projectKey } });
+  const preview = await workspace.preview(conversation, {
+    selection: { type: "project", projectKey },
+  });
 
   await other.linkProject(projectKey);
   await expect(workspace.confirm(preview)).rejects.toMatch(outdated);
@@ -182,7 +184,10 @@ test("removal invalidates previews however the Workspace ID is written", async (
   const capitals = developer.authorize("sources.remove", workspace.id.toUpperCase());
 
   await database.run(
-    removeSource(capitals, source.id, { selection: { name: workspace.name }, recordCount: 2 }),
+    removeSource(capitals, source.id, {
+      selection: { type: "name", name: workspace.name },
+      recordCount: 2,
+    }),
   );
 
   await expect(workspace.confirm(preview)).rejects.toMatch(outdated);
@@ -233,7 +238,7 @@ test("permission to import into one Workspace doesn't reach another", async () =
   const preview = await workspace.preview(conversation);
 
   await expect(
-    other.preview(conversation, { selection: { name: workspace.name } }),
+    other.preview(conversation, { selection: { type: "name", name: workspace.name } }),
   ).rejects.toMatch(outdated);
   await expect(other.confirm(preview)).rejects.toMatch(outdated);
 

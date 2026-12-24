@@ -16,6 +16,9 @@ beforeAll(prepareScanner, 90_000);
 
 const sessionId = "0ea2a176-c725-43fc-9d79-eab51264b182";
 
+const named = (name: string) => ({ type: "name", name }) as const;
+const file = (path: string) => ({ type: "file", path }) as const;
+
 const providerValue =
   "ghp_" +
   hash("sha256", "friction synthetic token", "base64")
@@ -88,8 +91,8 @@ test.each([
         developer.installation("workspaces.resolve"),
         // @ts-expect-error Both the type and the runtime check must reject unrelated permissions.
         () => permission,
-        { name },
-        { path: "missing" },
+        named(name),
+        file("missing"),
       );
     });
     await expect(run(data.path, Effect.scoped(attempt))).rejects.toMatch(/developer/i);
@@ -146,7 +149,8 @@ test("prepares a selected session without writes, then persists exactly the reda
     const { id, name } = yield* createWorkspace("Demo");
     const { imports, inspect, confirm } = yield* reviews();
     const resolution = developer.installation("workspaces.resolve");
-    const preview = yield* imports.preview(resolution, authorize, { name }, { sessionId });
+    const session = { type: "session", sessionId } as const;
+    const preview = yield* imports.preview(resolution, authorize, named(name), session);
     expect(preview.servers).toEqual(["rail"]);
     const first = yield* inspect(requirePreviewId(preview.previewId));
     expectMaskedPage(first);
@@ -157,7 +161,7 @@ test("prepares a selected session without writes, then persists exactly the reda
     const ref = created.sourceId + ".R3";
     const evidence = yield* readRecord(id, ref);
     expect(JSON.stringify(evidence)).toMatch(/Some rows hidden.*9007199254740993/);
-    const fromFile = () => imports.preview(resolution, authorize, { name }, { path });
+    const fromFile = () => imports.preview(resolution, authorize, named(name), file(path));
     const resumed = yield* fromFile();
     expect(resumed.outcome).toBe("appended");
     const more = yield* inspect(requirePreviewId(resumed.previewId));
@@ -195,7 +199,12 @@ test("later context warns about prior disclosure without rewriting saved Evidenc
     const { id, name } = yield* createWorkspace("Demo");
     const { imports, confirm } = yield* reviews();
     const preview = () =>
-      imports.preview(developer.installation("workspaces.resolve"), authorize, { name }, { path });
+      imports.preview(
+        developer.installation("workspaces.resolve"),
+        authorize,
+        named(name),
+        file(path),
+      );
     const first = yield* preview();
     const previewId = requirePreviewId(first.previewId);
     const saved = yield* confirm(previewId);
@@ -230,7 +239,7 @@ test("the developer can inspect only valid Record positions and cancel without s
     const { id, name } = yield* createWorkspace("Demo");
     const imports = yield* openCodexImports();
     const resolution = developer.installation("workspaces.resolve");
-    const summary = yield* imports.preview(resolution, authorize, { name }, { path });
+    const summary = yield* imports.preview(resolution, authorize, named(name), file(path));
     const previewId = requirePreviewId(summary.previewId);
     const page = (offset: number) =>
       imports.review(authorize, { action: "inspect", offset, previewId });
@@ -264,11 +273,11 @@ test("every review step requires the original Workspace, and a denial leaves con
         const imports = yield* openCodexImports();
         const other = () => authorize(b.id);
         const resolve = developer.installation("workspaces.resolve");
-        const selection = { name: a.name };
+        const selection = named(a.name);
         expect(
-          yield* Effect.flip(imports.preview(resolve, other, selection, { path: "missing" })),
+          yield* Effect.flip(imports.preview(resolve, other, selection, file("missing"))),
         ).toMatch(/authorization/i);
-        const summary = yield* imports.preview(resolve, authorize, selection, { path });
+        const summary = yield* imports.preview(resolve, authorize, selection, file(path));
         const previewId = requirePreviewId(summary.previewId);
         for (const request of [
           { action: "inspect", offset: 0 },

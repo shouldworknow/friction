@@ -355,7 +355,7 @@ test("removal accepts spaces around the Workspace name", async () => {
   const workspace = await database.createWorkspace();
   const { source } = await workspace.importSession(conversation);
 
-  expect(await workspace.remove(source, { name: ` ${workspace.name} ` })).toBe(true);
+  expect(await workspace.remove(source, { type: "name", name: ` ${workspace.name} ` })).toBe(true);
 });
 
 test("a Source stays if the Workspace or its Records changed since the review", async () => {
@@ -363,7 +363,9 @@ test("a Source stays if the Workspace or its Records changed since the review", 
   const other = await database.createWorkspace();
   const { source: reviewed } = await workspace.importSession(conversation);
 
-  await expect(workspace.remove(reviewed, { name: other.name })).rejects.toMatch(/changed/);
+  await expect(workspace.remove(reviewed, { type: "name", name: other.name })).rejects.toMatch(
+    /changed/,
+  );
   const { source: grown } = await workspace.importSession(continued);
   await expect(workspace.remove(reviewed)).rejects.toMatch(/changed/);
 
@@ -378,7 +380,10 @@ test("permission to read Sources doesn't allow removing them", async () => {
   await expect(
     database.run(
       // @ts-expect-error Reading a Source does not authorize removal.
-      removeSource(reading, source.id, { selection: { name: workspace.name }, recordCount: 2 }),
+      removeSource(reading, source.id, {
+        selection: { type: "name", name: workspace.name },
+        recordCount: 2,
+      }),
     ),
   ).rejects.toMatch(/authorization/i);
 

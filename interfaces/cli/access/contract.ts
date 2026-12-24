@@ -12,4 +12,4 @@ export const AccessRequest = Schema.Union([
     selection,
   }),
 ]);
-export type AccessRequest = typeof AccessRequest.Type;
+export type AccessRequest = typeof AccessRequest.Encoded;
