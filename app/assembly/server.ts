@@ -1,0 +1,64 @@
+import { createAccess } from "@friction/access/assembly";
+import { createServer } from "node:http";
+import { join } from "node:path";
+import { NodeHttpServer } from "@effect/platform-node";
+import { Context, Effect, Layer } from "effect";
+import { HttpRouter, HttpServer } from "effect/http";
+import { SqlClient } from "effect/sql";
+import { serverCredentials } from "../runtime/local/credentials.ts";
+import { localRequest } from "../runtime/local/request.ts";
+import { openInstallation } from "../runtime/local/installation.ts";
+import { mcpRoutes, type Registrations } from "@friction/mcp";
+import { cliRoutes } from "@friction/cli/server";
+
+function accessGuidance(dev: boolean) {
+  const cli = dev ? 'node "$friction_cli" --dev' : 'node "$friction_cli"';
+  return `No authorized Friction Workspace. Ask the developer to set friction_cli to the absolute path of app/entrypoints/cli.ts in the Friction checkout and run ${cli} workspace current and ${cli} access status codex in the project directory. Replace codex with the helper’s --client value if configured. Match the helper’s port, data directory and any --workspace override. Keep helper output private. Reconnect after access changes. Never grant yourself access.`;
+}
+
+export const start = Effect.fn("Friction.start")(function* (
+  root: string,
+  port: number,
+  dev: boolean = false,
+  registrations: Registrations = Layer.empty,
+) {
+  const directory = join(root, "postgres");
+  const { database, secret, stopped } = yield* openInstallation(directory, dev);
+  const credentials = serverCredentials(directory, secret);
+  const sql = Context.get(database, SqlClient.SqlClient);
+  const access = createAccess(credentials);
+  const api = Layer.merge(
+    cliRoutes({ acceptRequest: localRequest, authenticate: access.authenticateDeveloper, sql }),
+    mcpRoutes({
+      name: dev ? "friction_dev" : "friction",
+      denied: accessGuidance(dev),
+      acceptRequest: localRequest,
+      authorizedRead: access.read,
+      sql,
+      registrations,
+    }),
+  );
+  const http = NodeHttpServer.layer(() => createServer(), { host: "127.0.0.1", port });
+  const app = HttpRouter.serve(api, {
+    disableListenLog: true,
+    disableLogger: true,
+  }).pipe(Layer.provideMerge(http));
+  const running = yield* Effect.provide(Layer.build(app), database).pipe(
+    Effect.mapError(
+      () => "Cannot start Friction on 127.0.0.1:" + port + ". Check whether the port is in use.",
+    ),
+  );
+  const { address } = Context.get(running, HttpServer.HttpServer);
+  const url = new URL("/api", HttpServer.formatAddress(address));
+  yield* Effect.acquireRelease(
+    Effect.try(() => credentials.publish(Number(url.port || 80))),
+    (unpublish) => Effect.sync(unpublish),
+  );
+  return {
+    url,
+    stopped: Effect.andThen(
+      stopped,
+      Effect.fail("PostgreSQL stopped unexpectedly. Restart Friction to reconnect."),
+    ),
+  };
+});

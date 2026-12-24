@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Result } from "effect";
 import {
   accessDenied,
   withRequest,
@@ -12,6 +12,8 @@ interface Credentials extends GrantCredentials {
   verifyDeveloper(authorization: string | undefined): boolean;
   verify(authorization: string | undefined): { id: string; digest: string } | undefined;
 }
+
+export type DeveloperPermissions = ReturnType<typeof authorizationRequest>["developer"];
 
 export function createAccess(credentials: Credentials) {
   const grants = developerOperations(credentials);
@@ -36,7 +38,10 @@ export function createAccess(credentials: Credentials) {
       withRequest((request) => operation(request.read(grant.workspaceId, action))),
     );
     // Both values and errors can contain Workspace data. Recheck the original grant.
-    if (!(yield* recordAccess(grant.id))) return yield* Effect.fail(accessDenied);
+    const active = Result.isSuccess(result)
+      ? yield* recordAccess(grant.id)
+      : (yield* findAccess(credential.digest))?.id === grant.id;
+    if (!active) return yield* Effect.fail(accessDenied);
     return yield* Effect.fromResult(result);
   });
 
@@ -44,5 +49,4 @@ export function createAccess(credentials: Credentials) {
 }
 
 export type Access = ReturnType<typeof createAccess>;
-export type Developer = ReturnType<typeof developerOperations> &
-  ReturnType<typeof authorizationRequest>["developer"];
+export type Developer = ReturnType<typeof developerOperations> & DeveloperPermissions;

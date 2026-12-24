@@ -32,10 +32,13 @@ test("creation reserves the exact name and never selects a default for a project
       yield* createWorkspace("harbor");
       expect(yield* Effect.flip(createWorkspace("Harbor"))).toMatch(/already exists/);
       expect(yield* resolveWorkspace({ name: "Harbor" })).toEqual(harbor);
-      expect(yield* Effect.flip(resolveWorkspace({ name: "HARBOR" }))).toMatch(/HARBOR/);
-      expect(yield* Effect.flip(resolveWorkspace({ projectKey: "project" }))).toMatch(
-        /friction init.*friction workspace link/s,
-      );
+      expect(yield* Effect.flip(resolveWorkspace({ name: " HARBOR " }))).toEqual({
+        kind: "WorkspaceUnknown",
+        name: "HARBOR",
+      });
+      expect(yield* Effect.flip(resolveWorkspace({ projectKey: "project" }))).toEqual({
+        kind: "ProjectUnlinked",
+      });
     }),
   );
 }, 20_000);
@@ -71,7 +74,10 @@ test("linking shares and replaces a project default only on explicit success", a
       expect(yield* resolveWorkspace({ name: "other" })).toEqual(replacement);
       expect(yield* resolveWorkspace({ projectKey: "two" })).toEqual(original);
       expect(yield* linkWorkspace("two", "other")).toEqual(replacement);
-      expect(yield* Effect.flip(linkWorkspace("two", "missing"))).toMatch(/missing/);
+      expect(yield* Effect.flip(linkWorkspace("two", "missing"))).toEqual({
+        kind: "WorkspaceUnknown",
+        name: "missing",
+      });
       expect(yield* resolveWorkspace({ projectKey: "two" })).toEqual(replacement);
       expect(yield* resolveWorkspace({ projectKey: "one" })).toEqual(original);
     }),
