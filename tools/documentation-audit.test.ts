@@ -104,7 +104,7 @@ test("validates the committed routine edits, including nested READMEs and observ
   repo.git("rm", "docs/old.md");
   repo.edit("examples/harbor/README.md");
   repo.edit("docs/development.md");
-  repo.edit("docs/observations/2026-12-21-example.md");
+  repo.edit(".agents/observations/2026-12-21-example.md");
   repo.commit();
   expect(repo.prepare).toThrow("current main");
   expect(repo.validate()).toEqual({
@@ -126,6 +126,7 @@ test("rejects protected paths across commits, including a rename into an allowed
   repo.git("mv", "docs/glossary.md", "docs/terms.md");
   const protectedPaths = [
     ".agents/README.md",
+    ".agents/observations/script.ts",
     ".agents/skills/a/SKILL.md",
     "AGENTS.md",
     "docs/AGENTS.md",

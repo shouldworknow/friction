@@ -1,6 +1,6 @@
 # Design system
 
-The components and visual rules behind Friction's web interface. The [experience principles](../../docs/experience.md) say what it should feel like.
+The components and visual rules behind Friction's web interface. The [experience principles](../../docs/product/experience.md) say what it should feel like.
 
 To build a screen, start from the components in Storybook. Each one's page, generated from its code, says when to use it. Read the [colors](#colors) and [writing](#writing) rules too.
 

@@ -8,7 +8,7 @@ Run `./setup` from the root of each checkout. The first run needs network access
 
 It supports macOS and glibc-based Linux on ARM64 and x64, and needs Bash, curl, tar and either shasum or GNU coreutils. On minimal Debian or Ubuntu images, install `ca-certificates`, `curl` and `libatomic1`.
 
-Setup also installs [Git hooks](../.vite-hooks/), unless Git already uses others or you run `VP_GIT_HOOKS=0 ./setup`. Manage them with `vp hooks status`, `enable` and `disable`. Disabling them affects every worktree of the clone.
+Setup also installs [Git hooks](../../.vite-hooks/), unless Git already uses others or you run `VP_GIT_HOOKS=0 ./setup`. Manage them with `vp hooks status`, `enable` and `disable`. Disabling them affects every worktree of the clone.
 
 ### Run a development instance
 
@@ -33,7 +33,7 @@ All worktrees share this [keychain](https://fnox.jdx.dev/providers/keychain) ent
 | `vp test run <path>` | Run some tests once                                                      |
 | `vp run verify`      | Everything CI runs, except screenshots. Run it before requesting review. |
 
-To compare screenshots locally, start the [reference browser](../foundations/design-system/README.md#check-how-it-looks).
+To compare screenshots locally, start the [reference browser](../../foundations/design-system/README.md#check-how-it-looks).
 
 To check whether your tests would catch a mistake, commit your changes and run `vp exec fallow mutation --base origin/main`. It makes small changes to the code you changed and reports the ones no test notices. Add `--plan` to see them without running tests, or `--max-mutants <n>` to limit a long run.
 
@@ -42,7 +42,7 @@ To check whether your tests would catch a mistake, commit your changes and run `
 Treat a failure as a question about the design. Splitting a readable function, or sharing code that only looks alike, can satisfy a check and leave the code worse.
 
 - **CRAP** means a complex function has little coverage. Test the behavior that matters or simplify the function. Then run `vp test run --coverage` followed by `vp exec fallow health --complexity`.
-- **Unmatched coverage** means Fallow found no measurement for a function. Check that [Vitest includes the file](../vite.config.ts) and that the report is current.
+- **Unmatched coverage** means Fallow found no measurement for a function. Check that [Vitest includes the file](../../vite.config.ts) and that the report is current.
 - **Cognitive complexity** usually means nesting. Look for a simpler structure before extracting a helper.
 - **Duplication** matters when the copies express the same decision. Run `vp exec fallow dupes` to see them.
 - **Coverage of `core/`** must be complete. Question a branch that no test can reach.
@@ -59,8 +59,8 @@ A suppression needs a person's agreement and a reason. Keep it narrow and name t
 
 ### Change a database schema
 
-1. Edit the schema of the capability that owns the table. The [application schema](../app/database/schema.ts) connects tables across capabilities, and the [type generator](../app/database/types.ts) must match table ownership.
-2. Run `vp run db:generate` and review the new SQL and snapshot in [the migration history](../app/database/migrations/). Never edit an applied migration.
+1. Edit the schema of the capability that owns the table. The [application schema](../../app/database/schema.ts) connects tables across capabilities, and the [type generator](../../app/database/types.ts) must match table ownership.
+2. Run `vp run db:generate` and review the new SQL and snapshot in [the migration history](../../app/database/migrations/). Never edit an applied migration.
 3. Run `vp run db:types` with `DATABASE_URL` set to a migrated development database.
 4. Run `vp run db:check`. For a change to an existing table, also test the upgrade with representative data.
 
@@ -80,7 +80,7 @@ To investigate a failure, run its check alone.
 | `vp test run tools/package-exports.test.ts`                        | Invalid entry points and test helper exports         |
 | `vp test run tools/dead-code.test.ts`                              | Unused files, exports, dependencies and suppressions |
 
-Before removing a file reported as unused, check for callers that launch it by path. Declare those in [Fallow's entry points](../.fallowrc.jsonc).
+Before removing a file reported as unused, check for callers that launch it by path. Declare those in [Fallow's entry points](../../.fallowrc.jsonc).
 
 ## Write documentation
 
@@ -88,8 +88,8 @@ Write for a specific reader and purpose. Prefer revising a page to adding one, a
 
 - **A rule a check can enforce:** lint or a test.
 - **Guidance for one area:** the README beside its code.
-- **A procedure:** a [skill](../.agents/skills/).
-- **A decision:** an [ADR](decisions/README.md).
+- **A procedure:** a [skill](../../.agents/skills/).
+- **A decision:** an [ADR](../decisions/README.md).
 - **`AGENTS.md`:** only what almost every task needs, or a rule that is costly to break. Add a line after an agent has failed without it. It is limited to 300 words, and raising the limit needs a person's agreement.
 
 ## Submit a change
@@ -130,5 +130,5 @@ Don't run agents or CI on outside contributions without a maintainer's approval.
 
 - **Setup and hooks:** commit your changes, then run `./tools/test-setup.sh`. It needs network access.
 - **Lint and Effect rules:** add code the rule should reject and accept to `tools/lint.test.ts` or `tools/effect.test.ts`.
-- **Documentation:** `vp test run tools/docs.test.ts` checks links, anchors, observation names and the length of `AGENTS.md`. Every page in `docs/` except observations must be reachable from `README.md` or `AGENTS.md`.
-- **Vite+:** update `vite-plus`, then match `@vitest/coverage-v8` and `@vitest/browser-playwright` in the [catalog](../pnpm-workspace.yaml) to the Vitest version from `vp --version`. Update `VP_VERSION` and `checksum` in [`setup`](../setup).
+- **Documentation:** `vp test run tools/docs.test.ts` checks links, anchors, observation names and the length of `AGENTS.md`. Every page in `docs/` must be reachable from `README.md` or `AGENTS.md`.
+- **Vite+:** update `vite-plus`, then match `@vitest/coverage-v8` and `@vitest/browser-playwright` in the [catalog](../../pnpm-workspace.yaml) to the Vitest version from `vp --version`. Update `VP_VERSION` and `checksum` in [`setup`](../../setup).
