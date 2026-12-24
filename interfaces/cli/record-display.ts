@@ -71,8 +71,6 @@ function display(position: number, record: DisplayRecord) {
   const notes = new Set<string>();
   for (const { category, reason } of record.redactions ?? [])
     notes.add(`Redaction (${category})  ${visible(reason)}`);
-  for (const { reason } of record.acknowledgedWarnings ?? [])
-    notes.add("Acknowledged warning  " + visible(reason));
   return [header, body, ...notes].join("\n  ");
 }
 

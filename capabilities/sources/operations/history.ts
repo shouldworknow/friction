@@ -6,7 +6,7 @@ import { append, createSource, findSource, savedRecords } from "../persistence/h
 import { disclosureError, possibleDisclosure, type MatchesCredential } from "./disclosure.ts";
 
 function evidence(record: RedactedRecord) {
-  return Struct.omit(record, ["redactions", "acknowledgedWarnings"]);
+  return Struct.omit(record, ["redactions"]);
 }
 
 // Bring the saved prefix to the preview. Even an edited prefix can contain

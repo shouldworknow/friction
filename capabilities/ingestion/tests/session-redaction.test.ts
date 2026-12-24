@@ -164,7 +164,7 @@ test("masks suspected values and their copies, retaining safe locations", async 
   expect(Object.keys(session)).toEqual(["records"]);
 });
 
-test("recognizes earlier disclosures of suspected values even if previously acknowledged", async () => {
+test("detects an earlier visible copy of a suspected credential and skips masked text", async () => {
   using disclosure = new DisclosureCheck();
   await redactSession([action({ authentication: "ref_mock_1" })], noProviders, { disclosure });
   expect(await disclosure.matches("Echo ref_mock_1", false)).toBe(true);
