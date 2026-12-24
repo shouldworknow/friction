@@ -20,7 +20,6 @@ beforeAll(async () => {
   return () => workspace[Symbol.asyncDispose]();
 }, 90_000);
 
-/** Two turns, each with a long request, two calls and an answer. */
 function longTurnsWithCalls() {
   const [session, firstRequest, firstAnswer, secondRequest, secondAnswer] = transcript(
     longRequest,
