@@ -184,7 +184,12 @@ function suspectedCredential() {
     "Retry " + suspected,
   );
   const [session, request, ...rest] = lines.split("\n");
-  return [session, request, completedCall(suspected, "lookup", 10, 20), ...rest].join("\n");
+  return [
+    session,
+    request,
+    completedCall({ server: suspected, tool: "lookup", start: 10, end: 20 }),
+    ...rest,
+  ].join("\n");
 }
 
 test("a suspected credential is hidden before it's saved, even in a server name", async () => {

@@ -1,10 +1,10 @@
-import { mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Effect, Schema } from "effect";
-import { requestImport, requestSources, Summary } from "@friction/cli/testing";
+import { Effect } from "effect";
+import { requestSources } from "@friction/cli/testing";
 import { connect, runtime } from "./mcp.ts";
-import { grant, save } from "./sessions.ts";
+import { grant, preview, save } from "./sessions.ts";
 
 export async function openWorkspace() {
   await using setup = new AsyncDisposableStack();
@@ -19,17 +19,13 @@ export async function openWorkspace() {
     client.callTool({ name, arguments: args });
 
   const path = join(data.path, "session.jsonl");
-  const request = (body: object) => Effect.runPromise(requestImport(server.settings, body));
 
   return {
     importSession: (transcript: string, workspace = "Harbor") =>
       save(server, path, transcript, workspace),
     previewImport: async (transcript: string) => {
-      writeFileSync(path, transcript);
-      const selection = { name: "Harbor" };
-      const summary = await request({ action: "preview", selection, transcript: { path } });
-      const { previewId } = Schema.decodeUnknownSync(Summary)(summary);
-      return { summary, records: await request({ action: "inspect", previewId, offset: 0 }) };
+      const { summary, inspect } = await preview(server, path, transcript);
+      return { summary, records: await inspect() };
     },
     removeSource: (id: string, recordCount: number) =>
       Effect.runPromise(
