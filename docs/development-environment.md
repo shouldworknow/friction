@@ -8,7 +8,7 @@ Provide one repeatable setup command for local development, cloud agents and CI.
 
 Reuse a compatible Vite+ installation or bootstrap an isolated copy. Use Vite+ to provision pinned versions of Node.js and pnpm without changing the user’s global setup.
 
-Prefer official packages and installers for additional tools. For standalone downloads, share version pins, integrity checks and caching with Friction’s [local distribution](technology-stack.md#distribution-and-deployment) where practical.
+Prefer official packages and installers for additional tools. For standalone downloads, share version pins, integrity checks and caching with Friction’s [local distribution](decisions/0011-local-and-hosted.md) where practical.
 
 Fetch browsers and service binaries on demand locally. Provide a setup option that prepares everything needed for offline deterministic verification. Use it by default in cloud environments.
 
@@ -68,7 +68,7 @@ Restrict dependency sources, enforce a minimum release age and reject downgrades
 
 Check vulnerabilities, registry signatures and licenses. Use GitHub Dependency Review for pull requests, with Socket as an advisory check initially.
 
-Commit Drizzle migrations, schema snapshots and generated Kysely types. Review generated SQL and [verify migrations against fresh and populated databases](technical-findings.md#queries-and-migrations). Check that the declared schema, migrated database and generated types agree.
+Commit Drizzle migrations, schema snapshots and generated Kysely types. Review generated SQL and [verify migrations against fresh and populated databases](decisions/0005-drizzle-and-kysely.md). Check that the declared schema, migrated database and generated types agree.
 
 Regenerate the route tree and Panda CSS utilities automatically when their inputs change. Keep these files and build outputs out of version control.
 
