@@ -52,30 +52,49 @@ const readStep = Schema.decodeUnknownSync(
   }),
 );
 
-function stepsWithDecisionTurns(records: Schema.JsonObject, prefix: string) {
+function recordsOfRun(records: Schema.JsonObject, run: string) {
+  const own = Object.entries(records).flatMap(([id, record]) => {
+    const [owner, name] = id.split(".");
+    return owner === run && name ? [{ name, record }] : [];
+  });
+
+  const only = (kind: string) => own.find(({ name }) => name === kind)?.record;
   const numbered = (kind: string) =>
-    Object.keys(records)
-      .filter((key) => key.startsWith(prefix + kind))
-      .map((key) => Number(key.slice(prefix.length + kind.length)))
-      .toSorted((a, b) => a - b);
+    own
+      .filter(({ name }) => name.startsWith(kind))
+      .map(({ name, record }) => ({ number: Number(name.slice(kind.length)), record }))
+      .toSorted((a, b) => a.number - b.number);
 
+  return {
+    run,
+    before: only("BEFORE"),
+    after: only("AFTER"),
+    plan: only("PLAN"),
+    turns: numbered("TURN"),
+    steps: numbered("STEP"),
+  };
+}
+
+type RunRecords = ReturnType<typeof recordsOfRun>;
+
+function stepsWithDecisionTurns({ run, turns, steps }: RunRecords) {
   // Several actions can be chosen together, before any of their results arrive.
-  const turns = new Map<string, number>();
-  for (const turn of numbered("TURN")) {
-    for (const action of readTurn(records[`${prefix}TURN${turn}`]).actions)
-      turns.set(action.id, turn);
-  }
+  const turnOfAction = new Map(
+    turns.flatMap(({ number, record }) =>
+      readTurn(record).actions.map((action) => [action.id, number] as const),
+    ),
+  );
 
-  return numbered("STEP").map((number) => {
-    const step = readStep(records[`${prefix}STEP${number}`]);
-    const turn = turns.get(step.id);
-    if (!turn) throw new Error(`Missing turn for ${prefix}STEP${number}`);
+  return steps.map(({ number, record }) => {
+    const step = readStep(record);
+    const turn = turnOfAction.get(step.id);
+    if (!turn) throw new Error(`Missing turn for ${run}.STEP${number}`);
     return { ...step, number, turn };
   });
 }
 
-function actionHistory(records: Schema.JsonObject, prefix: string) {
-  const steps = stepsWithDecisionTurns(records, prefix);
+function actionHistory(records: RunRecords) {
+  const steps = stepsWithDecisionTurns(records);
   const searches = steps.filter((step) => step.name === "list_issues");
   const projectCount = steps.find(
     (step) => step.name === "list_projects" && step.feedback.openIssuesWithoutProject !== undefined,
@@ -97,13 +116,13 @@ function actionHistory(records: Schema.JsonObject, prefix: string) {
   };
 }
 
-function savedDraft(records: Schema.JsonObject, prefix: string) {
-  const { cycles } = readAfter(records[`${prefix}AFTER`]);
+function savedDraft({ before, after }: RunRecords) {
+  const { cycles } = readAfter(after);
   const [draft, ...others] = cycles.filter((cycle) => cycle.status === "draft");
   if (!draft || others.length) throw new Error("Expected one draft");
 
   const { issueIds } = draft;
-  const { issues } = readBefore(records[`${prefix}BEFORE`]);
+  const { issues } = readBefore(before);
   const saved = issues.filter((item) => issueIds.includes(item.id));
   if (saved.length !== issueIds.length) throw new Error("Unknown or duplicate issue");
 
@@ -111,20 +130,21 @@ function savedDraft(records: Schema.JsonObject, prefix: string) {
   return { issueIds, points };
 }
 
-export function reviewRuns(group: ArchiveName, records = archive(group)) {
+export function reviewRuns(group: ArchiveName, archived = archive(group)) {
   return handoffs[group].map((label, index) => {
-    const prefix = `R${index + 1}.`;
-    const plan = records[`${prefix}PLAN`];
+    const records = recordsOfRun(archived, `R${index + 1}`);
+    const { run, plan } = records;
     if (typeof plan !== "string" || hash("sha256", plan) !== label.planSha256) {
-      throw new Error(`Handoff needs review for ${group} ${prefix}PLAN`);
+      throw new Error(`Handoff needs review for ${group} ${run}.PLAN`);
     }
 
-    const { issueIds, points } = savedDraft(records, prefix);
+    const { issueIds, points } = savedDraft(records);
     const exact =
       label.issues.length === issueIds.length && issueIds.every((id) => label.issues.includes(id));
 
     return {
-      ...actionHistory(records, prefix),
+      run,
+      ...actionHistory(records),
       exact,
       totals: label.totals,
       subtotals: label.sectionPoints?.reduce((sum, n) => sum + n, 0),
