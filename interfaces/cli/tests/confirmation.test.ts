@@ -59,6 +59,7 @@ async function run(command: string[], replies: object[], ...answers: string[]) {
     dataRoot: "/demo",
     cliPath: "/app/cli.ts",
     devPath: "/app/dev.ts",
+    skillBundle: "/app/skill",
     authorization: () => "synthetic",
     start: () => Effect.die("unexpected server startup"),
   };

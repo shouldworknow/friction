@@ -6,6 +6,7 @@ export interface CliSettings {
   dataRoot: string;
   cliPath: string;
   devPath: string;
+  skillBundle: string;
   authorization: () => string;
   start: () => Effect.Effect<
     { url: URL; stopped: Effect.Effect<never, string> },

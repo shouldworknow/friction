@@ -127,6 +127,20 @@ To check a citation, pass its exact `ref` in the `refs` array without search fil
 
 Both tools return `nextOffset` for another page. Each call sees current data, so imports or removals can shift page boundaries. Keep Record references for follow-up. The developer can verify them with [`sources show`](#inspect-or-remove-a-source).
 
+#### Install the Investigation skill
+
+Run `vp run friction setup codex --install-skill` from the Friction checkout. This installs the [skill](../interfaces/skills/friction-investigate/SKILL.md) offline for all projects using this Codex home. It leaves `config.toml` and Workspace grants unchanged.
+
+Restart Codex in a linked project with [MCP access](#connect-codex-to-a-workspace) and imported sessions. Try asking:
+
+> $friction-investigate Where did agents struggle to use our MCP server? Compare failed attempts with successful ones and suggest one improvement.
+
+Specify `friction_dev` if you want to investigate the development instance. Codex reports Findings in the conversation with Record references you can [check yourself](#inspect-or-remove-a-source).
+
+Repeat the install command to update an unmodified Friction installation. The skill lives in `$CODEX_HOME/skills/friction-investigate`, defaulting to `~/.codex/skills/friction-investigate`. An identical manual copy stays unmanaged.
+
+If setup detects changes or an unfamiliar copy, review it and move it **outside** the skills directory before retrying. Codex can discover both copies if you just rename the folder. After an interrupted update, first confirm no installer is running. Check `skills/.friction-investigate.install/previous` for your old copy and move the entire interrupted installation directory outside `skills` before retrying.
+
 ## Use a local secret across worktrees
 
 Setup, verification and the Harbor examples run without fnox. For experiments that need the Friction Anthropic key, install [fnox](https://fnox.jdx.dev/) and run `fnox check --strict --all` from the checkout root. It checks access without printing the key.

@@ -368,6 +368,9 @@ importers:
       '@friction/mcp':
         specifier: workspace:*
         version: link:../interfaces/mcp
+      '@friction/skills':
+        specifier: workspace:*
+        version: link:../interfaces/skills
       '@friction/sources':
         specifier: workspace:*
         version: link:../capabilities/sources
@@ -580,6 +583,8 @@ importers:
       effect:
         specifier: 'catalog:'
         version: 4.2.1
+
+  interfaces/skills: {}
 
 packages:
 
