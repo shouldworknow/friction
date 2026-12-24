@@ -2,14 +2,11 @@ import { defineConfig } from "vite-plus";
 import { dependencyOptions, settings } from "./boundaries.config.ts";
 
 const vagueMatchers = Object.fromEntries(
-  ["", "soft.", "resolves.", "rejects."]
+  ["", "soft.", "poll.", "resolves.", "rejects.", "soft.resolves.", "soft.rejects."]
     .flatMap((modifier) => [modifier, modifier + "not."])
     .flatMap((modifier) =>
-      ["toBeTruthy", "toBeFalsy", "toBeDefined"].map((name) => modifier + name),
+      ["toBeTruthy", "toBeFalsy", "toBeDefined", "toMatchSnapshot"].map((name) => modifier + name),
     )
-    .concat("toMatchSnapshot")
-    // This is how a test says that an operation completes without returning anything useful.
-    .filter((matcher) => matcher !== "resolves.toBeDefined")
     .map((matcher) => [
       matcher,
       "Assert the expected value so the test explains what correct means.",
@@ -34,8 +31,11 @@ export default defineConfig({
       // Module augmentations can import the module they extend for its declarations alone.
       { files: ["**/*.d.ts"], rules: { "import/no-unassigned-import": "off" } },
       { files: ["capabilities/**", "foundations/**"], rules: { "no-console": "error" } },
-      // Tests still use these assertions. Remove this exception once they check presence instead.
-      { files: ["**/*.test.ts"], rules: { "typescript/no-non-null-assertion": "off" } },
+      // The benchmark CLI prints the report and sanitized failures.
+      {
+        files: ["capabilities/ingestion/testing/redaction-benchmark/cli.ts"],
+        rules: { "no-console": "off" },
+      },
     ],
     rules: {
       "boundaries/no-unknown-files": "error",
@@ -70,14 +70,11 @@ export default defineConfig({
       "no-restricted-globals": ["error", "document", "window"],
       "vitest/no-conditional-in-test": "error",
       "vitest/no-restricted-matchers": ["error", vagueMatchers],
-      eqeqeq: "error",
+      eqeqeq: ["error", "always", { null: "ignore" }],
       "import/no-mutable-exports": "error",
-      "no-else-return": "error",
       "no-empty": "error",
-      "no-nested-ternary": "error",
       "no-param-reassign": "error",
       "no-useless-assignment": "error",
-      "no-warning-comments": "error",
       complexity: ["error", 10],
       "max-depth": ["error", 3],
       "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],

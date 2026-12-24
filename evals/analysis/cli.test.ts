@@ -55,7 +55,7 @@ test("a stale review fails the command without printing a report", () => {
 
 test("a named baseline exposes the two gaps before the narrative reviews", () => {
   const report = run(["--against", "curated", path("original.json"), path("original.review.json")]);
-  const summary = report.split("## Curated")[0]!;
+  const [summary] = report.split("## Curated");
   expect(summary).toContain("| Measure | Reference | Curated | Candidate |");
   expect(summary).toContain("| Manual arithmetic | Reflections | F1.C1 · 5/5 | F1.C1 · 4/5 |");
   expect(summary).toContain(

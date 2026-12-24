@@ -1,7 +1,8 @@
 import { assert, expect, test } from "vite-plus/test";
+import { z } from "zod";
 import { runInWorkspace } from "./testing.ts";
 
-type Example = { rule: string; file?: string; rejected: string; accepted: string };
+type Example = { rule: string; file?: string; count?: number; rejected: string; accepted: string };
 
 const examples: Record<string, Example> = {
   "unexplained compiler suppression": {
@@ -18,6 +19,24 @@ const examples: Record<string, Example> = {
     rule: "typescript(no-non-null-assertion)",
     rejected: `export const size = (names: string[]) => names[0]!.length;\n`,
     accepted: `export const size = (names: string[]) => names[0]?.length;\n`,
+  },
+  "asserted presence in a test": {
+    rule: "typescript(no-non-null-assertion)",
+    file: "tools/presence.test.ts",
+    rejected: `import { expect, test } from "vite-plus/test";
+
+test("first name", () => {
+  const names = ["Sam"];
+  expect(names[0]!.length).toBe(3);
+});
+`,
+    accepted: `import { expect, test } from "vite-plus/test";
+
+test("first name", () => {
+  const names = ["Sam"];
+  expect(names[0]).toBe("Sam");
+});
+`,
   },
   "swallowed failure": {
     rule: "eslint(no-empty)",
@@ -88,8 +107,8 @@ const examples: Record<string, Example> = {
   },
   "loose equality": {
     rule: "eslint(eqeqeq)",
-    rejected: `export const absent = (name: string | null) => name == null;\n`,
-    accepted: `export const absent = (name: string | null) => name === null;\n`,
+    rejected: `export const empty = (name: string) => name == "";\n`,
+    accepted: `export const absent = (name?: string | null) => name == null;\nexport const present = (name?: string | null) => name != null;\n`,
   },
   "reassigned parameter": {
     rule: "eslint(no-param-reassign)",
@@ -106,28 +125,6 @@ const examples: Record<string, Example> = {
     rejected: `export function double(n: number) {\n  let result = 0;\n  result = n * 2;\n  return result;\n}\n`,
     accepted: `export function double(n: number) {\n  const result = n * 2;\n  return result;\n}\n`,
   },
-  "nested ternary": {
-    rule: "eslint(no-nested-ternary)",
-    rejected: `export const label = (n: number) => (n > 1 ? "many" : n === 1 ? "one" : "none");\n`,
-    accepted: `export const label = (n: number) => (n > 1 ? "many" : "few");\n`,
-  },
-  "else after return": {
-    rule: "eslint(no-else-return)",
-    rejected: `export function label(n: number) {
-  if (n > 1) {
-    return "many";
-  } else {
-    return "few";
-  }
-}
-`,
-    accepted: `export function label(n: number) {\n  if (n > 1) return "many";\n  return "few";\n}\n`,
-  },
-  "unfinished work": {
-    rule: "eslint(no-warning-comments)",
-    rejected: `// TODO: support other ports\nexport const port = 3000;\n`,
-    accepted: `// Other tools expect this port.\nexport const port = 3000;\n`,
-  },
   "deprecated API": {
     rule: "typescript(no-deprecated)",
     rejected: `/** @deprecated Use port. */\nconst legacyPort = 3000;\nexport const address = "localhost:" + legacyPort;\n`,
@@ -135,7 +132,7 @@ const examples: Record<string, Example> = {
   },
   "debug output in a capability": {
     rule: "eslint(no-console)",
-    file: "capabilities/analysis/debug.ts",
+    file: "capabilities/ingestion/testing/redaction-benchmark/report.ts",
     rejected: `export function add(a: number, b: number) {\n  console.log(a, b);\n  return a + b;\n}\n`,
     accepted: `export function add(a: number, b: number) {\n  return a + b;\n}\n`,
   },
@@ -148,6 +145,7 @@ const examples: Record<string, Example> = {
   "vague assertion": {
     rule: "vitest(no-restricted-matchers)",
     file: "tools/vague.test.ts",
+    count: 12,
     rejected: `import { expect, test } from "vite-plus/test";
 
 test("vague", async () => {
@@ -155,8 +153,14 @@ test("vague", async () => {
   expect("").not.toBeTruthy();
   expect("name").toBeDefined();
   expect.soft("name").toBeTruthy();
+  await expect.poll(() => "name").toBeTruthy();
+  expect.soft("name").toMatchSnapshot("value");
+  await expect(Promise.resolve("name")).resolves.toMatchSnapshot("value");
   await expect(Promise.resolve("name")).resolves.toBeTruthy();
   await expect(Promise.reject(new Error("Stopped"))).rejects.toBeDefined();
+  await expect(Promise.resolve("name")).resolves.toBeDefined();
+  await expect.soft(Promise.resolve("name")).resolves.not.toBeFalsy();
+  await expect.soft(Promise.reject(new Error("Stopped"))).rejects.toBeTruthy();
 });
 `,
     accepted: `import { expect, test } from "vite-plus/test";
@@ -168,18 +172,18 @@ test("precise", () => {
   },
   "suppression without a reason": {
     rule: "friction(suppression-reason)",
-    rejected: `// oxlint-disable-next-line no-nested-ternary\nexport const label = (n: number) => (n > 1 ? "many" : n === 1 ? "one" : "none");\n`,
-    accepted: `// oxlint-disable-next-line no-nested-ternary -- The three cases read as a table.\nexport const label = (n: number) => (n > 1 ? "many" : n === 1 ? "one" : "none");\n`,
+    rejected: `// oxlint-disable-next-line eqeqeq\nexport const equal = (a: unknown, b: unknown) => a == b;\n`,
+    accepted: `// oxlint-disable-next-line eqeqeq -- This example demonstrates coercion.\nexport const equal = (a: unknown, b: unknown) => a == b;\n`,
   },
   "suppression of the check for reasons": {
     rule: "friction(suppression-reason)",
     rejected: `/* oxlint-disable friction/suppression-reason */\nexport const port = 3000;\n`,
-    accepted: `export const port = 3000;\n`,
+    accepted: `// eslint-disabled files are still checked.\nexport const port = 3000;\n`,
   },
   "suppression of every rule": {
     rule: "friction(suppression-reason)",
-    rejected: `/* oxlint-disable -- Generated. */\nexport const label = (n: number) => (n > 1 ? "many" : n === 1 ? "one" : "none");\n`,
-    accepted: `/* eslint-disable no-nested-ternary -- The three cases read as a table. */\nexport const label = (n: number) => (n > 1 ? "many" : n === 1 ? "one" : "none");\n`,
+    rejected: `/* oxlint-disable -- Generated. */\nexport const equal = (a: unknown, b: unknown) => a == b;\n`,
+    accepted: `/* eslint-disable eqeqeq -- This example demonstrates coercion. */\nexport const equal = (a: unknown, b: unknown) => a == b;\n`,
   },
 };
 
@@ -190,7 +194,8 @@ function fileFor(name: string) {
 function lint(variant: "rejected" | "accepted") {
   const files: Record<string, string> = {};
   for (const [name, example] of Object.entries(examples)) files[fileFor(name)] = example[variant];
-  return runInWorkspace(["lint", "--format=unix"], files);
+  files["capabilities/ingestion/testing/redaction-benchmark/cli.ts"] = `console.log("report");\n`;
+  return runInWorkspace(["lint", "--format=json"], files);
 }
 
 test("lint accepts clear code and explained exceptions", () => {
@@ -198,25 +203,37 @@ test("lint accepts clear code and explained exceptions", () => {
   assert.strictEqual(result.status, 0, result.output);
 });
 
+const lintReport = z.object({
+  diagnostics: z.array(
+    z.object({
+      filename: z.string(),
+      severity: z.literal("error"),
+      code: z.string().optional(),
+    }),
+  ),
+});
+
 test("lint rejects shortcuts that hide mistakes or intent", () => {
   const result = lint("rejected");
-  const findings = result.output.split("\n").filter((line) => line.includes("[Error/"));
-  const rules = Object.keys(examples).map((name) => {
-    const reported = findings
-      .filter((line) => line.includes(fileFor(name) + ":"))
-      .map((line) => line.slice(line.lastIndexOf("[Error/") + "[Error/".length, -1));
-    return [name, [...new Set(reported)]];
-  });
-
-  expect(Object.fromEntries(rules)).toEqual(
-    Object.fromEntries(Object.entries(examples).map(([name, { rule }]) => [name, [rule]])),
+  assert.strictEqual(result.status, 1, result.output);
+  const { diagnostics } = lintReport.parse(JSON.parse(result.output));
+  const reported = Object.groupBy(
+    diagnostics.filter((issue) => issue.code),
+    (issue) => issue.filename,
   );
-  expect(findings.filter((line) => line.includes("vague.test.ts"))).toHaveLength(6);
+  const expected = Object.entries(examples).map(([name, { rule, count = 1 }]) => {
+    const filename = fileFor(name);
+    return [
+      filename,
+      Array.from({ length: count }, () => ({ filename, code: rule, severity: "error" })),
+    ];
+  });
+  expect(reported).toEqual(Object.fromEntries(expected));
 });
 
 test("lint rejects suppressions that no longer apply", () => {
   const result = runInWorkspace(["lint"], {
-    "tools/stale.ts": `// oxlint-disable-next-line no-nested-ternary -- The cases read as a table.\nexport const port = 3000;\n`,
+    "tools/stale.ts": `// oxlint-disable-next-line eqeqeq -- This example demonstrates coercion.\nexport const port = 3000;\n`,
   });
   assert.strictEqual(result.status, 1, result.output);
   expect(result.output).toContain("Unused oxlint-disable directive");

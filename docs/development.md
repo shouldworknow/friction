@@ -106,7 +106,7 @@ Treat a failure as a prompt to look at the design. Splitting a readable function
 - **Duplication** flags copied code outside `*.test.ts` files. Run `vp exec fallow dupes` to see it. Combine the copies when they express the same decision and would change together.
 - **Coverage of `core/`** must be complete for lines and branches. Question a branch that no test can reach.
 
-Exceptions need [explicit agreement](development-environment.md#quality-safeguards). Keep them narrow and explain why the code should stay as it is. Verification rejects suppressions without a reason. Name the rule and use one of these forms:
+Exceptions need [explicit agreement](development-environment.md#quality-safeguards). Keep them narrow and explain why the code should stay as it is. Verification rejects unexplained suppressions and unused lint directives. Give the reason in the comment and name the rule for lint and Fallow.
 
 - `// oxlint-disable-next-line <rule> -- <reason>` for lint
 - `// @ts-expect-error <reason>` for types

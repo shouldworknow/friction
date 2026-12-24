@@ -35,6 +35,10 @@ export function evaluate(candidate: unknown, judgment: unknown) {
 
 export type Evaluation = ReturnType<typeof evaluate>;
 
+function uniqueClaim<T>(claims: T[]) {
+  return claims.length === 1 ? claims[0] : undefined;
+}
+
 export function compareCitations(before: Evaluation, after: Evaluation) {
   const changes = [];
   let matched = 0;
@@ -42,9 +46,9 @@ export function compareCitations(before: Evaluation, after: Evaluation) {
   for (const [statement, previous] of before.byStatement) {
     const current = after.byStatement.get(statement);
     if (!current) continue;
-    const [from, ...otherPrevious] = previous;
-    const [to, ...otherCurrent] = current;
-    if (!from || !to || otherPrevious.length || otherCurrent.length) {
+    const from = uniqueClaim(previous);
+    const to = uniqueClaim(current);
+    if (!from || !to) {
       ambiguous++;
       continue;
     }

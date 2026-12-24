@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { assert, expect, test } from "vite-plus/test";
 import { actionContent, feedbackContent, messageContent } from "../operations/codex/content.ts";
 import { redactCodexRecords } from "../operations/codex/redaction.ts";
 import { redactSession } from "../operations/redaction/index.ts";
@@ -133,7 +133,9 @@ test("omits attachments and metadata in place without mistaking ordinary content
     },
   };
   expect(actionContent(call).argumentsJson).toBe(JSON.stringify(expected));
-  expect(JSON.parse(feedbackContent(call).resultJson!)).toEqual({
+  const { resultJson } = feedbackContent(call);
+  assert.isDefined(resultJson);
+  expect(JSON.parse(resultJson)).toEqual({
     content: [
       { ...textBlock("Warning"), _meta: "[REDACTED]" },
       { type: "image", data: omitted, mimeType: "image/png" },
@@ -172,23 +174,26 @@ test("masks private keys across non-text blocks and stops at the end of each res
     { content: [textBlock("Done")] },
   ];
   const { records } = await redactSession(
-    results.map((result) => ({
-      kind: "result",
-      input: feedbackContent({ status: "completed", result }).resultJson!,
-    })),
+    results.map((result) => {
+      const { resultJson } = feedbackContent({ status: "completed", result });
+      assert.isDefined(resultJson);
+      return { kind: "result", input: resultJson };
+    }),
     noProviders,
   );
-  expect(JSON.parse(records[0]!.preview)).toEqual({
-    content: [
-      textBlock("Failed to load\n[REDACTED]"),
-      textBlock("[REDACTED]"),
-      { type: "image", data: omitted },
-      textBlock("[REDACTED]\nRetry"),
-      { type: "Text", text: "[REDACTED]" },
-      { type: "Text", text: "[REDACTED]" },
-    ],
-  });
-  expect(JSON.parse(records[1]!.preview)).toEqual(results[1]);
+  expect(records.map(({ preview }): unknown => JSON.parse(preview))).toEqual([
+    {
+      content: [
+        textBlock("Failed to load\n[REDACTED]"),
+        textBlock("[REDACTED]"),
+        { type: "image", data: omitted },
+        textBlock("[REDACTED]\nRetry"),
+        { type: "Text", text: "[REDACTED]" },
+        { type: "Text", text: "[REDACTED]" },
+      ],
+    },
+    results[1],
+  ]);
 });
 
 test("key markers inside JSON keep neighboring headers private and leave complete documents", async () => {
@@ -208,15 +213,17 @@ test("key markers inside JSON keep neighboring headers private and leave complet
     [{ kind: "result", input: JSON.stringify({ content }) }],
     noProviders,
   );
-  expect(JSON.parse(records[0]!.preview)).toEqual({
-    content: [
-      '{"headers":[{"name":"Authorization","value":"[REDACTED]"}],"warning":"[REDACTED]"}',
-      "[REDACTED]",
-      "[REDACTED]",
-      "Done",
-      "[REDACTED]",
-      "[REDACTED]",
-      "Retry",
-    ].map(textBlock),
-  });
+  expect(records.map(({ preview }): unknown => JSON.parse(preview))).toEqual([
+    {
+      content: [
+        '{"headers":[{"name":"Authorization","value":"[REDACTED]"}],"warning":"[REDACTED]"}',
+        "[REDACTED]",
+        "[REDACTED]",
+        "Done",
+        "[REDACTED]",
+        "[REDACTED]",
+        "Retry",
+      ].map(textBlock),
+    },
+  ]);
 });

@@ -140,8 +140,13 @@ const reexports = defineRule({
   },
 });
 
-const suppression = /^\s*(?:oxlint|eslint)-disable/;
-const explained = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?\s+[@a-z].*?\s--\s+\S/s;
+const suppression = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?(?:\s+(.*))?$/s;
+const explained = /^[@a-z].*?\s--\s+\S/s;
+
+function unexplainedSuppression(comment: string) {
+  const directive = suppression.exec(comment);
+  return directive && !explained.test(directive[1] ?? "");
+}
 
 // Suppressions cannot hide a report at the very start of the file.
 const fileStart = { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } };
@@ -151,7 +156,7 @@ const suppressionReason = defineRule({
     return {
       Program() {
         for (const comment of context.sourceCode.getAllComments()) {
-          if (!suppression.test(comment.value) || explained.test(comment.value)) continue;
+          if (!unexplainedSuppression(comment.value)) continue;
           context.report({
             loc: fileStart,
             message: `The suppression on line ${comment.loc.start.line} needs a rule and a reason why the code should stay as it is. Use "oxlint-disable-next-line <rule> -- <reason>".`,
