@@ -6,23 +6,36 @@ import { prepareScanner } from "../../testing.ts";
 
 beforeAll(prepareScanner, 90_000);
 
-test("reports each failure without disclosing output and treats unsupported checks as inconclusive", () => {
-  const poor = report([wrapped], [wrapped.units.map((unit) => ({ output: unit.input }))]);
+const noDetections = { possible: [], metadata: [] };
+
+test("reports each failure without disclosing output", () => {
+  const leaked = wrapped.units.map(({ input }) => ({ output: input, detection: noDetections }));
+  const poor = report([wrapped], [leaked]);
   expect(poor.status).toBe("FAIL");
   expect(poor.lines.join("\n")).toContain("wrapped-bearer");
   expect(poor.lines.join("\n")).not.toContain("DEMO_HEAD");
-  const clean = basic.units.map((u) => ({ output: u.input }));
-  expect(report([basic], [clean]).status).toBe("INCOMPLETE");
-  expect(report([basic], [clean.map((r) => ({ ...r, detection: { possible: [] } }))]).status).toBe(
-    "PASS",
-  );
   expect(() => report([basic], [])).toThrow("Missing");
+});
+
+test("requires detection and metadata for every unit, even when nothing was masked", () => {
+  const clean = basic.units.map(({ input }) => ({ output: input, detection: noDetections }));
+  expect(report([basic], [clean]).status).toBe("PASS");
+  const missingDetection = clean.map(({ output }) => ({ output }));
+  // @ts-expect-error The benchmark must reject scanner results missing detection at runtime.
+  expect(() => report([basic], [missingDetection])).toThrow(/^Incomplete detection$/);
+  const missingLocations = clean.map(({ output }) => ({ output, detection: { metadata: [] } }));
+  // @ts-expect-error Missing locations must not pass as an empty list.
+  expect(() => report([basic], [missingLocations])).toThrow(/^Incomplete detection$/);
+  const missingMetadata = clean.map(({ output }) => ({ output, detection: { possible: [] } }));
+  // @ts-expect-error Missing metadata must not pass as an empty list.
+  expect(() => report([basic], [missingMetadata])).toThrow(/^Incomplete detection$/);
 });
 
 test("checks the session redactor on just the contextual suites by default", async () => {
   const result = await run(["--check"]);
   expect(result.output).toContain("Curated");
   expect(result.output).toContain("Generated");
+  expect(result.output).toContain("join-team possible credential locations: 2");
   expect(result.output).not.toContain("Previously exercised");
   expect(result.output).not.toContain("Holdout");
   expect(result.output).not.toContain("Provider probes");
@@ -34,7 +47,7 @@ test("checks the session redactor on just the contextual suites by default", asy
 test("a credential copied into a different case also fails hard checks", () => {
   const hidden = wrapped.units.map(() => ({
     output: "Request failed. Retry after 30s",
-    detection: { possible: [] },
+    detection: noDetections,
   }));
   const copied = basic.units.map((u) => ({
     output: u.input,

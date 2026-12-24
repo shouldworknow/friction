@@ -20,7 +20,8 @@ The report gives the redaction and Kingfisher versions, dataset revision and gen
 
 - Hard checks fail if known or possible credentials remain visible, sensitive values appear elsewhere in the suite or in detection metadata, or required structure or diagnostics are lost.
 - Review personal information, preservation and missed or unexpected possible credential locations separately. The regression tests enforce these too. Multiple reasons for a single mask count as one location.
-- With `--check`, a failed or incomplete hard check sets exit status 1. Without it, a completed report exits with 0. Invalid arguments or scanner failures exit with 2.
+- With `--check`, a failed hard check sets exit status 1. Without it, a completed report exits with 0.
+- Invalid arguments or scanner failures exit with 2. The scanner must return both possible credential locations and redaction metadata for every unit. Either list may be empty. A missing list is a scanner failure.
 
 These checks measure the annotated examples. Run the [import and persistence tests](../../../../app/tests/codex-import.test.ts) separately with `vp test run app/tests/codex-import.test.ts`.
 

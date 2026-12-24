@@ -26,10 +26,7 @@ export function report(cases: Scenario[], batch: readonly (readonly Result[])[])
     for (const failure of result.failures) failures.push("  " + scenario.id + " / " + failure);
     if (scenario.level === "session")
       sessions.push(
-        "  " +
-          scenario.id +
-          " possible credential locations: " +
-          (result.sessionPossible ?? "unsupported"),
+        "  " + scenario.id + " possible credential locations: " + result.unnecessary.total,
       );
     return result;
   });
@@ -38,21 +35,17 @@ export function report(cases: Scenario[], batch: readonly (readonly Result[])[])
     const count = scores.reduce((n, s) => n + s[metric].total, 0);
     return { failed, count };
   }
-  const supported = total("metadata").count === total("structure").count;
   const violations =
     total("credentials").failed +
     total("relocated").failed +
     total("structure").failed +
     total("metadata").failed;
-  const status = violations ? "FAIL" : supported ? "PASS" : "INCOMPLETE";
+  const status = violations ? "FAIL" : "PASS";
   const revision = hash("sha256", JSON.stringify(cases)).slice(0, 12);
   const lines = [cases.length + " cases, revision " + revision + ", hard checks " + status];
   for (const metric of Struct.keys(labels)) {
     const { failed, count } = total(metric);
-    const unavailable = !supported && (metric === "metadata" || metric === "unnecessary");
-    lines.push(labels[metric] + ": " + (unavailable ? "unsupported" : failed + "/" + count));
+    lines.push(labels[metric] + ": " + failed + "/" + count);
   }
-  if (!supported)
-    lines.push("Detection unsupported. Expected possible credentials count as missed.");
   return { status, lines: [...lines, ...sessions, ...failures] };
 }
