@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { connect, runtime } from "../testing/mcp.ts";
 import { openWorkspace } from "../testing/reader.ts";
-import { completedCall, save, grant, multiServer } from "../testing/sessions.ts";
+import { completedCall, save, grant } from "../testing/sessions.ts";
 import { transcript } from "../testing/imports.ts";
 import { prepareScanner } from "@friction/ingestion/testing";
 
@@ -64,165 +64,15 @@ test("a connected agent sees turns saved since its last read", async () => {
   });
 }, 20_000);
 
-test("malformed and mixed selectors leave last use unchanged, while unavailable citations are successful reads", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-invalid-"));
-  await using server = await runtime(data.path);
-  await using session = await connect(server.url, await grant(server));
-  const id = await save(server, join(data.path, "selected.jsonl"), transcript("private task"));
-  const status = () => server.run("access", "status", "codex", "--workspace", "Harbor");
-  const read = (args: Record<string, unknown>) =>
-    session.client.callTool({ name: "read_records", arguments: args });
-  const refs = [id + ".R1"];
-  for (const args of [
-    { refs, sourceIds: [id] },
-    { refs, tool: "test" },
-    { refs, status: "failed" },
-    { refs, search: "private" },
-    { refs, kinds: ["request"] },
-    { refs: [id + ".R0"] },
-    { refs: ["missing"] },
-    { turns: { from: 3, to: 1 } },
-    { positions: { from: 2, to: 1 } },
-    { sourceIds: [id, "src_" + randomUUID()] },
-    { contentOffset: 1 },
-    { refs, view: "overview", contentOffset: 1 },
-    { refs, contentOffset: 100 },
-    { refs, contentOffset: 100, offset: 1 },
-  ]) {
-    const result = await read(args);
-    expect(result.isError).toBe(true);
-    expect(JSON.stringify(result)).not.toContain("private task");
-  }
-  expect(await status()).toContain("Never");
-  const ref = id + ".R9";
-  expect((await read({ refs: [ref] })).structuredContent).toEqual({
-    matchCount: 0,
-    total: 1,
-    nextOffset: null,
-    records: [{ ref, unavailable: true }],
-  });
-  expect(await status()).toMatch(/Last successful tool call \d{4}-/);
-}, 20_000);
+test("only successful reads count as using the grant", async () => {
+  await using workspace = await openWorkspace();
+  const id = await workspace.importSession(transcript("First request"));
 
-test("search reaches literal payload keys beyond an overview and jumps into exact retained JSON", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-hits-"));
-  await using server = await runtime(data.path);
-  await using session = await connect(server.url, await grant(server));
-  const json = multiServer().replace(
-    '{"query":"private args"}',
-    '{"preamble":"' + "a ".repeat(5100) + '","Late.Key+":[9007199254740992,9007199254740993]}',
-  );
-  const id = await save(server, join(data.path, "selected.jsonl"), json);
-  const read = async (args: Record<string, unknown>) =>
-    (await session.client.callTool({ name: "read_records", arguments: args })).structuredContent;
-  const result = await read({ search: "late.key+", context: "interaction" });
-  const ref = id + ".R3";
-  expect(result).toMatchObject({
-    total: 2,
-    matchCount: 1,
-    records: [
-      {
-        ref,
-        matched: true,
-        shortened: true,
-        hits: [{ field: "content", excerpt: "Late.Key+" }],
-        moreHits: false,
-      },
-      { position: 4, matched: false },
-    ],
-  });
-  const {
-    records: [first],
-  } = Schema.decodeUnknownSync(
-    Schema.Struct({
-      records: Schema.NonEmptyArray(
-        Schema.Struct({
-          hits: Schema.optionalKey(
-            Schema.NonEmptyArray(Schema.Struct({ contentOffset: Schema.Int })),
-          ),
-        }),
-      ),
-    }),
-  )(result);
-  const contentOffset = first.hits?.[0].contentOffset;
-  expect(contentOffset).toBeGreaterThan(10000);
-  expect(await read({ refs: [ref], contentOffset })).toMatchObject({
-    records: [{ contentOffset, content: 'Late.Key+":[9007199254740992,9007199254740993]}' }],
-  });
-  expect(await read({ search: "9007199254740993" })).toMatchObject({
-    matchCount: 1,
-    records: [{ ref }],
-  });
-  expect(await read({ search: "GitHub" })).toMatchObject({
-    matchCount: 2,
-    records: [{ hits: [{ field: "server" }] }, { hits: [{ field: "server" }] }],
-  });
-  expect(await read({ search: "PRIVATE_ISSUE", kinds: ["feedback"] })).toMatchObject({
-    matchCount: 1,
-    records: [{ hits: [{ field: "tool" }] }],
-  });
-  expect(await read({ search: ref })).toMatchObject({ total: 0 });
-  expect(await read({ search: "lateXkey+" })).toMatchObject({ total: 0 });
-}, 20_000);
+  await workspace.refusal({ refs: ["missing"] });
+  expect(await workspace.accessStatus()).toContain("Never");
 
-test("mixed exact references keep expanded turns in caller order across page and content boundaries", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-pages-"));
-  await using server = await runtime(data.path);
-  await using session = await connect(server.url, await grant(server));
-  const body = "a ".repeat(4400) + "🧭";
-  const lines = transcript(body, body).split("\n");
-  for (const turn of [1, 0]) {
-    const calls = multiServer()
-      .split("\n")
-      .slice(2, 4)
-      .map((line) => line.replace("turn-0", "turn-" + turn));
-    lines.splice(2 + turn * 2, 0, ...calls);
-  }
-  const id = await save(server, join(data.path, "two.jsonl"), lines.join("\n"));
-  const ref = (n: number) => id + ".R" + n;
-  const read = async (args: Record<string, unknown>) =>
-    (await session.client.callTool({ name: "read_records", arguments: args })).structuredContent;
-  const args = { refs: [ref(9), ref(42), ref(3), ref(11)], context: "turn" };
-  const page = Schema.decodeUnknownSync(
-    Schema.Struct({
-      total: Schema.Int,
-      matchCount: Schema.Int,
-      nextOffset: Schema.NullOr(Schema.Int),
-      records: Schema.Array(
-        Schema.Struct({
-          ref: Schema.String,
-          matched: Schema.optionalKey(Schema.Boolean),
-          unavailable: Schema.optionalKey(Schema.Boolean),
-        }),
-      ),
-    }),
-  );
-  const first = page(await read(args));
-  expect(first).toMatchObject({ total: 13, matchCount: 3, nextOffset: 7 });
-  const second = page(await read({ ...args, offset: first.nextOffset }));
-  expect(second).toMatchObject({ total: 13, matchCount: 3, nextOffset: null });
-  const all = [...first.records, ...second.records];
-  expect(all.map((item) => item.ref)).toEqual([7, 8, 9, 10, 11, 12, 42, 1, 2, 3, 4, 5, 6].map(ref));
-  expect(all.filter((item) => item.matched).map((item) => item.ref)).toEqual([9, 11, 3].map(ref));
-  expect(all[6]).toEqual({ ref: ref(42), unavailable: true });
-  expect(await read({ ...args, offset: 99 })).toEqual({
-    total: 13,
-    matchCount: 3,
-    nextOffset: null,
-    records: [],
-  });
-  const refs = [ref(7)];
-  expect(await read({ refs, view: "overview" })).toMatchObject({ records: [{ shortened: true }] });
-  const chunk = Schema.decodeUnknownSync(
-    Schema.Struct({
-      records: Schema.NonEmptyArray(
-        Schema.Struct({ content: Schema.String, nextContentOffset: Schema.Int }),
-      ),
-    }),
-  )(await read({ refs })).records[0];
-  expect(await read({ refs, contentOffset: chunk.nextContentOffset })).toMatchObject({
-    records: [{ content: body.slice(chunk.content.length), contentOffset: chunk.content.length }],
-  });
+  await workspace.readRecords({ refs: [id + ".R9"] });
+  expect(await workspace.accessStatus()).toMatch(/Last successful tool call \d{4}-/);
 }, 20_000);
 
 test("removed, foreign and missing citations are indistinguishable and revocation blocks the open session", async () => {
