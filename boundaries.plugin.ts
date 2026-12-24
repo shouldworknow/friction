@@ -77,7 +77,8 @@ function dynamicNamespace(node: ESTree.Node) {
   return source.type === "Literal" && typeof source.value === "string" ? source.value : undefined;
 }
 
-function importedSource(context: Context, node: ESTree.Node, members: number) {
+function importedSource(context: Context, node: ESTree.Node, depth: number) {
+  let members = depth;
   const seen = new Set<ESTree.Node>();
   let expression = unwrap(node);
   while (!seen.has(expression)) {
@@ -139,4 +140,61 @@ const reexports = defineRule({
   },
 });
 
-export default definePlugin({ meta: { name: "friction" }, rules: { reexports } });
+const lintDirective = /^\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?(?:\s+(.*))?$/s;
+const explainedLint = /^[@a-z].*?\s--\s+\S/s;
+
+// effect-tsgo obeys a directive anywhere in a file, even inside text, and applies every
+// "<rule>:<level>" setting that follows it, including settings within the reason. It only
+// reports an unused directive when a single rule is suppressed for the next line.
+const effectDirective = /@effect-diagnostics(?:-next-line)?\s+[^\n]*/g;
+const effectSetting = /[\w*]:(?:off|skip-file|error|warn|warning|message|suggestion)\b/gi;
+const explainedEffect = /^\s*@effect-diagnostics-next-line[ \t]+\w+:off[ \t]+--[ \t]+\S/;
+
+function unexplainedSuppressions({ sourceCode }: Context) {
+  const comments = sourceCode.getAllComments();
+  const lint = comments.flatMap(({ value, loc }) => {
+    const directive = lintDirective.exec(value);
+    if (!directive || explainedLint.test(directive[1] ?? "")) return [];
+    return [{ line: loc.start.line, example: "oxlint-disable-next-line <rule>" }];
+  });
+  // Match the exact directive in the comment. The range includes the opening // or /*.
+  const explained = new Set(
+    comments
+      .filter(({ value }) => explainedEffect.test(value))
+      .map(({ range, value }) => range[0] + 2 + value.indexOf("@")),
+  );
+  const effect = Array.from(sourceCode.text.matchAll(effectDirective))
+    .filter((match) => {
+      const levels = match[0].match(effectSetting);
+      if (!levels) return false;
+      return levels.length > 1 || !explained.has(match.index);
+    })
+    .map(({ index }) => ({
+      line: sourceCode.getLocFromIndex(index).line,
+      example: "@effect-diagnostics-next-line <rule>:off",
+    }));
+  return [...lint, ...effect];
+}
+
+// Suppressions cannot hide a report at the very start of the file.
+const fileStart = { start: { line: 1, column: 0 }, end: { line: 1, column: 0 } };
+
+const suppressionReason = defineRule({
+  create(context) {
+    return {
+      Program() {
+        for (const { line, example } of unexplainedSuppressions(context)) {
+          context.report({
+            loc: fileStart,
+            message: `The suppression on line ${line} needs a rule and a reason why the code should stay as it is. Use "${example} -- <reason>".`,
+          });
+        }
+      },
+    };
+  },
+});
+
+export default definePlugin({
+  meta: { name: "friction" },
+  rules: { reexports, "suppression-reason": suppressionReason },
+});

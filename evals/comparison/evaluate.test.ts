@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { assert, expect, test } from "vite-plus/test";
 import { misleadingComparison, savedComparison } from "./cases.ts";
 import originalReview from "./cases/project-count.review.json" with { type: "json" };
 import misleadingReview from "./cases/overclaim.review.json" with { type: "json" };
@@ -14,7 +14,9 @@ test("the reviewer gets the chosen pair, its reference observations and one anon
   expect(prompt).toContain("C.R5.TURN2");
   expect(prompt).toContain("B.R1.PLAN");
   expect(prompt).toContain("PLT-39");
-  expect(prompt).toContain(candidate.assessment[0]!.statement);
+  const [assessment] = candidate.assessment;
+  assert.isDefined(assessment);
+  expect(prompt).toContain(assessment.statement);
 
   expect(prompt).not.toContain("The Change appears useful for review accuracy");
   expect(prompt).not.toContain("planSha256");

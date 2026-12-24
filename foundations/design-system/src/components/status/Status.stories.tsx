@@ -4,6 +4,7 @@ import { expect } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
 import { Stack } from "../layout/Layout.tsx";
+import { present } from "../testing.ts";
 import { Status } from "./Status.tsx";
 
 const meta = {
@@ -21,14 +22,14 @@ export const Playground: Story = {
 
 /** The element that turns, beside the words of something under way. */
 const turning = (canvasElement: HTMLElement) =>
-  canvasElement.querySelector<HTMLElement>(".status__icon")!;
+  present(canvasElement.querySelector<HTMLElement>(".status__icon"));
 
 /** Turns once, and stays still for anyone who prefers less motion, as here. */
 async function turnsOnce(element: HTMLElement) {
   await expect(getComputedStyle(element).animationName).toBe("spin");
   const animations = element.getAnimations();
   await expect(animations).toHaveLength(1);
-  await animations[0]!.finished;
+  await present(animations[0]).finished;
   await expect(getComputedStyle(element).transform).toBe("none");
 }
 

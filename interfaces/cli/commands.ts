@@ -6,6 +6,7 @@ export interface CliSettings {
   dataRoot: string;
   cliPath: string;
   devPath: string;
+  skillBundle: string;
   authorization: () => string;
   start: () => Effect.Effect<
     { url: URL; stopped: Effect.Effect<never, string> },
@@ -36,4 +37,8 @@ export function cliCommand(settings: CliSettings) {
 
 export function serverCommand(settings: CliSettings) {
   return settings.dev ? invocation(settings, settings.devPath) : cliCommand(settings) + " serve";
+}
+
+export function uncertainChange(settings: CliSettings, workspace: string) {
+  return `The change may have completed. Check the Workspace before retrying.\n  ${cliCommand(settings)} sources list --workspace=${shellQuote(workspace)}`;
 }

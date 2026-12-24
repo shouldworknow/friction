@@ -53,7 +53,7 @@ export function validate(unit: Unit) {
   if (!unit.checks.length) throw new Error("Empty expectations");
   for (const target of unit.checks) {
     const field = before.fields.get(target.at ?? "");
-    if (!target.value || !field || field.split(target.value).length !== 2)
+    if (!target.value || field?.split(target.value).length !== 2)
       throw new Error("Each target must identify one occurrence in its input field");
   }
   return before;

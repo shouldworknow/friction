@@ -207,6 +207,9 @@ catalogs:
     '@effect/sql-pg':
       specifier: 4.2.1
       version: 4.2.1
+    '@effect/tsgo':
+      specifier: 0.79.0
+      version: 0.79.0
     '@embedded-postgres/darwin-arm64':
       specifier: 18.7.0-beta.19
       version: 18.7.0-beta.19
@@ -292,8 +295,8 @@ catalogs:
       specifier: 3.3.1
       version: 3.3.1
     kingfisher-secret-scanner:
-      specifier: 1.1.4
-      version: 1.1.4
+      specifier: 1.1.3
+      version: 1.1.3
     kysely:
       specifier: 0.29.10
       version: 0.29.10
@@ -362,6 +365,9 @@ importers:
       '@commitlint/config-conventional':
         specifier: 'catalog:'
         version: 21.3.0
+      '@effect/tsgo':
+        specifier: 'catalog:'
+        version: 0.79.0
       '@friction/design-system':
         specifier: workspace:*
         version: link:foundations/design-system
@@ -431,6 +437,9 @@ importers:
       '@friction/mcp':
         specifier: workspace:*
         version: link:../interfaces/mcp
+      '@friction/skills':
+        specifier: workspace:*
+        version: link:../interfaces/skills
       '@friction/sources':
         specifier: workspace:*
         version: link:../capabilities/sources
@@ -531,7 +540,7 @@ importers:
         version: 3.3.1
       kingfisher-secret-scanner:
         specifier: 'catalog:'
-        version: 1.1.4
+        version: 1.1.3
 
   capabilities/sources:
     dependencies:
@@ -674,6 +683,12 @@ importers:
       '@friction/access':
         specifier: workspace:*
         version: link:../../capabilities/access
+      '@friction/ingestion':
+        specifier: workspace:*
+        version: link:../../capabilities/ingestion
+      '@friction/sources':
+        specifier: workspace:*
+        version: link:../../capabilities/sources
       '@friction/workspaces':
         specifier: workspace:*
         version: link:../../capabilities/workspaces
@@ -689,6 +704,8 @@ importers:
       effect:
         specifier: 'catalog:'
         version: 4.2.1
+
+  interfaces/skills: {}
 
 packages:
 
@@ -886,6 +903,45 @@ packages:
     resolution: {integrity: sha512-C4WzGmF60i0oss4KAxw4XRgquLIx/dciz3DVFAxNluho0to5DXzfHLYXbvO00YNz/pngc3K89bTO8kmAFweV2w==}
     peerDependencies:
       effect: ^4.2.1
+
+  '@effect/tsgo-darwin-arm64@0.79.0':
+    resolution: {integrity: sha512-8g36Kk9yACuKv4NX6+sZzjv3OdPRkmsE7WFkjZl6K3Y9Rh78AQ6QzoSto3qntpWM7502RbZ2aeGyy88e2ZOhZw==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@effect/tsgo-darwin-x64@0.79.0':
+    resolution: {integrity: sha512-DLoBI76Hk8+BK/V7rp+rAsx2p7HW5aQhTiWQK5eib73IYOzNjlNNlK/kQBSBXEtSr53nv7ObcUTuOpZIT7UuWg==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@effect/tsgo-linux-arm64@0.79.0':
+    resolution: {integrity: sha512-m0bMIocyDvzofpUtHA27fIV9lz7vjKueb1MNU1PoQOf0Zvm4wdUhiAqo0wRsYMgLnZRwhySn+tEkpan3MzGZhg==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@effect/tsgo-linux-arm@0.79.0':
+    resolution: {integrity: sha512-a8KtJXcswIYpGLJUK4GvBkmXgZV9qDIvSyCSvzHpxCkuzjCEvUfZAVt8h/vQO9EXaHcPG/8/I9s5jz8PkTN+WQ==}
+    cpu: [arm]
+    os: [linux]
+
+  '@effect/tsgo-linux-x64@0.79.0':
+    resolution: {integrity: sha512-gzbCDoTibVHeJwSwgigaK0rwcMnxG13l1o0detpJfZ+82rXRr1qZAPvvXrMJI6AruD2MUUX7YBRDxJ+Lo1JPPA==}
+    cpu: [x64]
+    os: [linux]
+
+  '@effect/tsgo-win32-arm64@0.79.0':
+    resolution: {integrity: sha512-ClfSLKFAHUxcx6QwrVxLXxN7BU+Yp9v+X0Enjps9PKHYOZDvVlKKAa2/Wtehlsj9xP95byIEZrc0TmRK+ldACg==}
+    cpu: [arm64]
+    os: [win32]
+
+  '@effect/tsgo-win32-x64@0.79.0':
+    resolution: {integrity: sha512-ks/2YurLlS4YiSizksaiqEcEoGzsBTMzubnfIFA0ezZZzEmltncgPRXdUU7mOOGRD3ohCcpKA86xkMaX+0qQDg==}
+    cpu: [x64]
+    os: [win32]
+
+  '@effect/tsgo@0.79.0':
+    resolution: {integrity: sha512-+9FsYe09SKjfN1SGisNFQpmg8D2pR/n/hVpswrS0NSP8ehJMKMG215/JyBYFPGQsLyYjm48u4FPuY4m3IrnXcg==}
+    hasBin: true
 
   '@embedded-postgres/darwin-arm64@18.7.0-beta.19':
     resolution: {integrity: sha512-cUehAUPzwxweDYLrzYDvAQSV7Ie9+19RbT7m+jhOCQoykjjWFInPu0FB+58k/nlyQ8xIkjEzFg/OTMQg4wgRdw==}
@@ -1405,12 +1461,12 @@ packages:
       '@cfworker/json-schema':
         optional: true
 
-  '@napi-rs/wasm-runtime@1.3.1':
-    resolution: {integrity: sha512-HwDMQm8QfcE7bkg1ufyYB6N+cQ6weleHcU7WDwqviUmO5NLdxQCVd+TSXuLuor5moiGiH74mYsJUNhyI21wjzQ==}
+  '@napi-rs/wasm-runtime@1.3.0':
+    resolution: {integrity: sha512-S3gO1nTb64lybyfaHQ4MCRqCvNK34ikSCjkd56vZfSYbOpAHJ+C8Word1j98tZ2J0U8Ao8tG/d4uhSusnNbjNA==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=23.5.0}
     peerDependencies:
-      '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6 || 2.0.0-rc.1
-      '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6 || 2.0.0-rc.1
+      '@emnapi/core': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6
+      '@emnapi/runtime': ^1.7.1 || 2.0.0-beta.2 || 2.0.0-beta.3 || 2.0.0-beta.4 || 2.0.0-beta.5 || 2.0.0-beta.6
 
   '@oxc-parser/binding-android-arm-eabi@0.155.0':
     resolution: {integrity: sha512-A6xv7hDtnTm+xlZ7utn6rRQpRMJHRhVr3gjRGqlx0RUX84mNk0pAsy6YN/wWhuOTkaZhRrrzaLxf0NfbH77j2w==}
@@ -2510,8 +2566,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@tybys/wasm-util@0.11.3':
-    resolution: {integrity: sha512-XH2aTATkLWMdOSvCl33Ntplqo75WQThGtsY1Qo7Fw7tMVh4HimC06fVYlZnErRZbBUNvmK5caxo3CZJxyHTsiQ==}
+  '@tybys/wasm-util@0.10.5':
+    resolution: {integrity: sha512-dOGOPxlaNV+G046mZzN+9C0dAcQZeSKcXiVaM0TYy/LM4ttTmgSBDxYfovcYI8Em3+eAbiAYpvWLOv8+ZVRJKA==}
 
   '@types/aria-query@5.0.4':
     resolution: {integrity: sha512-rfT93uj5s0PRL7EzccGMs3brplhcrghnDoV26NqKhCAS1hVo+WdNsPvE/yb6ilfr5hi2MEk6d5EWJTKdxg8jVw==}
@@ -3799,46 +3855,46 @@ packages:
   keyv@5.6.0:
     resolution: {integrity: sha512-CYDD3SOtsHtyXeEORYRx2qBtpDJFjRTGXUtmNEMGyzYOKj1TE3tycdlho7kA1Ufx9OYWZzg52QFBGALTirzDSw==}
 
-  kingfisher-secret-scanner-darwin-arm64@1.1.4:
-    resolution: {integrity: sha512-HzZrSEGp/Sz54iuF+hzBereNv3BuB9z9kuF+sobN/yJLhe7pb7db+lvbb4GLuXDfD1xVlhdlDyFdC1IX62KIkg==}
+  kingfisher-secret-scanner-darwin-arm64@1.1.3:
+    resolution: {integrity: sha512-IurhQWUZJ1XQGT7x+Vq43BsqogIBBPoUbZ87mt3Y2S/BChNdN1g7CG8XD5YnOmkxG0XK7FQo5okUcdTFQGnuOA==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
     cpu: [arm64]
     os: [darwin]
 
-  kingfisher-secret-scanner-darwin-x64@1.1.4:
-    resolution: {integrity: sha512-B8NPxGUKnGgF62rW2RS0MJui3vLF3iGatBHfUHI8996tLv/HAlC5LETQF3HGVV1dWGIHy8d7ru1JCR7Pm4OYmw==}
+  kingfisher-secret-scanner-darwin-x64@1.1.3:
+    resolution: {integrity: sha512-35+jvLAXx8gMSNfu7g/6eOT4ir3xvO9U9aOLESUGE1RFpMR0xCQvkpmZSaeBP0DrkMztqaI1sUKWzhamsCVR8Q==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
     cpu: [x64]
     os: [darwin]
 
-  kingfisher-secret-scanner-linux-arm64-gnu@1.1.4:
-    resolution: {integrity: sha512-fDiqWQE7O17Mo2G5pCj+43E1G9+MR1Dl4hkQFLMvJhsLMS9ZgKERqJxFHmwiVFlG9JQX8LAlgDIq/VRuwYVFJQ==}
+  kingfisher-secret-scanner-linux-arm64-gnu@1.1.3:
+    resolution: {integrity: sha512-YJsmLUxnDHROuI9LvzomsQPQF/0MgCx8ibcxahCWbP/pH9A5DcwwyWPBdCCatv0bP8hQ81dRzIJdfP5kvves2A==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  kingfisher-secret-scanner-linux-x64-gnu@1.1.4:
-    resolution: {integrity: sha512-svQCEuU9R/tIeKohtKYeT1psqCZXodD8sXaEx6nt2PZY3ih2EJdB7d/ZtEM0gs0Qi995d8PmjlRtKzYYRj6kbw==}
+  kingfisher-secret-scanner-linux-x64-gnu@1.1.3:
+    resolution: {integrity: sha512-9w7SV2y0Cv7vv72pAYEyG6XAwR5yx8u9LgrxPNVp1a12sp2rujUoLvy9lcQEwGS3B0wYO97ysVL2kW9fJys1rQ==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  kingfisher-secret-scanner-win32-arm64-msvc@1.1.4:
-    resolution: {integrity: sha512-IXI5OFnd1IB5qtN7ovyEUHT2617sw7YfVT967bwTYmcNx95sJT0uQUxk/q9FDUgdqO4FuSkTXtVCCQr4FplE3Q==}
+  kingfisher-secret-scanner-win32-arm64-msvc@1.1.3:
+    resolution: {integrity: sha512-V90LKrvbFf/YSzA6vB7DVz0eTuRh/krplYyB+5OYHxA6+dYYZy7Pgb3WHhzvmF8Xme8QhRSNcQH2fF80ijSi1Q==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
     cpu: [arm64]
     os: [win32]
 
-  kingfisher-secret-scanner-win32-x64-msvc@1.1.4:
-    resolution: {integrity: sha512-xsX27gDixpBjiAgEiCaRoN5l3fQqTrCaAFoWmR+OiovexMIfl9VIcvCyG5lNYQ4OyazeA5gtggfx86KekdIiRw==}
+  kingfisher-secret-scanner-win32-x64-msvc@1.1.3:
+    resolution: {integrity: sha512-Wm/kJyY9lXJs+JKh5/IED6aLVOI8OhmfQes4MTdC0Nd1G8J/gcxDBXp0PuxIHW7FBW5Mt9ac/YP1qjcRI2WjqA==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
     cpu: [x64]
     os: [win32]
 
-  kingfisher-secret-scanner@1.1.4:
-    resolution: {integrity: sha512-T9M9S6vosqT4ZZzDPrmSUZvKYugWS6vBA5Q4Kbye7vlMP8Ko2/Hw/kevF8NjYOvLEPXk01qZX5nAo9fSfZN8qA==}
+  kingfisher-secret-scanner@1.1.3:
+    resolution: {integrity: sha512-2B6FSEu3M4KlFdoFTBLnX9iBATq92Kh4Yo1P8N/ivtFDf6tlYwpkFCwz9ZZ7vGJpYkPuPaMhEBBOsTc28s5oig==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
 
   kysely-codegen@0.20.0:
@@ -5036,6 +5092,37 @@ snapshots:
     dependencies:
       effect: 4.2.1
 
+  '@effect/tsgo-darwin-arm64@0.79.0':
+    optional: true
+
+  '@effect/tsgo-darwin-x64@0.79.0':
+    optional: true
+
+  '@effect/tsgo-linux-arm64@0.79.0':
+    optional: true
+
+  '@effect/tsgo-linux-arm@0.79.0':
+    optional: true
+
+  '@effect/tsgo-linux-x64@0.79.0':
+    optional: true
+
+  '@effect/tsgo-win32-arm64@0.79.0':
+    optional: true
+
+  '@effect/tsgo-win32-x64@0.79.0':
+    optional: true
+
+  '@effect/tsgo@0.79.0':
+    optionalDependencies:
+      '@effect/tsgo-darwin-arm64': 0.79.0
+      '@effect/tsgo-darwin-x64': 0.79.0
+      '@effect/tsgo-linux-arm': 0.79.0
+      '@effect/tsgo-linux-arm64': 0.79.0
+      '@effect/tsgo-linux-x64': 0.79.0
+      '@effect/tsgo-win32-arm64': 0.79.0
+      '@effect/tsgo-win32-x64': 0.79.0
+
   '@embedded-postgres/darwin-arm64@18.7.0-beta.19':
     optional: true
 
@@ -5379,11 +5466,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@napi-rs/wasm-runtime@1.3.1(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.0)':
+  '@napi-rs/wasm-runtime@1.3.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.0)':
     dependencies:
       '@emnapi/core': 1.11.0
       '@emnapi/runtime': 1.11.0
-      '@tybys/wasm-util': 0.11.3
+      '@tybys/wasm-util': 0.10.5
 
   '@oxc-parser/binding-android-arm-eabi@0.155.0':
     optional: true
@@ -5502,7 +5589,7 @@ snapshots:
     dependencies:
       '@emnapi/core': 1.11.0
       '@emnapi/runtime': 1.11.0
-      '@napi-rs/wasm-runtime': 1.3.1(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.0)
+      '@napi-rs/wasm-runtime': 1.3.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.0)
     optional: true
 
   '@oxc-resolver/binding-win32-arm64-msvc@11.21.2':
@@ -5673,7 +5760,7 @@ snapshots:
 
   '@pandacss/compiler@2.7.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.0)':
     dependencies:
-      '@napi-rs/wasm-runtime': 1.3.1(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.0)
+      '@napi-rs/wasm-runtime': 1.3.0(@emnapi/core@1.11.0)(@emnapi/runtime@1.11.0)
       '@pandacss/compiler-shared': 2.7.0
       '@pandacss/config': 2.7.0
       '@pandacss/types': 2.7.0
@@ -6035,7 +6122,9 @@ snapshots:
   '@tsrs/win32-x64@7.1.0-rc.5':
     optional: true
 
-  '@tybys/wasm-util@0.11.3': {}
+  '@tybys/wasm-util@0.10.5':
+    dependencies:
+      tslib: 2.9.1
 
   '@types/aria-query@5.0.4': {}
 
@@ -7240,32 +7329,32 @@ snapshots:
     dependencies:
       '@keyv/serialize': 1.1.1
 
-  kingfisher-secret-scanner-darwin-arm64@1.1.4:
+  kingfisher-secret-scanner-darwin-arm64@1.1.3:
     optional: true
 
-  kingfisher-secret-scanner-darwin-x64@1.1.4:
+  kingfisher-secret-scanner-darwin-x64@1.1.3:
     optional: true
 
-  kingfisher-secret-scanner-linux-arm64-gnu@1.1.4:
+  kingfisher-secret-scanner-linux-arm64-gnu@1.1.3:
     optional: true
 
-  kingfisher-secret-scanner-linux-x64-gnu@1.1.4:
+  kingfisher-secret-scanner-linux-x64-gnu@1.1.3:
     optional: true
 
-  kingfisher-secret-scanner-win32-arm64-msvc@1.1.4:
+  kingfisher-secret-scanner-win32-arm64-msvc@1.1.3:
     optional: true
 
-  kingfisher-secret-scanner-win32-x64-msvc@1.1.4:
+  kingfisher-secret-scanner-win32-x64-msvc@1.1.3:
     optional: true
 
-  kingfisher-secret-scanner@1.1.4:
+  kingfisher-secret-scanner@1.1.3:
     optionalDependencies:
-      kingfisher-secret-scanner-darwin-arm64: 1.1.4
-      kingfisher-secret-scanner-darwin-x64: 1.1.4
-      kingfisher-secret-scanner-linux-arm64-gnu: 1.1.4
-      kingfisher-secret-scanner-linux-x64-gnu: 1.1.4
-      kingfisher-secret-scanner-win32-arm64-msvc: 1.1.4
-      kingfisher-secret-scanner-win32-x64-msvc: 1.1.4
+      kingfisher-secret-scanner-darwin-arm64: 1.1.3
+      kingfisher-secret-scanner-darwin-x64: 1.1.3
+      kingfisher-secret-scanner-linux-arm64-gnu: 1.1.3
+      kingfisher-secret-scanner-linux-x64-gnu: 1.1.3
+      kingfisher-secret-scanner-win32-arm64-msvc: 1.1.3
+      kingfisher-secret-scanner-win32-x64-msvc: 1.1.3
 
   kysely-codegen@0.20.0(kysely@0.29.10)(pg@8.23.1)(typescript@7.1.2):
     dependencies:

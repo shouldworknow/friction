@@ -6,6 +6,6 @@
  */
 export function inSentence(label: string): string {
   return /^\p{Lu}\p{Ll}*(?=[\s-]|$)/u.test(label)
-    ? label[0]!.toLocaleLowerCase() + label.slice(1)
+    ? label.charAt(0).toLocaleLowerCase() + label.slice(1)
     : label;
 }

@@ -15,7 +15,7 @@ import {
 import type { LucideIcon } from "../icon/Icon.tsx";
 
 /** A key's symbol drawn as an icon, turned to face the other way where `mirrored`. */
-export interface DrawnKey {
+interface DrawnKey {
   icon: LucideIcon;
   mirrored?: boolean;
 }

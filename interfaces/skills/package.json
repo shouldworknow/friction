@@ -1,0 +1,8 @@
+{
+  "name": "@friction/skills",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./investigate": "./friction-investigate/SKILL.md"
+  }
+}

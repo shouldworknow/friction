@@ -4,7 +4,7 @@ import { icon } from "../../../styled-system/recipes";
 
 export type { LucideIcon };
 
-export interface IconProps {
+interface IconProps {
   icon: LucideIcon;
   /** 12 suits the small text of a badge. */
   size?: 16 | 12;

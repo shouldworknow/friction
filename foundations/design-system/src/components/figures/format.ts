@@ -4,14 +4,14 @@
  * in English, for now.
  */
 // Fields that take numbers read and write them this way too.
-export const locale = "en-GB";
+const locale = "en-GB";
 
 const second = 1000;
 const minute = 60 * second;
 const hour = 60 * minute;
 const day = 24 * hour;
 
-export interface FormattedDuration {
+interface FormattedDuration {
   /** For people, such as "1 min 12 s". */
   text: string;
   /** For machines: an ISO 8601 duration, such as "PT1M12S". */
@@ -58,11 +58,6 @@ export function formatDuration(milliseconds: number): FormattedDuration {
 
 const plurals = new Intl.PluralRules(locale);
 const numbers = new Intl.NumberFormat(locale);
-
-/** A number on its own, such as how many more there are, with its thousands separated. */
-export function formatNumber(count: number): string {
-  return numbers.format(count);
-}
 
 /**
  * A count of something, such as "5 runs", in the singular or plural as it

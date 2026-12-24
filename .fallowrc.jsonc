@@ -1,5 +1,14 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
+  // Harbor clients start their server by path, CI starts the reference browser
+  // by path, and Docker starts its server.
+  "entry": [
+    "examples/harbor/server/src/stdio.ts",
+    "tools/reference-browser.ts",
+    "tools/reference-browser.server.ts",
+  ],
+  // Kysely generates the full declaration file. db:check verifies its contents.
+  "ignoreExports": [{ "file": "capabilities/*/persistence/database.d.ts", "exports": ["*"] }],
   "rules": { "require-suppression-reason": "error" },
   // Lint limits cyclomatic complexity, nesting and function length.
   "health": {

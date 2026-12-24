@@ -3,6 +3,7 @@ import { expect, fn } from "storybook/test";
 
 import { Text } from "../text/Text.tsx";
 import { Link, LinkProvider, type Navigate } from "./Link.tsx";
+import { present } from "../testing.ts";
 
 const meta = {
   title: "Components/Navigation/Link",
@@ -117,11 +118,11 @@ export const ArrowOnItsLine: StoryObj = {
   play: async ({ canvasElement }) => {
     const apart = [...canvasElement.querySelectorAll("[data-width]")]
       .filter((column) => {
-        const words = column.querySelector("a")!.firstChild!;
+        const words = present(present(column.querySelector("a")).firstChild);
         const lastLetter = document.createRange();
-        lastLetter.setStart(words, words.textContent!.length - 1);
-        lastLetter.setEnd(words, words.textContent!.length);
-        const arrow = column.querySelector("svg")!.getBoundingClientRect();
+        lastLetter.setStart(words, present(words.textContent).length - 1);
+        lastLetter.setEnd(words, present(words.textContent).length);
+        const arrow = present(column.querySelector("svg")).getBoundingClientRect();
         return arrow.top >= lastLetter.getBoundingClientRect().bottom;
       })
       .map((column) => column.getAttribute("data-width"));

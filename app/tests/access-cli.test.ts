@@ -42,7 +42,7 @@ test("setup prints project-aware Codex configuration offline without granting ac
   expect(result).toContain("cli.ts' access grant review");
   expect(result).toContain("all projects linked to this Workspace");
   expect(result).toContain("future imports");
-  expect(result).not.toContain("--install-skill");
+  expect(result).toContain("setup codex --install-skill --client review");
   await expect(
     Effect.runPromise(executeCli(join(local.path, "postgres"), ["setup", "codex"], local.path, 0)),
   ).rejects.toContain("port");
@@ -171,8 +171,12 @@ test.each(["missing", "invalid"])(
   },
 );
 
-test("ambiguous or invalid commands fail before connecting", async () => {
+test("ambiguous or invalid commands fail before connecting", async ({ onTestFinished }) => {
   using local = mkdtempDisposableSync(join(tmpdir(), "friction-invalid-"));
+  vi.stubEnv("CODEX_HOME", join(local.path, "codex"));
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+  });
   const database = join(local.path, "postgres");
   for (const args of [
     ["access", "grant"],
@@ -184,7 +188,7 @@ test("ambiguous or invalid commands fail before connecting", async () => {
     ["access", "list", "codex"],
     ["mcp", "headers", "--client=a", "--client=b"],
     ["setup", "codex", "--workspace=a"],
-    ["setup", "codex", "--install-skill"],
+    ["setup", "codex", "--unsupported"],
   ]) {
     expect(await Effect.runPromise(Effect.flip(executeCli(database, args)))).toContain("Usage");
   }

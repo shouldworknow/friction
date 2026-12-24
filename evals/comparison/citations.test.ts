@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { assert, expect, test } from "vite-plus/test";
 import { reviewCitations } from "./citations.ts";
 import { savedComparison } from "./cases.ts";
 import { packet } from "./evaluate.ts";
@@ -39,7 +39,8 @@ test("every cited Record resolves, but the two call counts have different direct
 });
 
 test("an assessment cannot borrow citations from another Claim or count repeated citations twice", () => {
-  const assessment = projectCount.assessment[0]!;
+  const [assessment] = projectCount.assessment;
+  assert.isDefined(assessment);
   const repeated = [...assessment.evidence, ...assessment.evidence];
   const analysis = {
     ...projectCount,

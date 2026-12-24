@@ -2,7 +2,7 @@ import { defineTokens } from "@pandacss/dev";
 
 // Focus shows on the control itself instead of with a ring. Forced colors
 // restore the ring, since they drop tints and colored edges.
-export const withoutRing = {
+const withoutRing = {
   outlineStyle: "none",
   _highContrast: { outlineStyle: "solid" },
 } as const;
@@ -50,13 +50,6 @@ export const focusBar = {
   ...bar,
   backgroundSize: "100% token(borderWidths.focus)",
   backgroundPosition: "bottom",
-} as const;
-
-/** Thickens a focused field's edge in slate, inside it, so the field doesn't move. */
-export const focusField = {
-  ...withoutRing,
-  borderColor: "focus.ring",
-  boxShadow: "focusField",
 } as const;
 
 export const focusLink = {

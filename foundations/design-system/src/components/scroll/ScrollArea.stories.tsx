@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { part, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import { part, resolvedColor, settled, systemColor, whenForced, present } from "../testing.ts";
 import { css } from "../../../styled-system/css";
 import { ScrollArea } from "./ScrollArea.tsx";
 
@@ -58,7 +58,7 @@ function Panel({ scroll, scrolled = false }: { scroll: Scroll; scrolled?: boolea
 }
 
 const scrollbarOf = (canvasElement: HTMLElement) =>
-  canvasElement.querySelector<HTMLElement>("[data-orientation=vertical]")!;
+  present(canvasElement.querySelector<HTMLElement>("[data-orientation=vertical]"));
 
 /**
  * Content that scrolls within a panel, such as a run's steps. Its bottom edge
@@ -67,7 +67,7 @@ const scrollbarOf = (canvasElement: HTMLElement) =>
  */
 export const InAPanel: Story = {
   name: "In a panel",
-  render: ({ label }) => <Panel scroll={{ label: label! }} />,
+  render: ({ label }) => <Panel scroll={{ label: present(label) }} />,
   play: async ({ canvas, canvasElement, userEvent, step }) => {
     const region = canvas.getByRole("region", { name: "Run 2's steps" });
 
@@ -85,7 +85,7 @@ export const InAPanel: Story = {
       await userEvent.hover(region);
       await settled();
       await expect(getComputedStyle(scrollbar).opacity).toBe("1");
-      const thumb = scrollbar.firstElementChild!;
+      const thumb = present(scrollbar.firstElementChild);
       await expect(getComputedStyle(thumb).borderTopColor).toBe(
         whenForced(systemColor("CanvasText"), resolvedColor("border.strong", canvasElement)),
       );
@@ -99,7 +99,7 @@ export const InAPanel: Story = {
     await step("is reached with Tab, and shows its focus unfaded", async () => {
       await userEvent.tab();
       await expect(region).toHaveFocus();
-      const root = getComputedStyle(region.parentElement!);
+      const root = getComputedStyle(present(region.parentElement));
       await expect(whenForced(root.outlineStyle, root.backgroundImage)).toMatch(
         whenForced(/^solid$/u, /gradient/u),
       );
@@ -109,7 +109,7 @@ export const InAPanel: Story = {
 
 /** Partway down: both edges fade, so the list reads as continuing both ways. */
 export const Scrolled: Story = {
-  render: ({ label }) => <Panel scroll={{ label: label! }} scrolled />,
+  render: ({ label }) => <Panel scroll={{ label: present(label) }} scrolled />,
   play: async ({ canvas }) => {
     const region = canvas.getByRole("region", { name: "Run 2's steps" });
     await waitFor(() => expect(region).toHaveAttribute("data-overflow-y-start"));
@@ -133,7 +133,7 @@ export const AList: Story = {
     await userEvent.tab();
     await expect(canvas.getByRole("button", { name: "Before" })).toHaveFocus();
     await userEvent.tab();
-    await expect(canvas.getByRole("link", { name: steps[0]! })).toHaveFocus();
+    await expect(canvas.getByRole("link", { name: present(steps[0]) })).toHaveFocus();
     await expect(canvas.queryByRole("region")).toBeNull();
   },
 };

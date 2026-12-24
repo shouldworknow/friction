@@ -16,7 +16,7 @@ export interface LoadingProps {
 }
 
 /** Whether loading has taken long enough to notice, so something shows. */
-export function useNoticeable(): boolean {
+function useNoticeable(): boolean {
   const [shown, setShown] = useState(false);
   useEffect(() => {
     const timer = setTimeout(() => setShown(true), loadingDelay);

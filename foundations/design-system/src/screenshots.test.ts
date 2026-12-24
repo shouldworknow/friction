@@ -34,7 +34,7 @@ const screenshotted = (tags: ReadonlySet<string>) => tags.has("dev") || tags.has
 function storiesIn(file: string): Set<string> {
   const csf = loadCsf(readFileSync(file, "utf8"), {
     fileName: file,
-    makeTitle: (title) => title ?? file,
+    makeTitle: (title) => title,
   }).parse();
   return new Set(
     csf.stories
@@ -55,9 +55,9 @@ const stories = new Map<string, Set<string>>();
 function orphaned(path: string): boolean {
   const file = join(root, relative(screenshots, join(path, "..")));
   if (!existsSync(file)) return true;
-  if (!stories.has(file)) stories.set(file, storiesIn(file));
-  const story = basename(path).split(".")[0]!;
-  return !stories.get(file)!.has(story);
+  const known = stories.get(file) ?? storiesIn(file);
+  stories.set(file, known);
+  return !known.has(basename(path).split(".")[0] ?? "");
 }
 
 describe("reference screenshots", () => {

@@ -76,7 +76,7 @@ interface LandmarkScrollAreaProps {
 }
 
 /** A scroll area whose viewport can be a landmark other than a region, for the shell's pane. */
-export function LandmarkScrollArea({ children, viewport }: LandmarkScrollAreaProps) {
+function LandmarkScrollArea({ children, viewport }: LandmarkScrollAreaProps) {
   return (
     <BaseScrollArea.Root className={styles.root}>
       <BaseScrollArea.Viewport

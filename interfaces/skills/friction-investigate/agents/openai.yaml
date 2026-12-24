@@ -1,0 +1,4 @@
+interface:
+  display_name: "friction:investigate"
+  short_description: "Investigate software experiences with Friction"
+  default_prompt: "Use $friction-investigate to find where agents struggled in the imported sessions and cite the supporting Records."

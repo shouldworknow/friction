@@ -1,5 +1,3 @@
-import { expect, screen, waitFor } from "storybook/test";
-
 import { toCssVar } from "../../styled-system/helpers";
 import type { ColorToken, Token } from "../../styled-system/types";
 
@@ -193,23 +191,8 @@ export function part(recipe: string, slot: string): string {
   return `.${recipe}__${slot}`;
 }
 
-/** The tooltip that's open, if any. */
-export function openTooltip(): HTMLElement | null {
-  return document.querySelector<HTMLElement>(part("tooltip", "popup"));
-}
-
-/** Waits until nothing with the role is open, such as a dialog or a menu that closes. */
-export function closed(role: "dialog" | "menu"): Promise<void> {
-  return waitFor(() => expect(screen.queryByRole(role)).toBeNull());
-}
-
-/** Where each element's content starts, past its padding, rounded: one value when they line up. */
-export function lefts(elements: Element[]): Set<number> {
-  return new Set(
-    elements.map((element) =>
-      Math.round(
-        element.getBoundingClientRect().left + parseFloat(getComputedStyle(element).paddingLeft),
-      ),
-    ),
-  );
+/** The value a test expects to be there, such as an element it looks up. */
+export function present<Value>(value: Value | null | undefined): Value {
+  if (value === null || value === undefined) throw new Error("Expected a value to be there.");
+  return value;
 }

@@ -3,6 +3,7 @@ import { expect, screen, waitFor } from "storybook/test";
 
 import { Text } from "../text/Text.tsx";
 import { Count, Duration, Time } from "./Figures.tsx";
+import { present } from "../testing.ts";
 
 /**
  * Moments, lengths of time and counts, said the same way everywhere, with
@@ -64,7 +65,7 @@ export const Relative: Story = {
     </Text>
   ),
   play: async ({ canvas, userEvent, step }) => {
-    const time = canvas.getByText("3 hours ago").closest("time")!;
+    const time = present(canvas.getByText("3 hours ago").closest("time"));
     const moment = /\d{1,2} \w+ \d{4}, \d{2}:\d{2}:\d{2}/u;
     const shown = new RegExp(`^${moment.source}$`, "u");
 

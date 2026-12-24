@@ -1,9 +1,9 @@
-export type Team = {
+type Team = {
   readonly id: string;
   readonly name: string;
 };
 
-export type Project = {
+type Project = {
   readonly id: string;
   readonly teamId: string;
   readonly name: string;

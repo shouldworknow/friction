@@ -1,7 +1,8 @@
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { Effect, Schema } from "effect";
 import { mcpAuthorization } from "@friction/access/core";
+import { codexHome, installSkill } from "./install-skill.ts";
 import { accessPath, Client } from "./contract.ts";
 import { commandName, workspaceRecovery, workspaceSelection } from "../workspaces/client.ts";
 import { Workspace, WorkspaceFailure } from "../workspaces/contract.ts";
@@ -12,12 +13,11 @@ export function isAccessCommand(args: readonly string[]) {
   return ["access", "setup", "mcp"].includes(commandName(args) ?? "");
 }
 
-function setup(settings: CliSettings, client: string) {
+function setup(settings: CliSettings, client: string, home: string | undefined) {
   const { port, dev } = settings;
   const cli = cliCommand(settings);
   const helper = cli + " mcp headers --client " + client;
-  const home = process.env["CODEX_HOME"];
-  const config = join(home ? resolve(home) : "~/.codex", "config.toml");
+  const config = join(home ?? "~/.codex", "config.toml");
   const entry = dev ? "[mcp_servers.friction_dev]" : "[mcp_servers.friction]";
   return `Add or update this entry in ${config}. This grants no access.
 Use only one ${entry} block. Changing --client replaces the client for all projects using this entry.
@@ -30,7 +30,7 @@ Start the server in a separate terminal if needed.
   ${serverCommand(settings)}
 
 ${dev ? "Start Codex with codex -c mcp_servers.friction_dev.enabled=true" : "Restart Codex"} in the project and check /mcp.
-Discovery needs no grant. Expect an empty tool list until Source tools are available.
+You can discover list_sources and read_records without a grant. Reading Workspace data requires a grant.
 
 In your project directory, check the selected Workspace.
   ${cli} workspace current
@@ -62,22 +62,30 @@ function option(values: string[] | undefined) {
   return values[0];
 }
 
+function installRequested(command: string | undefined, flag: boolean[] | undefined) {
+  if (!flag) return false;
+  if (command !== "setup" || flag.length !== 1) throw new Error();
+  return true;
+}
+
 function parse(args: readonly string[]) {
   const { positionals, values } = parseArgs({
     args: [...args],
     allowPositionals: true,
     options: {
       client: { type: "string", multiple: true },
+      "install-skill": { type: "boolean", multiple: true },
       workspace: { type: "string", multiple: true },
     },
   });
   const [command, action] = positionals;
+  const install = installRequested(command, values["install-skill"]);
   const name = option(values.workspace);
   if (command === "access" && !values.client) return parseAccess(positionals, name);
   if (positionals.length !== 2) throw new Error();
   const client = Schema.decodeUnknownSync(Client)(option(values.client) ?? "codex");
   if (command === "setup" && action === "codex" && !name)
-    return { action: "setup", client } as const;
+    return { action: "setup", client, install } as const;
   if (command === "mcp" && action === "headers") return { action, client, name } as const;
   throw new Error();
 }
@@ -168,7 +176,15 @@ export const accessCommand = Effect.fn(function* (
       return yield* Effect.fail(
         `Set ${settings.dev ? "FRICTION_DEV_PORT" : "FRICTION_PORT"} to the actual port printed by the server, then repeat setup.`,
       );
-    return setup(settings, command.client);
+    const home = yield* Effect.try({
+      try: codexHome,
+      catch: () => "Cannot resolve CODEX_HOME. Check the directory and permissions.",
+    });
+    const prefix = home ? "CODEX_HOME=" + shellQuote(home) + " " : "";
+    const skill = command.install
+      ? yield* installSkill(settings.skillBundle, home)
+      : `Optional — install or update the Investigation skill for all projects.\n  ${prefix}${cliCommand(settings)} setup codex --install-skill --client ${command.client}`;
+    return setup(settings, command.client, home) + "\n\n" + skill;
   }
   const result = perform(settings, cwd, command);
   if (command.action === "headers") return yield* result.pipe(Effect.orElseSucceed(() => "{}"));

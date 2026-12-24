@@ -51,7 +51,9 @@ jobs:
         run: printf '%s\n' "$PR_TITLE" | vp exec commitlint
 
       - name: Start the browser screenshots come from
-        run: echo "FRICTION_REFERENCE_BROWSER=$(node tools/reference-browser.ts)" >> "$GITHUB_ENV"
+        run: |
+          endpoint=$(node tools/reference-browser.ts)
+          echo "FRICTION_REFERENCE_BROWSER=$endpoint" >> "$GITHUB_ENV"
 
       - name: Verify workspace
         run: vp run verify

@@ -206,7 +206,7 @@ test("a conversation without tools survives restart with stable positions and pr
   );
 }, 20000);
 
-test("legacy acknowledgement reasons remain readable and reimport reports newly masked Evidence", async () => {
+test("reimport preserves saved redaction reasons and reports newly masked Evidence", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-reasons-"));
   await run(
     data.path,
@@ -216,7 +216,6 @@ test("legacy acknowledgement reasons remain readable and reimport reports newly 
         ...request,
         text: "Contact [REDACTED] regarding example-value",
         redactions: [{ category: "email", reason: "Email address" }],
-        acknowledgedWarnings: [{ reason: "Possible credential in context" }],
       } as const;
       const preview = yield* previewWithoutCredentials(
         id,
@@ -244,7 +243,6 @@ test("legacy acknowledgement reasons remain readable and reimport reports newly 
       const revised = {
         ...reviewed,
         redactions: [{ category: "email", reason: "Updated reason" }],
-        acknowledgedWarnings: [],
       } as const;
       const latest = { ...session, records: [revised, answer] } as const;
       expect((yield* previewWithoutCredentials(id, { name }, latest)).outcome).toBe("duplicate");
@@ -598,6 +596,7 @@ test("invalid histories never create a Source or expose rejected content", async
         [{ ...request, truncated: true }],
         [request, { ...action, payloadJson: "private-invalid" }, reply],
         [request, { ...answer, private: "private-hidden" }],
+        [{ ...request, acknowledgedWarnings: [{ reason: "private-warning" }] }],
       ] as const;
       for (const records of invalid) {
         expect(yield* Effect.flip(importSource(id, { ...session, records }))).toBe(

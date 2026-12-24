@@ -78,7 +78,7 @@ test("session redaction masks MCP values and reports safe escaped field paths", 
       { kind: "text", input: token },
     ],
   ]);
-  expect(version).toContain("Kingfisher 1.1.4");
+  expect(version).toContain("Kingfisher 1.1.3");
   const result = results[0]?.[0];
   assert.ok(result);
   expect(results[0]?.[1]?.output).toBe("[REDACTED]");

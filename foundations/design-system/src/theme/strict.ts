@@ -12,7 +12,7 @@ import type { SystemStyleObject } from "../../styled-system/types";
 // Friction's tokens, as css() is.
 
 /** A recipe's styles. */
-export interface StrictRecipe {
+interface StrictRecipe {
   className: string;
   description: string;
   base: SystemStyleObject;
@@ -26,7 +26,7 @@ export interface StrictRecipe {
 }
 
 /** A slot recipe's styles. */
-export interface StrictSlotRecipe<Slot extends string> {
+interface StrictSlotRecipe<Slot extends string> {
   className: string;
   description: string;
   slots: readonly Slot[];

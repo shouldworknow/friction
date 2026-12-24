@@ -28,10 +28,10 @@ export function luminance(color: string): number {
  * over it.
  */
 export function washedLuminance(base: string, wash: string, share: number): number {
-  const [under, over] = [base, wash].map((color) => linearSrgb(color).map(clamp).map(encode));
-  return relative(
-    under!.map((channel, index) => decode(channel * (1 - share) + over![index]! * share)),
-  );
+  const [red, green, blue] = linearSrgb(base).map(clamp).map(encode);
+  const [overRed, overGreen, overBlue] = linearSrgb(wash).map(clamp).map(encode);
+  const mixed = (under = 0, over = 0) => decode(under * (1 - share) + over * share);
+  return relative([mixed(red, overRed), mixed(green, overGreen), mixed(blue, overBlue)]);
 }
 
 function relative([red = 0, green = 0, blue = 0]: number[]): number {

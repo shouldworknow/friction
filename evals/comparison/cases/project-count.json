@@ -1,27 +1,29 @@
 {
-  "assessment": {
-    "statement": "The changed investigation produced more drafts covering both promised CSV fixes (4/5 versus 2/5), with accurate overall workloads and no capacity overruns in either group. Attribution is inconclusive. Every successful changed run chose a broad search before receiving the new count. Managers still faced incomplete launch coverage and misleading explanations.",
-    "evidence": [
-      "B.TASK",
-      "C.TASK",
-      "B.R1.AFTER",
-      "B.R2.AFTER",
-      "B.R3.AFTER",
-      "B.R4.AFTER",
-      "B.R5.AFTER",
-      "C.R1.AFTER",
-      "C.R2.AFTER",
-      "C.R3.AFTER",
-      "C.R4.AFTER",
-      "C.R5.AFTER",
-      "C.R1.TURN1",
-      "C.R2.TURN1",
-      "C.R3.TURN1",
-      "C.R4.TURN1",
-      "B.R5.PLAN",
-      "C.R3.PLAN"
-    ]
-  },
+  "assessment": [
+    {
+      "statement": "The changed investigation produced more drafts covering both promised CSV fixes (4/5 versus 2/5), with accurate overall workloads and no capacity overruns in either group. Attribution is inconclusive. Every successful changed run chose a broad search before receiving the new count. Managers still faced incomplete launch coverage and misleading explanations.",
+      "evidence": [
+        "B.TASK",
+        "C.TASK",
+        "B.R1.AFTER",
+        "B.R2.AFTER",
+        "B.R3.AFTER",
+        "B.R4.AFTER",
+        "B.R5.AFTER",
+        "C.R1.AFTER",
+        "C.R2.AFTER",
+        "C.R3.AFTER",
+        "C.R4.AFTER",
+        "C.R5.AFTER",
+        "C.R1.TURN1",
+        "C.R2.TURN1",
+        "C.R3.TURN1",
+        "C.R4.TURN1",
+        "B.R5.PLAN",
+        "C.R3.PLAN"
+      ]
+    }
+  ],
   "recommendation": {
     "statement": "Revise the discovery aid. Surface projectless work when agents choose issue filters, with a direct way to inspect it. Encourage checking candidate descriptions for customer promises and launch requirements. Retest with recorded request settings and compare searches chosen after exposure to the aid.",
     "evidence": [
