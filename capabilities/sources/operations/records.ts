@@ -1,8 +1,9 @@
 import { requireRead, type ReadAuthorization } from "@friction/access";
 import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
+import { fillPage } from "../core/page.ts";
 import { canContinueAt } from "../core/record-content.ts";
-import { type RecordPage, present } from "../core/record-page.ts";
+import { present } from "../core/record-page.ts";
 import { searchRecord } from "../core/record-search.ts";
 import { type Browsing, type Citing, parseRequest, type ReadFilter } from "../core/read-request.ts";
 import {
@@ -40,9 +41,11 @@ const readPage = Effect.fn(function* (workspaceId: string, request: Browsing | C
   yield* client`set transaction isolation level repeatable read, read only`;
 
   const { selected, matchCount } = yield* select(workspaceId, request);
-  const records = yield* fillPage(workspaceId, selected.slice(request.offset), request);
 
-  const next = request.offset + records.length;
+  const { offset } = request;
+  const records = yield* presentPage(workspaceId, selected.slice(offset, offset + 20), request);
+
+  const next = offset + records.length;
   return {
     records,
     total: selected.length,
@@ -118,27 +121,16 @@ const checkContentOffset = Effect.fn(function* (
     );
 });
 
-const fillPage = Effect.fn(function* (
+const presentPage = Effect.fn(function* (
   workspaceId: string,
-  remaining: Selection["selected"],
+  entries: Selection["selected"],
   request: Browsing | Citing,
 ) {
-  const entries = remaining.slice(0, 20);
-  const contents = yield* load(
-    workspaceId,
-    entries.filter((entry) => entry.type === "found").map(({ item }) => item),
-  );
+  const found = entries.filter((entry) => entry.type === "found").map(({ item }) => item);
+  const contents = yield* load(workspaceId, found);
 
-  const records: (typeof RecordPage.Type.records)[number][] = [];
-  let bytes = 0;
-  for (const entry of entries) {
-    const record = yield* presentEntry(entry, contents, request);
-    bytes += Buffer.byteLength(JSON.stringify(record));
-    // Always advance, even if an unusually long tool name fills the page.
-    if (records.length && bytes > 16_000) break;
-    records.push(record);
-  }
-  return records;
+  const records = yield* Effect.forEach(entries, (entry) => presentEntry(entry, contents, request));
+  return fillPage(records, 16_000);
 });
 
 const presentEntry = (

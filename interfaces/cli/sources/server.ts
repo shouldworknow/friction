@@ -1,6 +1,7 @@
 import type { Developer } from "@friction/access";
 import { resolveWorkspace } from "@friction/workspaces";
 import { removeSource, sourceCatalog, readSourcePage } from "@friction/sources";
+import { fillPage } from "@friction/sources/core";
 import { Effect } from "effect";
 import type { SourcesRequest } from "./contract.ts";
 
@@ -51,16 +52,15 @@ export const manageSources = Effect.fn(function* (request: SourcesRequest, devel
   }
 });
 
+// Ten large Records together could exceed the developer client's response limit.
 function sourcePage(rows: Effect.Success<ReturnType<typeof readSourcePage>>) {
-  // Keep a large Record intact on a page of its own. Ten large Records
-  // together could exceed the developer client's response limit.
-  const page = [];
-  let bytes = 0;
-  for (const { ref, importerVersion, redactionVersion, position: _position, ...record } of rows) {
-    const item = { ref, importerVersion, redactionVersion, record };
-    bytes += Buffer.byteLength(JSON.stringify(item));
-    if (page.length && bytes > 64 * 1024) break;
-    page.push(item);
-  }
-  return page;
+  const items = rows.map(
+    ({ ref, importerVersion, redactionVersion, position: _position, ...record }) => ({
+      ref,
+      importerVersion,
+      redactionVersion,
+      record,
+    }),
+  );
+  return fillPage(items, 64 * 1024);
 }
