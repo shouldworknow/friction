@@ -46,11 +46,10 @@ function full(content: string, contentOffset: number): Presentation {
   };
 }
 
-// Escapes can make a chunk several times longer once it's sent as JSON.
 function firstChunk(content: string) {
   let chunk = prefix(content, 8000);
-  while (Buffer.byteLength(JSON.stringify(chunk)) > 12_000)
-    chunk = prefix(chunk, Math.floor(chunk.length / 2));
+  const encodedBytes = () => Buffer.byteLength(JSON.stringify(chunk));
+  while (encodedBytes() > 12_000) chunk = prefix(chunk, Math.floor(chunk.length / 2));
   return chunk;
 }
 

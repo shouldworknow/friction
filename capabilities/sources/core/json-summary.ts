@@ -1,6 +1,5 @@
 import { shorten } from "./characters.ts";
 
-/** Describes a JSON text's size, shape and first values, with errors and messages first. */
 export function summarizeJson(json: string) {
   return `${Buffer.byteLength(json)} bytes ${describe(JSON.parse(json), 0)}`;
 }

@@ -31,5 +31,5 @@ test.for([
   { kind: "a scalar", json: '{"note":found}' },
 ])("a position in $kind leads back to the JSON", ({ json }) => {
   const passage = [...jsonPassages(json)].find(({ text }) => text.includes("found"));
-  expect(passage?.positionOf(passage.text.indexOf("found"))).toBe(json.indexOf("found"));
+  expect(passage?.originalPosition(passage.text.indexOf("found"))).toBe(json.indexOf("found"));
 });

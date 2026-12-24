@@ -33,10 +33,10 @@ function* findHits(
   for (const match of tool.matchAll(literal))
     yield { field: "tool", excerpt: excerptAround(tool, match, excerptLength) };
 
-  for (const { text, positionOf } of passages(record)) {
+  for (const { text, originalPosition } of passages(record)) {
     for (const match of text.matchAll(literal)) {
       const excerpt = excerptAround(text, match, excerptLength);
-      yield { field: "content", excerpt, contentOffset: positionOf(match.index) };
+      yield { field: "content", excerpt, contentOffset: originalPosition(match.index) };
     }
   }
 }
@@ -51,7 +51,7 @@ const passages = (record: RedactedRecord): Iterable<Passage> =>
   });
 
 function message({ text }: { text: string }): Passage[] {
-  return [{ text, positionOf: (index) => index }];
+  return [{ text, originalPosition: (index) => index }];
 }
 
 function* payload(record: { payloadJson: string; truncated?: true }): Generator<Passage> {
@@ -61,11 +61,10 @@ function* payload(record: { payloadJson: string; truncated?: true }): Generator<
     return;
   }
 
-  for (const { text, positionOf } of jsonPassages(preview.text))
-    yield { text, positionOf: (index) => preview.positionOf(positionOf(index)) };
+  for (const { text, originalPosition } of jsonPassages(preview.text))
+    yield { text, originalPosition: (index) => preview.originalPosition(originalPosition(index)) };
 }
 
-// The importer keeps the start of a payload that's too long as a string, in a JSON object.
 function truncatedPreview(payloadJson: string) {
   const opening = '{"truncated":true,"preview":';
   if (!payloadJson.startsWith(opening)) return undefined;
