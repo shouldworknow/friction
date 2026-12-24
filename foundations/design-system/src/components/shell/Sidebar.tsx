@@ -19,7 +19,6 @@ export function Sidebar({ header, children, footer }: ShellSidebarProps) {
   return (
     <div className={styles.root}>
       {header && <div className={styles.header}>{header}</div>}
-      {/* Its links keep themselves in view as focus moves through them. */}
       <ScrollArea list>{children}</ScrollArea>
       {footer && <div className={styles.footer}>{footer}</div>}
     </div>

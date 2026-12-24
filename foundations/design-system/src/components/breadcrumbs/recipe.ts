@@ -19,11 +19,8 @@ export const breadcrumbs = defineStrictSlotRecipe({
       color: "text.muted",
       whiteSpace: "nowrap",
     },
-    // When space runs out the current page shortens first, down to a
-    // readable length, and then the steps above it. Its shrink weight is large
-    // enough that the steps above don't lose even a fraction of a pixel, which
-    // would show an ellipsis, until it reaches that length.
     item: { display: "flex", alignItems: "center", gap: "2", flexShrink: "1", minWidth: "0" },
+    // So large that the steps above don't lose a fraction of a pixel, which would show an ellipsis.
     last: { display: "flex", flexShrink: "1000000", minWidth: "shortened" },
     separator: { flexShrink: "0", color: "text.muted" },
     link: {

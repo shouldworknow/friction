@@ -20,13 +20,10 @@ export const button = defineStrictRecipe({
     transitionDuration: "fast",
     transitionTimingFunction: "standard",
     _focusVisible: focusUnderline,
-    // In the base, so what it sits in can undo the fade when it fades
-    // already, such as a disabled field's.
     _disabled: { cursor: "not-allowed", opacity: "disabled" },
   },
   variants: {
     size: {
-      // Weight after the text style, whose weight it overrides.
       default: {
         height: "control",
         paddingInline: "3",
@@ -38,8 +35,6 @@ export const button = defineStrictRecipe({
         textStyle: "label.13",
       },
     },
-    // A square holding just an icon. With no label to underline, a bar
-    // beneath the icon shows focus with the tint.
     iconOnly: {
       true: { paddingInline: "0", aspectRatio: "square", _focusVisible: focusBar },
     },
@@ -51,8 +46,6 @@ export const button = defineStrictRecipe({
         boxShadow: "control",
         _hoverEnabled: { backgroundColor: "accent.hover" },
       },
-      // Raised by its fill, a quiet edge and a soft shadow rather than drawn
-      // around, since its label says what it is.
       secondary: {
         color: "text.default",
         backgroundColor: "surface.button",
@@ -61,13 +54,11 @@ export const button = defineStrictRecipe({
         _hoverEnabled: { backgroundColor: "surface.buttonHover" },
         _focusVisible: focusTint,
       },
-      // Within something else, such as a toast or a field: no edge or fill
-      // until hovered, since its label or icon already shows it.
       plain: {
         color: "text.default",
         backgroundColor: "transparent",
         borderColor: "transparent",
-        // Focus outlasts hover, since there's no edge to show it instead.
+        // Hover's fill would otherwise replace focus's tint.
         _hoverEnabled: { backgroundColor: "surface.hover", _focusVisible: focusTint },
         _focusVisible: focusTint,
       },
@@ -79,8 +70,6 @@ export const button = defineStrictRecipe({
         _hoverEnabled: { backgroundColor: "destructive.hover" },
       },
     },
-    // A pending button is under way rather than unavailable, so it doesn't
-    // fade, and its icon turns.
     pending: {
       true: {
         _disabled: { cursor: "progress", opacity: "opaque" },
@@ -89,7 +78,6 @@ export const button = defineStrictRecipe({
     },
   },
   compoundVariants: [
-    // A plain icon stays quiet beside the text it sits among until hovered.
     {
       emphasis: "plain" as const,
       iconOnly: true as const,

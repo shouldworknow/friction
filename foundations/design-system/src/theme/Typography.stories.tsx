@@ -45,7 +45,6 @@ const samples = [
   {
     style: "interface.16",
     sample: (
-      // A launcher's field, such as the command palette's.
       <p className={css({ textStyle: "interface.16", color: "text.muted", margin: "0" })}>
         Search or go to…
       </p>
@@ -102,7 +101,6 @@ const samples = [
   {
     style: "record.12",
     sample: (
-      // Apart, as an identifier, a date and a time would be in a table.
       <p className={css({ textStyle: "record.12", margin: "0", display: "flex", gap: "4" })}>
         {["Il1|", "O0o", "cyc_48", "2026-11-14", "14:21:07"].map((sample) => (
           <span key={sample}>{sample}</span>
@@ -127,7 +125,6 @@ function TextStyles() {
 
 const meta = {
   title: "Foundations/Typography",
-  // A page of its own, without a generated docs page.
   tags: ["!autodocs"],
   component: TextStyles,
 } satisfies Meta<typeof TextStyles>;

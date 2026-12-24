@@ -5,17 +5,12 @@ import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 import type { ToMatchScreenshotOptions } from "vite-plus/test/node";
 
-// The browser the screenshots come from: Chromium in Playwright's image, which
-// tools/reference-browser.ts starts, so text renders as it does in CI, which
-// always uses it. Elsewhere, browsers launch here and skip comparing.
-// Empty, as CI would set it if the launcher printed nothing, is unset.
+// Text renders differently on each machine, so screenshots are compared only in the browser that
+// tools/reference-browser.ts starts. CI sets this to an empty string if that prints nothing.
 const { FRICTION_REFERENCE_BROWSER: given } = process.env;
 const referenceBrowser = given === "" ? undefined : given;
 
-// Run every story as a test, with its accessibility checks, under the light
-// and dark system settings and with forced colors, which emulate a contrast
-// theme. Reduced motion lets tests read settled styles. A fixed time zone and
-// locale keep moments the same in screenshots wherever the tests run.
+// Reduced motion lets tests read settled styles.
 const browserFor = (
   name: string,
   contextOptions: { colorScheme: "light" | "dark"; forcedColors?: "active" },
@@ -23,7 +18,6 @@ const browserFor = (
   browser: "chromium" as const,
   name,
   provider: playwright({
-    // The browser in the image reaches the tests' server through Playwright.
     ...(referenceBrowser !== undefined && {
       connectOptions: { wsEndpoint: referenceBrowser, exposeNetwork: "<loopback>" },
     }),
@@ -38,7 +32,6 @@ const browserFor = (
 
 type Screenshot = Parameters<NonNullable<ToMatchScreenshotOptions["resolveScreenshotPath"]>>[0];
 
-// Each instance keeps its own reference screenshots and diffs, named after it.
 const screenshotPath = (directory: string) => (screenshot: Screenshot) =>
   join(
     screenshot.root,
@@ -50,19 +43,16 @@ const screenshotPath = (directory: string) => (screenshot: Screenshot) =>
 
 export default defineConfig({
   plugins: [storybookTest({ configDir: `${import.meta.dirname}/.storybook` })],
-  // Find every story's dependencies before the first test. Found later, on a
-  // cold cache such as CI's, they reload the page mid-run and fail its tests.
+  // Dependencies found mid-run on a cold cache, such as CI's, would reload the page and fail its tests.
   optimizeDeps: { entries: ["src/**/*.stories.tsx"] },
   test: {
     name: "stories",
     globalSetup: ["./.storybook/requireReferenceBrowser.ts"],
     setupFiles: ["./.storybook/vitest.setup.ts"],
     provide: { compareScreenshots: referenceBrowser !== undefined },
-    // Storybook stops tests from writing files unless allowed, and screenshots
-    // need to. Running commands stays off.
+    // Storybook stops tests from writing files, which screenshots need.
     api: { allowWrite: true },
-    // Files would otherwise run side by side in one page, sharing its pointer
-    // and focus, so one story's interactions could change another's.
+    // Files would share one page's pointer and focus.
     fileParallelism: false,
     browser: {
       enabled: true,
@@ -73,8 +63,7 @@ export default defineConfig({
         browserFor("forced", { colorScheme: "dark", forcedColors: "active" }),
       ],
       commands: {
-        // Chromium sometimes starts a frame matching forced colors without
-        // forcing its colors. Emulating them again applies them.
+        // Chromium sometimes starts a frame that matches forced colors without applying them.
         async restoreForcedColors({ page }) {
           await page.emulateMedia({ forcedColors: "none" });
           await page.emulateMedia({ forcedColors: "active" });
@@ -82,8 +71,7 @@ export default defineConfig({
       },
       expect: {
         toMatchScreenshot: {
-          // Strict enough to notice a faint tint or a quiet line, which the
-          // default treats as unchanged. Rendering here is deterministic.
+          // The default treats a faint tint or a quiet line as unchanged.
           comparatorName: "pixelmatch",
           comparatorOptions: { threshold: 0.01 },
           resolveScreenshotPath: screenshotPath("screenshots"),

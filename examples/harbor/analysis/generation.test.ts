@@ -9,36 +9,60 @@ import { harborComparison } from "./comparison.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
-const read = (file: string): unknown => JSON.parse(readFileSync(file, "utf8"));
+const command = {
+  type: "item.completed",
+  item: { type: "command_execution", command: "cat records.json" },
+};
+const events = [command, completed];
 
-test("a completed turn publishes the validated Findings, report and trace together", async () => {
+async function generate(args: string[], analysis: object) {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  const analysis = analysisCiting("TASK", "A draft was requested.");
-  const command = {
-    type: "item.completed",
-    item: { type: "command_execution", command: "cat records.json" },
-  };
-  const events = [command, completed];
   const codex = installCodex(dir.path, {
     result: JSON.stringify(analysis),
     events: events.map((event) => JSON.stringify(event)).join("\n"),
   });
 
-  const report = await run(["--codex"], dir.path);
+  const report = await run(args, dir.path);
 
-  expect(read(join(dirname(report), "analysis.json"))).toEqual(analysis);
-  expect(readFileSync(report, "utf8")).toContain("A draft was requested.");
+  const read = (file: string) => readFileSync(join(dirname(report), file), "utf8");
+  const savedAnalysis: unknown = JSON.parse(read("analysis.json"));
+  const trace: unknown = JSON.parse(read("trace.json"));
+  return { invocation: codex.invocation(), html: read("report.html"), savedAnalysis, trace };
+}
 
-  const invocation = codex.invocation();
+const draftRequested = analysisCiting("TASK", "A draft was requested.");
+const estimatesShown = analysisCiting(
+  "C.R1.L12-13",
+  "Issue summaries include remaining estimates.",
+);
+
+test("a generated Analysis is saved as returned and shown in the report", async () => {
+  const { savedAnalysis, html } = await generate(["--codex"], draftRequested);
+
+  expect(savedAnalysis).toEqual(draftRequested);
+  expect(html).toContain("A draft was requested.");
+  expect(html).toContain("Codex CLI");
+});
+
+test("the trace keeps the prompt, the duration and every event", async () => {
+  const { invocation, trace } = await generate(["--codex"], draftRequested);
+
+  expect(trace).toMatchObject({ prompt: invocation.prompt, events });
+  expect(trace).toHaveProperty("elapsedMs", expect.any(Number));
+});
+
+test("the analyst receives the Baseline Records with the Goal and a guide to them", async () => {
+  const { invocation } = await generate(["--codex"], draftRequested);
+
   expect(invocation).toHaveProperty("records", harbor.records);
   expect(invocation.prompt).toContain(harbor.goal);
   expect(invocation.prompt).toContain(harbor.recordGuide);
-  expect(invocation.prompt).not.toContain("R4.REF");
+});
 
-  const trace = read(join(dirname(report), "trace.json"));
-  expect(trace).toHaveProperty("prompt", invocation.prompt);
-  expect(trace).toHaveProperty("elapsedMs", expect.any(Number));
-  expect(trace).toHaveProperty("events", events);
+test("the prompt never points the analyst to Evidence from the saved Analysis", async () => {
+  const { invocation } = await generate(["--codex"], draftRequested);
+
+  expect(invocation.prompt).not.toContain("R4.REF");
 });
 
 test("the CLI explains how to enable generation when Codex is missing", async () => {
@@ -61,22 +85,32 @@ test.each(failedTurns)("does not publish a report after %s", async (_case, reply
   expect(existsSync(reports)).toBe(false);
 });
 
-test("compare gives the analyst the two Investigations and intended effect without the sample", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "comparison-"));
-  const analysis = analysisCiting("C.R1.L12-13", "Issue summaries include remaining estimates.");
-  const codex = installCodex(dir.path, { result: JSON.stringify(analysis) });
-  const report = await run(["compare", "--codex"], dir.path);
-  const invocation = codex.invocation();
+test("compare gives the analyst both Investigations, the Goal and the intended effect", async () => {
+  const { invocation } = await generate(["compare", "--codex"], estimatesShown);
+
   expect(invocation).toHaveProperty("records", harborComparison.records);
-  expect(invocation.prompt).toContain(harborComparison.comparison.intent);
   expect(invocation.prompt).toContain(harbor.goal);
+  expect(invocation.prompt).toContain(harborComparison.comparison.intent);
+});
+
+test("compare asks the analyst to weigh the work of each Run without pairing Runs", async () => {
+  const { invocation } = await generate(["compare", "--codex"], estimatesShown);
+
   expect(invocation.prompt).toContain("not paired");
   expect(invocation.prompt).toContain("distinct issues");
+});
+
+test("compare never hints at what the saved Comparison found", async () => {
+  const { invocation } = await generate(["compare", "--codex"], estimatesShown);
+
   expect(invocation.prompt).not.toMatch(/PLT-43|142|B\.R5|C\.R4/);
-  const html = readFileSync(report, "utf8");
+});
+
+test("a generated Comparison shows the Change, its intended effect and the cited response", async () => {
+  const { html } = await generate(["compare", "--codex"], estimatesShown);
+
   expect(html).toContain(harborComparison.comparison.change);
   expect(html).toContain(harborComparison.comparison.intent);
   expect(html).toContain("remainingEstimate");
   expect(html).toContain("Codex CLI");
-  expect(read(join(dirname(report), "trace.json"))).toHaveProperty("prompt", invocation.prompt);
 });

@@ -25,7 +25,6 @@ export const text = defineStrictRecipe({
       emphasis: { fontWeight: "medium", color: "text.default" },
       record: { textStyle: "record.13" },
     },
-    // Figures that line up, for counts, durations and anything compared.
     numeric: { true: { fontVariantNumeric: "tabular-nums" } },
   },
 });

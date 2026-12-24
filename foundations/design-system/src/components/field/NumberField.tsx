@@ -69,7 +69,6 @@ export function NumberField({
   step = 1,
   ...control
 }: NumberFieldProps) {
-  // As many decimal places as the step has, so typing can't add more.
   const decimals = String(step).split(".")[1]?.length ?? 0;
   return (
     <Frame label={label} description={description} error={error} name={name} disabled={disabled}>

@@ -14,7 +14,6 @@ import { primitiveColors } from "./primitive-colors.ts";
 
 type Role = (typeof roles)[number];
 
-// A wash, such as hover, mixes a share of a color into whatever is beneath it.
 const washPattern = /^color-mix\(in srgb, (\{[^}]+\}) (\d+)%, transparent\)$/u;
 const washIn = (role: Role, theme: "light" | "dark") => {
   const match = washPattern.exec(valueIn(role, theme));
@@ -22,7 +21,6 @@ const washIn = (role: Role, theme: "light" | "dark") => {
 };
 const isWash = (role: Role) => washIn(role, "light") !== null;
 
-// What a wash, such as hover, can sit on.
 const underWash = named([
   "surface.page",
   "surface.panel",
@@ -44,7 +42,6 @@ const pairs = requirements.flatMap(({ foreground, background, minimum, besideWas
   );
 });
 
-// A role's color, or the color a wash mixes in.
 const colorOf = (role: Role, theme: "light" | "dark") =>
   washIn(role, theme)?.color ?? resolve(valueIn(role, theme));
 
@@ -61,7 +58,6 @@ describe("conversion", () => {
   test("matches the luminance of white, black and an sRGB primary", () => {
     expect(luminance("oklch(1 0 0)")).toBeCloseTo(1, 4);
     expect(luminance("oklch(0 0 0)")).toBeCloseTo(0, 4);
-    // sRGB red, #ff0000, has a WCAG luminance of 0.2126.
     expect(luminance("oklch(0.627955 0.257683 29.2339)")).toBeCloseTo(0.2126, 3);
   });
 
@@ -149,15 +145,13 @@ function darkLuminance(path: string): number {
   return luminance(resolve(valueIn(role, "dark")));
 }
 
-// Shadows barely show in dark, so a button's fill alone raises it in a dialog.
+// Shadows barely show in dark.
 test("in dark, a button's fill is lighter than a dialog's", () => {
   const fill = darkLuminance;
   expect(fill("surface.button")).toBeGreaterThan(fill("surface.raised"));
   expect(fill("surface.buttonHover")).toBeGreaterThan(fill("surface.button"));
 });
 
-// The roles the spark could be mistaken for: Friction's interpretation, which
-// shares its family, and an error, which shares its warmth.
 const lookalikes = ["interpretation.text", "error.text", "error.edge", "destructive"];
 
 test.each(["light", "dark"] as const)(

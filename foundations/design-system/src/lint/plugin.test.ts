@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "vite-plus/test";
 import plugin from "./plugin.ts";
 
-// The workspace's lint configuration names the rules it turns on by the plugin's name.
 const configured = [
   ...readFileSync(new URL("../../../../vite.config.ts", import.meta.url), "utf8").matchAll(
     /"design-system\/([a-z-]+)"/gu,

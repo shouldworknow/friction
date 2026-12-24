@@ -2,20 +2,12 @@ import type { KeyboardEvent } from "react";
 
 import { actionFor } from "../shortcut/match.ts";
 
-/*
- * Moving through a tree of objects and arrays from the keyboard, as a
- * shortcut beside Tab: each stays the browser's own disclosure, and keeps
- * its stop for Tab.
- */
-
-// The object or array a row opens and closes.
 const branchOf = (control: Element) =>
   control.localName === "summary" && control.parentElement instanceof HTMLDetailsElement
     ? control.parentElement
     : null;
 
-// Whether every object and array around a control is open, whether or not
-// it has finished growing into place.
+// Reads `open` rather than visibility, which contents that just opened don't have yet.
 function isShown(control: HTMLElement) {
   let around = (branchOf(control) ?? control).parentElement?.closest("details");
   while (around) {
@@ -25,12 +17,9 @@ function isShown(control: HTMLElement) {
   return true;
 }
 
-// What can be focused in the tree and is shown: each object's and array's
-// row, and the buttons that show more members.
 const shownIn = (tree: HTMLElement) =>
   [...tree.querySelectorAll<HTMLElement>("summary, button")].filter(isShown);
 
-// The row of the object or array a control sits within.
 const rowAround = (element: Element | null | undefined) =>
   element?.closest("details")?.querySelector<HTMLElement>(":scope > summary");
 
@@ -43,9 +32,7 @@ function step(tree: HTMLElement, control: HTMLElement, by: number) {
   move(tree, (shown) => shown.indexOf(control) + by);
 }
 
-// Focuses a control, or, if what's around it has only just opened and
-// can't take focus yet, as soon as it can, a frame or two later, unless
-// focus has moved on meanwhile.
+// Contents that just opened can't take focus until a frame or two later.
 function focusSoon(control: HTMLElement, frames = 10) {
   const from = document.activeElement;
   control.focus();
@@ -55,8 +42,6 @@ function focusSoon(control: HTMLElement, frames = 10) {
   });
 }
 
-// Opens a closed object or array, or moves to the first thing in an open
-// one, staying put if it holds only values.
 function inward(control: HTMLElement) {
   const branch = branchOf(control);
   if (branch === null) return;
@@ -70,14 +55,12 @@ function inward(control: HTMLElement) {
   if (first) focusSoon(first);
 }
 
-// Closes an open object or array, or moves to the one around it.
 function outward(control: HTMLElement) {
   const branch = branchOf(control);
   if (branch?.open) {
     branch.open = false;
     return;
   }
-  // A row's is around its own branch; a button's, the branch it's in.
   rowAround(branch === null ? control : branch.parentElement)?.focus();
 }
 

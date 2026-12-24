@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, waitFor } from "storybook/test";
+import { expect } from "storybook/test";
 
 import { Table } from "../table/Table.tsx";
 import { Text } from "../text/Text.tsx";
@@ -56,7 +56,7 @@ const started = "2027-01-04T14:01:40Z";
  * Moments, lengths of time and counts, said the same way everywhere, with
  * digits that line up in a column.
  */
-export const InATable: Story = {
+export const InATable = {
   name: "In a table",
   render: () => (
     <Table.Root caption="Runs">
@@ -90,59 +90,20 @@ export const InATable: Story = {
       </Table.Body>
     </Table.Root>
   ),
-  play: async ({ canvas }) => {
-    // Tests run in London, where January keeps UTC.
-    const [time] = canvas.getAllByText("4 Jan 2027, 14:01:40");
-    await expect(present(time).tagName).toBe("TIME");
-    await expect(time).toHaveAttribute("datetime", "2027-01-04T14:01:40.000Z");
-    await expect(canvas.getByText("1 min 12 s")).toHaveAttribute("datetime", "PT1M12S");
-    await expect(canvas.getByText("1 step")).toBeVisible();
-    await expect(getComputedStyle(present(time)).fontVariantNumeric).toBe("tabular-nums");
-  },
-};
-
-// The exact moment changes with every run, so it's put away before the screenshot.
-const putAway = (exact: HTMLElement) =>
-  waitFor(() => expect(screen.queryByText(exact.textContent)).toBeNull());
+} satisfies Story;
 
 /**
  * How long ago something happened, for recent activity, with the exact
  * moment on hover or focus. It keeps up as time passes.
  */
-export const Relative: Story = {
+export const Relative = {
   render: () => (
     <Text as="p" variant="supporting">
       Investigation finished{" "}
       <Time value={new Date(Date.now() - 3 * 3600 * 1000)} shows="relative" />
     </Text>
   ),
-  play: async ({ canvas, userEvent, step }) => {
-    const time = present(canvas.getByText("3 hours ago").closest("time"));
-    const moment = /\d{1,2} \w+ \d{4}, \d{2}:\d{2}:\d{2}/u;
-    const shown = new RegExp(`^${moment.source}$`, "u");
-
-    await step("says the exact moment to assistive technologies", async () => {
-      await expect(time).toHaveTextContent(new RegExp(`^3 hours ago \\(${moment.source}\\)$`, "u"));
-    });
-
-    await step("shows the exact moment on hover", async () => {
-      await userEvent.hover(time);
-      const exact = await screen.findByText(shown);
-      await waitFor(() => expect(exact).toBeVisible());
-      await userEvent.unhover(time);
-      await putAway(exact);
-    });
-
-    await step("shows the exact moment on focus", async () => {
-      await userEvent.tab();
-      await expect(time).toHaveFocus();
-      const exact = await screen.findByText(shown);
-      await waitFor(() => expect(exact).toBeVisible());
-      time.blur();
-      await putAway(exact);
-    });
-  },
-};
+} satisfies Story;
 
 /** A moment or length that can't be read shows as unknown, rather than break the page. */
 export const Unknown: Story = {

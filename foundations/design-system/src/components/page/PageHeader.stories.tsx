@@ -73,7 +73,6 @@ const pages: Record<string, { title: string; trail: { label: string; href: strin
   "/investigations/checkout": { title: "Checkout timeouts", trail: [] },
 };
 
-// An application with a router: once a new page shows, it focuses the page's heading.
 function Application() {
   const [path, setPath] = useState("/investigations/checkout/runs");
   const heading = useRef<HTMLElement>(null);

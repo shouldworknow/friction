@@ -2,7 +2,6 @@ import base from "@pandacss/preset-base";
 
 import { ancestors, isNode, keyName } from "./nodes.ts";
 
-// Panda's utility groups for arranging elements, rather than styling them.
 const layoutGroups = new Set([
   "Display",
   "Position",
@@ -14,7 +13,6 @@ const layoutGroups = new Set([
   "Height",
   "Container",
 ]);
-// Layout properties outside those groups, or that Panda has no utility for.
 const layoutCss = [
   "boxSizing",
   "isolation",
@@ -36,7 +34,7 @@ const layoutCss = [
   "placeSelf",
 ];
 
-// Panda's Scroll group also holds scrollbar colors, so only these prefixes.
+// Panda's Scroll group also holds scrollbar colors.
 const scrollOffset = /^scroll(Margin|Padding)/u;
 
 /**
@@ -60,7 +58,6 @@ export function checkStyleProperty(property: Property): string | undefined {
   const name = keyName(property);
   if (name === undefined)
     return property.computed === true ? `Write style keys literally. ${uncheckable}` : undefined;
-  // Conditions, selectors and at-rules nest layout properties.
   if (/^[_&@[:]/u.test(name) || name === "base" || layoutProperties.has(name)) return undefined;
   return `${name} isn't a layout property. ${advice}`;
 }
@@ -127,7 +124,6 @@ export function featureStyles<
   };
 }
 
-// Whether a property is in the arguments of the nearest call, css() or css.raw().
 function inCss(property: { parent?: unknown }): boolean {
   for (const node of ancestors(property)) {
     if (node.type === "CallExpression") return calleeName(node["callee"]) === "css";
@@ -135,7 +131,6 @@ function inCss(property: { parent?: unknown }): boolean {
   return false;
 }
 
-// The function a callee names: `css` for css(), css.raw() and P.css().
 function calleeName(callee: unknown): string | undefined {
   if (!isNode(callee)) return undefined;
   if (callee.type === "MemberExpression") {

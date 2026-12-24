@@ -2,11 +2,14 @@ import { isDeepStrictEqual } from "node:util";
 import { changeAssessmentRequest, type AnalysisInput } from "@friction/analysis";
 import { loadComparisonSources, type loadCompleted } from "../execution/records.ts";
 import { goal } from "../scenarios/cycle-planning.ts";
-import { liveRecordGuide, qualifyRecords, reviewRuns } from "./live.ts";
+import { liveRecordGuide, reviewRuns } from "./live.ts";
+import { qualifyRecords } from "./record-links.ts";
 
 type ChangeContext = { change: string; intent: string | undefined; finding: string | undefined };
 export type Investigation = ReturnType<typeof prepareInvestigation>;
 export type ConditionWarning = { label: string; ids: string[] };
+
+export type LiveComparison = ReturnType<typeof liveComparison>;
 
 export function liveComparison(baselineDir: string, afterDir: string, context: ChangeContext) {
   const sources = loadComparisonSources(baselineDir, afterDir);
@@ -42,54 +45,53 @@ function prepareInvestigation(
   prefix: string,
   label: string,
 ) {
-  return {
-    prefix,
-    label,
-    runs: reviewRuns(source),
-    records: qualifyRecords(source.records, prefix),
-  };
+  const records = qualifyRecords(source.records, prefix);
+  const runs = reviewRuns({ records, count: source.count }, prefix);
+  return { prefix, label, records, runs };
 }
 
+type Investigations = readonly [Investigation, Investigation];
+
 function compareStartingConditions(
-  investigations: readonly [Investigation, Investigation],
+  investigations: Investigations,
   records: AnalysisInput["records"],
-) {
+): ConditionWarning[] {
   const [baseline, after] = investigations;
-  const warnings: ConditionWarning[] = [];
+  const warnings = startingConditions(investigations)
+    .map((condition) => checkCondition(condition, records))
+    .filter((warning) => warning !== undefined);
 
-  function check(label: string, ids: string[]) {
-    const missing = ids.filter((id) => !Object.hasOwn(records, id));
-    if (missing.length) {
-      const present = ids.filter((id) => Object.hasOwn(records, id));
-      warnings.push({ label: `${label} (Missing ${missing.join(", ")})`, ids: present });
-      return;
-    }
+  if (baseline.runs.length === after.runs.length) return warnings;
+  return [{ label: "Run count", ids: [] }, ...warnings];
+}
 
-    const [first, ...others] = ids.map((id) => records[id]);
-    if (others.some((record) => !isDeepStrictEqual(record, first))) {
-      warnings.push({ label, ids });
-    }
-  }
-
-  if (baseline.runs.length !== after.runs.length) {
-    warnings.push({ label: "Run count", ids: [] });
-  }
-
+function startingConditions(investigations: Investigations) {
   const shared = (key: string) => investigations.map(({ prefix }) => prefix + key);
-  check("Planning request", shared("TASK"));
-  check("Reflection instructions", shared("FOLLOWUP"));
-  check("Actor model", shared("MODEL"));
-  check("Execution limits", shared("LIMITS"));
-
   const perRun = (key: string) =>
-    investigations.flatMap(({ runs, prefix }) =>
-      runs.map((run) => `${prefix}R${run.number}.${key}`),
-    );
-  check("Starting state", perRun("BEFORE"));
-  check("Advertised interface", perRun("INTERFACE"));
-  check("Initial request settings", perRun("REQUEST1"));
+    investigations.flatMap(({ runs }) => runs.map((run) => run.prefix + key));
 
-  return warnings;
+  return [
+    { label: "Planning request", ids: shared("TASK") },
+    { label: "Reflection instructions", ids: shared("FOLLOWUP") },
+    { label: "Actor model", ids: shared("MODEL") },
+    { label: "Execution limits", ids: shared("LIMITS") },
+    { label: "Starting state", ids: perRun("BEFORE") },
+    { label: "Advertised interface", ids: perRun("INTERFACE") },
+    { label: "Initial request settings", ids: perRun("REQUEST1") },
+  ];
+}
+
+function checkCondition(
+  { label, ids }: { label: string; ids: string[] },
+  records: AnalysisInput["records"],
+): ConditionWarning | undefined {
+  const present = ids.filter((id) => Object.hasOwn(records, id));
+  const missing = ids.filter((id) => !Object.hasOwn(records, id));
+  if (missing.length) return { label: `${label} (Missing ${missing.join(", ")})`, ids: present };
+
+  const [first, ...others] = ids.map((id) => records[id]);
+  const identical = others.every((record) => isDeepStrictEqual(record, first));
+  return identical ? undefined : { label, ids };
 }
 
 function describeConditions(identicalRecords: boolean, warnings: ConditionWarning[]) {

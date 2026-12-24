@@ -1,7 +1,6 @@
 import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-// Forced colors drop fills but paint every border, so a transparent edge
-// shows the bar there.
+// Forced colors drop the fill and show borders instead.
 const edge = { borderWidth: "thin", borderStyle: "solid", borderColor: "transparent" } as const;
 
 export const progress = defineStrictSlotRecipe({
@@ -13,7 +12,6 @@ export const progress = defineStrictSlotRecipe({
     header: { display: "flex", justifyContent: "space-between", gap: "4" },
     label: { textStyle: "label.13", color: "text.default" },
     value: { color: "text.muted", fontVariantNumeric: "tabular-nums" },
-    // Four pixels high inside its edge, which Base UI gives the indicator too.
     track: {
       ...edge,
       boxSizing: "content-box",
@@ -21,12 +19,10 @@ export const progress = defineStrictSlotRecipe({
       overflow: "hidden",
       borderRadius: "sm",
       background: "progress.track",
-      // While how much is done isn't known, it pulses gently, and stays still
-      // with reduced motion.
       "[data-indeterminate] > &": { animation: "skeleton" },
     },
     indicator: {
-      // Edges above and below only, so nothing shows at none done.
+      // Edges above and below only, since side edges would show even at none done.
       borderBlockWidth: "progress",
       borderBlockStyle: "solid",
       borderColor: "transparent",

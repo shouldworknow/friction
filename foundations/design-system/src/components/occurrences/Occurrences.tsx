@@ -26,10 +26,9 @@ export interface OccurrencesProps {
   aligned?: boolean;
 }
 
-// Each is a square: filled where it showed something, outlined where it didn't.
-const square = 8;
+const squareSize = 8;
 const gap = 2;
-// Past this many, squares grow too wide to compare at a glance, so the count stands alone.
+
 export const mostSquares = 10;
 
 const list = new Intl.ListFormat(locale, { type: "conjunction" });
@@ -106,26 +105,33 @@ function Squares({
   label: string | undefined;
   className: string | undefined;
 }) {
-  const width = occurrences.length * square + (occurrences.length - 1) * gap;
+  const width = occurrences.length * squareSize + (occurrences.length - 1) * gap;
   return (
     <svg
       {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
-      viewBox={`0 0 ${width} ${square}`}
+      viewBox={`0 0 ${width} ${squareSize}`}
       width={width}
-      height={square}
+      height={squareSize}
       className={className}
     >
       {occurrences.map((shown, index) => {
-        const x = index * (square + gap);
+        const x = index * (squareSize + gap);
         return shown ? (
-          <rect key={index} x={x} width={square} height={square} rx={1.5} fill="currentColor" />
+          <rect
+            key={index}
+            x={x}
+            width={squareSize}
+            height={squareSize}
+            rx={1.5}
+            fill="currentColor"
+          />
         ) : (
           <rect
             key={index}
             x={x + 0.5}
             y={0.5}
-            width={square - 1}
-            height={square - 1}
+            width={squareSize - 1}
+            height={squareSize - 1}
             rx={1}
             fill="none"
             stroke="currentColor"

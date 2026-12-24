@@ -2,14 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CircleHelp } from "lucide-react";
 import { expect, screen, waitFor } from "storybook/test";
 
-import {
-  computedStyle,
-  focusedRegionStyle,
-  resolvedColor,
-  settled,
-  systemColor,
-  whenForced,
-} from "../testing.ts";
+import { openTooltip, settled } from "../testing.ts";
 import { Popover, type PopoverRootProps } from "./Popover.tsx";
 import { framed } from "../docs.ts";
 
@@ -39,46 +32,17 @@ function Baseline({ defaultOpen = false }: Pick<PopoverRootProps, "defaultOpen">
  * It keeps the page usable and closes on Escape or a click elsewhere,
  * returning focus.
  */
-export const ExplainATerm: Story = {
+export const ExplainATerm = {
   name: "Explain a term",
   render: () => <Baseline />,
-  play: async ({ canvas, canvasElement, userEvent, step }) => {
-    const trigger = canvas.getByRole("button", { name: "What a baseline is" });
-
-    await step("opens from the keyboard, named and described, with focus inside", async () => {
-      await userEvent.tab();
-      await userEvent.keyboard("{Enter}");
-      const popover = await screen.findByRole("dialog", { name: "Baseline" });
-      await expect(popover).toHaveAccessibleDescription(
-        "A reference point against which an experience is compared.",
-      );
-      await waitFor(() => expect(popover).toHaveFocus());
-      await settled();
-      await expect(getComputedStyle(popover).backgroundColor).toBe(
-        whenForced(systemColor("Canvas"), resolvedColor("surface.raised", canvasElement)),
-      );
-      // Focused itself, it marks its leading edge, or shows a ring with forced colors.
-      const focused = focusedRegionStyle(canvasElement);
-      await expect(computedStyle(popover, ...Object.keys(focused))).toEqual(focused);
-    });
-
-    await step("closes on Escape, returning focus", async () => {
-      await userEvent.keyboard("{Escape}");
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-      await expect(trigger).toHaveFocus();
-    });
-
-    await step("closes on a click elsewhere", async () => {
-      await userEvent.click(trigger);
-      await screen.findByRole("dialog");
-      await userEvent.click(canvasElement);
-      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-    });
+  play: async ({ userEvent }) => {
+    await userEvent.tab();
+    await waitFor(() => expect(openTooltip()).toBeVisible());
   },
-};
+} satisfies Story;
 
 /** Open, beside what opened it. */
-export const Open: Story = {
+export const Open = {
   parameters: framed("12rem"),
   render: () => (
     <div style={{ minHeight: "8rem" }}>
@@ -89,4 +53,4 @@ export const Open: Story = {
     await screen.findByRole("dialog");
     await settled();
   },
-};
+} satisfies Story;

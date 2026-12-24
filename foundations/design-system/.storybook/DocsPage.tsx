@@ -47,14 +47,12 @@ export function DocsPage() {
   );
 }
 
-// Docs pages set their text in Friction's typefaces.
 const fonts = { fontBase: token("fonts.sans"), fontCode: token("fonts.mono") };
 const themes = {
   light: create({ base: "light", ...fonts }),
   dark: create({ base: "dark", ...fonts }),
 };
 
-// Dark when the theme toolbar says so, or when it follows a dark system setting.
 function isDark(): boolean {
   const theme = document.documentElement.dataset["theme"];
   if (theme) return theme === "dark";

@@ -1,9 +1,3 @@
-/**
- * How figures read: lengths of time, counts and moments. In one place, so
- * every view says them the same way. Day before month and a 24-hour clock,
- * in English, for now.
- */
-// Fields that take numbers read and write them this way too.
 export const locale = "en-GB";
 
 const second = 1000;
@@ -18,7 +12,6 @@ interface FormattedDuration {
   iso: string;
 }
 
-// The exact length, for machines, such as "PT1H1M1S" or "PT4.249S".
 function isoDuration(milliseconds: number): string {
   const whole = Math.round(milliseconds);
   const [h, m] = [Math.floor(whole / hour), Math.floor((whole % hour) / minute)];
@@ -27,7 +20,6 @@ function isoDuration(milliseconds: number): string {
   return `PT${parts}`;
 }
 
-// What people read, as precise as helps.
 function durationText(milliseconds: number): string {
   if (Math.round(milliseconds) < second) return `${Math.round(milliseconds)} ms`;
   const tenths = Math.round(milliseconds / 100) / 10;
@@ -101,7 +93,6 @@ export function formatTime(moment: Date, shows: MomentShown, timeZone?: string):
   return dateFormat({ ...shownParts[shows], timeZone }, `${shows} ${timeZone}`).format(moment);
 }
 
-// The day a moment falls on in a time zone, as days since 1970.
 function calendarDay(moment: Date, timeZone?: string): number {
   const parts = dateFormat(
     { year: "numeric", month: "numeric", day: "numeric", timeZone },

@@ -6,7 +6,6 @@ import { Shortcut } from "../shortcut/Shortcut.tsx";
 
 const styles = tooltip();
 
-// How long the pointer rests on a control before its tooltip opens.
 const delay = 400;
 
 interface TooltipProps {

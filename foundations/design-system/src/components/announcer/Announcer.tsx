@@ -14,7 +14,6 @@ import { announcer } from "../../../styled-system/recipes";
 
 const styles = announcer();
 
-// Long enough to be read, after which nobody browsing the page comes across a stale message.
 export const announcedFor = 5000;
 
 export interface AnnounceOptions {
@@ -31,11 +30,10 @@ const AnnounceContext = createContext<Announce | null>(null);
 
 interface Message {
   text: string;
-  // Each message is a new node, so a repeated message is announced again.
+  // A new key makes a new node, so a repeated message is announced again.
   key: number;
 }
 
-/** A message that clears itself a while after it's announced. */
 function useMessage(): [Message, Dispatch<SetStateAction<Message>>] {
   const [message, setMessage] = useState<Message>({ text: "", key: 0 });
   useEffect(() => {
@@ -91,9 +89,9 @@ export function Announcer({ children }: AnnouncerProps) {
     },
     [setPolite, setUrgent],
   );
-  // The regions are there from the start, so what's added to them is announced.
-  // They close the page, apart from its content, and `aria-live` keeps them
-  // heard while a modal dialog hides the rest of it.
+
+  // Only what's added to a region already in the page is announced. Though the roles imply
+  // `aria-live`, stating it keeps the regions heard while a modal dialog hides the page.
   return (
     <AnnounceContext value={announce}>
       {children}

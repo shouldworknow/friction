@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useAnnounce } from "../announcer/Announcer.tsx";
 import { Button } from "../button/Button.tsx";
 
-// How long a copy's result shows, before the button reads as ready again.
 export const resultFor = 2000;
 
 export interface CopyButtonProps {
@@ -18,7 +17,7 @@ export interface CopyButtonProps {
 
 interface Result {
   outcome: "ready" | "copied" | "failed";
-  // Each copy is a new result, so a second one shows for its full time.
+  // Makes each copy a new result, so a second one shows for its full time.
   attempt: number;
 }
 

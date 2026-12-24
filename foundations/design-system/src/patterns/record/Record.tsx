@@ -30,8 +30,6 @@ export interface RecordProps {
 
 const styles = record();
 
-// Longer text shows this many lines, or this many characters of a long
-// line, until a person shows the rest.
 export const linesShown = 12;
 export const charactersShown = 2000;
 
@@ -74,15 +72,14 @@ export const charactersShown = 2000;
  */
 export function Record({ label, origin, format = "text", children }: RecordProps) {
   return (
-    // Named after its caption, which not every assistive technology does
-    // unprompted, with its origin in full rather than as shown.
+    // Not every assistive technology names a figure after its caption.
     <figure aria-label={origin ? `${label}, ${origin.name}` : label} className={styles.root}>
       <figcaption className={styles.caption}>
         <span>
           <span className={styles.label}>{label}</span>
           {origin && (
             <>
-              {/* A space, so the caption copies as it reads. */}{" "}
+              {/* The space separates the words when copied. */}{" "}
               <span className={styles.origin}>
                 {origin.href === undefined ? (
                   `(${origin.label})`
@@ -104,7 +101,6 @@ export function Record({ label, origin, format = "text", children }: RecordProps
   );
 }
 
-// Shows as text when it isn't JSON, such as a truncated response.
 function Json({ json, label }: { json: string; label: string }) {
   const node = useMemo(() => parseJson(json), [json]);
   return node === null ? <Text text={json} /> : <JsonTree node={node} label={label} />;
@@ -142,8 +138,6 @@ function Text({ text }: { text: string }) {
   );
 }
 
-// Where shown text ends: after its first lines, or partway through a long
-// line. Nothing when a little more would show it all.
 function shownUntil(text: string): number | null {
   let end = -1;
   for (let line = 0; line < linesShown && end < charactersShown; line += 1) {

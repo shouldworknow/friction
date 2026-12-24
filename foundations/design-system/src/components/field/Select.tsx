@@ -83,7 +83,6 @@ export function Select<Value extends string>({
   );
 }
 
-// The options, in a popup beneath the field that scrolls when they're many.
 function Options<Value extends string>({ choices }: { choices: readonly Option<Value>[] }) {
   return (
     <BaseSelect.Portal>

@@ -9,7 +9,7 @@ export type JsonNode =
   | { kind: "string"; source: string; value: string }
   | { kind: "number" | "boolean" | "null"; source: string };
 
-// Deeper than any captured value, and shallow enough not to overflow.
+// Deeper nesting could overflow the stack.
 const deepest = 256;
 
 const literals = { true: "boolean", false: "boolean", null: "null" } as const;
@@ -75,7 +75,6 @@ class Reader {
     return { kind: "array", items: this.#sequence("]", () => this.value(depth + 1)) };
   }
 
-  // The members between an opening bracket and `close`, separated by commas.
   #sequence<Member>(close: "}" | "]", member: () => Member): Member[] {
     this.#at += 1;
     this.skipSpace();
@@ -92,16 +91,14 @@ class Reader {
   #string(): { kind: "string"; source: string; value: string } {
     const start = this.#at;
     this.#expect('"');
-    // Character by character, since a pattern overflows on long strings.
+    // A pattern would overflow the stack on long strings.
     while (!this.#take('"')) this.#character();
     const source = this.text.slice(start, this.#at);
-    // The source is valid JSON, so the platform decodes its escapes.
     const value: unknown = JSON.parse(source);
     if (typeof value !== "string") throw new Invalid();
     return { kind: "string", source, value };
   }
 
-  // One character of a string, or an escape: never a control character.
   #character(): void {
     const next = this.text[this.#at];
     if (next === undefined || next < " ") throw new Invalid();
