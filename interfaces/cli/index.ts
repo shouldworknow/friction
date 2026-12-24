@@ -3,13 +3,14 @@ import { importCommand } from "./import/client.ts";
 import type { Ask } from "./terminal.ts";
 import { accessCommand, isAccessCommand } from "./access/client.ts";
 import { Effect } from "effect";
+import { type Output, trustedLines } from "./output.ts";
 import { shellQuote, type CliSettings } from "./commands.ts";
 import { commandName, isWorkspaceCommand, workspaceCommand } from "./workspaces/client.ts";
 
 export type { CliSettings } from "./commands.ts";
 
 export function help(cliPath: string) {
-  return `Usage: vp run friction [--dev] <command> from the Friction checkout
+  return trustedLines(`Usage: vp run friction [--dev] <command> from the Friction checkout
 From another project, use
   ${shellQuote(process.execPath)} ${shellQuote(cliPath)} [--dev] <command>
 
@@ -34,7 +35,7 @@ MCP access and setup
   access status <client> [--workspace <name>]    Check a grant and its credential
   mcp headers [--client <name>] [--workspace <name>]  Supply private headers to MCP (default codex)
 
-Start the development server with vp run dev from the Friction checkout. Use --dev for its CLI commands.`;
+Start the development server with vp run dev from the Friction checkout. Use --dev for its CLI commands.`);
 }
 
 const command = Effect.fn(function* (
@@ -47,23 +48,30 @@ const command = Effect.fn(function* (
   const [action] = args;
   if (action === "serve" && args.length === 1) {
     const { url, stopped } = yield* settings.start();
-    console.log("Friction is listening at " + url.href);
+    console.log(`Friction is listening at ${url.href}`);
     return yield* stopped;
   }
   const name = commandName(args);
   if (name === "sources") return yield* sourcesCommand(settings, cwd, args, usage, ask);
   if (name === "import") return yield* importCommand(settings, cwd, args, usage, ask);
-  if (isAccessCommand(args)) return yield* accessCommand(settings, cwd, args, usage);
+  if (isAccessCommand(args)) return trustedLines(yield* accessCommand(settings, cwd, args, usage));
   if (isWorkspaceCommand(action)) return yield* workspaceCommand(settings, cwd, args, usage);
   return yield* Effect.fail(usage);
 });
 
-export function execute(settings: CliSettings, cwd: string, args: readonly string[], ask?: Ask) {
+export function execute(
+  settings: CliSettings,
+  cwd: string,
+  args: readonly string[],
+  ask?: Ask,
+): Effect.Effect<Output, Output> {
   return Effect.scoped(command(settings, cwd, args, ask)).pipe(
     Effect.mapError((error) =>
-      typeof error === "string"
-        ? error
-        : "Could not access the local Workspace. Check the database and retry.",
+      trustedLines(
+        typeof error === "string"
+          ? error
+          : "Could not access the local Workspace. Check the database and retry.",
+      ),
     ),
   );
 }

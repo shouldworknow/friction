@@ -29,7 +29,7 @@ function fingerprint(directory: string) {
   const checksums = Object.fromEntries(
     files.map((file) => [file, hash("sha256", readFileSync(join(directory, file)))]),
   );
-  return JSON.stringify({ format: 1, skill: name, files: checksums }) + "\n";
+  return `${JSON.stringify({ format: 1, skill: name, files: checksums })}\n`;
 }
 
 function stageBundle(bundle: string, next: string) {
@@ -74,15 +74,13 @@ function publish(bundle: string, target: string, next: string, previous: string)
   const expected = stageBundle(bundle, next);
   if (!stat(target)) {
     renameSync(next, target);
-    return "Installed the Investigation skill at " + target;
+    return `Installed the Investigation skill at ${target}`;
   }
   const status = checkInstallation(target, expected);
-  if (status === "current") return "The Investigation skill is up to date at " + target;
+  if (status === "current") return `The Investigation skill is up to date at ${target}`;
   if (status === "conflict")
     throw new InstallError(
-      "Kept the modified or unfamiliar installation at " +
-        target +
-        ". Review it and move it outside the skills directory before retrying.",
+      `Kept the modified or unfamiliar installation at ${target}. Review it and move it outside the skills directory before retrying.`,
     );
   renameSync(target, previous);
   try {
@@ -94,26 +92,22 @@ function publish(bundle: string, target: string, next: string, previous: string)
     if (!stat(target)) renameSync(previous, target);
     throw error;
   }
-  return "Updated the Investigation skill at " + target;
+  return `Updated the Investigation skill at ${target}`;
 }
 
 function install(bundle: string, root: string) {
   const target = join(root, name);
-  const work = join(root, "." + name + ".install");
+  const work = join(root, `.${name}.install`);
   const next = join(work, "next");
   const previous = join(work, "previous");
   if (stat(root)?.isSymbolicLink())
     throw new InstallError(
-      "Cannot install through a symbolic link at " +
-        root +
-        ". Choose a Codex home with a regular skills directory.",
+      `Cannot install through a symbolic link at ${root}. Choose a Codex home with a regular skills directory.`,
     );
   mkdirSync(root, { recursive: true, mode: 0o700 });
   if (stat(work))
     throw new InstallError(
-      "Another installation may be in progress. If it has stopped, review and move " +
-        work +
-        " outside the skills directory before retrying.",
+      `Another installation may be in progress. If it has stopped, review and move ${work} outside the skills directory before retrying.`,
     );
   mkdirSync(work, { mode: 0o700 });
   let result;
@@ -123,11 +117,7 @@ function install(bundle: string, root: string) {
     // Never clean up the only remaining copy if restoration failed.
     if (stat(previous))
       throw new InstallError(
-        "Could not restore the Investigation skill at " +
-          target +
-          ". Recover your previous installation from " +
-          previous +
-          " before retrying.",
+        `Could not restore the Investigation skill at ${target}. Recover your previous installation from ${previous} before retrying.`,
       );
     rmSync(work, { recursive: true });
     throw error;
@@ -135,12 +125,7 @@ function install(bundle: string, root: string) {
   try {
     rmSync(work, { recursive: true });
   } catch {
-    return (
-      result +
-      ". Cleanup failed. Review and move " +
-      work +
-      " outside the skills directory before the next update"
-    );
+    return `${result}. Cleanup failed. Review and move ${work} outside the skills directory before the next update`;
   }
   return result;
 }
@@ -159,12 +144,10 @@ export function codexHome() {
 export function installSkill(bundle: string, home = codexHome()) {
   const root = join(home ?? join(homedir(), ".codex"), "skills");
   return Effect.try({
-    try: () => install(bundle, root) + ". Restart Codex to use $friction-investigate.",
+    try: () => `${install(bundle, root)}. Restart Codex to use $friction-investigate.`,
     catch: (error) =>
       error instanceof InstallError
         ? error.message
-        : "Could not install the Investigation skill at " +
-          join(root, name) +
-          ". Check the directory and permissions.",
+        : `Could not install the Investigation skill at ${join(root, name)}. Check the directory and permissions.`,
   });
 }

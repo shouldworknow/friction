@@ -16,7 +16,7 @@ export function isAccessCommand(args: readonly string[]) {
 function setup(settings: CliSettings, client: string, home: string | undefined) {
   const { port, dev } = settings;
   const cli = cliCommand(settings);
-  const helper = cli + " mcp headers --client " + client;
+  const helper = `${cli} mcp headers --client ${client}`;
   const config = join(home ?? "~/.codex", "config.toml");
   const entry = dev ? "[mcp_servers.friction_dev]" : "[mcp_servers.friction]";
   return `Add or update this entry in ${config}. This grants no access.
@@ -121,7 +121,7 @@ function describe(
   command: ReturnType<typeof parseAccess>,
   { workspace, grants, changed }: typeof report.Type,
 ) {
-  const where = "Workspace " + workspace.name;
+  const where = `Workspace ${workspace.name}`;
   if (command.action === "revoke" && changed)
     return `Revoked access for ${command.client} in ${where}.`;
   const [first] = grants;
@@ -133,7 +133,7 @@ function describe(
   const lines = grants.map(({ client, credential, grantedAt, lastUsedAt }) => {
     const status = `${client}  Granted ${grantedAt}  Credential ${credential}  Last successful tool call ${lastUsedAt ?? "Never"}`;
     if (credential === "ready") return status;
-    const target = client + " --workspace=" + shellQuote(workspace.name);
+    const target = `${client} --workspace=${shellQuote(workspace.name)}`;
     const cli = cliCommand(settings);
     return `${status}\nTo replace the credential, run these commands in order and reconnect.\n  ${cli} access revoke ${target}\n  ${cli} access grant ${target}`;
   });
@@ -180,11 +180,11 @@ export const accessCommand = Effect.fn(function* (
       try: codexHome,
       catch: () => "Cannot resolve CODEX_HOME. Check the directory and permissions.",
     });
-    const prefix = home ? "CODEX_HOME=" + shellQuote(home) + " " : "";
+    const prefix = home ? `CODEX_HOME=${shellQuote(home)} ` : "";
     const skill = command.install
       ? yield* installSkill(settings.skillBundle, home)
       : `Optional — install or update the Investigation skill for all projects.\n  ${prefix}${cliCommand(settings)} setup codex --install-skill --client ${command.client}`;
-    return setup(settings, command.client, home) + "\n\n" + skill;
+    return `${setup(settings, command.client, home)}\n\n${skill}`;
   }
   const result = perform(settings, cwd, command);
   if (command.action === "headers") return yield* result.pipe(Effect.orElseSucceed(() => "{}"));

@@ -3,7 +3,8 @@ import { Effect, Schema } from "effect";
 import { developerRequest } from "../developer-client.ts";
 import { importPath, Summary, Page, Saved, type ImportRequest } from "./contract.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
-import { recordScreens, visible } from "../record-display.ts";
+import { fields, inline, lines, type Output, sections, text } from "../output.ts";
+import { recordScreens } from "../record-display.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
 import { workspaceArgs, workspaceSelection, workspaceRecovery } from "../workspaces/client.ts";
 import { WorkspaceFailure } from "../workspaces/contract.ts";
@@ -31,52 +32,51 @@ function parse(args: readonly string[], cwd: string) {
 
 type Preview = typeof Summary.Type;
 
+const listed = (values: readonly (string | number)[], none: string) => values.join(", ") || none;
+
 function describe(summary: Preview, settings: CliSettings) {
   const { workspace, clients, sessionId, servers, completedTurns, omittedTurns, pendingTurns } =
     summary;
-  const lines = [
-    "Codex session " + sessionId,
-    "MCP servers   " + (servers.map(visible).join(", ") || "None"),
-    "Turns         " +
-      completedTurns +
-      " completed · omitted " +
-      (omittedTurns.join(", ") || "none") +
-      " · pending " +
-      (pendingTurns.join(", ") || "none"),
-  ];
-  const { disclosureRefs } = summary;
+  return lines([
+    fields({
+      "Codex session": sessionId,
+      "MCP servers": listed(servers, "None"),
+      Turns: `${completedTurns} completed · omitted ${listed(omittedTurns, "none")} · pending ${listed(pendingTurns, "none")}`,
+    }),
+    disclosureWarning(summary, settings),
+    fields({ Workspace: workspace, "Read access": listed(clients, "No clients") }),
+  ]);
+}
+
+function disclosureWarning({ workspace, disclosureRefs }: Preview, settings: CliSettings) {
   const [first] = disclosureRefs;
-  if (first) {
-    lines.push(
-      "Possible prior disclosure of credentials in " + disclosureRefs.map(visible).join(", "),
-      "Inspect the cited Records, starting with",
-      `  ${cliCommand(settings)} sources show ${shellQuote(visible(first))} --workspace=${shellQuote(workspace)}`,
-      "Review access to the Workspace and rotate any exposed credentials.",
-      "Reimporting may expose the same text. Verify a sanitized replacement before removing the Source. Removal invalidates its citations.",
-    );
-  }
-  lines.push("Workspace     " + workspace, "Read access   " + (clients.join(", ") || "No clients"));
-  return lines.join("\n");
+  if (!first) return undefined;
+  return lines([
+    text`Possible prior disclosure of credentials in ${disclosureRefs.join(", ")}`,
+    text`Inspect the cited Records, starting with`,
+    text`  ${cliCommand(settings)} sources show ${shellQuote(first)} --workspace=${shellQuote(workspace)}`,
+    text`Review access to the Workspace and rotate any exposed credentials.`,
+    text`Reimporting may expose the same text. Verify a sanitized replacement before removing the Source. Removal invalidates its citations.`,
+  ]);
 }
 
 function introduction(summary: Preview, settings: CliSettings) {
   const { sourceId, added } = summary;
-  return [
+  return lines([
     describe(summary, settings),
-    (sourceId ? "Append to " + sourceId : "Create a Source") + " · " + added + " new Records",
-    "Automatic redaction can miss sensitive information. Review the Records before saving.",
-  ].join("\n");
+    text`${sourceId ? `Append to ${sourceId}` : "Create a Source"} · ${added} new Records`,
+    text`Automatic redaction can miss sensitive information. Review the Records before saving.`,
+  ]);
 }
 
 function conflict(summary: Preview, settings: CliSettings) {
-  const { sourceId, workspace } = summary;
-  return [
+  const { sourceId, workspace, disclosureRefs } = summary;
+  return lines([
     describe(summary, settings),
-    `The saved history for ${sourceId} in Workspace ${workspace} differs. Nothing changed.`,
-    ...(summary.disclosureRefs.length
-      ? []
-      : ["Check the transcript before replacing the Source. Removal invalidates its citations."]),
-  ].join("\n");
+    text`The saved history for ${sourceId ?? "this session"} in Workspace ${workspace} differs. Nothing changed.`,
+    !disclosureRefs.length &&
+      text`Check the transcript before replacing the Source. Removal invalidates its citations.`,
+  ]);
 }
 
 const confirm = Effect.fn(function* (settings: CliSettings, previewId: string, workspace: string) {
@@ -86,7 +86,7 @@ const confirm = Effect.fn(function* (settings: CliSettings, previewId: string, w
   const saved = yield* Schema.decodeUnknownEffect(Saved)(result).pipe(
     Effect.mapError(() => unavailable),
   );
-  return `Saved ${saved.added} Records to ${saved.sourceId} in Workspace ${workspace}.`;
+  return text`Saved ${saved.added} Records to ${saved.sourceId} in Workspace ${workspace}.`;
 });
 
 type Step = "confirm" | "cancel" | "review" | "next";
@@ -108,35 +108,30 @@ function parseStep(answer: string): Step {
 
 function reviewScreens(page: typeof Page.Type, offset: number, summary: Preview) {
   const { workspace, clients, sourceId, added } = summary;
-  const destination = [
-    "Workspace " + workspace,
-    sourceId && "Append to " + sourceId,
-    "Read access   " + (clients.join(", ") || "No clients"),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  const destination = inline([
+    text`Workspace ${workspace}`,
+    sourceId !== null && text`Append to ${sourceId}`,
+    text`Read access ${listed(clients, "No clients")}`,
+  ]);
   return recordScreens(page.position, page.records).map((screen) => {
     const first = offset + screen.first - page.position + 1;
     const last = first + screen.last - screen.first;
-    const range = first === last ? "Addition " + first : `Additions ${first}–${last}`;
     const more = added - last;
-    const progress = [
-      `${range} of ${added}`,
-      screen.continued && `R${screen.first} continued`,
-      screen.continues && !screen.continued && `R${screen.last} continues`,
-      more > 0 && (more === 1 ? "1 more Record" : more + " more Records"),
-    ]
-      .filter(Boolean)
-      .join(" · ");
-    return [screen.text, progress, destination].join("\n\n");
+    const progress = inline([
+      text`${first === last ? `Addition ${first}` : `Additions ${first}–${last}`} of ${added}`,
+      screen.continued && text`R${screen.first} continued`,
+      screen.continues && !screen.continued && text`R${screen.last} continues`,
+      more > 0 && text`${more} more ${more === 1 ? "Record" : "Records"}`,
+    ]);
+    return sections([screen.text, progress, destination]);
   });
 }
 
-function reviewPrompt(screen: string, added: number, more: boolean, hint?: string) {
+function reviewPrompt(screen: Output, added: number, more: boolean, hint?: Output) {
   const count = added === 1 ? "1 Record" : `all ${added} Records`;
   const step = more ? "[n]ext" : "[r]eview";
-  const keys = `${step} · type save to add ${count} · [Enter] cancel\n`;
-  return [screen, hint, keys].filter(Boolean).join("\n\n");
+  const keys = text`${step} · type save to add ${count} · [Enter] cancel\n`;
+  return sections([screen, hint, keys]);
 }
 
 const review = Effect.fn(function* (
@@ -148,7 +143,7 @@ const review = Effect.fn(function* (
   const { added } = summary;
   const keepOpen = requestImport(settings, { action: "continue", previewId });
 
-  const askStep = Effect.fn(function* (screen: string, more: boolean, hint: string) {
+  const askStep = Effect.fn(function* (screen: Output, more: boolean, hint: Output) {
     let step = parseStep(yield* ask(reviewPrompt(screen, added, more)));
     if (more) return step;
     while (step === "next") {
@@ -158,17 +153,21 @@ const review = Effect.fn(function* (
     return step;
   });
 
-  const showPage = Effect.fn(function* (screens: string[], morePages: boolean) {
+  const showPage = Effect.fn(function* (screens: Output[], morePages: boolean) {
     for (const [index, screen] of screens.entries()) {
       const lastOnPage = index === screens.length - 1;
-      const step = yield* askStep(screen, morePages || !lastOnPage, "This is the last Record.");
+      const step = yield* askStep(screen, morePages || !lastOnPage, text`This is the last Record.`);
       if (step !== "next" || lastOnPage) return step;
       yield* keepOpen;
     }
     return yield* Effect.fail("Could not display the import preview.");
   });
 
-  let step = yield* askStep(introduction(summary, settings), false, "Type r to start the review.");
+  let step = yield* askStep(
+    introduction(summary, settings),
+    false,
+    text`Type r to start the review.`,
+  );
   let offset = 0;
   while (step === "review" || step === "next") {
     if (step === "review") offset = 0;
@@ -204,12 +203,15 @@ export const importCommand = Effect.fn(function* (
   const summary = yield* Schema.decodeUnknownEffect(Summary)(data);
   const { previewId, sourceId, workspace } = summary;
   if (summary.outcome === "duplicate")
-    return `${describe(summary, settings)}\nAlready imported as ${sourceId} in Workspace ${workspace}. No new Records.`;
+    return lines([
+      describe(summary, settings),
+      text`Already imported as ${sourceId ?? "a Source"} in Workspace ${workspace}. No new Records.`,
+    ]);
   if (summary.outcome === "conflict") return yield* Effect.fail(conflict(summary, settings));
   if (!previewId) return yield* Effect.fail("Could not open the import preview.");
   const step = yield* review(settings, ask ?? terminal, summary, previewId).pipe(
     Effect.onError(() => Effect.ignore(requestImport(settings, { action: "cancel", previewId }))),
   );
-  if (step === "cancel") return "Cancelled. No Records saved.";
+  if (step === "cancel") return text`Cancelled. No Records saved.`;
   return yield* confirm(settings, previewId, workspace);
 });
