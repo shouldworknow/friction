@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { serverCredentials } from "../runtime/local/credentials.ts";
-import { commandLine, executeCli } from "../entrypoints/cli.ts";
+import { commandLine, developmentServer, executeCli } from "../entrypoints/cli.ts";
 import { listen } from "../testing/listen.ts";
 import { expect, test, vi } from "vite-plus/test";
 
@@ -145,10 +145,10 @@ test("help and development startup guidance remain available with invalid settin
     expect(await Effect.runPromise(Effect.flip(commandLine(["--dev", "serve"])))).toContain(
       "vp run dev",
     );
-    expect(await Effect.runPromise(Effect.flip(commandLine(["init"], true)))).toContain(
+    expect(await Effect.runPromise(Effect.flip(developmentServer(["init"])))).toContain(
       "without arguments",
     );
-    expect(await Effect.runPromise(Effect.flip(commandLine([], true)))).toContain("port");
+    expect(await Effect.runPromise(Effect.flip(developmentServer([])))).toContain("port");
     expect(await Effect.runPromise(Effect.flip(commandLine(["workspace", "list"])))).toContain(
       "port",
     );
