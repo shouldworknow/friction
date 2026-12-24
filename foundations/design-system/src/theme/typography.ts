@@ -6,7 +6,6 @@ export const typography = defineTokens({
     sans: { value: "'IBM Plex Sans', ui-sans-serif, system-ui, sans-serif" },
     mono: { value: "'IBM Plex Mono', ui-monospace, monospace" },
   },
-  // Named by their size in pixels, like the text styles that use them.
   fontSizes: {
     12: { value: "0.75rem" },
     13: { value: "0.8125rem" },
@@ -31,7 +30,6 @@ export const typography = defineTokens({
 
 /** Text styles, named by role and size in pixels, such as `interface.14`. */
 export const textStyles = defineTextStyles({
-  // What names something, such as a control, a field, a group or a key, in a medium weight.
   label: {
     12: {
       description: "Names a badge or a compact group.",
@@ -90,7 +88,6 @@ export const textStyles = defineTextStyles({
       },
     },
   },
-  // Titles a page, a section or a finding, in reading's sizes.
   heading: {
     16: {
       description: "Titles a dialog, Friction's interpretation or a part of a section.",

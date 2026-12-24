@@ -12,7 +12,6 @@ import { heights } from "./render.ts";
 let files: Files;
 let directory: string;
 
-// Everything at once, as the command makes it, since its parts depend on each other.
 beforeAll(async () => {
   directory = await mkdtemp(join(tmpdir(), "design-system-"));
   files = await designSystem();

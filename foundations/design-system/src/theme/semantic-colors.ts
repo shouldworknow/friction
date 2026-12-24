@@ -1,13 +1,9 @@
 import { defineSemanticTokens } from "@pandacss/dev";
 
-// Values roles share because they mean the same, so they change together.
 const shared = {
-  // Red, for an error and for what can't be undone.
   redText: { value: { base: "{colors.red.light.11}", _dark: "{colors.red.dark.11}" } },
   redEdge: { value: { base: "{colors.red.light.9}", _dark: "{colors.red.dark.9}" } },
-  // Mulberry's edge, for Friction's own: its primary action and its voice.
   mulberryEdge: { value: { base: "{colors.mulberry.light.9}", _dark: "{colors.mulberry.dark.9}" } },
-  // Slate, quiet and low in chroma, for what leads somewhere or has focus.
   slateText: { value: { base: "{colors.slate.light.11}", _dark: "{colors.slate.dark.11}" } },
 };
 
@@ -70,7 +66,6 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     quiet: {
       description: "Sets parts of a page apart without dividing it, such as the shell's header.",
-      // About two thirds of the way from the page to a panel's edge, in each theme.
       value: { base: "{colors.gray.light.4}", _dark: "{colors.gray.dark.4}" },
     },
     button: {
@@ -154,7 +149,6 @@ export const semanticColors = defineSemanticTokens.colors({
       "Marks a finding, and nothing else, such as the sparks of Friction's icon. Never an action, a status or text.",
     value: { base: "{colors.spark.light}", _dark: "{colors.spark.dark}" },
   },
-  // A checkbox or radio button a person has chosen. Neutral, like selection.
   choice: {
     checked: {
       description: "The fill of a checked checkbox or radio button.",
@@ -165,8 +159,6 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.white}", _dark: "{colors.gray.dark.1}" },
     },
   },
-  // How much of a task is done. Neutral, since progress says nothing about
-  // how well it's going.
   progress: {
     track: {
       description: "The whole of a progress bar, behind what's done.",
@@ -177,8 +169,6 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.gray.light.12}", _dark: "{colors.gray.dark.12}" },
     },
   },
-  // An edge identifies something, such as an invalid field, with 3:1
-  // contrast. A border only sets a notice apart, so needs none.
   error: {
     text: {
       description: "An error a person can fix, such as why a field is invalid.",
@@ -220,7 +210,6 @@ export const semanticColors = defineSemanticTokens.colors({
       ...shared.redEdge,
     },
   },
-  // Always alongside an icon and words, which say the same.
   warning: {
     text: {
       description: "Something that needs attention but isn't an error, such as an interrupted run.",
@@ -250,7 +239,6 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.green.light.6}", _dark: "{colors.green.dark.7}" },
     },
   },
-  // Not a surface: text never sits on it. Its opacity sets how much it dims.
   backdrop: {
     description: "Dims the page behind a dialog.",
     value: { base: "{colors.black}", _dark: "{colors.black}" },
@@ -275,8 +263,6 @@ export const semanticColors = defineSemanticTokens.colors({
       value: { base: "{colors.slate.light.5}", _dark: "{colors.slate.dark.6}" },
     },
   },
-  // The mole's world, drawn in the scenes of empty views. Above the ground, a
-  // scene shows the surface behind it.
   illustration: {
     soil: {
       description: "The ground, in cross-section.",
@@ -394,8 +380,6 @@ export const semanticColors = defineSemanticTokens.colors({
       },
     },
   },
-  // A change for better or worse, such as how an experience differs after a
-  // change. Apart from success and error, since a change isn't an outcome.
   change: {
     better: {
       description: "A change for the better.",

@@ -75,7 +75,6 @@ function semanticColor(definition: Definition): Token {
     definition.description,
     contrast(definition.path),
     share && `A ${share}% wash of the text color, written here as its alpha.`,
-    // The code keeps it as a token of its own, which this format can't theme.
     definition.path === dim.path &&
       `Paint it at ${valueIn(dim, "light")} opacity in light and ${valueIn(dim, "dark")} in dark.`,
   ];
@@ -88,7 +87,6 @@ function semanticColor(definition: Definition): Token {
 
 function primitiveColor({ path, values }: Definition): Token[] {
   const value = values.get("base") ?? "";
-  // Such as white and transparent, which need no name of their own.
   if (!value.startsWith("oklch(")) return [];
   return [{ name: exportedName(path), value, usage: "Primitive. Use a semantic color instead." }];
 }

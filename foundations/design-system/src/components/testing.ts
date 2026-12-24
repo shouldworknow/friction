@@ -91,7 +91,7 @@ export function radius(element: Element): number {
 function resolved(property: "color" | "width", value: string, within: HTMLElement): string {
   const probe = document.createElement("div");
   probe.style[property] = value;
-  // Keeps the probe's color as set, rather than forced.
+  // Forced colors would otherwise replace the probe's color.
   probe.style.forcedColorAdjust = "none";
   within.append(probe);
   const computed = getComputedStyle(probe)[property];
@@ -112,9 +112,7 @@ export function computedStyle(element: Element, ...properties: string[]): Record
  * motion, and for what their ends set off.
  */
 export async function settled(): Promise<void> {
-  // What a transition's end sets off, such as Base UI releasing a panel's
-  // measured height, commits later and can start more transitions, so look
-  // again until none are running and no panel is held at a measured size.
+  // The end of one transition can start more, such as when Base UI releases a panel's measured height.
   for (let round = 0; ; round += 1) {
     await startedTransitions();
     // Reading animations applies pending style changes, which start transitions.
@@ -126,22 +124,18 @@ export async function settled(): Promise<void> {
       const held = measuredPanel()?.outerHTML.slice(0, 120);
       throw new Error(`Still settling after a second${held ? `: ${held}` : ""}`);
     }
-    // A transition another change interrupts is cancelled, which also settles it.
     await Promise.allSettled(transitions.map((transition) => transition.finished));
   }
 }
 
-// Base UI holds a panel at its measured height while it opens or closes, and
-// releases it to fit its content, `auto`, once it has.
+// Base UI sets the height to `auto` once a panel has finished opening or closing.
 function measuredPanel(): HTMLElement | undefined {
   return [...document.querySelectorAll<HTMLElement>("[style*='--collapsible-panel-height']")].find(
     (panel) => panel.style.getPropertyValue("--collapsible-panel-height") !== "auto",
   );
 }
 
-// Changes that reach the DOM a frame later start their transitions then, as
-// does something opening, once Base UI lifts its starting style. A hidden
-// panel keeps it, ready to grow from it once shown.
+// Base UI lifts its starting style a frame after something opens. A hidden panel keeps it.
 async function startedTransitions(): Promise<void> {
   for (let frame = 0; ; frame += 1) {
     await new Promise((resolve) => requestAnimationFrame(resolve));

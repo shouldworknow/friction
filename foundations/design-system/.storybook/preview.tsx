@@ -11,15 +11,12 @@ import "../src/styles.css";
 
 const themes = ["light", "dark"] as const;
 
-// A story on the page surface it would have in an app, padded on a docs page.
 const page = css({ layerStyle: "page", textStyle: "interface.14", padding: "8", minWidth: "0" });
-// Each theme in a section of its own, as an app's page can set one, filling
-// the window when a story has it to itself.
 const sideBySide = css({ display: "grid", gridTemplateColumns: "1fr 1fr" });
 const filling = css({ minHeight: "viewport" });
 
-// Pages without stories, such as the introduction, follow the toolbar too.
-// Tests run stories without a channel, and set the theme themselves.
+// Pages without stories, such as the introduction, have no decorator to set the theme.
+// Tests have no channel.
 const follow = ({ globals }: { globals: Record<string, unknown> }) => {
   applyTheme(globals["theme"]);
 };
@@ -28,11 +25,8 @@ if (addons.hasChannel()) {
   addons.getChannel().on(GLOBALS_UPDATED, follow);
 }
 
-// Set the toolbar's theme on the document, as an application would. "both"
-// shows light and dark side by side, for a person to compare; popups still
-// follow the document, and play functions, which expect one of each element,
-// fail. On a docs page, each story sits on the page surface it would have in
-// an app.
+// With "both", popups still follow the document, and play functions fail, since they expect one
+// of each element.
 const withTheme: Decorator = (Story, context) => {
   applyTheme(context.globals["theme"]);
   const docs = context.viewMode === "docs";
@@ -56,20 +50,17 @@ const withTheme: Decorator = (Story, context) => {
   );
 };
 
-// Components announce through the Announcer an app's shell provides, so every story has one.
 const withAnnouncer: Decorator = (Story) => (
   <Announcer>
     <Story />
   </Announcer>
 );
 
-// In forced colors the person's contrast theme sets the colors. axe would
-// still read Chromium's unforced text fill color and report contrast that
-// isn't painted, so the light and dark runs check contrast instead.
+// axe reads Chromium's text color from before forced colors replace it, so it would report contrast
+// that isn't painted. The light and dark runs check contrast instead.
 const a11yConfig = forcedColors() ? { rules: [{ id: "color-contrast", enabled: false }] } : {};
 
 const preview: Preview = {
-  // Every component gets a docs page.
   tags: ["autodocs"],
   decorators: [withTheme, withAnnouncer],
   globalTypes: {

@@ -1,16 +1,11 @@
 import { primitiveColors, referencedColor } from "../theme/primitive-colors.ts";
 import { ancestors, keyName, stringLiteral } from "./nodes.ts";
 
-// Primitive colors by name, such as gray.light.5. Keywords that look the same
-// in every theme stay available, and so does the canvas within forced colors,
-// where the system decides every color.
+// In forced colors, the system decides every color, so `canvas` is allowed there.
 const keywords = new Set(["transparent", "currentColor"]);
 const forcedOnly = new Set(["canvas"]);
 const primitives = new Set([...primitiveColors.keys()].filter((name) => !keywords.has(name)));
-// What Base UI measures and sets on an element, such as the width of what
-// opened a popup, the height of a panel's detail or a toast's place in its
-// stack. No token can stand in for them, since a token is resolved where it's
-// defined, on the root.
+// Base UI sets these on the element, where no token can stand in, since tokens resolve on the root.
 const measured = new Set([
   "anchor-width",
   "anchor-height",
@@ -24,11 +19,9 @@ const measured = new Set([
   "toast-frontmost-height",
 ]);
 
-// Whether every CSS variable a value reads is one Base UI measures.
 function measuredOnly(value: string): boolean {
   return [...value.matchAll(/var\(\s*--([\w-]+)/gu)].every(([, name]) => measured.has(name ?? ""));
 }
-// Conditions that match any themed ancestor rather than the nearest one.
 const themeConditions = new Set(["_dark", "_light", "_osDark", "_osLight"]);
 
 interface Property {
@@ -82,8 +75,6 @@ function checkValue(value: string | undefined, forced: boolean): string | undefi
   return undefined;
 }
 
-// Within forced colors, or a condition's value for them, such as
-// `fill: { base: "surface.page", _highContrast: "canvas" }`.
 function inForcedColors(property: Property): boolean {
   return keyName(property) === "_highContrast" || within(property, "_highContrast");
 }
