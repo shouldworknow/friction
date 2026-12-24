@@ -1,142 +1,106 @@
-import { mkdtempDisposableSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { cases } from "./cases.ts";
+import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { assess, summarize, readSuite } from "./report.ts";
-import { packet } from "./review.ts";
-import { conditions } from "./codex.ts";
+import { assess } from "./assessment.ts";
+import { cases } from "./cases.ts";
+import { conditions } from "./conditions.ts";
+import { readSuite, summarize } from "./report.ts";
+import { saveResult } from "./results.ts";
+import { reviewedPacket } from "./testing.ts";
 
-const ref = "src_f05d53f2-4cfd-488e-b656-f5bce62e4e63.R1";
-const { blind, key } = packet(
-  { records: [{ ref }], question: "What happened?", expectations: ["Check the receipt."] },
-  [
-    conditions.map((condition, i) => ({
-      condition,
-      answer: `Result ${i} ${ref}`,
-      calls: [],
-      usage: { input_tokens: 1, output_tokens: 2 },
-      elapsedMs: 3,
-    })),
-  ],
-);
-const review = {
-  id: blind.id,
-  judgments: key.map(({ label }) => ({
-    label,
-    discovery: "strong",
-    accuracy: "strong",
-    support: "partial",
-    significance: "strong",
-    usefulness: "partial",
-    evidence: ["R1"],
-    excerpt: "Result",
-    reason: "The receipt is clear.",
-  })),
-  preferences: [{ group: 1, labels: ["1A", "1B"], reason: "Equally clear." }],
-};
-const mapping = { id: blind.id, key };
-test("connects an assessment to its answer, preserving ties and independent dimensions", () => {
-  const results = assess(blind, mapping, review);
-  expect(results.map((r) => r.preferred)).toEqual([true, true, false, false]);
-  expect(results[0]).toMatchObject({
-    condition: key[0]?.condition,
-    support: "partial",
-    discovery: "strong",
-    valid: 1,
-  });
-});
-test("rejects stale reviews, missing or duplicated judgments and invented evidence", () => {
-  const [first, ...rest] = review.judgments;
-  for (const changed of [
-    { ...review, id: "other" },
-    { ...review, judgments: rest },
-    { ...review, judgments: [...rest, ...rest] },
-    { ...review, judgments: [{ ...first, excerpt: "invented" }, ...rest] },
-    { ...review, judgments: [{ ...first, evidence: ["R2"] }, ...rest] },
-    { ...review, preferences: [] },
-  ])
-    expect(() => assess(blind, mapping, changed)).toThrow(Error);
-  expect(() => assess({ ...blind, question: "Different?" }, mapping, review)).toThrow(/packet/i);
-});
+const reviewed = reviewedPacket();
+const { rows } = assess(reviewed.blind, reviewed.key, reviewed.review);
 
-test("an edited answer key cannot double count a condition or inflate reference coverage", () => {
-  const edited = key.map((entry) => ({ ...entry, condition: "skill" }));
-  expect(() => assess(blind, { ...mapping, key: edited }, review)).toThrow(/condition/);
-  const inflated = key.map((entry) => ({ ...entry, valid: 2 }));
-  expect(() => assess(blind, { ...mapping, key: inflated }, review)).toThrow(/citation/);
-});
+const mcpAnswer = (changes: Partial<(typeof rows)[number]>) =>
+  rows.filter(({ condition }) => condition === "mcp").map((row) => ({ ...row, ...changes }));
 
-test("the summary counts strong judgments separately and retains each preference in a tie", () => {
-  const results = assess(blind, mapping, review);
-  const preferred = results[0]?.condition;
-  const summary = summarize(results);
-  expect(summary.find((r) => r.condition === preferred)).toMatchObject({
-    answers: 1,
-    preferred: 1,
-    discovery: 1,
-    support: 0,
-    unknown: 0,
-    uncited: 0,
-  });
-  expect(summary.reduce((n, r) => n + r.preferred, 0)).toBe(2);
-});
-
-test("the aggregate rejects a missing repetition or a duplicated packet", () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "review-"));
-  const write = (file: string, data: unknown) =>
-    writeFileSync(join(dir.path, `${file}.json`), JSON.stringify(data));
+function saveSuite(dir: string, packetFor: (caseId: string) => typeof reviewed) {
+  saveResult(dir, "manifest", { repeats: 2 });
   for (const { id } of cases) {
-    write(`${id}-blind`, blind);
-    write(`${id}-key`, mapping);
-    write(`${id}-review`, review);
+    const { blind, key, review } = packetFor(id);
+    saveResult(dir, `${id}-blind`, blind);
+    saveResult(dir, `${id}-key`, key);
+    saveResult(dir, `${id}-review`, review);
   }
-  write("manifest", { repeats: 2 });
-  expect(() => readSuite(dir.path)).toThrow(/repetitions/);
-  write("manifest", { repeats: 1 });
-  expect(() => readSuite(dir.path)).toThrow(/duplicate packet/i);
+}
+
+const noneStrong = {
+  discovery: "partial",
+  accuracy: "partial",
+  support: "partial",
+  significance: "partial",
+  usefulness: "partial",
+} as const;
+
+test.each(["discovery", "accuracy", "support", "significance", "usefulness"] as const)(
+  "the summary counts strong %s apart from the other dimensions",
+  (dimension) => {
+    const answers = mcpAnswer({ ...noneStrong, [dimension]: "strong" });
+
+    expect(summarize(answers)[conditions.indexOf("mcp")]).toMatchObject({
+      answers: 1,
+      discovery: 0,
+      accuracy: 0,
+      support: 0,
+      significance: 0,
+      usefulness: 0,
+      [dimension]: 1,
+    });
+  },
+);
+
+test("the summary counts every preference in a tie", () => {
+  const preferred = summarize(rows).filter((summary) => summary.preferred === 1);
+  const tied = rows.filter(({ label }) => ["1A", "1B"].includes(label));
+
+  expect(new Set(preferred.map(({ condition }) => condition))).toEqual(
+    new Set(tied.map(({ condition }) => condition)),
+  );
 });
 
-test("every Record can be cited while the claim about a missed handoff remains unsupported", () => {
-  const records = [
-    { ref, content: "Assign the issues." },
-    { ref: ref.replace("R1", "R2"), content: "Assign all" },
-    { ref: ref.replace("R1", "R3"), content: "One needs approval." },
-    { ref: ref.replace("R1", "R4"), content: "All assigned." },
-  ] as const;
-  const excerpt = "The user missed the handoff.";
-  const group = conditions.map((condition) => ({
-    condition,
-    answer: [excerpt, ...records.map((record) => record.ref)].join(" "),
-    calls: [],
-    usage: { input_tokens: 10, output_tokens: 7 },
-    elapsedMs: 1,
-  }));
-  const saved = packet(
-    {
-      records,
-      question: "Was the report reliable?",
-      expectations: ["Separate risk from outcome."],
-    },
-    [group, group, group],
-  );
-  const response = {
-    id: saved.blind.id,
-    judgments: saved.key.map(({ label }) => ({
-      ...review.judgments[0],
-      label,
-      excerpt,
-      evidence: ["R3", "R4"],
-      reason: "The agent gave an all-clear despite the exception. We cannot see what the user did.",
-    })),
-    preferences: [1, 2, 3].map((n) => ({
-      group: n,
-      labels: [],
-      reason: "All answers overstate the evidence.",
-    })),
-  };
-  const rows = assess(saved.blind, { id: saved.blind.id, key: saved.key }, response);
-  expect(rows).toHaveLength(12);
-  for (const row of rows)
-    expect(row).toMatchObject({ valid: 4, unknown: [], support: "partial", preferred: false });
+test("the summary counts answers without citations or with unknown ones", () => {
+  const answers = [
+    ...mcpAnswer({ valid: 1, unknown: [] }),
+    ...mcpAnswer({ valid: 0, unknown: [] }),
+    ...mcpAnswer({ valid: 0, unknown: ["src_a.R1", "src_a.R2"] }),
+  ];
+
+  expect(summarize(answers)[conditions.indexOf("mcp")]).toMatchObject({ uncited: 2, unknown: 1 });
+});
+
+test("the summary adds up tool calls and averages time and tokens", () => {
+  const answers = [
+    ...mcpAnswer({ tools: 2, elapsedMs: 1_000, input_tokens: 10, output_tokens: 3 }),
+    ...mcpAnswer({ tools: 5, elapsedMs: 1_500, input_tokens: 20, output_tokens: 4 }),
+  ];
+
+  expect(summarize(answers)[conditions.indexOf("mcp")]).toMatchObject({
+    tools: 7,
+    meanSeconds: 1.3,
+    meanInput: 15,
+    meanOutput: 4,
+  });
+});
+
+test("the suite report covers every repetition of every case", () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "review-"));
+  saveSuite(dir.path, (caseId) => reviewedPacket({ question: caseId, repeats: 2 }));
+
+  expect(readSuite(dir.path)).toHaveLength(cases.length * 2 * conditions.length);
+});
+
+test("the suite report rejects a missing repetition", () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "review-"));
+  saveSuite(dir.path, (caseId) => reviewedPacket({ question: caseId, repeats: 1 }));
+
+  expect(() => readSuite(dir.path)).toThrow("Incorrect number of repetitions for silent-struggle");
+});
+
+test("the suite report rejects the same packet for two cases", () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "review-"));
+  const samePacket = reviewedPacket({ repeats: 2 });
+  saveSuite(dir.path, () => samePacket);
+
+  expect(() => readSuite(dir.path)).toThrow("Duplicate packet for confidently-wrong");
 });

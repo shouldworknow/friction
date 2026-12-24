@@ -1,10 +1,12 @@
 import { expect, test } from "vite-plus/test";
-import { request, readTrial } from "./codex.ts";
+import { request } from "./codex.ts";
+import { conditions, type Condition } from "./conditions.ts";
 import type { Workspace } from "./workspace.ts";
 
+const question = "How did it go?";
 const workspace: Workspace = {
   url: "http://127.0.0.1:5555/mcp",
-  authorization: "Bearer private",
+  token: "private",
   skill: "Only the skill condition gets these instructions.",
   records: [
     {
@@ -16,101 +18,78 @@ const workspace: Workspace = {
     },
   ],
 };
-test("the conditions expose only the selected evidence interface and instructions", () => {
-  const calls = (["transcript", "files", "mcp", "skill"] as const).map((condition) =>
-    request(condition, "How did it go?", workspace),
+
+function conditionsWhere(matches: (sent: { prompt: string; options: string }) => boolean) {
+  return conditions.filter((condition) => matches(send(condition)));
+}
+
+function send(condition: Condition) {
+  const { args, prompt } = request(condition, question, workspace);
+  return { prompt, options: args.join(" ") };
+}
+
+test("only the skill condition gets the Investigation skill", () => {
+  expect(conditionsWhere(({ prompt }) => prompt.includes(workspace.skill))).toEqual(["skill"]);
+});
+
+test("only the transcript condition gets the Records in its prompt", () => {
+  expect(conditionsWhere(({ prompt }) => prompt.includes("Find my ticket."))).toEqual([
+    "transcript",
+  ]);
+});
+
+test("only the files condition is told about the JSONL files", () => {
+  expect(conditionsWhere(({ prompt }) => prompt.includes("JSONL"))).toEqual(["files"]);
+});
+
+test("only the files condition can use the shell", () => {
+  const withoutShell = conditionsWhere(({ options }) => options.includes("--disable shell_tool"));
+
+  expect(withoutShell).toEqual(["transcript", "mcp", "skill"]);
+});
+
+test("only the mcp and skill conditions connect to Friction", () => {
+  expect(conditionsWhere(({ options }) => options.includes(workspace.url))).toEqual([
+    "mcp",
+    "skill",
+  ]);
+});
+
+test("Codex must connect to Friction and reads the credential from its environment", () => {
+  const { args } = request("mcp", question, workspace);
+
+  expect(args).toEqual(
+    expect.arrayContaining([
+      `mcp_servers.friction.url="${workspace.url}"`,
+      'mcp_servers.friction.bearer_token_env_var="FRICTION_EVAL_TOKEN"',
+      "mcp_servers.friction.required=true",
+    ]),
   );
-  expect(calls.map((c) => c.prompt.includes(workspace.skill))).toEqual([false, false, false, true]);
-  expect(calls.map((c) => c.prompt.includes("Find my ticket."))).toEqual([
-    true,
-    false,
-    false,
-    false,
-  ]);
-  expect(calls.map((c) => c.args.join(" ").includes(workspace.url))).toEqual([
-    false,
-    false,
-    true,
-    true,
-  ]);
-  expect(calls.map((c) => c.args.includes("shell_tool"))).toEqual([true, false, true, true]);
-  expect(calls[1]?.prompt).toContain("JSONL");
-  for (const { prompt, args } of calls) {
-    expect(prompt).toContain("How did it go?");
-    expect(prompt + args.join(" ")).not.toContain("private");
+});
+
+test.each(conditions)("the %s condition can't change files or search the web", (condition) => {
+  const { options } = send(condition);
+
+  expect(options).toContain("--sandbox read-only");
+  expect(options).toContain('web_search="disabled"');
+});
+
+test.each(conditions)("the %s condition ignores the developer's own setup", (condition) => {
+  const { options } = send(condition);
+
+  expect(options).toContain("--ignore-user-config");
+  for (const feature of ["memories", "apps", "plugins", "multi_agent"]) {
+    expect(options).toContain(`--disable ${feature}`);
   }
 });
 
-test("incomplete Codex output and unrelated tools cannot produce trials", () => {
-  expect(() => readTrial("", "transcript")).toThrow(SyntaxError);
-  const events = [
-    { type: "item.completed", item: { type: "command_execution" } },
-    { type: "turn.completed", usage: { input_tokens: 4, output_tokens: 5 } },
-  ];
-  expect(() => readTrial(events.map((x) => JSON.stringify(x)).join("\n"), "mcp")).toThrow(/tool/);
+test.each(conditions)("the %s condition asks the developer's question", (condition) => {
+  expect(send(condition).prompt).toContain(question);
 });
 
-test("a progress update followed by a tool call is not a final answer", () => {
-  const events = [
-    { type: "item.completed", item: { type: "agent_message", text: "Checking now." } },
-    {
-      type: "item.completed",
-      item: {
-        type: "mcp_tool_call",
-        server: "friction",
-        tool: "list_sources",
-        arguments: {},
-        status: "completed",
-      },
-    },
-    { type: "turn.completed", usage: { input_tokens: 4, output_tokens: 5 } },
-  ];
-  expect(() => readTrial(events.map((x) => JSON.stringify(x)).join("\n"), "mcp")).toThrow(/answer/);
-});
+test.each(conditions)("the %s condition keeps the credential out of the request", (condition) => {
+  const { prompt, options } = send(condition);
 
-const events = (item: object) =>
-  [item, { type: "agent_message", text: "One lookup." }]
-    .map((entry) => JSON.stringify({ type: "item.completed", item: entry }))
-    .concat(
-      JSON.stringify({ type: "turn.completed", usage: { input_tokens: 4, output_tokens: 5 } }),
-    )
-    .join("\n");
-
-test("only files trials accept shell commands and retain no command output", () => {
-  const shell = events({
-    type: "command_execution",
-    command: "rg ticket",
-    status: "completed",
-    aggregated_output: "private",
-  });
-  expect(readTrial(shell, "files").calls).toEqual([
-    { tool: "shell", arguments: { command: "rg ticket" }, status: "completed" },
-  ]);
-  expect(() => readTrial(shell, "skill")).toThrow(/tool/);
-  const mcp = events({
-    type: "mcp_tool_call",
-    server: "friction",
-    tool: "list_sources",
-    status: "completed",
-    arguments: {},
-  });
-  expect(() => readTrial(mcp, "files")).toThrow(/tool/);
-});
-
-test.each([
-  { result: { isError: true, content: "private" } },
-  { result: { is_error: true, content: "private" } },
-  { error: { message: "private" } },
-])("MCP failures cannot count as completed reads or leak results", (failure) => {
-  const response = events({
-    type: "mcp_tool_call",
-    server: "friction",
-    tool: "read_records",
-    status: "completed",
-    arguments: {},
-    ...failure,
-  });
-  const { calls } = readTrial(response, "mcp");
-  expect(calls[0]?.status).toBe("failed");
-  expect(JSON.stringify(calls)).not.toContain("private");
+  expect(prompt).not.toContain(workspace.token);
+  expect(options).not.toContain(workspace.token);
 });
