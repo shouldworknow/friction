@@ -121,7 +121,7 @@ After [importing a session](#import-a-codex-session) and granting access, try th
 
 `list_sources` shows recent activity and call counts by server. A server or time filter selects whole Sources. The counts still cover all their Records. An empty list means no Sources matched in the authorized Workspace.
 
-`read_records` returns overviews by default. Search messages, JSON fields and server or tool names for literal text. To find failures, filter by `kinds: ["feedback"]` and inspect `status`. Use `context: "interaction"` to pair an Action with its Feedback or `context: "turn"` to see the surrounding turn. The `matched` flag distinguishes direct hits from context.
+`read_records` returns overviews by default. Search messages, JSON fields and server or tool names for literal text. Use `status: "failed"` to find failed Actions and their Feedback. Add `kinds: ["feedback"]` for one match per call. Use `context: "interaction"` to pair an Action with its Feedback or `context: "turn"` to see the surrounding turn. The `matched` flag distinguishes direct hits from context.
 
 To check a citation, pass its exact `ref` in the `refs` array without search filters. Follow `nextContentOffset` as `contentOffset` for the rest of a long Record. Full view can recover text shortened for display. It cannot restore text masked or truncated at import.
 

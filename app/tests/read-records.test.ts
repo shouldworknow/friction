@@ -104,6 +104,41 @@ test("ordinary reads combine filters on both halves of overlapping interactions 
   });
 }, 20_000);
 
+test("status finds both halves of failed calls and expands context after matching", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-status-"));
+  await using server = await runtime(data.path);
+  await using session = await connect(server.url, await grant(server));
+  const id = await save(server, join(data.path, "calls.jsonl"), multiServer());
+  const read = async (args: Record<string, unknown>) =>
+    (await session.client.callTool({ name: "read_records", arguments: args })).structuredContent;
+  expect(await read({ status: "failed" })).toMatchObject({
+    matchCount: 2,
+    records: [
+      { position: 2, kind: "action" },
+      { position: 5, kind: "feedback" },
+    ],
+  });
+  expect(
+    await read({
+      sourceIds: [id],
+      server: "harbor",
+      status: "failed",
+      kinds: ["feedback"],
+      context: "interaction",
+    }),
+  ).toMatchObject({
+    matchCount: 1,
+    records: [
+      { position: 2, matched: false },
+      { position: 5, matched: true },
+    ],
+  });
+  expect(await read({ status: "completed", tool: "private_plan" })).toMatchObject({
+    matchCount: 2,
+    records: [{ position: 6 }, { position: 7 }],
+  });
+}, 20_000);
+
 test("context expands after filtering, keeping direct matches and exact citation groups in caller order", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-context-"));
   await using server = await runtime(data.path);
@@ -173,6 +208,7 @@ test("malformed and mixed selectors leave last use unchanged, while unavailable 
   for (const args of [
     { refs, sourceIds: [id] },
     { refs, tool: "test" },
+    { refs, status: "failed" },
     { refs, search: "private" },
     { refs, kinds: ["request"] },
     { refs: [id + ".R0"] },

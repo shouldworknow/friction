@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { RedactionCategory, parseRecordRef, type RedactedRecord } from "./source.ts";
+import { CallStatus, RedactionCategory, parseRecordRef, type RedactedRecord } from "./source.ts";
 import { searchRecord } from "./record-search.ts";
 import { presentContent } from "./record-content.ts";
 
@@ -14,6 +14,7 @@ const selectors = {
   positions: Schema.optionalKey(range),
   server: Schema.optionalKey(text),
   tool: Schema.optionalKey(text),
+  status: Schema.optionalKey(CallStatus),
   kinds: Schema.optionalKey(Schema.NonEmptyArray(recordKind)),
   search: Schema.optionalKey(Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(4096))),
 };
@@ -37,7 +38,7 @@ const entry = Schema.Struct({
   timestamp: Schema.optionalKey(text),
   server: Schema.optionalKey(text),
   tool: Schema.optionalKey(text),
-  status: Schema.optionalKey(text),
+  status: Schema.optionalKey(CallStatus),
   counterpartRef: Schema.optionalKey(text),
   redactionCategories: Schema.optionalKey(Schema.Array(RedactionCategory)),
   content: Schema.String,
@@ -92,13 +93,13 @@ type Identity = { sourceId: string; position: number; turn: number; kind: Redact
 type Header = Identity & {
   server: string | null;
   tool: string | null;
-  status: "failed" | "completed" | null;
+  status: typeof CallStatus.Type | null;
   actionPosition: number | null;
 };
 type Interaction = {
   server: string;
   tool: string;
-  status: "failed" | "completed";
+  status: typeof CallStatus.Type;
   counterpartRef: string;
 };
 export type Located = Identity & { ref: string; interaction?: Interaction };
@@ -141,8 +142,9 @@ function within(n: number, bounds: typeof range.Type | undefined) {
 }
 
 export function matches(item: Located, filter: ReadFilter) {
-  if (filter.server && item.interaction?.server !== filter.server) return false;
-  if (filter.tool && item.interaction?.tool !== filter.tool) return false;
+  for (const field of ["server", "tool", "status"] as const) {
+    if (filter[field] && item.interaction?.[field] !== filter[field]) return false;
+  }
   if (filter.kinds && !filter.kinds.includes(item.kind)) return false;
   return within(item.turn, filter.turns) && within(item.position, filter.positions);
 }
