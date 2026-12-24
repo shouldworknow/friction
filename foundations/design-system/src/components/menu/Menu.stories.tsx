@@ -1,0 +1,353 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import {
+  Copy,
+  Ellipsis,
+  GitCompareArrows,
+  Link,
+  Pencil,
+  Settings,
+  Trash2,
+  Users,
+} from "lucide-react";
+import { useState } from "react";
+import { expect, fn, screen, waitFor } from "storybook/test";
+
+import {
+  closed,
+  keysShown,
+  lefts,
+  nestedRadius,
+  onPlatform,
+  part,
+  radius,
+  resolvedColor,
+  settled,
+  systemColor,
+  whenForced,
+  present,
+} from "../testing.ts";
+import type { Option } from "../option.ts";
+import { Menu, type MenuRootProps } from "./Menu.tsx";
+import { framed } from "../docs.ts";
+
+const meta = {
+  title: "Components/Actions/Menu",
+  component: Menu.Root,
+  subcomponents: {
+    "Menu.Trigger": Menu.Trigger,
+    "Menu.Item": Menu.Item,
+    "Menu.LinkItem": Menu.LinkItem,
+    "Menu.Group": Menu.Group,
+    "Menu.RadioGroup": Menu.RadioGroup,
+    "Menu.CheckboxItem": Menu.CheckboxItem,
+  },
+} satisfies Meta<typeof Menu.Root>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+type Order = "consequence" | "recurrence" | "evidence";
+
+const orders: Option<Order>[] = [
+  { value: "consequence", label: "Consequence" },
+  { value: "recurrence", label: "Recurrence" },
+  { value: "evidence", label: "Strength of evidence" },
+];
+
+const sorted = fn();
+const copied = fn();
+
+function SortFindings({ defaultOpen = false }: Pick<MenuRootProps, "defaultOpen">) {
+  const [order, setOrder] = useState<Order>("consequence");
+  const [interrupted, setInterrupted] = useState(false);
+  return (
+    <Menu.Root defaultOpen={defaultOpen}>
+      <Menu.Trigger size="small">Sort</Menu.Trigger>
+      <Menu.Popup>
+        <Menu.RadioGroup
+          label="Sort by"
+          options={orders}
+          value={order}
+          onValueChange={(value) => {
+            sorted(value);
+            setOrder(value);
+          }}
+        />
+        <Menu.Separator />
+        <Menu.CheckboxItem checked={interrupted} onCheckedChange={setInterrupted}>
+          Show interrupted runs
+        </Menu.CheckboxItem>
+      </Menu.Popup>
+    </Menu.Root>
+  );
+}
+
+/**
+ * Actions on something, such as a record, behind a button with only an icon
+ * beside it, which names them in its tooltip, so they need no heading. An
+ * icon can lead an action; labels line up whether or not one does.
+ */
+export const Actions: Story = {
+  render: () => (
+    <div style={{ minHeight: "12rem" }}>
+      <Menu.Root>
+        <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />
+        <Menu.Popup>
+          <Menu.Item icon={Copy} onClick={copied}>
+            Copy record
+          </Menu.Item>
+          <Menu.Item icon={Link} disabled>
+            Copy link
+          </Menu.Item>
+          <Menu.Item>Show in its run</Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole("button", { name: "More actions" });
+    await userEvent.click(trigger);
+    const menu = await screen.findByRole("menu");
+    await expect(screen.getByRole("menuitem", { name: "Copy link" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
+    // Labels line up whether or not an icon leads them.
+    const labels = [...menu.querySelectorAll(part("menu", "label"))];
+    await expect(labels).toHaveLength(3);
+    await expect(lefts(labels).size).toBe(1);
+    // An item's corners follow the popup's, once it's grown to its size.
+    await settled();
+    const first = screen.getByRole("menuitem", { name: "Copy record" });
+    await expect(radius(first)).toBe(nestedRadius(first, menu));
+
+    await userEvent.click(screen.getByRole("menuitem", { name: "Copy record" }));
+    await expect(copied).toHaveBeenCalledOnce();
+    await closed("menu");
+    await expect(trigger).toHaveFocus();
+  },
+};
+
+/** Actions without icons start at the items' edge, rather than past an empty column. */
+export const WithoutIcons: Story = {
+  name: "Without icons",
+  render: () => (
+    <div style={{ minHeight: "10rem" }}>
+      <Menu.Root>
+        <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />
+        <Menu.Popup>
+          <Menu.Item>Rename</Menu.Item>
+          <Menu.Item>Duplicate</Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "More actions" }));
+    const menu = await screen.findByRole("menu");
+    await expect(menu.querySelector(part("menu", "glyph"))).toBeNull();
+    const starts = [...menu.querySelectorAll(`${part("menu", "label")}, [role=menuitem]`)];
+    await expect(lefts(starts).size).toBe(1);
+  },
+};
+
+/** Items in a fragment, such as ones shown only sometimes, keep their icons and line up. */
+export const InAFragment: Story = {
+  name: "In a fragment",
+  tags: ["!dev", "!autodocs", "screenshot"],
+  render: () => (
+    <Menu.Root defaultOpen>
+      <Menu.Trigger icon={Ellipsis} label="More actions" size="small" />
+      <Menu.Popup>
+        <>
+          <Menu.Item icon={Copy}>Copy record</Menu.Item>
+          <Menu.Item>Show in its run</Menu.Item>
+        </>
+      </Menu.Popup>
+    </Menu.Root>
+  ),
+  play: async () => {
+    const menu = await screen.findByRole("menu");
+    const copy = screen.getByRole("menuitem", { name: "Copy record" });
+    await expect(copy.querySelector("svg")).not.toBeNull();
+    await expect(lefts([...menu.querySelectorAll(part("menu", "label"))]).size).toBe(1);
+  },
+};
+
+/**
+ * Choices that would crowd a view, such as how to sort a list and whether to
+ * show interrupted runs, behind a button whose chevron says it opens a menu.
+ * A check marks what's chosen.
+ */
+export const SortAndShow: Story = {
+  name: "Sort and show",
+  render: () => <SortFindings />,
+  play: async ({ canvas, canvasElement, userEvent, step }) => {
+    const trigger = canvas.getByRole("button", { name: "Sort" });
+    await expect(trigger).toHaveAttribute("aria-haspopup", "menu");
+
+    await step("opens from the keyboard, on its first item", async () => {
+      await userEvent.tab();
+      await expect(trigger).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() =>
+        expect(screen.getByRole("menuitemradio", { name: "Consequence" })).toHaveFocus(),
+      );
+      // A choice is named, and its name starts at its items' edge, where
+      // their checks do.
+      await expect(screen.getByRole("group", { name: "Sort by" })).toBeInTheDocument();
+      const menu = screen.getByRole("menu");
+      const edges = [
+        ...menu.querySelectorAll(`[role=menuitemradio], ${part("menu", "groupLabel")}`),
+      ];
+      await expect(edges).toHaveLength(4);
+      await expect(lefts(edges).size).toBe(1);
+      await expect(screen.getByRole("menuitemradio", { name: "Consequence" })).toBeChecked();
+    });
+
+    await step("highlights the item it's on in the focus tint, apart from the popup", async () => {
+      await userEvent.keyboard("{ArrowDown}");
+      const highlighted = screen.getByRole("menuitemradio", { name: "Recurrence" });
+      await waitFor(() => expect(highlighted).toHaveFocus());
+      await settled();
+      const fill = getComputedStyle(highlighted).backgroundColor;
+      await expect(fill).toBe(
+        whenForced(systemColor("Canvas"), resolvedColor("focus.background", canvasElement)),
+      );
+      await expect(getComputedStyle(highlighted).outlineStyle).toBe(whenForced("solid", "none"));
+      if (!matchMedia("(forced-colors: active)").matches) {
+        await expect(fill).not.toBe(getComputedStyle(screen.getByRole("menu")).backgroundColor);
+      }
+    });
+
+    await step("chooses with Enter, and closes with Escape, returning focus", async () => {
+      await userEvent.keyboard("{Enter}");
+      await expect(sorted).toHaveBeenLastCalledWith("recurrence");
+      await expect(screen.getByRole("menuitemradio", { name: "Recurrence" })).toBeChecked();
+      await userEvent.keyboard("{Escape}");
+      await closed("menu");
+      await expect(trigger).toHaveFocus();
+    });
+
+    await step("toggles a setting", async () => {
+      await userEvent.click(trigger);
+      const interrupted = await screen.findByRole("menuitemcheckbox", {
+        name: "Show interrupted runs",
+      });
+      await expect(interrupted).not.toBeChecked();
+      await userEvent.click(interrupted);
+      await expect(interrupted).toBeChecked();
+      await userEvent.keyboard("{Escape}");
+      await closed("menu");
+    });
+  },
+};
+
+// Following a link would leave the test's page.
+const stay = (event: MouseEvent) => event.preventDefault();
+
+/**
+ * Places to go, such as a workspace's settings, as links in the menu. They
+ * read as its items rather than as links in text, and following one closes it.
+ */
+export const Places: Story = {
+  render: () => (
+    <div style={{ minHeight: "8rem" }}>
+      <Menu.Root>
+        <Menu.Trigger size="small">Acme</Menu.Trigger>
+        <Menu.Popup>
+          <Menu.LinkItem href="#settings" icon={Settings}>
+            Settings
+          </Menu.LinkItem>
+          <Menu.LinkItem href="#members" icon={Users}>
+            Members
+          </Menu.LinkItem>
+          <Menu.LinkItem href="#side-project">Side project</Menu.LinkItem>
+        </Menu.Popup>
+      </Menu.Root>
+    </div>
+  ),
+  play: async ({ canvas, userEvent, step }) => {
+    const trigger = canvas.getByRole("button", { name: "Acme" });
+    await userEvent.click(trigger);
+    await screen.findByRole("menu");
+    const members = screen.getByRole("menuitem", { name: "Members" });
+
+    await step("leads to a place, as an item rather than a link in text", async () => {
+      await expect(members).toHaveAttribute("href", "#members");
+      await expect(getComputedStyle(members).textDecorationLine).toBe("none");
+      const items = screen.getAllByRole("menuitem");
+      await expect(
+        lefts(items.map((item) => present(item.querySelector(part("menu", "label"))))).size,
+      ).toBe(1);
+    });
+
+    await step("closes once a person follows one", async () => {
+      document.addEventListener("click", stay);
+      try {
+        await userEvent.click(members);
+        await closed("menu");
+      } finally {
+        document.removeEventListener("click", stay);
+      }
+    });
+
+    await userEvent.click(trigger);
+    await screen.findByRole("menu");
+    await settled();
+  },
+};
+
+/**
+ * Keys that do the same from anywhere show at the end of an item, and
+ * assistive technologies hear them. An action that can't be undone, such as
+ * deleting, comes last, in red, and opens a confirmation.
+ */
+export const ShortcutsAndDelete: Story = {
+  name: "Shortcuts, and a destructive action",
+  parameters: framed("16rem"),
+  beforeEach: onPlatform("windows"),
+  render: () => (
+    <div style={{ minHeight: "12rem" }}>
+      <Menu.Root defaultOpen>
+        <Menu.Trigger icon={Ellipsis} label="Investigation actions" size="small" />
+        <Menu.Popup>
+          <Menu.Item icon={Pencil}>Rename</Menu.Item>
+          <Menu.Item icon={GitCompareArrows} shortcut="Mod+Enter">
+            Compare after a change
+          </Menu.Item>
+          <Menu.Separator />
+          <Menu.Item icon={Trash2} destructive>
+            Delete investigation
+          </Menu.Item>
+        </Menu.Popup>
+      </Menu.Root>
+    </div>
+  ),
+  play: async ({ canvasElement, userEvent }) => {
+    const compare = await screen.findByRole("menuitem", { name: "Compare after a change" });
+    await expect(compare).toHaveAttribute("aria-keyshortcuts", "Control+Enter");
+    await expect(keysShown(compare)).toEqual(["Ctrl", "icon:corner-down-left"]);
+    const remove = screen.getByRole("menuitem", { name: "Delete investigation" });
+    const red = resolvedColor("destructive.text", canvasElement);
+    await expect(getComputedStyle(remove).color).toBe(whenForced(systemColor("CanvasText"), red));
+    // Still red while highlighted.
+    await userEvent.hover(remove);
+    await waitFor(() => expect(remove).toHaveAttribute("data-highlighted"));
+    await expect(getComputedStyle(remove).color).toBe(whenForced(systemColor("CanvasText"), red));
+  },
+};
+
+/** Open, with its choices beneath the button. */
+export const Open: Story = {
+  parameters: framed("16rem"),
+  render: () => (
+    <div style={{ minHeight: "14rem" }}>
+      <SortFindings defaultOpen />
+    </div>
+  ),
+  play: async () => {
+    await screen.findByRole("menu");
+    await settled();
+  },
+};

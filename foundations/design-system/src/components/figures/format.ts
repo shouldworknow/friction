@@ -4,7 +4,7 @@
  * in English, for now.
  */
 // Fields that take numbers read and write them this way too.
-const locale = "en-GB";
+export const locale = "en-GB";
 
 const second = 1000;
 const minute = 60 * second;

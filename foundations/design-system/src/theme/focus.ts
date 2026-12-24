@@ -52,6 +52,13 @@ export const focusBar = {
   backgroundPosition: "bottom",
 } as const;
 
+/** Thickens a focused field's edge in slate, inside it, so the field doesn't move. */
+export const focusField = {
+  ...withoutRing,
+  borderColor: "focus.ring",
+  boxShadow: "focusField",
+} as const;
+
 export const focusLink = {
   ...withoutRing,
   textDecorationColor: "currentColor",

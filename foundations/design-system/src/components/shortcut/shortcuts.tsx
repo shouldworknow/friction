@@ -1,0 +1,101 @@
+import { createContext, type ReactNode, use, useEffect, useEffectEvent, useMemo } from "react";
+
+import { checkShortcut } from "./match.ts";
+
+// The page's shortcuts and the hooks that register them, apart from the
+// provider, which renders the list with components that use these hooks.
+
+interface Entry {
+  keys: string;
+  label: string | undefined;
+  /** How many layers, such as dialogs, it's within: the page's are within none. */
+  layer: number;
+  /** Whether it works on every page, such as search's, rather than on this one alone. */
+  everywhere: boolean;
+  onPress: () => void;
+}
+
+/** Keys that work everywhere but are handled outside the registry, such as the toasts' F8. */
+interface Hint {
+  label: string;
+  keys: string;
+}
+
+interface Shortcuts {
+  register: (entry: Entry) => () => void;
+  /** Lists keys handled elsewhere, until the function it returns is called. */
+  hint: (hint: Hint) => () => void;
+  /** Opens a layer, pausing those beneath, until the function it returns is called. */
+  open: (layer: number) => () => void;
+  showAll: () => void;
+}
+
+const ShortcutsContext = createContext<{ shortcuts: Shortcuts; layer: number } | null>(null);
+// Whether shortcuts registered within work on every page, such as those of
+// the shell's sidebar, rather than on this one alone.
+const Everywhere = createContext(false);
+
+export interface ShortcutOptions {
+  /** Names it in the list of shortcuts, such as "Search". Without one, it isn't listed. */
+  label?: string;
+  /** Whether it works now, such as only while what it acts on is shown. */
+  enabled?: boolean;
+}
+
+/**
+ * A layer over the page, such as a dialog's popup, which is there only while
+ * the dialog is open: the page's shortcuts pause, and those within it work.
+ */
+export function ShortcutLayer({ children }: { children: ReactNode }) {
+  const outer = use(ShortcutsContext);
+  const layer = (outer?.layer ?? 0) + 1;
+  const context = useMemo(() => outer && { shortcuts: outer.shortcuts, layer }, [outer, layer]);
+  useEffect(() => context?.shortcuts.open(layer), [context, layer]);
+  return context ? <ShortcutsContext value={context}>{children}</ShortcutsContext> : children;
+}
+
+function useShortcutsContext() {
+  const context = use(ShortcutsContext);
+  if (context === null) throw new Error("Shortcuts need a ShortcutProvider, such as the Shell.");
+  return context;
+}
+
+/**
+ * Does something when a person presses keys, such as "Mod+K", from anywhere
+ * on the page, while the component that calls it is on the page. Within a
+ * dialog, it works while the dialog is open. Keys that can't work from
+ * anywhere, such as a single key, Alt K or the browser's ⌘L, throw.
+ */
+export function useShortcut(
+  keys: string,
+  onPress: () => void,
+  { label, enabled = true }: ShortcutOptions = {},
+) {
+  checkShortcut(keys);
+  const { shortcuts, layer } = useShortcutsContext();
+  const everywhere = use(Everywhere);
+  const pressed = useEffectEvent(onPress);
+  useEffect(
+    () =>
+      enabled
+        ? shortcuts.register({ keys, label, layer, everywhere, onPress: () => pressed() })
+        : undefined,
+    [shortcuts, keys, label, layer, everywhere, enabled],
+  );
+}
+
+/**
+ * Lists keys that work everywhere but are handled elsewhere, such as the
+ * toasts' F8, among those that work everywhere, while the component that
+ * calls it is on the page. Without a `ShortcutProvider`, it does nothing.
+ */
+export function useKeysEverywhere(label: string, keys: string) {
+  const shortcuts = use(ShortcutsContext)?.shortcuts;
+  useEffect(() => shortcuts?.hint({ label, keys }), [shortcuts, label, keys]);
+}
+
+/** Opens the list of shortcuts, such as from help. */
+export function useShortcuts(): Pick<Shortcuts, "showAll"> {
+  const { showAll } = useShortcutsContext().shortcuts;
+  return { showAll };
+}
