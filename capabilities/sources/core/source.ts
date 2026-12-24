@@ -49,7 +49,7 @@ const payloadJson = text.check(
   }),
 );
 
-export const RedactedRecord = Schema.Union([
+const recordKinds = Schema.Union([
   Schema.Struct({ ...provenance, kind: Schema.Literal("request"), text }),
   Schema.Struct({
     ...provenance,
@@ -76,7 +76,13 @@ export const RedactedRecord = Schema.Union([
     kind: Schema.Literal("omission"),
     reason: Schema.Literal("interrupted"),
   }),
-]).check(Schema.makeFilter((record) => !record.truncated || record.originalBytes !== undefined));
+]).pipe(Schema.toTaggedUnion("kind"));
+/** Handles each kind of Record, so a kind without a handler fails to compile. */
+export const matchRecord = recordKinds.match;
+
+export const RedactedRecord = recordKinds.check(
+  Schema.makeFilter((record) => !record.truncated || record.originalBytes !== undefined),
+);
 export type RedactedRecord = typeof RedactedRecord.Type;
 
 // Input order is the order selected by the importer. A response can arrive

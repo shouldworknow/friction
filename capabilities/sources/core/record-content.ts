@@ -1,4 +1,4 @@
-import type { RedactedRecord } from "./source.ts";
+import { matchRecord, type RedactedRecord } from "./source.ts";
 
 type Presentation = {
   content: string;
@@ -7,10 +7,14 @@ type Presentation = {
   nextContentOffset?: number;
 };
 
-function retained(record: RedactedRecord) {
-  if ("text" in record) return record.text;
-  return "payloadJson" in record ? record.payloadJson : record.reason;
-}
+const retained = (record: RedactedRecord) =>
+  matchRecord(record, {
+    request: ({ text }) => text,
+    agent: ({ text }) => text,
+    action: ({ payloadJson }) => payloadJson,
+    feedback: ({ payloadJson }) => payloadJson,
+    omission: ({ reason }) => reason,
+  });
 
 export function presentContent(
   record: RedactedRecord,
@@ -20,10 +24,10 @@ export function presentContent(
   const content = retained(record);
   if (view === "overview") {
     if (content.length <= 800) return { content };
-    const summary =
-      "payloadJson" in record
-        ? `${Buffer.byteLength(content)} bytes ${describe(JSON.parse(content), 0)}`
-        : content;
+    const isCall = record.kind === "action" || record.kind === "feedback";
+    const summary = isCall
+      ? `${Buffer.byteLength(content)} bytes ${describe(JSON.parse(content), 0)}`
+      : content;
     return { content: shorten(summary, 800), shortened: true };
   }
   return full(content, contentOffset);

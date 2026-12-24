@@ -1,5 +1,5 @@
 import { requireRead, type ReadAuthorization } from "@friction/access";
-import { Effect } from "effect";
+import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
 import { canContinueAt } from "../core/record-content.ts";
 import { type RecordPage, present } from "../core/record-page.ts";
@@ -39,10 +39,7 @@ const readPage = Effect.fn(function* (workspaceId: string, request: Browsing | C
   const client = yield* SqlClient.SqlClient;
   yield* client`set transaction isolation level repeatable read, read only`;
 
-  const { selected, matchCount } =
-    "citations" in request
-      ? yield* openCitations(workspaceId, request)
-      : yield* browse(workspaceId, request);
+  const { selected, matchCount } = yield* select(workspaceId, request);
   const records = yield* fillPage(workspaceId, selected.slice(request.offset), request);
 
   const next = request.offset + records.length;
@@ -53,6 +50,14 @@ const readPage = Effect.fn(function* (workspaceId: string, request: Browsing | C
     nextOffset: next < selected.length ? next : null,
   };
 });
+
+const select = (workspaceId: string, request: Browsing | Citing) =>
+  Match.value(request).pipe(
+    Match.discriminatorsExhaustive("type")({
+      browse: (browsing) => browse(workspaceId, browsing),
+      cite: (citing) => openCitations(workspaceId, citing),
+    }),
+  );
 
 const browse = Effect.fn(function* (workspaceId: string, { criteria, context }: Browsing) {
   const { sourceIds, search } = criteria;
@@ -103,10 +108,10 @@ const checkContentOffset = Effect.fn(function* (
   { selected }: Selection,
   contentOffset: number,
 ) {
-  const cited = selected.find((item) => "matched" in item && item.matched);
-  if (!cited || "unavailable" in cited) return;
+  const cited = selected.filter((entry) => entry.type === "found").find(({ matched }) => matched);
+  if (!cited) return;
 
-  const record = yield* contentOf(cited, yield* load(workspaceId, [cited]));
+  const record = yield* contentOf(cited.item, yield* load(workspaceId, [cited.item]));
   if (!canContinueAt(record, contentOffset))
     yield* Effect.fail(
       "Use a contentOffset within the retained content at a Unicode character boundary.",
@@ -118,17 +123,16 @@ const fillPage = Effect.fn(function* (
   remaining: Selection["selected"],
   request: Browsing | Citing,
 ) {
-  const items = remaining.slice(0, 20);
+  const entries = remaining.slice(0, 20);
   const contents = yield* load(
     workspaceId,
-    items.filter((item) => "sourceId" in item),
+    entries.filter((entry) => entry.type === "found").map(({ item }) => item),
   );
 
   const records: (typeof RecordPage.Type.records)[number][] = [];
   let bytes = 0;
-  for (const item of items) {
-    const record =
-      "unavailable" in item ? item : present(item, yield* contentOf(item, contents), request);
+  for (const entry of entries) {
+    const record = yield* presentEntry(entry, contents, request);
     bytes += Buffer.byteLength(JSON.stringify(record));
     // Always advance, even if an unusually long tool name fills the page.
     if (records.length && bytes > 16_000) break;
@@ -136,6 +140,19 @@ const fillPage = Effect.fn(function* (
   }
   return records;
 });
+
+const presentEntry = (
+  entry: Selection["selected"][number],
+  contents: Map<string, RedactedRecord>,
+  request: Browsing | Citing,
+) =>
+  Match.value(entry).pipe(
+    Match.discriminatorsExhaustive("type")({
+      found: (found) =>
+        Effect.map(contentOf(found.item, contents), (record) => present(found, record, request)),
+      unavailable: ({ ref }) => Effect.succeed({ ref, unavailable: true as const }),
+    }),
+  );
 
 function contentOf({ ref }: Located, contents: Map<string, RedactedRecord>) {
   const record = contents.get(ref);

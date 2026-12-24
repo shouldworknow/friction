@@ -62,8 +62,8 @@ export function matches(item: Located, criteria: Criteria) {
   return within(item.turn, criteria.turns) && within(item.position, criteria.positions);
 }
 
-export type Found = Located & { matched: boolean };
-type Unavailable = { ref: string; unavailable: true };
+export type Found = { type: "found"; item: Located; matched: boolean };
+type Unavailable = { type: "unavailable"; ref: string };
 export type Selection = { selected: (Found | Unavailable)[]; matchCount: number };
 
 function groupKey(item: Located, context: Context) {
@@ -79,7 +79,7 @@ export function withContext(items: Located[], matching: Located[], context: Cont
 
   const selected = items
     .filter((item) => groups.has(groupKey(item, context)))
-    .map((item) => ({ ...item, matched: matched.has(item) }));
+    .map((item) => ({ type: "found" as const, item, matched: matched.has(item) }));
   return { selected, matchCount: matching.length };
 }
 
@@ -96,8 +96,8 @@ export function inCitedOrder(items: Located[], citations: Citation[], context: C
 
   const selected = [...keys].flatMap((key): Selection["selected"] => {
     const group = groups.get(key);
-    if (!group) return [{ ref: key, unavailable: true }];
-    return group.map((item) => ({ ...item, matched: cited.has(item.ref) }));
+    if (!group) return [{ type: "unavailable", ref: key }];
+    return group.map((item) => ({ type: "found", item, matched: cited.has(item.ref) }));
   });
   return { selected, matchCount: [...cited].filter((ref) => available.has(ref)).length };
 }

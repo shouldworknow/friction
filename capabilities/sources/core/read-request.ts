@@ -33,8 +33,8 @@ export type Criteria = typeof Criteria.Type;
 export type Context = NonNullable<ReadFilter["context"]>;
 type Shown = { context: Context; view: NonNullable<ReadFilter["view"]>; offset: number };
 
-export type Browsing = Shown & { criteria: Criteria };
-export type Citing = Shown & { citations: Citation[]; contentOffset: number };
+export type Browsing = Shown & { type: "browse"; criteria: Criteria };
+export type Citing = Shown & { type: "cite"; citations: Citation[]; contentOffset: number };
 
 export function parseRequest(filter: ReadFilter): Result.Result<Browsing | Citing, string> {
   const { refs, contentOffset, ...browsing } = filter;
@@ -50,7 +50,7 @@ function parseBrowsing(filter: Omit<ReadFilter, "refs" | "contentOffset">) {
   if ([criteria.turns, criteria.positions].some((bounds) => bounds && bounds.from > bounds.to))
     return Result.fail("The start of each turn or position range must be at or before its end.");
 
-  return Result.succeed({ criteria, context, view, offset });
+  return Result.succeed({ type: "browse" as const, criteria, context, view, offset });
 }
 
 function parseCiting(filter: ReadFilter & { refs: readonly string[] }) {
@@ -61,6 +61,7 @@ function parseCiting(filter: ReadFilter & { refs: readonly string[] }) {
     return Result.fail(contentOffsetAdvice);
 
   return Result.map(parseCitations(refs), (citations) => ({
+    type: "cite" as const,
     citations,
     contentOffset: contentOffset ?? 0,
     context,

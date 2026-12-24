@@ -62,19 +62,20 @@ function provenance(record: RedactedRecord) {
 }
 
 export function present(
-  { interaction, ...identity }: Found,
+  { item, matched }: Found,
   record: RedactedRecord,
   request: Browsing | Citing,
 ) {
-  const { matched } = identity;
-  const search = "criteria" in request ? request.criteria.search : undefined;
-  const contentOffset = matched && "contentOffset" in request ? request.contentOffset : 0;
+  const { interaction, ...identity } = item;
+  const search = matched && request.type === "browse" ? request.criteria.search : undefined;
+  const contentOffset = matched && request.type === "cite" ? request.contentOffset : 0;
 
   return {
     ...identity,
+    matched,
     ...interaction,
     ...provenance(record),
-    ...(matched && search && searchRecord(search, record, interaction)),
+    ...(search && searchRecord(search, record, interaction)),
     ...presentContent(record, request.view, contentOffset),
   };
 }
