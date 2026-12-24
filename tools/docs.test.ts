@@ -129,6 +129,14 @@ test("reports observation files without a YYYY-MM-DD-topic.md name", () => {
   ]);
 });
 
+test("accepts an AGENTS.md at the word limit and reports one above it", () => {
+  expect(check({ "AGENTS.md": "word ".repeat(300) })).toEqual([]);
+
+  const issues = check({ "AGENTS.md": "word ".repeat(301) });
+  expect(issues).toMatchObject([{ rule: "docs/agents-length", file: "AGENTS.md" }]);
+  expect(formatDocIssues(issues)).toContain("301 words, above the limit of 300.");
+});
+
 test("formats issues with rule ids, locations and the verification command", () => {
   const formatted = formatDocIssues([
     {

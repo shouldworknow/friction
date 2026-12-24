@@ -82,6 +82,16 @@ To investigate a failure, run its check alone.
 
 Before removing a file reported as unused, check for callers that launch it by path. Declare those in [Fallow's entry points](../.fallowrc.jsonc).
 
+## Write documentation
+
+Write for a specific reader and purpose. Prefer revising a page to adding one, and leave out what the code, configuration or generated references already say. Give each decision or instruction one home and link to it:
+
+- **A rule a check can enforce:** lint or a test.
+- **Guidance for one area:** the README beside its code.
+- **A procedure:** a [skill](../.agents/skills/).
+- **A decision:** an [ADR](decisions/README.md).
+- **`AGENTS.md`:** only what almost every task needs, or a rule that is costly to break. Add a line after an agent has failed without it. It is limited to 300 words, and raising the limit needs a person's agreement.
+
 ## Submit a change
 
 Every change to `main` goes through a pull request with one outcome that can be reviewed and verified alone. Include its tests and documentation. Prefer independent pull requests, and use GitHub's native stacks for dependent ones.
@@ -118,5 +128,5 @@ Don't run agents or CI on outside contributions without a maintainer's approval.
 
 - **Setup and hooks:** commit your changes, then run `./tools/test-setup.sh`. It needs network access.
 - **Lint and Effect rules:** add code the rule should reject and accept to `tools/lint.test.ts` or `tools/effect.test.ts`.
-- **Documentation:** `vp test run tools/docs.test.ts` checks links, anchors and observation names. Every page in `docs/` except observations must be reachable from `README.md` or `AGENTS.md`.
+- **Documentation:** `vp test run tools/docs.test.ts` checks links, anchors, observation names and the length of `AGENTS.md`. Every page in `docs/` except observations must be reachable from `README.md` or `AGENTS.md`.
 - **Vite+:** update `vite-plus`, then match `@vitest/coverage-v8` and `@vitest/browser-playwright` in the [catalog](../pnpm-workspace.yaml) to the Vitest version from `vp --version`. Update `VP_VERSION` and `checksum` in [`setup`](../setup).
