@@ -6,7 +6,7 @@
 
 The application must stay fast with long Run timelines. With 50,000 cached Records, filtering one took a median 1.1 ms with TanStack Query and 5.7 ms with an indexed TanStack DB collection. This was in Redact, and React ranked them the same way. The test excluded network and drawing. Redact and React both passed server rendering, keyboard and hot reload checks with Base UI in Chrome.
 
-We want to try Redact out. TanStack Start is a light preference, not the result of a comparison.
+We want to try Redact out. TanStack Start seems better than the alternatives in the long term, and its type safety is a benefit. We haven't compared them in a trial.
 
 ## Decision
 
