@@ -112,6 +112,8 @@ Explain the problem, what changes and why. Point out trade-offs, risks and limit
 
 ### Get it merged
 
+Choose **Merge when ready** to add a pull request to the merge queue, which tests it against the latest `main` before merging it. There's no need to update the branch first unless it conflicts.
+
 A person authorizes every change to `main`. Agents can open and update pull requests within the agreed scope, and merge only what a person has approved. A substantive revision needs fresh approval, and so do the pull requests that depend on it.
 
 Rewrite only branches you own. If you find work you didn't expect, stop and coordinate.

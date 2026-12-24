@@ -43,7 +43,8 @@ resource "github_repository_ruleset" "main" {
     dynamic "required_status_checks" {
       for_each = each.key == "main-review" ? [true] : []
       content {
-        strict_required_status_checks_policy = true
+        # The merge queue tests each change against the latest main.
+        strict_required_status_checks_policy = false
 
         required_check {
           context        = "verify"
@@ -54,6 +55,14 @@ resource "github_repository_ruleset" "main" {
           context        = "title"
           integration_id = 15368 # GitHub Actions
         }
+      }
+    }
+
+    dynamic "merge_queue" {
+      for_each = each.key == "main-review" ? [true] : []
+      content {
+        merge_method      = "SQUASH"
+        grouping_strategy = "ALLGREEN"
       }
     }
 
