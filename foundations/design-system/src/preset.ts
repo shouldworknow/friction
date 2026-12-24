@@ -4,16 +4,22 @@ import base from "@pandacss/preset-base";
 import { announcer } from "./components/announcer/recipe.ts";
 import { badge } from "./components/badge/recipe.ts";
 import { button } from "./components/button/recipe.ts";
+import { dialog } from "./components/dialog/recipe.ts";
 import { disclosure } from "./components/disclosure/recipe.ts";
 import { figure } from "./components/figures/recipe.ts";
 import { loading, skeleton } from "./components/loading/recipe.ts";
 import { shortcut } from "./components/shortcut/recipe.ts";
+import { choice, field, select } from "./components/field/recipe.ts";
+import { formSection } from "./components/form/recipe.ts";
 import { textLink } from "./components/link/recipe.ts";
+import { menu } from "./components/menu/recipe.ts";
 import { progress } from "./components/progress/recipe.ts";
 import { scrollArea } from "./components/scroll/recipe.ts";
+import { popover } from "./components/popover/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
 import { icon } from "./components/icon/recipe.ts";
+import { toast } from "./components/toast/recipe.ts";
 import { tooltip } from "./components/tooltip/recipe.ts";
 import { notice } from "./components/notice/recipe.ts";
 import { status } from "./components/status/recipe.ts";
@@ -108,17 +114,25 @@ export const friction = definePreset({
     },
     slotRecipes: {
       announcer,
+      choice,
+      dialog,
       disclosure,
+      field,
       figure,
+      formSection,
       loading,
+      menu,
       notice,
+      popover,
       progress,
       scrollArea,
+      select,
       shortcut,
       skeleton,
       status,
       tabs,
       textLink,
+      toast,
       tooltip,
     },
   },

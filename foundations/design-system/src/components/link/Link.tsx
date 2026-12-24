@@ -57,7 +57,7 @@ function pathWithin(link: HTMLAnchorElement): string | null {
  * Follows a link within the application with its router, when it has one.
  * Give its result to a link's `onClick`.
  */
-function useFollow(): (event: MouseEvent<HTMLAnchorElement>) => void {
+export function useFollow(): (event: MouseEvent<HTMLAnchorElement>) => void {
   const navigate = use(Router);
   return (event) => {
     // The browser follows the rest itself.
