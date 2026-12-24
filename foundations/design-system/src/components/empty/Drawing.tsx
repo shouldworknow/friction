@@ -6,10 +6,13 @@ import findings from "./scenes/findings.svg?raw";
 import investigations from "./scenes/investigations.svg?raw";
 import notFound from "./scenes/not-found.svg?raw";
 
+/** The situations a view can be empty in. */
 export type Situation = "nothingYet" | "noResults" | "failure" | "notFound";
 
+/** The views with a scene of their own, drawn until they have something to show. */
 export type ViewScene = "findings" | "experiences" | "investigations" | "changes";
 
+/** A scene from the mole's world: a view's own, or the one for something not found. */
 export type Scene = ViewScene | "notFound";
 
 // Each file marks its colors by role, and `{id}` keeps ids unique where two copies share a page.
