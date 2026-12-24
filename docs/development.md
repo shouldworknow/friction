@@ -24,7 +24,7 @@ While editing, use `vp check` for formatting, lint and types, `vp fmt <path>` to
 
 Run `vp run check:effect` to check for common Effect mistakes such as a missing `yield*`. These diagnostics also run during verification. The pre-commit hook and `vp check` only check the syntax of Effect suppressions.
 
-Before requesting review, run `vp run verify`. It checks formatting, lint, types, [Effect mistakes](../tsconfig.json), dependency cycles and duplication, then runs tests with [coverage](../vite.config.ts) and checks [complexity against that coverage](../.fallowrc.jsonc). It leaves source files unchanged. [CI](../.github/workflows/verify.yml) runs the same command. It also compares the design system's screenshots, which a local run skips unless you start the [reference browser](design-system.md#documentation) with Docker.
+Before requesting review, run `vp run verify`. It checks formatting, lint, types, [Effect mistakes](../tsconfig.json), dependency cycles and duplication, then runs tests with [coverage](../vite.config.ts) and checks [complexity against that coverage](../.fallowrc.jsonc). It leaves source files unchanged. [CI](../.github/workflows/verify.yml) runs the same checks in parallel jobs, with the tests split into shards, then checks the merged coverage. It also compares the design system's screenshots, which a local run skips unless you start the [reference browser](design-system.md#documentation) with Docker.
 
 ### Respond to complexity and duplication failures
 
@@ -76,6 +76,8 @@ Use `import type` declarations so lint can see type dependencies. To investigate
 ## Commit and open a pull request
 
 The [pre-commit hook](../.vite-hooks/pre-commit) formats staged files and runs lint. If lint fails, fix the violations and stage the changes again. The [commit-msg hook](../.vite-hooks/commit-msg) checks commit messages against [commitlint.config.ts](../commitlint.config.ts) with `FRICTION_LOCAL_COMMIT=1`, allowing `wip:`, `fixup!` and `squash!` checkpoints locally.
+
+Editing a pull request checks its title again without rerunning the tests. After changing its base branch, update the branch, or close and reopen the pull request, so CI tests it against the new base.
 
 Follow the [commit and PR title conventions](development-workflow.md#managing-changes). Scopes are optional. Preserve the capitalization of names like GitHub. Test a PR title against the [commitlint rules](../commitlint.config.ts) locally without the local checkpoint exemptions:
 

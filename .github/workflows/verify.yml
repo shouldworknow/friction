@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, edited]
+    types: [opened, synchronize, reopened, ready_for_review]
   merge_group:
   push:
     branches: [main]
@@ -14,14 +14,16 @@ concurrency:
   group: verify-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
+env:
+  VP_HOME: ${{ github.workspace }}/.vite-plus
+  VP_GIT_HOOKS: "0"
+
+# Together, these jobs run what `vp run verify` runs locally, which
+# tools/safeguards.test.ts checks.
 jobs:
-  verify:
+  checks:
     runs-on: ubuntu-26.04
-    # Story tests run one file at a time in three browsers, which takes about
-    # 9 minutes on 4 cores.
-    timeout-minutes: 20
-    env:
-      VP_HOME: ${{ github.workspace }}/.vite-plus
+    timeout-minutes: 10
     steps:
       - name: Require a branch in this repository
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
@@ -38,33 +40,108 @@ jobs:
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
 
       - name: Set up workspace
-        env:
-          VP_GIT_HOOKS: "0"
         run: |
           ./setup
           echo "$VP_HOME/bin" >> "$GITHUB_PATH"
 
-      - name: Check PR title
-        if: github.event_name == 'pull_request'
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$PR_TITLE" | vp exec commitlint
+      - name: Run static checks
+        run: vp run check:static
+
+  tests:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      # Report the failures in every shard.
+      fail-fast: false
+      matrix:
+        # Add a number to add a shard.
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up workspace
+        run: |
+          ./setup
+          echo "$VP_HOME/bin" >> "$GITHUB_PATH"
 
       - name: Start the browser screenshots come from
         run: |
           endpoint=$(node tools/reference-browser.ts)
           echo "FRICTION_REFERENCE_BROWSER=$endpoint" >> "$GITHUB_ENV"
 
-      - name: Verify workspace
-        run: vp run verify
+      # A shard covers only part of the code, so the verify job checks the
+      # thresholds. Don't split by --project instead: it moves the root that the
+      # coverage patterns match against, which can leave the report empty.
+      - name: Run tests
+        env:
+          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+        run: >-
+          vp test run --shard="$SHARD"
+          --coverage --no-coverage.thresholds --coverage.reporter=json
+          --reporter=default --reporter=github-actions --reporter=blob
+
+      - name: Upload test report
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-report-${{ matrix.shard }}
+          path: .vitest/blob/
+          # The directory is hidden, which the action skips unless told otherwise.
+          include-hidden-files: true
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
 
       - name: Upload screenshot diffs
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: screenshot-diffs
+          name: screenshot-diffs-${{ matrix.shard }}
           path: .vitest/attachments/
-          # The directory is hidden, which the action skips unless told otherwise.
           include-hidden-files: true
           if-no-files-found: ignore
+          overwrite: true
           retention-days: 7
+
+  # The required check. It always runs, since GitHub lets a skipped one pass.
+  verify:
+    needs: [checks, tests]
+    if: always()
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - name: Require every job to pass
+        if: needs.checks.result != 'success' || needs.tests.result != 'success'
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          echo "::error::Checks: $CHECKS. Tests: $TESTS."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up workspace
+        run: |
+          ./setup
+          echo "$VP_HOME/bin" >> "$GITHUB_PATH"
+
+      - name: Download test reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: test-report-*
+          path: .vitest/blob/
+          merge-multiple: true
+
+      - name: Check coverage
+        env:
+          # The configuration requires a browser in CI, but merging reports opens none.
+          FRICTION_REFERENCE_BROWSER: ws://unused.invalid
+        run: vp test run --merge-reports --coverage
+
+      - name: Check complexity
+        run: vp run check:complexity
