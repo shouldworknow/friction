@@ -2,7 +2,7 @@ import { defineTokens } from "@pandacss/dev";
 
 // Focus shows on the control itself instead of with a ring. Forced colors
 // restore the ring, since they drop tints and colored edges.
-const withoutRing = {
+export const withoutRing = {
   outlineStyle: "none",
   _highContrast: { outlineStyle: "solid" },
 } as const;

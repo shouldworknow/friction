@@ -5,7 +5,7 @@ import { checkShortcut } from "./match.ts";
 // The page's shortcuts and the hooks that register them, apart from the
 // provider, which renders the list with components that use these hooks.
 
-interface Entry {
+export interface Entry {
   keys: string;
   label: string | undefined;
   /** How many layers, such as dialogs, it's within: the page's are within none. */
@@ -16,12 +16,17 @@ interface Entry {
 }
 
 /** Keys that work everywhere but are handled outside the registry, such as the toasts' F8. */
-interface Hint {
+export interface Hint {
   label: string;
   keys: string;
 }
 
-interface Shortcuts {
+export interface Listed {
+  entries: Entry[];
+  hints: Hint[];
+}
+
+export interface Shortcuts {
   register: (entry: Entry) => () => void;
   /** Lists keys handled elsewhere, until the function it returns is called. */
   hint: (hint: Hint) => () => void;
@@ -30,7 +35,7 @@ interface Shortcuts {
   showAll: () => void;
 }
 
-const ShortcutsContext = createContext<{ shortcuts: Shortcuts; layer: number } | null>(null);
+export const ShortcutsContext = createContext<{ shortcuts: Shortcuts; layer: number } | null>(null);
 // Whether shortcuts registered within work on every page, such as those of
 // the shell's sidebar, rather than on this one alone.
 const Everywhere = createContext(false);
@@ -40,6 +45,15 @@ export interface ShortcutOptions {
   label?: string;
   /** Whether it works now, such as only while what it acts on is shown. */
   enabled?: boolean;
+}
+
+/**
+ * Marks the shortcuts registered within as ones that work on every page,
+ * such as those of the shell's sidebar, which the list shows apart from this
+ * page's.
+ */
+export function ShortcutsEverywhere({ children }: { children: ReactNode }) {
+  return <Everywhere value={true}>{children}</Everywhere>;
 }
 
 /**

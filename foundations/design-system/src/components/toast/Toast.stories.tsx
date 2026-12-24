@@ -5,6 +5,7 @@ import { expect, fn, screen, spyOn, waitFor, within } from "storybook/test";
 import { Button } from "../button/Button.tsx";
 import { Dialog } from "../dialog/Dialog.tsx";
 import { Inline } from "../layout/Layout.tsx";
+import { Shell } from "../shell/Shell.tsx";
 import {
   computedStyle,
   focusedRegionStyle,
@@ -500,3 +501,18 @@ export const FromAnEffect: Story = {
 };
 
 /** The Shell shows toasts, without a provider of the page's own. */
+export const InTheShell: Story = {
+  name: "In the shell",
+  tags: ["!dev", "!autodocs"],
+  render: () => (
+    <Shell.Root sidebar={null} header={null}>
+      <Shell.Main>
+        <Show toasts={[{ title: "Run started" }]} />
+      </Shell.Main>
+    </Shell.Root>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole("button", { name: "Show" }));
+    await toastNamed("Run started");
+  },
+};
