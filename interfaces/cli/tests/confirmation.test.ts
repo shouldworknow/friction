@@ -6,7 +6,7 @@ import { execute, type CliSettings } from "../index.ts";
 
 const workspace = "The developer's team";
 const sessionId = "019ae9bb-c725-73fc-9d79-eab51264b182";
-const id = "src_" + sessionId;
+const id = `src_${sessionId}`;
 const servers = ["x".repeat(4096)];
 const preview = {
   workspace,
@@ -95,7 +95,7 @@ test("removal keeps the target visible and explains how to check a lost reply", 
 });
 
 test("a disclosure warning guides inspection before considering replacement", async () => {
-  const ref = id + ".R37";
+  const ref = `${id}.R37`;
   const { prompt } = await interrupted(
     ["import", "codex", sessionId],
     {
@@ -107,15 +107,13 @@ test("a disclosure warning guides inspection before considering replacement", as
     "save",
   );
   expect(prompt).toContain("Inspect");
-  expect(prompt).toContain(
-    "--dev sources show '" + ref + "' --workspace='The developer'\\''s team'",
-  );
+  expect(prompt).toContain(`--dev sources show '${ref}' --workspace='The developer'\\''s team'`);
   expect(prompt).toMatch(/reimport.*same/i);
   expect(prompt).not.toContain("Consider removing");
 });
 
 test("show requests only the cited Record in the selected Workspace", async () => {
-  const ref = id + ".R2";
+  const ref = `${id}.R2`;
   const record = { kind: "agent", phase: "final", text: "Second", turn: 1, line: 3 };
   const page = [{ record, ref, importerVersion: "2", redactionVersion: "15" }];
   const { requests, result } = await run(["sources", "show", ref], [details, page]);
@@ -127,7 +125,7 @@ test("show requests only the cited Record in the selected Workspace", async () =
     through: 2,
   });
   expect(Result.getOrThrow(result)).toContain(ref);
-  const missing = await run(["sources", "show", id + ".R3"], [details]);
+  const missing = await run(["sources", "show", `${id}.R3`], [details]);
   expect(Result.getOrThrow(Result.flip(missing.result))).toContain("2 Records");
 });
 

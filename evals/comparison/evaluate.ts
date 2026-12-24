@@ -40,13 +40,13 @@ function checkCandidate(
 ) {
   for (const [ref, { evidence }] of claims) {
     for (const id of evidence) {
-      if (!Object.hasOwn(records, id)) throw new Error("Unknown Evidence reference: " + id);
+      if (!Object.hasOwn(records, id)) throw new Error(`Unknown Evidence reference: ${id}`);
     }
 
     if (!ref.startsWith("A")) continue;
     const citesBaseline = evidence.some((id) => Object.hasOwn(before.records, id));
     const citesAfter = evidence.some((id) => Object.hasOwn(after.records, id));
-    if (!citesBaseline || !citesAfter) throw new Error(ref + " must cite both Investigations");
+    if (!citesBaseline || !citesAfter) throw new Error(`${ref} must cite both Investigations`);
   }
 }
 
@@ -75,7 +75,7 @@ export function packet(name: Experiment, value: unknown) {
     change,
     intent,
     outcomes: [summarizeRuns(before.runs), summarizeRuns(after.runs)],
-    prompt: "Evaluation id: " + id + "\n" + body,
+    prompt: `Evaluation id: ${id}\n${body}`,
     claims,
     records,
     questions,
@@ -109,18 +109,18 @@ const readReview = Schema.decodeUnknownSync(
 function checkReferences(input: ReviewPacket, entry: typeof Judgment.Type) {
   const { source, evidence, reason } = entry;
   if (source && !input.claims.get(source.ref)?.statement.includes(source.quote)) {
-    throw new Error("Cannot find reviewer quote in " + source.ref);
+    throw new Error(`Cannot find reviewer quote in ${source.ref}`);
   }
 
   const mentionedClaims = reason.match(/\b(?:A\d+|F\d+\.\d+)\b/g) ?? [];
   for (const ref of mentionedClaims) {
-    if (!input.claims.has(ref)) throw new Error("Unknown candidate Claim: " + ref);
+    if (!input.claims.has(ref)) throw new Error(`Unknown candidate Claim: ${ref}`);
   }
 
   const mentionedRecords =
     reason.match(/\b[BC]\.(?:R\d+\.[A-Z]+\d*|TASK|FOLLOWUP|MODEL|LIMITS)\b/g) ?? [];
   for (const ref of [...evidence, ...mentionedRecords]) {
-    if (!Object.hasOwn(input.records, ref)) throw new Error("Unknown reviewer Record: " + ref);
+    if (!Object.hasOwn(input.records, ref)) throw new Error(`Unknown reviewer Record: ${ref}`);
   }
 }
 

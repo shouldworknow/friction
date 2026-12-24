@@ -152,7 +152,7 @@ test("omits attachments and metadata in place without mistaking ordinary content
       blocks: [
         { type: "image", data: omitted },
         { type: "audio", data: omitted },
-        textBlock("Preview " + omitted),
+        textBlock(`Preview ${omitted}`),
       ],
     },
   });

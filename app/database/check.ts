@@ -46,6 +46,6 @@ for await (const { path, contents } of databaseTypes(url)) {
   assert.strictEqual(
     readFileSync(path, "utf8"),
     contents,
-    "Regenerate " + path + " with vp run db:types.",
+    `Regenerate ${path} with vp run db:types.`,
   );
 }

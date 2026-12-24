@@ -23,7 +23,7 @@ test.for([
   const project = await server.createProject();
   const { sourceId } = await project.save(request);
 
-  const summary = await project.preview(transcript(request, name + "=" + value));
+  const summary = await project.preview(transcript(request, `${name}=${value}`));
 
   expect(summary).toMatchObject({
     outcome: "conflict",

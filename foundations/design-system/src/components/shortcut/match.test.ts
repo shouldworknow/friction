@@ -2,7 +2,6 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { actionFor, checkShortcut, matches, type Pressed, sameKeys } from "./match.ts";
 
-// A key press, with nothing held unless given.
 const press = (key: string, held: Partial<Pressed> = {}): Pressed => ({
   key,
   code: "",

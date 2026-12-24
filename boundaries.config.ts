@@ -53,7 +53,7 @@ const publicExport = { source: "@friction/**" };
 const libraries = { module: { origin: ["core", "external"] } };
 
 function layer(path: string) {
-  return { file: { path: "capabilities/*/" + path, categories: "source" } };
+  return { file: { path: `capabilities/*/${path}`, categories: "source" } };
 }
 
 const capabilitySource = { element: { type: "capability" }, file: { categories: "source" } };
@@ -62,7 +62,7 @@ const capabilitySource = { element: { type: "capability" }, file: { categories: 
 function outside(path: string) {
   return {
     ...capabilitySource,
-    file: { ...capabilitySource.file, path: "!capabilities/*/" + path },
+    file: { ...capabilitySource.file, path: `!capabilities/*/${path}` },
   };
 }
 
@@ -129,7 +129,7 @@ function restrictConsumers(entry: RestrictedExport): DependenciesPolicy {
   // Reserve /assembly even on other packages. Resolve the file as well in case a package is renamed.
   const name = entry.subpath === "assembly" ? "*" : entry.owner;
   return {
-    from: { file: { path: "!" + entry.consumers } },
+    from: { file: { path: `!${entry.consumers}` } },
     disallow: [
       { dependency: { source: `@friction/${name}/${entry.subpath}{,/**}` } },
       { dependency: publicExport, to: implementation(entry) },

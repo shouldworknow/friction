@@ -29,7 +29,7 @@ export function recordRun(dir: string, records: Record<string, Schema.Json>, run
   }
 
   let requests = 0;
-  const latestRequest = () => prefix + "REQUEST" + requests;
+  const latestRequest = () => `${prefix}REQUEST${requests}`;
 
   const actor: Recorder = {
     turn: (number, turn) => save(`TURN${number}`, { ...turn, request: latestRequest() }),
@@ -45,20 +45,20 @@ export function recordRun(dir: string, records: Record<string, Schema.Json>, run
       save(`REQUEST${requests}`, settings);
     },
     start(before: HarborState) {
-      records[prefix + "STATUS"] = "running";
+      records[`${prefix}STATUS`] = "running";
       save("BEFORE", before);
     },
     discovered({ instructions, tools }: Interface) {
       save("INTERFACE", { instructions, tools });
     },
     finish(after: HarborState, reflection: string) {
-      records[prefix + "REF"] = reflection;
-      records[prefix + "STATUS"] = "finished";
+      records[`${prefix}REF`] = reflection;
+      records[`${prefix}STATUS`] = "finished";
       save("AFTER", after);
     },
     interrupt(after: HarborState, reason: Interruption) {
-      records[prefix + "INTERRUPTION"] = reason;
-      records[prefix + "STATUS"] = "interrupted";
+      records[`${prefix}INTERRUPTION`] = reason;
+      records[`${prefix}STATUS`] = "interrupted";
       save("AFTER", after);
     },
   };

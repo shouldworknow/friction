@@ -76,8 +76,8 @@ export function Confirmation({
 }: ConfirmationProps) {
   const cancelButton = useRef<HTMLButtonElement>(null);
   const confirmButton = useRef<HTMLButtonElement>(null);
-  // Some browsers leave focus where it was when a button is clicked, so it
-  // could be on cancel, which turns disabled, dropping focus from the dialog.
+
+  // Safari leaves focus on cancel when the action is clicked, and disabling cancel drops it.
   useEffect(() => {
     if (pending) confirmButton.current?.focus();
   }, [pending]);

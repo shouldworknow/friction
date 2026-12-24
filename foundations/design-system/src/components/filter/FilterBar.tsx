@@ -19,7 +19,6 @@ import { inSentence } from "../text/sentence.ts";
 
 const styles = filterBar();
 
-// Where focus goes once the filter it was on is gone.
 const AddButton = createContext<RefObject<HTMLButtonElement | null> | null>(null);
 
 export interface FilterBarRootProps {
@@ -91,7 +90,6 @@ function Root({ label, menu, onClear, children }: FilterBarRootProps) {
   const add = useRef<HTMLButtonElement>(null);
   return (
     <div role="group" aria-label={label} className={styles.root}>
-      {/* First, so it stays put as filters come and go. */}
       <Menu.Root>
         <Menu.Trigger ref={add} size="small" icon={ListFilter}>
           Filter
@@ -115,9 +113,7 @@ function Root({ label, menu, onClear, children }: FilterBarRootProps) {
   );
 }
 
-// Moves focus to the menu that adds filters when the filter it was on goes,
-// however it goes: removed, cleared, or emptied from its own menu.
-function useFocusWhenGone() {
+function useFocusAddButtonWhenGone() {
   const add = useContext(AddButton);
   // Focus events reach here from the filter's menu too, through its portal.
   const within = useRef(false);
@@ -139,8 +135,7 @@ function useFocusWhenGone() {
 
 function Filter({ field, icon, value, onRemove, children }: FilterBarFilterProps) {
   const add = useContext(AddButton);
-  const focus = useFocusWhenGone();
-  // One element, so focus underlines the field and values as one.
+  const focus = useFocusAddButtonWhenGone();
   const label = (
     <>
       {icon && (
@@ -148,6 +143,7 @@ function Filter({ field, icon, value, onRemove, children }: FilterBarFilterProps
           <Icon icon={icon} />
         </span>
       )}
+      {/* One element, so focus underlines the field and its values together. */}
       <span>
         <span className={styles.field}>{field}</span> {value}
       </span>

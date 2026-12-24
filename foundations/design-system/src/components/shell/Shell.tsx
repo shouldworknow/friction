@@ -39,14 +39,9 @@ export interface ShellPaneProps {
   children: ReactNode;
 }
 
-// Where the skip link leads.
-const MainId = createContext("");
+const SkipTargetId = createContext("");
 
-/**
- * Whether the sidebar shows as a rail, which its style decides by the room
- * the shell has. Its width changes just when that does, so it's watched for
- * that, and the change shows in the same frame as the new width.
- */
+// Flushes at once, so the rows change in the same frame as the sidebar's width.
 function useRail(sidebar: HTMLElement | null) {
   const [rail, setRail] = useState(false);
   useLayoutEffect(() => {
@@ -100,28 +95,26 @@ function useRail(sidebar: HTMLElement | null) {
  * - ⌘/ lists the page's shortcuts, as `Navigation.Help` does.
  */
 function Root({ sidebar, header, children }: ShellRootProps) {
-  const mainId = useId();
+  const skipTargetId = useId();
   const [sidebarElement, setSidebarElement] = useState<HTMLElement | null>(null);
   const rail = useRail(sidebarElement);
   return (
-    <MainId value={mainId}>
+    <SkipTargetId value={skipTargetId}>
       <Announcer>
         <TooltipGroup>
           <ShortcutProvider>
             <ToastProvider>
               <div className={styles.root}>
-                <a href={`#${mainId}`} className={styles.skip}>
+                <a href={`#${skipTargetId}`} className={styles.skip}>
                   Skip to content
                 </a>
                 <div ref={setSidebarElement} className={styles.sidebar}>
-                  {/* Its shortcuts, such as search's, work on every page. */}
                   <ShortcutsEverywhere>
                     <InRail value={rail}>{sidebar}</InRail>
                   </ShortcutsEverywhere>
                 </div>
                 <div className={styles.column}>
                   {header}
-                  {/* One scrolling column until the pane fits beside the main content. */}
                   <div className={styles.content}>{children}</div>
                 </div>
               </div>
@@ -129,7 +122,7 @@ function Root({ sidebar, header, children }: ShellRootProps) {
           </ShortcutProvider>
         </TooltipGroup>
       </Announcer>
-    </MainId>
+    </SkipTargetId>
   );
 }
 
@@ -145,8 +138,7 @@ function Header({ children, actions }: ShellHeaderProps) {
 
 function Main({ children }: ShellMainProps) {
   return (
-    // Focusable by the skip link, not by tabbing.
-    <main id={use(MainId)} tabIndex={-1} className={styles.main}>
+    <main id={use(SkipTargetId)} tabIndex={-1} className={styles.main}>
       {children}
     </main>
   );
@@ -158,7 +150,6 @@ function Pane({ label, children }: ShellPaneProps) {
     <>
       <div className={styles.paneLine} />
       <div className={styles.pane}>
-        {/* Beside the main content, it scrolls on its own, as a landmark a keyboard reaches. */}
         <LandmarkScrollArea viewport={{ role: "complementary", label }}>
           <div className={styles.paneContent}>{children}</div>
         </LandmarkScrollArea>

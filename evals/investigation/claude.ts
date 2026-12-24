@@ -33,14 +33,15 @@ function claudeArguments(condition: Condition, workspace: Workspace) {
     condition === "files" ? ["Bash", ...searchTools].join(",") : "",
   ];
   if (usesMcp(condition)) {
-    // Claude Code expands the variable, which keeps the token out of the command line.
-    const headers = { Authorization: "Bearer ${" + tokenVariable + "}" };
+    // Claude Code expands the placeholder, which keeps the token out of the command line.
+    const placeholder = "${" + tokenVariable + "}";
+    const headers = { Authorization: `Bearer ${placeholder}` };
     const friction = { type: "http", url: workspace.url, headers };
     args.push(
       "--mcp-config",
       JSON.stringify({ mcpServers: { friction } }),
       "--allowed-tools",
-      frictionTools.map((tool) => frictionPrefix + tool).join(","),
+      frictionTools.map((tool) => `${frictionPrefix}${tool}`).join(","),
     );
   }
   return args;
@@ -88,7 +89,7 @@ function toolCall(condition: Condition, { name, input }: typeof toolUse.Type) {
   if (condition === "files" && searchTools.includes(name)) {
     return { tool: name.toLowerCase(), arguments: input };
   }
-  const tool = frictionTools.find((candidate) => name === frictionPrefix + candidate);
+  const tool = frictionTools.find((candidate) => name === `${frictionPrefix}${candidate}`);
   if (usesMcp(condition) && tool) return { tool, arguments: input };
   throw new Error("Unexpected Claude tool.");
 }

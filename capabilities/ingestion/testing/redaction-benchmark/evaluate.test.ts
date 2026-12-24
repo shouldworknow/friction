@@ -124,7 +124,7 @@ test("scores each repeated value where it occurs and detects copies in unrelated
   const moved = score(scenario, [
     noDetections("***"),
     noDetections("***"),
-    noDetections("ok " + secret.input),
+    noDetections(`ok ${secret.input}`),
   ]);
   expect(moved.relocated.failed).toBe(1);
 });

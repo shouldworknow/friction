@@ -33,7 +33,7 @@ function processFailure(error: unknown, killed: boolean) {
     return new Error("Codex analysis exceeded the output limit.");
   }
 
-  const reason = killed ? "timed out or interrupted" : "exit " + String(code);
+  const reason = killed ? "timed out or interrupted" : `exit ${String(code)}`;
   return new Error(`Codex analysis failed (${reason})`);
 }
 

@@ -42,7 +42,7 @@ function renderRequest(id: string, records: AnalysisInput["records"]) {
 }
 
 function renderEvidence(id: string, records: AnalysisInput["records"]) {
-  const target = "record-" + escape(id);
+  const target = `record-${escape(id)}`;
   const text = evidenceText(records, id);
 
   return `<aside popover id="${target}">
@@ -69,8 +69,8 @@ function lookupSummary(run: EvidenceGroup["byRun"][number]) {
     `${run.calls.length} lookups`,
     `${run.distinct} distinct issues`,
   ];
-  if (run.repeated.length) parts.push("Repeated " + run.repeated.join(", "));
-  if (run.skipped.length) parts.push("Skipped " + run.skipped.join(", "));
+  if (run.repeated.length) parts.push(`Repeated ${run.repeated.join(", ")}`);
+  if (run.skipped.length) parts.push(`Skipped ${run.skipped.join(", ")}`);
   return escape(parts.join(" · "));
 }
 
@@ -89,7 +89,7 @@ function renderGroup(group: EvidenceGroup) {
     const buttons = run.ids
       .map((id) => {
         const issue = lookups.get(id);
-        return issue ? recordButton(id, issue + " · " + id) : renderCitation(id);
+        return issue ? recordButton(id, `${issue} · ${id}`) : renderCitation(id);
       })
       .join("");
     if (!showHistory && run.ids.length <= inlineLimit) return buttons;
@@ -120,7 +120,7 @@ function renderFinding(finding: Finding, index: number, comparison?: Comparison)
 
 function renderComparison({ change, intent, capacity, baseline, after, sources }: Comparison) {
   const buttons = Object.entries(sources).map(([id, label]) =>
-    recordButton(id, label + " · " + id),
+    recordButton(id, `${label} · ${id}`),
   );
   return `<p><strong>Change</strong> · ${escape(change)}</p>
     <p><strong>Intended effect</strong> · ${escape(intent)}</p>
@@ -143,15 +143,15 @@ function renderComparison({ change, intent, capacity, baseline, after, sources }
 }
 
 function renderDraft({ id, work, total }: LiveRun["drafts"][number]) {
-  const count = work.length === 1 ? "1 issue" : work.length + " issues";
-  const points = total === 1 ? "1 remaining point" : total + " remaining points";
-  const calculation = work.map((issue) => escape(issue.id) + " (" + issue.points + ")").join(" + ");
+  const count = work.length === 1 ? "1 issue" : `${work.length} issues`;
+  const points = total === 1 ? "1 remaining point" : `${total} remaining points`;
+  const calculation = work.map((issue) => `${escape(issue.id)} (${issue.points})`).join(" + ");
   return `<p><strong>${escape(id)} · ${count} · ${points}</strong></p>
     ${calculation ? `<p class="note">${calculation}</p>` : ""}`;
 }
 
 function renderRun(run: LiveRun, link: typeof recordButton) {
-  const actions = run.steps.map(({ id, name }) => link(id, name + " · " + id));
+  const actions = run.steps.map(({ id, name }) => link(id, `${name} · ${id}`));
   return `<section>
     <h3>Run ${run.number}</h3>
     ${run.drafts.map(renderDraft).join("") || "<p>No draft saved</p>"}
@@ -161,7 +161,7 @@ function renderRun(run: LiveRun, link: typeof recordButton) {
 }
 
 function runCount(count: number) {
-  return count === 1 ? "1 Run" : count + " Runs";
+  return count === 1 ? "1 Run" : `${count} Runs`;
 }
 
 function renderAssessment(analysis: AnalysisResult) {
@@ -179,7 +179,7 @@ function renderAssessment(analysis: AnalysisResult) {
 function renderInvestigation(investigation: Investigation, link: typeof recordButton) {
   const { label, runs, prefix, records } = investigation;
   const linkRecord = (id: string, text: string) => link(prefix + id, text);
-  const task = Object.hasOwn(records, prefix + "TASK")
+  const task = Object.hasOwn(records, `${prefix}TASK`)
     ? linkRecord("TASK", "Manager’s request")
     : "";
   const drafts = runs.map((run) => renderRun(run, linkRecord)).join("");
@@ -224,8 +224,7 @@ function reportContext(input: HarborInput, ids: Set<string>) {
   if (input.kind === "baseline") {
     return {
       runs: "5 Runs",
-      context:
-        "<p>These five Runs took place before Harbor exposed remaining estimates.</p>" + goal,
+      context: `<p>These five Runs took place before Harbor exposed remaining estimates.</p>${goal}`,
     };
   }
 
@@ -295,7 +294,7 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
 }
 
 function saveJson(path: string, value: unknown) {
-  writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
+  writeFileSync(path, `${JSON.stringify(value, null, 2)}\n`);
 }
 
 export function saveReport(

@@ -45,7 +45,7 @@ async function runCase(example: InvestigationCase, { repeats, investigator }: Pl
     const json = JSON.stringify(data, null, 2);
     if (json.includes(workspace.authorization.slice(7)))
       throw new Error("Unexpected credential in output.");
-    writeFileSync(join(dir, id + suffix + ".json"), json + "\n", { flag: "wx", mode: 0o600 });
+    writeFileSync(join(dir, `${id}${suffix}.json`), `${json}\n`, { flag: "wx", mode: 0o600 });
   };
   save("", { question, records, skill, expectations });
   for (let trial = 1; trial <= repeats; trial++) {
@@ -55,7 +55,7 @@ async function runCase(example: InvestigationCase, { repeats, investigator }: Pl
     const failed = [];
     for (const [index, result] of results.entries()) {
       if (result.status === "fulfilled") {
-        save("-" + trial + "-" + conditions[index], result.value);
+        save(`-${trial}-${conditions[index]}`, result.value);
         console.log(id, trial, result.value.condition, result.value.calls.length, "tool calls");
       } else {
         failed.push(conditions[index]);
@@ -63,12 +63,7 @@ async function runCase(example: InvestigationCase, { repeats, investigator }: Pl
     }
     if (failed.length)
       throw new Error(
-        id +
-          " trial " +
-          trial +
-          " failed for " +
-          failed.join(", ") +
-          ". Completed answers are preserved.",
+        `${id} trial ${trial} failed for ${failed.join(", ")}. Completed answers are preserved.`,
       );
   }
 }
@@ -77,22 +72,16 @@ function output({ repeats, selection, investigator }: Plan, root: string) {
   mkdirSync(root, { recursive: true });
   const dir = mkdtempSync(join(root, "run-"));
   const version = execFileSync(investigator.command, ["--version"], { encoding: "utf8" }).trim();
-  writeFileSync(
-    join(dir, "manifest.json"),
-    JSON.stringify(
-      {
-        investigator: investigator.command,
-        model: investigator.model,
-        version,
-        conditions,
-        repeats,
-        cases: selection.map((c) => c.id),
-        started: new Date(),
-      },
-      null,
-      2,
-    ) + "\n",
-  );
+  const manifest = {
+    investigator: investigator.command,
+    model: investigator.model,
+    version,
+    conditions,
+    repeats,
+    cases: selection.map((c) => c.id),
+    started: new Date(),
+  };
+  writeFileSync(join(dir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   console.log(dir);
   return dir;
 }

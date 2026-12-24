@@ -75,7 +75,7 @@ function resolveSource(analysis: AnalysisResult, ref: string) {
   const source = number
     ? finding?.claims[Number(number) - 1]
     : finding && { statement: finding.title, evidence: null };
-  if (!source) throw new Error("Unknown candidate reference: " + ref);
+  if (!source) throw new Error(`Unknown candidate reference: ${ref}`);
   return source;
 }
 
@@ -100,7 +100,7 @@ function checkSource(
   const source = resolveSource(analysis, ref);
   const { statement } = source;
   let start = statement.indexOf(quote);
-  if (start === -1) throw new Error("Quote does not occur in " + ref);
+  if (start === -1) throw new Error(`Quote does not occur in ${ref}`);
   if (value === undefined) return source;
 
   // Match whole tokens in the original text so a quote can't trim "13" to "3".
@@ -135,7 +135,7 @@ function coverage(analysis: AnalysisResult, assertion: typeof Assertion.Type, re
   const { evidence: citations } = checkSource(analysis, assertion);
   checkReferences(analysis, { reason, evidence: missing });
 
-  if (!citations) throw new Error("Expected a Claim reference: " + ref);
+  if (!citations) throw new Error(`Expected a Claim reference: ${ref}`);
   const cited = records.filter((id) => citations.includes(id));
   const absent = records.filter((id) => !citations.includes(id));
   if (missing.length !== absent.length || absent.some((id) => !missing.includes(id))) {
@@ -155,7 +155,7 @@ function checkCounts(
 
   const manual = reported.manualRuns;
   if (manual?.ref.includes(".C") && arithmetic?.ref !== manual.ref) {
-    throw new Error("Expected arithmetic assessment for " + manual.ref);
+    throw new Error(`Expected arithmetic assessment for ${manual.ref}`);
   }
 }
 

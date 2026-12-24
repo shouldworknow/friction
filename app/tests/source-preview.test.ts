@@ -74,7 +74,7 @@ test("confirming saves what was previewed, even if the input changes later", asy
 
   const { source } = await workspace.confirm(preview);
 
-  expect(await workspace.readRecord(source.id + ".R1")).toMatchObject({ text: "Previewed" });
+  expect(await workspace.readRecord(`${source.id}.R1`)).toMatchObject({ text: "Previewed" });
 });
 
 test("a preview stays valid while an agent uses its access", async () => {
@@ -272,5 +272,5 @@ test("a continued session keeps the redaction reasons it was saved with", async 
 
   await workspace.confirm(preview);
 
-  expect(await workspace.readRecord(source.id + ".R1")).toMatchObject(masked);
+  expect(await workspace.readRecord(`${source.id}.R1`)).toMatchObject(masked);
 });

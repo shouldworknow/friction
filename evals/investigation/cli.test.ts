@@ -90,7 +90,7 @@ ${fake.answer.map((line) => `echo '${line}'`).join("\n")}
       .map((line): unknown => JSON.parse(line));
     const saved = Schema.decodeUnknownSync(
       Schema.Struct({ records: Schema.Array(Schema.JsonObject) }),
-    )(JSON.parse(readFileSync(join(dir, name + ".json"), "utf8")));
+    )(JSON.parse(readFileSync(join(dir, `${name}.json`), "utf8")));
     expect(exported).toHaveLength(saved.records.length);
     expect(exported).toEqual(expect.arrayContaining([...saved.records]));
     const key = prepare(dir, name);
@@ -98,8 +98,8 @@ ${fake.answer.map((line) => `echo '${line}'`).join("\n")}
     expect(key.find((k) => k.condition === "files")?.tools).toBe(1);
     expect(key.map((k) => k.input_tokens)).toEqual([11, 11, 11, 11]);
     expect(key.map((k) => k.output_tokens)).toEqual([5, 5, 5, 5]);
-    expect(readFileSync(join(dir, name + "-blind.json"), "utf8")).toContain("One lookup.");
-    expect(readFileSync(join(dir, name + "-1-skill.json"), "utf8")).not.toContain("private");
+    expect(readFileSync(join(dir, `${name}-blind.json`), "utf8")).toContain("One lookup.");
+    expect(readFileSync(join(dir, `${name}-1-skill.json`), "utf8")).not.toContain("private");
     expect(() => prepare(dir, name)).toThrow(/EEXIST/);
   },
   90_000,

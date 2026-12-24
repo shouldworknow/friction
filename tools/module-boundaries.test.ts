@@ -323,7 +323,7 @@ test("capability layers separate adapters, operations and storage", () => {
 
   assert.strictEqual(result.status, 1, result.output);
   for (const file of ["tool", "view", "db", "client", "catalog", "setup"]) {
-    expectBoundaryErrors(result.output, file + ".ts", [1]);
+    expectBoundaryErrors(result.output, `${file}.ts`, [1]);
   }
 });
 
@@ -462,9 +462,7 @@ export type Alias = Private;`,
   expect(result.output).toMatch(/send\.ts:2:.*Expose operations/);
   expect(result.output).toMatch(/workspaces\/index\.ts:2:.*Keep transaction helpers/);
   for (const line of [2, 3, 4]) {
-    expect(result.output).toMatch(
-      new RegExp("submit\\.ts:" + line + ":.*Consume reviewed changes"),
-    );
+    expect(result.output).toMatch(new RegExp(`submit\\.ts:${line}:.*Consume reviewed changes`));
   }
 });
 
@@ -481,7 +479,7 @@ export const create = persistence?.save;`,
   });
   assert.strictEqual(result.status, 1, result.output);
   for (const line of [3, 4, 5]) {
-    expect(result.output).toMatch(new RegExp("aliases\\.ts:" + line + ":.*Expose operations"));
+    expect(result.output).toMatch(new RegExp(`aliases\\.ts:${line}:.*Expose operations`));
   }
 });
 
@@ -654,7 +652,7 @@ function fixtureManifest(
       dependencies.map((dep) => [`@friction/${dep}`, "workspace:*"]),
     ),
   };
-  return JSON.stringify(pkg, null, 2) + "\n";
+  return `${JSON.stringify(pkg, null, 2)}\n`;
 }
 
 function capability(name: string, dependencies: string[] = []) {

@@ -15,7 +15,7 @@ test("the transcripts are the full saved Records visible to the investigator", a
   });
   expect(skill).toContain("name: friction-investigate");
   for (const record of records) {
-    expect(record.ref).toBe(record.sourceId + ".R" + record.position);
+    expect(record.ref).toBe(`${record.sourceId}.R${record.position}`);
     expect(record).not.toHaveProperty("nextContentOffset");
   }
 }, 90_000);

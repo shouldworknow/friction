@@ -14,12 +14,12 @@ test("each tool requests its own authorization from the current caller", async (
         handlers.handle(name, {}).pipe(
           Effect.flatMap(Stream.runDrain),
           Effect.provideService(WorkspaceRead, (action) =>
-            Effect.fail(caller + " denied " + action),
+            Effect.fail(`${caller} denied ${action}`),
           ),
           Effect.flip,
         ),
       );
-      expect(denial).toBe(caller + " denied " + expected);
+      expect(denial).toBe(`${caller} denied ${expected}`);
     }
   }
 });

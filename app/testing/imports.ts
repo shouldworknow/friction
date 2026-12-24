@@ -11,7 +11,7 @@ export const sessionId = "0ea2a176-c725-43fc-9d79-eab51264b182";
 export function transcript(...requests: string[]) {
   const events: unknown[] = [{ type: "session_meta", payload: { id: sessionId } }];
   for (const [index, text] of requests.entries()) {
-    const turn_id = "turn-" + index;
+    const turn_id = `turn-${index}`;
     events.push(
       {
         type: "event_msg",

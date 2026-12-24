@@ -23,7 +23,7 @@ test("a credential named in a call's arguments is masked", async () => {
 
 test("large Records retain a redacted prefix and original byte count in valid JSON", async () => {
   const huge = "🚆".repeat(1024 * 1024 + 256);
-  const result = { content: [{ type: "text", text: "token=private-test " + huge }] };
+  const result = { content: [{ type: "text", text: `token=private-test ${huge}` }] };
   const { records } = (
     await readSession(
       transcript(request("a", huge), item("a", call("files", result)), finish("a", "OK")),
@@ -62,7 +62,7 @@ test.each(["", "\n"])(
     const mixed = item("a", {
       type: "UserMessage",
       content: [
-        { type: "text", text: "my password=" + separator },
+        { type: "text", text: `my password=${separator}` },
         { type: "text", text: "private-password" },
         { type: "image", url: "private-image" },
       ],
@@ -70,7 +70,7 @@ test.each(["", "\n"])(
     const result = await readSession(transcript(mixed, finish("a", "Done")));
     expect(JSON.stringify(result)).not.toContain("private-");
     expect(result.source.records[0]).toMatchObject({
-      text: "my password=" + separator + "[REDACTED]\n[non-text content omitted]",
+      text: `my password=${separator}[REDACTED]\n[non-text content omitted]`,
     });
   },
 );
@@ -125,13 +125,13 @@ test("only eligible fields reach detection, and scanner failures do not expose i
 test("masks possible credentials in messages, tool names, keys, results and errors", async () => {
   const value = "demo_candidate_582";
   const action = {
-    ...call(value, { content: [{ type: "text", text: "authentication=" + value }] }),
+    ...call(value, { content: [{ type: "text", text: `authentication=${value}` }] }),
     server: value,
     arguments: { [value]: true },
     error: { message: value },
   };
   const result = await readSession(
-    transcript(request("a", "🪁 " + value), item("a", action), finish("a", "Done")),
+    transcript(request("a", `🪁 ${value}`), item("a", action), finish("a", "Done")),
   );
   expect(JSON.stringify(result)).not.toContain(value);
   expect(result.source.records).toMatchObject([
@@ -170,8 +170,8 @@ test("an isolated uninspectable field stays omitted on confirmation", async () =
 
 test("truncation uses the masked size when a possible credential expands or shrinks", async () => {
   const messages = [
-    "authentication=X\n" + ".".repeat(4 * 1024 * 1024 - 31) + "TAIL",
-    "authentication=" + "q".repeat(100) + "\n" + ".".repeat(4 * 1024 * 1024 - 60) + "TAIL",
+    `authentication=X\n${".".repeat(4 * 1024 * 1024 - 31)}TAIL`,
+    `authentication=${"q".repeat(100)}\n${".".repeat(4 * 1024 * 1024 - 60)}TAIL`,
   ];
   for (const [i, text] of messages.entries()) {
     const result = await readSession(transcript(request("a", text), finish("a", "Done")));
@@ -239,9 +239,9 @@ describe("session isolation with Kingfisher", () => {
   }, 90_000);
 
   test("concurrent sessions can share the offline scanner without sharing credentials", async () => {
-    const value = "AIza" + hash("sha256", "fictional project", "base64url").slice(0, 35);
+    const value = `AIza${hash("sha256", "fictional project", "base64url").slice(0, 35)}`;
     // Appending letters prevents a standalone provider match.
-    const unlabelled = { kind: "text", input: value + "xyz" } as const;
+    const unlabelled = { kind: "text", input: `${value}xyz` } as const;
     const [identified, independent] = await Promise.all([
       redactSession([unlabelled, { kind: "text", input: value }], scanner.detect),
       redactSession([unlabelled], scanner.detect),

@@ -38,7 +38,7 @@ function sessionGuard(acceptRequest: Options["acceptRequest"]) {
     const tag = createHmac("sha256", key)
       .update(JSON.stringify([id, owner]))
       .digest("base64url");
-    return id + "." + tag;
+    return `${id}.${tag}`;
   }
 
   return HttpRouter.middleware((next) =>

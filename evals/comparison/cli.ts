@@ -20,7 +20,7 @@ function read(path: string): unknown {
 
 function loadCandidate(name: Experiment, dir: string) {
   if (!isDeepStrictEqual(read(join(dir, "comparison.json")), manifest(name))) {
-    throw new Error("The Investigations or developer context do not match " + name);
+    throw new Error(`The Investigations or developer context do not match ${name}`);
   }
 
   return packet(name, read(join(dir, "analysis.json")));

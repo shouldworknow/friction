@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { DisclosureCheck } from "../operations/redaction/propagation.ts";
+import { DisclosureCheck } from "../operations/redaction/disclosure.ts";
 import { redactSession } from "../operations/redaction/session.ts";
 
 const text = (input: string) => ({ kind: "text", input }) as const;
@@ -44,7 +44,7 @@ test.each([
   ["Bearer demo_tide.", "demo_tide"],
 ])("prose delimiters do not conceal copies of %s", async (assignment, value) => {
   using disclosure = new DisclosureCheck();
-  const echo = "echo " + value;
+  const echo = `echo ${value}`;
   const { records } = await redactSession([text(echo), text(assignment)], noProviders, {
     disclosure,
   });
@@ -119,9 +119,9 @@ test("identical MCP blocks retain distinct reasons for masking", async () => {
 
 test("a later Action protects earlier Feedback and every subsequent copy in this session", async () => {
   const value = "example_tide";
-  const first = feedback({ content: [{ type: "text", text: "🧭 " + value }] });
+  const first = feedback({ content: [{ type: "text", text: `🧭 ${value}` }] });
   const session = await redactSession(
-    [first, action({ password: value }), text(value + " + " + value)],
+    [first, action({ password: value }), text(`${value} + ${value}`)],
     noProviders,
   );
   expect(session.records.map((r) => r.preview)).toEqual([
@@ -139,7 +139,7 @@ test("a later Action protects earlier Feedback and every subsequent copy in this
 test("masks suspected values and their copies, retaining safe locations", async () => {
   const value = "ref_mock_1";
   const inputs = [
-    text("🧭 " + value),
+    text(`🧭 ${value}`),
     action({ authentication: value }),
     feedback({ structuredContent: { "a/b~": value } }),
     action({ authentication: "ref_mock_2" }),
@@ -188,7 +188,7 @@ test("matches decoded values both ways across JSON escapes without rewriting nea
   const encoded = String.raw`body {"password":"demo\u0022word","id":9007199254740993}`;
   const variant = JSON.stringify(JSON.stringify({ note: secret }));
   const session = await redactSession(
-    [text("🪁 " + secret), text(encoded), text(variant)],
+    [text(`🪁 ${secret}`), text(encoded), text(variant)],
     noProviders,
   );
   expect(session.records.map((r) => r.preview)).toEqual([
@@ -231,7 +231,7 @@ test("does not include input fragments in errors from malformed structured Recor
 test("protects literal values containing JSON syntax even when another copy is a suspected credential", async () => {
   const secret = "abc[1234]def";
   const result = await redactSession(
-    [text("🪁 " + secret), action({ authentication: secret }), action({ password: secret })],
+    [text(`🪁 ${secret}`), action({ authentication: secret }), action({ password: secret })],
     noProviders,
   );
   expect(JSON.stringify(result)).not.toContain(secret);
@@ -352,9 +352,9 @@ test("masks the entire overlapping credential across split copies", async () => 
 test("a signed URL protects encoded and decoded copies in other Records", async () => {
   const raw = "demo%2Btest%2Fvalue%3D";
   const earlier = feedback({ content: [{ type: "text", text: "📦 demo+test/value=" }] });
-  const link = action({ url: "/report?x-amz-signature=" + raw + "&expires=123" });
+  const link = action({ url: `/report?x-amz-signature=${raw}&expires=123` });
   const result = await redactSession(
-    [earlier, link, text("copied " + raw), action({ authentication: "demo+test/value" })],
+    [earlier, link, text(`copied ${raw}`), action({ authentication: "demo+test/value" })],
     noProviders,
   );
   expect(result.records.map((r) => r.preview)).toEqual([
@@ -399,8 +399,8 @@ test("finds signatures after an MCP block boundary without masking unrelated wor
 test("response attributes survive in structured and embedded headers while cookie copies stay masked", async () => {
   const attrs =
     "Domain=.example.test; Path=/admin; Max-Age=3600; Expires=Wed, 21 Oct 2037 07:28:00 GMT; SameSite=None; Secure; HttpOnly; Partitioned";
-  const response = 'sid="fictional_opaque=="; ' + attrs;
-  const publicHeader = "[REDACTED]; " + attrs;
+  const response = `sid="fictional_opaque=="; ${attrs}`;
+  const publicHeader = `[REDACTED]; ${attrs}`;
   const input = feedback({
     structuredContent: { headers: { "Set-Cookie": [response, "session=demo_second; Secure"] } },
     content: [{ type: "text", text: JSON.stringify({ name: "set-cookie", value: response }) }],
@@ -441,9 +441,9 @@ test("cookie boundaries protect individual copies without treating attributes as
 test("masks repeated join codes without masking a public team ID", async () => {
   const code = "PINE-83LQ-5JZA";
   const inputs = [
-    text("🌱 The invitation shows a join code of " + code + ". Can anyone join?"),
+    text(`🌱 The invitation shows a join code of ${code}. Can anyone join?`),
     text("The public directory ID is TEAM-3B7N-8DXP."),
-    text("I see join code " + code + " in the dialog."),
+    text(`I see join code ${code} in the dialog.`),
     text("The directory ID and join code differ."),
   ];
   const result = await redactSession(inputs, noProviders);
@@ -474,11 +474,11 @@ test("invitation fields mask their values in MCP and embedded JSON, independentl
 test("numeric invitations retain valid embedded JSON and surrounding evidence", async () => {
   const payload = '{"joinCode":428156,"publicCode":671289}';
   const copy = '{"input":428156,"count":3}';
-  const inputs = [text("response " + payload), text("request " + JSON.stringify(copy))];
+  const inputs = [text(`response ${payload}`), text(`request ${JSON.stringify(copy)}`)];
   const result = await redactSession(inputs, noProviders);
   expect(result.records.map((r) => r.preview)).toEqual([
     'response {"joinCode":"[REDACTED]","publicCode":671289}',
-    "request " + JSON.stringify('{"input":"[REDACTED]","count":3}'),
+    `request ${JSON.stringify('{"input":"[REDACTED]","count":3}')}`,
   ]);
   expect(result.records.flatMap((r) => r.redactions)).toMatchObject([
     { reason: "Possible invitation code" },
@@ -501,7 +501,7 @@ test("an MCP invitation split after the label protects an earlier copy and yield
       { type: "text", text: code },
     ],
   });
-  const inputs = [text("Echo " + code), blocks];
+  const inputs = [text(`Echo ${code}`), blocks];
   const review = await redactSession(inputs, noProviders);
   expect(review.records.flatMap((r) => r.redactions)).toMatchObject([
     { at: "", possible: true },
@@ -734,7 +734,7 @@ test.each(["-", "...", " ", "=", "++", "$"])(
   "short punctuation and whitespace %j match only complete fields, including individual MCP blocks",
   async (value) => {
     using disclosure = new DisclosureCheck();
-    const message = "Left " + value + " right";
+    const message = `Left ${value} right`;
     const reply = textBlocks(message, value);
     const result = await redactSession(
       [

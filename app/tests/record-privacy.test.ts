@@ -14,7 +14,7 @@ beforeAll(prepareScanner, 90_000);
 type Workspace = Awaited<ReturnType<typeof openWorkspace>>;
 
 const refsAt = (id: string, ...positions: number[]) =>
-  positions.map((position) => id + ".R" + position);
+  positions.map((position) => `${id}.R${position}`);
 
 async function everythingShown({ cli, readRecords }: Workspace, id: string) {
   return JSON.stringify([
@@ -29,8 +29,8 @@ test("a citation from another Workspace looks like a missing one", async () => {
   await workspace.cli("workspace", "create", "Other");
   const own = await workspace.importSession(transcript("private task"));
   const foreign = await workspace.importSession(transcript("other secret"), "Other");
-  const [foreignRef, ownRef, missingRef] = [foreign, own, "src_" + randomUUID()].map(
-    (id) => id + ".R1",
+  const [foreignRef, ownRef, missingRef] = [foreign, own, `src_${randomUUID()}`].map(
+    (id) => `${id}.R1`,
   );
 
   const page = await workspace.readRecords({ refs: [foreignRef, ownRef, missingRef] });
@@ -79,7 +79,7 @@ test("revoking access stops an agent that is already connected", async () => {
   expect(await workspace.refusal({ refs: refsAt(id, 1) })).not.toContain("private task");
 }, 20_000);
 
-const tooLong = "token=private-test " + "🚆".repeat(1024 * 1024 + 256) + "discarded";
+const tooLong = `token=private-test ${"🚆".repeat(1024 * 1024 + 256)}discarded`;
 
 test("a request cut short at import still says so after a restart", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-truncated-"));
@@ -179,9 +179,9 @@ const suspected = "ref_mock_337";
 
 function suspectedCredential() {
   const lines = transcript(
-    "Earlier " + suspected,
-    "authentication=" + suspected,
-    "Retry " + suspected,
+    `Earlier ${suspected}`,
+    `authentication=${suspected}`,
+    `Retry ${suspected}`,
   );
   const [session, request, ...rest] = lines.split("\n");
   return [
@@ -255,7 +255,7 @@ test.each([
     name: "a signed download link",
     text: `📦 https://store.example.test/build.zip?sp=r&sig=${secret}%3D&se=2031-07-14T11:35:00Z`,
     masked: "📦 https://store.example.test/build.zip?sp=r&sig=[REDACTED]&se=2031-07-14T11:35:00Z",
-    copy: secret + "=",
+    copy: `${secret}=`,
   },
   {
     name: "a Set-Cookie header",
@@ -274,7 +274,7 @@ test.each([
   async ({ text, masked, copy }) => {
     await using workspace = await openWorkspace();
     const id = await workspace.importSession(
-      transcript("Earlier " + secret, text, "Retry " + copy),
+      transcript(`Earlier ${secret}`, text, `Retry ${copy}`),
     );
 
     const page = await workspace.readRecords({ refs: refsAt(id, 1, 3, 5) });

@@ -45,8 +45,8 @@ test("a first import creates a Source that keeps the Records in order", async ()
     externalId: sessionId,
     recordCount: 2,
     records: [
-      { ...request, ...versions, position: 1, ref: source.id + ".R1" },
-      { ...answer, ...versions, position: 2, ref: source.id + ".R2" },
+      { ...request, ...versions, position: 1, ref: `${source.id}.R1` },
+      { ...answer, ...versions, position: 2, ref: `${source.id}.R2` },
     ],
   });
 });
@@ -136,7 +136,7 @@ test("a continued session adds only its new Records, with their own versions", a
     added: 1,
   });
   expect(await workspace.readSource(source.id)).toMatchObject({
-    records: [versions, versions, { ...followUp, ...newer, position: 3, ref: source.id + ".R3" }],
+    records: [versions, versions, { ...followUp, ...newer, position: 3, ref: `${source.id}.R3` }],
   });
 });
 
@@ -290,7 +290,7 @@ test("a Source can't be read or removed through another Workspace", async () => 
   const { source } = await workspace.importSession(conversation);
 
   expect(await other.readSource(source.id)).toBeUndefined();
-  expect(await other.readRecord(source.id + ".R1")).toBeUndefined();
+  expect(await other.readRecord(`${source.id}.R1`)).toBeUndefined();
   expect(await other.remove(source)).toBe(false);
 
   expect(await workspace.listSources()).toEqual([source]);
@@ -299,7 +299,7 @@ test("a Source can't be read or removed through another Workspace", async () => 
 test("a citation opens its Record", async () => {
   const workspace = await database.createWorkspace();
   const { source } = await workspace.importSession(conversation);
-  const ref = source.id + ".R2";
+  const ref = `${source.id}.R2`;
 
   expect(await workspace.readRecord(ref)).toEqual({
     ...answer,
@@ -329,7 +329,7 @@ test("removing a Source retires its citations, even when the session is imported
   const { source: replacement } = await workspace.importSession(conversation);
 
   expect(replacement.id).not.toBe(removed.id);
-  expect(await workspace.readRecord(removed.id + ".R1")).toBeUndefined();
+  expect(await workspace.readRecord(`${removed.id}.R1`)).toBeUndefined();
 });
 
 test("removing a Source leaves copies in other Workspaces", async () => {
@@ -340,7 +340,7 @@ test("removing a Source leaves copies in other Workspaces", async () => {
 
   await workspace.remove(source);
 
-  expect(await other.readRecord(copy.id + ".R1")).toMatchObject(request);
+  expect(await other.readRecord(`${copy.id}.R1`)).toMatchObject(request);
 });
 
 test("a Source can only be removed once", async () => {

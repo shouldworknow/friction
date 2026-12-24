@@ -17,19 +17,12 @@ export interface ShortcutProviderProps {
   children: ReactNode;
 }
 
-// Whether nothing else has a use for a key press: something on the page,
-// such as an editor, may have claimed it, or a person may be composing a
-// character.
 const isUnclaimed = (event: KeyboardEvent) =>
   !event.defaultPrevented &&
   !event.isComposing &&
   // oxlint-disable-next-line typescript/no-deprecated -- Safari marks the key press ending a composition only with key code 229.
   event.keyCode !== 229;
 
-/**
- * The page's shortcuts, in the layers they're within, and which a key press
- * is for: one to run, or one paused by a layer over it.
- */
 function createRegistry() {
   let entries: Entry[] = [];
   let layers: number[] = [];
@@ -144,7 +137,6 @@ export function ShortcutProvider({ children }: ShortcutProviderProps) {
   );
 }
 
-// ⌘/ opens the list.
 function useListShortcut({ register, showAll }: Shortcuts) {
   useEffect(
     () =>
@@ -161,8 +153,7 @@ function useListShortcut({ register, showAll }: Shortcuts) {
 
 type Row = readonly [label: string, keys: readonly string[]];
 
-// Rows by name, each named once, with each of their keys once.
-const merged = (rows: Row[]): Row[] =>
+const mergedByLabel = (rows: Row[]): Row[] =>
   [...Map.groupBy(rows, ([label]) => label)].map(([label, each]) => [
     label,
     [...new Set(each.flatMap(([, keys]) => keys))],
@@ -171,14 +162,15 @@ const merged = (rows: Row[]): Row[] =>
 const rowsFor = (listed: Entry[]) =>
   listed.flatMap(({ label, keys }): Row[] => (label === undefined ? [] : [[label, [keys]]]));
 
-// Those on this page, then those that work everywhere, leaving out either
-// with none.
 function sectionsOf({ entries, hints }: Listed) {
   return [
-    { title: "On this page", rows: merged(rowsFor(entries.filter((each) => !each.everywhere))) },
+    {
+      title: "On this page",
+      rows: mergedByLabel(rowsFor(entries.filter((each) => !each.everywhere))),
+    },
     {
       title: "Everywhere",
-      rows: merged([
+      rows: mergedByLabel([
         ...rowsFor(entries.filter((each) => each.everywhere)),
         ...hints.map(({ label, keys }): Row => [label, [keys]]),
       ]),
@@ -186,7 +178,6 @@ function sectionsOf({ entries, hints }: Listed) {
   ].filter(({ rows: listed }) => listed.length > 0);
 }
 
-// Each row's keys, a cap for each shortcut.
 const rowsOf = (rows: readonly Row[]) =>
   rows.map(([label, keys]) => (
     <Properties.Item key={label} label={label}>
@@ -199,11 +190,9 @@ const rowsOf = (rows: readonly Row[]) =>
     </Properties.Item>
   ));
 
-// Every shortcut on the page, by name.
 function List({ listed, onClose }: { listed: Listed | null; onClose: () => void }) {
   return (
     <Dialog.Root open={listed !== null} onOpenChange={(open) => open || onClose()}>
-      {/* Starts at the top, so a person reads it from there. */}
       <Dialog.Popup title="Keyboard shortcuts" initialFocus="dialog">
         <Properties.Sections>
           {(listed ? sectionsOf(listed) : []).map(({ title, rows }) => (

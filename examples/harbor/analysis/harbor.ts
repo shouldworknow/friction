@@ -28,5 +28,5 @@ export function evidenceText(records: AnalysisInput["records"], id: string) {
   if (typeof responseId !== "string") return body;
 
   const response = readRecord(records, responseId);
-  return body + "\n\n" + JSON.stringify(response, null, 2);
+  return `${body}\n\n${JSON.stringify(response, null, 2)}`;
 }

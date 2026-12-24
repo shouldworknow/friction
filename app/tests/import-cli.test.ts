@@ -136,8 +136,8 @@ test("a later credential label warns of prior disclosure at each affected citati
         writeFileSync(path, transcript(...history, "password=ref_mock"));
         const conflict = yield* Effect.flip(command());
         expect(conflict).toMatch(/prior disclosure.*review access.*rotate.*citations/is);
-        expect(conflict).toContain(id + ".R1");
-        expect(conflict).toContain(id + ".R3");
+        expect(conflict).toContain(`${id}.R1`);
+        expect(conflict).toContain(`${id}.R3`);
         expect(conflict).not.toContain("ref_mock");
       }),
     ),
@@ -155,13 +155,13 @@ test("unchanged history can warn about a short credential without blocking appen
         const first = yield* command("save");
         const id = Schema.decodeUnknownSync(Schema.String)(first.match(/src_\S+/)?.[0]);
         writeFileSync(path, transcript(earlier, "password=Z7q"));
-        expect(yield* command("r", "save")).toContain("Saved 2 Records to " + id);
-        expect(prompts[0]).toContain("Possible prior disclosure of credentials in " + id + ".R1");
+        expect(yield* command("r", "save")).toContain(`Saved 2 Records to ${id}`);
+        expect(prompts[0]).toContain(`Possible prior disclosure of credentials in ${id}.R1`);
         expect(prompts[1]).toContain("password=[REDACTED]");
         expect(prompts.join("")).not.toContain("Z7q");
         const duplicate = yield* command();
         expect(duplicate).toContain("Already imported");
-        expect(duplicate).toContain(id + ".R1");
+        expect(duplicate).toContain(`${id}.R1`);
         expect(duplicate).not.toContain("Z7q");
         expect(yield* cli("sources", "show", id)).toContain(earlier);
       }),
@@ -179,9 +179,9 @@ test("import masks an invitation code and its copies while keeping the public te
         writeFileSync(
           path,
           transcript(
-            "The join code is " + code + ".",
+            `The join code is ${code}.`,
             "The public team ID is TEAM-6J9X-8RQA.",
-            "Retry with " + code + ".",
+            `Retry with ${code}.`,
           ),
         );
         const saved = yield* command("r", "save");

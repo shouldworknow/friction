@@ -44,7 +44,7 @@ function codexArguments(condition: Condition, workspace: Workspace) {
   if (usesMcp(condition)) {
     args.push(
       "-c",
-      "mcp_servers.friction.url=" + JSON.stringify(workspace.url),
+      `mcp_servers.friction.url=${JSON.stringify(workspace.url)}`,
       "-c",
       `mcp_servers.friction.bearer_token_env_var="${tokenVariable}"`,
       "-c",
