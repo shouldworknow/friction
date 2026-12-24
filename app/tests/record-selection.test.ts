@@ -1,13 +1,14 @@
 import { randomUUID } from "node:crypto";
-import { Schema } from "effect";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { prepareScanner } from "@friction/ingestion/testing";
 import { sessionId, transcript } from "../testing/imports.ts";
 import { openWorkspace } from "../testing/reader.ts";
+import { matchedRefs, overlappingCalls, refs, twoTurns } from "../testing/records.ts";
 import { multiServer } from "../testing/sessions.ts";
 
-// These tests only read, so they share a Workspace. Starting one for each would take over a second.
-let read: Awaited<ReturnType<typeof openWorkspace>>["readRecords"];
+type Workspace = Awaited<ReturnType<typeof openWorkspace>>;
+let read: Workspace["readRecords"];
+let refusal: Workspace["refusal"];
 let chat: ReturnType<typeof twoTurns>;
 let calls: ReturnType<typeof overlappingCalls>;
 
@@ -15,6 +16,7 @@ beforeAll(async () => {
   await prepareScanner();
   const workspace = await openWorkspace();
   read = workspace.readRecords;
+  refusal = workspace.refusal;
   chat = twoTurns(
     await workspace.importSession(transcript("First", "Second").replace(sessionId, randomUUID())),
   );
@@ -22,46 +24,6 @@ beforeAll(async () => {
 
   return () => workspace[Symbol.asyncDispose]();
 }, 90_000);
-
-const refsIn = Schema.decodeUnknownSync(
-  Schema.Struct({
-    records: Schema.Array(
-      Schema.Struct({ ref: Schema.String, matched: Schema.optionalKey(Schema.Boolean) }),
-    ),
-  }),
-);
-
-const refs = (page: unknown) => refsIn(page).records.map(({ ref }) => ref);
-
-const matchedRefs = (page: unknown) =>
-  refsIn(page)
-    .records.filter(({ matched }) => matched)
-    .map(({ ref }) => ref);
-
-/** Names the Records of `multiServer()`, whose first two calls overlap. */
-function overlappingCalls(id: string) {
-  const ref = (position: number) => id + ".R" + position;
-  return {
-    id,
-    request: ref(1),
-    failedPlan: { action: ref(2), feedback: ref(5) },
-    issue: { action: ref(3), feedback: ref(4) },
-    plan: { action: ref(6), feedback: ref(7) },
-    lookup: { action: ref(8), feedback: ref(9) },
-    answer: ref(10),
-    missing: ref(42),
-  };
-}
-
-/** Names the Records of a conversation of two turns, without calls. */
-function twoTurns(id: string) {
-  const ref = (position: number) => id + ".R" + position;
-  return {
-    id,
-    first: { request: ref(1), answer: ref(2) },
-    second: { request: ref(3), answer: ref(4) },
-  };
-}
 
 test("browsing starts with the Source active most recently", async () => {
   const page = await read({ kinds: ["request"] });
@@ -219,4 +181,70 @@ test("an offset continues through a cited turn to the next citation", async () =
   expect(refs(page)).toEqual([lookup.feedback, answer, missing]);
   expect(matchedRefs(page)).toEqual([]);
   expect(page).toMatchObject({ matchCount: 2, total: 11, nextOffset: null });
+});
+
+test("an unavailable citation is reported without failing the read", async () => {
+  const page = await read({ refs: [calls.missing] });
+
+  expect(page).toEqual({
+    matchCount: 0,
+    total: 1,
+    nextOffset: null,
+    records: [{ ref: calls.missing, unavailable: true }],
+  });
+});
+
+test("citations can't be combined with filters", async () => {
+  const citation = { refs: [calls.request] };
+  const advice = /Use refs separately/;
+
+  expect(await refusal({ ...citation, sourceIds: [calls.id] })).toMatch(advice);
+  expect(await refusal({ ...citation, tool: "test" })).toMatch(advice);
+  expect(await refusal({ ...citation, status: "failed" })).toMatch(advice);
+  expect(await refusal({ ...citation, search: "private" })).toMatch(advice);
+  expect(await refusal({ ...citation, kinds: ["request"] })).toMatch(advice);
+});
+
+test("a citation needs a Source ID and a position from 1", async () => {
+  const advice = /including the Source ID and .R position/;
+
+  expect(await refusal({ refs: ["missing"] })).toMatch(advice);
+  expect(await refusal({ refs: [calls.id + ".R0"] })).toMatch(advice);
+});
+
+test("a range can't end before it starts", async () => {
+  const advice = /at or before its end/;
+
+  expect(await refusal({ turns: { from: 3, to: 1 } })).toMatch(advice);
+  expect(await refusal({ positions: { from: 2, to: 1 } })).toMatch(advice);
+});
+
+test("an unavailable Source refuses the whole read", async () => {
+  const unavailable = "src_" + randomUUID();
+
+  expect(await refusal({ sourceIds: [calls.id, unavailable] })).toMatch(/Sources are unavailable/);
+});
+
+test("continuing within content needs one citation in full view", async () => {
+  const citation = { refs: [calls.request] };
+  const advice = /a single ref in full view/;
+
+  expect(await refusal({ contentOffset: 1 })).toMatch(advice);
+  expect(await refusal({ ...citation, view: "overview", contentOffset: 1 })).toMatch(advice);
+});
+
+test("content can't continue past its end, even when the page skips the Record", async () => {
+  const pastTheEnd = { refs: [calls.request], contentOffset: 100 };
+  const advice = /within the retained content/;
+
+  expect(await refusal(pastTheEnd)).toMatch(advice);
+  expect(await refusal({ ...pastTheEnd, offset: 1 })).toMatch(advice);
+});
+
+test("a refusal doesn't quote saved content", async () => {
+  const pastTheEnd = { refs: [calls.request], contentOffset: 100 };
+  const unavailable = { sourceIds: [calls.id, "src_" + randomUUID()] };
+
+  expect(await refusal(pastTheEnd)).not.toContain("private task");
+  expect(await refusal(unavailable)).not.toContain("private task");
 });

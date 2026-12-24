@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { connect, runtime } from "./mcp.ts";
 import { grant, save } from "./sessions.ts";
 
-/** An empty Workspace and an agent connected to it over MCP, with access to read it. */
 export async function openWorkspace() {
   await using setup = new AsyncDisposableStack();
   const data = setup.use(mkdtempDisposableSync(join(tmpdir(), "friction-reader-")));
@@ -14,14 +13,21 @@ export async function openWorkspace() {
   await client.listTools();
   const opened = setup.move();
 
-  const call = async (name: string, args: Record<string, unknown> = {}) =>
-    (await client.callTool({ name, arguments: args })).structuredContent;
+  const call = (name: string, args: Record<string, unknown> = {}) =>
+    client.callTool({ name, arguments: args });
 
   return {
     importSession: (transcript: string) =>
       save(server, join(data.path, "session.jsonl"), transcript),
-    listSources: () => call("list_sources"),
-    readRecords: (filter: Record<string, unknown>) => call("read_records", filter),
+    listSources: async () => (await call("list_sources")).structuredContent,
+    readRecords: async (filter: Record<string, unknown>) =>
+      (await call("read_records", filter)).structuredContent,
+    refusal: async (filter: Record<string, unknown>) => {
+      const { isError, content } = await call("read_records", filter);
+      if (isError !== true) throw new Error("Expected the read to be refused.");
+      return JSON.stringify(content);
+    },
+    accessStatus: () => server.run("access", "status", "codex", "--workspace", "Harbor"),
     [Symbol.asyncDispose]: () => opened.disposeAsync(),
   };
 }
