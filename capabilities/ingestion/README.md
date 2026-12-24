@@ -1,6 +1,6 @@
 # Codex session ingestion
 
-Use [`openCodexImports`](index.ts) within a runtime scope. The [integration tests](../../app/tests/codex-import.test.ts) show how to preview a selected session and confirm a masked snapshot. For terminal usage, see [Import a Codex session](../../docs/development.md#import-a-codex-session).
+Use [`openCodexImports`](index.ts) within a runtime scope. The [integration tests](../../app/tests/codex-import.test.ts) show how to preview a selected session and confirm a masked snapshot. For terminal usage, see [Import a Codex session](../../docs/guides/codex-sessions.md).
 
 A developer selects one regular file by absolute path or a full session UUID. For a UUID, Ingestion looks for one matching rollout under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`) and checks the session header before projecting Records. A revert can leave several files for the same conversation. If more than one matches, select the intended file by path. No background collection runs.
 
