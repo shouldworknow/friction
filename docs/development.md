@@ -106,6 +106,8 @@ printf '%s\n' 'docs: simplify the development guide' | vp exec commitlint
 
 Write for the maintainer deciding whether to merge and for future developers. The title and description become the squash commit.
 
+After changing a pull request's base branch, update the branch so CI runs against the new base.
+
 Explain the problem, what changes and why. Point out trade-offs, risks and limitations. Include evidence when it shows whether the change works. Leave out routine check results, accounts of the work and temporary status. Keep the description accurate as the change evolves.
 
 ### Get it merged
