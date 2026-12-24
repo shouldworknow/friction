@@ -128,10 +128,15 @@ test("first name", () => {
     rejected: `export function double(n: number) {\n  let result = 0;\n  result = n * 2;\n  return result;\n}\n`,
     accepted: `export function double(n: number) {\n  const result = n * 2;\n  return result;\n}\n`,
   },
+  "joined text": {
+    rule: "eslint(prefer-template)",
+    rejected: `export const address = (port: number) => "localhost:" + port;\n`,
+    accepted: `export const address = (port: number) => \`localhost:\${port}\`;\n`,
+  },
   "deprecated API": {
     rule: "typescript(no-deprecated)",
-    rejected: `/** @deprecated Use port. */\nconst legacyPort = 3000;\nexport const address = "localhost:" + legacyPort;\n`,
-    accepted: `const port = 3000;\nexport const address = "localhost:" + port;\n`,
+    rejected: `/** @deprecated Use port. */\nconst legacyPort = 3000;\nexport const address = \`localhost:\${legacyPort}\`;\n`,
+    accepted: `const port = 3000;\nexport const address = \`localhost:\${port}\`;\n`,
   },
   "debug output in a capability": {
     rule: "eslint(no-console)",
