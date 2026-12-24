@@ -1,9 +1,17 @@
+import { Effect } from "effect";
 import type { RedactedRecord } from "../core/source.ts";
 
 export type MatchesCredential = (text: string, feedback: boolean) => Promise<boolean>;
 export const disclosureError = "Cannot check saved Records for prior disclosure.";
 
-export async function possibleDisclosure(saved: RedactedRecord, matches: MatchesCredential) {
+export function exposesCredential(saved: RedactedRecord, matches: MatchesCredential) {
+  return Effect.tryPromise({
+    try: () => matchesAnyField(saved, matches),
+    catch: () => disclosureError,
+  });
+}
+
+async function matchesAnyField(saved: RedactedRecord, matches: MatchesCredential) {
   switch (saved.kind) {
     case "request":
     case "agent":

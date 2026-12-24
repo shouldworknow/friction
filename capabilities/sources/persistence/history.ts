@@ -24,7 +24,10 @@ export function savedRecords(id: string, start: number, end: number) {
   );
 }
 
-export function createSource(workspaceId: string, id: string, type: string, externalId: string) {
+export function createSource(
+  workspaceId: string,
+  { id, type, externalId }: { id: string; type: string; externalId: string },
+) {
   return query(
     db
       .insertInto("workspace_sources")
@@ -42,23 +45,26 @@ export function deleteSource(workspaceId: string, id: string) {
   );
 }
 
+type EncodedRecord = { position: number; record: string };
+
 // Bound both the number of bind parameters and the JSON assembled per query.
 // One large Record gets its own batch.
-function* batches(records: readonly RedactedRecord[], start: number, end: number) {
-  let encoded: string[] = [];
-  let bytes = 0;
-  for (const [index, record] of records.slice(start, end).entries()) {
-    const value = JSON.stringify(record);
-    const length = Buffer.byteLength(value);
-    if (encoded.length && (encoded.length === 256 || bytes + length > 2 * 1024 * 1024)) {
-      yield { offset: start + index - encoded.length, encoded };
-      bytes = 0;
-      encoded = [];
+function* batches(records: readonly RedactedRecord[], start: number) {
+  let batch: EncodedRecord[] = [];
+  let batchBytes = 0;
+  for (const [index, value] of records.slice(start).entries()) {
+    const record = JSON.stringify(value);
+    const bytes = Buffer.byteLength(record);
+    const full = batch.length === 256 || batchBytes + bytes > 2 * 1024 * 1024;
+    if (batch.length && full) {
+      yield batch;
+      batch = [];
+      batchBytes = 0;
     }
-    encoded.push(value);
-    bytes += length;
+    batch.push({ position: start + index + 1, record });
+    batchBytes += bytes;
   }
-  if (encoded.length) yield { offset: end - encoded.length, encoded };
+  if (batch.length) yield batch;
 }
 
 // A PostgreSQL DataRow must fit the 16 MiB Effect driver limit. Measure
@@ -67,14 +73,14 @@ const readable = sql<boolean>`octet_length(record::text) + octet_length(importer
  + octet_length(redaction_version) <= ${16 * 1024 * 1024 - 1024}`.as("readable");
 
 export const append = Effect.fn(function* (id: string, session: SourceImport, start: number) {
-  for (const { offset, encoded } of batches(session.records, start, session.records.length)) {
+  for (const batch of batches(session.records, start)) {
     const inserted = yield* query(
       db
         .insertInto("source_records")
         .values(
-          encoded.map((record, i) => ({
+          batch.map(({ position, record }) => ({
             source_id: id,
-            position: offset + i + 1,
+            position,
             record,
             importer_version: session.importerVersion,
             redaction_version: session.redactionVersion,
