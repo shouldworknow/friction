@@ -3,9 +3,10 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
 import { colors } from "../src/theme/colors.ts";
+import { decorative, named, requirements } from "../src/theme/contrast-requirements.ts";
 import { resolve } from "../src/theme/contrast.ts";
 import { type Definition, definitions, valueIn } from "../src/theme/definitions.ts";
-import { shadows } from "../src/theme/materials.ts";
+import { opacities, shadows } from "../src/theme/materials.ts";
 import { scales } from "../src/theme/scales.ts";
 import { semanticColors } from "../src/theme/semantic-colors.ts";
 import { textStyles, typography } from "../src/theme/typography.ts";
@@ -25,35 +26,35 @@ export function exportedName(path: string): string {
     .toLowerCase();
 }
 
-// What `contrast.test.ts` holds each color to, in the words of someone choosing one.
-const everySurface = "every surface, selected and hovered ones included";
-const contrast: [RegExp, string][] = [
-  [
-    /^text-(default|muted)$/u,
-    `Reads at 4.5:1 on ${everySurface}, on interpretation-surface, focus-background and every tone's surface.`,
-  ],
-  [
-    /^(link|error|warning|success|destructive|interpretation|focus)-text$/u,
-    `Reads at 4.5:1 on ${everySurface}, and on interpretation-surface and focus-background.`,
-  ],
-  [
-    /^change-(better|worse)$/u,
-    `Reads at 4.5:1 on ${everySurface}, and on its own change-surface. Always with a label and an arrow.`,
-  ],
-  [/^accent-on-solid$/u, "Reads at 4.5:1 on accent-solid and accent-hover only."],
-  [/^destructive-on-solid$/u, "Reads at 4.5:1 on destructive-solid and destructive-hover only."],
-  [/^choice-on-checked$/u, "3:1 on choice-checked."],
-  [
-    /^(border-(control|hover|selected)|focus-ring|error-edge|destructive-edge|choice-checked|progress-fill)$/u,
-    "Holds 3:1 on every surface.",
-  ],
-  [/^(accent|interpretation)-edge$/u, "Holds 3:1 on every surface that isn't hovered."],
-  [/^spark$/u, "Holds 3:1 on every surface and on interpretation-surface."],
-  [
-    /^(border-(default|quiet|button|strong)|link-underline|(error|warning|success)-border)$/u,
-    "Separates or decorates, so carries no contrast guarantee.",
-  ],
-];
+/** What each color holds against others, in the words of someone choosing one. */
+function contrast(path: string): string {
+  const covers = (names: string[]) => named(names).some((role) => role.path === path);
+  if (covers(decorative)) return "Separates or decorates, so carries no contrast guarantee.";
+  const held = requirements
+    .filter(({ foreground }) => covers(foreground))
+    .flatMap(({ background, minimum, besideWash = true }) =>
+      background.map((name) => ({ name, minimum, besideWash })),
+    );
+  return [...new Set(held.map(({ minimum }) => minimum))]
+    .map((minimum) => {
+      const grounds = held.filter((other) => other.minimum === minimum);
+      const within = ({ name }: { name: string }) =>
+        grounds.some((group) => name.startsWith(`${group.name}.`));
+      const names = grounds.filter((each) => !within(each)).map(ground);
+      return `Holds ${minimum}:1 on ${list([...new Set(names)])}.`;
+    })
+    .join(" ");
+}
+
+/** A color to show something on, or a group of them, such as "every surface". */
+function ground({ name, besideWash }: { name: string; besideWash: boolean }): string {
+  const exported = exportedName(name);
+  if (named([name]).some(({ path }) => path === name)) return exported;
+  return `every ${exported}${besideWash ? "" : " that isn't hovered"}`;
+}
+
+const list = (items: string[]) =>
+  new Intl.ListFormat("en-GB", { type: "conjunction" }).format(items);
 
 const wash = /^color-mix\(in srgb, (\{colors\..+\}) (\d+)%, transparent\)$/u;
 
@@ -64,16 +65,19 @@ function colorValue(value: string): string {
   return value.replace(/^\{colors\.(.+)\}$/u, (_, path: string) => `{${exportedName(path)}}`);
 }
 
+const [dim = { path: "", description: "", values: new Map() }] = definitions(opacities);
+
 function semanticColor(definition: Definition): Token {
   const name = exportedName(definition.path);
   const [light, dark] = [valueIn(definition, "light"), valueIn(definition, "dark")];
   const [, share] = /(\d+)%, transparent/u.exec(light) ?? [];
   const usage = [
     definition.description,
-    contrast.find(([names]) => names.test(name))?.[1],
+    contrast(definition.path),
     share && `A ${share}% wash of the text color, written here as its alpha.`,
     // The code keeps it as a token of its own, which this format can't theme.
-    name === "backdrop" && "Paint it at 20% opacity in light and 60% in dark.",
+    definition.path === dim.path &&
+      `Paint it at ${valueIn(dim, "light")} opacity in light and ${valueIn(dim, "dark")} in dark.`,
   ];
   return {
     name,
@@ -102,7 +106,7 @@ function scale(category: keyof typeof scales): Token[] {
   });
 }
 
-const samples = {
+const samples: { [role: string]: string } = {
   interface: "Finished in 18 steps",
   label: "Name of the comparison",
   reading: "The search returned a match from another account, and nothing in the response said so.",
@@ -111,33 +115,44 @@ const samples = {
 };
 
 const typeValues = new Map(
-  definitions(typography).map(({ path, values }) => [path, values.get("base") ?? ""]),
+  definitions(typography).map(({ path, values }) => [path, values.get("base")]),
 );
 
+/** The value a text style takes from the type tokens. */
+function typeValue({ path, values }: Definition, property: string): string {
+  const name = `${property}s.${values.get(property)}`;
+  const value = typeValues.get(name);
+  if (value === undefined) throw new Error(`The text style ${path} has no ${name} to export`);
+  return value;
+}
+
 /** Text styles named by a role and a size in pixels, such as `interface-14`. */
-function typeGroup(role: keyof typeof samples) {
+function typeGroup(role: string) {
+  const sample = samples[role];
+  if (sample === undefined) throw new Error(`Add a sample of ${role} to export/tokens.ts`);
   const ofRole = definitions(textStyles).filter(({ path }) => path.startsWith(`${role}.`));
-  const styles = ofRole.map(({ path, description, values }) => {
-    const value = (scaleName: string, property: string) =>
-      typeValues.get(`${scaleName}.${values.get(property)}`) ?? "";
-    const letterSpacing = value("letterSpacings", "letterSpacing");
-    return {
-      name: exportedName(path),
-      fontSize: value("fontSizes", "fontSize"),
-      lineHeight: Number(value("lineHeights", "lineHeight")),
-      fontWeight: Number(value("fontWeights", "fontWeight")),
-      ...(letterSpacing !== "" && { letterSpacing }),
-      sample: samples[role],
-      usage: `${description} \`${path}\` in the code.`,
-    };
-  });
+  const [family] = new Set(ofRole.map(({ values }) => values.get("fontFamily")));
   const name = role.charAt(0).toUpperCase() + role.slice(1);
-  return { name, family: role === "record" ? "mono" : "sans", styles };
+  return {
+    name,
+    family,
+    styles: ofRole.map((style) => ({
+      name: exportedName(style.path),
+      fontSize: typeValue(style, "fontSize"),
+      lineHeight: Number(typeValue(style, "lineHeight")),
+      fontWeight: Number(typeValue(style, "fontWeight")),
+      ...(style.values.has("letterSpacing") && {
+        letterSpacing: typeValue(style, "letterSpacing"),
+      }),
+      sample,
+      usage: `${style.description} \`${style.path}\` in the code.`,
+    })),
+  };
 }
 
 const require = createRequire(import.meta.url);
 const face =
-  /font-family: '([^']+)'.*?font-weight: (\d+).*?url\(\.\/files\/([^)]+\.woff2)\).*?unicode-range: ([^;]+);/gsu;
+  /font-family: '([^']+)'.*?font-style: (\w+).*?font-weight: ([\d ]+);.*?url\(\.\/files\/([^)]+\.woff2)\).*?unicode-range: ([^;]+);/gsu;
 
 /** Every font file the package's own stylesheets load, a subset of characters each. */
 function fonts() {
@@ -145,13 +160,13 @@ function fonts() {
   return [...imports].flatMap(([, imported = ""]) => {
     const path = require.resolve(imported);
     return [...readFileSync(path, "utf8").matchAll(face)].map(
-      ([, family, weight, file = "", range = ""]) => ({
+      ([, family, style, weight, file = "", range = ""]) => ({
         source: join(dirname(path), "files", file),
         font: {
           family,
           file: `fonts/${file}`,
           weight,
-          style: "normal",
+          style,
           unicodeRange: range.replaceAll(/,\s*/gu, ", "),
         },
       }),
@@ -182,7 +197,7 @@ export function tokens() {
         sans: quoted(typography.fonts.sans.value),
         mono: quoted(typography.fonts.mono.value),
       },
-      groups: (["interface", "label", "reading", "heading", "record"] as const).map(typeGroup),
+      groups: Object.keys(textStyles).map(typeGroup),
     },
     spacing: { tokens: scale("spacing") },
     radius: { tokens: scale("radii") },
@@ -233,8 +248,8 @@ export function stylesheet(all: Tokens): string {
     ([key, value]) => `--font-${key}:${value};`,
   );
   const faces = all.type.fonts.map(
-    ({ family: name, file, weight, unicodeRange }) =>
-      `@font-face{font-family:"${name}";src:url("/project/${file}");font-weight:${weight};unicode-range:${unicodeRange}}`,
+    ({ family: name, file, weight, style, unicodeRange }) =>
+      `@font-face{font-family:"${name}";src:url("/project/${file}");font-weight:${weight};font-style:${style};unicode-range:${unicodeRange}}`,
   );
   return `:root,[data-theme="light"]{${declare("light")}${families.join("")}}[data-theme="dark"]{${declare("dark")}}${faces.join("")}`;
 }

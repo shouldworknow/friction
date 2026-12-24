@@ -4,9 +4,9 @@ import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 
 import * as Friction from "../src/index.ts";
-import { script } from "./bundle.ts";
 import { designSystem } from "./export.ts";
 import { type Files, write } from "./files.ts";
+import { onThePage } from "./previews.ts";
 import { heights } from "./render.ts";
 
 let files: Files;
@@ -44,14 +44,12 @@ test("every guide says when to use its component", () => {
 
 test("every guide's example renders", async () => {
   const names = paths(/^project\/components\/\w+\/README\.md$/u).map((path) => path.split("/")[2]);
-  const code = await script(`
-    import { createElement } from "react";
-    import { createRoot } from "react-dom/client";
-    import { Announcer } from "/src/index.ts";
+  const module = `
     import { examples } from "/export/examples.tsx";
-    window.show = (name) => createRoot(document.querySelector("#root"))
-      .render(createElement(Announcer, null, examples[name]));
-  `);
+    window.show = (name) => ReactDOM.createRoot(document.querySelector("#root"))
+      .render(<Friction.Announcer>{examples[name]}</Friction.Announcer>);
+  `;
+  const code = await onThePage("An example", module, Object.keys(Friction));
   const page = (name = "") =>
     `<!doctype html><head></head><div id="root"></div><script>${code};show("${name}");</script>`;
   const shown = await heights(
@@ -85,6 +83,13 @@ test("records what each upload held, to find the ones that change", () => {
 test("a preview that fails to render stops the export", async () => {
   const broken = new Map([["Broken", () => "<head></head><script>missing()</script>"]]);
   await expect(heights(broken, files, "")).rejects.toThrow(/Broken's preview failed/u);
+});
+
+test("a preview of what opens over the page needs a height", async () => {
+  const module = "<!-- height=0 --><head></head><div id=root></div><div><p>Opened</p></div>";
+  await expect(heights(new Map([["Drawer", () => module]]), files, "")).rejects.toThrow(
+    /Drawer opens over the page/u,
+  );
 });
 
 test("replaces what an earlier export left", async () => {

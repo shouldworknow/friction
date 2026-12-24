@@ -19,7 +19,7 @@ export async function heights(
     const measure = async () => {
       for (let next = waiting.pop(); next; next = waiting.pop()) {
         const [name, preview] = next;
-        measured.set(name, await show(browser, name, framed(preview(400), stylesheet), files));
+        measured.set(name, await show(browser, name, framed(preview(0), stylesheet), files));
       }
     };
     await Promise.all(Array.from({ length: 6 }, measure));
@@ -63,11 +63,21 @@ async function show(browser: Browser, name: string, html: string, files: Files):
   await tab.goto(origin + page(name));
   // What a preview opens by itself, such as toasts, opens within this.
   await tab.waitForTimeout(500);
-  const height = await tab.evaluate(
-    () => document.querySelector("#root")?.getBoundingClientRect().height ?? 0,
-  );
+  const { height, opened } = await tab.evaluate(() => {
+    const boxes = [...document.querySelectorAll("body > :not(#root) *")].map((element) =>
+      element.getBoundingClientRect(),
+    );
+    return {
+      height: document.querySelector("#root")?.getBoundingClientRect().height ?? 0,
+      // Regions that only assistive technologies hear take a pixel.
+      opened: boxes.some((box) => box.width > 1 && box.height > 1),
+    };
+  });
   await tab.close();
   if (errors.length > 0) throw new Error(`${name}'s preview failed: ${errors[0]}`);
+  if (opened && / height=0 /u.test(html)) {
+    throw new Error(`${name} opens over the page. Give its preview a height in export/shown.ts`);
+  }
   return Math.ceil(height);
 }
 

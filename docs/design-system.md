@@ -158,10 +158,10 @@ The design system lives in `foundations/design-system`. Run its Storybook with `
 
 - `content/` holds the brand guidance, which condenses this document. Keep the two in step.
 - `examples.tsx` holds an example of each component for its guide.
-- `shown.ts` chooses the stories a component shows. Without an entry, it shows every documented one.
+- `shown.ts` lays out each component's stories and names those to leave out. New documented stories show by themselves.
 
-The export stops when a component has no description or example, the guidance names a token or component that's gone, or a preview fails to render. A test runs it, so these surface with the change that causes them.
+The export stops when a component has no description or example, the guidance or `shown.ts` names something that's gone, or a preview fails to render. A test runs it, so these surface with the change that causes them.
 
-An artifact doesn't follow the code by itself. After exporting, ask Claude to update it: send the files under `project/` that differ, and upload the images under `assets/` whose hash in the `meta` of `tokens.json` changed. Keep what people changed on the page, and the artifact's own `design-system.json`, which lists its uploads.
+An artifact doesn't follow the code by itself. After exporting, ask Claude to update it: send the files under `project/` that differ, and upload the images under `assets/` whose hash in the `meta` of `tokens.json` changed, and remove what an earlier export added that this one no longer has. Keep what people added or changed on the page, and the artifact's own `design-system.json`, which lists its uploads.
 
 See also [Product vision](product.md), [Strategy](strategy.md), [Experience principles](experience.md), [Engineering principles](engineering.md), [Technology stack](technology-stack.md) and [Development environment](development-environment.md).

@@ -1,7 +1,12 @@
 /** How a card's preview differs from showing each documented story in one column. */
 export interface Shown {
-  /** Which stories to show, by export name, with other words to name them where a set needs them. */
-  stories?: (string | [story: string, name: string])[];
+  /** Documented stories to leave out, such as those that repeat another. */
+  without?: string[];
+  /**
+   * Words to name stories with, where a set needs others. A `Playground`
+   * repeats the rest, so it shows only when it's named here.
+   */
+  names?: { [story: string]: string };
   /** The narrowest a column can be, for stories that sit side by side. */
   column?: string;
   /** Pixels, for what opens over the page, whose size says nothing about its content's. */
@@ -17,87 +22,63 @@ export interface Shown {
 
 const [wide, narrow] = ["18rem", "13rem"];
 
-/** Cards that leave stories out, such as those that repeat another, or lay them out. */
+/** Cards that leave stories out or lay them out, by name. */
 export const shown: { [card: string]: Shown } = {
-  Actor: { stories: ["PersonOrAgent"] },
-  Badge: {
-    stories: ["Neutral", "Hypothesis", "Outcomes", "ImprovementOrRegression"],
-    column: wide,
-  },
-  Breadcrumbs: { stories: ["FindingInItsInvestigation", "LongTrail", "Narrow"] },
-  Button: {
-    stories: [
-      "Primary",
-      "Secondary",
-      "Plain",
-      "Destructive",
-      "WithIcon",
-      "IconOnly",
-      "IconOnlyWithShortcut",
-      "Small",
-      "Pending",
-      "Disabled",
-    ],
-    column: narrow,
-  },
-  Checkbox: { stories: ["TurnedOnAndOff", "Several"], column: wide },
-  Citation: { stories: ["InAStatement"] },
-  Combobox: { stories: ["Search", "Invalid"], column: wide },
-  CommandPalette: { stories: ["Open"], height: 560 },
-  CommandPaletteTrigger: { stories: ["Playground"] },
-  Confirmation: { stories: ["Delete"], height: 360 },
-  CopyButton: { stories: ["CopyingARecord"] },
-  Dialog: { stories: ["Open"], height: 576 },
-  Disclosure: { stories: ["ShownAndHidden", "Open"] },
-  Empty: {
-    stories: ["NothingYet", "Experiences", "Investigations", "Changes", "NoResults", "Inline"],
-    column: wide,
-  },
-  ErrorState: { stories: ["FailedToLoad", "NotFound", "Inline"], column: wide },
-  FilterBar: { stories: ["Applied"] },
-  FormSection: { stories: ["Settings"] },
-  Icons: { stories: ["Usage"], bleed: true },
-  Interpretation: {
-    stories: [
-      ["WhyItMatters", "An interpretation"],
-      ["Playground", "A hypothesis"],
-    ],
-  },
+  Badge: { column: wide },
+  Button: { column: narrow },
+  Checkbox: { column: wide },
+  Combobox: { without: ["Browse"], column: wide },
+  CommandPalette: { without: ["SearchAndGo", "WithAShortcut", "SearchedElsewhere"], height: 560 },
+  CommandPaletteTrigger: { without: ["InARail", "OnAMac"], names: { Playground: "In a sidebar" } },
+  Confirmation: { without: ["UnderWay", "Failed"], height: 360 },
+  CopyButton: { without: ["CannotCopy"] },
+  Dialog: { without: ["CompareAfterAChange", "WithFields"], height: 576 },
+  Disclosure: { without: ["FoundInPage"] },
+  Empty: { without: ["WithoutAScene"], column: wide },
+  ErrorState: { column: wide },
+  FilterBar: { without: ["Filtering", "Adding"] },
+  FormSection: { without: ["Narrow"] },
+  Icons: { without: ["InAThemedRegion"], bleed: true },
+  Interpretation: { names: { WhyItMatters: "An interpretation", Playground: "A hypothesis" } },
   Layout: { column: wide },
-  Link: { stories: ["WithinText"] },
+  Link: { without: ["WithoutARouter", "LeftToTheBrowser", "ThroughoutTheSystem"] },
   Loading: { column: wide },
   Materials: { bleed: true },
-  Menu: { stories: ["Open"], height: 420 },
-  Navigation: { stories: ["WorkspaceViews", "Help"], column: wide },
-  Notice: { stories: ["Tones"] },
-  NumberField: { stories: ["Timeout", "Limits", "Fractions", "Invalid"], column: wide },
-  Occurrences: { stories: ["AcrossRuns"] },
-  PageHeader: { stories: ["NameAndDescription", "WithFilters"] },
-  Popover: { stories: ["Open"], height: 300 },
-  Progress: { stories: ["Counted", "Percentage", "NotKnownYet", "SaidInWords"], column: wide },
+  Menu: {
+    without: ["Actions", "WithoutIcons", "SortAndShow", "Places", "ShortcutsAndDelete"],
+    height: 420,
+  },
+  Navigation: { without: ["InARail"], column: wide },
+  NumberField: { column: wide },
+  PageHeader: { without: ["AfterFollowingALink"] },
+  Popover: { without: ["ExplainATerm"], height: 300 },
+  Progress: { column: wide },
   Properties: { column: wide },
-  RadioGroup: { stories: ["RunsToRepeat", "UnavailableOption", "Disabled"], column: wide },
-  Record: { stories: ["RequestAndResponse", "LongLine", "Json"] },
-  ScrollArea: { stories: ["InAPanel"] },
-  SecretField: { stories: ["ApiKey", "Token", "Disabled"], column: wide },
-  Select: { stories: ["ChooseAScenario", "Invalid", "Disabled"], column: wide },
-  Shell: { stories: ["Wide"], width: 1280, height: 640, bleed: true },
+  RadioGroup: { column: wide },
+  Record: { without: ["Long", "LongSingleLine", "JsonCutShort"] },
+  ScrollArea: { without: ["Scrolled", "AList"] },
+  SecretField: { column: wide },
+  Select: { without: ["Open"], column: wide },
+  Shell: {
+    without: ["Medium", "Narrow", "ManyViews", "WorkspaceMenu", "Shortcuts"],
+    width: 1280,
+    height: 640,
+    bleed: true,
+  },
   Shortcut: {
-    stories: [
-      ["Playground", "Keys"],
-      ["Decorative", "A single key"],
-    ],
+    without: ["OnWindows", "OnAMac"],
+    names: { Playground: "Keys", Decorative: "A single key" },
     column: wide,
   },
   ShortcutProvider: { page: "ShortcutsPage", height: 340, pressed: true },
-  Status: { stories: ["InAnInvestigation", "Progressing"] },
-  Switch: { stories: ["TurnedOnAndOff", "States"], column: wide },
-  Table: { stories: ["FindingInEachRun", "Sorting", "Selection", "Loading", "NoRows"] },
-  Tabs: { stories: ["ViewsOfAFinding", "Segmented"], column: wide },
-  Text: { stories: ["Roles", "Headings"], column: wide },
-  TextField: {
-    stories: ["WithHint", "Multiline", "WithPrefix", "Invalid", "InvalidWithSuffix"],
-    column: wide,
+  Switch: { column: wide },
+  Table: { without: ["RowLinks", "FromTheKeyboard", "SelectionFromTheKeyboard"] },
+  Tabs: { without: ["KeyboardFocus", "Narrow"], column: wide },
+  Text: { column: wide },
+  TextField: { column: wide },
+  ToastProvider: {
+    without: ["AnError", "Undo", "Dismissed", "Stacked", "StackedFromTheKeyboard"],
+    height: 360,
+    pressed: true,
   },
-  ToastProvider: { stories: ["Tones"], height: 360, pressed: true },
 };

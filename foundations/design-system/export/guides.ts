@@ -126,7 +126,8 @@ function signatures(members: string[], declarations: ReadonlyMap<string, Declare
       const { code = "", doc = "" } = declarations.get(name) ?? {};
       return doc === "" || guidance.includes(doc) ? code : `${comment(doc)}\n${code}`;
     })
-    .join("\n\n");
+    .join("\n\n")
+    .replaceAll(/(?<=\w)\$\d+\b/gu, "");
 }
 
 const comment = (text: string) =>

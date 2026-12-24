@@ -25,6 +25,14 @@ test("gives a semantic color the primitive it stands for in each theme", () => {
   });
 });
 
+test("says what a color holds against others, as its test requires", () => {
+  expect(named.get("border-control")?.usage).toMatch(
+    / Holds 3:1 on error-surface, warning-surface, .+ and every surface\.$/u,
+  );
+  expect(named.get("accent-edge")?.usage).toContain("every surface that isn't hovered");
+  expect(named.get("border-strong")?.usage).toContain("no contrast guarantee");
+});
+
 test("gives a wash its own color, since the format can't mix one", () => {
   const css = stylesheet(all);
   expect(css.match(/--surface-hover:oklch\([\d. ]+ \/ 0\.06\);/gu)).toHaveLength(2);
@@ -45,6 +53,10 @@ test("resolves what each text style is set in", () => {
     fontWeight: 500,
     letterSpacing: "-0.01em",
   });
+  expect(all.type.groups.map(({ name, family }) => [name, family])).toContainEqual([
+    "Record",
+    "mono",
+  ]);
 });
 
 test("carries every font file it names", () => {

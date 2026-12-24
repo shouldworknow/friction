@@ -10,7 +10,7 @@ import { catalog } from "./catalog.ts";
 import { checkContent } from "./content.ts";
 import { type Files, root } from "./files.ts";
 import { guides, withoutGuidance } from "./guides.ts";
-import { preview } from "./previews.ts";
+import { previews } from "./previews.ts";
 import { heights } from "./render.ts";
 import { everyToken, fontFiles, stylesheet, tokens } from "./tokens.ts";
 
@@ -22,23 +22,26 @@ export async function designSystem(): Promise<Files> {
   const all = tokens();
   const names = everyToken(all).map(({ name }) => name);
   const known = await catalog();
-  const [bundled, previews] = await Promise.all([
-    bundles(known, names),
-    Promise.all(
-      known.cards.map(async (card) => [card.name, await preview(card, known.exports)] as const),
-    ),
-  ]);
+  const [bundled, shown] = await Promise.all([bundles(known, names), previews(known)]);
   const images = assets(known);
-  checkContent({ ...known, tokens: all });
+  checkContent({ ...known, tokens: all, images });
   const types = "project/components/index.d.ts";
   const declarations = String(bundled.get(types));
   const files = new Map([...bundled, ...fontFiles()]);
-  const measured = await heights(new Map(previews), files, stylesheet(all));
+  const cover = readFileSync(
+    join(import.meta.dirname, "content/components/Cover/preview.html"),
+    "utf8",
+  );
+  const measured = await heights(
+    new Map([...shown, ["Cover", () => cover]]),
+    files,
+    stylesheet(all),
+  );
   return new Map([
     ...files,
     ...images,
     ...guides(known, declarations),
-    ...previews.map(
+    ...[...shown].map(
       ([name, html]) =>
         [`project/components/${name}/preview.html`, html(measured.get(name) ?? 0)] as const,
     ),
