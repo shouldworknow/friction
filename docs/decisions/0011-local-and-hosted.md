@@ -11,11 +11,12 @@ Developers should be able to run Friction on their own machine and use a hosted 
 Use the same application core for both. They differ only in how infrastructure is provided and managed.
 
 - **Local:** distribute through npm for macOS and Linux. Start with one command, without Docker or separately managed dependencies, and without signing in. Bundle PostgreSQL and download other services on demand.
-- **Hosted:** run the application and workers separately on managed containers and services. Embed authentication, with OAuth and OpenID Connect for external providers.
+- **Hosted:** run the application and workers separately on managed containers and services.
 
 Friction owns authorization in both, with Workspaces as the isolation boundary.
 
 ## Consequences
 
 - A capability works the same way in both.
+- How people sign in to the hosted version is still open.
 - Friction has to supervise its own local services. An Effect supervisor avoided a separate process manager, but Process Compose handled dependency order automatically and ours must be tested for it.

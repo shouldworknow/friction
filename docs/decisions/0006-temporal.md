@@ -4,7 +4,7 @@
 
 ## Context
 
-Investigations run in the background and must survive interruptions. In trials, a Temporal Workflow waiting for approval survived restarts of its worker, the server and PostgreSQL. A unique key prevented a duplicate write after a worker was lost. Starting a local cluster and finishing a first Workflow took a median 2.64 seconds, and the idle server and worker used about 348 MiB. The recovery trial used simulated Runs.
+Investigations run in the background and must survive interruptions. We chose Temporal over DBOS and similar tools, without recording why. In trials, a Temporal Workflow waiting for approval survived restarts of its worker, the server and PostgreSQL. A unique key prevented a duplicate write after a worker was lost. Starting a local cluster and finishing a first Workflow took a median 2.64 seconds, and the idle server and worker used about 348 MiB. The recovery trial used simulated Runs.
 
 ## Decision
 

@@ -4,7 +4,7 @@
 
 ## Context
 
-Most features should need no CSS of their own. Panda CSS and CSS Modules both achieved that behind shared components. Panda also rejected a spacing token used as a color.
+Most features should need no CSS of their own. Base UI seemed the best fit for our design system. Panda CSS and CSS Modules both achieved that behind shared components. Panda also rejected a spacing token used as a color.
 
 ## Decision
 
