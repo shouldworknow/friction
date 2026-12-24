@@ -8,11 +8,7 @@ The installer supports macOS and glibc-based Linux on ARM64 and x64. It needs Ba
 
 ## Run a development instance
 
-Run `vp run dev` to start Friction from this checkout. Use `vp run friction --dev` for its CLI commands. The [user guides](guides/workspaces.md) apply to both instances.
-
-The development instance is separate from the one you use day to day. It listens on port 4784 and keeps its data in `.friction/` in this checkout. Set `FRICTION_DEV_PORT` and `FRICTION_DEV_DATA_DIR` to change them, using the same values for the server and the CLI. To use any available port, start the server with port `0` and give the CLI the port it prints.
-
-To connect Codex, run `vp run friction --dev setup codex`. It prints a `friction_dev` entry that is disabled by default. Start Codex with `codex -c mcp_servers.friction_dev.enabled=true` to enable it for one session.
+Run `vp run dev` to start a separate Friction for this checkout and `vp run friction --dev` for its CLI commands. It listens on port 4784 and keeps its data in `.friction/`. Set `FRICTION_DEV_PORT` and `FRICTION_DEV_DATA_DIR` to change them, using the same values for the server and the CLI.
 
 ## Use a local secret across worktrees
 

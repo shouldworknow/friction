@@ -16,11 +16,21 @@ See the [development guide](docs/development.md) for prerequisites, Git hooks an
 
 ## Try the local app
 
-After setup, follow these guides in order.
+Start the server and leave it running.
 
-1. [Run Friction and create a Workspace](docs/guides/workspaces.md) for your project.
-2. [Import a Codex session](docs/guides/codex-sessions.md) and review what gets saved.
-3. [Let Codex investigate your Sources](docs/guides/codex-access.md) and cite the Records behind its answers.
+```sh
+vp run friction serve
+```
+
+In a second terminal, create a Workspace, import a Codex session and print the configuration that lets Codex read it.
+
+```sh
+vp run friction init
+vp run friction import codex <session-id|path>
+vp run friction setup codex
+```
+
+Run `vp run friction help` for the other commands, including how to use Friction from another project.
 
 [Evaluate an Investigation](evals/investigation/README.md) to compare answers from inline transcripts, searchable files and Friction MCP with or without the skill.
 
