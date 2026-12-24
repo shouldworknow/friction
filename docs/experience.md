@@ -26,6 +26,22 @@ A developer should be able to move effortlessly between the bigger picture and i
 
 Preserve the nuance. An improvement for one person might make things harder for another.
 
+## Show each kind of result for what it is
+
+- **Observations** state what happened and cite their records.
+- **Findings** stand out from everything else and cite their evidence.
+- **Hypotheses** look tentative and show what would confirm or refute them.
+- **Recommendations** link to the findings behind them.
+- **Comparisons** tell improvements, regressions and inconclusive differences apart, and show how each actor was affected.
+
+Say how strong and how widespread the evidence is without reducing it to a single score. Identify runs by number, not color.
+
+## Keep the frame steady
+
+Every screen has a sidebar of views, a header saying where the page sits, the content, and a pane beside it for evidence. Design for a typical laptop and keep narrower screens usable.
+
+Interrupt only when something a person just did fails. Other failures wait in a toast.
+
 ## Work from the keyboard
 
 Everything should be usable from the keyboard. Keep the shortcuts everyone needs few, familiar and easy to discover, and go further where developers spend their time: moving through evidence without losing their place.

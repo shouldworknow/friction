@@ -8,7 +8,7 @@ Coding agents build most of the interface, so consistency matters more than styl
 
 ## Decision
 
-Build the [design system](../design-system.md) with Base UI for behavior and Panda CSS for styling.
+Build the [design system](../../foundations/design-system/README.md) with Base UI for behavior and Panda CSS for styling.
 
 ## Consequences
 
