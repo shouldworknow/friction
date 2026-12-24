@@ -2,14 +2,6 @@ import type { KeyboardEvent } from "react";
 
 import { actionFor, isTyping } from "../shortcut/match.ts";
 
-/*
- * Moving through a table's rows from the keyboard, and selecting them, as a
- * shortcut beside Tab rather than in its place: every control keeps its
- * stop for Tab, and the table stays a table, so assistive technologies keep
- * reading it as one.
- */
-
-// What focus can land on, short of what can't take it now.
 const focusable = [
   "a[href]",
   "button",
@@ -24,7 +16,6 @@ const focusable = [
 ].join(", ");
 const unavailable = ":disabled, [aria-disabled=true], [data-disabled]";
 
-/** Marks the box that selects a row. */
 export const selectRow = "data-row-select";
 
 const controlsIn = (element: Element) =>
@@ -32,7 +23,6 @@ const controlsIn = (element: Element) =>
     (control) => !control.matches(unavailable) && control.closest("[aria-hidden=true]") === null,
   );
 
-// The control that stands for its row: its link, or else its first.
 const mainControl = (row: HTMLTableRowElement) =>
   row.querySelector<HTMLElement>("[data-row-link]") ?? controlsIn(row)[0];
 
@@ -44,13 +34,11 @@ const isChecked = (box: HTMLElement | null) => box?.getAttribute("aria-checked")
 interface Place {
   rows: HTMLTableRowElement[];
   row: number;
-  /** The cell focus is in, and which of its controls. */
   cell: number;
   within: number;
   body: HTMLTableSectionElement;
 }
 
-// Focuses a row's control in the same cell, or its main one.
 function focusRow({ rows, cell, within }: Place, index: number): boolean {
   const row = rows[Math.max(0, Math.min(index, rows.length - 1))];
   if (row === undefined) return false;
@@ -68,7 +56,6 @@ function focusAcross({ rows, row }: Place, step: number): boolean {
   return true;
 }
 
-// Selects or unselects a row through its own box; whether it could.
 function setSelected(row: HTMLTableRowElement | undefined, on: boolean): boolean {
   const box = boxIn(row);
   if (box === null) return false;
@@ -76,7 +63,6 @@ function setSelected(row: HTMLTableRowElement | undefined, on: boolean): boolean
   return true;
 }
 
-// Selects as focus moves, or, moving back into the selection, unselects the row it leaves.
 function extend(place: Place, step: number): boolean {
   const { rows, row } = place;
   const from = rows[row];
@@ -96,7 +82,6 @@ function toggle({ rows, row }: Place): boolean {
 
 type Action = (place: Place) => boolean;
 
-// Each action, by the keys that ask for it. Each says whether it acted.
 const actions: [keys: string[], action: Action][] = [
   [["ArrowDown", "j"], (place) => focusRow(place, place.row + 1)],
   [["ArrowUp", "k"], (place) => focusRow(place, place.row - 1)],
@@ -107,14 +92,13 @@ const actions: [keys: string[], action: Action][] = [
   [["Shift+ArrowDown", "Shift+J"], (place) => extend(place, 1)],
   [["Shift+ArrowUp", "Shift+K"], (place) => extend(place, -1)],
   [["x"], toggle],
-  // On a row's link, where Space would otherwise scroll; a box or a button has its own use for it.
+  // Elsewhere Space already presses a box or a button.
   [
     ["Space"],
     (place) => document.activeElement?.matches("[data-row-link]") === true && toggle(place),
   ],
 ];
 
-// Where focus is among the rows, if it's on a control in one.
 function placeOf(body: HTMLTableSectionElement, target: HTMLElement): Place | undefined {
   const rows = [...body.rows].filter((row) => controlsIn(row).length > 0);
   const row = rows.findIndex((each) => each.contains(target));
@@ -128,8 +112,7 @@ function placeOf(body: HTMLTableSectionElement, target: HTMLElement): Place | un
 export function onRowsKeyDown(event: KeyboardEvent<HTMLTableSectionElement>, mac: boolean) {
   const target = event.target instanceof HTMLElement ? event.target : null;
   if (target === null || isTyping(target)) return;
-  // A control that's unavailable, but can still be focused for its name,
-  // claims every key; others may have their own use for one.
+  // An unavailable control claims every key, though focus can still rest on it.
   if (event.defaultPrevented && !target.matches(unavailable)) return;
   const place = placeOf(event.currentTarget, target);
   const action = actionFor(actions, event.nativeEvent, mac);

@@ -6,21 +6,14 @@ import findings from "./scenes/findings.svg?raw";
 import investigations from "./scenes/investigations.svg?raw";
 import notFound from "./scenes/not-found.svg?raw";
 
-/** The situations a view can be empty in. */
 export type Situation = "nothingYet" | "noResults" | "failure" | "notFound";
 
-/** The views with a scene of their own, drawn until they have something to show. */
 export type ViewScene = "findings" | "experiences" | "investigations" | "changes";
 
-/** A scene from the mole's world: a view's own, or the one for something not found. */
 export type Scene = ViewScene | "notFound";
 
-// Each scene is an SVG file that marks every color with its role, such as
-// `data-fill="soil"`, so the recipe paints it from the theme, and with what it
-// becomes in forced colors. Its ids hold `{id}`, replaced where it's drawn, so
-// two copies on a page, such as in light and dark, keep their own.
-// Shade with translucent shapes rather than gradients: the test browser draws
-// gradients slightly differently from run to run, so screenshots can't hold.
+// Each file marks its colors by role, and `{id}` keeps ids unique where two copies share a page.
+// Shade with translucent shapes: gradients render differently from run to run, breaking screenshots.
 const scenes: Record<Scene, string> = {
   findings,
   experiences,
@@ -36,7 +29,7 @@ export function Drawing({ scene, className }: { scene: Scene; className: string 
     <div
       aria-hidden="true"
       className={className}
-      // The scenes are the design system's own files, never someone's input.
+      // The scenes are our own files, never someone's input.
       dangerouslySetInnerHTML={{ __html: scenes[scene].replaceAll("{id}", id) }}
     />
   );

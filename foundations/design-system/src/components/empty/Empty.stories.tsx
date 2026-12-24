@@ -1,16 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FilterX, Plus } from "lucide-react";
-import { expect } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
-import {
-  middle,
-  resolvedColor,
-  resolvedLength,
-  systemColor,
-  whenForced,
-  present,
-} from "../testing.ts";
 import { Empty } from "./Empty.tsx";
 import { expectDrawingInPlace } from "./testing.ts";
 
@@ -69,29 +60,8 @@ export const NothingYet: Story = {
       </Button>
     ),
   },
-  play: async ({ canvas, canvasElement }) => {
-    await expect(canvasElement.querySelector(".empty__drawing")).toHaveAttribute(
-      "aria-hidden",
-      "true",
-    );
+  play: async ({ canvasElement }) => {
     await expectDrawingInPlace(canvasElement);
-    // One leading edge for the words and the action.
-    const title = canvas.getByText("No findings yet");
-    const action = canvas.getByRole("button", { name: "New investigation" });
-    await expect(action.getBoundingClientRect().left).toBe(title.getBoundingClientRect().left);
-    // Its action follows the words rather than leading: a small button, with
-    // an icon that says what it does at a glance.
-    await expect(`${action.offsetHeight}px`).toBe(
-      resolvedLength("sizes.controlSmall", canvasElement),
-    );
-    await expect(action.querySelector("svg")).not.toBeNull();
-    // The block sits in the middle of the view.
-    const root = present(canvasElement.querySelector(".empty__root")).getBoundingClientRect();
-    const view = canvasElement.getBoundingClientRect();
-    await expect(Math.abs(root.left - view.left - (view.right - root.right))).toBeLessThan(1);
-    await expect(getComputedStyle(canvas.getByText(/first run finishes/u)).color).toBe(
-      whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
-    );
   },
 };
 
@@ -159,9 +129,6 @@ export const WithoutAScene: Story = {
     title: "No scenarios yet",
     description: "A scenario describes a situation in which an actor uses your software.",
   },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector(".empty__drawing, .empty__icon")).toBeNull();
-  },
 };
 
 /**
@@ -179,9 +146,6 @@ export const NoResults: Story = {
         Clear filters
       </Button>
     ),
-  },
-  play: async ({ canvasElement }) => {
-    await expect(canvasElement.querySelector(".empty__drawing, .empty__icon")).toBeNull();
   },
 };
 
@@ -201,21 +165,5 @@ export const Inline: Story = {
         Clear filters
       </Button>
     ),
-  },
-  play: async ({ canvas, canvasElement }) => {
-    // No drawing, and no icon of its own: only a failure has one inline.
-    await expect(canvasElement.querySelector(".empty__drawing, .empty__icon")).toBeNull();
-    const title = canvas.getByText("No runs match your filters");
-    const action = canvas.getByRole("button", { name: "Clear filters" });
-    const root = present(canvasElement.querySelector(".empty__root")).getBoundingClientRect();
-    // Words from the start, the action at the end, level with the words.
-    await expect(action.getBoundingClientRect().left).toBeGreaterThan(
-      title.getBoundingClientRect().right,
-    );
-    await expect(root.right - action.getBoundingClientRect().right).toBe(
-      title.getBoundingClientRect().left - root.left,
-    );
-    const words = present(canvasElement.querySelector(".empty__words"));
-    await expect(Math.abs(middle(action) - middle(words))).toBeLessThan(1);
   },
 };

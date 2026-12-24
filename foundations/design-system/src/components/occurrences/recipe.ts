@@ -5,7 +5,7 @@ export const occurrences = defineStrictSlotRecipe({
   description: "Which of a set show something, such as the runs that show a finding, and how many.",
   slots: ["root", "squares", "count"],
   base: {
-    // The squares take the text color, which forced colors replace: an SVG's own color they keep.
+    // Set here for the squares to inherit: forced colors leave an SVG's own color alone.
     root: {
       display: "inline-flex",
       alignItems: "center",
@@ -17,7 +17,6 @@ export const occurrences = defineStrictSlotRecipe({
     count: { fontWeight: "medium", color: "text.default" },
   },
   variants: {
-    // Its squares and count become cells of the grid around it.
     aligned: { true: { root: { display: "contents" } } },
   },
 });

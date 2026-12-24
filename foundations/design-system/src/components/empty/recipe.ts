@@ -2,8 +2,6 @@ import { reveal } from "../../theme/motion.ts";
 import { semanticColors } from "../../theme/semantic-colors.ts";
 import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-// The roles a scene marks its colors with, each painted from the theme's
-// illustration color of the same name.
 const illustration = semanticColors.illustration;
 // Object.keys gives plain strings: this narrows them to the roles' names.
 const roles = Object.keys(illustration).filter(
@@ -38,10 +36,8 @@ export const empty = defineStrictSlotRecipe({
     "report",
   ],
   base: {
-    // Each size lays out its own.
     root: {},
     words: {},
-    // A failure's icon on its line, before what failed.
     title: {
       display: "flex",
       gap: "2",
@@ -50,11 +46,8 @@ export const empty = defineStrictSlotRecipe({
       color: "text.default",
     },
     description: { margin: "0", color: "text.muted" },
-    // Its action, and the button that opens its details, on one row.
     action: { display: "flex", flexWrap: "wrap", alignItems: "center", gap: "2" },
-    // The row and the details beneath it, laid out as the state's own parts.
     more: { display: "contents" },
-    // Points across while the details are hidden, and down once shown.
     chevron: {
       display: "flex",
       color: "text.muted",
@@ -64,13 +57,9 @@ export const empty = defineStrictSlotRecipe({
       transform: "rotate(-90deg)",
       "[data-panel-open] > &": { transform: "rotate(0deg)", transitionDuration: "normal" },
     },
-    // Technical detail, for a report, set apart beneath.
     detail: { ...reveal, textAlign: "start" },
-    // The space above the details, within their panel, so a closed panel,
-    // which stays in the layout for find-in-page, takes none.
+    // Space on the panel itself would remain while it's closed, since find-in-page keeps it in the layout.
     spacer: { paddingBlockStart: "3" },
-    // The detail in a quiet panel, with the button that copies it at the end
-    // of its first line.
     report: {
       display: "grid",
       gridTemplateColumns: "1fr auto",
@@ -81,19 +70,16 @@ export const empty = defineStrictSlotRecipe({
       paddingInlineEnd: "2",
       borderRadius: "md",
       background: "surface.sunken",
-      // An edge only forced colors show, as they drop the fill.
+      // Forced colors drop the fill and show this edge instead.
       borderWidth: "thin",
       borderStyle: "solid",
       borderColor: "transparent",
       overflowWrap: "anywhere",
     },
-    // A scene, as wide as the words beneath it, painted by role.
     drawing: {
       width: "full",
       "& svg": { display: "block", width: "full", height: "auto" },
       ...paints,
-      // In forced colors, its lines take the color of the text around it and
-      // its faces the canvas behind it, without its shading and texture.
       _highContrast: {
         "& [data-hidden]": { display: "none" },
         "& [data-forced-fill=face][data-fill]": { fill: "canvas" },
@@ -102,13 +88,10 @@ export const empty = defineStrictSlotRecipe({
         "& [data-forced-stroke=ink][data-stroke]": { stroke: "currentColor" },
       },
     },
-    // As tall as the title's line, its icon at its middle.
     icon: { display: "flex", alignItems: "center", flexShrink: "0", height: "line" },
   },
   variants: {
     layout: {
-      // A whole view: its scene above what it says, in a block centered in
-      // the view that reads from its leading edge.
       page: {
         root: {
           display: "flex",
@@ -126,14 +109,10 @@ export const empty = defineStrictSlotRecipe({
         action: { marginBlockStart: "5" },
         detail: { alignSelf: "stretch" },
       },
-      // Part of a view, such as a table: what it says in a row, with its
-      // action at the end, so it stays as short as a few rows. Its words line
-      // up with a table's cells.
       inline: {
         root: {
           display: "grid",
           gridTemplateColumns: "1fr auto",
-          // Details open beneath the words, as on a page.
           gridTemplateAreas: '"words action" "detail detail"',
           alignItems: "start",
           paddingBlock: "5",
@@ -146,8 +125,6 @@ export const empty = defineStrictSlotRecipe({
         detail: { gridArea: "detail" },
       },
     },
-    // A failure's icon takes the error's color, and what follows its title
-    // hangs on the title's edge, after the icon.
     tone: {
       quiet: {},
       error: {
@@ -158,7 +135,6 @@ export const empty = defineStrictSlotRecipe({
     },
   },
   compoundVariants: [
-    // On a page, its action hangs on the title's edge too; inline, it ends the row.
     {
       layout: "page" as const,
       tone: "error" as const,

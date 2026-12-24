@@ -69,8 +69,6 @@ export function Citation({ source, evidence }: CitationProps) {
         const shown = index === 0 && source ? `${source.label} ${label}` : label;
         const full = source ? `${source.name}, ${name}` : name;
         return (
-          // Each piece unbroken, with the parenthesis or comma beside it, so
-          // lines break only after a comma.
           <Fragment key={label}>
             <span className={styles.piece}>
               {index === 0 && "("}

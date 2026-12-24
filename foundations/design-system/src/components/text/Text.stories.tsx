@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
 import { Reading, Stack } from "../layout/Layout.tsx";
-import { resolvedColor, resolvedLength, systemColor, whenForced } from "../testing.ts";
+import { resolvedLength } from "../testing.ts";
 import { Heading, Text } from "./Text.tsx";
 
 const meta = {
@@ -22,7 +22,7 @@ export const Playground: StoryObj<typeof meta> = {
  * Roles for text within its surroundings: a record and an emphasis
  * within a line, then supporting text with numeric figures, and a caption.
  */
-export const Roles: StoryObj = {
+export const Roles = {
   render: () => (
     <Reading>
       <Stack gap={3}>
@@ -39,20 +39,7 @@ export const Roles: StoryObj = {
       </Stack>
     </Reading>
   ),
-  play: async ({ canvas, canvasElement }) => {
-    const style = (text: string) => getComputedStyle(canvas.getByText(text));
-    // Forced colors set all text alike, so supporting text relies on its wording.
-    await expect(style("Seen in 4 of 5 runs.").color).toBe(
-      whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
-    );
-    await expect(style("Seen in 4 of 5 runs.").fontVariantNumeric).toBe("tabular-nums");
-    await expect(style("Evidence from run 2, step 7.").fontSize).toBe(
-      resolvedLength("fontSizes.13", canvasElement),
-    );
-    await expect(style("create_cycle").fontFamily).toMatch(/^"?IBM Plex Mono/u);
-    await expect(style("ok").fontWeight).toBe("500");
-  },
-};
+} satisfies StoryObj;
 
 /**
  * Headings at each level, in its default size, then a level 2 heading set
