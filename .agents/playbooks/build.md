@@ -2,7 +2,7 @@
 
 Deliver working software through small, independently verifiable increments.
 
-Use this playbook when introducing new capabilities or changing intended behavior.
+Use this playbook when introducing new capabilities or changing intended behavior. If the software doesn't do what was already intended, use [fix](fix.md).
 
 ## Understand the change
 

@@ -26,14 +26,14 @@ All worktrees share this [keychain](https://fnox.jdx.dev/providers/keychain) ent
 
 ## Check a change
 
-| Command              | Use                                                                      |
-| -------------------- | ------------------------------------------------------------------------ |
-| `vp check`           | Formatting, lint and types                                               |
-| `vp fmt <path>`      | Format a file                                                            |
-| `vp test run <path>` | Run some tests once                                                      |
-| `vp run verify`      | Everything CI runs, except screenshots. Run it before requesting review. |
+| Command              | Use                                                  |
+| -------------------- | ---------------------------------------------------- |
+| `vp check`           | Formatting, lint and types                           |
+| `vp fmt <path>`      | Format a file                                        |
+| `vp test run <path>` | Run some tests once                                  |
+| `vp run verify`      | Everything CI runs. Run it before requesting review. |
 
-To compare screenshots locally, start the [reference browser](../../foundations/design-system/README.md#check-how-it-looks).
+`verify` compares screenshots only in the [reference browser](../../foundations/design-system/README.md#check-how-it-looks), which needs Docker. Without it, the last step fails on three functions in `.storybook/vitest.setup.ts`, because the code that takes screenshots never runs. If those are the only failures, leave them to CI.
 
 To check whether your tests would catch a mistake, commit your changes and run `vp exec fallow mutation --base origin/main`. It makes small changes to the code you changed and reports the ones no test notices. Add `--plan` to see them without running tests, or `--max-mutants <n>` to limit a long run.
 

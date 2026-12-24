@@ -2,7 +2,7 @@
 
 Correct unintended behavior, address its underlying cause and protect against regression.
 
-Use this playbook when resolving defects, regressions or unexpected behavior.
+Use this playbook when resolving defects, regressions or unexpected behavior. If the intended behavior itself is new or changing, use [build](build.md).
 
 ## Establish the intended behavior
 
