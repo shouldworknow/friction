@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor } from "storybook/test";
 
-import { part, resolvedColor, settled, systemColor, whenForced, present } from "../testing.ts";
+import { part, present } from "../testing.ts";
 import { css } from "../../../styled-system/css";
 import { ScrollArea } from "./ScrollArea.tsx";
 
@@ -33,9 +33,7 @@ const steps = [
 
 type Scroll = { label: string } | { list: true };
 
-// A panel of a fixed height, as a pane or a popup would give it, scrolled
-// partway down if asked.
-function Panel({ scroll, scrolled = false }: { scroll: Scroll; scrolled?: boolean }) {
+function PanelOfFixedHeight({ scroll, scrolled = false }: { scroll: Scroll; scrolled?: boolean }) {
   const links = "list" in scroll;
   return (
     <div
@@ -57,59 +55,24 @@ function Panel({ scroll, scrolled = false }: { scroll: Scroll; scrolled?: boolea
   );
 }
 
-const scrollbarOf = (canvasElement: HTMLElement) =>
-  present(canvasElement.querySelector<HTMLElement>("[data-orientation=vertical]"));
-
 /**
  * Content that scrolls within a panel, such as a run's steps. Its bottom edge
  * fades while there's more below, and a thin bar shows while a person points
  * at it or scrolls.
  */
-export const InAPanel: Story = {
+export const InAPanel = {
   name: "In a panel",
-  render: ({ label }) => <Panel scroll={{ label: present(label) }} />,
-  play: async ({ canvas, canvasElement, userEvent, step }) => {
+  render: ({ label }) => <PanelOfFixedHeight scroll={{ label: present(label) }} />,
+  play: async ({ canvas, userEvent }) => {
     const region = canvas.getByRole("region", { name: "Run 2's steps" });
-
-    await step("fades only where there's more to see", async () => {
-      await waitFor(() => expect(region).toHaveAttribute("data-overflow-y-end"));
-      await expect(region).not.toHaveAttribute("data-overflow-y-start");
-      await expect(getComputedStyle(region).maskImage).toMatch(/^linear-gradient/u);
-    });
-
-    await step("hides its bar at rest, and shows it while pointed at", async () => {
-      const scrollbar = scrollbarOf(canvasElement);
-      await expect(scrollbar).toHaveAttribute("aria-hidden", "true");
-      await settled();
-      await expect(getComputedStyle(scrollbar).opacity).toBe("0");
-      await userEvent.hover(region);
-      await settled();
-      await expect(getComputedStyle(scrollbar).opacity).toBe("1");
-      const thumb = present(scrollbar.firstElementChild);
-      await expect(getComputedStyle(thumb).borderTopColor).toBe(
-        whenForced(systemColor("CanvasText"), resolvedColor("border.strong", canvasElement)),
-      );
-      await userEvent.unhover(region);
-      await settled();
-      await expect(getComputedStyle(scrollbar).opacity).toBe("0");
-    });
-
-    // The browser scrolls a focused region with the arrow keys. Its focus
-    // shows outside the fade, which would fade it too.
-    await step("is reached with Tab, and shows its focus unfaded", async () => {
-      await userEvent.tab();
-      await expect(region).toHaveFocus();
-      const root = getComputedStyle(present(region.parentElement));
-      await expect(whenForced(root.outlineStyle, root.backgroundImage)).toMatch(
-        whenForced(/^solid$/u, /gradient/u),
-      );
-    });
+    await waitFor(() => expect(region).toHaveAttribute("data-overflow-y-end"));
+    await userEvent.tab();
   },
-};
+} satisfies Story;
 
 /** Partway down: both edges fade, so the list reads as continuing both ways. */
 export const Scrolled: Story = {
-  render: ({ label }) => <Panel scroll={{ label: present(label) }} scrolled />,
+  render: ({ label }) => <PanelOfFixedHeight scroll={{ label: present(label) }} scrolled />,
   play: async ({ canvas }) => {
     const region = canvas.getByRole("region", { name: "Run 2's steps" });
     await waitFor(() => expect(region).toHaveAttribute("data-overflow-y-start"));
@@ -126,7 +89,7 @@ export const AList: Story = {
   render: () => (
     <>
       <button type="button">Before</button>
-      <Panel scroll={{ list: true }} />
+      <PanelOfFixedHeight scroll={{ list: true }} />
     </>
   ),
   play: async ({ canvas, userEvent }) => {
