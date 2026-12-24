@@ -13,6 +13,7 @@ catalog:
   "@commitlint/cli": 21.3.0
   "@commitlint/config-conventional": 21.3.0
   "@effect/ai-anthropic": 4.2.1
+  "@effect/platform-node": 4.2.1
   "@effect/sql-pg": 4.2.1
   "@embedded-postgres/darwin-arm64": 18.7.0-beta.19
   "@embedded-postgres/darwin-x64": 18.7.0-beta.19
@@ -41,6 +42,8 @@ catalog:
   eslint-plugin-boundaries: 7.4.5
   fallow: 3.59.1
   github-slugger: 2.0.0
+  jsonc-parser: 3.3.1
+  kingfisher-secret-scanner: 1.1.4
   kysely-codegen: 0.20.0
   kysely: 0.29.10
   lucide-react: 1.94.0

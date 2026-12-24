@@ -1,0 +1,15 @@
+{
+  "name": "@friction/cli",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./server": "./server.ts",
+    "./testing": "./testing.ts"
+  },
+  "dependencies": {
+    "@friction/access": "workspace:*",
+    "@friction/workspaces": "workspace:*",
+    "effect": "catalog:"
+  }
+}

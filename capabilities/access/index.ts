@@ -1,6 +1,7 @@
-export type { Access, Developer } from "./operations/access.ts";
+export type { Access, Developer, DeveloperPermissions } from "./operations/access.ts";
 export {
   accessDenied,
+  WorkspaceRead,
   requireDeveloper,
   requireInstallation,
   requireRead,

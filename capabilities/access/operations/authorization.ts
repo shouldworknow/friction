@@ -1,3 +1,4 @@
+import type { SqlClient } from "effect/sql";
 import { Context, Effect } from "effect";
 
 export const accessDenied = Symbol("Access denied");
@@ -9,6 +10,15 @@ type Permission<K extends Kind, A extends string> = {
 export type ReadAuthorization<A extends string> = Permission<"read", A>;
 export type DeveloperAuthorization<A extends string> = Permission<"developer", A>;
 export type InstallationAuthorization<A extends string> = Permission<"installation", A>;
+
+// Read tools supply their action and query. Access selects the Workspace from the grant.
+export class WorkspaceRead extends Context.Service<
+  WorkspaceRead,
+  <Action extends string, A>(
+    action: Action,
+    query: (permission: ReadAuthorization<Action>) => Effect.Effect<A, string, SqlClient.SqlClient>,
+  ) => Effect.Effect<A, string>
+>()("@friction/access/WorkspaceRead") {}
 
 type Scope = { kind: Kind; action: string; workspaceId?: string };
 

@@ -9,15 +9,20 @@
     "check-migrations": "drizzle-kit check --config database/drizzle.config.ts && squawk --assume-in-transaction database/migrations/*.sql && node database/check.ts"
   },
   "dependencies": {
+    "@effect/platform-node": "catalog:",
     "@effect/sql-pg": "catalog:",
     "@friction/access": "workspace:*",
+    "@friction/cli": "workspace:*",
     "@friction/database": "workspace:*",
+    "@friction/mcp": "workspace:*",
     "@friction/sources": "workspace:*",
     "@friction/workspaces": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@friction/ingestion": "workspace:*",
+    "@modelcontextprotocol/sdk": "catalog:",
     "@types/pg": "catalog:",
     "drizzle-kit": "catalog:",
     "kysely": "catalog:",

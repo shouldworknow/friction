@@ -1,0 +1,94 @@
+import { constants, open, readdir } from "node:fs/promises";
+import { homedir } from "node:os";
+import { isAbsolute, join } from "node:path";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+
+export type CodexSelection = { sessionId: string } | { path: string };
+
+export class CodexSelectionError extends Error {}
+
+async function readTranscriptFile(path: string) {
+  try {
+    if (!isAbsolute(path)) throw new Error();
+    await using file = await open(
+      path,
+      constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
+    );
+    if (!(await file.stat()).isFile()) throw new Error();
+    return await file.readFile();
+  } catch {
+    throw new CodexSelectionError(
+      "Provide an absolute path to a readable, regular Codex transcript file.",
+    );
+  }
+}
+
+const isUUID = Schema.is(Schema.String.check(Schema.isUUID()));
+
+function matchesSession(filename: string, sessionId: string) {
+  // A revert keeps the conversation ID and adds a distinct rollout ID.
+  if (!filename.startsWith("rollout-")) return false;
+  const suffix = /-([\da-f-]{36})(?:_([\da-f-]{36}))?\.jsonl(?:\.zst)?$/i.exec(filename);
+  return suffix?.[1]?.toLowerCase() === sessionId && (!suffix[2] || isUUID(suffix[2]));
+}
+
+async function rolloutPath(sessionId: string, home: string) {
+  if (!isUUID(sessionId)) throw new CodexSelectionError("Provide the full Codex session UUID.");
+  const entries = await readdir(join(home, "sessions"), {
+    recursive: true,
+    withFileTypes: true,
+  }).catch((error: unknown) => {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
+    throw new CodexSelectionError("Cannot search Codex sessions. Provide a transcript path.");
+  });
+  const id = sessionId.toLowerCase();
+  const matches = entries.filter((entry) => entry.isFile() && matchesSession(entry.name, id));
+  const [match] = matches;
+  if (!match)
+    throw new CodexSelectionError("No matching Codex session found. Provide a transcript path.");
+  if (matches.length > 1)
+    throw new CodexSelectionError(
+      "Multiple matching Codex sessions found. Provide a transcript path.",
+    );
+  return join(match.parentPath, match.name);
+}
+
+const decodeHeader = Schema.decodeUnknownOption(
+  Schema.fromJsonString(
+    Schema.Struct({
+      type: Schema.Literal("session_meta"),
+      payload: Schema.Struct({ id: Schema.String }),
+    }),
+  ),
+);
+
+export async function readCodexTranscript(
+  selection: CodexSelection,
+  codexHome = process.env["CODEX_HOME"] || join(homedir(), ".codex"),
+): Promise<string> {
+  const path =
+    "path" in selection ? selection.path : await rolloutPath(selection.sessionId, codexHome);
+  if (path.toLowerCase().endsWith(".jsonl.zst"))
+    throw new CodexSelectionError(
+      "Compressed Codex session. Provide an uncompressed JSONL transcript.",
+    );
+  const bytes = await readTranscriptFile(path);
+  let transcript: string;
+  try {
+    transcript = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  } catch {
+    throw new CodexSelectionError("Expected a UTF-8 Codex transcript.");
+  }
+  if ("sessionId" in selection) {
+    const header = decodeHeader(transcript.split("\n", 1)[0]);
+    if (
+      Option.isNone(header) ||
+      header.value.payload.id.toLowerCase() !== selection.sessionId.toLowerCase()
+    )
+      throw new CodexSelectionError(
+        "Codex transcript metadata does not match the selected session.",
+      );
+  }
+  return transcript;
+}

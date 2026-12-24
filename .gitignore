@@ -11,6 +11,7 @@ fnox.local.toml
 !.env.*.example
 .claude/settings.local.json
 .secrets/
+/.friction/
 *.key
 *.pem
 *.p12
