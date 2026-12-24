@@ -5,6 +5,17 @@ import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 import type { ToMatchScreenshotOptions } from "vite-plus/test/node";
 
+// The browser the screenshots come from: Chromium in Playwright's image, which
+// tools/reference-browser.ts starts, so text renders alike on any machine. CI
+// always uses it. Elsewhere, browsers launch here and skip comparing.
+const referenceBrowser = process.env["FRICTION_REFERENCE_BROWSER"];
+if (referenceBrowser === undefined) {
+  if (process.env["CI"] !== undefined) {
+    throw new Error("CI compares screenshots, so set FRICTION_REFERENCE_BROWSER.");
+  }
+  console.info("Story screenshots go uncompared without FRICTION_REFERENCE_BROWSER.");
+}
+
 // Run every story as a test, with its accessibility checks, under the light
 // and dark system settings and with forced colors, which emulate a contrast
 // theme. Reduced motion lets tests read settled styles. A fixed time zone and
@@ -16,6 +27,10 @@ const browserFor = (
   browser: "chromium" as const,
   name,
   provider: playwright({
+    // The browser in the image reaches the tests' server through Playwright.
+    ...(referenceBrowser !== undefined && {
+      connectOptions: { wsEndpoint: referenceBrowser, exposeNetwork: "<loopback>" },
+    }),
     contextOptions: {
       ...contextOptions,
       reducedMotion: "reduce",
@@ -45,6 +60,7 @@ export default defineConfig({
   test: {
     name: "stories",
     setupFiles: ["./.storybook/vitest.setup.ts"],
+    provide: { compareScreenshots: referenceBrowser !== undefined },
     // Storybook stops tests from writing files unless allowed, and screenshots
     // need to. Running commands stays off.
     api: { allowWrite: true },
