@@ -5,7 +5,7 @@ import { headers, load } from "../persistence/records.ts";
 import { searchRecord } from "../core/record-search.ts";
 import type { RedactedRecord } from "../core/source.ts";
 import {
-  validateFilter,
+  citationsIn,
   type Citation,
   type RecordPage,
   type Selected,
@@ -17,89 +17,41 @@ import {
   type Located,
 } from "../core/records.ts";
 
-// Search retained content in batches. Keep only matching locations between
-// batches, then generate excerpts for the returned page in the same snapshot.
-const directMatches = Effect.fn(function* (
-  workspaceId: string,
-  items: Located[],
+export const readRecords = Effect.fn(function* (
+  permission: ReadAuthorization<"sources.read">,
   filter: ReadFilter,
 ) {
-  if (filter.refs) return [];
-  const candidates = items.filter((item) => matches(item, filter));
-  if (!filter.search) return candidates;
-  const matched: Located[] = [];
-  const batchSize = 12;
-  for (let index = 0; index < candidates.length; index += batchSize) {
-    const batch = candidates.slice(index, index + batchSize);
-    const records = yield* load(workspaceId, batch);
-    for (const item of batch) {
-      const record = records.get(item.ref);
-      if (!record) return yield* Effect.fail("Could not read the selected Record.");
-      if (searchRecord(filter.search, record, item.interaction)) matched.push(item);
-    }
-  }
-  return matched;
+  const workspaceId = yield* requireRead(permission, "sources.read");
+  const citations = yield* Effect.fromResult(citationsIn(filter));
+
+  const client = yield* SqlClient.SqlClient;
+  return yield* client
+    .withTransaction(readPage(workspaceId, filter, citations))
+    .pipe(
+      Effect.mapError((error) =>
+        typeof error === "string"
+          ? error
+          : "Could not read Records. Check the local Friction server and retry.",
+      ),
+    );
 });
 
-function display(item: Selected, contents: Map<string, RedactedRecord>, filter: ReadFilter) {
-  if ("unavailable" in item) return item;
-  const record = contents.get(item.ref);
-  if (!record) return "Could not read the selected Record.";
-  return (
-    describe(item, record, filter) ??
-    "Use a contentOffset within the retained content at a Unicode character boundary."
-  );
-}
-
-function pageSelection(selected: Selected[], filter: ReadFilter) {
-  const offset = filter.offset ?? 0;
-  const page = selected.slice(offset, offset + 20);
-  const items = page.filter((item) => "sourceId" in item);
-  // A continuation must be valid even when paging skips the requested
-  // Record or returns only earlier context. Missing refs stay unavailable.
-  const target =
-    filter.contentOffset === undefined
-      ? undefined
-      : selected.find((item) => item.ref === filter.refs?.[0]);
-  if (target && "sourceId" in target && !items.includes(target)) items.push(target);
-  return { page, items, target };
-}
-
-const render = Effect.fn(function* (workspaceId: string, selected: Selected[], filter: ReadFilter) {
-  const { page, items, target } = pageSelection(selected, filter);
-  const contents = yield* load(workspaceId, items);
-  const continuation = target && display(target, contents, filter);
-  if (typeof continuation === "string") return yield* Effect.fail(continuation);
-  const records: (typeof RecordPage.Type.records)[number][] = [];
-  let bytes = 0;
-  for (const item of page) {
-    const entry = item === target && continuation ? continuation : display(item, contents, filter);
-    if (typeof entry === "string") return yield* Effect.fail(entry);
-    bytes += Buffer.byteLength(JSON.stringify(entry));
-    // Always advance, even if an unusually long tool name fills the page.
-    if (records.length && bytes > 16_000) break;
-    records.push(entry);
-  }
-  return records;
-});
-
-const read = Effect.fn(function* (
+const readPage = Effect.fn(function* (
   workspaceId: string,
   filter: ReadFilter,
   citations?: readonly Citation[],
 ) {
   const client = yield* SqlClient.SqlClient;
   yield* client`set transaction isolation level repeatable read, read only`;
-  const rows = yield* headers(workspaceId, filter, citations);
-  const available = indexRecords(rows, filter.sourceIds);
-  if (!available)
-    return yield* Effect.fail(
-      "One or more Sources are unavailable. Use list_sources to check the selected Workspace.",
-    );
-  const direct = yield* directMatches(workspaceId, available, filter);
+
+  const available = yield* findAvailable(workspaceId, filter, citations);
+  const direct = yield* findMatches(workspaceId, available, filter);
   const { selected, matchCount } = expand(available, direct, filter);
+  yield* checkContentOffset(workspaceId, selected, filter);
+
   const offset = filter.offset ?? 0;
-  const records = yield* render(workspaceId, selected, filter);
+  const records = yield* fillPage(workspaceId, selected.slice(offset, offset + 20), filter);
+
   const next = offset + records.length;
   return {
     records,
@@ -109,21 +61,96 @@ const read = Effect.fn(function* (
   };
 });
 
-export const readRecords = Effect.fn(function* (
-  permission: ReadAuthorization<"sources.read">,
+const findAvailable = Effect.fn(function* (
+  workspaceId: string,
+  filter: ReadFilter,
+  citations?: readonly Citation[],
+) {
+  const rows = yield* headers(workspaceId, filter, citations);
+  const available = indexRecords(rows, filter.sourceIds);
+  if (!available)
+    return yield* Effect.fail(
+      "One or more Sources are unavailable. Use list_sources to check the selected Workspace.",
+    );
+  return available;
+});
+
+const findMatches = Effect.fn(function* (
+  workspaceId: string,
+  available: Located[],
   filter: ReadFilter,
 ) {
-  const workspaceId = yield* requireRead(permission, "sources.read");
-  const citations = validateFilter(filter);
-  if (typeof citations === "string") return yield* Effect.fail(citations);
-  const client = yield* SqlClient.SqlClient;
-  return yield* client
-    .withTransaction(read(workspaceId, filter, citations))
-    .pipe(
-      Effect.mapError((error) =>
-        typeof error === "string"
-          ? error
-          : "Could not read Records. Check the local Friction server and retry.",
-      ),
-    );
+  if (filter.refs) return [];
+
+  const candidates = available.filter((item) => matches(item, filter));
+  if (!filter.search) return candidates;
+  return yield* searchContent(workspaceId, candidates, filter.search);
 });
+
+// Load content in batches and keep only the locations that match, so a search
+// across a large Workspace doesn't hold all of its content at once.
+const searchContent = Effect.fn(function* (
+  workspaceId: string,
+  candidates: Located[],
+  search: string,
+) {
+  const matched: Located[] = [];
+  const batchSize = 12;
+  for (let start = 0; start < candidates.length; start += batchSize) {
+    const batch = candidates.slice(start, start + batchSize);
+    const contents = yield* load(workspaceId, batch);
+
+    for (const item of batch) {
+      const record = yield* contentOf(item, contents);
+      if (searchRecord(search, record, item.interaction)) matched.push(item);
+    }
+  }
+  return matched;
+});
+
+// An invalid contentOffset fails even when the page skips the cited Record.
+const checkContentOffset = Effect.fn(function* (
+  workspaceId: string,
+  selected: Selected[],
+  filter: ReadFilter,
+) {
+  if (filter.contentOffset === undefined) return;
+
+  const cited = selected.find((item) => item.ref === filter.refs?.[0]);
+  if (!cited || "unavailable" in cited) return;
+  yield* present(cited, yield* load(workspaceId, [cited]), filter);
+});
+
+const fillPage = Effect.fn(function* (workspaceId: string, items: Selected[], filter: ReadFilter) {
+  const available = items.filter((item) => "sourceId" in item);
+  const contents = yield* load(workspaceId, available);
+
+  const records: (typeof RecordPage.Type.records)[number][] = [];
+  let bytes = 0;
+  for (const item of items) {
+    const record = "unavailable" in item ? item : yield* present(item, contents, filter);
+    bytes += Buffer.byteLength(JSON.stringify(record));
+    // Always advance, even if an unusually long tool name fills the page.
+    if (records.length && bytes > 16_000) break;
+    records.push(record);
+  }
+  return records;
+});
+
+const present = Effect.fn(function* (
+  item: Located & { matched: boolean },
+  contents: Map<string, RedactedRecord>,
+  filter: ReadFilter,
+) {
+  const presented = describe(item, yield* contentOf(item, contents), filter);
+  if (!presented)
+    return yield* Effect.fail(
+      "Use a contentOffset within the retained content at a Unicode character boundary.",
+    );
+  return presented;
+});
+
+function contentOf({ ref }: Located, contents: Map<string, RedactedRecord>) {
+  const record = contents.get(ref);
+  return record ? Effect.succeed(record) : Effect.fail("Could not read the selected Record.");
+}
