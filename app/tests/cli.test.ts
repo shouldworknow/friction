@@ -1,13 +1,13 @@
 import { execFile, spawnSync } from "node:child_process";
 import { existsSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
-import { once } from "node:events";
-import { createServer, type Server } from "node:http";
+import { createServer } from "node:http";
 import { promisify } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { serverCredentials } from "../runtime/local/credentials.ts";
 import { commandLine, executeCli } from "../entrypoints/cli.ts";
+import { listen } from "../testing/listen.ts";
 import { expect, test, vi } from "vite-plus/test";
 
 const preload = join(import.meta.dirname, "../testing/client-only.ts");
@@ -74,14 +74,6 @@ test("a bad development port gives a short, actionable startup error", () => {
 function publishRuntime(directory: string, port: number) {
   serverCredentials(join(directory, "postgres"), Buffer.from("b".repeat(64), "hex")).publish(port);
   writeFileSync(join(directory, "developer.token"), "installed:" + "b".repeat(64), { mode: 0o600 });
-}
-
-async function listen(server: Server) {
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const address = server.address();
-  if (!address || typeof address === "string") throw new Error("Missing test port.");
-  return address.port;
 }
 
 test("the CLI flushes long disclosure warnings before exiting with an error", async () => {
