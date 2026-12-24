@@ -35,6 +35,8 @@ All worktrees share this [keychain](https://fnox.jdx.dev/providers/keychain) ent
 
 To compare screenshots locally, start the [reference browser](design-system.md#documentation).
 
+To check whether your tests would catch a mistake, run `vp exec fallow mutation --base origin/main`. It makes small changes to the code you changed and reports the ones no test notices. Add `--plan` to see them without running tests, or `--max-mutants <n>` to limit a long run.
+
 ### Fix a failing check
 
 Treat a failure as a question about the design. Splitting a readable function, or sharing code that only looks alike, can satisfy a check and leave the code worse.
