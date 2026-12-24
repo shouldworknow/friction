@@ -16,6 +16,10 @@ export {
 } from "./components/dialog/Dialog.tsx";
 export { Confirmation, type ConfirmationProps } from "./components/dialog/Confirmation.tsx";
 export { Disclosure, type DisclosureProps } from "./components/disclosure/Disclosure.tsx";
+export { ErrorState, type ErrorStateProps } from "./components/empty/ErrorState.tsx";
+export { Empty, type EmptyProps } from "./components/empty/Empty.tsx";
+export type { EmptyLayout } from "./components/empty/layout.ts";
+export type { Scene, ViewScene } from "./components/empty/Drawing.tsx";
 export {
   Count,
   type CountProps,
@@ -87,7 +91,28 @@ export {
 } from "./components/layout/Layout.tsx";
 export { conceptIcons } from "./components/icon/concepts.ts";
 export type { LucideIcon } from "./components/icon/Icon.tsx";
+export {
+  Properties,
+  type PropertiesItemProps,
+  type PropertiesRootProps,
+  type PropertiesSectionProps,
+  type PropertiesSectionsProps,
+} from "./components/properties/Properties.tsx";
 export { ScrollArea, type ScrollAreaProps } from "./components/scroll/ScrollArea.tsx";
+export {
+  Table,
+  type TableCellProps,
+  type TableDataProps,
+  type TableHeaderProps,
+  type TableLoadingProps,
+  type TableMessageProps,
+  type TableRootProps,
+  type TableRowHeaderProps,
+  type TableRowProps,
+  type TableSectionProps,
+  type TableSelectAllProps,
+  type TableSelectCellProps,
+} from "./components/table/Table.tsx";
 export {
   Tabs,
   type TabsListProps,
@@ -103,5 +128,17 @@ export {
 } from "./components/toast/Toast.tsx";
 export { Heading, type HeadingProps, Text, type TextProps } from "./components/text/Text.tsx";
 export { Notice, type NoticeProps, type NoticeTone } from "./components/notice/Notice.tsx";
+export {
+  Interpretation,
+  type InterpretationProps,
+} from "./patterns/interpretation/Interpretation.tsx";
+export { Actor, type ActorKind, type ActorProps } from "./patterns/actor/Actor.tsx";
+export { Citation, type CitationProps, type CitedEvidence } from "./patterns/citation/Citation.tsx";
+export { Record, type RecordProps } from "./patterns/record/Record.tsx";
+export {
+  mostSquares,
+  Occurrences,
+  type OccurrencesProps,
+} from "./components/occurrences/Occurrences.tsx";
 export { Status, type StatusKind, type StatusProps } from "./components/status/Status.tsx";
 export type { Option } from "./components/option.ts";

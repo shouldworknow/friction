@@ -12,6 +12,31 @@ const held: Record<Modifier, keyof Pressed> = {
   Shift: "shiftKey",
   Meta: "metaKey",
 };
+// Where a person types, or finds an item by its first letters, so a single
+// key is theirs.
+const typing = [
+  "input:not([type=checkbox], [type=radio])",
+  "textarea",
+  "select",
+  "[contenteditable]:not([contenteditable=false])",
+  ...[
+    "application",
+    "textbox",
+    "searchbox",
+    "combobox",
+    "listbox",
+    "menu",
+    "menubar",
+    "tree",
+    "treegrid",
+    "grid",
+  ].map((role) => `[role=${role}]`),
+].join(", ");
+
+/** Whether a key pressed there is a person's to type, such as in a field, rather than a shortcut's. */
+export const isTyping = (target: EventTarget | null): boolean =>
+  target instanceof Element && target.closest(typing) !== null;
+
 const latin = /^[a-z]$/iu;
 // A letter of another script, such as Cyrillic, typed where a layout has no Latin letters.
 const otherLetter = /^(?![a-z])\p{L}$/iu;

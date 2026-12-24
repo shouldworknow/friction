@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, waitFor } from "storybook/test";
 
+import { Table } from "../table/Table.tsx";
 import { Text } from "../text/Text.tsx";
 import { Count, Duration, Time } from "./Figures.tsx";
 import { present } from "../testing.ts";
@@ -48,6 +49,57 @@ const meta = {
 
 export default meta;
 type Story = StoryObj;
+
+const started = "2027-01-04T14:01:40Z";
+
+/**
+ * Moments, lengths of time and counts, said the same way everywhere, with
+ * digits that line up in a column.
+ */
+export const InATable: Story = {
+  name: "In a table",
+  render: () => (
+    <Table.Root caption="Runs">
+      <Table.Head>
+        <Table.Row>
+          <Table.Header>Run</Table.Header>
+          <Table.Header>Started</Table.Header>
+          <Table.Header align="end">Took</Table.Header>
+          <Table.Header align="end">Steps</Table.Header>
+        </Table.Row>
+      </Table.Head>
+      <Table.Body>
+        {[
+          [1, 72_000, 18],
+          [2, 4200, 1],
+          [3, 3_661_000, 112],
+        ].map(([run, took, steps]) => (
+          <Table.Row key={run}>
+            <Table.Cell>Run {run}</Table.Cell>
+            <Table.Cell>
+              <Time value={started} shows="precise" />
+            </Table.Cell>
+            <Table.Cell align="end">
+              <Duration milliseconds={present(took)} />
+            </Table.Cell>
+            <Table.Cell align="end">
+              <Count count={present(steps)} unit="step" plural="steps" />
+            </Table.Cell>
+          </Table.Row>
+        ))}
+      </Table.Body>
+    </Table.Root>
+  ),
+  play: async ({ canvas }) => {
+    // Tests run in London, where January keeps UTC.
+    const [time] = canvas.getAllByText("4 Jan 2027, 14:01:40");
+    await expect(present(time).tagName).toBe("TIME");
+    await expect(time).toHaveAttribute("datetime", "2027-01-04T14:01:40.000Z");
+    await expect(canvas.getByText("1 min 12 s")).toHaveAttribute("datetime", "PT1M12S");
+    await expect(canvas.getByText("1 step")).toBeVisible();
+    await expect(getComputedStyle(present(time)).fontVariantNumeric).toBe("tabular-nums");
+  },
+};
 
 // The exact moment changes with every run, so it's put away before the screenshot.
 const putAway = (exact: HTMLElement) =>
