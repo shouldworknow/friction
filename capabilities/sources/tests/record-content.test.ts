@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { presentContent } from "../core/record-content.ts";
+import { canContinueAt, presentContent } from "../core/record-content.ts";
 import type { RedactedRecord } from "../core/source.ts";
 
 function feedback(payloadJson: string): RedactedRecord {
@@ -28,33 +28,39 @@ test("full chunks preserve exact JSON and resume before a split surrogate pair",
   const payload = '{"id":9007199254740993, "message":"'.padEnd(7999, "a") + '🐝 done"}';
   const record = feedback(payload);
   const first = presentContent(record, "full");
-  expect(first?.nextContentOffset).toBe(7999);
-  expect(first?.contentOffset).toBe(0);
-  const last = presentContent(record, "full", first?.nextContentOffset);
+  expect(first.nextContentOffset).toBe(7999);
+  expect(first.contentOffset).toBe(0);
+  const last = presentContent(record, "full", first.nextContentOffset);
   expect(last).toEqual({ contentOffset: 7999, content: '🐝 done"}' });
-  expect([first?.content, last?.content].join("")).toBe(payload);
+  expect([first.content, last.content].join("")).toBe(payload);
 });
 
 test("full chunks also bound serialized bytes, including JSON escape sequences", () => {
   const text = "\u0001".repeat(8000);
   const record: RedactedRecord = { kind: "agent", phase: "final", line: 2, turn: 1, text };
   const first = presentContent(record, "full");
-  expect(Buffer.byteLength(JSON.stringify(first?.content))).toBeLessThanOrEqual(12000);
-  expect(first?.nextContentOffset).toBe(first?.content.length);
-  expect(first?.content.length).toBeGreaterThan(0);
+  expect(Buffer.byteLength(JSON.stringify(first.content))).toBeLessThanOrEqual(12000);
+  expect(first.nextContentOffset).toBe(first.content.length);
+  expect(first.content.length).toBeGreaterThan(0);
 });
 
-test("only full reads can jump to an existing code point, with zero allowed for empty text", () => {
+test("content can always be read from its start, even when it's empty", () => {
+  const request = { kind: "request", turn: 1, line: 1 } as const;
+  expect(canContinueAt({ ...request, text: "📚ok" }, 0)).toBe(true);
+  expect(canContinueAt({ ...request, text: "" }, 0)).toBe(true);
+});
+
+test("content continues only from the start of a character, with zero allowed for empty text", () => {
   const request = { kind: "request", turn: 1, line: 1, text: "📚ok" } as const;
+  expect(canContinueAt(request, 2)).toBe(true);
   expect(presentContent(request, "full", 2)).toEqual({ contentOffset: 2, content: "ok" });
   expect(presentContent({ ...request, text: "" }, "full")).toEqual({
     contentOffset: 0,
     content: "",
   });
   for (const offset of [-1, 0.5, 1, 4, 5]) {
-    expect(presentContent(request, "full", offset)).toBeUndefined();
+    expect(canContinueAt(request, offset)).toBe(false);
   }
-  expect(presentContent(request, "overview", 2)).toBeUndefined();
 });
 
 test("shortened overviews show block types, messages and array lengths alongside the retained size", () => {
@@ -70,8 +76,8 @@ test("shortened overviews show block types, messages and array lengths alongside
     error: { message: "Check the query" },
   });
   const result = presentContent(feedback(payload), "overview");
-  expect(result?.shortened).toBe(true);
-  expect(result?.content.length).toBeLessThanOrEqual(800);
+  expect(result.shortened).toBe(true);
+  expect(result.content.length).toBeLessThanOrEqual(800);
   for (const detail of [
     `${Buffer.byteLength(payload)} bytes`,
     "image",
@@ -82,9 +88,9 @@ test("shortened overviews show block types, messages and array lengths alongside
     "Skipped draft",
     "Check the query",
   ]) {
-    expect(result?.content).toContain(detail);
+    expect(result.content).toContain(detail);
   }
-  expect(result?.content).not.toContain("x".repeat(200));
+  expect(result.content).not.toContain("x".repeat(200));
 });
 
 test("late warnings and errors stay visible when many large fields precede them", () => {
@@ -101,9 +107,9 @@ test("late warnings and errors stay visible when many large fields precede them"
     ),
     "overview",
   );
-  expect(result?.content).toContain("Partial results");
-  expect(result?.content).toContain("Connection lost");
-  expect(result?.content.length).toBeLessThanOrEqual(800);
+  expect(result.content).toContain("Partial results");
+  expect(result.content).toContain("Connection lost");
+  expect(result.content.length).toBeLessThanOrEqual(800);
 });
 
 test("long messages keep a well-formed prefix", () => {
@@ -123,9 +129,9 @@ test("a deeply nested payload describes its outer shape without walking the whol
     payloadJson: `{"filter":${deep},"reload":true,"ids":[]}`,
   };
   const overview = presentContent(record, "overview");
-  expect(overview?.content).toContain("filter");
-  expect(overview?.content).toContain("true");
-  expect(overview?.content).toContain("0 items");
+  expect(overview.content).toContain("filter");
+  expect(overview.content).toContain("true");
+  expect(overview.content).toContain("0 items");
 });
 
 test("nested object overviews stop at a key count and keep the original available in full", () => {
@@ -134,9 +140,9 @@ test("nested object overviews stop at a key count and keep the original availabl
   });
   const record = feedback(payload);
   const overview = presentContent(record, "overview");
-  expect(overview?.content).toContain('"plan": object (2 keys)');
-  expect(overview?.content).not.toContain("draft");
-  expect(presentContent(record, "full")?.content).toBe(payload);
+  expect(overview.content).toContain('"plan": object (2 keys)');
+  expect(overview.content).not.toContain("draft");
+  expect(presentContent(record, "full").content).toBe(payload);
 });
 
 test("short text blocks stay visible when large structured data comes first", () => {
@@ -145,7 +151,7 @@ test("short text blocks stay visible when large structured data comes first", ()
     structuredContent: { rows: [row, row, row] },
     content: [{ type: "text", text: "Results exclude draft items" }],
   });
-  expect(presentContent(feedback(payload), "overview")?.content).toContain(
+  expect(presentContent(feedback(payload), "overview").content).toContain(
     "Results exclude draft items",
   );
 });
