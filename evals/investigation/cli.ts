@@ -3,22 +3,39 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { cases, type InvestigationCase } from "./cases.ts";
-import { conditions, investigate, model } from "./codex.ts";
+import { claude } from "./claude.ts";
+import { codex } from "./codex.ts";
+import { conditions, investigate, type Investigator } from "./investigator.ts";
 import { openWorkspace } from "./workspace.ts";
+
+const investigators: Record<string, Investigator> = { codex, claude };
 
 export function plan(args: string[]) {
   const { values } = parseArgs({
     args,
-    options: { live: { type: "string" }, case: { type: "string" } },
+    options: {
+      live: { type: "string" },
+      case: { type: "string" },
+      investigator: { type: "string", default: "codex" },
+    },
   });
   const selection = cases.filter((c) => values.case === undefined || c.id === values.case);
-  if (!selection.length || (values.live !== undefined && !/^[123]$/.test(values.live))) {
-    throw new Error("Usage: node evals/investigation/cli.ts [--case <id>] [--live 1|2|3]");
+  const investigator = investigators[values.investigator];
+  if (
+    !selection.length ||
+    !investigator ||
+    (values.live !== undefined && !/^[123]$/.test(values.live))
+  ) {
+    throw new Error(
+      "Usage: node evals/investigation/cli.ts [--case <id>] [--live 1|2|3] [--investigator codex|claude]",
+    );
   }
-  return { selection, repeats: Number(values.live ?? 0) };
+  return { selection, repeats: Number(values.live ?? 0), investigator };
 }
 
-async function runCase(example: InvestigationCase, repeats: number, dir: string) {
+type Plan = ReturnType<typeof plan>;
+
+async function runCase(example: InvestigationCase, { repeats, investigator }: Plan, dir: string) {
   const { id, question, transcripts, expectations } = example;
   await using workspace = await openWorkspace(transcripts);
   const { records, skill } = workspace;
@@ -33,7 +50,7 @@ async function runCase(example: InvestigationCase, repeats: number, dir: string)
   save("", { question, records, skill, expectations });
   for (let trial = 1; trial <= repeats; trial++) {
     const results = await Promise.allSettled(
-      conditions.map((condition) => investigate(condition, question, workspace)),
+      conditions.map((condition) => investigate(investigator, condition, question, workspace)),
     );
     const failed = [];
     for (const [index, result] of results.entries()) {
@@ -51,12 +68,13 @@ async function runCase(example: InvestigationCase, repeats: number, dir: string)
   }
 }
 
-function output(repeats: number, root: string, selection: readonly InvestigationCase[]) {
+function output({ repeats, selection, investigator }: Plan, root: string) {
   mkdirSync(root, { recursive: true });
   const dir = mkdtempSync(join(root, "run-"));
-  const version = execFileSync("codex", ["--version"], { encoding: "utf8" }).trim();
+  const version = execFileSync(investigator.command, ["--version"], { encoding: "utf8" }).trim();
   const manifest = {
-    model,
+    investigator: investigator.command,
+    model: investigator.model,
     version,
     conditions,
     repeats,
@@ -69,9 +87,9 @@ function output(repeats: number, root: string, selection: readonly Investigation
 }
 
 export async function run(args: string[], root: string) {
-  const { selection, repeats } = plan(args);
-  const dir = repeats ? output(repeats, root, selection) : "";
-  for (const example of selection) await runCase(example, repeats, dir);
+  const planned = plan(args);
+  const dir = planned.repeats ? output(planned, root) : "";
+  for (const example of planned.selection) await runCase(example, planned, dir);
   return dir;
 }
 
