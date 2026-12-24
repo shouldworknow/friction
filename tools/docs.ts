@@ -11,7 +11,8 @@ type DocRule =
   | "docs/broken-link"
   | "docs/broken-anchor"
   | "docs/unlinked-doc"
-  | "docs/observation-name";
+  | "docs/observation-name"
+  | "docs/agents-length";
 
 type DocIssue = {
   readonly rule: DocRule;
@@ -34,6 +35,8 @@ type ResolvedTarget = {
 
 const observationPattern = /^docs\/observations\/\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 const entryPoints = ["README.md", "AGENTS.md"] as const;
+// Agents load this file for every task. Raising the limit needs a person's agreement.
+const agentsWordLimit = 300;
 
 function parseDocument(file: string, content: string) {
   const tree = fromMarkdown(content);
@@ -66,7 +69,7 @@ function parseDocument(file: string, content: string) {
     });
   });
 
-  return { anchors, links };
+  return { anchors, links, words: content.split(/\s+/).filter(Boolean).length };
 }
 
 function resolveTarget(sourceFile: string, target: string): ResolvedTarget | undefined {
@@ -144,10 +147,22 @@ function reachableDocs({ documents }: Repository) {
   return reachable;
 }
 
+function agentsLengthIssues({ documents }: Repository): DocIssue[] {
+  const words = documents.get("AGENTS.md")?.words ?? 0;
+  if (words <= agentsWordLimit) return [];
+  return [
+    {
+      rule: "docs/agents-length",
+      file: "AGENTS.md",
+      message: `${words} words, above the limit of ${agentsWordLimit}. Move what only some tasks need to its own home, listed in docs/development.md#write-documentation. Raising the limit needs a person's agreement.`,
+    },
+  ];
+}
+
 export function checkRepositoryDocs(root = process.cwd()): DocIssue[] {
   const repo = readRepository(root);
   const reachable = reachableDocs(repo);
-  const issues: DocIssue[] = [];
+  const issues: DocIssue[] = agentsLengthIssues(repo);
 
   for (const [file, document] of repo.documents) {
     for (const link of document.links) {
