@@ -1,6 +1,27 @@
-# Building the design system
+# Design system
 
-For anyone changing the components in this package. The [design language](../../docs/design-system.md) explains what they express.
+The components and visual rules behind Friction's web interface. The [experience principles](../../docs/experience.md) say what it should feel like.
+
+To build a screen, start from the components in Storybook. Each one's page, generated from its code, says when to use it. Read the [colors](#colors) and [writing](#writing) rules too.
+
+## Colors
+
+Each color has one meaning. Always pair it with text, shape or an icon.
+
+- **Neutral:** everything by default, including selection.
+- **Mulberry:** Friction's interpretation, and the primary action of a dialog or form.
+- **Hot pink:** the spark that marks a finding, and nothing else.
+- **Slate:** links and keyboard focus.
+- **Red:** errors a person can fix, and actions that can't be undone.
+- **Amber:** what needs attention, such as an interrupted run.
+- **Green:** success.
+
+## Writing
+
+- Use [glossary](../../docs/glossary.md) terms, in lower case within the interface, as in "3 runs".
+- Use sentence case for labels and headings.
+- Name actions by what they do, and explain consequences where someone decides.
+- Cite evidence briefly in parentheses, such as (R2 S14) for step 14 of run 2.
 
 ## Where a change belongs
 
@@ -30,6 +51,8 @@ Token descriptions and component guidance cover the rest.
 - **Focus.** Show it on the control itself, distinct from hover. Keep the system outline in forced colors.
 
 ### Scenes
+
+Use a scene only where a whole view has nothing to show, and only to explain why. Keep the mole out of everything else.
 
 Every scene is a cross-section on the same stage: the same ground line, scale and mole, with the flag in its nest as the goal. Roots across the way stand for friction. The mole never speaks. Words beneath the scene say what happened.
 
