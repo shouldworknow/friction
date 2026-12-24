@@ -29,7 +29,7 @@ If review began early, check what changed or went unreviewed before handing the 
 - **Verification.** Would the tests and evaluations detect meaningful regressions? Does each test check one rule, named for it, and show only what matters to it?
 - **Experience.** What is it like to use? Where might someone encounter unnecessary friction?
 - **Documentation.** Who needs this information, and when? Is it accurate? Is it where readers would look for it? Does it repeat information maintained elsewhere? What could be removed without making the system harder to understand or use?
-- **Comments.** What would a reader lose without this comment? Remove it if it repeats the code. If it explains what the code does, try a clearer name or a well-named helper first. Keep reasons and constraints the code can't show, and the JSDoc Storybook displays.
+- **Comments.** List every comment the change adds. Delete each one unless you can name the mistake someone would make without it, except the JSDoc Storybook displays. If it covers for an unclear name, improve the name.
 
 Adjust the depth of review to the complexity, uncertainty and risk of the change. Use independent reviewers, specialized perspectives and adversarial investigation where they would improve the assessment.
 
