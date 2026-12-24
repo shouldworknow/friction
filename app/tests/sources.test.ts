@@ -74,9 +74,9 @@ function sessionWithTools() {
   lines.splice(
     2,
     0,
-    completedCall("trains", "find", 30, 90),
-    completedCall("booking", "find", 30, 90),
-    completedCall("trains", "find", 30, 90),
+    completedCall({ server: "trains", tool: "find", start: 30, end: 90 }),
+    completedCall({ server: "booking", tool: "find", start: 30, end: 90 }),
+    completedCall({ server: "trains", tool: "find", start: 30, end: 90 }),
   );
   return lines.join("\n");
 }
