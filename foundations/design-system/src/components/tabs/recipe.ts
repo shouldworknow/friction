@@ -10,14 +10,12 @@ export const tabs = defineStrictSlotRecipe({
     root: { display: "flex", flexDirection: "column", gap: "4" },
     list: {
       display: "flex",
-      // Tabs keep their labels on one line and scroll when they don't fit.
       overflowX: "auto",
     },
     tab: {
       display: "inline-flex",
       alignItems: "center",
       justifyContent: "center",
-      // Keeps each label on one line.
       flexShrink: "0",
       paddingInline: "2",
       color: "text.muted",
@@ -32,14 +30,12 @@ export const tabs = defineStrictSlotRecipe({
       _disabled: { cursor: "not-allowed", opacity: "disabled" },
     },
     panel: {
-      // Inset like the tab labels, clear of the focus edge.
       paddingInline: "2",
       _focusVisible: focusEdge,
     },
   },
   variants: {
     appearance: {
-      // Views of one thing, such as a finding's summary and evidence.
       underline: {
         list: {
           gap: "2",
@@ -50,7 +46,6 @@ export const tabs = defineStrictSlotRecipe({
         tab: {
           minHeight: "10",
           textStyle: "label.14",
-          // The selected tab's underline sits just above the list's border.
           borderBlockEndWidth: "focus",
           borderBlockEndStyle: "solid",
           borderBlockEndColor: "transparent",
@@ -63,7 +58,6 @@ export const tabs = defineStrictSlotRecipe({
           },
         },
       },
-      // Parallel things of one kind, such as runs, in a compact space.
       segmented: {
         list: {
           alignSelf: "flex-start",
@@ -84,7 +78,6 @@ export const tabs = defineStrictSlotRecipe({
           borderStyle: "solid",
           borderColor: "transparent",
           borderRadius: "sm",
-          // Raised like a button, among the others set into the track.
           _selected: {
             background: "surface.button",
             borderColor: "border.button",

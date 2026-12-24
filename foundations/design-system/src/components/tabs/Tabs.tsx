@@ -6,9 +6,6 @@ import type { Contract } from "../contract.ts";
 
 const Styles = createContext(tabs());
 
-// Tabs are styled for a horizontal list only, and tell their views apart by
-// strings, which Base UI leaves untyped. A root's type doesn't reach its tabs,
-// so each tab's value is only checked to be a string.
 export type TabsRootProps<Value extends string = string> = Omit<
   Contract<ComponentProps<typeof BaseTabs.Root>>,
   "orientation" | "value" | "defaultValue" | "onValueChange"
@@ -74,7 +71,7 @@ function Root<Value extends string>({ appearance, onValueChange, ...props }: Tab
     <Styles.Provider value={styles}>
       <BaseTabs.Root
         {...props}
-        // Base UI reports no tab once none it could open is left, which leaves nothing to call with.
+        // Base UI passes null once no tab is left that it could open.
         onValueChange={(value: Value | null, details) => {
           if (value !== null) onValueChange?.(value, details);
         }}
