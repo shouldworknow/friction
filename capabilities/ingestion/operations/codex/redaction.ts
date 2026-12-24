@@ -31,32 +31,42 @@ function parts(record: CapturedRecord): Part[] {
   throw new Error("Unsupported Record");
 }
 
+type Session = Awaited<ReturnType<typeof redactSession>>;
+
 // Only masked fields can cross into a Source. Apply storage limits after
 // detection so even evidence beyond a truncation boundary protects copies.
-function assemble(record: CapturedRecord, values: string[]): RedactedRecord {
+function assemble(record: CapturedRecord, fields: Session["records"]): RedactedRecord {
+  function preview(index: number) {
+    const field = fields[index];
+    if (!field) throw new Error("Missing masked field for Codex Record");
+    return field.preview;
+  }
+
   const { line, turn, timestamp } = record;
   const location = { line, turn, ...(timestamp && { timestamp }) };
   switch (record.kind) {
     case "request":
-      return { ...location, kind: "request", ...message(values[0]!, record.originalBytes) };
+      return { ...location, kind: "request", ...message(preview(0), record.originalBytes) };
     case "agent":
       return {
         ...location,
         kind: "agent",
         phase: record.phase,
-        ...message(values[0]!, record.originalBytes),
+        ...message(preview(0), record.originalBytes),
       };
     case "action":
       return {
         ...location,
         kind: "action",
-        server: values[0]!,
-        tool: values[1]!,
-        ...limitedPayload(values[2]!, record.originalBytes),
+        server: preview(0),
+        tool: preview(1),
+        ...limitedPayload(preview(2), record.originalBytes),
       };
     case "feedback": {
       const payload =
-        values.length === 2 ? '{"result":' + values[0] + ',"error":' + values[1] + "}" : values[0]!;
+        fields.length === 2
+          ? '{"result":' + preview(0) + ',"error":' + preview(1) + "}"
+          : preview(0);
       return {
         ...location,
         kind: "feedback",
@@ -72,12 +82,8 @@ function assemble(record: CapturedRecord, values: string[]): RedactedRecord {
   throw new Error("Unsupported Record");
 }
 
-type Session = Awaited<ReturnType<typeof redactSession>>;
 function assembleMasked(record: CapturedRecord, fields: Session["records"]) {
-  const masked = assemble(
-    record,
-    fields.map((field) => field.preview),
-  );
+  const masked = assemble(record, fields);
   const redactions = new Map<string, NonNullable<RedactedRecord["redactions"]>[number]>();
   for (const field of fields)
     for (const { category, reason } of field.redactions)
@@ -103,13 +109,16 @@ export async function redactCodexRecords(
   detect: Detect,
   disclosure?: DisclosureCheck,
 ) {
-  const groups = records.map(parts);
-  const session = await redactSession(groups.flat(), detect, { disclosure });
-  let offset = 0;
-  const masked = records.map((record, i) => {
-    const start = offset;
-    offset += groups[i]!.length;
-    return assembleMasked(record, session.records.slice(start, offset));
+  const inputs: Part[] = [];
+  const groups = records.map((record) => {
+    const start = inputs.length;
+    const end = inputs.push(...parts(record));
+    return { record, start, end };
   });
+
+  const session = await redactSession(inputs, detect, { disclosure });
+  const masked = groups.map(({ record, start, end }) =>
+    assembleMasked(record, session.records.slice(start, end)),
+  );
   return source(id, masked);
 }

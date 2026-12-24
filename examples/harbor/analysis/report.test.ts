@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { assert, expect, test } from "vite-plus/test";
 import { validateAnalysis } from "@friction/analysis";
 import { harbor } from "./harbor.ts";
 import { renderHarborReport } from "./report.ts";
@@ -108,7 +108,9 @@ test("Evidence is grouped per Claim even when the analyst interleaved Investigat
     ],
   };
   const html = renderHarborReport(analysis, harborComparison, "Test");
-  const claims = html.split("<article>")[1]!.split("</article>")[0]!.split("<p>After only</p>");
+  const article = html.match(/<article>([\s\S]*?)<\/article>/)?.[1];
+  assert.isDefined(article);
+  const claims = article.split("<p>After only</p>");
   expect(claims[0]).toMatch(
     /Baseline · 1[\s\S]*B\.R2\.PLAN[\s\S]*After the Change · 2[\s\S]*C\.R2\.PLAN[\s\S]*C\.R1\.PLAN/,
   );
@@ -123,9 +125,12 @@ test("long Evidence lists can be explored by Run without losing any references",
   const references = comparisonSample.findings.flatMap((f) => f.claims.flatMap((c) => c.evidence));
   const articles = html.slice(html.indexOf("<article>"));
   const buttons = [...articles.matchAll(/<button popovertarget="record-([^"]+)">/g)].map(
-    ([, id]) => id,
+    ([, id]) => {
+      assert.isDefined(id);
+      return id;
+    },
   );
-  expect(buttons.toSorted((a, b) => a!.localeCompare(b!))).toEqual(
+  expect(buttons.toSorted((a, b) => a.localeCompare(b))).toEqual(
     references.toSorted((a, b) => a.localeCompare(b)),
   );
   const targets = [...html.matchAll(/<aside popover id="record-([^"]+)">/g)].map(([, id]) => id);
@@ -134,8 +139,8 @@ test("long Evidence lists can be explored by Run without losing any references",
 
 test("compares saved drafts on the same basis even when no analyst reports the totals", () => {
   const html = renderHarborReport({ findings: [] }, harborComparison, "Codex CLI");
-  const rows = [...html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)].map(([, row]) =>
-    row!
+  const rows = [...html.matchAll(/<tr>[\s\S]*?<\/tr>/g)].map(([row]) =>
+    row
       .replaceAll(/<[^>]+>/g, " ")
       .trim()
       .replaceAll(/\s+/g, " "),

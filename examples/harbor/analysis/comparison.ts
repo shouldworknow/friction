@@ -32,8 +32,9 @@ function investigation(prefix: string, label: string, source: Records) {
   const lookups = issueLookups(records);
   const runs = [1, 2, 3, 4, 5].map((number) => {
     const start = prefix + "R" + number + ".";
-    const calls = [...lookups.keys()].filter((id) => id.startsWith(start));
-    const issues = calls.map((id) => lookups.get(id)!);
+    const reads = [...lookups].filter(([id]) => id.startsWith(start));
+    const calls = reads.map(([id]) => id);
+    const issues = reads.map(([, issueId]) => issueId);
     const opened = new Set(issues);
     const repeated = [...opened].filter((id) => issues.indexOf(id) !== issues.lastIndexOf(id));
     const skipped = source.BEFORE.issues
@@ -69,7 +70,8 @@ function investigation(prefix: string, label: string, source: Records) {
 const capacity = 30;
 
 function draftTotals(snapshot: typeof changed.AFTER | typeof harbor.records.AFTER) {
-  const draft = snapshot.cycles.find((cycle) => cycle.id === "cycle-14")!;
+  const draft = snapshot.cycles.find((cycle) => cycle.id === "cycle-14");
+  if (!draft) throw new Error("Expected a draft of cycle 14");
   const issues = changed.BEFORE.issues.filter((issue) => draft.issueIds.includes(issue.id));
   const original = issues.reduce((sum, issue) => sum + issue.estimate, 0);
   const remaining = issues.reduce((sum, issue) => sum + issue.remainingEstimate, 0);

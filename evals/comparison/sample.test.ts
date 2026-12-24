@@ -24,7 +24,7 @@ function expectCitations(excerpt: string, required: string[]) {
     .flatMap((finding) => finding.claims)
     .filter((claim) => claim.statement.includes(excerpt));
   expect(claims).toHaveLength(1);
-  expect(claims[0]!.evidence).toEqual(expect.arrayContaining(required));
+  expect(claims[0]?.evidence).toEqual(expect.arrayContaining(required));
 }
 
 test("the scope and disclosure Claims cover all ten Runs, including negative cases", () => {

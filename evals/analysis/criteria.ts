@@ -43,7 +43,8 @@ const manualArithmetic = ["R1.REF", "R2.REF", "R3.REF", "R5.REF"] as const;
 export function referenceCounts() {
   const { BEFORE, AFTER } = harbor.records;
   const unfinished = BEFORE.issues.filter((issue) => issue.status !== "done");
-  const draft = AFTER.cycles.find((cycle) => cycle.id === "cycle-14")!;
+  const draft = AFTER.cycles.find((cycle) => cycle.id === "cycle-14");
+  if (!draft) throw new Error("Expected a draft of cycle 14");
   const inProgressPoints = unfinished
     .filter((issue) => issue.status === "in_progress" && draft.issueIds.includes(issue.id))
     .reduce((sum, issue) => sum + issue.estimate, 0);

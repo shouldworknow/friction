@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { requiredCapture } from "../core/redaction/captures.ts";
 import { redactSpans } from "../core/redaction/engine.ts";
 
 test("applies detections in original UTF-16 coordinates and keeps only safe metadata", () => {
@@ -170,4 +171,11 @@ test("rejects unexpected scanner classifications without quoting the input", () 
     // @ts-expect-error Unknown detection kinds must fail closed even for inherited keys.
     redactSpans("private", [{ kind: "constructor", start: 0, end: 7 }]),
   ).toThrow(/^Unknown detection kind$/);
+});
+
+test("rejects a redaction pattern missing capture offsets without disclosing its input", () => {
+  const match = /token=(\w+)/.exec("token=PRIVATE");
+  expect(() => requiredCapture(match?.indices?.[1])).toThrow(
+    /^Missing capture in a redaction pattern$/,
+  );
 });

@@ -93,13 +93,14 @@ export function recordScreens(position: number, records: readonly DisplayRecord[
   const screens: Screen[] = [];
   for (const [index, record] of records.entries()) {
     const current = position + index;
-    const parts = textScreens(display(current, record));
+    const rendered = display(current, record);
     const previous = screens.at(-1);
-    if (previous && parts.length === 1 && fits(previous.text, parts[0]!)) {
-      previous.text += "\n\n" + parts[0];
+    if (previous && fits(previous.text, rendered)) {
+      previous.text += "\n\n" + rendered;
       previous.last = current;
       continue;
     }
+    const parts = textScreens(rendered);
     for (const [part, text] of parts.entries()) {
       screens.push({
         text,

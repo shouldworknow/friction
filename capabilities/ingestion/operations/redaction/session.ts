@@ -144,8 +144,8 @@ export async function redactSession(
   { disclosure }: { disclosure?: DisclosureCheck | undefined } = {},
 ) {
   const scopes: OriginalField[][] = [];
-  const builders = inputs.map((input) => extract(input, scopes));
+  const builders = inputs.map((input) => ({ build: extract(input, scopes), kind: input.kind }));
   for (const fields of scopes) await identify(fields, detect);
   await propagate(scopes, disclosure);
-  return { records: builders.map((build, i) => renderRecord(build, inputs[i]!.kind)) };
+  return { records: builders.map(({ build, kind }) => renderRecord(build, kind)) };
 }
