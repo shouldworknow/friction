@@ -198,3 +198,43 @@ test("import masks an invitation code and its copies while keeping the public te
     ),
   );
 }, 30000);
+
+test("pressing n on the last screen of a review keeps the import open", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-review-"));
+  await Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { command, path, prompts } = yield* setup(data.path);
+        writeFileSync(path, transcript("Plan the trip"));
+
+        const saved = yield* command("r", "n", "save");
+
+        const [, lastScreen, afterNext] = prompts;
+        expect(lastScreen).not.toContain("This is the last Record.");
+        expect(afterNext).toContain("Plan the trip");
+        expect(afterNext).toContain("This is the last Record.");
+        expect(saved).toContain("Saved 2 Records");
+      }),
+    ),
+  );
+}, 30000);
+
+test("pressing n before the review starts explains how to start it", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-review-"));
+  await Effect.runPromise(
+    Effect.scoped(
+      Effect.gen(function* () {
+        const { command, path, prompts } = yield* setup(data.path);
+        writeFileSync(path, transcript("Plan the trip"));
+
+        yield* command("n", "r", "");
+
+        const [introduction, afterNext, firstScreen] = prompts;
+        expect(introduction).not.toContain("Type r to start the review.");
+        expect(afterNext).toContain("Create a Source");
+        expect(afterNext).toContain("Type r to start the review.");
+        expect(firstScreen).toContain("Plan the trip");
+      }),
+    ),
+  );
+}, 30000);
