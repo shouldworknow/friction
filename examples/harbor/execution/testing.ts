@@ -22,7 +22,7 @@ export function actor(
   vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
     requests.push(await new Response(init.body).text());
     return Response.json({
-      id: "msg_" + requests.length,
+      id: `msg_${requests.length}`,
       role: "assistant",
       type: "message",
       model: "claude-haiku-4-5-20251001",

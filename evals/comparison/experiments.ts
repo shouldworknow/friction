@@ -62,14 +62,14 @@ function stepsWithDecisionTurns(records: Schema.JsonObject, prefix: string) {
   // Several actions can be chosen together, before any of their results arrive.
   const turns = new Map<string, number>();
   for (const turn of numbered("TURN")) {
-    for (const action of readTurn(records[prefix + "TURN" + turn]).actions)
+    for (const action of readTurn(records[`${prefix}TURN${turn}`]).actions)
       turns.set(action.id, turn);
   }
 
   return numbered("STEP").map((number) => {
-    const step = readStep(records[prefix + "STEP" + number]);
+    const step = readStep(records[`${prefix}STEP${number}`]);
     const turn = turns.get(step.id);
-    if (!turn) throw new Error("Missing turn for " + prefix + "STEP" + number);
+    if (!turn) throw new Error(`Missing turn for ${prefix}STEP${number}`);
     return { ...step, number, turn };
   });
 }
@@ -98,12 +98,12 @@ function actionHistory(records: Schema.JsonObject, prefix: string) {
 }
 
 function savedDraft(records: Schema.JsonObject, prefix: string) {
-  const { cycles } = readAfter(records[prefix + "AFTER"]);
+  const { cycles } = readAfter(records[`${prefix}AFTER`]);
   const [draft, ...others] = cycles.filter((cycle) => cycle.status === "draft");
   if (!draft || others.length) throw new Error("Expected one draft");
 
   const { issueIds } = draft;
-  const { issues } = readBefore(records[prefix + "BEFORE"]);
+  const { issues } = readBefore(records[`${prefix}BEFORE`]);
   const saved = issues.filter((item) => issueIds.includes(item.id));
   if (saved.length !== issueIds.length) throw new Error("Unknown or duplicate issue");
 
@@ -113,10 +113,10 @@ function savedDraft(records: Schema.JsonObject, prefix: string) {
 
 export function reviewRuns(group: ArchiveName, records = archive(group)) {
   return handoffs[group].map((label, index) => {
-    const prefix = "R" + (index + 1) + ".";
-    const plan = records[prefix + "PLAN"];
+    const prefix = `R${index + 1}.`;
+    const plan = records[`${prefix}PLAN`];
     if (typeof plan !== "string" || hash("sha256", plan) !== label.planSha256) {
-      throw new Error("Handoff needs review for " + group + " " + prefix + "PLAN");
+      throw new Error(`Handoff needs review for ${group} ${prefix}PLAN`);
     }
 
     const { issueIds, points } = savedDraft(records, prefix);
@@ -138,7 +138,7 @@ export function summarizeRuns(runs: ReturnType<typeof reviewRuns>) {
   const correctTotals = runs.filter(
     (run) => run.totals.length === 1 && run.totals[0] === run.points,
   );
-  const fraction = (count: number) => count + "/" + runs.length;
+  const fraction = (count: number) => `${count}/${runs.length}`;
 
   return {
     exact: fraction(runs.filter((run) => run.exact).length),

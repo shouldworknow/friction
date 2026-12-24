@@ -33,7 +33,7 @@ test("masks credential fields in structured and embedded JSON while preserving p
   const masked = input.replaceAll(/private-[a-z-]+/g, "[REDACTED]");
   const { records } = await redactSession([{ kind: "data", input }], noProviders);
   expect(records[0]?.preview).toBe(masked);
-  expect(await mask("Warning " + input + " [search]")).toBe("Warning " + masked + " [search]");
+  expect(await mask(`Warning ${input} [search]`)).toBe(`Warning ${masked} [search]`);
 });
 
 test("environment variables and inline assignments retain surrounding diagnostics", async () => {
@@ -55,7 +55,7 @@ test("embedded documents retain existing masks, precise IDs and adjacent results
   const block = '{"warning":"}","token":"[REDACTED]","id":9007199254740993}';
   const next = '{"nextPageToken":"continue"}';
   const first = '{"message":"Authorization: Bearer alpha","amount":42}';
-  const input = "Got " + block + " then " + first + "\nWarning " + next;
+  const input = `Got ${block} then ${first}\nWarning ${next}`;
   expect(await mask(input)).toBe(input.replace("alpha", "[REDACTED]"));
   expect(await mask(JSON.stringify(block.replace("[REDACTED]", "private")))).toBe(
     JSON.stringify(block),
@@ -67,11 +67,11 @@ test.each(['{"user":"abc","pass":"private"}', '[{"user":"abc"},{"pass":"private"
   async (doc) => {
     const next = '\n{"nextPageToken":"continue"}';
     for (const label of ["credentials=", "credentials:\n"]) {
-      expect(await mask(label + doc + next)).toBe(label + "[REDACTED]" + next);
+      expect(await mask(label + doc + next)).toBe(`${label}[REDACTED]${next}`);
     }
     expect(
-      await mask("-----BEGIN PRIVATE KEY-----\n" + doc + "\n-----END PRIVATE KEY-----" + next),
-    ).toBe("[REDACTED]" + next);
+      await mask(`-----BEGIN PRIVATE KEY-----\n${doc}\n-----END PRIVATE KEY-----${next}`),
+    ).toBe(`[REDACTED]${next}`);
   },
 );
 
@@ -83,7 +83,7 @@ test.each([
   "Proxy-Authorization: Basic\r\n  Zm9vOmJhcg==",
   "Authorization:\nAuthorization: Bearer\nexample-sentinel",
 ])("masks wrapped authorization values and keeps the next diagnostic (%#)", async (header) => {
-  const input = header + "\nRetry after 30s";
+  const input = `${header}\nRetry after 30s`;
   expect(await mask(input)).toBe(input.replace(/example-sentinel=?|Zm9vOmJhcg==/, "[REDACTED]"));
 });
 
@@ -97,7 +97,7 @@ test.each(["Authorization:", "Authorization: Bearer", "Authorization:\nBearer", 
   "an unfinished header cannot hide the next API key (%#)",
   async (header) => {
     for (const value of ["\nexample-sentinel", ' "a\nexample-sentinel"']) {
-      const result = await mask(header + "\nX-API-Key:" + value + "\nRetry");
+      const result = await mask(`${header}\nX-API-Key:${value}\nRetry`);
       expect(result).not.toContain("example-sentinel");
       expect(result).toContain("Retry");
     }
@@ -109,10 +109,10 @@ test("a credential after an uninterrupted four MiB word still protects earlier c
   const { records } = await redactSession(
     [
       { kind: "text", input: "demo_secret" },
-      { kind: "text", input: word + " password=demo_secret" },
+      { kind: "text", input: `${word} password=demo_secret` },
     ],
     noProviders,
   );
   expect(records[0]?.preview).toBe("[REDACTED]");
-  expect(records[1]?.preview).toBe(word + " password=[REDACTED]");
+  expect(records[1]?.preview).toBe(`${word} password=[REDACTED]`);
 });

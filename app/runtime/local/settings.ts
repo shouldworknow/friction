@@ -11,8 +11,8 @@ function defaults(dev: boolean) {
 
 export function localSettings(dev: boolean): LocalSettings {
   const { root, port, prefix } = defaults(dev);
-  const directory = process.env[prefix + "DATA_DIR"] ?? root;
-  const raw = process.env[prefix + "PORT"] ?? String(port);
+  const directory = process.env[`${prefix}DATA_DIR`] ?? root;
+  const raw = process.env[`${prefix}PORT`] ?? String(port);
   if (!directory.trim() || !/^\d{1,5}$/.test(raw) || Number(raw) > 65535)
     throw new Error("Check the Friction data directory and port (0–65535).");
   return { dev, directory: join(resolve(directory), "postgres"), port: Number(raw) };

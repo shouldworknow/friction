@@ -83,7 +83,7 @@ test("importing again reports the saved Source and the turn still in progress", 
     type: "event_msg",
     payload: { type: "task_started", turn_id: "unfinished" },
   };
-  project.write(transcript("First") + "\n" + JSON.stringify(unfinished));
+  project.write(`${transcript("First")}\n${JSON.stringify(unfinished)}`);
 
   const { output } = await project.importInTerminal([]);
 
@@ -101,7 +101,7 @@ test("a changed history is refused with a warning about citations", async () => 
 
 test("a long Record continues on the next screen with its lines and characters intact", async () => {
   const project = await server.createProject();
-  project.write(transcript("First line\nSecond line " + "🐈".repeat(3000) + " tail"));
+  project.write(transcript(`First line\nSecond line ${"🐈".repeat(3000)} tail`));
 
   const { screens } = await project.importInTerminal(["r", "n", ""]);
 

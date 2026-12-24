@@ -167,7 +167,7 @@ test.each(["R8.PLAN", "D999", "R2.L999-1000"])(
   (ref) => {
     const review = reviewFor(candidate);
     expect(() =>
-      evaluate(candidate, { ...review, accuracy: { ...note, reason: "See " + ref + "." } }),
+      evaluate(candidate, { ...review, accuracy: { ...note, reason: `See ${ref}.` } }),
     ).toThrow(ref);
   },
 );

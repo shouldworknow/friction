@@ -52,7 +52,7 @@ export async function openImports() {
       const answer = (screen: string) => {
         screens.push(screen);
         const next = remaining.shift();
-        if (next === undefined) throw new Error("Unexpected prompt:\n" + screen);
+        if (next === undefined) throw new Error(`Unexpected prompt:\n${screen}`);
         return next;
       };
       const output = await answering(answer, "import", "codex", path, ...args);

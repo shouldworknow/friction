@@ -42,7 +42,7 @@ export async function run(args: string[]) {
   for (const { name, cases } of suites) {
     const { version, results } = await scanSessions(inputsFor(cases));
     const { status, lines: details } = report(cases, results);
-    lines.push(name + " / " + version, ...details, "");
+    lines.push(`${name} / ${version}`, ...details, "");
     if (values.check && status !== "PASS") exitCode = 1;
   }
   return { output: lines.join("\n"), exitCode };

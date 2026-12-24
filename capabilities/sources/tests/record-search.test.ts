@@ -75,7 +75,7 @@ test("interaction matches identify the field and share the hit limit with conten
 });
 
 test("a hit deep in a long message keeps a bounded excerpt around the match", () => {
-  const text = "🍎".repeat(5000) + "Late warning" + "🍏".repeat(5000);
+  const text = `${"🍎".repeat(5000)}Late warning${"🍏".repeat(5000)}`;
   const hit = searchRecord("warning", { kind: "agent", phase: "final", turn: 1, line: 42, text })
     ?.hits[0];
   expect(hit?.contentOffset).toBe(10005);

@@ -31,7 +31,7 @@ function investigation(prefix: string, label: string, source: Records) {
   const records = qualify(prefix, source);
   const lookups = issueLookups(records);
   const runs = [1, 2, 3, 4, 5].map((number) => {
-    const start = prefix + "R" + number + ".";
+    const start = `${prefix}R${number}.`;
     const reads = [...lookups].filter(([id]) => id.startsWith(start));
     const calls = reads.map(([id]) => id);
     const issues = reads.map(([, issueId]) => issueId);
@@ -105,10 +105,7 @@ Before aggregating, reconstruct each Run separately. Compare the work involved (
 
 Support comparative Claims with Records from both Investigations. For group-wide Claims, cite the relevant Evidence from every Run covered by that Claim. Shared responses alone do not show which actors saw them. Check the distribution across Runs and report material exceptions, including when a pattern appears unchanged.`,
   goal: harbor.goal,
-  recordGuide:
-    "Every Record ID starts with B. for the Baseline or C. for the Investigation after the Change. Use the full prefixed IDs in citations, including for shared responses. For example B.R1.PLAN and C.R1.PLAN belong to different actors. Within each group, " +
-    harbor.recordGuide +
-    " Rn.MESSAGEx is an intermediate message at client event x.",
+  recordGuide: `Every Record ID starts with B. for the Baseline or C. for the Investigation after the Change. Use the full prefixed IDs in citations, including for shared responses. For example B.R1.PLAN and C.R1.PLAN belong to different actors. Within each group, ${harbor.recordGuide} Rn.MESSAGEx is an intermediate message at client event x.`,
   ...findingsRequest({ ...baseline.records, ...after.records }),
   comparison: {
     change,

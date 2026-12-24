@@ -7,7 +7,7 @@ import { providers, punctuation } from "./providers.ts";
 
 export const contextualSuites = [
   { name: "Curated", cases: curated },
-  { name: "Generated (seed " + seed + ")", cases: generate(seed) },
+  { name: `Generated (seed ${seed})`, cases: generate(seed) },
 ];
 
 export const providerSuites = [

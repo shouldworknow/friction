@@ -59,10 +59,8 @@ function key(root: string, dev: boolean) {
 // Only a per-launch bearer travels over HTTP. Even a stale listener after a crash
 // cannot collect a credential that works on the next launch.
 function bearer(secret: Buffer, salt: string) {
-  return (
-    "Bearer " +
-    Buffer.from(hkdfSync("sha256", secret, salt, "friction/developer", 32)).toString("hex")
-  );
+  const derived = hkdfSync("sha256", secret, salt, "friction/developer", 32);
+  return `Bearer ${Buffer.from(derived).toString("hex")}`;
 }
 
 function publications(root: string) {
@@ -108,7 +106,7 @@ export function createDeveloperCredential(database: string, dev: boolean) {
       const secret = randomBytes(32);
       writeFileSync(
         join(dirname(database), "developer.token"),
-        mode + ":" + secret.toString("hex"),
+        `${mode}:${secret.toString("hex")}`,
         {
           flag: "wx",
           mode: 0o600,
@@ -133,8 +131,8 @@ export function serverCredentials(database: string, secret: Buffer) {
     publish(port: number) {
       // Only the cluster owner publishes. Retire stale launches, but let each
       // finalizer remove only its own file, even when the port is reused.
-      const path = join(root, "runtime." + salt);
-      const tmp = path + ".tmp";
+      const path = join(root, `runtime.${salt}`);
+      const tmp = `${path}.tmp`;
       writeFileSync(tmp, String(port), { flag: "wx", mode: 0o600 });
       try {
         for (const previous of publications(root)) rmSync(join(root, previous), { force: true });
@@ -148,7 +146,7 @@ export function serverCredentials(database: string, secret: Buffer) {
 }
 
 const digest = (token: string) => hash("sha256", token);
-const credentialPath = (root: string, id: string) => join(root, "grant-" + id + ".token");
+const credentialPath = (root: string, id: string) => join(root, `grant-${id}.token`);
 
 function load(root: string, id: string) {
   try {
@@ -167,7 +165,7 @@ function grantCredentials(root: string) {
   const salt = randomBytes(32);
   function header(id: string, token: string) {
     const bytes = hkdfSync("sha256", Buffer.from(token, "hex"), salt, "friction/mcp", 32);
-    return "Bearer " + id + "." + Buffer.from(bytes).toString("hex");
+    return `Bearer ${id}.${Buffer.from(bytes).toString("hex")}`;
   }
 
   function inspect(id: string) {

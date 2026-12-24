@@ -6,7 +6,7 @@ import { openWorkspace } from "../testing/reader.ts";
 import { matchedRefs, refs } from "../testing/records.ts";
 import { multiServer } from "../testing/sessions.ts";
 
-const longRequest = "a ".repeat(4400) + "🧭";
+const longRequest = `${"a ".repeat(4400)}🧭`;
 
 let read: Awaited<ReturnType<typeof openWorkspace>>["readRecords"];
 let turns: ReturnType<typeof turnsOfSixRecords>;
@@ -40,7 +40,7 @@ function longTurnsWithCalls() {
 }
 
 function turnsOfSixRecords(id: string) {
-  const ref = (position: number) => id + ".R" + position;
+  const ref = (position: number) => `${id}.R${position}`;
   return {
     first: [1, 2, 3, 4, 5, 6].map(ref),
     second: [7, 8, 9, 10, 11, 12].map(ref),

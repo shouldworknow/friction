@@ -12,11 +12,8 @@ import { openDatabase } from "../testing/sources.ts";
 
 const sessionId = "0ea2a176-c725-43fc-9d79-eab51264b182";
 
-const providerValue =
-  "ghp_" +
-  hash("sha256", "friction synthetic token", "base64")
-    .replace(/[^a-zA-Z0-9]/g, "")
-    .slice(0, 36);
+const letters = hash("sha256", "friction synthetic token", "base64").replace(/[^a-zA-Z0-9]/g, "");
+const providerValue = `ghp_${letters.slice(0, 36)}`;
 function rollout(externalId: string) {
   const event = (type: string, data: object) =>
     JSON.stringify({
@@ -24,47 +21,43 @@ function rollout(externalId: string) {
       payload: { type, turn_id: "one", thread_id: sessionId, ...data },
     });
   const item = (entry: unknown) => event("item_completed", { item: entry });
-  return (
-    [
-      JSON.stringify({ type: "session_meta", payload: { id: sessionId } }),
-      item({
-        type: "UserMessage",
-        content: [{ type: "text", text: "Look it up 🪁 " + providerValue }],
-      }),
-      item({
-        type: "McpToolCall",
-        server: "rail",
-        tool: "find",
-        status: "completed",
-        arguments: { token: "private-token", authentication: "private-reference" },
-        result: {
-          content: [{ type: "text", text: "Some rows hidden" }],
-          structuredContent: { id: "NUMBER", password: "private-secret" },
-        },
-      }).replace('"NUMBER"', externalId),
-      event("task_complete", { last_agent_message: "Done" }),
-    ].join("\n") + "\n"
-  );
+  return [
+    JSON.stringify({ type: "session_meta", payload: { id: sessionId } }),
+    item({
+      type: "UserMessage",
+      content: [{ type: "text", text: `Look it up 🪁 ${providerValue}` }],
+    }),
+    item({
+      type: "McpToolCall",
+      server: "rail",
+      tool: "find",
+      status: "completed",
+      arguments: { token: "private-token", authentication: "private-reference" },
+      result: {
+        content: [{ type: "text", text: "Some rows hidden" }],
+        structuredContent: { id: "NUMBER", password: "private-secret" },
+      },
+    }).replace('"NUMBER"', externalId),
+    event("task_complete", { last_agent_message: "Done" }),
+    "",
+  ].join("\n");
 }
 
 function tail(text = "Retry private-reference") {
-  return (
-    JSON.stringify({
-      type: "event_msg",
-      payload: {
-        type: "item_completed",
-        turn_id: "two",
-        thread_id: sessionId,
-        item: { type: "UserMessage", content: [{ type: "text", text }] },
-      },
-    }) +
-    "\n" +
-    JSON.stringify({
-      type: "event_msg",
-      payload: { type: "task_complete", turn_id: "two", last_agent_message: "OK" },
-    }) +
-    "\n"
-  );
+  const said = {
+    type: "event_msg",
+    payload: {
+      type: "item_completed",
+      turn_id: "two",
+      thread_id: sessionId,
+      item: { type: "UserMessage", content: [{ type: "text", text }] },
+    },
+  };
+  const finished = {
+    type: "event_msg",
+    payload: { type: "task_complete", turn_id: "two", last_agent_message: "OK" },
+  };
+  return `${JSON.stringify(said)}\n${JSON.stringify(finished)}\n`;
 }
 
 const Page = Schema.Struct({ position: Schema.Int, records: Schema.NonEmptyArray(RedactedRecord) });
@@ -246,7 +239,7 @@ test("large numbers are saved exactly, so a change in the last digit is a confli
   const { outcome } = await workspace.previewFile(rollout("9007199254740992"));
 
   expect(outcome).toBe("conflict");
-  expect(JSON.stringify(await workspace.readRecord(sourceId + ".R3"))).toMatch(
+  expect(JSON.stringify(await workspace.readRecord(`${sourceId}.R3`))).toMatch(
     /Some rows hidden.*9007199254740993/,
   );
 });
@@ -257,7 +250,7 @@ test.for(["password=`demo_tide`", "**Password:** demo_tide", 'password=["demo_ti
     const workspace = await imports.createWorkspace();
     const original = session.replace("Some rows hidden", "echo demo_tide");
     const { sourceId } = await (await workspace.review(original)).confirm();
-    const ref = sourceId + ".R3";
+    const ref = `${sourceId}.R3`;
     const before = await workspace.readRecord(ref);
     expect(JSON.stringify(before)).toContain("echo demo_tide");
 
