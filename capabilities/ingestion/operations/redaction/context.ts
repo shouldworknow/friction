@@ -62,7 +62,7 @@ function labelKind(label: string) {
 // A quoted header can be followed by more command arguments. Keep those
 // out of the credential even for headers that normally consume a whole line.
 function headerText(text: string, start: number, wrapper?: string) {
-  if (wrapper !== '"' && wrapper !== "'") return text;
+  if ((wrapper !== '"' && wrapper !== "'") || text[start] === wrapper) return text;
   const body =
     wrapper === '"' ? /(?:\\.|[^"\\\r\n])*"(?=$|[\s|&;<>])/y : /[^'\r\n]*'(?=$|[\s|&;<>])/y;
   body.lastIndex = start;
@@ -74,6 +74,15 @@ function headerText(text: string, start: number, wrapper?: string) {
 function openingQuote(text: string, index: number, labelQuote?: string) {
   const char = text[index - 1];
   return !labelQuote && (char === '"' || char === "'") ? char : undefined;
+}
+
+function assignmentStart(text: string, start: number, wrapper?: string) {
+  // A quoted label can include the colon, as in "Authorization:" followed by the value.
+  const closingQuote = /(?<=[:=])["']\s+/y;
+  closingQuote.lastIndex = start;
+  if (text[start] === wrapper && closingQuote.test(text))
+    return { start: closingQuote.lastIndex, wrapper: undefined };
+  return { start, wrapper };
 }
 
 // Markdown can wrap the label, the label and colon, or the entire assignment.
@@ -90,9 +99,8 @@ function* labels(text: string) {
     yield {
       label,
       kind,
-      wrapper,
       separator,
-      start: match.index + match[0].length,
+      ...assignmentStart(text, match.index + match[0].length, wrapper),
     } as const;
   }
 }

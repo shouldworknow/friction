@@ -54,6 +54,9 @@ test.each([
 });
 
 test.each([
+  [text('"Authorization:" demo_tide'), '"Authorization:" [REDACTED]'],
+  [text('"Cookie:" sid=demo_tide'), '"Cookie:" [REDACTED]'],
+  [text("'X-API-Key:' demo_tide"), "'X-API-Key:' [REDACTED]"],
   [text('curl -H"X-API-Key: demo_tide" localhost'), 'curl -H"X-API-Key: [REDACTED]" localhost'],
   [text("curl -H 'X-API-Key: demo_tide'|cat"), "curl -H 'X-API-Key: [REDACTED]'|cat"],
   [text("curl -H 'X-API-Key: demo_tide' localhost"), "curl -H 'X-API-Key: [REDACTED]' localhost"],
