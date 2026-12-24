@@ -1,14 +1,22 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
   // Harbor clients start their server by path, CI starts the reference browser
-  // by path, and Docker starts its server.
+  // by path, and Docker starts its server. The design system's export bundles
+  // its examples, and a page of its own, by path.
   "entry": [
     "examples/harbor/server/src/stdio.ts",
+    "foundations/design-system/export/ShortcutsPage.tsx",
+    "foundations/design-system/export/examples.tsx",
     "tools/reference-browser.ts",
     "tools/reference-browser.server.ts",
   ],
   // Kysely generates the full declaration file. db:check verifies its contents.
-  "ignoreExports": [{ "file": "capabilities/*/persistence/database.d.ts", "exports": ["*"] }],
+  "ignoreExports": [
+    { "file": "capabilities/*/persistence/database.d.ts", "exports": ["*"] },
+    // The design system's export names these in the code it bundles.
+    { "file": "foundations/design-system/export/ShortcutsPage.tsx", "exports": ["ShortcutsPage"] },
+    { "file": "foundations/design-system/export/examples.tsx", "exports": ["examples"] },
+  ],
   "rules": { "require-suppression-reason": "error" },
   // Lint limits cyclomatic complexity, nesting and function length.
   "health": {
