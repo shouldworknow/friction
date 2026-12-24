@@ -1,7 +1,7 @@
 import { lockWorkspace } from "@friction/workspaces/locks";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import type { SourceImport } from "./core/source.ts";
+import { parseRecordRef, type SourceImport } from "./core/source.ts";
 import { decodeSession, compareSource, save } from "./operations/history.ts";
 import { query } from "./persistence/query.ts";
 import { summaries } from "./persistence/catalog.ts";
@@ -35,9 +35,10 @@ export const readSource = Effect.fn(function* (workspaceId: string, id: string) 
 });
 
 export const readRecord = Effect.fn(function* (workspaceId: string, ref: string) {
-  const [, id, position] = /^(src_[a-f0-9-]+)\.R([1-9]\d*)$/.exec(ref) ?? [];
-  if (!id || !position || !Number.isSafeInteger(Number(position))) return undefined;
-  const [row] = yield* query(recordsIn(workspaceId, id).where("position", "=", position));
+  const target = parseRecordRef(ref);
+  if (!target) return undefined;
+  const { id, position } = target;
+  const [row] = yield* query(recordsIn(workspaceId, id).where("position", "=", String(position)));
   if (!row) return undefined;
   return { sourceId: id, ...(yield* decodeRecord(row)) };
 });

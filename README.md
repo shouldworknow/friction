@@ -18,7 +18,9 @@ See the [development guide](docs/development.md) for prerequisites, Git hooks an
 
 Start the local server with `vp run friction serve`. In a second terminal in this checkout, run `vp run friction init` and then `vp run friction workspace current`. See [the Workspace guide](docs/development.md#create-and-select-a-local-workspace) to link another project or use a separate development database.
 
-Run `vp run friction setup codex` for [Codex configuration and Workspace access](docs/development.md#connect-codex-to-a-workspace). MCP discovery currently returns an empty tool list.
+[Import a Codex session](docs/development.md#import-a-codex-session) to review masked Records, save them in the selected Workspace and inspect the resulting Source.
+
+Run `vp run friction setup codex` for [Codex configuration and Workspace access](docs/development.md#connect-codex-to-a-workspace). With a grant, Codex can [find Sources and inspect cited Records](docs/development.md#inspect-saved-evidence-through-mcp) using `list_sources` and `read_records`.
 
 ## Try Harbor
 

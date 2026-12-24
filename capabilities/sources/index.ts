@@ -1,1 +1,1 @@
-export { removeSource } from "./operations/sources.ts";
+export { sourceCatalog, readSourcePage, removeSource } from "./operations/sources.ts";

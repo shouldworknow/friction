@@ -10,6 +10,15 @@ const textBlocks = (...lines: string[]) =>
 const noProviders = async () => [];
 
 test.each([
+  ['"password":" demo tide"', " demo tide"],
+  ["'password':' demo_tide'", " demo_tide"],
+  [String.raw`"password=demo_tide\"`, String.raw`demo_tide\"`],
+  [String.raw`"Authorization: demo_tide\"" localhost`, String.raw`demo_tide\"`],
+  [String.raw`"password=demo\"tide"`, String.raw`demo\"tide`],
+  ["'password=demo'tide'", "demo'tide"],
+  ['password=demo_tide"', 'demo_tide"'],
+  ['"password":demo_tide"', 'demo_tide"'],
+  ["\"password=demo_tide'", "demo_tide'"],
   ["password=``demo```tide``", "demo```tide"],
   ['Authorization: "demo[1234]tide"\n  fold_tail\nWarning: retry', "fold_tail"],
   ['password="demo[1234]tide"', "demo[1234]tide"],
@@ -45,12 +54,24 @@ test.each([
 });
 
 test.each([
+  [text('"Authorization:" demo_tide'), '"Authorization:" [REDACTED]'],
+  [text('"Cookie:" sid=demo_tide'), '"Cookie:" [REDACTED]'],
+  [text("'X-API-Key:' demo_tide"), "'X-API-Key:' [REDACTED]"],
+  [text('curl -H"X-API-Key: demo_tide" localhost'), 'curl -H"X-API-Key: [REDACTED]" localhost'],
+  [text("curl -H 'X-API-Key: demo_tide'|cat"), "curl -H 'X-API-Key: [REDACTED]'|cat"],
+  [text("curl -H 'X-API-Key: demo_tide' localhost"), "curl -H 'X-API-Key: [REDACTED]' localhost"],
+  [
+    text('curl -H "Authorization: demo_tide" localhost'),
+    'curl -H "Authorization: [REDACTED]" localhost',
+  ],
+  [text('"password=demo_tide"'), '"password=[REDACTED]"'],
   [text('password=["demo_tide"]'), "password=[REDACTED]"],
   [text("pre-shared key: demo_tide"), "pre-shared key: [REDACTED]"],
   [text('{"pre_shared_key":"demo_tide"}'), '{"pre_shared_key":"[REDACTED]"}'],
   [action({ preSharedKey: "demo_tide" }), '{"preSharedKey":"[REDACTED]"}'],
   [text('password=`["demo_tide"]`'), "password=`[REDACTED]`"],
   [action({ password: '["demo_tide"]' }), '{"password":"[REDACTED]"}'],
+  [action({ password: ' \t["demo\\u005ftide"]\r\n' }), '{"password":"[REDACTED]"}'],
   [text('credentials={"pass":"demo\\u005ftide"}'), "credentials=[REDACTED]"],
   [text('{"password":["demo_tide"]}'), '{"password":["[REDACTED]"]}'],
   [action({ password: ["demo_tide"] }), '{"password":["[REDACTED]"]}'],
@@ -412,6 +433,7 @@ test("cookie boundaries protect individual copies without treating attributes as
   const result = await redactSession(rows.map(text), noProviders);
   const saved = result.records.map((r) => r.preview);
   expect(saved[0]).toBe("Set-Cookie: [REDACTED]; Path=/admin; Priority=High; Secure");
+  expect(saved[3]).toBe("curl -H 'Cookie: [REDACTED]' localhost");
   expect(saved[4]).toBe(rows[4]);
   expect(saved[5]).toBe(Array(5).fill("[REDACTED]").join(" "));
 });

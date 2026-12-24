@@ -1,7 +1,10 @@
-import { test, expect } from "vite-plus/test";
+import { beforeAll, test, expect } from "vite-plus/test";
 import { basic, wrapped } from "./cases.ts";
 import { report } from "./report.ts";
 import { run } from "./cli.ts";
+import { prepareScanner } from "../../testing.ts";
+
+beforeAll(prepareScanner, 90_000);
 
 test("reports each failure without disclosing output and treats unsupported checks as inconclusive", () => {
   const poor = report([wrapped], [wrapped.units.map((unit) => ({ output: unit.input }))]);

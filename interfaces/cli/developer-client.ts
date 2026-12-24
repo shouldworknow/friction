@@ -4,7 +4,7 @@ import { serverCommand, type CliSettings } from "./commands.ts";
 
 // Never send the developer bearer or Workspace data through an environment proxy.
 // node:http also leaves redirects to the caller. Only accept the local API response.
-function post(settings: CliSettings, path: string, body: object) {
+function post(settings: CliSettings, path: string, body: object, timeoutMs: number) {
   const { port } = settings;
   return new Promise<IncomingMessage>((resolve, reject) => {
     const call = request(
@@ -19,7 +19,7 @@ function post(settings: CliSettings, path: string, body: object) {
           authorization: settings.authorization(),
           "content-type": "application/json",
         },
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(timeoutMs),
       },
       resolve,
     );
@@ -45,10 +45,14 @@ export const developerRequest = Effect.fn(function* <E>(
   path: `/api/${string}`,
   body: object,
   failure: Schema.Decoder<E>,
+  {
+    timeoutMs = 10_000,
+    unavailable,
+  }: { timeoutMs?: number; unavailable?: string | undefined } = {},
 ) {
   const result = yield* Effect.tryPromise({
     try: async () => {
-      const response = await post(settings, path, body);
+      const response = await post(settings, path, body, timeoutMs);
       if (response.statusCode === 401) {
         response.destroy();
         return {
@@ -69,6 +73,7 @@ export const developerRequest = Effect.fn(function* <E>(
         : Schema.decodeUnknownSync(Schema.Struct({ error: failure }))(json);
     },
     catch: () =>
+      unavailable ??
       `Cannot reach Friction. Check the port and private data directory. To start the server, run\n  ${serverCommand(settings)}`,
   });
   if ("error" in result) return yield* Effect.fail(result.error);

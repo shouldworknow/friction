@@ -32,7 +32,7 @@ const parseCommand = Schema.decodeUnknownSync(
   ]),
 );
 
-function workspaceArgs(args: readonly string[]) {
+export function workspaceArgs(args: readonly string[]) {
   const { positionals, values } = parseArgs({
     args: [...args],
     allowPositionals: true,

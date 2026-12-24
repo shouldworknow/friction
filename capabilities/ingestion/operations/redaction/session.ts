@@ -12,7 +12,7 @@ import { parseLosslessJson } from "../../core/json.ts";
 import { redactSpans, type Detection } from "../../core/redaction/engine.ts";
 import { propagate, type DisclosureCheck, type OriginalField } from "./propagation.ts";
 
-export const redactionVersion = "14";
+export const redactionVersion = "15";
 
 type Input = { kind: "text" | "data" | "result"; input: string };
 export type Detect = (text: string) => Promise<Detection[]>;
