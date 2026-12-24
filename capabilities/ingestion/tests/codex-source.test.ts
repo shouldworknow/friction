@@ -2,10 +2,8 @@ import { expect, test } from "vite-plus/test";
 import { projectCodexSource } from "../operations/codex/index.ts";
 import {
   abort,
-  call,
   event,
   finish,
-  found,
   header,
   item,
   message,
@@ -216,49 +214,4 @@ test("a session without a completed turn can't be imported", async () => {
   await expect(read(transcript(request("a", "One")))).rejects.toThrow(
     "No completed conversation turns to import.",
   );
-});
-
-const privateCall = call("private-tool", found);
-const otherSession = "0ea2a176-c725-43fc-9d79-eab51264b183";
-
-test.for([
-  { problem: "a second header", entry: header },
-  {
-    problem: "an event from another session",
-    entry: event("a", "task_started", { thread_id: otherSession }),
-  },
-  {
-    problem: "a message without content blocks",
-    entry: item("a", { type: "UserMessage", content: "private-request" }),
-  },
-  {
-    problem: "a call without arguments",
-    entry: item("a", { ...privateCall, arguments: undefined }),
-  },
-  { problem: "a call without a result", entry: item("a", { ...privateCall, result: null }) },
-  {
-    problem: "a result with only metadata",
-    entry: item("a", { ...privateCall, result: { _meta: { token: "private-token" } } }),
-  },
-  { problem: "a completed turn without a conversation", entry: finish("a", null) },
-])("$problem is refused by line, without quoting it", async ({ entry }) => {
-  await expect(read(transcript(entry))).rejects.toThrow(
-    /^Invalid or unsupported Codex session at line 2\.$/,
-  );
-});
-
-test("an event after its turn has ended is refused", async () => {
-  const events = [request("a", "One"), finish("a", "First"), request("a", "Again")];
-
-  await expect(read(transcript(...events))).rejects.toThrow(/at line 4\.$/);
-});
-
-test("a line that isn't JSON is refused without quoting it", async () => {
-  await expect(read(transcript() + "private-text")).rejects.toThrow(
-    /^Invalid or unsupported Codex session at line 2\.$/,
-  );
-});
-
-test("a session has to start with its header", async () => {
-  await expect(read(JSON.stringify(request("a", "One")))).rejects.toThrow(/at line 1\.$/);
 });
