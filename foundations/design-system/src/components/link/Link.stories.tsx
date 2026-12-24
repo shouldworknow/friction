@@ -1,6 +1,11 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fn } from "storybook/test";
+import { expect, fn, screen } from "storybook/test";
 
+import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
+import { conceptIcons } from "../icon/concepts.ts";
+import { Menu } from "../menu/Menu.tsx";
+import { Navigation } from "../navigation/Navigation.tsx";
+import { Table } from "../table/Table.tsx";
 import { Text } from "../text/Text.tsx";
 import { Link, LinkProvider, type Navigate } from "./Link.tsx";
 import { present } from "../testing.ts";
@@ -161,5 +166,58 @@ export const LeftToTheBrowser: StoryObj = {
       await userEvent.click(canvas.getByRole("link", { name: "Findings as a spreadsheet" }));
       await expect(navigate).toHaveBeenCalledWith("/exports/findings.csv");
       await expect(browserFollowed).toEqual([true]);
+    }),
+};
+
+/**
+ * Links throughout the design system go through the router too: breadcrumbs,
+ * navigation, a table's rows and a menu's links.
+ */
+export const ThroughoutTheSystem: StoryObj = {
+  name: "Throughout the design system",
+  render: () => (
+    <LinkProvider navigate={navigate}>
+      <Breadcrumbs
+        trail={[{ label: "Checkout timeouts", href: "/investigations/checkout" }]}
+        current="Agents plan against an end date the server quietly changed"
+      />
+      <Navigation.Root label="Acme">
+        <Navigation.List>
+          <Navigation.Item href="/findings" icon={conceptIcons.Finding}>
+            Findings
+          </Navigation.Item>
+        </Navigation.List>
+      </Navigation.Root>
+      <Table.Root caption="Runs">
+        <Table.Body>
+          <Table.Row>
+            <Table.RowHeader href="/runs/2">Run 2</Table.RowHeader>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>
+      <Menu.Root>
+        <Menu.Trigger>Workspace</Menu.Trigger>
+        <Menu.Popup>
+          <Menu.LinkItem href="/settings/members">Members</Menu.LinkItem>
+        </Menu.Popup>
+      </Menu.Root>
+    </LinkProvider>
+  ),
+  play: async ({ canvas, userEvent }) =>
+    recordingClicks(async (browserFollowed) => {
+      for (const name of ["Checkout timeouts", "Findings", "Run 2"]) {
+        await userEvent.click(canvas.getByRole("link", { name }));
+      }
+      canvas.getByRole("button", { name: "Workspace" }).focus();
+      await userEvent.keyboard("{Enter}");
+      await expect(await screen.findByRole("menuitem", { name: "Members" })).toHaveFocus();
+      await userEvent.keyboard("{Enter}");
+      await expect(navigate.mock.calls).toEqual([
+        ["/investigations/checkout"],
+        ["/findings"],
+        ["/runs/2"],
+        ["/settings/members"],
+      ]);
+      await expect(browserFollowed).toEqual([false, false, false, false]);
     }),
 };

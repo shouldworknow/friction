@@ -3,18 +3,23 @@ import base from "@pandacss/preset-base";
 
 import { announcer } from "./components/announcer/recipe.ts";
 import { badge } from "./components/badge/recipe.ts";
+import { breadcrumbs } from "./components/breadcrumbs/recipe.ts";
 import { button } from "./components/button/recipe.ts";
+import { commandPalette } from "./components/command/recipe.ts";
 import { dialog } from "./components/dialog/recipe.ts";
 import { disclosure } from "./components/disclosure/recipe.ts";
 import { empty } from "./components/empty/recipe.ts";
 import { figure } from "./components/figures/recipe.ts";
 import { loading, skeleton } from "./components/loading/recipe.ts";
+import { shell, sidebar } from "./components/shell/recipe.ts";
 import { shortcut } from "./components/shortcut/recipe.ts";
 import { choice, field, select } from "./components/field/recipe.ts";
 import { formSection } from "./components/form/recipe.ts";
+import { filterBar } from "./components/filter/recipe.ts";
 import { jsonTree } from "./components/json/recipe.ts";
 import { textLink } from "./components/link/recipe.ts";
 import { menu } from "./components/menu/recipe.ts";
+import { pageHeader } from "./components/page/recipe.ts";
 import { progress } from "./components/progress/recipe.ts";
 import { properties } from "./components/properties/recipe.ts";
 import { scrollArea } from "./components/scroll/recipe.ts";
@@ -25,6 +30,7 @@ import { tabs } from "./components/tabs/recipe.ts";
 import { icon } from "./components/icon/recipe.ts";
 import { toast } from "./components/toast/recipe.ts";
 import { tooltip } from "./components/tooltip/recipe.ts";
+import { navigation, sidebarButton } from "./components/navigation/recipe.ts";
 import { notice } from "./components/notice/recipe.ts";
 import { occurrences } from "./components/occurrences/recipe.ts";
 import { status } from "./components/status/recipe.ts";
@@ -125,27 +131,35 @@ export const friction = definePreset({
     slotRecipes: {
       actor,
       announcer,
+      breadcrumbs,
       choice,
       citation,
+      commandPalette,
       dialog,
       disclosure,
       empty,
       field,
       figure,
+      filterBar,
       formSection,
       interpretation,
       jsonTree,
       loading,
       menu,
+      navigation,
       notice,
       occurrences,
+      pageHeader,
       popover,
       progress,
       properties,
       record,
       scrollArea,
       select,
+      shell,
       shortcut,
+      sidebar,
+      sidebarButton,
       skeleton,
       status,
       table,

@@ -6,6 +6,16 @@ export {
   useAnnounce,
 } from "./components/announcer/Announcer.tsx";
 export { Badge, type BadgeProps } from "./components/badge/Badge.tsx";
+export {
+  type Command,
+  type CommandGroup,
+  CommandPalette,
+  type CommandPaletteProps,
+} from "./components/command/CommandPalette.tsx";
+export {
+  CommandPaletteTrigger,
+  type CommandPaletteTriggerProps,
+} from "./components/command/CommandPaletteTrigger.tsx";
 export { CopyButton, type CopyButtonProps } from "./components/copy/CopyButton.tsx";
 export {
   Dialog,
@@ -49,6 +59,11 @@ export { FormSection, type FormSectionProps } from "./components/form/FormSectio
 export { Switch, type SwitchProps } from "./components/field/Switch.tsx";
 export { TextField, type TextFieldProps } from "./components/field/TextField.tsx";
 export {
+  FilterBar,
+  type FilterBarFilterProps,
+  type FilterBarRootProps,
+} from "./components/filter/FilterBar.tsx";
+export {
   Link,
   LinkProvider,
   type LinkProps,
@@ -56,6 +71,7 @@ export {
   type Navigate,
 } from "./components/link/Link.tsx";
 export { Progress, type ProgressProps } from "./components/progress/Progress.tsx";
+export { PageHeader, type PageHeaderProps } from "./components/page/PageHeader.tsx";
 export {
   Menu,
   type MenuCheckboxItemProps,
@@ -73,12 +89,29 @@ export {
   type PopoverRootProps,
   type PopoverTriggerProps,
 } from "./components/popover/Popover.tsx";
+export {
+  Shell,
+  type ShellHeaderProps,
+  type ShellMainProps,
+  type ShellPaneProps,
+  type ShellRootProps,
+} from "./components/shell/Shell.tsx";
+export type { ShellSidebarProps } from "./components/shell/Sidebar.tsx";
 export { Shortcut, type ShortcutProps } from "./components/shortcut/Shortcut.tsx";
+export {
+  ShortcutProvider,
+  type ShortcutProviderProps,
+} from "./components/shortcut/ShortcutProvider.tsx";
 export {
   type ShortcutOptions,
   useShortcut,
   useShortcuts,
 } from "./components/shortcut/shortcuts.tsx";
+export {
+  type Breadcrumb,
+  Breadcrumbs,
+  type BreadcrumbsProps,
+} from "./components/breadcrumbs/Breadcrumbs.tsx";
 export { Button, type ButtonProps, type TriggerProps } from "./components/button/Button.tsx";
 export {
   type Gap,
@@ -91,6 +124,14 @@ export {
 } from "./components/layout/Layout.tsx";
 export { conceptIcons } from "./components/icon/concepts.ts";
 export type { LucideIcon } from "./components/icon/Icon.tsx";
+export {
+  Navigation,
+  type NavigationHelpProps,
+  type NavigationItemProps,
+  type NavigationListProps,
+  type NavigationRootProps,
+  type NavigationWorkspaceProps,
+} from "./components/navigation/Navigation.tsx";
 export {
   Properties,
   type PropertiesItemProps,

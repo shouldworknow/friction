@@ -1,5 +1,5 @@
 import { Tooltip as BaseTooltip } from "@base-ui/react/tooltip";
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { tooltip } from "../../../styled-system/recipes";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
@@ -51,4 +51,12 @@ export function Tooltip({
       </BaseTooltip.Portal>
     </BaseTooltip.Root>
   );
+}
+
+/**
+ * Groups the tooltips of a screen, so moving from one control to the next,
+ * such as moving to the previous or next finding, shows its tooltip without waiting again.
+ */
+export function TooltipGroup({ children }: { children: ReactNode }) {
+  return <BaseTooltip.Provider delay={delay}>{children}</BaseTooltip.Provider>;
 }
