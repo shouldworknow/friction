@@ -33,3 +33,5 @@ As software evolves, Friction investigates how people and agents experience it, 
 Developers decide how much autonomy to give Friction. They can direct an investigation, review a proposed improvement, or let Friction carry it through.
 
 The [experience principles](experience.md) guide how Friction should present what it learns.
+
+See [Evaluating Friction](evaluations.md) for how we test whether these insights help developers choose and verify improvements.
