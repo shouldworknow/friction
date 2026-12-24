@@ -143,9 +143,3 @@ A change for the better in a particular aspect of an **Actor**’s **Experience*
 **Regression**
 
 A change for the worse in a particular aspect of an **Actor**’s **Experience**.
-
-### Working in Friction
-
-**Workspace**
-
-Where a team keeps its **Investigations** and **Findings**, connects the software it wants to understand, and decides who can see them.
