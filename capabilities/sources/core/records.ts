@@ -68,7 +68,6 @@ export const RecordPage = Schema.Struct({
   ),
 });
 
-/** The Records a filter cites, if any, or how to correct a filter that can't be used. */
 export function citationsIn(filter: ReadFilter): Result.Result<Citation[] | undefined, string> {
   const { refs, contentOffset, view, turns, positions } = filter;
   if (refs && Object.keys(selectors).some((key) => Object.hasOwn(filter, key)))

@@ -87,8 +87,7 @@ const findMatches = Effect.fn(function* (
   return yield* searchContent(workspaceId, candidates, filter.search);
 });
 
-// Load content in batches and keep only the locations that match, so a search
-// across a large Workspace doesn't hold all of its content at once.
+// Batches keep a search from holding all of a large Workspace's content at once.
 const searchContent = Effect.fn(function* (
   workspaceId: string,
   candidates: Located[],
@@ -108,7 +107,7 @@ const searchContent = Effect.fn(function* (
   return matched;
 });
 
-// An invalid contentOffset fails even when the page skips the cited Record.
+// The page may skip the cited Record, and an invalid contentOffset must still fail.
 const checkContentOffset = Effect.fn(function* (
   workspaceId: string,
   selected: Selected[],
