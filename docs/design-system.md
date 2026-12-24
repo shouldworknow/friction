@@ -133,7 +133,7 @@ Public components accept no `className` or `style`. Features arrange them with l
 
 Extend the [quality safeguards](development-environment.md#quality-safeguards) with checks specific to the design system:
 
-- Restrict styles to tokens with Panda’s strict checks, which recipes get by being defined with `defineStrictRecipe` or `defineStrictSlotRecipe`, and global styles with `satisfies`. Outside token definitions, reject raw CSS variables, which [escape them](decisions/web-application.md), Panda’s escape hatch, primitive colors and theme conditions.
+- Restrict styles to tokens with Panda’s strict checks, which recipes get by being defined with `defineStrictRecipe` or `defineStrictSlotRecipe`, and global styles with `satisfies`. Outside token definitions, reject raw CSS variables, which [escape them](decisions/0009-base-ui-and-panda.md), Panda’s escape hatch, primitive colors and theme conditions.
 - Disallow style props in feature code and limit feature styles to layout properties.
 - Prevent the design system from importing capabilities.
 - Check that public exports honor the component contract and that every semantic token is defined in both themes.

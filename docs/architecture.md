@@ -1,6 +1,6 @@
 # Architecture
 
-How Friction is built today, and the design agreed for what comes next. The [glossary](glossary.md) defines the domain language, [codebase design](codebase.md) shows where a change belongs and the [decisions](#decisions) explain why.
+How Friction is built today, and the design agreed for what comes next. The [glossary](glossary.md) defines the domain language, [codebase design](codebase.md) shows where a change belongs and the [decisions](decisions/README.md) explain why.
 
 ## What exists today
 
@@ -34,18 +34,16 @@ Preserve how each Interface presents Actions and communicates Feedback. Discover
 
 When Friction blocks an Action, tell the agent and let it continue. Record the intervention separately from the System's Feedback.
 
-## Decisions
+## Agreed but not built
 
-| Decision                                                                          | Status                             |
-| --------------------------------------------------------------------------------- | ---------------------------------- |
-| [Effect for the backend](decisions/effect.md)                                     | In use                             |
-| [Effect AI for models, two MCP libraries](decisions/models-and-mcp.md)            | In use                             |
-| [PostgreSQL for all storage](decisions/postgresql.md)                             | In use                             |
-| [Drizzle for schemas, Kysely for queries](decisions/database-queries.md)          | In use                             |
-| [TanStack Start for the web application](decisions/web-application.md)            | Design system built, app not built |
-| [Temporal for durable Investigations](decisions/running-investigations.md)        | Not built                          |
-| [OpenTelemetry, OpenObserve and PostHog](decisions/observability.md)              | Not built                          |
-| [One application for local and hosted use](decisions/deployment.md)               | Local only, from a checkout        |
-| [Human authorization outside the agent's reach](decisions/merge-authorization.md) | Not enforced                       |
+- **Durable Investigations** on [Temporal](decisions/0006-temporal.md), with workers in a separate process and Records saved as a Run progresses.
+- **Permission policies** for each environment, [checked before every Action](decisions/0007-action-permissions.md).
+- **Managed environments**, provisioned and cleaned up independently of the agent loop. Limit concurrency in each, because one Run can change what another encounters.
+- **Scenarios in the repository or in Friction**, snapshotted when an Investigation starts.
+- **The web application**, with [TanStack and Redact](decisions/0008-web-application.md), and investigating other web applications with Playwright.
+- **Observability** with [OpenTelemetry, OpenObserve and PostHog](decisions/0010-observability.md).
+- **Distribution and hosting**, from [one application](decisions/0011-local-and-hosted.md). Local Friction will run only while a session is connected, sharing one instance across a repository's worktrees.
+- **Large artifacts** such as screenshots in local files or S3-compatible storage, with retention policies for each kind of Record.
+- **Enforced [merge approval](decisions/0012-merge-approval.md).** Today GitHub requires a pull request and passing checks, but no approval.
 
-Each page records the choice, the evidence and what would change it. Trials used small, mostly synthetic workloads on Apple silicon, so their timings are only a guide. When a decision changes, update its status here and on its page.
+When you build one of these, move it to [what exists today](#what-exists-today).

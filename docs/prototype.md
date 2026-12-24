@@ -8,7 +8,7 @@ Can Friction help a developer [discover a meaningful problem they were previousl
 
 We’ll explore this question by investigating how AI agents plan a development cycle through an MCP server.
 
-Our secondary objective is to validate the [technology stack](architecture.md#decisions) through a realistic end-to-end workflow.
+Our secondary objective is to validate the [technology stack](decisions/README.md) through a realistic end-to-end workflow.
 
 ## Scenario
 
@@ -52,7 +52,7 @@ Make uncertainty explicit. Distinguish compelling Evidence from promising signs 
 
 Build an evolutionary prototype following our [engineering principles](engineering.md) and [architecture](architecture.md). Retain what proves valuable and reconsider implementation decisions as we learn.
 
-Exercise the full local [technology stack](architecture.md#decisions) through real model calls and MCP interactions. Include durable execution, persistence, observability and evaluations.
+Exercise the full local [technology stack](decisions/README.md) through real model calls and MCP interactions. Include durable execution, persistence, observability and evaluations.
 
 Defer hosted deployment, authentication providers, multi-tenancy and distribution packaging. Limit supporting functionality to what the Scenario requires.
 
