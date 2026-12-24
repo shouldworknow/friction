@@ -12,75 +12,79 @@ import sample from "./sample.json" with { type: "json" };
 import { harborComparison } from "./comparison.ts";
 import comparisonSample from "./comparison.sample.json" with { type: "json" };
 
-const experiments = {
-  analyze: { input: harbor, saved: sample, source: "Saved analysis" },
-  compare: { input: harborComparison, saved: comparisonSample, source: "Saved comparison" },
-};
-
+const analyzeUsage = "Usage: vp run analyze [--codex [--investigation <directory>]]";
 const compareUsage =
   "Usage: vp run compare [--codex] or vp run compare --codex --baseline <directory> --after <directory> --change <text> [--intent <text>] [--finding <text>]";
 
-function singleValue(entries: string[] | undefined) {
-  if (!entries) return undefined;
-  if (entries.length !== 1 || !entries[0]?.trim()) throw new Error(compareUsage);
-  return entries[0];
+export async function run(args: string[], output: string) {
+  const [command, ...options] = args;
+  return command === "compare" ? runCompare(options, output) : runAnalyze(args, output);
 }
 
-function comparisonOptions(args: string[]) {
+async function runAnalyze([mode, ...options]: string[], output: string) {
+  if (mode === undefined) {
+    const analysis = validateAnalysis(sample, harbor.records);
+    return saveReport(createReportDir(output), harbor, { analysis, source: "Saved analysis" });
+  }
+  if (mode !== "--codex") throw new Error(analyzeUsage);
+
+  if (options.length === 0) {
+    const result = await analyze(harbor);
+    return saveReport(createReportDir(output), harbor, { ...result, source: "Codex CLI" });
+  }
+
+  const investigation = investigationDir(options);
+  const input = liveInvestigation(loadCompleted(investigation));
+  const result = await analyze(input);
+  const dir = mkdtempSync(join(investigation, "analysis-"));
+  return saveReport(dir, input, { ...result, source: "Codex CLI" });
+}
+
+async function runCompare([mode, ...options]: string[], output: string) {
+  if (mode === undefined) {
+    const analysis = validateAnalysis(comparisonSample, harborComparison.records);
+    const report = { analysis, source: "Saved comparison" };
+    return saveReport(createReportDir(output), harborComparison, report);
+  }
+  if (mode !== "--codex") throw new Error(compareUsage);
+
+  const input = options.length === 0 ? harborComparison : loadComparison(options);
+  const result = await analyze(input);
+  return saveReport(createReportDir(output), input, { ...result, source: "Codex CLI" });
+}
+
+function createReportDir(output: string) {
+  mkdirSync(output, { recursive: true });
+  return mkdtempSync(join(output, "harbor-"));
+}
+
+function investigationDir([flag, dir, ...extra]: string[]) {
+  if (flag !== "--investigation" || !dir || extra.length) throw new Error(analyzeUsage);
+  return dir;
+}
+
+function loadComparison(args: string[]) {
   const text = { type: "string", multiple: true } as const;
   const { values } = parseArgs({
     args,
     options: { baseline: text, after: text, change: text, intent: text, finding: text },
   });
 
-  const baseline = singleValue(values.baseline);
-  const after = singleValue(values.after);
-  const change = singleValue(values.change);
-  if (!baseline || !after || !change) throw new Error(compareUsage);
-
-  const intent = singleValue(values.intent);
-  const finding = singleValue(values.finding);
-  return { baseline, after, change, intent, finding };
+  return liveComparison(required(values.baseline), required(values.after), {
+    change: required(values.change),
+    intent: optional(values.intent),
+    finding: optional(values.finding),
+  });
 }
 
-async function loadAnalysis(args: string[]) {
-  const command = args[0] === "compare" ? "compare" : "analyze";
-  const options = command === "compare" ? args.slice(1) : args;
-  const { input, saved, source } = experiments[command];
-
-  if (options.length === 0) {
-    const analysis = validateAnalysis(saved, input.records);
-    return { input, analysis, source, trace: undefined };
-  }
-
-  if (options.length === 1 && options[0] === "--codex") {
-    const result = await analyze(input);
-    return { input, ...result, source: "Codex CLI" };
-  }
-
-  if (command === "analyze") {
-    throw new Error("Usage: vp run analyze [--codex [--investigation <directory>]]");
-  }
-  if (options[0] !== "--codex") throw new Error(compareUsage);
-
-  const { baseline, after, ...context } = comparisonOptions(options.slice(1));
-  const comparison = liveComparison(baseline, after, context);
-  const result = await analyze(comparison);
-  return { input: comparison, ...result, source: "Codex CLI" };
+function required(values: string[] | undefined) {
+  const [value, ...repeated] = values ?? [];
+  if (!value?.trim() || repeated.length) throw new Error(compareUsage);
+  return value;
 }
 
-export async function run(args: string[], output: string) {
-  if (args.length === 3 && args[0] === "--codex" && args[1] === "--investigation" && args[2]) {
-    const input = liveInvestigation(loadCompleted(args[2]));
-    const { analysis, trace } = await analyze(input);
-    const dir = mkdtempSync(join(args[2], "analysis-"));
-    return saveReport(dir, input, analysis, "Codex CLI", trace);
-  }
-
-  const { input, analysis, source, trace } = await loadAnalysis(args);
-  mkdirSync(output, { recursive: true });
-  const dir = mkdtempSync(join(output, "harbor-"));
-  return saveReport(dir, input, analysis, source, trace);
+function optional(values: string[] | undefined) {
+  return values && required(values);
 }
 
 export async function main(args: string[], output: string) {
