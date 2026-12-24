@@ -17,6 +17,7 @@ import {
   settled,
   systemColor,
   whenForced,
+  present,
 } from "../testing.ts";
 import { Table } from "./Table.tsx";
 
@@ -84,7 +85,7 @@ export const FindingInEachRun: StoryObj = {
     await expect(rows).toHaveLength(6);
     const current = rows[2];
     await expect(current).toHaveAttribute("aria-current", "true");
-    await expect(computedStyle(current!, "background-color", "outline-style")).toEqual(
+    await expect(computedStyle(present(current), "background-color", "outline-style")).toEqual(
       whenForced(
         { "background-color": systemColor("Canvas"), "outline-style": "solid" },
         {
@@ -95,7 +96,7 @@ export const FindingInEachRun: StoryObj = {
     );
     const planned = canvas.getByRole("columnheader", { name: "Planned weeks" });
     await expect(getComputedStyle(planned).textAlign).toBe("end");
-    await expect(getComputedStyle(canvas.getAllByRole("cell")[1]!).fontVariantNumeric).toBe(
+    await expect(getComputedStyle(present(canvas.getAllByRole("cell")[1])).fontVariantNumeric).toBe(
       "tabular-nums",
     );
   },
@@ -200,7 +201,7 @@ const elementAtCenter = (element: Element) => {
 
 // Whether a column's sort arrow shows.
 const arrowShown = (header: HTMLElement) =>
-  getComputedStyle(header.querySelector("span")!).visibility === "visible";
+  getComputedStyle(present(header.querySelector("span"))).visibility === "visible";
 
 const runNames = (canvas: HTMLElement) =>
   [...canvas.querySelectorAll("tbody th")].map((cell) => cell.textContent);
@@ -262,7 +263,7 @@ export const Selection: StoryObj = {
     await expect(getComputedStyle(all).backgroundColor).toBe(
       whenForced(systemColor("Canvas"), resolvedColor("choice.checked", canvasElement)),
     );
-    await expect(getComputedStyle(second.closest("tr")!).backgroundColor).toBe(
+    await expect(getComputedStyle(present(second.closest("tr"))).backgroundColor).toBe(
       whenForced(systemColor("Canvas"), resolvedColor("surface.selected", canvasElement)),
     );
     await userEvent.click(all);
@@ -278,9 +279,9 @@ export const Selection: StoryObj = {
     // Just beside the box still reaches it, rather than the row's link.
     const fourth = canvas.getByRole("checkbox", { name: "Select run 4" });
     const { right, top, height } = fourth.getBoundingClientRect();
-    const beside = document.elementFromPoint(right + 2, top + height / 2)!;
+    const beside = present(document.elementFromPoint(right + 2, top + height / 2));
     await expect(beside.closest("label")).toBe(fourth.closest("label"));
-    await userEvent.click(fourth.closest("label")!);
+    await userEvent.click(present(fourth.closest("label")));
     await expect(fourth).toBeChecked();
   },
 };
@@ -342,9 +343,9 @@ export const FromTheKeyboard: StoryObj = {
     await expect(canvas.getByRole("checkbox", { name: "Select run 2" })).not.toBeChecked();
     // The row focus is on stands out, in focus's tint.
     await settled();
-    await expect(getComputedStyle(document.activeElement!.closest("tr")!).backgroundColor).toBe(
-      whenForced(systemColor("Canvas"), resolvedColor("focus.background", canvasElement)),
-    );
+    await expect(
+      getComputedStyle(present(present(document.activeElement).closest("tr"))).backgroundColor,
+    ).toBe(whenForced(systemColor("Canvas"), resolvedColor("focus.background", canvasElement)));
     // Tab still reaches every control, in order.
     await userEvent.tab();
     await expect(focused()).toBe("Select run 3");
@@ -486,7 +487,7 @@ export const Loading: StoryObj = {
     await expect(status).toBeEmptyDOMElement();
     // Nothing to see before then: no placeholders, and no room for them.
     await expect(canvasElement.querySelectorAll(".table__placeholder")).toHaveLength(0);
-    await expect(status.closest("tr")!.getBoundingClientRect().height).toBeLessThan(1);
+    await expect(present(status.closest("tr")).getBoundingClientRect().height).toBeLessThan(1);
     await waitFor(() => expect(status).toHaveTextContent("Loading runs"), {
       timeout: loadingDelay * 3,
     });

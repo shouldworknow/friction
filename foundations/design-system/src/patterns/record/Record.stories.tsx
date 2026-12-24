@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, spyOn, waitFor, within } from "storybook/test";
 
-import { nestedRadius, radius } from "../../components/testing.ts";
+import { nestedRadius, radius, present } from "../../components/testing.ts";
 import { Reading, Stack } from "../../components/layout/Layout.tsx";
 import { charactersShown, linesShown, Record } from "./Record.tsx";
 import { formatCount } from "../../components/figures/format.ts";
@@ -94,9 +94,9 @@ export const LongLine: Story = {
     const code = canvas.getByRole("figure").querySelector("code");
     const pre = code?.parentElement;
     // More than one line, with nothing scrolled out of view.
-    const lineHeight = Number.parseFloat(getComputedStyle(pre!).lineHeight);
-    await expect(code!.getClientRects().length).toBeGreaterThan(1);
-    await expect(code!.getBoundingClientRect().height).toBeGreaterThan(lineHeight);
+    const lineHeight = Number.parseFloat(getComputedStyle(present(pre)).lineHeight);
+    await expect(present(code).getClientRects().length).toBeGreaterThan(1);
+    await expect(present(code).getBoundingClientRect().height).toBeGreaterThan(lineHeight);
     await expect(pre?.scrollWidth).toBe(pre?.clientWidth);
   },
 };
@@ -135,7 +135,7 @@ export const Long: Story = {
     });
 
     await step("shows the rest once the browser finds text in it", async () => {
-      last.closest("[hidden]")!.dispatchEvent(new Event("beforematch", { bubbles: true }));
+      present(last.closest("[hidden]")).dispatchEvent(new Event("beforematch", { bubbles: true }));
       await waitFor(() => expect(last).toBeVisible());
     });
 
@@ -162,7 +162,7 @@ export const LongSingleLine: Story = {
   name: "A very long line",
   args: { label: "Output", origin: { label: "R3", name: "Run 3" }, children: minified },
   play: async ({ canvas, userEvent }) => {
-    const pre = canvas.getByRole("figure").querySelector("pre")!;
+    const pre = present(canvas.getByRole("figure").querySelector("pre"));
     const more = canvas.getByRole("button", {
       name: `Show all ${formatCount(minified.length, "character", "characters")}`,
     });

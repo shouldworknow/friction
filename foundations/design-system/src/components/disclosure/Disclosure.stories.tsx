@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, waitFor } from "storybook/test";
 
 import { Text } from "../text/Text.tsx";
-import { computedStyle, focusedControlStyle, part, resolvedLength, settled } from "../testing.ts";
+import {
+  computedStyle,
+  focusedControlStyle,
+  part,
+  resolvedLength,
+  settled,
+  present,
+} from "../testing.ts";
 import { Disclosure } from "./Disclosure.tsx";
 
 const meta = {
@@ -28,7 +35,7 @@ export const Playground: Story = {};
 // How far the chevron has turned, in degrees.
 const turned = (trigger: HTMLElement) => {
   const { a, b } = new DOMMatrix(
-    getComputedStyle(trigger.querySelector("span:last-child")!).transform,
+    getComputedStyle(present(trigger.querySelector("span:last-child"))).transform,
   );
   return Math.round((Math.atan2(b, a) * 180) / Math.PI);
 };
@@ -53,7 +60,7 @@ export const ShownAndHidden: Story = {
     await expect(turned(trigger)).toBe(0);
     // It grows to its detail's height as it fades in, rather than jumping,
     // and stays that tall, with room beneath it.
-    const panel = canvasElement.querySelector<HTMLElement>(part("disclosure", "panel"))!;
+    const panel = present(canvasElement.querySelector<HTMLElement>(part("disclosure", "panel")));
     await expect(getComputedStyle(panel).transitionProperty).toBe("height, opacity");
     await expect(panel.offsetHeight).toBe(panel.scrollHeight);
     await expect(panel.getBoundingClientRect().bottom - detail.getBoundingClientRect().bottom).toBe(
@@ -102,7 +109,7 @@ export const Open: Story = {
 export const FoundInPage: Story = {
   name: "Found in the page",
   play: async ({ canvas, canvasElement }) => {
-    const panel = canvasElement.querySelector("[hidden]")!;
+    const panel = present(canvasElement.querySelector("[hidden]"));
     await expect(panel).toHaveAttribute("hidden", "until-found");
     // What the browser does once it finds text inside.
     panel.dispatchEvent(new Event("beforematch", { bubbles: true }));

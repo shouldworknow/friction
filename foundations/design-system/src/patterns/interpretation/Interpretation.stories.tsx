@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
 import { Reading } from "../../components/layout/Layout.tsx";
-import { resolvedColor, systemColor, whenForced } from "../../components/testing.ts";
+import { resolvedColor, systemColor, whenForced, present } from "../../components/testing.ts";
 import { Interpretation } from "./Interpretation.tsx";
 
 const meta = {
@@ -61,7 +61,7 @@ export const WhyItMatters: Story = {
     await expect(author.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await expect(heading).not.toContainElement(author);
     // Set no smaller than what follows it, so it reads as a heading.
-    const body = region.querySelector("p")!;
+    const body = present(region.querySelector("p"));
     await expect(Number.parseFloat(getComputedStyle(heading).fontSize)).toBeGreaterThanOrEqual(
       Number.parseFloat(getComputedStyle(body).fontSize),
     );

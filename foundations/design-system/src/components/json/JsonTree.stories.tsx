@@ -2,12 +2,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 
 import { Reading } from "../layout/Layout.tsx";
-import { computedStyle, focusedControlStyle, settled } from "../testing.ts";
+import { computedStyle, focusedControlStyle, settled, present } from "../testing.ts";
 import { JsonTree, shownAtOnce } from "./JsonTree.tsx";
 import { parseJson } from "./parse.ts";
 
 // A value as Record reads it from the JSON captured.
-const read = (json: string) => parseJson(json)!;
+const read = (json: string) => present(parseJson(json));
 
 const meta = {
   title: "Patterns/Record/JSON tree",
@@ -19,7 +19,7 @@ type Story = StoryObj<typeof meta>;
 
 // The row that opens and closes the first object or array a name begins.
 const row = (element: HTMLElement, name: string) => {
-  const summary = within(element).getAllByText(name)[0]!.closest("summary");
+  const summary = present(within(element).getAllByText(name)[0]).closest("summary");
   if (!summary) throw new Error(`${name} doesn't open`);
   return summary;
 };
@@ -78,7 +78,7 @@ export const ToolResponse: Story = {
     await expect(isOpen(first)).toBe(true);
     await expect(shown(first)).toBe("0:{6 keys}");
     // Its members grow into place as they fade in, as a disclosure's do.
-    const contents = getComputedStyle(first.closest("details")!, "::details-content");
+    const contents = getComputedStyle(present(first.closest("details")), "::details-content");
     await expect(contents.transitionProperty).toBe("height, opacity, content-visibility");
     // At once, since these stories ask for reduced motion.
     await expect(Number.parseFloat(contents.transitionDuration)).toBeLessThan(0.001);
@@ -130,7 +130,7 @@ export const Strings: Story = {
     await expect(summary).toHaveTextContent(`summary:"Created a draft cycle for the Platform…`);
     await userEvent.click(summary);
     await expect(shown(summary)).toBe("summary:126 characters");
-    const decoded = summary.nextElementSibling!;
+    const decoded = present(summary.nextElementSibling);
     await expect(decoded).toBeVisible();
     await expect(decoded.textContent).toContain("January.\nAssigned ENG-142");
 
@@ -156,7 +156,7 @@ export const ManyMembers: Story = {
   name: "Many members",
   args: { label: "Results", node: read(results) },
   play: async ({ canvas, canvasElement, userEvent }) => {
-    const value = canvasElement.querySelector("summary")!;
+    const value = present(canvasElement.querySelector("summary"));
     await expect(isOpen(value)).toBe(false);
     await expect(shown(value)).toBe("Results[250 items]");
     await userEvent.click(value);
@@ -211,7 +211,7 @@ export const ByKeyboard: Story = {
   name: "By keyboard",
   args: { label: "Response", node: read(issues) },
   play: async ({ canvasElement, userEvent }) => {
-    const value = canvasElement.querySelector("summary")!;
+    const value = present(canvasElement.querySelector("summary"));
     await userEvent.tab();
     // Named after the value, as its label says.
     await expect(value).toHaveFocus();
@@ -269,7 +269,7 @@ export const FromTheKeyboard: Story = {
     const last = row(canvasElement, "2:");
     last.focus();
     await userEvent.keyboard("{ArrowRight}{ArrowRight}");
-    await waitFor(() => expect(row(last.parentElement!, "labels:")).toHaveFocus());
+    await waitFor(() => expect(row(present(last.parentElement), "labels:")).toHaveFocus());
     await userEvent.keyboard("{ArrowDown}{ArrowRight}");
     await expect(isOpen(row(canvasElement, "parent:"))).toBe(true);
     await userEvent.keyboard("{ArrowRight}");

@@ -3,7 +3,7 @@ import { expect, fn } from "storybook/test";
 
 import { token } from "../../../styled-system/tokens";
 import { Stack } from "../layout/Layout.tsx";
-import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import { resolvedColor, settled, systemColor, whenForced, present } from "../testing.ts";
 import { Checkbox } from "./Checkbox.tsx";
 
 const meta = {
@@ -30,10 +30,10 @@ export const TurnedOnAndOff: Story = {
   args: { description: "4 of the 5 runs. The others didn’t show it." },
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const checkbox = canvas.getByRole("checkbox", { name: args.label });
-    await expect(checkbox).toHaveAccessibleDescription(args.description!);
+    await expect(checkbox).toHaveAccessibleDescription(present(args.description));
     await expect(checkbox).not.toBeChecked();
     const text = canvas.getByText(args.label);
-    await expect(checkbox.closest("label")!.getBoundingClientRect().right).toBe(
+    await expect(present(checkbox.closest("label")).getBoundingClientRect().right).toBe(
       text.getBoundingClientRect().right,
     );
 
@@ -72,8 +72,8 @@ export const Several: Story = {
     await expect(disabled).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(canvas.getByText("Keep the earlier runs’ records"));
     await expect(disabled).toBeChecked();
-    await expect(getComputedStyle(disabled.closest("label")!.parentElement!).opacity).toBe(
-      token("opacity.disabled"),
-    );
+    await expect(
+      getComputedStyle(present(present(disabled.closest("label")).parentElement)).opacity,
+    ).toBe(token("opacity.disabled"));
   },
 };

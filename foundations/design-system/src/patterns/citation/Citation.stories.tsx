@@ -10,6 +10,7 @@ import {
   settled,
   systemColor,
   whenForced,
+  present,
 } from "../../components/testing.ts";
 import { Citation } from "./Citation.tsx";
 
@@ -65,7 +66,7 @@ export const InAStatement: Story = {
       whenForced(getComputedStyle(next).color, resolvedColor("link.text", canvasElement)),
     );
     // At the size of the text it follows.
-    const paragraph = canvasElement.querySelector("p")!;
+    const paragraph = present(canvasElement.querySelector("p"));
     await expect(getComputedStyle(next).fontSize).toBe(getComputedStyle(paragraph).fontSize);
     await expect(computedStyle(shown, "background-color", "outline-style")).toEqual(
       whenForced(
@@ -77,7 +78,7 @@ export const InAStatement: Story = {
       ),
     );
 
-    const selection = getSelection()!;
+    const selection = present(getSelection());
     selection.selectAllChildren(paragraph);
     await expect(selection.toString()).toBe(
       "Agents asked for a cycle from 4 to 15 January (R2 S14), and the server quietly ended it on 12 January. They then planned two weeks of work into ten days (R2 S15, S16).",
@@ -113,7 +114,7 @@ export const Long: Story = {
     ),
   ],
   play: async ({ canvas, canvasElement }) => {
-    const root = canvasElement.querySelector<HTMLElement>(".citation__root")!;
+    const root = present(canvasElement.querySelector<HTMLElement>(".citation__root"));
     await expect(root.getClientRects().length).toBeGreaterThan(1);
     for (const link of canvas.getAllByRole("link")) {
       await expect(link.getClientRects()).toHaveLength(1);

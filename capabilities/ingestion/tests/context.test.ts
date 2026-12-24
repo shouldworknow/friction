@@ -1,11 +1,20 @@
 import { hash } from "node:crypto";
 import { scanSessions } from "../testing/redaction-benchmark/scan.ts";
-import { expect, test } from "vite-plus/test";
+import { assert, expect, test } from "vite-plus/test";
 import { detectContext, detectBlocks, resultBlocks } from "../operations/redaction/context.ts";
 import { redactSpans } from "../core/redaction/engine.ts";
 
 async function inspect(text: string, label?: string) {
   return redactSpans(text, await detectContext(text, label));
+}
+
+async function previews(blocks: string[]) {
+  const spans = await detectBlocks(blocks);
+  return blocks.map((text, i) => {
+    const matches = spans[i];
+    assert.isDefined(matches);
+    return redactSpans(text, matches).preview;
+  });
 }
 
 test("masks a folded authorization value and preserves the next diagnostic", async () => {
@@ -32,8 +41,7 @@ test("projects continuations onto their original MCP blocks only", async () => {
     "key material",
     "-----END OPENSSH PRIVATE KEY-----\nDone",
   ];
-  const spans = await detectBlocks(blocks);
-  expect(blocks.map((text, i) => redactSpans(text, spans[i]!).preview)).toEqual([
+  expect(await previews(blocks)).toEqual([
     "Payment plan Basic",
     "Warning: quota exceeded",
     "Authorization: Bearer",
@@ -103,7 +111,9 @@ test("combines field context with scanner detections and returns safe redaction 
       { kind: "result", input: JSON.stringify(result) },
     ],
   ]);
-  const [action, feedback] = results[0]!;
+  const [session] = results;
+  assert.isDefined(session);
+  const [action, feedback] = session;
   expect(action?.output).toBe(
     JSON.stringify(request).replace("sample", "[REDACTED]").replace("demo_ref", "[REDACTED]"),
   );
@@ -167,9 +177,11 @@ test("scans decoded provider values and isolates malformed blocks", async () => 
     ],
     [{ kind: "text", input: cookie }],
   ]);
-  expect(results[1]![0]!.output).toBe('{"Set-Cookie":"[REDACTED]; Path=/[REDACTED]; Secure"}');
-  expect(results[0]![0]!.output).toBe('{"pageToken":"[REDACTED]"}');
-  expect(results[0]![1]!.output).not.toMatch(/example|private|123456/);
+  expect(results[1]?.[0]?.output).toBe('{"Set-Cookie":"[REDACTED]; Path=/[REDACTED]; Secure"}');
+  expect(results[0]?.[0]?.output).toBe('{"pageToken":"[REDACTED]"}');
+  const feedback = results[0]?.[1];
+  assert.isDefined(feedback);
+  expect(feedback.output).not.toMatch(/example|private|123456/);
 }, 90000);
 
 test("preserves ordinary plan names and distinguishes email links from URL login details", async () => {
@@ -194,8 +206,7 @@ test("keeps a private key inside JSON from swallowing the closing quote or diagn
 
 test("recognizes a named header split over adjacent JSON text blocks", async () => {
   const blocks = ['{"name":"Authorization",', '"value":"secret"}', "Warning: quota exceeded"];
-  const spans = await detectBlocks(blocks);
-  expect(blocks.map((text, i) => redactSpans(text, spans[i]!).preview)).toEqual([
+  expect(await previews(blocks)).toEqual([
     '{"name":"Authorization",',
     '"value":"[REDACTED]"}',
     "Warning: quota exceeded",
@@ -231,9 +242,9 @@ test("associates split credentials with the right block across non-text content"
   ];
   const blocks = resultBlocks({ content });
   expect(blocks.map(({ block }) => block)).toEqual([before, content[1], after]);
-  const matches = await detectBlocks(blocks.map(({ text }) => text));
-  expect(redactSpans(before.text, matches[0]!).preview).toBe("same");
-  expect(redactSpans(after.text, matches[2]!).preview).toBe("[REDACTED]");
+  const masked = await previews(blocks.map(({ text }) => text));
+  expect(masked[0]).toBe("same");
+  expect(masked[2]).toBe("[REDACTED]");
   expect(resultBlocks({ structuredContent: {} })).toEqual([]);
 });
 
@@ -277,8 +288,7 @@ test("empty or already masked signatures leave nearby diagnostics unchanged", as
     "/c?sig=",
     "HTTP 403 expired",
   ];
-  const spans = await detectBlocks(blocks);
-  expect(blocks.map((line, i) => redactSpans(line, spans[i]!).preview)).toEqual(blocks);
+  expect(await previews(blocks)).toEqual(blocks);
 });
 
 test("preserves Set-Cookie attributes and the redirect while keeping request cookies private", async () => {
@@ -365,12 +375,13 @@ test("the benchmark counts one location whether a mask has one reason or two", a
       { kind: "text" as const, input: "join code: ABC" + value + "1" },
     ]),
   );
-  const invitations = results.map((batch) => batch[1]!);
+  const invitations = results.map((batch) => batch[1]);
   for (const invitation of invitations) {
+    assert.isDefined(invitation);
     expect(invitation.output).toBe("join code: [REDACTED]");
     expect(invitation.detection.possible).toHaveLength(1);
   }
   // Only the four-character copy also matches inside the invitation code.
-  expect(invitations[0]!.detection.metadata).toHaveLength(1);
-  expect(invitations[1]!.detection.metadata).toHaveLength(2);
+  expect(invitations[0]?.detection.metadata).toHaveLength(1);
+  expect(invitations[1]?.detection.metadata).toHaveLength(2);
 }, 90000);

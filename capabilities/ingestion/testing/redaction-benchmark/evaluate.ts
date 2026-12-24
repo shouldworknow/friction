@@ -5,8 +5,13 @@ import type { Scenario, Target, Unit } from "./cases.ts";
 type Location = { at: string; start: number; end: number; reason: string };
 export type Result = {
   output: string;
-  detection?: { possible: readonly Location[]; metadata?: unknown };
+  detection: { possible: readonly Location[]; metadata: readonly unknown[] };
 };
+
+function validateDetection(detection: Result["detection"] | undefined) {
+  if (!Array.isArray(detection?.possible) || !Array.isArray(detection.metadata))
+    throw new Error("Incomplete detection");
+}
 
 function tally() {
   return { failed: 0, total: 0 };
@@ -57,11 +62,10 @@ function contains(values: string[], needle: string) {
 function checkPossible(
   report: Score,
   unit: Unit,
-  result: Result,
+  possible: readonly Location[],
   fields: Map<string, string>,
   name: string,
 ) {
-  const possible = result.detection?.possible ?? [];
   const matched = new Set<number>();
   for (const [j, target] of unit.checks.entries()) {
     if (target.expect !== "flag") continue;
@@ -143,6 +147,7 @@ export function score(
   for (const [i, unit] of scenario.units.entries()) {
     const response = results[i];
     if (!response) throw new Error("Missing result");
+    validateDetection(response.detection);
     const before = validate(unit);
     const after = inspectOutput(unit, response.output);
     const name = "unit " + (i + 1);
@@ -150,16 +155,9 @@ export function score(
     const retained = checkContent(report, unit.checks, before, after, outputs, name);
     check(report, "relocated", !relocated(sensitive, unit, outputs), name);
     check(report, "structure", retained && isDeepStrictEqual(before.shape, after?.shape), name);
-    checkPossible(report, unit, response, before.fields, name);
-    if (response.detection) {
-      const metadata = [JSON.stringify(response.detection)];
-      check(report, "metadata", !sensitive.some((t) => contains(metadata, t.value)), name);
-    }
+    checkPossible(report, unit, response.detection.possible, before.fields, name);
+    const metadata = [JSON.stringify(response.detection)];
+    check(report, "metadata", !sensitive.some((t) => contains(metadata, t.value)), name);
   }
-  const supported = report.metadata.total === results.length;
-  return {
-    ...report,
-    sessionPossible:
-      scenario.level === "session" && supported ? report.unnecessary.total : undefined,
-  };
+  return report;
 }

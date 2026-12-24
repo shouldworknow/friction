@@ -35,7 +35,7 @@ describe.each(files)("%s", (name) => {
   test("marks its colors with the theme's illustration roles", () => {
     const marked = [...svg.matchAll(/data-(?:fill|stroke)="([^"]*)"/gu)].map(([, role]) => role);
     expect(marked.length).toBeGreaterThan(0);
-    expect(marked.filter((role) => !roles.includes(role!))).toEqual([]);
+    expect(marked.filter((role) => !roles.includes(String(role)))).toEqual([]);
     // A color of its own would ignore the theme.
     expect(svg).not.toMatch(/\s(?:fill|stroke|stop-color)="(?!none"|url\()[^"]*"/u);
     expect(svg).not.toMatch(/\sstyle=|<style/u);
@@ -64,7 +64,7 @@ describe.each(files)("%s", (name) => {
 
   test("makes each of its ids unique where it's drawn", () => {
     const ids = [...svg.matchAll(/\bid="([^"]*)"/gu)].map(([, id]) => id);
-    expect(ids.filter((id) => !id!.includes("{id}"))).toEqual([]);
+    expect(ids.filter((id) => !String(id).includes("{id}"))).toEqual([]);
     // And refers only to its own, which the same replacement keeps in step.
     const references = [...svg.matchAll(/(?:url\(|href=")#([^)"]*)/gu)].map(
       ([, reference]) => reference,

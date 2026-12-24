@@ -110,7 +110,7 @@ type Role = (typeof roles)[number];
 const washPattern = /^color-mix\(in srgb, (\{[^}]+\}) (\d+)%, transparent\)$/u;
 const washIn = (role: Role, theme: "light" | "dark") => {
   const match = washPattern.exec(valueIn(role, theme));
-  return match && { color: resolve(match[1]!), share: Number(match[2]) / 100 };
+  return match && { color: resolve(match[1] ?? ""), share: Number(match[2]) / 100 };
 };
 const isWash = (role: Role) => washIn(role, "light") !== null;
 
@@ -236,7 +236,8 @@ describe.each(["light", "dark"] as const)("%s theme", (theme) => {
 
 /** How light a role is in dark. */
 function darkLuminance(path: string): number {
-  const role = roles.find((candidate) => candidate.path === path)!;
+  const role = roles.find((candidate) => candidate.path === path);
+  if (role === undefined) throw new Error(`No role ${path}.`);
   return luminance(resolve(valueIn(role, "dark")));
 }
 
@@ -254,9 +255,10 @@ const lookalikes = ["interpretation.text", "error.text", "error.edge", "destruct
 test.each(["light", "dark"] as const)(
   "in %s, the spark stands apart from what it could be mistaken for",
   (theme) => {
-    const [spark] = named(["spark"]);
-    const close = named(lookalikes).filter(
-      (role) => distance(resolve(valueIn(spark!, theme)), resolve(valueIn(role, theme))) < 0.12,
+    const close = named(["spark"]).flatMap((spark) =>
+      named(lookalikes).filter(
+        (role) => distance(resolve(valueIn(spark, theme)), resolve(valueIn(role, theme))) < 0.12,
+      ),
     );
     expect(close.map(({ path }) => path)).toEqual([]);
   },

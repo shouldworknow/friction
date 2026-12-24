@@ -26,7 +26,7 @@ describe.each(["icon", "favicon"])("%s.svg", (name) => {
   test("names its ids after the file", () => {
     const ids = [...svg.matchAll(/\sid="([^"]*)"/gu)].map(([, id]) => id);
     expect(ids.length).toBeGreaterThan(0);
-    expect(ids.filter((id) => !id!.startsWith(`${name}-`))).toEqual([]);
+    expect(ids.filter((id) => !String(id).startsWith(`${name}-`))).toEqual([]);
   });
 
   test("paints only with gradients it defines", () => {

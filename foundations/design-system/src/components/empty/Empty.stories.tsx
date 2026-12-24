@@ -3,7 +3,14 @@ import { FilterX, Plus } from "lucide-react";
 import { expect } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
-import { middle, resolvedColor, resolvedLength, systemColor, whenForced } from "../testing.ts";
+import {
+  middle,
+  resolvedColor,
+  resolvedLength,
+  systemColor,
+  whenForced,
+  present,
+} from "../testing.ts";
 import { Empty } from "./Empty.tsx";
 import { expectDrawingInPlace } from "./testing.ts";
 
@@ -79,7 +86,7 @@ export const NothingYet: Story = {
     );
     await expect(action.querySelector("svg")).not.toBeNull();
     // The block sits in the middle of the view.
-    const root = canvasElement.querySelector(".empty__root")!.getBoundingClientRect();
+    const root = present(canvasElement.querySelector(".empty__root")).getBoundingClientRect();
     const view = canvasElement.getBoundingClientRect();
     await expect(Math.abs(root.left - view.left - (view.right - root.right))).toBeLessThan(1);
     await expect(getComputedStyle(canvas.getByText(/first run finishes/u)).color).toBe(
@@ -200,7 +207,7 @@ export const Inline: Story = {
     await expect(canvasElement.querySelector(".empty__drawing, .empty__icon")).toBeNull();
     const title = canvas.getByText("No runs match your filters");
     const action = canvas.getByRole("button", { name: "Clear filters" });
-    const root = canvasElement.querySelector(".empty__root")!.getBoundingClientRect();
+    const root = present(canvasElement.querySelector(".empty__root")).getBoundingClientRect();
     // Words from the start, the action at the end, level with the words.
     await expect(action.getBoundingClientRect().left).toBeGreaterThan(
       title.getBoundingClientRect().right,
@@ -208,7 +215,7 @@ export const Inline: Story = {
     await expect(root.right - action.getBoundingClientRect().right).toBe(
       title.getBoundingClientRect().left - root.left,
     );
-    const words = canvasElement.querySelector(".empty__words")!;
+    const words = present(canvasElement.querySelector(".empty__words"));
     await expect(Math.abs(middle(action) - middle(words))).toBeLessThan(1);
   },
 };

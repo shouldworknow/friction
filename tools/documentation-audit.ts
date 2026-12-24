@@ -81,9 +81,12 @@ function changedFiles(root: string, main: string, head: string) {
   const fields = diff.split("\0");
   const files = [];
   for (let i = 0; i < fields.length - 1; i += 2) {
-    const [before, after] = fields[i]!.slice(1).split(" ", 2);
+    const metadata = fields[i];
+    const path = fields[i + 1];
+    if (metadata === undefined || path === undefined) throw new Error("Unexpected git diff output");
+    const [before, after] = metadata.slice(1).split(" ", 2);
     const regularOnly = isRegularOrAbsent(before) && isRegularOrAbsent(after);
-    files.push({ path: fields[i + 1]!, regularOnly });
+    files.push({ path, regularOnly });
   }
   return files;
 }

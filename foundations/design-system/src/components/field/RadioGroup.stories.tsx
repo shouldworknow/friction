@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 
 import { token } from "../../../styled-system/tokens";
-import { computedStyle, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import {
+  computedStyle,
+  resolvedColor,
+  settled,
+  systemColor,
+  whenForced,
+  present,
+} from "../testing.ts";
 import { RadioGroup } from "./RadioGroup.tsx";
 
 const meta = {
@@ -79,7 +86,9 @@ export const Disabled: Story = {
     const faded = token("opacity.disabled");
     await expect(getComputedStyle(canvas.getByText("Runs to repeat")).opacity).toBe(faded);
     for (const radio of canvas.getAllByRole("radio")) {
-      await expect(getComputedStyle(radio.closest("label")!.parentElement!).opacity).toBe(faded);
+      await expect(
+        getComputedStyle(present(present(radio.closest("label")).parentElement)).opacity,
+      ).toBe(faded);
     }
   },
 };
@@ -106,15 +115,15 @@ export const UnavailableOption: Story = {
     await userEvent.click(canvas.getByText("The 4 runs with this finding"));
     await expect(affected).not.toBeChecked();
     await expect(args.onValueChange).not.toHaveBeenCalled();
-    const label = affected.closest("label")!;
+    const label = present(affected.closest("label"));
     await expect(computedStyle(label, "opacity", "cursor")).toEqual({
       opacity: token("opacity.disabled"),
       cursor: "not-allowed",
     });
     const hint = canvas.getByText("Available once the investigation finishes.");
-    await expect(getComputedStyle(hint.parentElement!).opacity).toBe("1");
+    await expect(getComputedStyle(present(hint.parentElement)).opacity).toBe("1");
     // The other option stays available.
     const all = canvas.getByRole("radio", { name: "All 5 runs" });
-    await expect(getComputedStyle(all.closest("label")!).opacity).toBe("1");
+    await expect(getComputedStyle(present(all.closest("label"))).opacity).toBe("1");
   },
 };

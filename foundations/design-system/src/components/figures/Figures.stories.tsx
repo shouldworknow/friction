@@ -4,6 +4,7 @@ import { expect, screen, waitFor } from "storybook/test";
 import { Table } from "../table/Table.tsx";
 import { Text } from "../text/Text.tsx";
 import { Count, Duration, Time } from "./Figures.tsx";
+import { present } from "../testing.ts";
 
 /**
  * Moments, lengths of time and counts, said the same way everywhere, with
@@ -79,10 +80,10 @@ export const InATable: Story = {
               <Time value={started} shows="precise" />
             </Table.Cell>
             <Table.Cell align="end">
-              <Duration milliseconds={took!} />
+              <Duration milliseconds={present(took)} />
             </Table.Cell>
             <Table.Cell align="end">
-              <Count count={steps!} unit="step" plural="steps" />
+              <Count count={present(steps)} unit="step" plural="steps" />
             </Table.Cell>
           </Table.Row>
         ))}
@@ -92,11 +93,11 @@ export const InATable: Story = {
   play: async ({ canvas }) => {
     // Tests run in London, where January keeps UTC.
     const [time] = canvas.getAllByText("4 Jan 2027, 14:01:40");
-    await expect(time!.tagName).toBe("TIME");
+    await expect(present(time).tagName).toBe("TIME");
     await expect(time).toHaveAttribute("datetime", "2027-01-04T14:01:40.000Z");
     await expect(canvas.getByText("1 min 12 s")).toHaveAttribute("datetime", "PT1M12S");
     await expect(canvas.getByText("1 step")).toBeVisible();
-    await expect(getComputedStyle(time!).fontVariantNumeric).toBe("tabular-nums");
+    await expect(getComputedStyle(present(time)).fontVariantNumeric).toBe("tabular-nums");
   },
 };
 
@@ -116,7 +117,7 @@ export const Relative: Story = {
     </Text>
   ),
   play: async ({ canvas, userEvent, step }) => {
-    const time = canvas.getByText("3 hours ago").closest("time")!;
+    const time = present(canvas.getByText("3 hours ago").closest("time"));
     const moment = /\d{1,2} \w+ \d{4}, \d{2}:\d{2}:\d{2}/u;
     const shown = new RegExp(`^${moment.source}$`, "u");
 

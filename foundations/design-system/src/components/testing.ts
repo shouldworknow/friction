@@ -213,3 +213,9 @@ export function lefts(elements: Element[]): Set<number> {
     ),
   );
 }
+
+/** The value a test expects to be there, such as an element it looks up. */
+export function present<Value>(value: Value | null | undefined): Value {
+  if (value === null || value === undefined) throw new Error("Expected a value to be there.");
+  return value;
+}

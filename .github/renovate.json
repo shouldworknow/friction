@@ -1,7 +1,14 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["helpers:pinGitHubActionDigests"],
+  "extends": [
+    ":dependencyDashboard",
+    "helpers:pinGitHubActionDigests",
+    "security:minimumReleaseAgeNpm"
+  ],
   "semanticCommits": "enabled",
+  "toolSettings": {
+    "minimumReleaseAgeExcludeSecurityUpdates": true
+  },
   "packageRules": [
     {
       "matchManagers": ["terraform"],
@@ -13,6 +20,11 @@
       "matchUpdateTypes": ["minor", "patch", "digest", "pin", "pinDigest"],
       "groupName": "routine dependencies",
       "schedule": ["* 0-5 * * 1"]
+    },
+    {
+      "description": "Vite+ updates also need a new version and checksum in setup",
+      "matchPackageNames": ["vite-plus", "@vitest/coverage-v8"],
+      "groupName": "Vite+"
     }
   ]
 }

@@ -1,3 +1,7 @@
+import { SourcesRequest, sourcesPath, SourceFailure } from "./sources/contract.ts";
+import { manageSources } from "./sources/server.ts";
+import { ImportRequest, importPath } from "./import/contract.ts";
+import { importService } from "./import/server.ts";
 import type { Access, Developer } from "@friction/access";
 import { ByteSize, Effect, Layer, Option, Schema } from "effect";
 import {
@@ -18,14 +22,17 @@ interface Options {
   sql: SqlClient.SqlClient;
 }
 
-export function cliRoutes(options: Options) {
-  return Layer.merge(
+export const cliRoutes = Effect.fn(function* (options: Options) {
+  const imports = yield* importService();
+  return Layer.mergeAll(
     developerRoute(options, path, Operation, manageWorkspaces),
+    developerRoute(options, sourcesPath, SourcesRequest, manageSources),
+    developerRoute(options, importPath, ImportRequest, imports),
     developerRoute(options, accessPath, AccessRequest, manageAccess),
   );
-}
+});
 
-function failure(status: number, error: typeof WorkspaceFailure.Type) {
+function failure(status: number, error: typeof SourceFailure.Type) {
   return Response.jsonUnsafe({ error }, { status });
 }
 
@@ -35,6 +42,8 @@ function developerRoute<A>(
   schema: Schema.ConstraintDecoder<A>,
   handle: (input: A, developer: Developer) => Effect.Effect<unknown, unknown, SqlClient.SqlClient>,
 ) {
+  const knownFailure =
+    endpoint === sourcesPath ? Schema.is(SourceFailure) : Schema.is(WorkspaceFailure);
   return HttpRouter.add("POST", endpoint, (request) =>
     Effect.gen(function* () {
       const { headers } = request;
@@ -53,7 +62,7 @@ function developerRoute<A>(
             Effect.provideService(SqlClient.SqlClient, sql),
             Effect.match({
               onFailure: (error) =>
-                Schema.is(WorkspaceFailure)(error)
+                knownFailure(error)
                   ? failure(400, error)
                   : failure(500, "Could not access the Workspace database."),
               onSuccess: (result) =>

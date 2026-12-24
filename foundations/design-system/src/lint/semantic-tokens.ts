@@ -26,7 +26,7 @@ const measured = new Set([
 
 // Whether every CSS variable a value reads is one Base UI measures.
 function measuredOnly(value: string): boolean {
-  return [...value.matchAll(/var\(\s*--([\w-]+)/gu)].every(([, name]) => measured.has(name!));
+  return [...value.matchAll(/var\(\s*--([\w-]+)/gu)].every(([, name]) => measured.has(name ?? ""));
 }
 // Conditions that match any themed ancestor rather than the nearest one.
 const themeConditions = new Set(["_dark", "_light", "_osDark", "_osLight"]);

@@ -13,7 +13,6 @@ if (referenceBrowser === undefined) {
   if (process.env["CI"] !== undefined) {
     throw new Error("CI compares screenshots, so set FRICTION_REFERENCE_BROWSER.");
   }
-  console.info("Story screenshots go uncompared without FRICTION_REFERENCE_BROWSER.");
 }
 
 // Run every story as a test, with its accessibility checks, under the light

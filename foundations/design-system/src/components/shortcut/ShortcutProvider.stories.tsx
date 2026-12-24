@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState } from "react";
-import { expect, fn, screen, spyOn, within } from "storybook/test";
+import { expect, fn, screen, within } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
 import { Confirmation } from "../dialog/Confirmation.tsx";
@@ -10,7 +10,7 @@ import { JsonTree } from "../json/JsonTree.tsx";
 import { parseJson } from "../json/parse.ts";
 import { Inline, Stack } from "../layout/Layout.tsx";
 import { Table } from "../table/Table.tsx";
-import { keysShown, onPlatform, settled } from "../testing.ts";
+import { keysShown, onPlatform, settled, present } from "../testing.ts";
 import { ShortcutProvider } from "./ShortcutProvider.tsx";
 import { ShortcutsEverywhere, useShortcut, useShortcuts } from "./shortcuts.tsx";
 
@@ -95,7 +95,9 @@ const startOnThePage = async ({
   userEvent,
 }: Pick<Parameters<NonNullable<Story["play"]>>[0], "canvas" | "userEvent">) => {
   searched.mockClear();
-  await userEvent.click(canvas.getByRole("button", { name: "Keyboard shortcuts" }).parentElement!);
+  await userEvent.click(
+    present(canvas.getByRole("button", { name: "Keyboard shortcuts" }).parentElement),
+  );
 };
 
 /** A page with a shortcut of each kind, a field to type in and dialogs. */
@@ -157,9 +159,9 @@ export const Listed: Story = {
       .getAllByRole("heading", { level: 3 })
       .map((heading) => [
         heading.textContent,
-        within(heading.closest("section")!)
+        within(present(heading.closest("section")))
           .getAllByRole("term")
-          .map((term) => [term.textContent, keysShown(term.nextElementSibling!)]),
+          .map((term) => [term.textContent, keysShown(present(term.nextElementSibling))]),
       ]);
     await expect(sections).toEqual([
       ["On this page", [["Filter findings", ["Ctrl", "Shift", "F"]]]],
@@ -226,6 +228,9 @@ function Clash() {
   return null;
 }
 
+// The errors the page reported.
+const reported: string[] = [];
+
 /** The same keys for two shortcuts at once is a mistake, and is reported. */
 export const Clashing: Story = {
   tags: ["!dev", "!autodocs"],
@@ -238,13 +243,18 @@ export const Clashing: Story = {
     ),
   },
   beforeEach: () => {
-    const reported = spyOn(console, "error").mockImplementation(() => undefined);
-    return () => reported.mockRestore();
+    reported.length = 0;
+    // Caught before the test runner sees it, which would fail the test.
+    const catchReport = (event: ErrorEvent) => {
+      reported.push(event.error instanceof Error ? event.error.message : event.message);
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    window.addEventListener("error", catchReport, { capture: true });
+    return () => window.removeEventListener("error", catchReport, { capture: true });
   },
   play: async () => {
-    await expect(console.error).toHaveBeenCalledWith(
-      '"Mod+k" is already the shortcut for "Search".',
-    );
+    await expect(reported).toEqual(['"Mod+k" is already the shortcut for "Search".']);
   },
 };
 
@@ -262,7 +272,7 @@ export const OnAMac: Story = {
     await userEvent.keyboard("{Meta>}/{/Meta}");
     const shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
     const search = within(shortcuts).getByText("Search", { selector: "dt" });
-    await expect(keysShown(search.nextElementSibling!)).toEqual(["icon:command", "K"]);
+    await expect(keysShown(present(search.nextElementSibling))).toEqual(["icon:command", "K"]);
   },
 };
 
@@ -300,7 +310,7 @@ export const WithWhatsOnThePage: Story = {
             </Table.Row>
           </Table.Body>
         </Table.Root>
-        <JsonTree label="Response" node={parseJson('{"team": {"name": "Platform"}}')!} />
+        <JsonTree label="Response" node={present(parseJson('{"team": {"name": "Platform"}}'))} />
       </Stack>
     ),
   },

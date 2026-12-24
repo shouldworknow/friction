@@ -10,6 +10,7 @@ import {
   settled,
   systemColor,
   whenForced,
+  present,
 } from "../testing.ts";
 
 import { conceptIcons } from "../icon/concepts.ts";
@@ -122,7 +123,7 @@ export const Applied: StoryObj = {
     await expect(icon?.compareDocumentPosition(within(strength).getByText("Strength"))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    await expect(getComputedStyle(icon!).color).toBe(
+    await expect(getComputedStyle(present(icon)).color).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
     );
     const remove = canvas.getByRole("button", { name: "Remove strength filter" });
@@ -179,21 +180,21 @@ export const Adding: StoryObj = {
     await userEvent.click(canvas.getByRole("button", { name: "Filter" }));
     const adding = await opened();
     const label = adding.getByText("Run");
-    const icon = label.querySelector("svg")!;
+    const icon = present(label.querySelector("svg"));
     await waitFor(() => expect(icon).toBeVisible());
     // The icon sits over its values' checks, and the field's name over theirs.
     const value = adding.getByRole("menuitemcheckbox", { name: "Run 1" });
     const [glyph, name] = [...value.children];
-    await expect(centre(icon)).toBeCloseTo(centre(glyph!), 0);
+    await expect(centre(icon)).toBeCloseTo(centre(present(glyph)), 0);
     const words = document.createRange();
-    words.selectNodeContents(label.lastChild!);
+    words.selectNodeContents(present(label.lastChild));
     await expect(words.getBoundingClientRect().left).toBeCloseTo(
-      name!.getBoundingClientRect().left,
+      present(name).getBoundingClientRect().left,
       0,
     );
     // The same icon leads the field's filter, at the same size.
     const filter = canvas.getByRole("group", { name: "Strength filter" });
-    const strength = adding.getByText("Strength").querySelector("svg")!;
+    const strength = present(adding.getByText("Strength").querySelector("svg"));
     await expect(filter.querySelector("svg")?.innerHTML).toBe(strength.innerHTML);
     await expect(filter.querySelector("svg")?.getAttribute("width")).toBe(
       strength.getAttribute("width"),

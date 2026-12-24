@@ -25,6 +25,7 @@ import {
   resolvedColor,
   resolvedLength,
   settled,
+  present,
 } from "../testing.ts";
 import { useShortcut } from "../shortcut/shortcuts.tsx";
 import { Shell } from "./Shell.tsx";
@@ -184,22 +185,22 @@ export const Wide: Story = {
 
     await step("sets the sidebar, the main content and the pane side by side", async () => {
       const [n, m, p] = [nav, main, pane].map((region) => region.getBoundingClientRect());
-      await expect(n!.right).toBeLessThanOrEqual(m!.left);
-      await expect(m!.right).toBeLessThanOrEqual(p!.left);
+      await expect(present(n).right).toBeLessThanOrEqual(present(m).left);
+      await expect(present(m).right).toBeLessThanOrEqual(present(p).left);
     });
 
     await step("sets the header and pane apart with quiet lines in line with content", async () => {
-      const header = canvasElement.querySelector("header")!;
+      const header = present(canvasElement.querySelector("header"));
       const below = getComputedStyle(header, "::after");
       const style = getComputedStyle(header);
       await expect({ left: below.left, right: below.right }).toEqual({
         left: style.paddingLeft,
         right: style.paddingRight,
       });
-      const line = pane.closest(part("shell", "pane"))!.previousElementSibling!;
+      const line = present(present(pane.closest(part("shell", "pane"))).previousElementSibling);
       const lineBox = line.getBoundingClientRect();
       const paneBox = pane.getBoundingClientRect();
-      const paneStyle = getComputedStyle(pane.querySelector(part("shell", "paneContent"))!);
+      const paneStyle = getComputedStyle(present(pane.querySelector(part("shell", "paneContent"))));
       await expect(lineBox.top - paneBox.top).toBe(parseFloat(paneStyle.paddingTop));
       await expect(paneBox.bottom - lineBox.bottom).toBe(parseFloat(paneStyle.paddingBottom));
       // Forced colors paint every edge alike.
@@ -208,7 +209,7 @@ export const Wide: Story = {
         await expect(below.borderBottomColor).toBe(quiet);
         await expect(getComputedStyle(line).borderLeftColor).toBe(quiet);
         await expect(
-          getComputedStyle(nav.closest(part("shell", "sidebar"))!).borderRightColor,
+          getComputedStyle(present(nav.closest(part("shell", "sidebar")))).borderRightColor,
         ).toBe(resolvedColor("border.default", canvasElement));
       }
     });
@@ -276,7 +277,7 @@ export const Narrow: Story = {
     });
 
     await step("shows the sidebar's icons alone, keeping their names", async () => {
-      const rail = nav.closest<HTMLElement>(part("shell", "sidebar"))!;
+      const rail = present(nav.closest<HTMLElement>(part("shell", "sidebar")));
       await expect(`${rail.getBoundingClientRect().width}px`).toBe(
         resolvedLength("sizes.rail", canvasElement),
       );
@@ -304,14 +305,14 @@ export const Narrow: Story = {
       const link = canvas.getByRole("link", { name: "Investigations (3 items)" });
       await userEvent.hover(link);
       await waitFor(() => expect(openTooltip()).toHaveTextContent("Investigations"));
-      await expect(openTooltip()!.getBoundingClientRect().left).toBeGreaterThan(
+      await expect(present(openTooltip()).getBoundingClientRect().left).toBeGreaterThan(
         link.getBoundingClientRect().right,
       );
       await userEvent.unhover(link);
       await waitFor(() => expect(openTooltip()).toBeNull());
       await userEvent.hover(canvas.getByRole("button", { name: "Search" }));
       await waitFor(() => expect(openTooltip()).toHaveTextContent("Search"));
-      await expect(keysShown(openTooltip()!)).toEqual(["Ctrl", "K"]);
+      await expect(keysShown(present(openTooltip()))).toEqual(["Ctrl", "K"]);
       await settled();
     });
   },
@@ -369,7 +370,7 @@ export const ManyViews: Story = {
   ),
   play: async ({ canvas }) => {
     const nav = canvas.getByRole("navigation", { name: "Acme" });
-    const viewport = nav.closest<HTMLElement>(part("scrollArea", "viewport"))!;
+    const viewport = present(nav.closest<HTMLElement>(part("scrollArea", "viewport")));
     await expect(viewport).toHaveAttribute("data-overflow-y-end");
     const workspace = canvas.getByRole("button", { name: "Acme" });
     const helpButton = canvas.getByRole("button", { name: "Help" });
@@ -435,7 +436,7 @@ export const WideContentInThePane: Story = {
   play: async ({ canvas }) => {
     const pane = canvas.getByRole("complementary", { name: "Details" });
     const table = within(pane).getByRole("table", { name: "Steps" });
-    const scroller = table.parentElement!;
+    const scroller = present(table.parentElement);
     await expect(pane.scrollWidth).toBe(pane.clientWidth);
     await expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
     // The keyboard reaches it to scroll it, by its caption.
@@ -456,7 +457,7 @@ export const Widened: Story = {
   play: async ({ canvas, canvasElement, userEvent }) => {
     const label = canvas.getByText("Investigations");
     await expect(label.getBoundingClientRect().width).toBeLessThanOrEqual(1);
-    const frame = canvasElement.querySelector<HTMLElement>("[data-width]")!;
+    const frame = present(canvasElement.querySelector<HTMLElement>("[data-width]"));
     frame.style.width = "1000px";
     await waitFor(() => expect(label.getBoundingClientRect().width).toBeGreaterThan(1));
     await userEvent.hover(canvas.getByRole("link", { name: "Investigations (3 items)" }));
@@ -528,7 +529,7 @@ export const SidebarFocus: Story = {
         await expect(row).toHaveFocus();
         await expect(computedStyle(row, ...Object.keys(tint))).toEqual(tint);
         await expect(getComputedStyle(row).textDecorationLine).toBe("none");
-        const label = row.querySelector(part("sidebar-button", "label"))!;
+        const label = present(row.querySelector(part("sidebar-button", "label")));
         await expect(getComputedStyle(label).textDecorationLine).toBe(underline);
       }
     });
@@ -562,13 +563,13 @@ export const Shortcuts: Story = {
     let shortcuts = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
     await settled();
     const section = (name: string) =>
-      within(within(shortcuts).getByRole("heading", { name }).closest("section")!);
+      within(present(within(shortcuts).getByRole("heading", { name }).closest("section")));
     await expect(section("On this page").getByText("Save", { selector: "dt" })).toBeVisible();
     const everywhere = section("Everywhere");
     const search = everywhere.getByText("Search", { selector: "dt" });
-    await expect(keysShown(search.nextElementSibling!)).toEqual(["Ctrl", "K"]);
+    await expect(keysShown(present(search.nextElementSibling))).toEqual(["Ctrl", "K"]);
     const notifications = everywhere.getByText("Notifications", { selector: "dt" });
-    await expect(keysShown(notifications.nextElementSibling!)).toEqual(["F8"]);
+    await expect(keysShown(present(notifications.nextElementSibling))).toEqual(["F8"]);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 
@@ -611,7 +612,7 @@ export const WithADialog: Story = {
     await settled();
     // The backdrop covers the sidebar too, and a pointer there meets the
     // dialog's layer rather than the page.
-    const backdrop = document.querySelector(part("dialog", "backdrop"))!;
+    const backdrop = present(document.querySelector(part("dialog", "backdrop")));
     const { left, top, height } = navigation.getBoundingClientRect();
     const [x, y] = [left + 8, top + height / 2];
     const covered = backdrop.getBoundingClientRect();

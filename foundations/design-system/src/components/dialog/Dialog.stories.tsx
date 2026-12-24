@@ -14,6 +14,7 @@ import {
   settled,
   systemColor,
   whenForced,
+  present,
 } from "../testing.ts";
 import { conceptIcons } from "../icon/concepts.ts";
 import { Dialog, type DialogRootProps } from "./Dialog.tsx";
@@ -149,7 +150,7 @@ export const CompareAfterAChange: Story = {
 
       await userEvent.click(trigger);
       const dialog = await screen.findByRole("dialog");
-      await userEvent.click(dialog.parentElement!);
+      await userEvent.click(present(dialog.parentElement));
       await closed("dialog");
       await expect(start).toHaveBeenCalledOnce();
     });
@@ -202,11 +203,13 @@ export const WithFields: Story = {
     await expect(within(dialog).getByRole("textbox", { name: "What changed" })).toBeVisible();
     // The fields stand as far from the explanation as from the actions, the
     // form around them laid out as if it weren't there.
-    const form = dialog.querySelector("form")!;
-    const [header, fields, actions] = [dialog.firstElementChild!, ...form.children].map((part) =>
-      part.getBoundingClientRect(),
+    const form = present(dialog.querySelector("form"));
+    const [header, fields, actions] = [present(dialog.firstElementChild), ...form.children].map(
+      (part) => part.getBoundingClientRect(),
     );
-    await expect(fields!.top - header!.bottom).toBe(actions!.top - fields!.bottom);
+    await expect(present(fields).top - present(header).bottom).toBe(
+      present(actions).top - present(fields).bottom,
+    );
     // Corners soften with size: a dialog's most, and a field's as much as the button beside it.
     await expect(`${radius(dialog)}px`).toBe(resolvedLength("radii.xl", dialog));
     await expect(radius(within(dialog).getByRole("textbox", { name: "What changed" }))).toBe(
@@ -274,7 +277,7 @@ export const Tall: Story = {
   play: async () => {
     const dialog = await screen.findByRole("dialog", { name: "Compare after a change" });
     await settled();
-    const viewport = dialog.parentElement!;
+    const viewport = present(dialog.parentElement);
     await expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight);
     // Focus starts on Cancel, scrolled into view at the end of the dialog.
     const cancel = screen.getByRole("button", { name: "Cancel" });

@@ -2,7 +2,14 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 
 import { Reading } from "../layout/Layout.tsx";
-import { computedStyle, resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import {
+  computedStyle,
+  resolvedColor,
+  settled,
+  systemColor,
+  whenForced,
+  present,
+} from "../testing.ts";
 import { expectInvalid } from "./testing.ts";
 import { TextField } from "./TextField.tsx";
 
@@ -92,7 +99,7 @@ export const WithPrefix: Story = {
     input.blur();
     await userEvent.tab();
     await settled();
-    const group = input.parentElement!;
+    const group = present(input.parentElement);
     await expect(getComputedStyle(group).borderTopColor).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("focus.ring", canvasElement)),
     );
@@ -132,6 +139,6 @@ export const InvalidWithSuffix: Story = {
   },
   play: async ({ canvas, canvasElement }) => {
     const input = canvas.getByRole("textbox", { name: "Workspace address" });
-    await expectInvalid(input, input.parentElement!, canvasElement);
+    await expectInvalid(input, present(input.parentElement), canvasElement);
   },
 };

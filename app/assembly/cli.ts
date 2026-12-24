@@ -1,7 +1,12 @@
+import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { execute, type CliSettings } from "@friction/cli";
 import { developerAuthorization } from "../runtime/local/credentials.ts";
 import { Effect } from "effect";
+
+export const skillBundle = dirname(
+  fileURLToPath(import.meta.resolve("@friction/skills/investigate")),
+);
 
 export function assembleCli(entrypoints: string) {
   function cliSettings(directory: string, port: number, dev: boolean): CliSettings {
@@ -10,6 +15,7 @@ export function assembleCli(entrypoints: string) {
       port,
       dev,
       dataRoot,
+      skillBundle,
       cliPath: join(entrypoints, "cli.ts"),
       devPath: join(entrypoints, "dev.ts"),
       authorization: () => developerAuthorization(directory, port, dev),
@@ -30,5 +36,5 @@ export function assembleCli(entrypoints: string) {
     return execute(cliSettings(directory, port, dev), cwd, args);
   }
 
-  return { executeCli };
+  return { cliSettings, executeCli };
 }

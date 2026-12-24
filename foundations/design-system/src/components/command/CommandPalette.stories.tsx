@@ -5,7 +5,7 @@ import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
 import { conceptIcons } from "../icon/concepts.ts";
-import { closed, keysShown, part, resolvedLength, settled } from "../testing.ts";
+import { closed, keysShown, part, resolvedLength, settled, present } from "../testing.ts";
 import { type Command, type CommandGroup, CommandPalette } from "./CommandPalette.tsx";
 import { framed } from "../docs.ts";
 
@@ -202,19 +202,21 @@ export const Open: Story = {
     await expect(search.parentElement?.querySelector("svg")).not.toBeNull();
     // Nothing between the field and its results, which fade where there are
     // more to see.
-    await expect(getComputedStyle(search.parentElement!).borderBottomWidth).toBe("0px");
+    await expect(getComputedStyle(present(search.parentElement)).borderBottomWidth).toBe("0px");
     await expect(dialog.querySelector(part("scrollArea", "viewport"))).toHaveAttribute(
       "data-overflow-y-end",
     );
     // Roomy results.
-    await expect(`${options()[0]!.offsetHeight}px`).toBe(
+    await expect(`${present(options()[0]).offsetHeight}px`).toBe(
       resolvedLength("sizes.commandResult", canvasElement),
     );
     // The keys that move through it, at its foot, for the eye: assistive
     // technologies already say how to use a list of options.
-    const keys = [...dialog.querySelectorAll<HTMLElement>("[aria-hidden=true]")].find((element) =>
-      element.textContent.includes("to move"),
-    )!;
+    const keys = present(
+      [...dialog.querySelectorAll<HTMLElement>("[aria-hidden=true]")].find((element) =>
+        element.textContent.includes("to move"),
+      ),
+    );
     await expect(keysShown(keys)).toEqual([
       "icon:arrow-up",
       "icon:arrow-down",
@@ -241,7 +243,7 @@ export const WithAShortcut: Story = {
     await expect(options()).toHaveLength(1);
     // Announced with its name.
     await expect(shortcuts).toHaveAttribute("aria-keyshortcuts", "Control+/");
-    await expect(keysShown(shortcuts.lastElementChild!)).toEqual(["Ctrl", "/"]);
+    await expect(keysShown(present(shortcuts.lastElementChild))).toEqual(["Ctrl", "/"]);
     await settled();
   },
 };
@@ -263,7 +265,7 @@ export const Narrowed: Story = {
   },
 };
 
-const findings = groups[1]!.commands;
+const findings = present(groups[1]).commands;
 
 /** Finds findings whose names start with the query, a moment later, as a server might. */
 function useServerSearch(query: string) {
@@ -296,7 +298,9 @@ function SearchedOnAServer() {
         onOpenChange={setOpen}
         label="Search Acme"
         placeholder="Search or go to…"
-        groups={query.trim() === "" ? [groups[0]!] : [{ label: "Findings", commands: found }]}
+        groups={
+          query.trim() === "" ? [present(groups[0])] : [{ label: "Findings", commands: found }]
+        }
         hint="Type to search every finding, investigation and run."
         query={query}
         onQueryChange={setQuery}
@@ -388,9 +392,9 @@ export const LongNames: Story = {
   render: (args) => <CommandPalette {...args} label="Search Acme" placeholder="Search or go to…" />,
   play: async () => {
     const [option] = await screen.findAllByRole("option");
-    const name = option!.querySelector(part("commandPalette", "name"))!;
-    const within = option!.querySelector(part("commandPalette", "within"))!;
-    const row = option!.getBoundingClientRect().width;
+    const name = present(present(option).querySelector(part("commandPalette", "name")));
+    const within = present(present(option).querySelector(part("commandPalette", "within")));
+    const row = present(option).getBoundingClientRect().width;
     await expect(within.getBoundingClientRect().width).toBeLessThanOrEqual(row / 3);
     await expect(name.getBoundingClientRect().width).toBeGreaterThan(row / 2);
     await settled();

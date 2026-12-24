@@ -8,7 +8,7 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Schema } from "effect";
-import { afterEach, expect, test, vi } from "vite-plus/test";
+import { afterEach, assert, expect, test, vi } from "vite-plus/test";
 import { analysisCiting, installCodex } from "@friction/analysis/testing";
 import { run as analyzeHarbor } from "../analysis/cli.ts";
 import { investigate } from "./cli.ts";
@@ -131,10 +131,9 @@ test("retries a failed Analysis from the completed Investigation without repeati
   await expect(investigate(["--live"], dir.path)).rejects.toThrow("Codex analysis failed");
   const original = failed.invocation();
 
-  const source = join(
-    dir.path,
-    readdirSync(dir.path).find((name) => name.startsWith("investigation-"))!,
-  );
+  const investigation = readdirSync(dir.path).find((name) => name.startsWith("investigation-"));
+  assert.isDefined(investigation);
+  const source = join(dir.path, investigation);
   vi.stubEnv("FRICTION_ANTHROPIC_API_KEY", undefined);
   const retry = installCodex(dir.path);
   const args = ["--codex", "--investigation", source];

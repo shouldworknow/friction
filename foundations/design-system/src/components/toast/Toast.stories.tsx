@@ -16,6 +16,7 @@ import {
   settled,
   systemColor,
   whenForced,
+  present,
 } from "../testing.ts";
 import { timeouts, ToastProvider, type ToastOptions, useToast } from "./Toast.tsx";
 
@@ -76,7 +77,7 @@ export const Tones: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Show" }));
     const shown = await Promise.all(tones.map(({ title }) => toastNamed(title)));
     // Fanned out, so each shows in full.
-    await userEvent.hover(shown.at(-1)!);
+    await userEvent.hover(present(shown.at(-1)));
     await settled();
     for (const toast of shown) await expect(toast).toBeVisible();
     for (const { title } of tones) await expect(screen.getByText(title)).toBeVisible();
@@ -87,7 +88,7 @@ export const Tones: Story = {
       ["Warning", "warning.text", "warning.surface"],
     ] as const;
     for (const [index, toast] of shown.entries()) {
-      const [label, color, surface] = looks[index]!;
+      const [label, color, surface] = present(looks[index]);
       const icon = within(toast).getByRole("img", { name: label });
       await expect(getComputedStyle(icon).color).toBe(
         whenForced(systemColor("CanvasText"), resolvedColor(color, toast)),
@@ -97,7 +98,7 @@ export const Tones: Story = {
       );
     }
     // An action sits level with the title's first line, as the icon does.
-    const archived = shown[1]!;
+    const archived = present(shown[1]);
     const undo = within(archived).getByRole("button", { name: "Undo" });
     const title = within(archived).getByText("Investigation archived");
     await expect(Math.abs(middle(undo) - middle(title))).toBeLessThanOrEqual(1);
@@ -311,40 +312,48 @@ export const Stacked: Story = {
   play: async ({ canvas, userEvent }) => {
     const [oldest, before, newest] = await showStack({ canvas, userEvent });
     await settled();
-    const step = Number.parseFloat(resolvedLength("spacing.2", newest!));
+    const step = Number.parseFloat(resolvedLength("spacing.2", present(newest)));
     // Each peeks a step above the one in front of it, a little narrower, and
     // only the newest's words show.
-    const stacked = () => [oldest!, before!, newest!].map(box);
+    const stacked = () => [present(oldest), present(before), present(newest)].map(box);
     const [back, between, front] = stacked();
-    await expect([front!.top - between!.top, between!.top - back!.top]).toEqual([step, step]);
-    await expect(front!.width).toBeGreaterThan(between!.width);
-    await expect(between!.width).toBeGreaterThan(back!.width);
-    await expect(within(newest!).getByText("Run 3 finished")).toBeVisible();
-    await expect(within(before!).getByText("Run 2 finished")).not.toBeVisible();
+    await expect([
+      present(front).top - present(between).top,
+      present(between).top - present(back).top,
+    ]).toEqual([step, step]);
+    await expect(present(front).width).toBeGreaterThan(present(between).width);
+    await expect(present(between).width).toBeGreaterThan(present(back).width);
+    await expect(within(present(newest)).getByText("Run 3 finished")).toBeVisible();
+    await expect(within(present(before)).getByText("Run 2 finished")).not.toBeVisible();
     // The newest sits in front, where a pointer reaches it.
-    const { left, width, bottom } = front!;
-    await expect(newest!.contains(document.elementFromPoint(left + width / 2, bottom - 4))).toBe(
-      true,
-    );
+    const { left, width, bottom } = present(front);
+    await expect(
+      present(newest).contains(document.elementFromPoint(left + width / 2, bottom - 4)),
+    ).toBe(true);
 
     // Fanned out, newest at the bottom, a step apart, each in full.
-    await userEvent.hover(newest!);
+    await userEvent.hover(present(newest));
     await settled();
     const fanned = stacked();
-    await expect(fanned.map(({ width: each }) => each)).toEqual(fanned.map(() => front!.width));
+    await expect(fanned.map(({ width: each }) => each)).toEqual(
+      fanned.map(() => present(front).width),
+    );
     await expect([
-      Math.round(fanned[1]!.top - fanned[0]!.bottom),
-      Math.round(fanned[2]!.top - fanned[1]!.bottom),
+      Math.round(present(fanned[1]).top - present(fanned[0]).bottom),
+      Math.round(present(fanned[2]).top - present(fanned[1]).bottom),
     ]).toEqual([step, step]);
-    await expect(within(before!).getByText("Run 2 finished")).toBeVisible();
+    await expect(within(present(before)).getByText("Run 2 finished")).toBeVisible();
     // The gap beneath each belongs to it, so crossing it keeps the stack open.
-    const gap = document.elementFromPoint(left + width / 2, fanned[1]!.bottom + step / 2);
-    await expect(before!.contains(gap)).toBe(true);
+    const gap = document.elementFromPoint(left + width / 2, present(fanned[1]).bottom + step / 2);
+    await expect(present(before).contains(gap)).toBe(true);
 
-    await userEvent.unhover(newest!);
+    await userEvent.unhover(present(newest));
     await settled();
-    await expect(places([oldest!, before!, newest!])).toEqual(
-      [back, between, front].map((each) => ({ top: each!.top, width: each!.width })),
+    await expect(places([present(oldest), present(before), present(newest)])).toEqual(
+      [back, between, front].map((each) => ({
+        top: present(each).top,
+        width: present(each).width,
+      })),
     );
   },
 };
@@ -363,11 +372,11 @@ export const StackedFromTheKeyboard: Story = {
     const toasts = screen.getByRole("region", { name: "Notifications" });
     await expect(toasts).toHaveFocus();
     // Fanned out, each in full, and the focus edge runs the whole stack.
-    await expect(within(oldest!).getByText("Run 1 finished")).toBeVisible();
-    await expect(box(toasts).top).toBeLessThanOrEqual(box(oldest!).top);
-    await expect(box(toasts).bottom).toBeGreaterThanOrEqual(box(newest!).bottom);
+    await expect(within(present(oldest)).getByText("Run 1 finished")).toBeVisible();
+    await expect(box(toasts).top).toBeLessThanOrEqual(box(present(oldest)).top);
+    await expect(box(toasts).bottom).toBeGreaterThanOrEqual(box(present(newest)).bottom);
     // Each toast, then its button, newest first.
-    for (const toast of [newest!, before!, oldest!]) {
+    for (const toast of [present(newest), present(before), present(oldest)]) {
       await userEvent.tab();
       await expect(toast).toHaveFocus();
       await userEvent.tab();

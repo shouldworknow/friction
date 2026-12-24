@@ -3,6 +3,7 @@ import { expect, waitFor } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
 import { announcedFor, Announcer, useAnnounce } from "./Announcer.tsx";
+import { present } from "../testing.ts";
 
 const meta = {
   title: "Components/Feedback/Announcer",
@@ -28,7 +29,7 @@ export const AnnouncedAfterARefresh: Story = {
   args: { children: null },
   render: () => <Refresh />,
   play: async ({ canvas, userEvent }) => {
-    const status = document.querySelector("[role=status]")!;
+    const status = present(document.querySelector("[role=status]"));
     await expect(status).toHaveAttribute("aria-live", "polite");
     await expect(document.querySelector("[role=alert]")).toHaveAttribute("aria-live", "assertive");
 
