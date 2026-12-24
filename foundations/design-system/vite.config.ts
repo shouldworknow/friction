@@ -6,11 +6,14 @@ import { playwright } from "vite-plus/test/browser-playwright";
 import type { ToMatchScreenshotOptions } from "vite-plus/test/node";
 
 // The browser the screenshots come from: Chromium in Playwright's image, which
-// draws text the same on every machine. `vp run reference-browser` serves it,
-// and CI always uses it. Elsewhere, browsers launch here and skip comparing.
+// tools/reference-browser.ts starts, so text renders alike on any machine. CI
+// always uses it. Elsewhere, browsers launch here and skip comparing.
 const referenceBrowser = process.env["FRICTION_REFERENCE_BROWSER"];
-if (process.env["CI"] !== undefined && referenceBrowser === undefined) {
-  throw new Error("CI compares screenshots, so set FRICTION_REFERENCE_BROWSER.");
+if (referenceBrowser === undefined) {
+  if (process.env["CI"] !== undefined) {
+    throw new Error("CI compares screenshots, so set FRICTION_REFERENCE_BROWSER.");
+  }
+  console.info("Story screenshots go uncompared without FRICTION_REFERENCE_BROWSER.");
 }
 
 // Run every story as a test, with its accessibility checks, under the light
@@ -28,10 +31,6 @@ const browserFor = (
     ...(referenceBrowser !== undefined && {
       connectOptions: { wsEndpoint: referenceBrowser, exposeNetwork: "<loopback>" },
     }),
-    // Grayscale text, since subpixel text turns grayscale wherever a layer
-    // composites differently, such as while a menu opens, and screenshots
-    // would differ by a few pixels from run to run.
-    launchOptions: { args: ["--disable-lcd-text"] },
     contextOptions: {
       ...contextOptions,
       reducedMotion: "reduce",

@@ -14,5 +14,13 @@ story with an opening menu, from run to run, and grayscale text removed them.
 Playwright's server ignores a client's browser flags unless started with
 `--unsafe`, so the first attempt at grayscale text silently changed nothing.
 
+Starting it with `--unsafe` worked, but an independent review showed what it
+opened. Inside a container the server listens beyond the loopback, where it
+skips its host and origin checks, so any web page could connect, set the
+browser's flags and read the mounted checkout. The image's font configuration
+now sets grayscale text instead, the container holds only Playwright, and an
+unguessable path keeps others out.
+
 Run a new kind of check in CI before relying on it, and confirm a flag took
-effect in its output before judging what it fixes.
+effect in its output before judging what it fixes. Treat a local server as
+reachable by every page in the browser.

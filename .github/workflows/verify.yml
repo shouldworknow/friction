@@ -22,8 +22,6 @@ jobs:
     timeout-minutes: 20
     env:
       VP_HOME: ${{ github.workspace }}/.vite-plus
-      # Where the story tests find the browser their screenshots come from.
-      FRICTION_REFERENCE_BROWSER: ws://127.0.0.1:3000/
     steps:
       - name: Require a branch in this repository
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository
@@ -52,8 +50,8 @@ jobs:
           PR_TITLE: ${{ github.event.pull_request.title }}
         run: printf '%s\n' "$PR_TITLE" | vp exec commitlint
 
-      - name: Start the reference browser
-        run: vp run reference-browser --detach
+      - name: Start the browser screenshots come from
+        run: echo "FRICTION_REFERENCE_BROWSER=$(node tools/reference-browser.ts)" >> "$GITHUB_ENV"
 
       - name: Verify workspace
         run: vp run verify

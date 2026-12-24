@@ -3,20 +3,31 @@ import { createServer as createSocketServer } from "node:net";
 import { expect, test } from "vite-plus/test";
 import { answering, dockerArguments } from "./reference-browser.ts";
 
-test("serves the workspace's Playwright from the image of the same version", () => {
-  const args = dockerArguments("/repo", "1.63.0", false);
+const sources = {
+  playwright: "/repo/playwright",
+  playwrightCore: "/repo/playwright-core",
+  version: "1.63.0",
+  fonts: "/repo/tools/reference-browser.fonts.conf",
+};
+
+test("serves the workspace's Playwright, and nothing else of it, from the image of its version", () => {
+  const args = dockerArguments(sources, "/secret/");
 
   expect(args).toContain("mcr.microsoft.com/playwright:v1.63.0-noble");
-  expect(args).toContain("/repo:/workspace:ro");
-  expect(args.slice(-5)).toEqual([
-    "/workspace/node_modules/playwright/cli.js",
-    "run-server",
-    "--port=3000",
-    "--host=0.0.0.0",
-    "--unsafe",
+  expect(args.filter((arg) => arg.startsWith("--volume="))).toEqual([
+    "--volume=/repo/playwright:/reference/node_modules/playwright:ro",
+    "--volume=/repo/playwright-core:/reference/node_modules/playwright-core:ro",
+    "--volume=/repo/tools/reference-browser.fonts.conf:/etc/fonts/local.conf:ro",
   ]);
-  expect(args).not.toContain("--detach");
-  expect(dockerArguments("/repo", "1.63.0", true)).toContain("--detach");
+});
+
+test("reaches the browser only from this machine, at the path given, as in CI", () => {
+  const args = dockerArguments(sources, "/secret/");
+
+  expect(args).toContain("--publish=127.0.0.1:3000:3000");
+  expect(args).toContain("--path=/secret/");
+  expect(args).toContain("--platform=linux/amd64");
+  expect(args).not.toContain("--unsafe");
 });
 
 test("waits until the browser server answers", async () => {
