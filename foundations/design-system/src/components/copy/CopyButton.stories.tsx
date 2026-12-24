@@ -3,6 +3,7 @@ import { expect, screen, spyOn, waitFor } from "storybook/test";
 
 import { Dialog } from "../dialog/Dialog.tsx";
 import { CopyButton, resultFor } from "./CopyButton.tsx";
+import { present } from "../testing.ts";
 
 const meta = {
   title: "Components/Actions/Copy button",
@@ -20,9 +21,9 @@ export const Playground: Story = {
 };
 
 /** The shape of a button's icon, to tell a copy icon from a check or an alert. */
-const shape = (button: HTMLElement) => button.querySelector("svg")!.innerHTML;
+const shape = (button: HTMLElement) => present(button.querySelector("svg")).innerHTML;
 
-const region = (role: "status" | "alert") => document.querySelector(`[role=${role}]`)!;
+const region = (role: "status" | "alert") => present(document.querySelector(`[role=${role}]`));
 
 const wait = (milliseconds: number) =>
   new Promise((resolve) => {

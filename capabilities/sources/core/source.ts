@@ -4,11 +4,19 @@ export const SourceId = Schema.String.check(
   Schema.isPattern(/^src_[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/),
 );
 
+export function parseRecordRef(ref: string) {
+  const match = /^([^.]+)\.R([1-9]\d*)$/.exec(ref);
+  if (!match || !Schema.is(SourceId)(match[1])) return undefined;
+  const position = Number(match[2]);
+  return Number.isSafeInteger(position) ? { id: match[1], position } : undefined;
+}
+
 const text = Schema.String.check(
   Schema.makeFilter((value) => !value.includes("\0") && value.isWellFormed()),
 );
 const nonempty = text.check(Schema.isNonEmpty());
 const positive = Schema.Int.check(Schema.isGreaterThan(0));
+export const CallStatus = Schema.Literals(["completed", "failed"]);
 export const RedactionCategory = Schema.Literals(["credential", "email", "home", "omission"]);
 const provenance = {
   turn: positive,
@@ -19,8 +27,6 @@ const provenance = {
   redactions: Schema.optionalKey(
     Schema.Array(Schema.Struct({ category: RedactionCategory, reason: nonempty })),
   ),
-  // Retain developer-only metadata on Records saved before automatic masking (v9).
-  acknowledgedWarnings: Schema.optionalKey(Schema.Array(Schema.Struct({ reason: nonempty }))),
 };
 
 // Keep redacted MCP payloads as JSON text across the JS/SQL boundary. Parsing
@@ -55,7 +61,7 @@ export const RedactedRecord = Schema.Union([
     ...provenance,
     kind: Schema.Literal("feedback"),
     actionPosition: positive,
-    status: Schema.Literals(["completed", "failed"]),
+    status: CallStatus,
     payloadJson,
   }),
   Schema.Struct({

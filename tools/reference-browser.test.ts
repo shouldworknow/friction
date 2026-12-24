@@ -85,7 +85,9 @@ test("stops waiting once the browser stops", async () => {
 });
 
 // The browser the story tests use, where it's running, as in CI.
-const endpoint = process.env["FRICTION_REFERENCE_BROWSER"] || undefined;
+// Empty, as CI would set it if the launcher printed nothing, is unset.
+const { FRICTION_REFERENCE_BROWSER: given } = process.env;
+const endpoint = given === "" ? undefined : given;
 
 const upgrade = {
   connection: "Upgrade",

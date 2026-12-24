@@ -3,6 +3,7 @@ import { expect, fn } from "storybook/test";
 
 import { Reading } from "../layout/Layout.tsx";
 import { NumberField } from "./NumberField.tsx";
+import { present } from "../testing.ts";
 
 const meta = {
   title: "Components/Forms/Number field",
@@ -50,7 +51,7 @@ export const Timeout: Story = {
     await expect(args.onValueChange).toHaveBeenLastCalledWith(41);
     await userEvent.keyboard("{Alt>}{ArrowUp}{/Alt}");
     await expect(input).toHaveValue("42");
-    await expect(input.parentElement!.getBoundingClientRect().width).toBeLessThan(200);
+    await expect(present(input.parentElement).getBoundingClientRect().width).toBeLessThan(200);
   },
 };
 

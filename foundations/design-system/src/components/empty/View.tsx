@@ -85,7 +85,9 @@ export function View({ situation, layout, scene, title, description, action, det
         </p>
         {description && <p className={styles.description}>{description}</p>}
       </div>
-      {(action || detail) && <More styles={styles} action={action} detail={detail} />}
+      {(action !== undefined || detail !== undefined) && (
+        <More styles={styles} action={action} detail={detail} />
+      )}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import { parseLosslessJson } from "../../core/json.ts";
 import { redactSpans, type Detection } from "../../core/redaction/engine.ts";
 import { propagate, type DisclosureCheck, type OriginalField } from "./propagation.ts";
 
-export const redactionVersion = "14";
+export const redactionVersion = "15";
 
 type Input = { kind: "text" | "data" | "result"; input: string };
 export type Detect = (text: string) => Promise<Detection[]>;
@@ -144,8 +144,8 @@ export async function redactSession(
   { disclosure }: { disclosure?: DisclosureCheck | undefined } = {},
 ) {
   const scopes: OriginalField[][] = [];
-  const builders = inputs.map((input) => extract(input, scopes));
+  const builders = inputs.map((input) => ({ build: extract(input, scopes), kind: input.kind }));
   for (const fields of scopes) await identify(fields, detect);
   await propagate(scopes, disclosure);
-  return { records: builders.map((build, i) => renderRecord(build, inputs[i]!.kind)) };
+  return { records: builders.map(({ build, kind }) => renderRecord(build, kind)) };
 }

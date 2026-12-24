@@ -19,9 +19,12 @@ export interface ShortcutProviderProps {
 
 // Whether nothing else has a use for a key press: something on the page,
 // such as an editor, may have claimed it, or a person may be composing a
-// character, which Safari marks only with its key code.
+// character.
 const isUnclaimed = (event: KeyboardEvent) =>
-  !event.defaultPrevented && !event.isComposing && event.keyCode !== 229;
+  !event.defaultPrevented &&
+  !event.isComposing &&
+  // oxlint-disable-next-line typescript/no-deprecated -- Safari marks the key press ending a composition only with key code 229.
+  event.keyCode !== 229;
 
 /**
  * The page's shortcuts, in the layers they're within, and which a key press
@@ -43,7 +46,9 @@ function createRegistry() {
         ({ keys, layer }) => layer === entry.layer && sameKeys(keys) === sameKeys(entry.keys),
       );
       if (clash) {
-        console.error(`"${entry.keys}" is already the shortcut for "${clash.label ?? "?"}".`);
+        reportError(
+          new Error(`"${entry.keys}" is already the shortcut for "${clash.label ?? "?"}".`),
+        );
       }
       entries = [...entries, entry];
       return () => {
@@ -163,7 +168,8 @@ const merged = (rows: Row[]): Row[] =>
     [...new Set(each.flatMap(([, keys]) => keys))],
   ]);
 
-const rowsFor = (listed: Entry[]) => listed.map(({ label, keys }): Row => [label!, [keys]]);
+const rowsFor = (listed: Entry[]) =>
+  listed.flatMap(({ label, keys }): Row[] => (label === undefined ? [] : [[label, [keys]]]));
 
 // Those on this page, then those that work everywhere, leaving out either
 // with none.

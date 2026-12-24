@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempDisposableSync,
   readFileSync,
@@ -9,7 +10,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, relative, resolve } from "node:path";
 import { z } from "zod";
 
 type Files = Record<string, string>;
@@ -90,7 +91,8 @@ const workspacePackage = z.object({
   devDependencies: z.record(z.string(), z.string()).optional(),
 });
 
-// Model pnpm's package-local links, including deliberately cyclic fixtures.
+// Model pnpm's package-local links, including deliberately cyclic fixtures. A fixture
+// in the same directory as a real package can use the dependencies installed there.
 function linkWorkspacePackages(cwd: string, files: Files) {
   const packages = new Map<string, { root: string; dependencies: string[] }>();
 
@@ -106,12 +108,13 @@ function linkWorkspacePackages(cwd: string, files: Files) {
 
   for (const { root, dependencies } of packages.values()) {
     for (const name of dependencies) {
-      const target = packages.get(name);
+      const installed = resolve(relative(cwd, root), "node_modules", name);
+      const target = packages.get(name)?.root ?? (existsSync(installed) ? installed : undefined);
       if (!target) continue;
 
       const link = join(root, "node_modules", name);
       mkdirSync(dirname(link), { recursive: true });
-      symlinkSync(target.root, link, "dir");
+      symlinkSync(target, link, "dir");
     }
   }
 }

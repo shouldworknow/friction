@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { resolvedColor, systemColor, whenForced } from "../testing.ts";
+import { resolvedColor, systemColor, whenForced, present } from "../testing.ts";
 import { Progress } from "./Progress.tsx";
 
 const meta = {
@@ -17,7 +17,7 @@ export const Playground: Story = {
   args: { label: "Runs", value: 3, max: 8, valueText: "3 of 8 finished" },
 };
 
-const indicator = (canvas: HTMLElement) => canvas.querySelector(".progress__indicator")!;
+const indicator = (canvas: HTMLElement) => present(canvas.querySelector(".progress__indicator"));
 
 /**
  * How much of a task is done, in a neutral fill, and in words beside its
@@ -32,7 +32,7 @@ export const Counted: Story = {
     await expect(bar).toHaveAttribute("aria-valuetext", "3 of 8 finished");
     await expect(canvas.getByText("3 of 8 finished")).toBeVisible();
     const done = indicator(canvasElement);
-    const track = done.parentElement!;
+    const track = present(done.parentElement);
     await expect(done.getBoundingClientRect().width / track.clientWidth).toBeCloseTo(3 / 8, 2);
     // Forced colors drop the fill, so its edge shows what's done.
     await expect(getComputedStyle(done).backgroundColor).toBe(
@@ -70,9 +70,9 @@ export const NotKnownYet: Story = {
     const bar = canvas.getByRole("progressbar", { name: "Preparing runs" });
     await expect(bar).not.toHaveAttribute("aria-valuenow");
     await expect(indicator(canvasElement)).not.toBeVisible();
-    await expect(getComputedStyle(indicator(canvasElement).parentElement!).animationName).toBe(
-      "pulse",
-    );
+    await expect(
+      getComputedStyle(present(indicator(canvasElement).parentElement)).animationName,
+    ).toBe("pulse");
   },
 };
 

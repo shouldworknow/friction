@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
 import { Stack } from "../layout/Layout.tsx";
-import { resolvedColor, systemColor, whenForced } from "../testing.ts";
+import { resolvedColor, systemColor, whenForced, present } from "../testing.ts";
 import { Occurrences } from "./Occurrences.tsx";
 
 const meta = {
@@ -53,7 +53,7 @@ export const AcrossRuns: Story = {
       "Seen in no runs",
       "Seen in run 1",
     ]);
-    await expect(squares.map((runs) => runs.parentElement!.textContent)).toEqual([
+    await expect(squares.map((runs) => present(runs.parentElement).textContent)).toEqual([
       "4 of 5 runs",
       "5 of 5 runs",
       "1 of 5 runs",
@@ -62,11 +62,13 @@ export const AcrossRuns: Story = {
     ]);
     // Past ten runs, the count stands alone, and without runs there's nothing to say.
     await expect(
-      canvas.getByText("26 of 40").parentElement!.parentElement!.querySelector("svg"),
+      present(present(canvas.getByText("26 of 40").parentElement).parentElement).querySelector(
+        "svg",
+      ),
     ).toBeNull();
     await expect(canvas.getByTestId("without-runs")).toBeEmptyDOMElement();
     // Drawn in the text color, so forced colors keep the squares.
-    await expect(getComputedStyle(canvas.getAllByRole("img")[0]!).color).toBe(
+    await expect(getComputedStyle(present(canvas.getAllByRole("img")[0])).color).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("text.muted", canvasElement)),
     );
   },

@@ -3,7 +3,7 @@ import { expect, fn, waitFor } from "storybook/test";
 
 import { InRail } from "../shell/rail.ts";
 import { ShortcutProvider } from "../shortcut/ShortcutProvider.tsx";
-import { keysShown, onPlatform, openTooltip, settled } from "../testing.ts";
+import { keysShown, onPlatform, openTooltip, settled, present } from "../testing.ts";
 import { CommandPaletteTrigger } from "./CommandPaletteTrigger.tsx";
 
 const meta = {
@@ -55,8 +55,8 @@ export const InARail: Story = {
     const search = canvas.getByRole("button", { name: "Search" });
     await userEvent.hover(search);
     await waitFor(() => expect(openTooltip()).toHaveTextContent("Search"));
-    await expect(keysShown(openTooltip()!)).toEqual(["Ctrl", "K"]);
-    await expect(openTooltip()!.getBoundingClientRect().left).toBeGreaterThan(
+    await expect(keysShown(present(openTooltip()))).toEqual(["Ctrl", "K"]);
+    await expect(present(openTooltip()).getBoundingClientRect().left).toBeGreaterThan(
       search.getBoundingClientRect().right,
     );
     await settled();

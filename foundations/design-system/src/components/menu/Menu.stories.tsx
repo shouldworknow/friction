@@ -24,6 +24,7 @@ import {
   settled,
   systemColor,
   whenForced,
+  present,
 } from "../testing.ts";
 import type { Option } from "../option.ts";
 import { Menu, type MenuRootProps } from "./Menu.tsx";
@@ -277,7 +278,7 @@ export const Places: Story = {
       await expect(getComputedStyle(members).textDecorationLine).toBe("none");
       const items = screen.getAllByRole("menuitem");
       await expect(
-        lefts(items.map((item) => item.querySelector(part("menu", "label"))!)).size,
+        lefts(items.map((item) => present(item.querySelector(part("menu", "label"))))).size,
       ).toBe(1);
     });
 

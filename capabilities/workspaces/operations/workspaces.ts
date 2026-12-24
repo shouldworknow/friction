@@ -16,7 +16,6 @@ import {
 } from "../persistence/workspaces.ts";
 
 export type WorkspaceSelection = { projectKey: string } | { name: string };
-export type Workspace = { id: string; name: string };
 
 export const listWorkspaces = Effect.fn(function* (
   permission: InstallationAuthorization<"workspaces.list">,

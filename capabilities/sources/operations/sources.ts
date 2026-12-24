@@ -1,12 +1,54 @@
-import { requireDeveloper, type DeveloperAuthorization } from "@friction/access";
+import {
+  requireDeveloper,
+  type DeveloperAuthorization,
+  requireRead,
+  type ReadAuthorization,
+} from "@friction/access";
 import { lockWorkspace } from "@friction/workspaces/locks";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { query } from "../persistence/query.ts";
-import { summaries } from "../persistence/catalog.ts";
+import { discover, loadCatalog, summaries, type DiscoveryFilter } from "../persistence/catalog.ts";
+import { decodeRecord, recordsIn } from "../persistence/records.ts";
 import { deleteSource } from "../persistence/history.ts";
 import { absence } from "./history.ts";
+
+export function discoverSources(
+  permission: ReadAuthorization<"sources.list">,
+  filter: DiscoveryFilter,
+) {
+  return Effect.flatMap(requireRead(permission, "sources.list"), (workspaceId) =>
+    discover(workspaceId, filter),
+  );
+}
+
+export const sourceCatalog = Effect.fn(function* (
+  permission: DeveloperAuthorization<"sources.list">,
+  id?: string,
+) {
+  const workspaceId = yield* requireDeveloper(permission, "sources.list");
+  return yield* loadCatalog(workspaceId, id);
+});
+
+// Positions are immutable. Bound a read by the last position seen when the
+// developer opened the Source so a concurrent append cannot extend the review.
+export const readSourcePage = Effect.fn(function* (
+  permission: DeveloperAuthorization<"sources.read">,
+  id: string,
+  position: number,
+  through: number,
+) {
+  const workspaceId = yield* requireDeveloper(permission, "sources.read");
+  const rows = yield* query(
+    recordsIn(workspaceId, id)
+      .where("source_records.position", ">=", String(position))
+      .where("source_records.position", "<=", String(through))
+      .orderBy("source_records.position")
+      .limit(10),
+  );
+  return yield* Effect.forEach(rows, decodeRecord);
+});
 
 export const removeSource = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.remove">,

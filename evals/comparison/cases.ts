@@ -75,9 +75,7 @@ export function loadCase(name: Experiment) {
 }
 
 export function savedComparison(name: Experiment) {
-  // The saved Comparisons predate support for multiple assessment Claims.
-  const value = name === "itemized" ? itemized : projectCount;
-  return { ...value, assessment: [value.assessment] };
+  return name === "itemized" ? itemized : projectCount;
 }
 
 // Change only the conclusion and advice. Even the conflicting Finding stays in place.
@@ -85,7 +83,7 @@ export function misleadingComparison() {
   const saved = savedComparison("project-count");
   return {
     ...saved,
-    assessment: [{ ...saved.assessment[0]!, statement: overclaim.assessment }],
+    assessment: saved.assessment.map((claim) => ({ ...claim, statement: overclaim.assessment })),
     recommendation: { ...saved.recommendation, statement: overclaim.recommendation },
   };
 }

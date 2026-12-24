@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Reading } from "../layout/Layout.tsx";
-import { part, settled } from "../testing.ts";
+import { part, settled, present } from "../testing.ts";
 import { expectInvalid } from "./testing.ts";
 import { Combobox } from "./Combobox.tsx";
 
@@ -76,11 +76,10 @@ export const Browse: Story = {
     await settled();
     // As wide as the field's edge. Here it sits a little right of it, kept
     // off the window's edge, which the field touches.
-    const edge = canvas.getByRole("combobox").parentElement!.getBoundingClientRect();
-    const popup = screen
-      .getByRole("listbox")
-      .closest(part("menu", "popup"))!
-      .getBoundingClientRect();
+    const edge = present(canvas.getByRole("combobox").parentElement).getBoundingClientRect();
+    const popup = present(
+      screen.getByRole("listbox").closest(part("menu", "popup")),
+    ).getBoundingClientRect();
     await expect(popup.width).toBe(edge.width);
   },
 };
@@ -101,6 +100,6 @@ export const Invalid: Story = {
   args: { error: "Choose the scenario the actors should try." },
   play: async ({ canvas, canvasElement }) => {
     const input = canvas.getByRole("combobox", { name: "Scenario" });
-    await expectInvalid(input, input.parentElement!, canvasElement);
+    await expectInvalid(input, present(input.parentElement), canvasElement);
   },
 };

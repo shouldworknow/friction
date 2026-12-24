@@ -3,6 +3,7 @@ import { expect } from "storybook/test";
 
 import { Loading, Skeleton } from "./Loading.tsx";
 import { expectAnnouncedOnceNoticeable } from "./testing.ts";
+import { present } from "../testing.ts";
 
 const meta = {
   title: "Components/Feedback/Loading",
@@ -25,7 +26,7 @@ export const Findings: Story = {
 
     // It turns steadily. Every test runs with reduced motion, so this checks
     // that it stays still then: it turns once, in no time.
-    const icon = status.querySelector("span")!;
+    const icon = present(status.querySelector("span"));
     const style = getComputedStyle(icon);
     await expect(style.animationName).toBe("spin");
     await expect(matchMedia("(prefers-reduced-motion: reduce)").matches).toBe(true);
@@ -51,7 +52,7 @@ export const ListSkeleton: Story = {
     const widths = [...rows].map(
       (row) =>
         Math.round(
-          (row.firstElementChild!.getBoundingClientRect().width /
+          (present(row.firstElementChild).getBoundingClientRect().width /
             row.getBoundingClientRect().width) *
             100,
         ) / 100,

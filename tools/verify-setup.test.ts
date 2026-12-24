@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -23,8 +24,8 @@ test("reports the required and active package managers", () => {
   );
 });
 
-test("the active tools satisfy the workspace pins", async () => {
-  await expect(import("./verify-setup.ts")).resolves.toBeDefined();
+test("the active tools satisfy the workspace pins", () => {
+  expect(() => execFileSync(process.execPath, ["tools/verify-setup.ts"])).not.toThrow();
 });
 
 function checkPins(setup: string, catalog: string) {

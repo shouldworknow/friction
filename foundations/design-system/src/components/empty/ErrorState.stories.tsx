@@ -11,6 +11,7 @@ import {
   settled,
   systemColor,
   whenForced,
+  present,
 } from "../testing.ts";
 import { ErrorState } from "./ErrorState.tsx";
 import { expectDrawingInPlace } from "./testing.ts";
@@ -89,9 +90,11 @@ export const FailedToLoad: Story = {
     await expect(canvasElement.querySelector(".empty__drawing")).toBeNull();
     // Its icon, on the title's line, takes the error's color, and what
     // follows hangs on the title's edge, after it.
-    const icon = canvasElement.querySelector(".empty__icon")!;
+    const icon = present(canvasElement.querySelector(".empty__icon"));
     const title = canvas.getByText("Couldn’t load findings");
-    await expect(Math.abs(middle(icon.querySelector("svg")!) - middle(title))).toBeLessThan(1);
+    await expect(Math.abs(middle(present(icon.querySelector("svg"))) - middle(title))).toBeLessThan(
+      1,
+    );
     const edge = canvas
       .getByText(/Friction couldn’t reach its server/u)
       .getBoundingClientRect().left;
@@ -116,7 +119,7 @@ export const FailedToLoad: Story = {
     await expect(canvas.getByText(detail)).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Copy details" })).toBeVisible();
     // In a quiet panel beneath, on the same edge as the words.
-    const panel = canvasElement.querySelector<HTMLElement>(".empty__report")!;
+    const panel = present(canvasElement.querySelector<HTMLElement>(".empty__report"));
     await expect(panel.getBoundingClientRect().left).toBe(edge);
     await expect(getComputedStyle(panel).backgroundColor).toBe(
       whenForced(systemColor("Canvas"), resolvedColor("surface.sunken", canvasElement)),
@@ -164,7 +167,7 @@ export const Inline: Story = {
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvasElement.querySelector(".empty__drawing")).toBeNull();
-    const icon = canvasElement.querySelector(".empty__icon svg")!;
+    const icon = present(canvasElement.querySelector(".empty__icon svg"));
     await expect(getComputedStyle(icon).color).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("error.text", canvasElement)),
     );
@@ -176,8 +179,8 @@ export const Inline: Story = {
       title.getBoundingClientRect().right,
     );
     // Closed, its details take no space: the row's padding is even.
-    const root = canvasElement.querySelector(".empty__root")!.getBoundingClientRect();
-    const words = canvasElement.querySelector(".empty__words")!.getBoundingClientRect();
+    const root = present(canvasElement.querySelector(".empty__root")).getBoundingClientRect();
+    const words = present(canvasElement.querySelector(".empty__words")).getBoundingClientRect();
     await expect(root.bottom - words.bottom).toBe(words.top - root.top);
   },
 };

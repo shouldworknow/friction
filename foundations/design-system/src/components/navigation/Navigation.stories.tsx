@@ -9,6 +9,7 @@ import {
   settled,
   systemColor,
   whenForced,
+  present,
 } from "../testing.ts";
 import { Menu } from "../menu/Menu.tsx";
 import { InRail } from "../shell/rail.ts";
@@ -177,7 +178,7 @@ export const Help: StoryObj = {
       "Documentation",
       expect.stringMatching(/^Keyboard shortcuts/u),
     ]);
-    await userEvent.click(items[1]!);
+    await userEvent.click(present(items[1]));
     const list = await screen.findByRole("dialog", { name: "Keyboard shortcuts" });
     await waitFor(() => expect(list).toBeVisible());
     await settled();

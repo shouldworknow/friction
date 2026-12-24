@@ -3,7 +3,7 @@ import base from "@pandacss/preset-base";
 import { friction, withoutBasePatterns } from "./preset.ts";
 import { definitions, themes } from "./theme/definitions.ts";
 
-const tokens = Object.entries(friction.theme?.semanticTokens ?? {}).flatMap(
+const tokens = Object.entries(friction.theme.semanticTokens).flatMap(
   ([category, tree]: [string, object]) => definitions(tree, category),
 );
 

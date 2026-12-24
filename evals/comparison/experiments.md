@@ -30,6 +30,6 @@ The evaluator checks the packet ID, quoted Claim excerpts and cited Record IDs. 
 
 Run `vp test run evals/comparison` to check the reference observations and reviews. The [labels](cases/handoffs.json) transcribe proposed work from each PLAN in Run order, excluding alternatives and deferred issues. Each label is tied to the exact handoff by SHA-256. The checks compare it with the draft in AFTER, sum starting remaining estimates and match TURN Actions to STEP results by ID. Actions chosen together precede all their results.
 
-Each [Investigation](../../examples/harbor/records/) has five unpaired Runs of the same synthetic Scenario with Claude Haiku 4.5. The Runs predate provider request logging, so we cannot verify identical requests. We replaced provider Action IDs, removed token usage and regenerated completion manifests. The two saved Codex Comparisons used the original Records, one pass each. The evaluator presents each original assessment as a single Claim in the current array format.
+Each [Investigation](../../examples/harbor/records/) has five unpaired Runs of the same synthetic Scenario with Claude Haiku 4.5. The Runs predate provider request logging, so we cannot verify identical requests. We replaced provider Action IDs, removed token usage and regenerated completion manifests. The two saved Codex Comparisons used the original Records, one pass each. Each saved Comparison stores its original assessment as a one-element array of Claims.
 
 Use these cases to catch regressions. Use a fresh Scenario to assess generalization.

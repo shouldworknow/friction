@@ -6,7 +6,7 @@ import { Button } from "../button/Button.tsx";
 import { Stack } from "../layout/Layout.tsx";
 import { Notice } from "../notice/Notice.tsx";
 import { Table } from "../table/Table.tsx";
-import { resolvedColor, systemColor, whenForced } from "../testing.ts";
+import { resolvedColor, systemColor, whenForced, present } from "../testing.ts";
 import { Status, type StatusKind } from "./Status.tsx";
 
 const meta = {
@@ -73,7 +73,7 @@ export const InAnInvestigation: Story = {
   ),
   play: async ({ canvas, canvasElement }) => {
     const status = (run: number) => canvas.getByRole("row", { name: new RegExp(`^Run ${run} `) });
-    const said = runs.map(({ run }) => status(run).querySelector("td")!.textContent);
+    const said = runs.map(({ run }) => present(status(run).querySelector("td")).textContent);
     await expect(said).toEqual([
       "Finished in 18 steps",
       "Finished in 1 step",
@@ -85,7 +85,8 @@ export const InAnInvestigation: Story = {
     ]);
 
     // Amber marks what needs attention; being done says nothing of how it went, so stays neutral.
-    const color = (run: number) => getComputedStyle(status(run).querySelector("td > span")!).color;
+    const color = (run: number) =>
+      getComputedStyle(present(status(run).querySelector("td > span"))).color;
     await expect(color(3)).toBe(
       whenForced(systemColor("CanvasText"), resolvedColor("warning.text", canvasElement)),
     );
@@ -100,14 +101,14 @@ export const InAnInvestigation: Story = {
 
 /** The element that turns, beside the words of something under way. */
 const turning = (canvasElement: HTMLElement) =>
-  canvasElement.querySelector<HTMLElement>(".status__icon")!;
+  present(canvasElement.querySelector<HTMLElement>(".status__icon"));
 
 /** Turns once, and stays still for anyone who prefers less motion, as here. */
 async function turnsOnce(element: HTMLElement) {
   await expect(getComputedStyle(element).animationName).toBe("spin");
   const animations = element.getAnimations();
   await expect(animations).toHaveLength(1);
-  await animations[0]!.finished;
+  await present(animations[0]).finished;
   await expect(getComputedStyle(element).transform).toBe("none");
 }
 

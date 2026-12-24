@@ -1,10 +1,12 @@
-import { expect, test } from "vite-plus/test";
+import { assert, expect, test } from "vite-plus/test";
 import { redactSession } from "../operations/redaction/index.ts";
 
 const noProviders = async () => [];
 async function mask(input: string) {
   const { records } = await redactSession([{ kind: "text", input }], noProviders);
-  return records[0]!.preview;
+  const [record] = records;
+  assert.isDefined(record);
+  return record.preview;
 }
 
 test("masks credential fields in structured and embedded JSON while preserving pagination and diagnostics", async () => {

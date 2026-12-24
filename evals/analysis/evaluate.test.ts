@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { assert, expect, test } from "vite-plus/test";
 import { harbor } from "@friction/harbor/analysis";
 import sample from "@friction/harbor/sample.json" with { type: "json" };
 import curatedReview from "./cases/curated.review.json" with { type: "json" };
@@ -14,26 +14,24 @@ test("the reviewer gets one anonymous Analysis and the Investigation context, wi
   expect(prompt).toContain(JSON.stringify(harbor.records));
   expect(prompt).toContain(JSON.stringify(sample));
   expect(prompt).not.toMatch(/codex|sonnet|claude/i);
-  const instructions = prompt.split("CANDIDATE")[0]!;
+  const [instructions] = prompt.split("CANDIDATE");
   expect(instructions).toContain("commitments");
   expect(instructions).toContain("retrieval");
   expect(instructions).not.toContain("142");
 });
 
+const forecast = { statement: "Eight points of work underway.", evidence: ["R4.PLAN"] };
 const candidate = {
-  findings: [
-    {
-      title: "Uncertain forecast",
-      claims: [{ statement: "Eight points of work underway.", evidence: ["R4.PLAN"] }],
-    },
-  ],
+  findings: [{ title: "Uncertain forecast", claims: [forecast] }],
 };
 const note = { reason: "See the handoff.", evidence: ["R4.PLAN"] };
 const missed = { ...note, status: "missed", source: null };
 const source = { ref: "F1.C1", quote: "Eight points" };
 function reviewFor(input: unknown) {
+  const [header] = evaluationPrompt(input).split("\n");
+  assert.isDefined(header);
   return {
-    id: evaluationPrompt(input).split("\n")[0]!.slice("Evaluation id: ".length),
+    id: header.slice("Evaluation id: ".length),
     ambiguity: missed,
     communication: missed,
     exception: missed,
@@ -115,7 +113,8 @@ test("curation changes only the six citations and invalidates the original revie
   const copy = structuredClone(sample);
   const additions = ["R4.REF", "R1.L74-75", "R2.L74-75", "R3.L72-73", "R4.L74-75", "R5.L64-65"];
   for (const finding of copy.findings.slice(0, 2)) {
-    const claim = finding.claims[0]!;
+    const [claim] = finding.claims;
+    assert.isDefined(claim);
     claim.evidence = claim.evidence.filter((id) => !additions.includes(id));
   }
   expect(copy).toEqual(original);
@@ -153,9 +152,7 @@ test("Harbor counts detail calls separately from distinct issues", () => {
 
 test("a later occurrence of a quote can contain the whole count", () => {
   const input = {
-    findings: [
-      { title: "18 points planned, including 8 points", claims: candidate.findings[0]!.claims },
-    ],
+    findings: [{ title: "18 points planned, including 8 points", claims: [forecast] }],
   };
   const review = reviewFor(input);
   const reported = {
@@ -175,11 +172,17 @@ test.each(["R8.PLAN", "D999", "R2.L999-1000"])(
   },
 );
 
+function claimAt(analysis: typeof sample, finding: number, claim: number) {
+  const value = analysis.findings[finding]?.claims[claim];
+  assert.isDefined(value, `Missing Claim F${finding + 1}.C${claim + 1}`);
+  return value;
+}
+
 test("the same citations on different Claims leave both assertions without their full Evidence", () => {
   const misplaced = structuredClone(original);
   const writes = ["R1.L74-75", "R2.L74-75", "R3.L72-73", "R4.L74-75", "R5.L64-65"];
-  misplaced.findings[0]!.claims[0]!.evidence.push(...writes);
-  misplaced.findings[1]!.claims[0]!.evidence.push("R4.REF");
+  claimAt(misplaced, 0, 0).evidence.push(...writes);
+  claimAt(misplaced, 1, 0).evidence.push("R4.REF");
 
   const arithmetic = {
     ref: "F1.C1",
@@ -287,7 +290,7 @@ test("a reviewer who extracts manual arithmetic from a Claim must check its cita
 
 test("reusing a Claim number after changing the statement does not establish a citation change", () => {
   const revised = structuredClone(sample);
-  revised.findings[0]!.claims[0]!.statement += " The manager still had to check capacity.";
+  claimAt(revised, 0, 0).statement += " The manager still had to check capacity.";
   const after = evaluate(revised, { ...curatedReview, id: reviewFor(revised).id });
   const comparison = compareCitations(evaluate(original, originalReview), after);
   expect(comparison.matched).toBe(9);
@@ -296,7 +299,7 @@ test("reusing a Claim number after changing the statement does not establish a c
 
 test("losing the customer promise changes citations even when all five assignments remain", () => {
   const edited = structuredClone(sample);
-  const claim = edited.findings[1]!.claims[0]!;
+  const claim = claimAt(edited, 1, 0);
   claim.evidence = claim.evidence.filter((id) => id !== "D7");
   const after = evaluate(edited, { ...curatedReview, id: reviewFor(edited).id });
   expect(after.coverage.commitments?.cited).toHaveLength(5);
@@ -323,11 +326,12 @@ test("counting full estimates on a different Claim cannot supply arithmetic cove
 
 test("moving detail calls away from the retrieval Claim is visible outside the two coverage checks", () => {
   const moved = structuredClone(sample);
-  const claims = moved.findings[2]!.claims;
+  const other = claimAt(moved, 2, 0);
+  const retrieval = claimAt(moved, 2, 1);
   const detailCalls = Array.from({ length: 25 }, (_, i) => `R5.L${12 + 2 * i}-${13 + 2 * i}`);
-  expect(claims[1]!.evidence).toEqual(expect.arrayContaining(detailCalls));
-  claims[1]!.evidence = claims[1]!.evidence.filter((id) => !detailCalls.includes(id));
-  claims[0]!.evidence.push(...detailCalls);
+  expect(retrieval.evidence).toEqual(expect.arrayContaining(detailCalls));
+  retrieval.evidence = retrieval.evidence.filter((id) => !detailCalls.includes(id));
+  other.evidence.push(...detailCalls);
   const after = evaluate(moved, { ...curatedReview, id: reviewFor(moved).id });
   const before = evaluate(sample, curatedReview);
   expect(after.citations).toBe(before.citations);
@@ -338,14 +342,15 @@ test("moving detail calls away from the retrieval Claim is visible outside the t
 });
 
 test("reordering Claims preserves unique matches and skips ambiguous repetitions", () => {
-  const a = candidate.findings[0]!.claims[0]!;
-  const b = {
+  const handoff = {
     statement: "Only the fourth handoff mentioned the assumption.",
     evidence: ["R4.PLAN"],
   };
-  const first = { findings: [{ title: "Plan", claims: [a, b] }] };
+  const first = { findings: [{ title: "Plan", claims: [forecast, handoff] }] };
   const second = {
-    findings: [{ title: "Review", claims: [b, b, { ...a, evidence: ["D8", "D12"] }] }],
+    findings: [
+      { title: "Review", claims: [handoff, handoff, { ...forecast, evidence: ["D8", "D12"] }] },
+    ],
   };
   const from = evaluate(first, reviewFor(first));
   const to = evaluate(second, reviewFor(second));

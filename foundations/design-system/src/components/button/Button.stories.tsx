@@ -16,6 +16,7 @@ import {
   settled,
   systemColor,
   whenForced,
+  present,
 } from "../testing.ts";
 import { conceptIcons } from "../icon/concepts.ts";
 import { Button } from "./Button.tsx";
@@ -226,7 +227,7 @@ export const Pending: Story = {
     await expect(getComputedStyle(button).opacity).toBe("1");
     await expect(getComputedStyle(button).cursor).toBe("progress");
     await expect(button.querySelector("svg")).toHaveClass("lucide-loader-circle");
-    await expect(getComputedStyle(button.querySelector("svg")!).animationName).toBe("spin");
+    await expect(getComputedStyle(present(button.querySelector("svg"))).animationName).toBe("spin");
     await userEvent.click(button);
     await expect(args.onClick).not.toHaveBeenCalled();
     await userEvent.tab();

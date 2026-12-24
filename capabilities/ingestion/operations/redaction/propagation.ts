@@ -1,6 +1,6 @@
 import { Predicate } from "effect";
 import { resultBlocks, projectBlocks, decodeUrlPart, passcodeCopies } from "./context.ts";
-import { documents } from "./embedded.ts";
+import { documentCursor, documents, type DocumentRange } from "./embedded.ts";
 import { classify, type Detection } from "../../core/redaction/engine.ts";
 import type { FieldContext } from "../../core/redaction/fields.ts";
 
@@ -39,7 +39,8 @@ function copyOf(detection: Detection) {
 
 // Projected intervals include the source escapes. Recover their exact
 // decoded value for matching, never for public metadata.
-function decoded(value: string, depth = 0) {
+function decoded(encoded: string, depth = 0) {
+  let value = encoded;
   for (let i = 0; i < depth; i++) {
     try {
       const plain: unknown = JSON.parse('"' + value + '"');
@@ -92,19 +93,16 @@ function indexField(values: Values, { text, detections }: OriginalField) {
   }
 }
 
-type DocumentRange = { start: number; end: number };
-
 // Each pass visits matches in source order. Skip documents behind the match,
 // and allow it to cover one or more complete documents.
 function documentBoundaries(ranges: DocumentRange[]) {
-  let cursor = 0;
+  const atStart = documentCursor(ranges);
+  const atEnd = documentCursor(ranges);
   return function splitsDocument(start: number, end: number) {
-    while (cursor < ranges.length && ranges[cursor]!.end <= start) cursor++;
-    const first = ranges[cursor];
+    const first = atStart(start);
     if (first && first.start < start) return true;
-    let next = cursor;
-    while (next < ranges.length && ranges[next]!.end <= end) next++;
-    return next < ranges.length && ranges[next]!.start < end;
+    const last = atEnd(end);
+    return last !== undefined && last.start < end;
   };
 }
 
@@ -176,7 +174,11 @@ function applyCopies({ detections }: OriginalField, matches: Detection[]) {
 async function blockCopies(fields: OriginalField[], values: Values) {
   const blocks = fields.map((f) => f.text);
   const spans = projectBlocks(blocks, await copies(blocks, values));
-  fields.forEach((field, i) => applyCopies(field, spans[i]!));
+  for (const [i, field] of fields.entries()) {
+    const matches = spans[i];
+    if (!matches) throw new Error("Missing redactions for a text block");
+    applyCopies(field, matches);
+  }
 }
 
 function masked(text: string, span: Detection) {

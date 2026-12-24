@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { Effect, Exit, Layer, Scope, Schema } from "effect";
-import { executeCli } from "../entrypoints/cli.ts";
+import { assembleCli } from "../assembly/cli.ts";
 import { start } from "../assembly/server.ts";
 import { requireRead, WorkspaceRead } from "@friction/access";
 import { McpServer, Tool, Toolkit } from "effect/ai";
@@ -37,7 +37,12 @@ const registrations = McpServer.toolkit(probe).pipe(
   ),
 );
 
-export async function runtime(root: string, dev = false, tools = registrations) {
+export function probeRuntime(root: string, dev = false) {
+  return runtime(root, dev, registrations);
+}
+
+const { cliSettings, executeCli } = assembleCli(join(import.meta.dirname, "../entrypoints"));
+export async function runtime(root: string, dev = false, tools?: typeof registrations) {
   const scope = await Effect.runPromise(Scope.make());
   const close = () => Effect.runPromise(Scope.close(scope, Exit.void));
   try {
@@ -50,7 +55,13 @@ export async function runtime(root: string, dev = false, tools = registrations) 
       Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)))(
         await run("mcp", "headers", ...args),
       );
-    return { url: new URL("/mcp", url), run, headers, [Symbol.asyncDispose]: close };
+    return {
+      settings: cliSettings(database, port, dev),
+      url: new URL("/mcp", url),
+      run,
+      headers,
+      [Symbol.asyncDispose]: close,
+    };
   } catch (error) {
     await close();
     throw error;

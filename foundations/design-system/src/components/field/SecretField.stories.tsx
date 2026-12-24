@@ -4,6 +4,7 @@ import { expect, fn, spyOn, waitFor } from "storybook/test";
 import { token } from "../../../styled-system/tokens";
 import { Reading } from "../layout/Layout.tsx";
 import { SecretField } from "./SecretField.tsx";
+import { present } from "../testing.ts";
 
 const meta = {
   title: "Components/Forms/Secret field",
@@ -38,7 +39,7 @@ export const Playground: Story = {};
 export const ApiKey: Story = {
   name: "API key",
   play: async ({ args, canvas, canvasElement, userEvent }) => {
-    const input = canvasElement.querySelector("input")!;
+    const input = present(canvasElement.querySelector("input"));
     await expect(input).toHaveAccessibleName("API key");
     await expect(input).toHaveAttribute("type", "password");
     await expect(input).toHaveAttribute("autocomplete", "off");

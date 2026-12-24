@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn } from "storybook/test";
 
 import { Stack } from "../layout/Layout.tsx";
-import { resolvedColor, settled, systemColor, whenForced } from "../testing.ts";
+import { resolvedColor, settled, systemColor, whenForced, present } from "../testing.ts";
 import { Switch } from "./Switch.tsx";
 
 const meta = {
@@ -30,9 +30,9 @@ export const TurnedOnAndOff: Story = {
   name: "Turned on and off",
   play: async ({ args, canvas, canvasElement, userEvent }) => {
     const control = canvas.getByRole("switch", { name: args.label });
-    await expect(control).toHaveAccessibleDescription(args.description!);
+    await expect(control).toHaveAccessibleDescription(present(args.description));
     await expect(control).not.toBeChecked();
-    const thumb = control.firstElementChild!;
+    const thumb = present(control.firstElementChild);
     const off = thumb.getBoundingClientRect().left;
 
     await userEvent.click(canvas.getByText(args.label));
@@ -51,7 +51,7 @@ export const TurnedOnAndOff: Story = {
     await expect(control).not.toBeChecked();
 
     // Its hint lines up with its label, past the control.
-    const hint = canvas.getByText(args.description!);
+    const hint = canvas.getByText(present(args.description));
     await expect(hint.getBoundingClientRect().left).toBe(
       canvas.getByText(args.label).getBoundingClientRect().left,
     );

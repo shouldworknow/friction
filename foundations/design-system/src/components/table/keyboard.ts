@@ -60,7 +60,9 @@ function focusRow({ rows, cell, within }: Place, index: number): boolean {
 }
 
 function focusAcross({ rows, row }: Place, step: number): boolean {
-  const controls = controlsIn(rows[row]!);
+  const current = rows[row];
+  if (current === undefined) return false;
+  const controls = controlsIn(current);
   const at = controls.findIndex((control) => control === document.activeElement);
   controls[Math.max(0, Math.min(at + step, controls.length - 1))]?.focus();
   return true;
@@ -131,5 +133,5 @@ export function onRowsKeyDown(event: KeyboardEvent<HTMLTableSectionElement>, mac
   if (event.defaultPrevented && !target.matches(unavailable)) return;
   const place = placeOf(event.currentTarget, target);
   const action = actionFor(actions, event.nativeEvent, mac);
-  if (place !== undefined && action !== undefined && action(place)) event.preventDefault();
+  if (place !== undefined && action?.(place) === true) event.preventDefault();
 }

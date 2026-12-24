@@ -5,7 +5,7 @@ import { expect, fn, screen, waitFor, within } from "storybook/test";
 
 import { Menu } from "../menu/Menu.tsx";
 import { Notice } from "../notice/Notice.tsx";
-import { resolvedColor, systemColor, whenForced } from "../testing.ts";
+import { resolvedColor, systemColor, whenForced, present } from "../testing.ts";
 import { Confirmation } from "./Confirmation.tsx";
 import { framed } from "../docs.ts";
 
@@ -232,7 +232,7 @@ export const ClickOutside: Story = {
   play: async ({ userEvent }) => {
     const confirmation = await openFromTheMenu(userEvent);
     // The viewport around it, where a click dismisses a dialog.
-    await userEvent.click(confirmation.parentElement!);
+    await userEvent.click(present(confirmation.parentElement));
     await staysOpen(confirmation);
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());

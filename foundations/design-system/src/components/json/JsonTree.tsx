@@ -252,7 +252,7 @@ function briefly(node: JsonNode): string {
 
 // The start of a long value, so a preview stays short.
 function brief(source: string): string {
-  const firstLine = source.split("\\n", 1)[0]!;
+  const firstLine = source.split("\\n", 1)[0] ?? "";
   return firstLine.length > shortened.characters || firstLine !== source
     ? `${firstLine.slice(0, shortened.characters - 1)}…`
     : source;

@@ -44,7 +44,7 @@ const scrollOffset = /^scroll(Margin|Padding)/u;
  * keys, once the design system defines breakpoints, will need allowing too.
  */
 export const layoutProperties: ReadonlySet<string> = new Set([
-  ...Object.entries(base.utilities ?? {}).flatMap(([name, utility]) =>
+  ...Object.entries(base.utilities).flatMap(([name, utility]) =>
     (utility?.group !== undefined && layoutGroups.has(utility.group)) || scrollOffset.test(name)
       ? [name, ...[utility?.shorthand ?? []].flat()]
       : [],

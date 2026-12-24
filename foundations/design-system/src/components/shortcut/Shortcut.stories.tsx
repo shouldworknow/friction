@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { keysShown, middle, onPlatform } from "../testing.ts";
+import { keysShown, middle, onPlatform, present } from "../testing.ts";
 import { Shortcut, ShortcutCap } from "./Shortcut.tsx";
 
 const meta = {
@@ -25,7 +25,10 @@ export const OnWindows: Story = {
   name: "On Windows",
   play: async ({ canvas, canvasElement }) => {
     await expect(caps(canvasElement).map((cap) => cap.textContent)).toEqual(["Ctrl", "Shift", "P"]);
-    await expect(caps(canvasElement)[0]!.parentElement).toHaveAttribute("aria-hidden", "true");
+    await expect(present(caps(canvasElement)[0]).parentElement).toHaveAttribute(
+      "aria-hidden",
+      "true",
+    );
     await expect(canvas.getByText("Control Shift P")).toBeInTheDocument();
   },
 };
@@ -43,7 +46,10 @@ export const OnAMac: Story = {
     await expect(canvas.getByText("Shift Command P")).toBeInTheDocument();
     // Every key on one line, with its symbol level with the letter.
     await expect(new Set(caps(canvasElement).map(middle)).size).toBe(1);
-    await expect(middle(shift!.querySelector("svg")!)).toBeCloseTo(middle(shift!), 0);
+    await expect(middle(present(present(shift).querySelector("svg")))).toBeCloseTo(
+      middle(present(shift)),
+      0,
+    );
   },
 };
 
@@ -57,7 +63,7 @@ export const OnACap: Story = {
   tags: ["!autodocs"],
   render: (args) => <ShortcutCap {...args} />,
   play: async ({ canvasElement }) => {
-    const shown = canvasElement.querySelector<HTMLElement>("kbd > span")!;
+    const shown = present(canvasElement.querySelector<HTMLElement>("kbd > span"));
     await expect(getComputedStyle(shown).borderTopWidth).toBe("1px");
     await expect(keysShown(canvasElement)).toEqual(["Ctrl", "Shift", "P"]);
   },
@@ -72,6 +78,6 @@ export const Decorative: Story = {
   play: async ({ canvasElement }) => {
     const [escape] = caps(canvasElement);
     await expect(escape).toHaveTextContent("Esc");
-    await expect(escape!.parentElement).toHaveAttribute("aria-hidden", "true");
+    await expect(present(escape).parentElement).toHaveAttribute("aria-hidden", "true");
   },
 };

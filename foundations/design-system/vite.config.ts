@@ -8,12 +8,13 @@ import type { ToMatchScreenshotOptions } from "vite-plus/test/node";
 // The browser the screenshots come from: Chromium in Playwright's image, which
 // tools/reference-browser.ts starts, so text renders as it does in CI, which
 // always uses it. Elsewhere, browsers launch here and skip comparing.
-const referenceBrowser = process.env["FRICTION_REFERENCE_BROWSER"] || undefined;
+// Empty, as CI would set it if the launcher printed nothing, is unset.
+const { FRICTION_REFERENCE_BROWSER: given } = process.env;
+const referenceBrowser = given === "" ? undefined : given;
 if (referenceBrowser === undefined) {
   if (process.env["GITHUB_ACTIONS"] === "true") {
     throw new Error("CI compares screenshots, so set FRICTION_REFERENCE_BROWSER.");
   }
-  console.info("Story screenshots go uncompared without FRICTION_REFERENCE_BROWSER.");
 }
 
 // Run every story as a test, with its accessibility checks, under the light

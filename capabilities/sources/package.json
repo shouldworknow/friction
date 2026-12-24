@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./ai": "./ai/index.ts",
     "./core": "./core/index.ts",
     "./changes": "./operations/changes.ts",
     "./schema": "./persistence/schema.ts",

@@ -3,7 +3,7 @@ import { expect } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
 import { Stack } from "../layout/Layout.tsx";
-import { computedStyle, resolvedColor, systemColor, whenForced } from "../testing.ts";
+import { computedStyle, resolvedColor, systemColor, whenForced, present } from "../testing.ts";
 import { Notice, type NoticeTone } from "./Notice.tsx";
 
 const meta = {
@@ -53,7 +53,7 @@ async function toned(root: HTMLElement, tone: NoticeTone, within: HTMLElement) {
       },
     ),
   );
-  await expect(getComputedStyle(root.querySelector("svg")!).color).toBe(
+  await expect(getComputedStyle(present(root.querySelector("svg"))).color).toBe(
     whenForced(systemColor("CanvasText"), resolvedColor(icons[tone], within)),
   );
 }
@@ -92,7 +92,8 @@ export const Tones: Story = {
   ),
   play: async ({ canvas, canvasElement }) => {
     // Each says its tone in words too, in the name of its icon.
-    const notice = (tone: string) => canvas.getByRole("img", { name: tone }).closest("div")!;
+    const notice = (tone: string) =>
+      present(canvas.getByRole("img", { name: tone }).closest("div"));
     const notices = {
       neutral: notice("Note"),
       success: notice("Success"),

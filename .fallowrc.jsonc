@@ -1,5 +1,9 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
+  // Harbor clients start this executable by path.
+  "entry": ["examples/harbor/server/src/stdio.ts"],
+  // Kysely generates the full declaration file. db:check verifies its contents.
+  "ignoreExports": [{ "file": "capabilities/*/persistence/database.d.ts", "exports": ["*"] }],
   "rules": { "require-suppression-reason": "error" },
   // Lint limits cyclomatic complexity, nesting and function length.
   "health": {

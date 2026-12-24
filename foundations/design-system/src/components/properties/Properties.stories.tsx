@@ -4,7 +4,7 @@ import { expect } from "storybook/test";
 import { Count, Duration } from "../figures/Figures.tsx";
 import { Reading } from "../layout/Layout.tsx";
 import { Properties } from "./Properties.tsx";
-import { lefts } from "../testing.ts";
+import { lefts, present } from "../testing.ts";
 
 const meta = {
   title: "Components/Data/Properties",
@@ -60,11 +60,11 @@ export const ActorConfiguration: StoryObj = {
     // Labels in one column, values in the next.
     await expect(lefts(labels).size).toBe(1);
     await expect(lefts(values).size).toBe(1);
-    await expect(values[0]!.getBoundingClientRect().left).toBeGreaterThan(
-      labels[3]!.getBoundingClientRect().right,
+    await expect(present(values[0]).getBoundingClientRect().left).toBeGreaterThan(
+      present(labels[3]).getBoundingClientRect().right,
     );
     // The instructions wrap beside their label, rather than beneath it.
-    const instructions = values[3]!;
+    const instructions = present(values[3]);
     await expect(instructions.getBoundingClientRect().height).toBeGreaterThan(
       Number.parseFloat(getComputedStyle(instructions).lineHeight),
     );

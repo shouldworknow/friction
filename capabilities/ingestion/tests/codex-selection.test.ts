@@ -1,7 +1,7 @@
 import { mkdirSync, mkdtempDisposableSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "vite-plus/test";
+import { expect, test, vi } from "vite-plus/test";
 import { CodexSelectionError, readCodexTranscript } from "../integrations/codex-selection.ts";
 
 const sessionId = "019ae9bb-c725-73fc-9d79-eab51264b182";
@@ -39,6 +39,17 @@ function rollout(home: string, day = "21") {
   mkdirSync(directory, { recursive: true });
   return join(directory, `rollout-2026-12-${day}T08-00-00-${sessionId}.jsonl`);
 }
+
+test("an empty CODEX_HOME still uses the default session directory", async ({ onTestFinished }) => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+  vi.stubEnv("HOME", data.path);
+  vi.stubEnv("CODEX_HOME", "");
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+  });
+  writeFileSync(rollout(join(data.path, ".codex")), transcript);
+  await expect(readCodexTranscript({ sessionId })).resolves.toBe(transcript);
+});
 
 test("locates just the selected rollout in the Codex home by exact session ID", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
