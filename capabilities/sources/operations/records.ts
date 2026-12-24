@@ -2,12 +2,12 @@ import { requireRead, type ReadAuthorization } from "@friction/access";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { headers, load } from "../persistence/records.ts";
+import { fillPage } from "../core/page.ts";
 import { searchRecord } from "../core/record-search.ts";
 import type { RedactedRecord } from "../core/source.ts";
 import {
   citationsIn,
   type Citation,
-  type RecordPage,
   type Selected,
   indexRecords,
   matches,
@@ -50,7 +50,7 @@ const readPage = Effect.fn(function* (
   yield* checkContentOffset(workspaceId, selected, filter);
 
   const offset = filter.offset ?? 0;
-  const records = yield* fillPage(workspaceId, selected.slice(offset, offset + 20), filter);
+  const records = yield* presentPage(workspaceId, selected.slice(offset, offset + 20), filter);
 
   const next = offset + records.length;
   return {
@@ -120,20 +120,18 @@ const checkContentOffset = Effect.fn(function* (
   yield* present(cited, yield* load(workspaceId, [cited]), filter);
 });
 
-const fillPage = Effect.fn(function* (workspaceId: string, items: Selected[], filter: ReadFilter) {
+const presentPage = Effect.fn(function* (
+  workspaceId: string,
+  items: Selected[],
+  filter: ReadFilter,
+) {
   const available = items.filter((item) => "sourceId" in item);
   const contents = yield* load(workspaceId, available);
 
-  const records: (typeof RecordPage.Type.records)[number][] = [];
-  let bytes = 0;
-  for (const item of items) {
-    const record = "unavailable" in item ? item : yield* present(item, contents, filter);
-    bytes += Buffer.byteLength(JSON.stringify(record));
-    // Always advance, even if an unusually long tool name fills the page.
-    if (records.length && bytes > 16_000) break;
-    records.push(record);
-  }
-  return records;
+  const records = [];
+  for (const item of items)
+    records.push("unavailable" in item ? item : yield* present(item, contents, filter));
+  return fillPage(records, 16_000);
 });
 
 const present = Effect.fn(function* (
