@@ -42,7 +42,7 @@ export const previewSource = Effect.fn(function* (
         clients: destination.grants.map((grant) => grant.client),
         outcome: change.outcome,
         added: change.added,
-        sourceId: change.existing?.id ?? null,
+        sourceId: change.outcome === "created" ? null : change.source.id,
         disclosureRefs,
         [confirmation]: { session, selection: { ...selection }, destination, change },
       } as const;
