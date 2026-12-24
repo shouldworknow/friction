@@ -3,7 +3,10 @@ import { resolveWorkspace } from "@friction/workspaces";
 import { Effect } from "effect";
 import type { AccessRequest } from "./contract.ts";
 
-export const manageAccess = Effect.fn(function* (request: AccessRequest, developer: Developer) {
+export const manageAccess = Effect.fn(function* (
+  request: typeof AccessRequest.Type,
+  developer: Developer,
+) {
   const workspace = yield* resolveWorkspace(
     developer.installation("workspaces.resolve"),
     request.selection,

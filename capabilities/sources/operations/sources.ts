@@ -4,7 +4,7 @@ import {
   requireRead,
   type ReadAuthorization,
 } from "@friction/access";
-import { lockWorkspace } from "@friction/workspaces/locks";
+import { lockSelection } from "@friction/workspaces/locks";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -60,7 +60,7 @@ export const removeSource = Effect.fn(function* (
     Effect.gen(function* () {
       const workspaceId = yield* requireDeveloper(permission, "sources.remove");
       const changed = "The Workspace or Source changed. Review it again before removing it.";
-      if (!(yield* lockWorkspace(workspaceId, expected.selection)))
+      if (!(yield* lockSelection(workspaceId, expected.selection)))
         return yield* Effect.fail(changed);
       // A reimport gets a new ID. Only an append can change this Source in place.
       const [current] = yield* query(summaries(workspaceId).where("id", "=", id));

@@ -84,7 +84,7 @@ export async function openDatabase() {
       preview: (
         input: SourceImport,
         {
-          selection = { name },
+          selection = { type: "name", name },
           matches = nothingExposed,
         }: { selection?: WorkspaceSelection; matches?: Parameters<typeof previewSource>[3] } = {},
       ) => run(previewSource(authorizeImport(), selection, input, matches)),
@@ -92,7 +92,7 @@ export async function openDatabase() {
         run(confirmSource(authorizeImport(), preview)),
       remove: (
         source: { id: string; recordCount: number },
-        selection: WorkspaceSelection = { name },
+        selection: WorkspaceSelection = { type: "name", name },
       ) =>
         run(
           removeSource(developer.authorize("sources.remove", id), source.id, {

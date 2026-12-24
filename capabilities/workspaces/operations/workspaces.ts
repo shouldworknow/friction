@@ -4,7 +4,7 @@ import {
   type DeveloperAuthorization,
   type InstallationAuthorization,
 } from "@friction/access";
-import { Effect } from "effect";
+import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
 import {
   associate,
@@ -15,7 +15,9 @@ import {
   serializeProjectLinks,
 } from "../persistence/workspaces.ts";
 
-export type WorkspaceSelection = { projectKey: string } | { name: string };
+export type WorkspaceSelection =
+  | { type: "project"; projectKey: string }
+  | { type: "name"; name: string };
 
 export const listWorkspaces = Effect.fn(function* (
   permission: InstallationAuthorization<"workspaces.list">,
@@ -61,17 +63,26 @@ export const resolveWorkspace = Effect.fn(function* (
   return yield* lookup(selection);
 });
 
-export const lookup = Effect.fn(function* (selection: WorkspaceSelection) {
-  if ("name" in selection) {
-    const name = yield* workspaceName(selection.name);
-    const [workspace] = yield* findWorkspace("name", name);
-    if (!workspace) return yield* Effect.fail({ kind: "WorkspaceUnknown", name } as const);
-    return workspace;
-  }
-  const [workspace] = yield* linkedWorkspace(selection.projectKey);
+const lookupProject = Effect.fn(function* (projectKey: string) {
+  const [workspace] = yield* linkedWorkspace(projectKey);
   if (!workspace) return yield* Effect.fail({ kind: "ProjectUnlinked" } as const);
   return workspace;
 });
+
+const lookupName = Effect.fn(function* (input: string) {
+  const name = yield* workspaceName(input);
+  const [workspace] = yield* findWorkspace("name", name);
+  if (!workspace) return yield* Effect.fail({ kind: "WorkspaceUnknown", name } as const);
+  return workspace;
+});
+
+export const lookup = (selection: WorkspaceSelection) =>
+  Match.value(selection).pipe(
+    Match.discriminatorsExhaustive("type")({
+      project: ({ projectKey }) => lookupProject(projectKey),
+      name: ({ name }) => lookupName(name),
+    }),
+  );
 
 export const initializeWorkspace = Effect.fn(function* (
   permission: InstallationAuthorization<"workspaces.initialize">,
