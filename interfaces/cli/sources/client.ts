@@ -77,7 +77,7 @@ const show = Effect.fn(function* (
 ) {
   const { id, recordCount } = details.source;
   const through = citation ?? recordCount;
-  let output = heading(details);
+  const output = [heading(details)];
   let position = citation ?? 1;
   while (position <= through) {
     const data = yield* requestSources(settings, {
@@ -89,23 +89,22 @@ const show = Effect.fn(function* (
     });
     const page = yield* Schema.decodeUnknownEffect(SourcePage)(data);
     const records = page.map(({ record, ...metadata }) => ({ ...record, ...metadata }));
-    if (output) output += "\n\n";
     if (!ask) {
-      output += displayRecords(position, records);
+      output.push(displayRecords(position, records));
       position += page.length;
       continue;
     }
     const screens = recordScreens(position, records);
     position += page.length;
     for (const [index, screen] of screens.entries()) {
-      output += screen.text;
+      output.push(screen.text);
       if (position > through && index === screens.length - 1) continue;
-      const answer = yield* ask(output + "\n\n[n]ext · [Enter] close\n");
+      const answer = yield* ask(output.join("\n\n") + "\n\n[n]ext · [Enter] close\n");
       if (!["n", "next"].includes(answer.trim().toLowerCase())) return "Closed Source " + id + ".";
-      output = "";
+      output.length = 0;
     }
   }
-  return output;
+  return output.join("\n\n");
 });
 
 const remove = Effect.fn(function* (
