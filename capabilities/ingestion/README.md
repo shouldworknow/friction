@@ -20,6 +20,6 @@ Masking is best effort. Review the additions and the Workspace's active grants b
 
 ## Review and storage
 
-Inspection returns only masked additions. An active preview expires after ten minutes of inactivity. Confirmation consumes it and asks [Sources](../../docs/codebase.md#workspace-data-and-access) to recheck the destination and saved history. Changes to the transcript after preview require another import.
+Inspection returns only masked additions. An active preview expires after ten minutes of inactivity. Confirmation consumes it and asks [Sources](../../docs/engineering/codebase.md#workspace-data-and-access) to recheck the destination and saved history. Changes to the transcript after preview require another import.
 
 Run `vp test run capabilities/ingestion app/tests/codex-import.test.ts` to exercise masking and persistence. Use the [redaction benchmark](testing/redaction-benchmark/README.md) to inspect detection and Evidence preservation separately.

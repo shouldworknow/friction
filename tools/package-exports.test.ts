@@ -117,7 +117,7 @@ function checkCapabilityExport(file: string, subpath: string, target: string) {
   }
   const pattern = entries.get(subpath);
   if (!pattern || !matchesGlob(target, pattern)) {
-    throw new Error(`Invalid export ${subpath} → ${target}. See docs/codebase.md.`);
+    throw new Error(`Invalid export ${subpath} → ${target}. See docs/engineering/codebase.md.`);
   }
 }
 

@@ -34,7 +34,7 @@ test("accepts valid links, anchors, duplicate headings, reachability and observa
       "# Not a heading",
       "```",
     ].join("\n"),
-    "AGENTS.md": "Read [B](docs/b.md) and [obs](docs/observations/2026-12-19-example.md).",
+    "AGENTS.md": "Read [B](docs/b.md) and [obs](.agents/observations/2026-12-19-example.md).",
     "docs/a.md": [
       "# A",
       "## Section",
@@ -44,7 +44,7 @@ test("accepts valid links, anchors, duplicate headings, reachability and observa
       "## `Backtick`",
     ].join("\n"),
     "docs/b.md": "# B\nSee [entry](../README.md) and [self](#b).",
-    "docs/observations/2026-12-19-example.md": "# Observation\nValid.",
+    ".agents/observations/2026-12-19-example.md": "# Observation\nValid.",
   });
 
   expect(issues).toEqual([]);
@@ -116,13 +116,13 @@ test("reports observation files without a YYYY-MM-DD-topic.md name", () => {
   const issues = check({
     "README.md": "# Friction\n",
     "AGENTS.md": "# Agents\n",
-    "docs/observations/undated-note.md": "# Note\n",
+    ".agents/observations/undated-note.md": "# Note\n",
   });
 
   expect(issues).toEqual([
     {
       rule: "docs/observation-name",
-      file: "docs/observations/undated-note.md",
+      file: ".agents/observations/undated-note.md",
       message:
         "Use YYYY-MM-DD-<topic>.md with lowercase words or digits separated by hyphens, e.g. 2026-12-19-api-errors.md.",
     },
@@ -206,10 +206,10 @@ test("a directory link needs a file that would survive a fresh checkout", () => 
   using repo = mkdtempDisposableSync(join(tmpdir(), "friction-docs-"));
   const cwd = repo.path;
   execFileSync("git", ["init", "--quiet"], { cwd });
-  const dir = join(cwd, "docs/observations");
+  const dir = join(cwd, ".agents/observations");
   mkdirSync(dir, { recursive: true });
   const note = join(dir, "2026-12-19-example.md");
-  writeFileSync(join(cwd, "README.md"), "[Notes](docs/observations/)");
+  writeFileSync(join(cwd, "README.md"), "[Notes](.agents/observations/)");
   writeFileSync(note, "# Example");
 
   expect(checkRepositoryDocs(cwd)).toEqual([]);

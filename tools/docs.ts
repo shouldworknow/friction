@@ -33,7 +33,8 @@ type ResolvedTarget = {
   readonly anchor: string | undefined;
 };
 
-const observationPattern = /^docs\/observations\/\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
+const observationPattern =
+  /^\.agents\/observations\/\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 const entryPoints = ["README.md", "AGENTS.md"] as const;
 // Agents load this file for every task. Raising the limit needs a person's agreement.
 const agentsWordLimit = 300;
@@ -154,7 +155,7 @@ function agentsLengthIssues({ documents }: Repository): DocIssue[] {
     {
       rule: "docs/agents-length",
       file: "AGENTS.md",
-      message: `${words} words, above the limit of ${agentsWordLimit}. Move what only some tasks need to its own home, listed in docs/development.md#write-documentation. Raising the limit needs a person's agreement.`,
+      message: `${words} words, above the limit of ${agentsWordLimit}. Move what only some tasks need to its own home, listed in docs/engineering/development.md#write-documentation. Raising the limit needs a person's agreement.`,
     },
   ];
 }
@@ -170,7 +171,7 @@ export function checkRepositoryDocs(root = process.cwd()): DocIssue[] {
       if (issue) issues.push(issue);
     }
 
-    if (file.startsWith("docs/observations/")) {
+    if (file.startsWith(".agents/observations/")) {
       if (!observationPattern.test(file)) {
         issues.push({
           rule: "docs/observation-name",

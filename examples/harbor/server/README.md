@@ -1,8 +1,8 @@
 # Harbor MCP server
 
-Harbor is the local project management MCP server for Friction’s [cycle planning experiment](../../../docs/prototype.md).
+Harbor is the local project management MCP server for Friction’s [cycle planning experiment](../../../docs/product/prototype.md).
 
-After [setting up the checkout](../../../docs/development.md#set-up-a-checkout), configure an MCP client to launch the server over stdio from the repository root.
+After [setting up the checkout](../../../docs/engineering/development.md#set-up-a-checkout), configure an MCP client to launch the server over stdio from the repository root.
 
 ```sh
 node examples/harbor/server/src/stdio.ts
