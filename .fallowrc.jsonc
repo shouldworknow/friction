@@ -42,6 +42,8 @@
       },
     ],
   },
+  // The design system's browser tests can't load mutated files.
+  "mutation": { "runnerProjects": ["unit"] },
   "duplicates": {
     "minTokens": 50,
     "minLines": 5,

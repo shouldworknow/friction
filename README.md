@@ -4,15 +4,15 @@ Software can pass every test and still get in your way.
 
 Friction aims to help developers understand and improve how humans and AI agents experience software.
 
-The [first prototype](docs/prototype.md) explores how AI agents experience MCP servers.
+The [first prototype](docs/product/prototype.md) explores how AI agents experience MCP servers.
 
-See also [Product vision](docs/product.md), [Engineering principles](docs/engineering.md) and [Apache 2.0](LICENSE).
+The [documentation](docs/README.md) covers the product, the engineering and the decisions behind both. Friction is licensed under [Apache 2.0](LICENSE).
 
 ## Development
 
 Run `./setup` from the repository root. If it installs Vite+ locally, run `source .vite-plus/env` in each new shell. Check the workspace with `vp run verify`.
 
-See the [development guide](docs/development.md) for prerequisites, Git hooks and focused checks.
+See the [development guide](docs/engineering/development.md) for prerequisites, Git hooks and focused checks.
 
 ## Try the local app
 

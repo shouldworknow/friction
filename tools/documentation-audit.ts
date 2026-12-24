@@ -44,6 +44,7 @@ function validateRoutineChanges(root: string, request: typeof github) {
 }
 
 function routinePath(path: string) {
+  if (/^\.agents\/observations\/[^/]+\.md$/.test(path)) return true;
   const parts = path.split("/");
   if (parts.some((part) => part.startsWith("."))) return false;
   const name = parts.at(-1);

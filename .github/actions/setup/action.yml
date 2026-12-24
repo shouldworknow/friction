@@ -1,0 +1,14 @@
+name: Set up workspace
+description: Install the toolchain and dependencies, and put vp on the path. Check out the repository first.
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        VP_GIT_HOOKS: "0"
+        VP_HOME: ${{ github.workspace }}/.vite-plus
+      run: |
+        ./setup
+        echo "VP_HOME=$VP_HOME" >> "$GITHUB_ENV"
+        echo "$VP_HOME/bin" >> "$GITHUB_PATH"

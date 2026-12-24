@@ -20,7 +20,7 @@ vp test run evals/investigation
 node evals/investigation/cli.ts
 ```
 
-Run from the repository root after [setup](../../docs/development.md). Both commands work without model calls. The CLI starts a disposable local Friction instance per case, imports synthetic Codex sessions, grants read access and retrieves all pages through MCP. It stops if any Source is missing or a full Record needs a continuation. Each case must fit in the transcript condition's context.
+Run from the repository root after [setup](../../docs/engineering/development.md). Both commands work without model calls. The CLI starts a disposable local Friction instance per case, imports synthetic Codex sessions, grants read access and retrieves all pages through MCP. It stops if any Source is missing or a full Record needs a continuation. Each case must fit in the transcript condition's context.
 
 Live runs spend Codex allowance. Start with one group of four, or run all eight cases three times for 96 answers. Each invocation has a two-minute timeout. A failure stops subsequent groups and keeps completed answers in the printed directory.
 

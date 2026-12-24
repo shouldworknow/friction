@@ -4,7 +4,7 @@ Harbor is an example project management system. Friction investigates how agents
 
 ## Explore the saved reports
 
-[Set up the checkout](../../docs/development.md#set-up-a-checkout), then run either command from the repository root. Both work offline and print a local report URL.
+[Set up the checkout](../../docs/engineering/development.md#set-up-a-checkout), then run either command from the repository root. Both work offline and print a local report URL.
 
 - `vp run analyze` generates a report from the [saved Analysis](analysis/sample.json) of five Runs.
 - `vp run compare` generates a [Comparison](analysis/comparison.sample.json) report showing how plans changed when Harbor exposed remaining estimates.
@@ -17,7 +17,7 @@ Both reports use curated Codex results. The saved Analysis preserves the origina
 
 ## Run a live Investigation
 
-Sign in to the Codex CLI and set `FRICTION_ANTHROPIC_API_KEY`. If you use [fnox](../../docs/development.md#use-a-local-secret-across-worktrees), prefix the command with `fnox exec --`.
+Sign in to the Codex CLI and set `FRICTION_ANTHROPIC_API_KEY`. If you use [fnox](../../docs/engineering/development.md#use-a-local-secret-across-worktrees), prefix the command with `fnox exec --`.
 
 Run `vp run investigate --live` for one Run. Add `--five` for five independent Runs and one Analysis. Both options use **paid Anthropic requests** and your Codex allowance. Use only the bundled synthetic Scenario.
 

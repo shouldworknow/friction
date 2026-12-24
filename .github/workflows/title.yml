@@ -1,0 +1,34 @@
+# Separate from CI, so editing a pull request doesn't run every test again.
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: title-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  title:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup
+
+      - name: Check PR title
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        # The queue's commit has the title, followed by the pull request's number.
+        run: |
+          title=${PR_TITLE:-$(git log -1 --format=%s | sed 's/ (#[0-9]*)$//')}
+          printf '%s\n' "$title" | vp exec commitlint

@@ -1,0 +1,64 @@
+# End-to-end prototype
+
+This is the plan for the first end-to-end prototype. Today only the [Harbor](../../examples/harbor/README.md) command-line version runs.
+
+## Objective
+
+Can Friction help a developer [discover a meaningful problem they were previously unaware of](vision.md#success-criterion), make a change and determine whether the experience improved?
+
+We’ll explore this question by investigating how AI agents plan a development cycle through an MCP server.
+
+Our secondary objective is to validate the [technology stack](../decisions/README.md) through a realistic end-to-end workflow.
+
+## Scenario
+
+An AI agent is asked to prepare a team’s next development cycle using a project management MCP server. Its Goal is to create a draft cycle and assign issues, leaving the plan ready for human review.
+
+The agent knows the team’s priorities, capacity, existing commitments and unfinished work. It decides how to approach the task and which tools to use.
+
+Several plans may be equally valid. Evaluate the result against objective constraints and use judgment to assess how well it reflects the team’s priorities and balances trade-offs.
+
+## Investigation
+
+Start with five Runs of the same Scenario, using the same agent configuration and isolated environments with identical starting conditions. After each Run, ask the agent to reflect on its Experience before revealing the evaluation of its plan.
+
+Analyze each Experience individually, then look across Runs for patterns and unexpected differences.
+
+Evaluate the quality of the plan separately from the Experience of producing it. An agent can produce an excellent plan despite considerable friction.
+
+## Comparison
+
+The developer addresses a Finding and repeats the Investigation, using the original as the Baseline. Keep the Scenario and agent configuration consistent, and don't tell the agents about the Change.
+
+Compare individual Experiences and recurring patterns. Explain what improved, what regressed and what trade-offs emerged, including consequences beyond the original Finding. Say when the results are inconclusive.
+
+## Scope
+
+- **Web application:** start Investigations, explore Findings, inspect Evidence and compare Experiences, following the [experience principles](experience.md).
+- **MCP server:** the same capabilities for coding agents.
+- **Local stack:** real model calls and MCP interactions, with durable execution, persistence, observability and evaluations.
+- **Deferred:** hosted deployment, authentication providers, multi-tenancy and distribution packaging.
+
+Build it to evolve. Keep what proves valuable and limit supporting functionality to what the Scenario requires.
+
+## Experimental design
+
+Use two independently implemented project management MCP servers to evaluate Friction.
+
+**Controlled evaluation.** Start with [Harbor](../../examples/harbor/README.md) and deliberately introduce problems to investigate. Use automated evaluations to assess detection of known issues, accuracy of Evidence references and support for Recommendations.
+
+**Blind evaluation.** Have an independent coding agent build a second server from a realistic product brief, without deliberately introducing problems. Keep Friction’s detection logic, evaluation criteria and known problems from the controlled evaluation hidden from the agent. Freeze the initial version of Friction before investigating this server.
+
+In both evaluations, keep the evaluation rubric separate from the agent’s Instructions. Exclude the System’s source code and internal logs from Friction’s analysis.
+
+The blind evaluation is the decisive test of the product hypothesis.
+
+## Success criteria
+
+The prototype must demonstrate both product and technical success.
+
+**Product success.** Friction discovers a meaningful problem the developer hadn’t anticipated during the blind evaluation. The Evidence motivates a Change, and the Comparison helps the developer determine whether the Experience improved.
+
+**Technical success.** Developers and coding agents can complete the workflow through their respective interfaces. Investigations have reproducible starting conditions, survive interruptions and preserve Records from interrupted Runs. Every Finding can be traced back to its supporting Evidence.
+
+**Exceptional success.** Friction uncovers something conventional testing or code review would likely have missed, changes how we think about designing software and makes us want to use it on another project.

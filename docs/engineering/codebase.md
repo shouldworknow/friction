@@ -1,0 +1,49 @@
+# Codebase design
+
+Use these package boundaries when adding to Friction’s [modular monolith](architecture.md#share-one-application-core). A package declares its public entry points in `package.json`. Use relative imports inside it and public entry points across packages, including for types and tests.
+
+## Where a change belongs
+
+| Location          | Responsibility                                                                 | May depend on                            |
+| ----------------- | ------------------------------------------------------------------------------ | ---------------------------------------- |
+| `app/`            | Start the application, assemble services and connect interfaces to operations. | Interfaces, capabilities and foundations |
+| `interfaces/*/`   | Translate a protocol or user interaction into operations.                      | Capabilities and foundations             |
+| `capabilities/*/` | Own a domain capability and its data.                                          | Other capabilities and foundations       |
+| `foundations/*/`  | Provide shared technical libraries.                                            | Other foundations                        |
+
+Keep repository tooling in `tools/` and infrastructure as code in `infrastructure/`. Neither the application nor its capabilities depend on `examples/` or `evals/`.
+
+- **`examples/`** is organized by System. Each example keeps its implementation, Scenarios, saved Records and sample results together.
+- **`evals/`** is organized by what we assess. It holds criteria, reference judgments and regression cases. Keep these out of the inputs to the agents being evaluated.
+
+Start with one package per capability, and let one capability own each domain concept. Split a package only when dependencies, runtime constraints or build performance justify it.
+
+## Capability entry points
+
+Expose operations through `index.ts`. Add entry points only when another package needs them.
+
+| Export      | Implementation             | Use                                                             |
+| ----------- | -------------------------- | --------------------------------------------------------------- |
+| `./core`    | `core/`                    | Pure domain rules and types. No orchestration, services or I/O. |
+| `./ai`      | `ai/`                      | Agent tools consumed by interfaces or application assembly.     |
+| `./web`     | `web/`                     | Web features that call operations.                              |
+| `./schema`  | `persistence/schema.ts`    | Table definitions assembled by `app/database/`.                 |
+| `./testing` | `testing.ts` or `testing/` | Fixtures and helpers for tests.                                 |
+
+Operations coordinate work across persistence and external integrations. Keep those implementations private.
+
+Some collaborators need narrower access. Only application assembly can choose credential verification through Access’s `./assembly`. Only Ingestion can submit reviewed imports through Sources’ `./changes`. Sources can lock a Workspace and Workspaces can lock Access grants through their respective `./locks` entry points. Keep these operations out of the general package exports, including indirect re-exports.
+
+Use `tests/` for behavior tests. See [working across module boundaries](development.md#work-across-module-boundaries) for the diagnostic commands and [the boundary policies](../../boundaries.config.ts) for exact import rules.
+
+## Workspace data and access
+
+[Access](../../capabilities/access/operations/access.ts) authenticates the caller and issues permissions for the duration of a request. Check the permission for the operation before reading or writing data. Use the Workspace ID returned by that check to scope queries.
+
+[Ingestion](../../capabilities/ingestion/README.md) reads one selected Codex session after checking developer access. It prepares masked Records for review and keeps the preview in memory until confirmation, cancellation or expiry.
+
+[Sources](../../capabilities/sources/operations/changes.ts) previews an import against the selected Workspace, its active grants and the saved history. Confirmation rechecks all three under lock. If any differ, ask for a new preview. An import can append Records to a matching history. It cannot replace earlier evidence.
+
+For table ownership, migrations and generated types, see [changing a database schema](development.md#change-a-database-schema).
+
+Run one Friction server per local database. A preview for a new Source tracks its absence in the server process. If another server imported and then removed that Source, the first server could still accept the original preview. Supporting multiple writers would require sharing this state.

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { assert, expect, test, vi } from "vite-plus/test";
+import { z } from "zod";
 import { runInWorkspace, verifyWorkspace } from "./testing.ts";
 
 // Let each subprocess report its own 15-second timeout first on cold CI workers. Tests run up to two.
@@ -21,6 +22,22 @@ test("sign", () => {
 test("verification accepts fully tested code", () => {
   const result = verifyWorkspace(covered);
   assert.strictEqual(result.status, 0, result.output);
+});
+
+test("CI runs every step of verification", () => {
+  const { scripts } = z
+    .object({ scripts: z.object({ verify: z.string() }) })
+    .parse(JSON.parse(readFileSync("package.json", "utf8")));
+  const workflow = readFileSync(".github/workflows/verify.yml", "utf8");
+
+  // CI runs the tests in shards, then checks their merged coverage.
+  const steps = scripts.verify
+    .replace(
+      "vp test run --coverage",
+      "vp test run --shard= && vp test run --merge-reports --coverage",
+    )
+    .split(" && ");
+  expect(steps.filter((step) => !workflow.includes(step))).toEqual([]);
 });
 
 test("verification requires a reason for Fallow exceptions", () => {
