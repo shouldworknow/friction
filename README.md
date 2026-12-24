@@ -16,11 +16,21 @@ See the [development guide](docs/development.md) for prerequisites, Git hooks an
 
 ## Try the local app
 
-Start the local server with `vp run friction serve`. In a second terminal in this checkout, run `vp run friction init` and then `vp run friction workspace current`. See [the Workspace guide](docs/development.md#create-and-select-a-local-workspace) to link another project or use a separate development database.
+Start the server and leave it running.
 
-[Import a Codex session](docs/development.md#import-a-codex-session) to review masked Records, save them in the selected Workspace and inspect the resulting Source.
+```sh
+vp run friction serve
+```
 
-Run `vp run friction setup codex` for [Codex configuration and Workspace access](docs/development.md#connect-codex-to-a-workspace). With a grant, Codex can [find Sources and inspect cited Records](docs/development.md#inspect-saved-evidence-through-mcp) using `list_sources` and `read_records`. The optional [Investigation skill](docs/development.md#install-the-investigation-skill) guides Codex through comparing attempts and citing Findings.
+In a second terminal, create a Workspace, import a Codex session and print the configuration that lets Codex read it.
+
+```sh
+vp run friction init
+vp run friction import codex <session-id|path>
+vp run friction setup codex
+```
+
+Run `vp run friction help` for the other commands, including how to use Friction from another project.
 
 [Evaluate an Investigation](evals/investigation/README.md) to compare answers from inline transcripts, searchable files and Friction MCP with or without the skill.
 
