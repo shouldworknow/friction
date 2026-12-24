@@ -7,7 +7,7 @@ export type Action = Extract<CapturedRecord, { kind: "action" }>;
 type Feedback = Omit<Extract<CapturedRecord, { kind: "feedback" }>, "actionPosition"> & {
   action: Action;
 };
-export type TurnRecord = Exclude<CapturedRecord, { kind: "feedback" | "omission" }> | Feedback;
+type TurnRecord = Exclude<CapturedRecord, { kind: "feedback" | "omission" }> | Feedback;
 
 export type Turn = {
   number: number;
