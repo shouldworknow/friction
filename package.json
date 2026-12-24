@@ -10,7 +10,7 @@
     "compare": "node examples/harbor/analysis/cli.ts compare",
     "documentation-audit": "node tools/documentation-audit.ts",
     "evaluate": "node evals/analysis/cli.ts",
-    "verify": "vp check --continue-on-error --deny-warnings && fallow architecture --only-rules cycles --fail-on-issues && fallow dead-code --only-rules missing-suppression-reason --fail-on-issues && fallow dupes --fail-on-issues && vp test run --coverage && fallow health --complexity",
+    "verify": "vp check --continue-on-error --deny-warnings && effect-tsgo diagnostics --project tsconfig.json --strict --severity error,warning && fallow architecture --only-rules cycles --fail-on-issues && fallow dead-code --only-rules missing-suppression-reason --fail-on-issues && fallow dupes --fail-on-issues && vp test run --coverage && fallow health --complexity",
     "db:generate": "vp run --filter @friction/app generate-migration",
     "db:types": "vp run --filter @friction/app generate-types",
     "db:check": "vp test run app/tests/database.test.ts"
@@ -20,6 +20,7 @@
     "@boundaries/policies": "catalog:",
     "@commitlint/cli": "catalog:",
     "@commitlint/config-conventional": "catalog:",
+    "@effect/tsgo": "catalog:",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint-import-resolver-typescript": "catalog:",

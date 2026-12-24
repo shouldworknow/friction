@@ -16,7 +16,29 @@
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "noUnusedLocals": true,
-    "noUnusedParameters": true
+    "noUnusedParameters": true,
+    // Read by effect-tsgo during verification and ignored by TypeScript. Rules not listed
+    // here keep their defaults, and verification fails on errors and warnings.
+    "plugins": [
+      {
+        "name": "@effect/language-service",
+        "diagnosticSeverity": {
+          "effectTryWithoutCatch": "error",
+          "returnEffectInGen": "error",
+          "tryCatchInEffectGen": "error",
+          // The server, SQL and AI modules we depend on are all marked unstable.
+          "experimentalApiUsage": "off",
+          "unstableApiUsage": "off",
+          // A plain Error is fine where the caller translates every failure.
+          "globalErrorInEffectCatch": "off",
+          "globalErrorInEffectFailure": "off",
+          // Failing already ends a generator, and `return` conflicts with consistent-return.
+          "missingReturnYieldStar": "off",
+          // Style only.
+          "effectFnIife": "off"
+        }
+      }
+    ]
   },
   "include": [
     "app/**/*.ts",

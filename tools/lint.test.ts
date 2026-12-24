@@ -2,6 +2,9 @@ import { assert, expect, test } from "vite-plus/test";
 import { z } from "zod";
 import { runInWorkspace } from "./testing.ts";
 
+// The Effect checks look for directives anywhere in a file, including this one.
+const effectDirective = ["@effect", "diagnostics"].join("-");
+
 type Example = { rule: string; file?: string; count?: number; rejected: string; accepted: string };
 
 const examples: Record<string, Example> = {
@@ -184,6 +187,47 @@ test("precise", () => {
     rule: "friction(suppression-reason)",
     rejected: `/* oxlint-disable -- Generated. */\nexport const equal = (a: unknown, b: unknown) => a == b;\n`,
     accepted: `/* eslint-disable eqeqeq -- This example demonstrates coercion. */\nexport const equal = (a: unknown, b: unknown) => a == b;\n`,
+  },
+  "Effect suppression without a reason": {
+    rule: "friction(suppression-reason)",
+    count: 3,
+    rejected: `// ${effectDirective} floatingEffect:off
+/* ${effectDirective}-next-line floatingEffect:off */
+export const port = 3000; // ${effectDirective} floatingEffect:warning
+`,
+    accepted: `// ${effectDirective}-next-line floatingEffect:off -- This example demonstrates a lost Effect.
+export const port = 3000;
+`,
+  },
+  "Effect suppression of every rule": {
+    rule: "friction(suppression-reason)",
+    count: 4,
+    rejected: `// ${effectDirective} *:off -- Generated.
+// ${effectDirective} please floatingEffect:off -- Generated.
+// ${effectDirective} returnEffectInGen:off -- Generated floatingEffect:off
+// ${effectDirective} floatingEffect:off *:skip-file -- Generated.
+export const port = 3000;
+`,
+    accepted: `// See the ${effectDirective} section of the guide.\nexport const port = 3000;\n`,
+  },
+  "Effect suppression that could outlive its purpose": {
+    rule: "friction(suppression-reason)",
+    count: 2,
+    rejected: `// ${effectDirective} floatingEffect:off -- This example demonstrates a lost Effect.
+// ${effectDirective}-next-line floatingEffect:off returnEffectInGen:off -- This example is wrong.
+export const port = 3000;
+`,
+    accepted: `export const port = 3000;\n`,
+  },
+  "Effect suppression with an empty reason": {
+    rule: "friction(suppression-reason)",
+    rejected: `/* ${effectDirective}-next-line floatingEffect:off -- */\nexport const port = 3000;\n`,
+    accepted: `/* ${effectDirective}-next-line floatingEffect:off -- This example demonstrates a lost Effect. */\nexport const port = 3000;\n`,
+  },
+  "Effect suppression hidden in text": {
+    rule: "friction(suppression-reason)",
+    rejected: `export const note = "${effectDirective} floatingEffect:off";\n`,
+    accepted: `export const note = "floatingEffect:off";\n`,
   },
 };
 
