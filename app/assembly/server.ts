@@ -1,4 +1,6 @@
 import { createAccess } from "@friction/access/assembly";
+import { sourceTools, sourceHandlers } from "@friction/sources/ai";
+import { McpServer } from "effect/ai";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { NodeHttpServer } from "@effect/platform-node";
@@ -16,11 +18,13 @@ function accessGuidance(dev: boolean) {
   return `No authorized Friction Workspace. Ask the developer to set friction_cli to the absolute path of app/entrypoints/cli.ts in the Friction checkout and run ${cli} workspace current and ${cli} access status codex in the project directory. Replace codex with the helper’s --client value if configured. Match the helper’s port, data directory and any --workspace override. Keep helper output private. Reconnect after access changes. Never grant yourself access.`;
 }
 
+const sourceRegistrations = McpServer.toolkit(sourceTools).pipe(Layer.provide(sourceHandlers));
+
 export const start = Effect.fn("Friction.start")(function* (
   root: string,
   port: number,
   dev: boolean = false,
-  registrations: Registrations = Layer.empty,
+  registrations: Registrations = sourceRegistrations,
 ) {
   const directory = join(root, "postgres");
   const { database, secret, stopped } = yield* openInstallation(directory, dev);

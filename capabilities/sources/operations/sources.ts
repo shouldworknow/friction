@@ -1,13 +1,27 @@
-import { requireDeveloper, type DeveloperAuthorization } from "@friction/access";
+import {
+  requireDeveloper,
+  type DeveloperAuthorization,
+  requireRead,
+  type ReadAuthorization,
+} from "@friction/access";
 import { lockWorkspace } from "@friction/workspaces/locks";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { query } from "../persistence/query.ts";
+import { discover, loadCatalog, summaries, type DiscoveryFilter } from "../persistence/catalog.ts";
 import { decodeRecord, recordsIn } from "../persistence/records.ts";
-import { loadCatalog, summaries } from "../persistence/catalog.ts";
 import { deleteSource } from "../persistence/history.ts";
 import { absence } from "./history.ts";
+
+export function discoverSources(
+  permission: ReadAuthorization<"sources.list">,
+  filter: DiscoveryFilter,
+) {
+  return Effect.flatMap(requireRead(permission, "sources.list"), (workspaceId) =>
+    discover(workspaceId, filter),
+  );
+}
 
 export const sourceCatalog = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.list">,

@@ -5,9 +5,9 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { Schema } from "effect";
 import { assert, expect, test } from "vite-plus/test";
-import { connect, runtime } from "../testing/mcp.ts";
+import { connect, probeRuntime } from "../testing/mcp.ts";
 
-async function configuredHeaders(server: Awaited<ReturnType<typeof runtime>>, cwd: string) {
+async function configuredHeaders(server: Awaited<ReturnType<typeof probeRuntime>>, cwd: string) {
   const setup = await server.run("setup", "codex");
   const encoded = /^http_headers_helper = (.+)$/m.exec(setup)?.[1];
   const helper = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.String))(encoded);
@@ -21,8 +21,8 @@ test("Codex helpers keep installed and development grants separate", async () =>
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-both-"));
   const devRoot = join(data.path, "dev's data");
   const root = join(data.path, "installed");
-  await using installed = await runtime(root);
-  await using dev = await runtime(devRoot, true);
+  await using installed = await probeRuntime(root);
+  await using dev = await probeRuntime(devRoot, true);
   const init = async (server: typeof installed) => {
     const workspace = await server.run("init");
     await server.run("access", "grant", "codex");
@@ -57,7 +57,7 @@ test.each([false, true])(
     using data = mkdtempDisposableSync(join(tmpdir(), "friction-setup-"));
     const project = join(data.path, "Separate");
     mkdirSync(project);
-    await using server = await runtime(join(data.path, "Friction's data $dir"), dev);
+    await using server = await probeRuntime(join(data.path, "Friction's data $dir"), dev);
     const setup = await server.run("setup", "codex", "--client", "review");
     const run = async (suffix: string) => {
       const line = setup.split("\n").find((text) => text.endsWith(" " + suffix));

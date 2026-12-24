@@ -20,7 +20,7 @@ Start the local server with `vp run friction serve`. In a second terminal in thi
 
 [Import a Codex session](docs/development.md#import-a-codex-session) to review masked Records, save them in the selected Workspace and inspect the resulting Source.
 
-Run `vp run friction setup codex` for [Codex configuration and Workspace access](docs/development.md#connect-codex-to-a-workspace). MCP discovery currently returns an empty tool list.
+Run `vp run friction setup codex` for [Codex configuration and Workspace access](docs/development.md#connect-codex-to-a-workspace). With a grant, Codex can [find Sources and inspect cited Records](docs/development.md#inspect-saved-evidence-through-mcp) using `list_sources` and `read_records`.
 
 ## Try Harbor
 

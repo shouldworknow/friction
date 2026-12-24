@@ -30,7 +30,7 @@ Start the server in a separate terminal if needed.
   ${serverCommand(settings)}
 
 ${dev ? "Start Codex with codex -c mcp_servers.friction_dev.enabled=true" : "Restart Codex"} in the project and check /mcp.
-Discovery needs no grant. Expect an empty tool list until Source tools are available.
+You can discover list_sources and read_records without a grant. Reading Workspace data requires a grant.
 
 In your project directory, check the selected Workspace.
   ${cli} workspace current

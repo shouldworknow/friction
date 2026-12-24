@@ -16,6 +16,7 @@ const text = Schema.String.check(
 );
 const nonempty = text.check(Schema.isNonEmpty());
 const positive = Schema.Int.check(Schema.isGreaterThan(0));
+export const CallStatus = Schema.Literals(["completed", "failed"]);
 export const RedactionCategory = Schema.Literals(["credential", "email", "home", "omission"]);
 const provenance = {
   turn: positive,
@@ -62,7 +63,7 @@ export const RedactedRecord = Schema.Union([
     ...provenance,
     kind: Schema.Literal("feedback"),
     actionPosition: positive,
-    status: Schema.Literals(["completed", "failed"]),
+    status: CallStatus,
     payloadJson,
   }),
   Schema.Struct({
