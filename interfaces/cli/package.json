@@ -9,6 +9,8 @@
   },
   "dependencies": {
     "@friction/access": "workspace:*",
+    "@friction/ingestion": "workspace:*",
+    "@friction/sources": "workspace:*",
     "@friction/workspaces": "workspace:*",
     "effect": "catalog:"
   }

@@ -1,0 +1,45 @@
+import { RedactedRecord, SourceId } from "@friction/sources/core";
+import { Schema } from "effect";
+import { WorkspaceSelection, WorkspaceFailure } from "../workspaces/contract.ts";
+
+export const sourcesPath = "/api/sources";
+export { SourceId };
+const positive = Schema.Int.check(Schema.isGreaterThan(0));
+const target = { selection: WorkspaceSelection, id: SourceId };
+export const SourcesRequest = Schema.Union([
+  Schema.Struct({ action: Schema.Literal("list"), selection: WorkspaceSelection }),
+  Schema.Struct({ action: Schema.Literal("describe"), ...target }),
+  Schema.Struct({ action: Schema.Literal("remove"), ...target, recordCount: positive }),
+  Schema.Struct({
+    action: Schema.Literal("show"),
+    ...target,
+    position: positive,
+    through: positive,
+  }),
+]);
+export type SourcesRequest = typeof SourcesRequest.Type;
+
+const source = Schema.Struct({
+  id: SourceId,
+  type: Schema.Literal("codex"),
+  externalId: Schema.String.check(Schema.isUUID()),
+  startedAt: Schema.NullOr(Schema.String),
+  endedAt: Schema.NullOr(Schema.String),
+  servers: Schema.Array(Schema.String),
+  recordCount: positive,
+});
+export const Catalog = Schema.Struct({ workspace: Schema.String, sources: Schema.Array(source) });
+export const Details = Schema.Struct({ workspace: Schema.String, source });
+export const SourcePage = Schema.NonEmptyArray(
+  Schema.Struct({
+    record: RedactedRecord,
+    ref: Schema.String,
+    importerVersion: Schema.String,
+    redactionVersion: Schema.String,
+  }),
+);
+
+export const SourceFailure = Schema.Union([
+  WorkspaceFailure,
+  Schema.Struct({ kind: Schema.Literal("SourceMissing"), workspace: Schema.String }),
+]);

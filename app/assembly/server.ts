@@ -28,7 +28,11 @@ export const start = Effect.fn("Friction.start")(function* (
   const sql = Context.get(database, SqlClient.SqlClient);
   const access = createAccess(credentials);
   const api = Layer.merge(
-    cliRoutes({ acceptRequest: localRequest, authenticate: access.authenticateDeveloper, sql }),
+    yield* cliRoutes({
+      acceptRequest: localRequest,
+      authenticate: access.authenticateDeveloper,
+      sql,
+    }),
     mcpRoutes({
       name: dev ? "friction_dev" : "friction",
       denied: accessGuidance(dev),

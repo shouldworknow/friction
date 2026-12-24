@@ -5,6 +5,7 @@ const serverModules: Array<(file: string) => boolean> = [
   (file) => file.startsWith("foundations/database/"),
   (file) => file.startsWith("interfaces/cli/") && file.endsWith("/server.ts"),
   (file) => file.startsWith("interfaces/mcp/"),
+  (file) => file.startsWith("capabilities/ingestion/"),
   (file) => file.startsWith("capabilities/") && file.includes("/persistence/"),
 ];
 

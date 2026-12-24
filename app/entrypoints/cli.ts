@@ -39,7 +39,12 @@ export function runCli(developmentServer = false) {
   NodeRuntime.runMain(
     commandLine(process.argv.slice(2), developmentServer).pipe(
       Effect.tap((result) => Effect.sync(() => console.log(result))),
-      Effect.tapError((message) => Effect.sync(() => console.error(message))),
+      // runMain exits on failure. Wait for piped disclosure warnings to drain.
+      Effect.tapError((message) =>
+        Effect.callback<void>((resume) => {
+          process.stderr.write(message + "\n", () => resume(Effect.void));
+        }),
+      ),
     ),
     { disableErrorReporting: true },
   );

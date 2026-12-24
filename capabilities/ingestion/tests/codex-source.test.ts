@@ -538,6 +538,31 @@ test("wrapped Bearer values and embedded private fields stay out of eligible con
   expect(JSON.stringify(result)).toContain("title");
 });
 
+const disclosureCases = [
+  {
+    events: [request("two", '**Password:** ["demo_tide"]')],
+    expected: [{ text: "**Password:** [REDACTED]" }],
+  },
+  {
+    events: [request("two", 'curl -H "X-API-Key: demo_tide" https://example.invalid')],
+    expected: [{ text: 'curl -H "X-API-Key: [REDACTED]" https://example.invalid' }],
+  },
+  {
+    events: [
+      request("two", "Retry"),
+      item("two", {
+        ...call("login", { content: [] }),
+        arguments: { password: '["demo_tide"]\n' },
+      }),
+    ],
+    expected: [
+      { text: "Retry" },
+      { kind: "action", payloadJson: '{"password":"[REDACTED]"}' },
+      { kind: "feedback" },
+    ],
+  },
+];
+
 describe("session isolation with Kingfisher", () => {
   let scanner: Awaited<ReturnType<typeof openKingfisher>>;
   beforeAll(async () => {
@@ -557,30 +582,30 @@ describe("session isolation with Kingfisher", () => {
     expect(independent.records[0]?.preview).toBe(unlabelled.input);
   });
 
-  test("checks a previously saved echo without exposing it", async () => {
-    using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
-    const path = join(data.path, "export.jsonl");
-    const echo = "Retry demo_tide after 30s";
-    const first = [request("one", echo), finish("one", "OK")];
-    using initial = new DisclosureCheck();
-    writeFileSync(path, transcript(...first));
-    const original = await prepareCodexImport({ path }, scanner.detect, initial);
-    expect(original.source.records[0]).toMatchObject({ text: echo });
-    expect(await initial.matches(echo, false)).toBe(false);
+  test.each(disclosureCases)(
+    "flags a saved echo on reimport (%#)",
+    async ({ events, expected }) => {
+      using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+      const path = join(data.path, "export.jsonl");
+      const echo = "Retry demo_tide after 30s";
+      const first = [request("one", echo), finish("one", "OK")];
+      using initial = new DisclosureCheck();
+      writeFileSync(path, transcript(...first));
+      const original = await prepareCodexImport({ path }, scanner.detect, initial);
+      expect(original.source.records[0]).toMatchObject({ text: echo });
+      expect(await initial.matches(echo, false)).toBe(false);
 
-    using resumed = new DisclosureCheck();
-    writeFileSync(
-      path,
-      transcript(...first, request("two", '**Password:** ["demo_tide"]'), finish("two", "Done")),
-    );
-    const next = await prepareCodexImport({ path }, scanner.detect, resumed);
-    expect(next.source.records).toMatchObject([
-      { text: "Retry [REDACTED] after 30s" },
-      { text: "OK" },
-      { text: "**Password:** [REDACTED]" },
-      { text: "Done" },
-    ]);
-    expect(await resumed.matches(echo, false)).toBe(true);
-    expect(JSON.stringify(next)).not.toContain("demo_tide");
-  });
+      using resumed = new DisclosureCheck();
+      writeFileSync(path, transcript(...first, ...events, finish("two", "Done")));
+      const next = await prepareCodexImport({ path }, scanner.detect, resumed);
+      expect(next.source.records).toMatchObject([
+        { text: "Retry [REDACTED] after 30s" },
+        { text: "OK" },
+        ...expected,
+        { text: "Done" },
+      ]);
+      expect(await resumed.matches(echo, false)).toBe(true);
+      expect(JSON.stringify(next)).not.toContain("demo_tide");
+    },
+  );
 });
