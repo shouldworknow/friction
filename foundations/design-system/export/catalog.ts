@@ -28,6 +28,7 @@ interface Loaded {
   Friction: typeof DesignSystem;
   icons: { [name: string]: Lucide.LucideIcon };
   stories: { [path: string]: StoryFile };
+  storybook: { storySorts: { order: (string | string[])[] }[] };
 }
 
 /** A family of components that the design system shows together, from one file of stories. */
@@ -63,6 +64,7 @@ export async function catalog(): Promise<Catalog> {
         "virtual:catalog": [
           `export * as Friction from "/src/index.ts";`,
           `export * as icons from "virtual:icons";`,
+          `export { default as storybook } from "/.storybook/main.ts";`,
           ...files.map((file, index) => `import * as stories${index} from "/${file}";`),
           `export const stories = {${files.map((file, index) => `"${file}": stories${index}`).join()}};`,
         ].join("\n"),
@@ -70,12 +72,16 @@ export async function catalog(): Promise<Catalog> {
       }),
     ],
   });
+  // Storybook lists groups by what they're for, and those it doesn't name last.
+  const order = module.storybook.storySorts.flatMap((sort) => sort.order.flat());
+  const position = ({ group }: Card) =>
+    order.includes(group) ? order.indexOf(group) : order.length;
   return {
     exports: Object.keys(module.Friction),
     icons: module.icons,
-    cards: Object.entries(module.stories).flatMap(([file, stories]) =>
-      card(file, stories, module.Friction),
-    ),
+    cards: Object.entries(module.stories)
+      .flatMap(([file, stories]) => card(file, stories, module.Friction))
+      .toSorted((one, other) => position(one) - position(other)),
   };
 }
 

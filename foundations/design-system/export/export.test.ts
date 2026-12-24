@@ -67,6 +67,11 @@ test("every guide has a preview as tall as what it shows", () => {
   }
 });
 
+test("lists components by what they're for, as Storybook does", () => {
+  const header = text("project/components/bundle.js").split("\n")[0];
+  expect(header).toMatch(/"Button".*"Checkbox".*"Notice".*"Tabs".*"Dialog".*"Table".*"Text"/u);
+});
+
 test("holds nothing about the machine that made it", () => {
   const mentions = [...files.keys()].filter((path) => text(path).includes(process.cwd()));
   expect(mentions).toEqual([]);
