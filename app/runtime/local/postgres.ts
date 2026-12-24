@@ -49,6 +49,13 @@ const decodeLinks = Schema.decodeUnknownSync(
   ),
 );
 
+// PostgreSQL refuses to run as root, as cloud agents often do. In a user namespace it runs
+// as an ordinary user without root's capabilities, and its files keep the same owner.
+function unprivileged(program: string, args: string[]): [string, string[]] {
+  if (process.platform !== "linux" || process.getuid?.() !== 0) return [program, args];
+  return ["unshare", ["--user", "--map-user=nobody", "--", program, ...args]];
+}
+
 async function start(directory: string, host: string, mode: ClusterMode) {
   const entry = import.meta.resolve(`@embedded-postgres/${process.platform}-${process.arch}`);
   const native = fileURLToPath(new URL("../native/", entry));
@@ -62,27 +69,34 @@ async function start(directory: string, host: string, mode: ClusterMode) {
   const initialized = !existsSync(join(directory, "PG_VERSION"));
   if (initialized) {
     if (mode === "existing") throw new MissingCluster();
-    await promisify(execFile)(
-      join(native, "bin/initdb"),
-      [
-        "-D",
-        directory,
-        "-U",
-        username,
-        "--encoding=UTF8",
-        "--auth-local=trust",
-        "--auth-host=reject",
-      ],
-      { env },
-    );
+    const [file, args] = unprivileged(join(native, "bin/initdb"), [
+      "-D",
+      directory,
+      "-U",
+      username,
+      "--encoding=UTF8",
+      "--auth-local=trust",
+      "--auth-host=reject",
+    ]);
+    await promisify(execFile)(file, args, { env });
   }
 
   // Keep the server outside the terminal's process group so its clients close before it does.
-  const child = spawn(
-    join(native, "bin/postgres"),
-    ["-D", directory, "-k", host, "-p", String(port), "-c", "listen_addresses="],
-    { env, detached: true, stdio: ["ignore", "ignore", "pipe"] },
-  );
+  const [file, args] = unprivileged(join(native, "bin/postgres"), [
+    "-D",
+    directory,
+    "-k",
+    host,
+    "-p",
+    String(port),
+    "-c",
+    "listen_addresses=",
+  ]);
+  const child = spawn(file, args, {
+    env,
+    detached: true,
+    stdio: ["ignore", "ignore", "pipe"],
+  });
   const closed = new Promise<void>((resolve) => child.once("close", () => resolve()));
   const ready = new Promise<Error | undefined>((resolve) => {
     let log = "";

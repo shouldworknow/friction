@@ -6,7 +6,7 @@ How to set up, check and submit a change to Friction. See [codebase design](code
 
 Run `./setup` from the root of each checkout. The first run needs network access. If setup installs Vite+ locally, run `source .vite-plus/env` in each new shell. Setup leaves your shell profiles unchanged.
 
-It supports macOS and glibc-based Linux on ARM64 and x64, and needs Bash, curl, tar and either shasum or GNU coreutils. On minimal Debian or Ubuntu images, install `ca-certificates`, `curl` and `libatomic1`.
+It supports macOS and glibc-based Linux on ARM64 and x64, and needs Bash, curl, tar and either shasum or GNU coreutils. To run Friction as root on Linux, you also need `unshare` and permission to create user namespaces. On minimal Debian or Ubuntu images, install `ca-certificates`, `curl` and `libatomic1`.
 
 Setup also installs [Git hooks](../../.vite-hooks/), unless Git already uses others or you run `VP_GIT_HOOKS=0 ./setup`. Manage them with `vp hooks status`, `enable` and `disable`. Disabling them affects every worktree of the clone.
 
