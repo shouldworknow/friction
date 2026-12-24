@@ -39,6 +39,9 @@ const screenshotPath = (directory: string) => (screenshot: Screenshot) =>
 
 export default defineConfig({
   plugins: [storybookTest({ configDir: `${import.meta.dirname}/.storybook` })],
+  // Find every story's dependencies before the first test. Found later, on a
+  // cold cache such as CI's, they reload the page mid-run and fail its tests.
+  optimizeDeps: { entries: ["src/**/*.stories.tsx"] },
   test: {
     name: "stories",
     setupFiles: ["./.storybook/vitest.setup.ts"],

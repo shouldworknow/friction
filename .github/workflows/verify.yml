@@ -17,7 +17,9 @@ concurrency:
 jobs:
   verify:
     runs-on: ubuntu-26.04
-    timeout-minutes: 10
+    # Story tests run one file at a time in three browsers, which takes about
+    # 9 minutes on 4 cores.
+    timeout-minutes: 20
     env:
       VP_HOME: ${{ github.workspace }}/.vite-plus
     steps:
