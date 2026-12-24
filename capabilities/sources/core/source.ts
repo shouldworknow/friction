@@ -27,8 +27,6 @@ const provenance = {
   redactions: Schema.optionalKey(
     Schema.Array(Schema.Struct({ category: RedactionCategory, reason: nonempty })),
   ),
-  // Retain developer-only metadata on Records saved before automatic masking (v9).
-  acknowledgedWarnings: Schema.optionalKey(Schema.Array(Schema.Struct({ reason: nonempty }))),
 };
 
 // Keep redacted MCP payloads as JSON text across the JS/SQL boundary. Parsing
