@@ -1,7 +1,8 @@
 import { hash } from "node:crypto";
 import { scanSessions } from "../testing/redaction-benchmark/scan.ts";
 import { assert, expect, test } from "vite-plus/test";
-import { detectContext, detectBlocks, resultBlocks } from "../operations/redaction/context.ts";
+import { resultBlocks } from "../operations/redaction/blocks.ts";
+import { detectContext, detectBlocks } from "../operations/redaction/context.ts";
 import { redactSpans } from "../core/redaction/engine.ts";
 
 async function inspect(text: string, label?: string) {
@@ -385,3 +386,9 @@ test("the benchmark counts one location whether a mask has one reason or two", a
   expect(invitations[0]?.detection.metadata).toHaveLength(1);
   expect(invitations[1]?.detection.metadata).toHaveLength(2);
 }, 90000);
+
+test("punctuation inside a quoted assignment belongs to the credential", async () => {
+  const input = 'curl -H "X-API-Key: demo_tide!" localhost';
+  const spans = await detectContext(input);
+  expect(spans.map(({ start, end }) => input.slice(start, end))).toEqual(["demo_tide!"]);
+});

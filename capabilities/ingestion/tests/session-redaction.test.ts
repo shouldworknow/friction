@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { DisclosureCheck } from "../operations/redaction/propagation.ts";
+import { DisclosureCheck } from "../operations/redaction/disclosure.ts";
 import { redactSession } from "../operations/redaction/session.ts";
 
 const text = (input: string) => ({ kind: "text", input }) as const;
