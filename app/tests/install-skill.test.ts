@@ -63,14 +63,16 @@ test("offline setup advertises the skill and installs the bundle only on request
   expect(install).toContain(`CODEX_HOME='${local.home}'`);
   const result = await local.setup("--install-skill", "--client", "review");
   expect(result).toContain("mcp headers --client review");
+  expect(result).toContain("workspace current");
+  expect(result).toContain("access status review");
   expect(result).toContain("Installed");
   expect(result).toContain(local.destination);
   expect(result).toContain("$friction-investigate");
   for (const file of files)
     expect(readFileSync(join(local.destination, file))).toEqual(readFileSync(join(bundle, file)));
-  expect(readFileSync(join(local.destination, "SKILL.md"), "utf8")).toContain(
-    "app/entrypoints/cli.ts",
-  );
+  const skill = readFileSync(join(local.destination, "SKILL.md"), "utf8");
+  expect(skill).toContain("setup codex");
+  expect(skill).not.toContain("access status codex");
   expect(readdirSync(local.home)).toEqual(["skills"]);
 });
 

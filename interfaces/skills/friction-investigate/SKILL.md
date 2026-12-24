@@ -9,15 +9,17 @@ Answer the developer’s question using Records in the authorized Friction Works
 
 Use Friction’s read-only MCP tools. When both servers are available, use `friction` unless the developer selects `friction_dev`. Stay on the selected server and Workspace. If the tools are unavailable or no Sources match, explain the gap. Never switch servers to bypass it or fall back to local transcripts.
 
-If access is denied, ask the developer to set `friction_cli` to the absolute path of `app/entrypoints/cli.ts` in the Friction checkout. From the project directory, they can check `node "$friction_cli" workspace current` and `node "$friction_cli" access status codex`. For `friction_dev`, add `--dev` after `"$friction_cli"` in both commands. Ask them to match the port, data directory, client and Workspace in the Codex helper configuration. Keep helper output private. Reconnect after access changes. Never grant yourself access.
+If access is denied, ask the developer to run the Workspace and access status checks printed by `setup codex` for the configured instance and client. Have them run both checks from the project directory with any `--workspace` override from the Codex helper. Keep helper output private. Never grant yourself access. Reconnect after access changes.
 
 ## Find relevant cases
 
 Start from the Actor’s Goal and what would count as success. One interaction and its surrounding conversation may explain a specific failure. For a pattern, look for comparable attempts, including successes. A Source can contain several attempts at different goals.
 
+Look for friction even in Sources where every call completed. Repeated searches, revised arguments and corrections can point to extra work. Compare what the system reported with what the agent told the user. A failed call may have been easy to recover from.
+
 Use `list_sources` to see coverage by server or time, or start with `read_records` to follow a lead directly. Source filters select whole Sources, so counts include all their Records. Browse overviews to locate promising Evidence. A literal search can miss related Records.
 
-- To find failures, filter `read_records` by `kinds: ["feedback"]` and inspect `status`.
+- To find failed calls, use `status: "failed"` with `kinds: ["feedback"]` for one match per call.
 - Use `context: "interaction"` to pair a call with its Feedback. Follow `counterpartRef` when calls overlap.
 - If a message reports a problem but search misses the call, reopen the message with `context: "turn"`. Neither half of the call may contain the search terms.
 - Check nearby turns for corrections, changed instructions or later Outcomes. To include turns without calls, use `sourceIds` and `turns` without a server or tool filter.
@@ -27,7 +29,9 @@ Use `list_sources` to see coverage by server or time, or start with `read_record
 
 For substantial comparisons, keep brief temporary notes linking Observations to exact Record references. Mark unknowns. Separate what the Actor intended, what they did, what the system reported, what they told the user and which Outcomes the Records establish.
 
-Compare cases for differences that matter to the Goal. Even when attempts yield the same result, check what each agent communicated to the person relying on it. Test each candidate Finding against exceptions, later corrections and other plausible explanations.
+Compare cases for differences that matter to the Goal, including what each agent communicated when Outcomes were the same. Test each candidate Finding against exceptions, later corrections and other plausible explanations.
+
+Before suggesting that Feedback influenced a decision, check that the Actor received it before deciding. When calls overlap, the Actor may have chosen the next Action while still waiting for a response.
 
 Verify consequential details hidden by an overview. Pass the enclosing Record’s `ref` to `read_records` in `refs`, without search filters. Exact lookups default to the full view. References inside a recorded response belong to that earlier interaction. For one reference, pass a hit’s `contentOffset` to jump to it or `nextContentOffset` as `contentOffset` to continue.
 
