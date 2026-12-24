@@ -165,8 +165,9 @@ function unexplainedSuppressions({ sourceCode }: Context) {
   );
   const effect = Array.from(sourceCode.text.matchAll(effectDirective))
     .filter((match) => {
-      const count = match[0].match(effectSetting)?.length ?? 0;
-      return count > 1 || (count === 1 && !explained.has(match.index));
+      const levels = match[0].match(effectSetting);
+      if (!levels) return false;
+      return levels.length > 1 || !explained.has(match.index);
     })
     .map(({ index }) => ({
       line: sourceCode.getLocFromIndex(index).line,
