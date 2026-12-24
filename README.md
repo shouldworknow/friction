@@ -22,6 +22,8 @@ Start the local server with `vp run friction serve`. In a second terminal in thi
 
 Run `vp run friction setup codex` for [Codex configuration and Workspace access](docs/development.md#connect-codex-to-a-workspace). With a grant, Codex can [find Sources and inspect cited Records](docs/development.md#inspect-saved-evidence-through-mcp) using `list_sources` and `read_records`. The optional [Investigation skill](docs/development.md#install-the-investigation-skill) guides Codex through comparing attempts and citing Findings.
 
+[Evaluate an Investigation](evals/investigation/README.md) to compare answers from inline transcripts, searchable files and Friction MCP with or without the skill.
+
 ## Try Harbor
 
 After setup, run `vp run analyze` offline to explore five saved Runs of the [Harbor example](examples/harbor/README.md). Run `vp run compare` to see what changed when Harbor exposed remaining estimates. Each command prints a file URL. Open it and expand Evidence under a Claim to inspect its sources.
