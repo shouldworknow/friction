@@ -16,13 +16,13 @@ type DocRule =
 type DocIssue = {
   readonly rule: DocRule;
   readonly file: string;
-  readonly line?: number;
+  readonly line?: number | undefined;
   readonly message: string;
 };
 
 type LinkRef = {
   readonly kind: "link" | "image";
-  readonly line: number;
+  readonly line: number | undefined;
   readonly target: string;
   readonly resolved: ResolvedTarget | undefined;
 };
@@ -60,7 +60,7 @@ function parseDocument(file: string, content: string) {
     if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(node.url)) return;
     links.push({
       kind,
-      line: node.position!.start.line,
+      line: node.position?.start.line,
       target: node.url,
       resolved: resolveTarget(file, node.url),
     });
@@ -73,7 +73,7 @@ function resolveTarget(sourceFile: string, target: string): ResolvedTarget | und
   const hash = target.indexOf("#");
   const path = hash === -1 ? target : target.slice(0, hash);
   const anchor = hash === -1 ? undefined : decode(target.slice(hash + 1));
-  const destination = decode(path.split("?", 1)[0]!);
+  const destination = decode(path.replace(/\?.*$/s, ""));
   if (!destination) return { path: sourceFile, anchor };
 
   const relative = destination.startsWith("/")

@@ -74,7 +74,9 @@ async function run(command: string[], replies: object[], ...answers: string[]) {
 
 async function interrupted(command: string[], summary: object, answer: string) {
   const { prompts, result } = await run(command, [summary], answer);
-  return { prompt: prompts[0]!, result: Result.getOrThrow(Result.flip(result)) };
+  const [prompt] = prompts;
+  if (!prompt) throw new Error("Expected a confirmation prompt");
+  return { prompt, result: Result.getOrThrow(Result.flip(result)) };
 }
 
 test("a lost save reply directs the developer back to the reviewed Workspace", async () => {
@@ -130,13 +132,13 @@ test("show requests only the cited Record in the selected Workspace", async () =
 
 test("the save prompt reports visible additions even in the middle of a long Record", async () => {
   const summary = { ...preview, outcome: "appended", sourceId: id, added: 10 };
-  const records = Array.from({ length: 10 }, (_, index) => ({
+  const messages = ["x".repeat(9000), ...Array.from({ length: 9 }, () => "Later")];
+  const records = messages.map((text, index) => ({
     kind: "request",
     turn: index + 1,
     line: index + 1,
-    text: "Later",
+    text,
   }));
-  records[0]!.text = "x".repeat(9000);
   const { prompts, result } = await run(
     ["import", "codex", sessionId],
     [

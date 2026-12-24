@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { indexRecords, invalidFilter } from "../core/records.ts";
+import { indexRecords, validateFilter } from "../core/records.ts";
 
 const action = {
   sourceId: "first",
@@ -31,5 +31,5 @@ test("Feedback cannot borrow an Action from a different Source at the same posit
 
 test("MCP citations reject positions that the CLI cannot represent exactly", () => {
   const ref = "src_0ea2a176-c725-43fc-9d79-eab51264b182.R9007199254740993";
-  expect(invalidFilter({ refs: [ref] })).toMatch(/Record ref/);
+  expect(validateFilter({ refs: [ref] })).toMatch(/Record ref/);
 });

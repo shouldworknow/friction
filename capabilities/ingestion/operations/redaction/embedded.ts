@@ -18,11 +18,16 @@ function project(source: string, start: number, spans: Detection[]) {
     }
     positions.set(end, raw);
   }
+  function encodedOffset(offset: number) {
+    const position = positions.get(offset);
+    if (position === undefined) throw new Error("Missing encoded redaction offset");
+    return position;
+  }
   return spans.map((span) => ({
     ...span,
     jsonDepth: (span.jsonDepth ?? 0) + 1,
-    start: positions.get(span.start)!,
-    end: positions.get(span.end)!,
+    start: encodedOffset(span.start),
+    end: encodedOffset(span.end),
   }));
 }
 
@@ -60,7 +65,7 @@ function excluded(node: Node) {
   return node.parent?.parent?.children?.some(
     (field) =>
       field.children?.[0]?.value === "type" &&
-      /^(image|audio|video)$/i.test(String(field.children?.[1]?.value)),
+      /^(image|audio|video)$/i.test(String(field.children[1]?.value)),
   );
 }
 
@@ -82,8 +87,8 @@ function hideField(node: Node, found: Detection[], source: string) {
 async function inspectDocument(source: string, root: Node, scan: Scan, context: FieldContext) {
   const found: Detection[] = [];
   const stack = [{ node: root, parent: context, hidden: false }];
-  while (stack.length) {
-    const { node, parent, hidden } = stack.pop()!;
+  for (let entry = stack.pop(); entry; entry = stack.pop()) {
+    const { node, parent, hidden } = entry;
     const omit = hidden || !!excluded(node);
     if (omit && hideField(node, found, source)) continue;
     const field = fieldFor(node, parent);
@@ -143,6 +148,18 @@ function* candidates(text: string) {
   }
 }
 
+export type DocumentRange = { start: number; end: number };
+
+// For positions in ascending order, skip documents that have already ended.
+export function documentCursor(ranges: DocumentRange[]) {
+  let index = 0;
+  return (position: number) => {
+    let current = ranges[index];
+    while (current && current.end <= position) current = ranges[++index];
+    return current;
+  };
+}
+
 // Join MCP text blocks for valid documents that cross boundaries. If an
 // incomplete document swallows later lines, give each line one independent
 // parse. Remaining gaps are always examined as prose.
@@ -158,7 +175,8 @@ export function* documents(text: string) {
   }
 }
 
-function* lineDocuments(source: string, offset: number) {
+function* lineDocuments(source: string, start: number) {
+  let offset = start;
   for (const line of source.split("\n")) {
     for (const part of candidates(line)) {
       if (part.inspect)

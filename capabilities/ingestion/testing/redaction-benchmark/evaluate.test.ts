@@ -35,14 +35,12 @@ test("rejects an invalid embedded document even if the outer JSON is valid", () 
   expect(score(quoted, malformed).structure.failed).toBe(1);
 });
 
+const authentication = text("authentication=MOCK_VAL", { value: "MOCK_VAL", expect: "flag" });
 const suspect: Scenario = {
   id: "suspect",
   family: "authentication",
   level: "session",
-  units: [
-    text("authentication=MOCK_VAL", { value: "MOCK_VAL", expect: "flag" }),
-    text("retry", { value: "retry", expect: "preserve" }),
-  ],
+  units: [authentication, text("retry", { value: "retry", expect: "preserve" })],
 };
 const detected = {
   output: "authentication=[REDACTED]",
@@ -132,7 +130,7 @@ test("preserves complete field values at their original decoded paths", () => {
 });
 
 test("a possible credential must be masked even when detection is accurate", () => {
-  const exposed = { ...detected, output: suspect.units[0]!.input };
+  const exposed = { ...detected, output: authentication.input };
   const leak = score(suspect, [exposed, { output: "retry" }]);
   expect(leak.credentials.failed).toBe(1);
   const moved = score(suspect, [

@@ -43,8 +43,9 @@ function full(content: string, contentOffset: number): Presentation | undefined 
 function validOffset(text: string, offset: number) {
   if (offset === 0) return true;
   if (!Number.isInteger(offset) || offset < 0 || offset >= text.length) return false;
-  // A two-unit code point starting immediately before the offset straddles it.
-  return text.codePointAt(offset - 1)! <= 0xffff;
+  // Retained content is well-formed. A high surrogate starts a pair.
+  const previous = text.charCodeAt(offset - 1);
+  return previous < 0xd800 || previous > 0xdbff;
 }
 
 function prefix(text: string, limit: number) {

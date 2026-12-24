@@ -1,3 +1,4 @@
+import { requiredCapture } from "./captures.ts";
 import type { Detection } from "./engine.ts";
 
 // Only a response header has attributes. Even a cookie named Path or
@@ -21,7 +22,8 @@ function values(value: string, response: boolean, offset: number) {
   const pairs = /(^|[;,])\s*[\w!#$%&'*+.^|~-]+[ \t]*=[ \t]*(?:"([^"\r\n;]*)"|([^\s,;"']+))/dg;
   for (const pair of value.matchAll(pairs)) {
     if (response && pair[1] === ";") continue;
-    const [start, end] = pair.indices![2] ?? pair.indices![3]!;
+    const indices = requiredCapture(pair.indices);
+    const [start, end] = requiredCapture(indices[2] ?? indices[3]);
     if (end - start >= 4)
       found.push({ kind: "credential", start: offset + start, end: offset + end });
   }

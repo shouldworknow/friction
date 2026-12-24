@@ -3,9 +3,9 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { headers, load } from "../persistence/records.ts";
 import { searchRecord } from "../core/record-search.ts";
-import { parseRecordRef, type RedactedRecord } from "../core/source.ts";
+import type { RedactedRecord } from "../core/source.ts";
 import {
-  invalidFilter,
+  validateFilter,
   type RecordPage,
   type Selected,
   indexRecords,
@@ -82,10 +82,13 @@ const render = Effect.fn(function* (workspaceId: string, selected: Selected[], f
   return records;
 });
 
-const read = Effect.fn(function* (workspaceId: string, filter: ReadFilter) {
+const read = Effect.fn(function* (
+  workspaceId: string,
+  filter: ReadFilter,
+  ids?: readonly string[],
+) {
   const client = yield* SqlClient.SqlClient;
   yield* client`set transaction isolation level repeatable read, read only`;
-  const ids = filter.refs?.map((ref) => parseRecordRef(ref)!.id) ?? filter.sourceIds;
   const rows = yield* headers(workspaceId, ids);
   const available = indexRecords(rows, filter.sourceIds);
   if (!available)
@@ -110,11 +113,12 @@ export const readRecords = Effect.fn(function* (
   filter: ReadFilter,
 ) {
   const workspaceId = yield* requireRead(permission, "sources.read");
-  const errorMessage = invalidFilter(filter);
-  if (errorMessage) return yield* Effect.fail(errorMessage);
+  const citations = validateFilter(filter);
+  if (typeof citations === "string") return yield* Effect.fail(citations);
+  const ids = citations?.map(({ id }) => id) ?? filter.sourceIds;
   const client = yield* SqlClient.SqlClient;
   return yield* client
-    .withTransaction(read(workspaceId, filter))
+    .withTransaction(read(workspaceId, filter, ids))
     .pipe(
       Effect.mapError((error) =>
         typeof error === "string"

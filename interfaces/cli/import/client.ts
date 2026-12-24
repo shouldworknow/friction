@@ -122,20 +122,25 @@ function reviewScreens(page: typeof Page.Type, offset: number, summary: Preview)
   });
 }
 
+function reviewPrompt(screen: string, added: number, more: boolean) {
+  const count = added === 1 ? "1 Record" : `all ${added} Records`;
+  const step = more ? "[n]ext" : "[r]eview";
+  return `${screen}\n\n${step} · type save to add ${count} · [Enter] cancel\n`;
+}
+
 const review = Effect.fn(function* (
   settings: CliSettings,
   ask: Ask,
   summary: Preview,
   previewId: string,
 ) {
-  const count = summary.added === 1 ? "1 Record" : `all ${summary.added} Records`;
-  const controls = ` · type save to add ${count} · [Enter] cancel\n`;
   let offset = 0;
-  let screen = introduction(summary, settings);
-  let remaining: string[] = [];
+  let remaining = [introduction(summary, settings)];
   while (true) {
+    const screen = remaining.shift();
+    if (screen === undefined) return yield* Effect.fail("Could not display the import preview.");
     const more = remaining.length > 0 || (offset > 0 && offset < summary.added);
-    const choice = yield* ask(screen + "\n\n" + (more ? "[n]ext" : "[r]eview") + controls);
+    const choice = yield* ask(reviewPrompt(screen, summary.added, more));
     const answer = navigation(choice.trim().toLowerCase(), more);
     if (answer === "confirm") return answer;
     if (answer === "cancel") {
@@ -145,7 +150,6 @@ const review = Effect.fn(function* (
     if (answer === "review") offset = 0;
     else if (remaining.length) {
       yield* requestImport(settings, { action: "continue", previewId });
-      screen = remaining.shift()!;
       continue;
     }
     const data = yield* requestImport(settings, {
@@ -156,7 +160,6 @@ const review = Effect.fn(function* (
     const page = yield* Schema.decodeUnknownEffect(Page)(data);
     remaining = reviewScreens(page, offset, summary);
     offset += page.records.length;
-    screen = remaining.shift()!;
   }
 });
 

@@ -66,17 +66,26 @@ export const RecordPage = Schema.Struct({
   ),
 });
 
-export function invalidFilter(filter: ReadFilter) {
+export function validateFilter(filter: ReadFilter) {
   const { refs, contentOffset, view, turns, positions } = filter;
-  if (refs?.some((ref) => !parseRecordRef(ref)))
-    return "Use the enclosing Record ref from read_records, including the Source ID and .R position.";
   if (refs && Object.keys(selectors).some((key) => Object.hasOwn(filter, key)))
     return "Use refs separately from sourceIds and search filters.";
   if (contentOffset !== undefined && (refs?.length !== 1 || view === "overview"))
     return "Use contentOffset with a single ref in full view.";
   if ([turns, positions].some((bounds) => bounds && bounds.from > bounds.to))
     return "The start of each turn or position range must be at or before its end.";
-  return undefined;
+  return refs && parseCitations(refs);
+}
+
+function parseCitations(refs: readonly string[]) {
+  const citations = [];
+  for (const ref of new Set(refs)) {
+    const citation = parseRecordRef(ref);
+    if (!citation)
+      return "Use the enclosing Record ref from read_records, including the Source ID and .R position.";
+    citations.push(citation);
+  }
+  return citations;
 }
 
 type Identity = { sourceId: string; position: number; turn: number; kind: RedactedRecord["kind"] };
@@ -150,24 +159,22 @@ function groupKey(item: Located, context: ReadFilter["context"]) {
 
 function exact(items: Located[], refs: readonly string[], context: ReadFilter["context"]) {
   const groups = Map.groupBy(items, (item) => groupKey(item, context));
-  const byRef = new Map(items.map((item) => [item.ref, item]));
+  const byRef = new Map<string, Located[]>();
+  for (const group of groups.values()) for (const member of group) byRef.set(member.ref, group);
   const requested = new Set(refs);
-  const seen = new Set<string>();
+  const seen = new Set<Located[]>();
   const selected: Selected[] = [];
   let matchCount = 0;
   for (const ref of requested) {
-    const item = byRef.get(ref);
-    if (!item) {
+    const group = byRef.get(ref);
+    if (!group) {
       selected.push({ ref, unavailable: true });
       continue;
     }
     matchCount++;
-    const key = groupKey(item, context);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    // The requested item came from this group in the same index.
-    for (const member of groups.get(key)!)
-      selected.push({ ...member, matched: requested.has(member.ref) });
+    if (seen.has(group)) continue;
+    seen.add(group);
+    for (const member of group) selected.push({ ...member, matched: requested.has(member.ref) });
   }
   return { selected, matchCount };
 }

@@ -53,8 +53,10 @@ export function classify(detection: Detection): Decision | undefined {
 }
 
 function boundary(text: string, offset: number) {
-  if (!Number.isInteger(offset) || offset < 0 || offset > text.length) return false;
-  return offset === 0 || text.codePointAt(offset - 1)! <= 0xffff;
+  if (offset === 0) return true;
+  if (!Number.isInteger(offset)) return false;
+  const previous = text.codePointAt(offset - 1);
+  return previous !== undefined && previous <= 0xffff;
 }
 
 type Match = Detection & { decision: Decision };
