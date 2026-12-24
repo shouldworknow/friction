@@ -14,8 +14,6 @@ concurrency:
   group: verify-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
-# Together, these jobs run what `vp run verify` runs locally, which
-# tools/safeguards.test.ts checks.
 jobs:
   checks:
     runs-on: ubuntu-26.04
@@ -45,10 +43,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
-      # Report the failures in every shard.
       fail-fast: false
       matrix:
-        # Add a number to add a shard.
         shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -62,9 +58,7 @@ jobs:
           endpoint=$(node tools/reference-browser.ts)
           echo "FRICTION_REFERENCE_BROWSER=$endpoint" >> "$GITHUB_ENV"
 
-      # A shard covers only part of the code, so the verify job checks the
-      # thresholds. Don't split by --project instead: it moves the root that the
-      # coverage patterns match against, which can leave the report empty.
+      # Don't split by --project: it can leave the coverage report empty and pass.
       - name: Run tests
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
@@ -78,7 +72,6 @@ jobs:
         with:
           name: test-report-${{ matrix.shard }}
           path: .vitest/blob/
-          # The directory is hidden, which the action skips unless told otherwise.
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 7
@@ -93,9 +86,9 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # The required check. It always runs, since GitHub lets a skipped one pass.
   verify:
     needs: [checks, tests]
+    # GitHub lets a skipped required check pass.
     if: always()
     runs-on: ubuntu-26.04
     timeout-minutes: 10

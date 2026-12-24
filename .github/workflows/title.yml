@@ -4,8 +4,7 @@ name: PR title
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
-  # A required check must report on the queue's commits, where the job is skipped and passes.
-  merge_group:
+  merge_group: # Required checks must report here too, even if skipped.
 
 permissions:
   contents: read
@@ -16,7 +15,6 @@ concurrency:
 
 jobs:
   title:
-    # CI rejects branches from other repositories.
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-26.04
     timeout-minutes: 5
