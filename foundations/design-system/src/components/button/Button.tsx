@@ -9,7 +9,6 @@ import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { ariaKeyShortcuts } from "../shortcut/format.ts";
 import { Tooltip } from "../tooltip/Tooltip.tsx";
 
-// Without `render`, a button is always a native button.
 type BaseProps = Omit<
   Contract<ComponentProps<typeof BaseButton>>,
   "nativeButton" | "focusableWhenDisabled" | "children"
@@ -45,7 +44,6 @@ interface Labelled extends Shared {
   label?: never;
 }
 
-// A primary action always has a visible label, which also shows its focus.
 interface IconOnly extends Shared {
   /** Plain, the default, in a toolbar or within something else; secondary where it stands alone. */
   emphasis?: "plain" | "secondary";
@@ -75,10 +73,8 @@ export type TriggerProps =
   | Omit<Labelled, "emphasis" | "onClick" | "type">
   | Omit<IconOnly, "emphasis" | "onClick" | "type">;
 
-// An icon alone usually sits in a toolbar, among other things.
 const defaultEmphasis = (iconOnly: boolean) => (iconOnly ? "plain" : "secondary");
 
-// An icon alone shows its name in a tooltip, and any button its shortcut.
 function withTooltip(element: ReactElement, label?: string, shortcut?: string) {
   if (label === undefined && shortcut === undefined) return element;
   return (
@@ -143,8 +139,7 @@ export function Button({
       aria-label={label}
       aria-keyshortcuts={shortcut === undefined ? undefined : ariaKeyShortcuts(shortcut, mac)}
       disabled={disabled === true || pending}
-      // A disabled icon-only button still shows its name on hover and focus,
-      // and a pending one keeps the focus it had when pressed.
+      // An unavailable icon still shows its name, and a pending button keeps focus.
       focusableWhenDisabled={iconOnly || pending}
       className={button({
         emphasis: emphasis ?? defaultEmphasis(iconOnly),
