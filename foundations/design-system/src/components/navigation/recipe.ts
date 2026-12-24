@@ -38,7 +38,6 @@ export const navigation = defineStrictSlotRecipe({
     label: { flex: "1", minWidth: "0" },
     count: { textStyle: "interface.13", color: "text.muted", fontVariantNumeric: "tabular-nums" },
     spoken: { srOnly: true },
-    // A view's contents hang from a guide beneath its icon, in lighter type.
     sublist: {
       marginBlock: "1",
       marginInlineStart: "4",
@@ -50,11 +49,8 @@ export const navigation = defineStrictSlotRecipe({
     },
   },
   variants: {
-    // In the shell's rail: an icon alone, centred, its name kept for
-    // assistive technologies and shown in a tooltip, and no count or sublist.
     rail: {
       true: {
-        // A bar beneath the icon, since its underlined name is hidden.
         link: { justifyContent: "center", paddingInline: "0", _focusVisible: focusBar },
         glyph: { justifyContent: "center", textStyle: "label.12" },
         label: { srOnly: true },
@@ -65,16 +61,11 @@ export const navigation = defineStrictSlotRecipe({
   },
 });
 
-/**
- * A button in a sidebar, such as the workspace's menu, search or help, the
- * size and shape of a navigation link, so the sidebar reads as one list.
- */
 export const sidebarButton = defineStrictSlotRecipe({
   className: "sidebar-button",
   description: "A button in a sidebar, such as search, the size and shape of a navigation link.",
   slots: ["row", "mark", "label", "name", "icon", "shortcut"],
   base: {
-    // Without a control's edge, so the sidebar reads as one list.
     row: {
       display: "flex",
       alignItems: "center",
@@ -94,13 +85,9 @@ export const sidebarButton = defineStrictSlotRecipe({
       transitionDuration: "fast",
       transitionTimingFunction: "standard",
       _hover: { color: "text.default", background: "surface.hover" },
-      // Only the label is underlined, not the initial or the shortcut beside it.
       _focusVisible: { ...withoutRing, ...focusTint },
       "&[data-popup-open]": { color: "text.default", background: "surface.hover" },
     },
-    // The workspace's initial, in place of an icon and centred on its column,
-    // a little wider. Neutral, as the accent stays Friction's own. A
-    // transparent border keeps its shape in forced colors, which drop the fill.
     mark: {
       display: "grid",
       placeItems: "center",
@@ -109,6 +96,7 @@ export const sidebarButton = defineStrictSlotRecipe({
       height: "5",
       borderWidth: "thin",
       borderStyle: "solid",
+      // Shows its shape in forced colors, which drop the fill.
       borderColor: "transparent",
       borderRadius: "sm",
       background: "surface.selected",
@@ -123,7 +111,6 @@ export const sidebarButton = defineStrictSlotRecipe({
       whiteSpace: "nowrap",
       "*:focus-visible > &": focusUnderline,
     },
-    // The workspace's name, which reads as where a person is rather than a view.
     name: { color: "text.default" },
     icon: {
       display: "flex",
@@ -135,13 +122,10 @@ export const sidebarButton = defineStrictSlotRecipe({
     shortcut: {
       display: "flex",
       marginInlineStart: "auto",
-      // Hidden where there's no keyboard to press it with, such as a phone.
       "@media (hover: none)": { display: "none" },
     },
   },
   variants: {
-    // In the shell's rail: an icon alone, centred, as a navigation link's,
-    // with a bar beneath it on focus, since its underlined name is hidden.
     rail: {
       true: {
         row: { justifyContent: "center", paddingInline: "0", _focusVisible: focusBar },

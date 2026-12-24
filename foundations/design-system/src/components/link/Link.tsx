@@ -14,7 +14,6 @@ const styles = textLink();
  */
 export type Navigate = (path: string) => boolean | undefined;
 
-// The application's router, if it has one.
 const Router = createContext<Navigate | null>(null);
 
 export interface LinkProviderProps {
@@ -36,16 +35,10 @@ export function LinkProvider({ navigate, children }: LinkProviderProps) {
   return <Router value={navigate}>{children}</Router>;
 }
 
-/**
- * Whether a click follows a link where it is, rather than asking for it
- * elsewhere, such as in a new tab or window.
- */
-const plainClick = (event: MouseEvent): boolean =>
+const opensInPlace = (event: MouseEvent): boolean =>
   event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
-// Where a link leads within the application, or null when it leaves it or
-// moves within the page, which the browser handles itself.
-function pathWithin(link: HTMLAnchorElement): string | null {
+function pathInApplication(link: HTMLAnchorElement): string | null {
   const url = new URL(link.href);
   if (url.origin !== location.origin) return null;
   const samePage = url.pathname === location.pathname && url.search === location.search;
@@ -60,9 +53,8 @@ function pathWithin(link: HTMLAnchorElement): string | null {
 export function useFollow(): (event: MouseEvent<HTMLAnchorElement>) => void {
   const navigate = use(Router);
   return (event) => {
-    // The browser follows the rest itself.
-    if (navigate === null || event.defaultPrevented || !plainClick(event)) return;
-    const path = pathWithin(event.currentTarget);
+    if (navigate === null || event.defaultPrevented || !opensInPlace(event)) return;
+    const path = pathInApplication(event.currentTarget);
     if (path !== null && navigate(path) !== false) event.preventDefault();
   };
 }

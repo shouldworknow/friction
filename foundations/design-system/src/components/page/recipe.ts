@@ -10,8 +10,7 @@ export const pageHeader = defineStrictSlotRecipe({
       display: "flex",
       flexDirection: "column",
       gap: "1",
-      // Focused only by a script, after navigation, which announces it; the
-      // page around it has changed visibly.
+      // Only a script focuses it, after navigation, when the page has changed visibly.
       "& > h1:focus-visible": { outlineStyle: "none" },
     },
     description: {

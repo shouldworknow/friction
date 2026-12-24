@@ -154,7 +154,7 @@ function Popup({ children }: MenuPopupProps) {
         <BaseMenu.Popup className={styles.popup}>
           <ScrollArea list>
             <div className={styles.content}>
-              <Glyphs value={hasGlyphs(children)}>{children}</Glyphs>
+              <GlyphColumn value={hasGlyphs(children)}>{children}</GlyphColumn>
             </div>
           </ScrollArea>
         </BaseMenu.Popup>
@@ -163,16 +163,9 @@ function Popup({ children }: MenuPopupProps) {
   );
 }
 
-/**
- * Whether items keep a leading column: where any of the menu's items, in any
- * group, has an icon or a check, so every label lines up. Without one, labels
- * start at the items' edge.
- */
-const Glyphs = createContext(true);
+const GlyphColumn = createContext(true);
 
-// Looks through fragments and groups, but not into components that render
-// items: an item there still shows its own icon, though its label may not
-// line up.
+// Can't see into components that render items, so labels there may not line up.
 function hasGlyphs(children: ReactNode): boolean {
   return Children.toArray(children).some(
     (child) =>
@@ -184,15 +177,10 @@ function hasGlyphs(children: ReactNode): boolean {
   );
 }
 
-/**
- * An item's leading column: its icon, or the check of a chosen one. A check
- * or an icon always keeps it; an item without either keeps it only to line
- * up with ones that have them.
- */
 function Glyph({ icon, check }: { icon?: LucideIcon | undefined; check?: ReactNode }) {
-  const glyphs = use(Glyphs);
+  const columnKept = use(GlyphColumn);
   return (
-    (glyphs || icon !== undefined || check !== undefined) && (
+    (columnKept || icon !== undefined || check !== undefined) && (
       <span className={styles.glyph}>{check ?? (icon && <Icon icon={icon} />)}</span>
     )
   );
@@ -233,7 +221,6 @@ function Group({ label, icon, children }: MenuGroupProps) {
   return (
     <BaseMenu.Group>
       <BaseMenu.GroupLabel className={styles.groupLabel}>
-        {/* In its items' glyph column, so it sits over their icons or checks. */}
         {icon && (
           <span className={styles.glyph}>
             <Icon icon={icon} />
@@ -253,11 +240,7 @@ function RadioGroup<Value extends string>({
   onValueChange,
 }: MenuRadioGroupProps<Value>) {
   return (
-    <BaseMenu.RadioGroup
-      value={value}
-      // Base UI reports one of the options' values, which are all of type Value.
-      onValueChange={(chosen: Value) => onValueChange(chosen)}
-    >
+    <BaseMenu.RadioGroup value={value} onValueChange={(chosen: Value) => onValueChange(chosen)}>
       <BaseMenu.GroupLabel className={styles.groupLabel}>{label}</BaseMenu.GroupLabel>
       {options.map((option) => (
         <BaseMenu.RadioItem
