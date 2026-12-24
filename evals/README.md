@@ -6,7 +6,7 @@ How to test whether Friction helps developers, and what we've learned so far.
 - [Analysis](analysis/README.md) reviews the Findings from one Harbor Investigation.
 - [Comparison](comparison/README.md) reviews how Friction compares two Investigations.
 
-Use the questions below to design a new experiment. Three questions follow from the [success criterion](../docs/product/vision.md#success-criterion). Choose the one your change is meant to affect.
+To design a new experiment, choose the question your change is meant to affect. All three follow from the [success criterion](../docs/product/vision.md#success-criterion).
 
 ## Can Friction discover and explain the problem?
 
