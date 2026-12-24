@@ -146,7 +146,7 @@ const explainedLint = /^[@a-z].*?\s--\s+\S/s;
 // effect-tsgo obeys a directive anywhere in a file, even inside text, and applies every
 // "<rule>:<level>" setting that follows it, including settings within the reason. It only
 // reports an unused directive when a single rule is suppressed for the next line.
-const effectDirective = /@effect-diagnostics(?:-next-line)?\s+[^\n]*[\w*]:\w[^\n]*/g;
+const effectDirective = /@effect-diagnostics(?:-next-line)?\s+[^\n]*/g;
 const effectSetting = /[\w*]:(?:off|skip-file|error|warn|warning|message|suggestion)\b/gi;
 const explainedEffect = /^\s*@effect-diagnostics-next-line[ \t]+\w+:off[ \t]+--[ \t]+\S/;
 
@@ -164,7 +164,10 @@ function unexplainedSuppressions({ sourceCode }: Context) {
       .map(({ range, value }) => range[0] + 2 + value.indexOf("@")),
   );
   const effect = Array.from(sourceCode.text.matchAll(effectDirective))
-    .filter((match) => !explained.has(match.index) || match[0].match(effectSetting)?.length !== 1)
+    .filter((match) => {
+      const count = match[0].match(effectSetting)?.length ?? 0;
+      return count > 1 || (count === 1 && !explained.has(match.index));
+    })
     .map(({ index }) => ({
       line: sourceCode.getLocFromIndex(index).line,
       example: "@effect-diagnostics-next-line <rule>:off",

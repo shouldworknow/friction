@@ -217,7 +217,10 @@ export const port = 3000;
 // ${effectDirective} floatingEffect:off *:skip-file -- Generated.
 export const port = 3000;
 `,
-    accepted: `// See the ${effectDirective} section of the guide.\nexport const port = 3000;\n`,
+    accepted: `// See the ${effectDirective} section of the guide.
+// The ${effectDirective} examples use node:fs.
+export const port = 3000;
+`,
   },
   "Effect suppression that could outlive its purpose": {
     rule: "friction(suppression-reason)",
