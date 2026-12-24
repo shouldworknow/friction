@@ -1,7 +1,18 @@
 import type { Context, Criteria, Range } from "./read-request.ts";
-import { type CallStatus, type Citation, type RedactedRecord, recordRef } from "./source.ts";
+import {
+  type CallStatus,
+  type Citation,
+  type RedactedRecord,
+  recordRef,
+  type SourceId,
+} from "./source.ts";
 
-type Identity = { sourceId: string; position: number; turn: number; kind: RedactedRecord["kind"] };
+type Identity = {
+  sourceId: SourceId;
+  position: number;
+  turn: number;
+  kind: RedactedRecord["kind"];
+};
 type Header = Identity & {
   server: string | null;
   tool: string | null;
@@ -36,7 +47,7 @@ function locate(rows: Header[]) {
   return located;
 }
 
-export function indexRecords(rows: readonly Header[], sourceIds?: readonly string[]) {
+export function indexRecords(rows: readonly Header[], sourceIds?: readonly SourceId[]) {
   const sources = Map.groupBy(rows, (row) => row.sourceId);
   const ids = sourceIds ? new Set(sourceIds) : sources.keys();
   const result: Located[] = [];

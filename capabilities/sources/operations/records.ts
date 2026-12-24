@@ -1,5 +1,5 @@
 import { requireRead, type ReadAuthorization } from "@friction/access";
-import { Effect, Match } from "effect";
+import { Effect, Match, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { fillPage } from "../core/page.ts";
 import { canContinueAt } from "../core/record-content.ts";
@@ -14,7 +14,7 @@ import {
   type Selection,
   withContext,
 } from "../core/records.ts";
-import type { RedactedRecord } from "../core/source.ts";
+import { type RedactedRecord, SourceId } from "../core/source.ts";
 import { browsedHeaders, citedHeaders, load } from "../persistence/records.ts";
 
 export const readRecords = Effect.fn(function* (
@@ -63,7 +63,11 @@ const select = (workspaceId: string, request: Browsing | Citing) =>
   );
 
 const browse = Effect.fn(function* (workspaceId: string, { criteria, context }: Browsing) {
-  const { sourceIds, search } = criteria;
+  const { search } = criteria;
+  // Text that could not be a Source ID names no Source.
+  const sourceIds = criteria.sourceIds?.filter(Schema.is(SourceId));
+  if (sourceIds?.length !== criteria.sourceIds?.length)
+    return yield* Effect.fail(unavailableSources);
   const available = indexRecords(yield* browsedHeaders(workspaceId, sourceIds), sourceIds);
   if (!available) return yield* Effect.fail(unavailableSources);
 

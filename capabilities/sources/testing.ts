@@ -1,7 +1,7 @@
 import { lockWorkspace } from "@friction/workspaces/locks";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { parseRecordRef, type SourceImport } from "./core/source.ts";
+import { parseRecordRef, type SourceId, type SourceImport } from "./core/source.ts";
 import { decodeSession, compareSource, save } from "./operations/history.ts";
 import { query } from "./persistence/query.ts";
 import { summaries } from "./persistence/catalog.ts";
@@ -26,7 +26,7 @@ export const importSource = Effect.fn(function* (workspaceId: string, input: Sou
   );
 });
 
-export const readSource = Effect.fn(function* (workspaceId: string, id: string) {
+export const readSource = Effect.fn(function* (workspaceId: string, id: SourceId) {
   const rows = yield* query(recordsIn(workspaceId, id).orderBy("source_records.position"));
   const first = rows[0];
   if (!first) return undefined;

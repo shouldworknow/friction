@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { sql } from "kysely";
-import type { RedactedRecord, SourceImport } from "../core/source.ts";
+import type { RedactedRecord, SourceId, SourceImport } from "../core/source.ts";
 import { db, query } from "./query.ts";
 import { summaries } from "./catalog.ts";
 
@@ -12,7 +12,7 @@ export function findSource(workspaceId: string, session: SourceImport) {
   );
 }
 
-export function savedRecords(id: string, start: number, end: number) {
+export function savedRecords(id: SourceId, start: number, end: number) {
   return query(
     db
       .selectFrom("source_records")
@@ -26,7 +26,7 @@ export function savedRecords(id: string, start: number, end: number) {
 
 export function createSource(
   workspaceId: string,
-  { id, type, externalId }: { id: string; type: string; externalId: string },
+  { id, type, externalId }: { id: SourceId; type: string; externalId: string },
 ) {
   return query(
     db
@@ -35,7 +35,7 @@ export function createSource(
   );
 }
 
-export function deleteSource(workspaceId: string, id: string) {
+export function deleteSource(workspaceId: string, id: SourceId) {
   return query(
     db
       .deleteFrom("workspace_sources")
@@ -72,7 +72,7 @@ function* batches(records: readonly RedactedRecord[], start: number) {
 const readable = sql<boolean>`octet_length(record::text) + octet_length(importer_version)
  + octet_length(redaction_version) <= ${16 * 1024 * 1024 - 1024}`.as("readable");
 
-export const append = Effect.fn(function* (id: string, session: SourceImport, start: number) {
+export const append = Effect.fn(function* (id: SourceId, session: SourceImport, start: number) {
   for (const batch of batches(session.records, start)) {
     const inserted = yield* query(
       db

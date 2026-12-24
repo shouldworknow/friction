@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { sql } from "kysely";
 import { jsonArrayFrom } from "kysely/helpers/postgres";
+import type { SourceId } from "../core/source.ts";
 import { db, query } from "./query.ts";
 
 export const identity = ["id", "type", "external_id as externalId"] as const;
@@ -26,7 +27,7 @@ function catalogQuery(workspaceId: string) {
   ]);
 }
 
-export function loadCatalog(workspaceId: string, id?: string) {
+export function loadCatalog(workspaceId: string, id?: SourceId) {
   const catalog = catalogQuery(workspaceId);
   if (id !== undefined) return query(catalog.where("id", "=", id));
   return query(catalog.orderBy(sql`max(record->>'timestamp') desc nulls last`).orderBy("id"));

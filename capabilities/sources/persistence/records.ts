@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 import { sql } from "kysely";
 import { identity } from "./catalog.ts";
 import { db, query } from "./query.ts";
-import { type Citation, recordRef, RedactedRecord } from "../core/source.ts";
+import { type Citation, recordRef, RedactedRecord, type SourceId } from "../core/source.ts";
 import type { Context } from "../core/read-request.ts";
 import type { Located } from "../core/records.ts";
 
@@ -34,7 +34,7 @@ function citedPositions(workspaceId: string, citations: readonly Citation[]) {
     ]);
 }
 
-export function browsedHeaders(workspaceId: string, sourceIds?: readonly string[]) {
+export function browsedHeaders(workspaceId: string, sourceIds?: readonly SourceId[]) {
   const records = workspaceRecords(workspaceId);
   if (sourceIds) return headers(records.where("source_id", "in", sourceIds));
 
@@ -95,7 +95,7 @@ export const load = Effect.fn(function* (workspaceId: string, items: readonly Lo
   return result;
 });
 
-export function recordsIn(workspaceId: string, sourceId: string) {
+export function recordsIn(workspaceId: string, sourceId: SourceId) {
   return db
     .selectFrom("workspace_sources")
     .innerJoin("source_records", "source_id", "workspace_sources.id")
@@ -111,7 +111,7 @@ export function recordsIn(workspaceId: string, sourceId: string) {
 }
 
 export function decodeRecord(row: {
-  id: string;
+  id: SourceId;
   position: string;
   record: unknown;
   importerVersion: string;
