@@ -1,0 +1,80 @@
+import * as Schema from "effect/Schema";
+import { CallStatus, RecordKind, RedactionCategory, type RedactedRecord } from "./source.ts";
+import { presentContent } from "./record-content.ts";
+import { searchRecord } from "./record-search.ts";
+import type { Browsing, Citing } from "./read-request.ts";
+import type { Found } from "./records.ts";
+
+const positive = Schema.Int.check(Schema.isGreaterThan(0));
+const offset = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+const text = Schema.Trimmed.check(Schema.isNonEmpty());
+
+const entry = Schema.Struct({
+  ref: text,
+  sourceId: text,
+  kind: RecordKind,
+  turn: positive,
+  position: positive,
+  matched: Schema.Boolean,
+  phase: Schema.optionalKey(text),
+  timestamp: Schema.optionalKey(text),
+  server: Schema.optionalKey(text),
+  tool: Schema.optionalKey(text),
+  status: Schema.optionalKey(CallStatus),
+  counterpartRef: Schema.optionalKey(text),
+  redactionCategories: Schema.optionalKey(Schema.Array(RedactionCategory)),
+  content: Schema.String,
+  hits: Schema.optionalKey(
+    Schema.Array(
+      Schema.Struct({
+        field: Schema.Literals(["content", "server", "tool"]),
+        excerpt: Schema.String,
+        contentOffset: Schema.optionalKey(offset),
+      }),
+    ),
+  ),
+  moreHits: Schema.optionalKey(Schema.Boolean),
+  shortened: Schema.optionalKey(Schema.Literal(true)),
+  truncated: Schema.optionalKey(Schema.Literal(true)),
+  originalBytes: Schema.optionalKey(offset),
+  contentOffset: Schema.optionalKey(offset),
+  nextContentOffset: Schema.optionalKey(positive),
+});
+export const RecordPage = Schema.Struct({
+  total: offset,
+  matchCount: offset,
+  nextOffset: Schema.NullOr(offset),
+  records: Schema.Array(
+    Schema.Union([entry, Schema.Struct({ ref: text, unavailable: Schema.Literal(true) })]),
+  ),
+});
+
+function provenance(record: RedactedRecord) {
+  const categories = new Set(record.redactions?.map(({ category }) => category));
+  return {
+    ...(categories.size > 0 && { redactionCategories: [...categories] }),
+    ...(record.timestamp && { timestamp: record.timestamp }),
+    ...(record.kind === "agent" && { phase: record.phase }),
+    ...(record.truncated && record.originalBytes !== undefined
+      ? { truncated: record.truncated, originalBytes: record.originalBytes }
+      : {}),
+  };
+}
+
+export function present(
+  { interaction, ...identity }: Found,
+  record: RedactedRecord,
+  request: Browsing | Citing,
+) {
+  const { matched } = identity;
+  const search = "criteria" in request ? request.criteria.search : undefined;
+  const contentOffset = matched && "contentOffset" in request ? request.contentOffset : 0;
+
+  return {
+    ...identity,
+    ...interaction,
+    ...provenance(record),
+    ...(matched && search && searchRecord(search, record, interaction)),
+    ...presentContent(record, request.view, contentOffset),
+  };
+}

@@ -4,7 +4,13 @@ export const SourceId = Schema.String.check(
   Schema.isPattern(/^src_[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/),
 );
 
-export function parseRecordRef(ref: string) {
+export type Citation = { id: string; position: number };
+
+export function recordRef(sourceId: string, position: number | string) {
+  return sourceId + ".R" + position;
+}
+
+export function parseRecordRef(ref: string): Citation | undefined {
   const match = /^([^.]+)\.R([1-9]\d*)$/.exec(ref);
   if (!match || !Schema.is(SourceId)(match[1])) return undefined;
   const position = Number(match[2]);
@@ -16,6 +22,7 @@ const text = Schema.String.check(
 );
 const nonempty = text.check(Schema.isNonEmpty());
 const positive = Schema.Int.check(Schema.isGreaterThan(0));
+export const RecordKind = Schema.Literals(["agent", "request", "action", "feedback", "omission"]);
 export const CallStatus = Schema.Literals(["completed", "failed"]);
 export const RedactionCategory = Schema.Literals(["credential", "email", "home", "omission"]);
 const provenance = {

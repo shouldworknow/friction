@@ -7,15 +7,18 @@ type Presentation = {
   nextContentOffset?: number;
 };
 
+function retained(record: RedactedRecord) {
+  if ("text" in record) return record.text;
+  return "payloadJson" in record ? record.payloadJson : record.reason;
+}
+
 export function presentContent(
   record: RedactedRecord,
   view: "overview" | "full",
   contentOffset = 0,
-): Presentation | undefined {
-  const content =
-    "text" in record ? record.text : "payloadJson" in record ? record.payloadJson : record.reason;
+): Presentation {
+  const content = retained(record);
   if (view === "overview") {
-    if (contentOffset !== 0) return undefined;
     if (content.length <= 800) return { content };
     const summary =
       "payloadJson" in record
@@ -26,8 +29,7 @@ export function presentContent(
   return full(content, contentOffset);
 }
 
-function full(content: string, contentOffset: number): Presentation | undefined {
-  if (!validOffset(content, contentOffset)) return undefined;
+function full(content: string, contentOffset: number): Presentation {
   let chunk = prefix(content.slice(contentOffset), 8000);
   while (Buffer.byteLength(JSON.stringify(chunk)) > 12000) {
     chunk = prefix(chunk, Math.floor(chunk.length / 2));
@@ -40,7 +42,8 @@ function full(content: string, contentOffset: number): Presentation | undefined 
   };
 }
 
-function validOffset(text: string, offset: number) {
+export function canContinueAt(record: RedactedRecord, offset: number) {
+  const text = retained(record);
   if (offset === 0) return true;
   if (!Number.isInteger(offset) || offset < 0 || offset >= text.length) return false;
   // Retained content is well-formed. A high surrogate starts a pair.

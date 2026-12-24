@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { Effect, Schema, Struct } from "effect";
-import { RedactedRecord, SourceImport } from "../core/source.ts";
+import { recordRef, RedactedRecord, SourceImport } from "../core/source.ts";
 import { append, createSource, findSource, savedRecords } from "../persistence/history.ts";
 import { disclosureError, possibleDisclosure, type MatchesCredential } from "./disclosure.ts";
 
@@ -36,7 +36,7 @@ const compareHistory = Effect.fn(function* (
         try: () => possibleDisclosure(saved, matches),
         catch: () => disclosureError,
       });
-      if (exposed) disclosureRefs.push(id + ".R" + position);
+      if (exposed) disclosureRefs.push(recordRef(id, position));
     }
   }
   return { conflict, disclosureRefs };

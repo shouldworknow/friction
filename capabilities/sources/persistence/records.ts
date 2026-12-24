@@ -2,8 +2,9 @@ import { Effect, Schema } from "effect";
 import { sql } from "kysely";
 import { identity } from "./catalog.ts";
 import { db, query } from "./query.ts";
-import { RedactedRecord } from "../core/source.ts";
-import type { Citation, Located, ReadFilter } from "../core/records.ts";
+import { type Citation, recordRef, RedactedRecord } from "../core/source.ts";
+import type { Context } from "../core/read-request.ts";
+import type { Located } from "../core/records.ts";
 
 function workspaceRecords(workspaceId: string) {
   return db
@@ -33,31 +34,31 @@ function citedPositions(workspaceId: string, citations: readonly Citation[]) {
     ]);
 }
 
-// Only browsing needs latest activity order. Explicit Sources and citations
-// are returned in caller order after resolving interactions.
-export function headers(
+export function browsedHeaders(workspaceId: string, sourceIds?: readonly string[]) {
+  const records = workspaceRecords(workspaceId);
+  if (sourceIds) return headers(records.where("source_id", "in", sourceIds));
+
+  const latestActivity = sql`max(record->>'timestamp') over (partition by source_id)`;
+  return headers(records.orderBy(sql`${latestActivity} desc nulls last`));
+}
+
+export function citedHeaders(
   workspaceId: string,
-  { sourceIds, context }: Pick<ReadFilter, "sourceIds" | "context">,
-  citations?: readonly Citation[],
+  citations: readonly Citation[],
+  context: Context,
 ) {
-  let selection = workspaceRecords(workspaceId);
-  if (citations && context !== "turn")
-    selection = selection.where(
-      sql<boolean>`(source_id, position) in (${citedPositions(workspaceId, citations)})`,
-    );
-  else if (citations)
-    selection = selection.where(
-      "source_id",
-      "in",
-      citations.map(({ id }) => id),
-    );
-  else if (sourceIds) selection = selection.where("source_id", "in", sourceIds);
-  else
-    selection = selection.orderBy(
-      sql`max(record->>'timestamp') over (partition by source_id) desc nulls last`,
-    );
+  const records = workspaceRecords(workspaceId);
+  if (context === "turn") {
+    const sourceIds = citations.map(({ id }) => id);
+    return headers(records.where("source_id", "in", sourceIds));
+  }
+  const positions = citedPositions(workspaceId, citations);
+  return headers(records.where(sql<boolean>`(source_id, position) in (${positions})`));
+}
+
+function headers(records: ReturnType<typeof workspaceRecords>) {
   return query(
-    selection
+    records
       .select([
         "source_id as sourceId",
         sql<number>`position::int`.as("position"),
@@ -89,7 +90,7 @@ export const load = Effect.fn(function* (workspaceId: string, items: readonly Lo
   );
   for (const row of rows) {
     const record = yield* Schema.decodeUnknownEffect(RedactedRecord)(row.record);
-    result.set(row.source_id + ".R" + row.position, record);
+    result.set(recordRef(row.source_id, row.position), record);
   }
   return result;
 });
@@ -121,7 +122,7 @@ export function decodeRecord(row: {
     Effect.map((value) => ({
       ...value,
       position: Number(position),
-      ref: id + ".R" + position,
+      ref: recordRef(id, position),
       importerVersion,
       redactionVersion,
     })),
