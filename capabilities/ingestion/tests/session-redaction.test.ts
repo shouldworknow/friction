@@ -1,5 +1,3 @@
-import { hash } from "node:crypto";
-import { openKingfisher } from "../integrations/kingfisher.ts";
 import { expect, test } from "vite-plus/test";
 import { DisclosureCheck } from "../operations/redaction/propagation.ts";
 import { redactSession } from "../operations/redaction/session.ts";
@@ -12,6 +10,15 @@ const textBlocks = (...lines: string[]) =>
 const noProviders = async () => [];
 
 test.each([
+  ['"password":" demo tide"', " demo tide"],
+  ["'password':' demo_tide'", " demo_tide"],
+  [String.raw`"password=demo_tide\"`, String.raw`demo_tide\"`],
+  [String.raw`"Authorization: demo_tide\"" localhost`, String.raw`demo_tide\"`],
+  [String.raw`"password=demo\"tide"`, String.raw`demo\"tide`],
+  ["'password=demo'tide'", "demo'tide"],
+  ['password=demo_tide"', 'demo_tide"'],
+  ['"password":demo_tide"', 'demo_tide"'],
+  ["\"password=demo_tide'", "demo_tide'"],
   ["password=``demo```tide``", "demo```tide"],
   ['Authorization: "demo[1234]tide"\n  fold_tail\nWarning: retry', "fold_tail"],
   ['password="demo[1234]tide"', "demo[1234]tide"],
@@ -47,12 +54,21 @@ test.each([
 });
 
 test.each([
+  [text('curl -H"X-API-Key: demo_tide" localhost'), 'curl -H"X-API-Key: [REDACTED]" localhost'],
+  [text("curl -H 'X-API-Key: demo_tide'|cat"), "curl -H 'X-API-Key: [REDACTED]'|cat"],
+  [text("curl -H 'X-API-Key: demo_tide' localhost"), "curl -H 'X-API-Key: [REDACTED]' localhost"],
+  [
+    text('curl -H "Authorization: demo_tide" localhost'),
+    'curl -H "Authorization: [REDACTED]" localhost',
+  ],
+  [text('"password=demo_tide"'), '"password=[REDACTED]"'],
   [text('password=["demo_tide"]'), "password=[REDACTED]"],
   [text("pre-shared key: demo_tide"), "pre-shared key: [REDACTED]"],
   [text('{"pre_shared_key":"demo_tide"}'), '{"pre_shared_key":"[REDACTED]"}'],
   [action({ preSharedKey: "demo_tide" }), '{"preSharedKey":"[REDACTED]"}'],
   [text('password=`["demo_tide"]`'), "password=`[REDACTED]`"],
   [action({ password: '["demo_tide"]' }), '{"password":"[REDACTED]"}'],
+  [action({ password: ' \t["demo\\u005ftide"]\r\n' }), '{"password":"[REDACTED]"}'],
   [text('credentials={"pass":"demo\\u005ftide"}'), "credentials=[REDACTED]"],
   [text('{"password":["demo_tide"]}'), '{"password":["[REDACTED]"]}'],
   [action({ password: ["demo_tide"] }), '{"password":["[REDACTED]"]}'],
@@ -330,19 +346,6 @@ test("masks the entire overlapping credential across split copies", async () => 
   );
 });
 
-test("concurrent sessions can share the offline scanner without sharing credentials", async () => {
-  await using scanner = await openKingfisher();
-  const value = "npm_" + hash("sha256", "fictional package").slice(0, 36);
-  // Appending letters prevents a standalone provider match.
-  const unlabelled = text(value + "xyz");
-  const [identified, independent] = await Promise.all([
-    redactSession([unlabelled, text(value)], scanner.detect),
-    redactSession([unlabelled], scanner.detect),
-  ]);
-  expect(identified.records[0]?.preview).toBe("[REDACTED]xyz");
-  expect(independent.records[0]?.preview).toBe(unlabelled.input);
-}, 90000);
-
 test("a signed URL protects encoded and decoded copies in other Records", async () => {
   const raw = "demo%2Btest%2Fvalue%3D";
   const earlier = feedback({ content: [{ type: "text", text: "📦 demo+test/value=" }] });
@@ -427,6 +430,7 @@ test("cookie boundaries protect individual copies without treating attributes as
   const result = await redactSession(rows.map(text), noProviders);
   const saved = result.records.map((r) => r.preview);
   expect(saved[0]).toBe("Set-Cookie: [REDACTED]; Path=/admin; Priority=High; Secure");
+  expect(saved[3]).toBe("curl -H 'Cookie: [REDACTED]' localhost");
   expect(saved[4]).toBe(rows[4]);
   expect(saved[5]).toBe(Array(5).fill("[REDACTED]").join(" "));
 });

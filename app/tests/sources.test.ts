@@ -247,6 +247,12 @@ test("malformed operations and ambiguous overrides fail before contacting the se
   for (const args of [
     [],
     ["show"],
+    ["show", "bad.R1"],
+    ["show", "src_" + sessionId + ".R0"],
+    ["show", "src_" + sessionId + ".R01"],
+    ["show", "src_" + sessionId + ".R9007199254740993"],
+    ["show", "src_" + sessionId + ".R2suffix"],
+    ["remove", "src_" + sessionId + ".R1"],
     ["remove", sessionId],
     ["show", "src_123"],
     ["remove", "codex-" + sessionId],
@@ -356,6 +362,10 @@ test("the Source catalog identifies saved sessions by time and MCP server withou
         expect(shown).toContain("booking, trains");
         expect(shown).toContain("Feedback for R2");
         expect(shown).toContain("personal result");
+        const cited = yield* app.cli("sources", "show", id + ".R3");
+        expect(cited).toContain(id + ".R3");
+        expect(cited).toContain("Feedback for R2");
+        expect(cited).not.toMatch(/Look up tickets|confidential|\.R4/);
       }),
     ),
   );

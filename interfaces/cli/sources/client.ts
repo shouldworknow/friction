@@ -1,7 +1,8 @@
+import { parseRecordRef } from "@friction/sources/core";
 import { Effect, Schema } from "effect";
 import { developerRequest } from "../developer-client.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
-import { recordScreens, visible } from "../record-display.ts";
+import { displayRecords, recordScreens, visible } from "../record-display.ts";
 import {
   sourcesPath,
   Catalog,
@@ -30,7 +31,15 @@ function parse(args: readonly string[]) {
   const [command, action, id] = positionals;
   if (command !== "sources") throw new Error();
   if (action === "list" && positionals.length === 2) return { name, action } as const;
-  if ((action === "show" || action === "remove") && positionals.length === 3)
+  if (!id || positionals.length !== 3) throw new Error();
+  if (action === "show") {
+    const target = parseRecordRef(id) ?? {
+      id: Schema.decodeUnknownSync(SourceId)(id),
+      position: undefined,
+    };
+    return { name, action, ...target } as const;
+  }
+  if (action === "remove")
     return { name, action, id: Schema.decodeUnknownSync(SourceId)(id) } as const;
   throw new Error();
 }
@@ -64,10 +73,12 @@ const show = Effect.fn(function* (
   selection: SourcesRequest["selection"],
   details: typeof Details.Type,
   ask: Ask | undefined,
+  citation: number | undefined,
 ) {
-  const { id, recordCount: through } = details.source;
+  const { id, recordCount } = details.source;
+  const through = citation ?? recordCount;
   let output = heading(details);
-  let position = 1;
+  let position = citation ?? 1;
   while (position <= through) {
     const data = yield* requestSources(settings, {
       action: "show",
@@ -78,12 +89,17 @@ const show = Effect.fn(function* (
     });
     const page = yield* Schema.decodeUnknownEffect(SourcePage)(data);
     const records = page.map(({ record, ...metadata }) => ({ ...record, ...metadata }));
+    if (output) output += "\n\n";
+    if (!ask) {
+      output += displayRecords(position, records);
+      position += page.length;
+      continue;
+    }
     const screens = recordScreens(position, records);
     position += page.length;
-    if (output) output += "\n\n";
     for (const [index, screen] of screens.entries()) {
-      output += screen;
-      if (!ask || (position > through && index === screens.length - 1)) continue;
+      output += screen.text;
+      if (position > through && index === screens.length - 1) continue;
       const answer = yield* ask(output + "\n\n[n]ext · [Enter] close\n");
       if (!["n", "next"].includes(answer.trim().toLowerCase())) return "Closed Source " + id + ".";
       output = "";
@@ -147,5 +163,8 @@ export const sourcesCommand = Effect.fn(function* (
   const details = yield* Schema.decodeUnknownEffect(Details)(result);
   const prompt = ask ?? (interactiveTerminal() ? terminal : undefined);
   if (command.action === "remove") return yield* remove(settings, selection, details, prompt);
-  return yield* show(settings, selection, details, prompt);
+  const { position } = command;
+  if (position !== undefined && position > details.source.recordCount)
+    return yield* Effect.fail(`Record R${position} not found.\n${heading(details)}`);
+  return yield* show(settings, selection, details, prompt, position);
 });

@@ -1,4 +1,6 @@
 import type { Scenario } from "./cases.ts";
+import { exercised, extended } from "./exercised.ts";
+import { holdout } from "./holdout.ts";
 import { curated } from "./curated.ts";
 import { generate, seed } from "./generate.ts";
 import { providers, punctuation } from "./providers.ts";
@@ -12,6 +14,13 @@ export const providerSuites = [
   { name: "Provider probes", cases: providers },
   { name: "Provider punctuation", cases: punctuation },
 ];
+
+export const exercisedSuites = [
+  { name: "Previously exercised", cases: exercised },
+  { name: "Previously exercised (extended)", cases: extended },
+];
+
+export const holdoutSuites = [{ name: "Holdout", cases: holdout }];
 
 export function inputsFor(cases: Scenario[]) {
   return cases.map((s) => s.units.map(({ kind, input }) => ({ kind, input })));
