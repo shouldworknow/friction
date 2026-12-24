@@ -38,6 +38,7 @@ const meta = {
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+type UserEvent = Parameters<NonNullable<Story["play"]>>[0]["userEvent"];
 
 async function expectFill(button: HTMLElement, color: ColorToken, within: HTMLElement) {
   await expect(button).toHaveStyle({
@@ -206,16 +207,17 @@ export const HoverShowsItsName: Story = {
   },
 };
 
+async function hoverThenLeave(button: HTMLElement, userEvent: UserEvent) {
+  await userEvent.hover(button);
+  await tooltipShown("Next finding");
+  await userEvent.unhover(button);
+  await waitFor(() => expect(screen.queryByText("Next finding")).toBeNull());
+}
+
 export const LeavingHidesItsName: Story = {
   render: IconOnly.render,
   play: async ({ canvas, userEvent }) => {
-    const button = canvas.getByRole("button");
-    await userEvent.hover(button);
-    await tooltipShown("Next finding");
-
-    await userEvent.unhover(button);
-
-    await waitFor(() => expect(screen.queryByText("Next finding")).toBeNull());
+    await hoverThenLeave(canvas.getByRole("button"), userEvent);
   },
 };
 
@@ -223,10 +225,7 @@ export const HoveringAgainShowsItsNameAgain: Story = {
   render: IconOnly.render,
   play: async ({ canvas, userEvent }) => {
     const button = canvas.getByRole("button");
-    await userEvent.hover(button);
-    await tooltipShown("Next finding");
-    await userEvent.unhover(button);
-    await waitFor(() => expect(screen.queryByText("Next finding")).toBeNull());
+    await hoverThenLeave(button, userEvent);
 
     await userEvent.hover(button);
 
@@ -277,12 +276,20 @@ export const PendingLooksUnderWay: Story = {
   },
 };
 
+const clickDoesNothing: Story["play"] = async ({ args, canvas, userEvent }) => {
+  await userEvent.click(canvas.getByRole("button"));
+
+  await expect(args.onClick).not.toHaveBeenCalled();
+};
+
 export const PendingIgnoresClicks: Story = {
   args: Pending.args,
-  play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button"));
+  play: clickDoesNothing,
+};
 
-    await expect(args.onClick).not.toHaveBeenCalled();
+export const PendingSaysItIsUnavailable: Story = {
+  args: Pending.args,
+  play: async ({ canvas }) => {
     await expect(canvas.getByRole("button")).toHaveAttribute("aria-disabled", "true");
   },
 };
@@ -305,10 +312,12 @@ export const DisabledFades: Story = {
 
 export const DisabledIgnoresClicks: Story = {
   args: Disabled.args,
-  play: async ({ args, canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button"));
+  play: clickDoesNothing,
+};
 
-    await expect(args.onClick).not.toHaveBeenCalled();
+export const DisabledSaysItIsUnavailable: Story = {
+  args: Disabled.args,
+  play: async ({ canvas }) => {
     await expect(canvas.getByRole("button")).toBeDisabled();
   },
 };
