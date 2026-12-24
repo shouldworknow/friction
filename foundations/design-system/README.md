@@ -87,25 +87,6 @@ Set `FRICTION_REFERENCE_BROWSER` to the endpoint it prints, which contains a sec
 
 After an intended change, run `vp test run --update` and review every changed image. It can update all stories even when you give it a path. When CI fails, download its `screenshot-diffs` artifact.
 
-## Export it as an artifact
+## Use it outside this repository
 
-People and agents can design with Friction's components outside this repository, from a Design System artifact in Claude. To write its files to `export/output/`, run this from the repository root.
-
-```sh
-vp run export-design-system
-```
-
-Tokens, styles, types, guides and previews come from the code. The rest is in `export/`:
-
-- **`content/`** holds guidance for people without this repository. Update it when the rules on this page change.
-- **`examples.tsx`** holds an example of each component. A new component needs one.
-- **`shown.ts`** lays out each component's stories and names those to leave out. New documented stories show by themselves.
-
-The export stops when a component has no description or example, when `content/` or `shown.ts` names something that's gone, or when a preview fails to render. A test runs it, so these surface with the change that causes them.
-
-An artifact doesn't follow the code by itself. After exporting, ask Claude to update it:
-
-- Send the files under `project/` that differ.
-- Upload the images under `assets/` whose hash changed in the `meta` of `tokens.json`.
-- Remove what an earlier export added and this one doesn't have.
-- Keep what people added or changed on the page, and the artifact's own `design-system.json`, which lists its uploads.
+`vp run export-design-system` writes the design system to `export/output/` as a Design System artifact for Claude, so people and agents can design with its real tokens and components. It comes from the code and the rules on this page. What only its readers need is written in `export/`.

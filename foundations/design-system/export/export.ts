@@ -10,6 +10,7 @@ import { catalog } from "./catalog.ts";
 import { checkContent } from "./content.ts";
 import { type Files, root } from "./files.ts";
 import { guides, withoutGuidance } from "./guides.ts";
+import { handbook } from "./handbook.ts";
 import { previews } from "./previews.ts";
 import { heights } from "./render.ts";
 import { everyToken, fontFiles, stylesheet, tokens } from "./tokens.ts";
@@ -24,7 +25,7 @@ export async function designSystem(): Promise<Files> {
   const known = await catalog();
   const [bundled, shown] = await Promise.all([bundles(known, names), previews(known)]);
   const images = assets(known);
-  checkContent({ ...known, tokens: all, images });
+  checkContent({ ...known, tokens: all });
   const types = "project/components/index.d.ts";
   const declarations = String(bundled.get(types));
   const files = new Map([...bundled, ...fontFiles()]);
@@ -41,12 +42,12 @@ export async function designSystem(): Promise<Files> {
     ...files,
     ...images,
     ...guides(known, declarations),
+    ...handbook(),
     ...[...shown].map(
       ([name, html]) =>
         [`project/components/${name}/preview.html`, html(measured.get(name) ?? 0)] as const,
     ),
     [types, withoutGuidance(declarations)],
-    ["project/glossary.md", readFileSync(join(root, "../../docs/glossary.md"), "utf8")],
     ["project/tokens.json", `${JSON.stringify({ ...all, meta: provenance(images) }, null, 1)}\n`],
   ]);
 }

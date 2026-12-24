@@ -84,7 +84,7 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     control: {
       description:
-        "The edge that shows where to type or choose, such as a field's or checkbox's, and a hovered citation's.",
+        "The edge that shows where to type or choose, such as a field's or checkbox's, and a hovered citation's. 3:1 on every surface.",
       value: { base: "{colors.gray.light.9}", _dark: "{colors.gray.dark.9}" },
     },
     hover: {

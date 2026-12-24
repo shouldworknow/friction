@@ -103,5 +103,7 @@ test("replaces what an earlier export left", async () => {
   await write(output, new Map([["project/new.md", "new"]]));
   await expect(readFile(join(output, "project/old.md"))).rejects.toThrow(/ENOENT/u);
   await expect(readFile(join(output, "project/new.md"), "utf8")).resolves.toBe("new");
-  await expect(readFile(join(output, "project/README.md"), "utf8")).resolves.toMatch(/^Friction/u);
+  await expect(readFile(join(output, "project/assets/Icons/README.md"), "utf8")).resolves.toMatch(
+    /^# Icons/u,
+  );
 });
