@@ -6,24 +6,33 @@ import { badge } from "./components/badge/recipe.ts";
 import { button } from "./components/button/recipe.ts";
 import { dialog } from "./components/dialog/recipe.ts";
 import { disclosure } from "./components/disclosure/recipe.ts";
+import { empty } from "./components/empty/recipe.ts";
 import { figure } from "./components/figures/recipe.ts";
 import { loading, skeleton } from "./components/loading/recipe.ts";
 import { shortcut } from "./components/shortcut/recipe.ts";
 import { choice, field, select } from "./components/field/recipe.ts";
 import { formSection } from "./components/form/recipe.ts";
+import { jsonTree } from "./components/json/recipe.ts";
 import { textLink } from "./components/link/recipe.ts";
 import { menu } from "./components/menu/recipe.ts";
 import { progress } from "./components/progress/recipe.ts";
+import { properties } from "./components/properties/recipe.ts";
 import { scrollArea } from "./components/scroll/recipe.ts";
 import { popover } from "./components/popover/recipe.ts";
 import { inline, reading, stack } from "./components/layout/recipe.ts";
+import { table, tableCell } from "./components/table/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
 import { icon } from "./components/icon/recipe.ts";
 import { toast } from "./components/toast/recipe.ts";
 import { tooltip } from "./components/tooltip/recipe.ts";
 import { notice } from "./components/notice/recipe.ts";
+import { occurrences } from "./components/occurrences/recipe.ts";
 import { status } from "./components/status/recipe.ts";
 import { heading, text } from "./components/text/recipe.ts";
+import { actor } from "./patterns/actor/recipe.ts";
+import { citation } from "./patterns/citation/recipe.ts";
+import { interpretation } from "./patterns/interpretation/recipe.ts";
+import { record } from "./patterns/record/recipe.ts";
 import { colors } from "./theme/colors.ts";
 import { documentStyles } from "./theme/document.ts";
 import { focusGradients, focusShadows, focusSpacing } from "./theme/focus.ts";
@@ -110,26 +119,36 @@ export const friction = definePreset({
       inline,
       reading,
       stack,
+      tableCell,
       text,
     },
     slotRecipes: {
+      actor,
       announcer,
       choice,
+      citation,
       dialog,
       disclosure,
+      empty,
       field,
       figure,
       formSection,
+      interpretation,
+      jsonTree,
       loading,
       menu,
       notice,
+      occurrences,
       popover,
       progress,
+      properties,
+      record,
       scrollArea,
       select,
       shortcut,
       skeleton,
       status,
+      table,
       tabs,
       textLink,
       toast,

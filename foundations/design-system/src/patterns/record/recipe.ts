@@ -1,0 +1,76 @@
+import { focusTint, focusUnderline } from "../../theme/focus.ts";
+import { defineStrictSlotRecipe } from "../../theme/strict.ts";
+
+export const record = defineStrictSlotRecipe({
+  className: "record",
+  description: "Part of an experience, exactly as captured.",
+  slots: [
+    "root",
+    "caption",
+    "label",
+    "origin",
+    "content",
+    "text",
+    "long",
+    "rest",
+    "more",
+    "closed",
+    "opened",
+  ],
+  base: {
+    // Set into its surroundings rather than framed. Forced colors drop the
+    // fill and show the transparent border instead.
+    root: {
+      margin: "0",
+      overflow: "hidden",
+      background: "surface.sunken",
+      borderWidth: "thin",
+      borderStyle: "solid",
+      borderColor: "transparent",
+      borderRadius: "lg",
+    },
+    // What it is and where it came from, with its copy button at the end.
+    caption: {
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: "2",
+      paddingBlockStart: "1",
+      paddingInlineStart: "3",
+      paddingInlineEnd: "1",
+      textStyle: "label.12",
+      color: "text.muted",
+      // Its copy button follows the record's corner, less the space between.
+      "& button": { borderRadius: "sm" },
+    },
+    label: { color: "text.default" },
+    // Brief, after a gap rather than a separator, in parentheses as a
+    // citation, and in monospace, as the caption's identifier.
+    origin: { marginInlineStart: "1", textStyle: "record.12" },
+    content: { paddingBlockEnd: "2", paddingInline: "3" },
+    text: {
+      margin: "0",
+      textStyle: "record.13",
+      whiteSpace: "pre-wrap",
+      overflowWrap: "anywhere",
+    },
+    long: { display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "1" },
+    // Hidden as a block, since inline text can't be. Once shown, it carries
+    // on from where the text was cut, on its line or the next.
+    rest: { display: "block", "&[data-open]": { display: "inline" } },
+    // Shows the rest of long text, or only its first lines again.
+    more: {
+      minHeight: "targetMin",
+      padding: "0",
+      textStyle: "label.12",
+      color: "text.default",
+      background: "transparent",
+      borderStyle: "none",
+      cursor: "pointer",
+      _hover: { textDecorationLine: "underline" },
+      _focusVisible: { ...focusUnderline, ...focusTint },
+    },
+    closed: { "[data-panel-open] > &": { display: "none" } },
+    opened: { "button:not([data-panel-open]) > &": { display: "none" } },
+  },
+});

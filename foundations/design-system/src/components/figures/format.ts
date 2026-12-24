@@ -59,6 +59,11 @@ export function formatDuration(milliseconds: number): FormattedDuration {
 const plurals = new Intl.PluralRules(locale);
 const numbers = new Intl.NumberFormat(locale);
 
+/** A number on its own, such as how many more there are, with its thousands separated. */
+export function formatNumber(count: number): string {
+  return numbers.format(count);
+}
+
 /**
  * A count of something, such as "5 runs", in the singular or plural as it
  * needs. The plural is given, since many of the things counted, such as
