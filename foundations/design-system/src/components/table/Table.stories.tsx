@@ -4,6 +4,7 @@ import { expect, waitFor } from "storybook/test";
 
 import { RotateCcw } from "lucide-react";
 
+import type { ColorToken } from "../../../styled-system/types";
 import { Button } from "../button/Button.tsx";
 import { Empty } from "../empty/Empty.tsx";
 import { Checkbox } from "../field/Checkbox.tsx";
@@ -37,6 +38,8 @@ const meta = {
 } satisfies Meta<typeof Table.Root>;
 
 export default meta;
+
+type Canvas = Parameters<NonNullable<StoryObj["play"]>>[0]["canvas"];
 
 const runs = [
   { run: 1, asked: "4–15 Jan", stored: "4–22 Jan", planned: "2 of 3" },
@@ -126,7 +129,6 @@ const sortedRows = ({ by, direction }: Sorting) =>
     ? tookAndSteps
     : tookAndSteps.toSorted((a, b) => (direction === "ascending" ? 1 : -1) * (a[by] - b[by]));
 
-// Sorts by a column, then the other way, as each header is pressed.
 function useSorting() {
   const [sorting, setSorting] = useState<Sorting>({ by: null, direction: "ascending" });
   const sortBy = (by: Column) =>
@@ -138,7 +140,6 @@ function useSorting() {
   return { rows: sortedRows(sorting), sortBy, sortOf };
 }
 
-// With `actions`, each row also has a button of its own.
 function RunsTable({ actions = false }: { actions?: boolean }) {
   const { rows, sortBy, sortOf } = useSorting();
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
@@ -193,15 +194,34 @@ function RunsTable({ actions = false }: { actions?: boolean }) {
   );
 }
 
-// What a pointer pressed in the middle of an element would reach.
 const elementAtCenter = (element: Element) => {
   const { x, y, width, height } = element.getBoundingClientRect();
   return document.elementFromPoint(x + width / 2, y + height / 2);
 };
 
-// Whether a column's sort arrow shows.
+const elementJustRightOf = (element: Element) => {
+  const { right, top, height } = element.getBoundingClientRect();
+  return document.elementFromPoint(right + 2, top + height / 2);
+};
+
 const arrowShown = (header: HTMLElement) =>
   getComputedStyle(present(header.querySelector("span"))).visibility === "visible";
+
+const minimumTargetSize = 24;
+
+const rowOf = (element: Element | null) => present(present(element).closest("tr"));
+
+async function expectSettledBackground(element: Element, role: ColorToken, within: HTMLElement) {
+  await settled();
+  await expect(getComputedStyle(element).backgroundColor).toBe(
+    whenForced(systemColor("Canvas"), resolvedColor(role, within)),
+  );
+}
+
+const runsSelected = (canvas: Canvas) =>
+  canvas
+    .getAllByRole("checkbox", { name: /^Select run \d/ })
+    .map((box) => box.getAttribute("aria-checked"));
 
 const runNames = (canvas: HTMLElement) =>
   [...canvas.querySelectorAll("tbody th")].map((cell) => cell.textContent);
@@ -217,8 +237,8 @@ export const Sorting: StoryObj = {
     const took = canvas.getByRole("button", { name: "Took" });
     await expect(took.closest("th")).not.toHaveAttribute("aria-sort");
     await expect(arrowShown(took)).toBe(false);
-    // Past the box that selects all runs.
     await userEvent.tab();
+    await expect(canvas.getByRole("checkbox", { name: "Select all runs" })).toHaveFocus();
     await userEvent.tab();
     await expect(took).toHaveFocus();
     await settled();
@@ -226,15 +246,13 @@ export const Sorting: StoryObj = {
     await expect(
       computedStyle(took, "background-color", "text-decoration-line", "outline-style"),
     ).toEqual(focusedControlStyle(canvasElement));
-    // Large enough to press.
-    await expect(took.getBoundingClientRect().height).toBeGreaterThanOrEqual(24);
+    await expect(took.getBoundingClientRect().height).toBeGreaterThanOrEqual(minimumTargetSize);
     await userEvent.keyboard("{Enter}");
     await expect(took.closest("th")).toHaveAttribute("aria-sort", "ascending");
     await expect(runNames(canvasElement)).toEqual(["Run 2", "Run 1", "Run 4", "Run 3"]);
     await userEvent.keyboard("{Enter}");
     await expect(took.closest("th")).toHaveAttribute("aria-sort", "descending");
     await expect(runNames(canvasElement)).toEqual(["Run 3", "Run 4", "Run 1", "Run 2"]);
-    // One column sorts the rows at a time.
     await userEvent.click(canvas.getByRole("button", { name: "Steps" }));
     await expect(took.closest("th")).not.toHaveAttribute("aria-sort");
     await settled();
@@ -258,30 +276,17 @@ export const Selection: StoryObj = {
     await userEvent.click(second);
     await expect(second).toBeChecked();
     await expect(all).toHaveAttribute("aria-checked", "mixed");
-    // The row and the box restyle a frame after the change.
-    await settled();
-    await expect(getComputedStyle(all).backgroundColor).toBe(
-      whenForced(systemColor("Canvas"), resolvedColor("choice.checked", canvasElement)),
-    );
-    await expect(getComputedStyle(present(second.closest("tr"))).backgroundColor).toBe(
-      whenForced(systemColor("Canvas"), resolvedColor("surface.selected", canvasElement)),
-    );
+    await expectSettledBackground(all, "choice.checked", canvasElement);
+    await expectSettledBackground(rowOf(second), "surface.selected", canvasElement);
     await userEvent.click(all);
-    await expect(
-      canvas
-        .getAllByRole("checkbox")
-        .filter((box) => box !== all)
-        .map((box) => box.getAttribute("aria-checked")),
-    ).toEqual(["true", "true", "true", "true"]);
+    await expect(runsSelected(canvas)).toEqual(["true", "true", "true", "true"]);
     await userEvent.click(all);
     await expect(second).not.toBeChecked();
     await userEvent.click(second);
-    // Just beside the box still reaches it, rather than the row's link.
     const fourth = canvas.getByRole("checkbox", { name: "Select run 4" });
-    const { right, top, height } = fourth.getBoundingClientRect();
-    const beside = present(document.elementFromPoint(right + 2, top + height / 2));
-    await expect(beside.closest("label")).toBe(fourth.closest("label"));
-    await userEvent.click(present(fourth.closest("label")));
+    const cellLabel = present(fourth.closest("label"));
+    await expect(cellLabel.contains(elementJustRightOf(fourth))).toBe(true);
+    await userEvent.click(cellLabel);
     await expect(fourth).toBeChecked();
   },
 };
@@ -307,9 +312,13 @@ export const RowLinks: StoryObj = {
   },
 };
 
-// The control that has focus, by its name.
 const focused = () =>
   document.activeElement?.getAttribute("aria-label") ?? document.activeElement?.textContent;
+
+async function expectBrowserSelectedPageText() {
+  await expect(getSelection()?.toString()).toContain("Run 1");
+  getSelection()?.removeAllRanges();
+}
 
 /**
  * Beside Tab, while focus is on a control in the rows, Up and Down, or j
@@ -341,20 +350,13 @@ export const FromTheKeyboard: StoryObj = {
     // Space presses the button, rather than selecting its row.
     await userEvent.keyboard(" ");
     await expect(canvas.getByRole("checkbox", { name: "Select run 2" })).not.toBeChecked();
-    // The row focus is on stands out, in focus's tint.
-    await settled();
-    await expect(
-      getComputedStyle(present(present(document.activeElement).closest("tr"))).backgroundColor,
-    ).toBe(whenForced(systemColor("Canvas"), resolvedColor("focus.background", canvasElement)));
-    // Tab still reaches every control, in order.
+    await expectSettledBackground(rowOf(document.activeElement), "focus.background", canvasElement);
     await userEvent.tab();
     await expect(focused()).toBe("Select run 3");
   },
 };
 
-// Rows holding other things: a field, a box that isn't selection, and a
-// button that's unavailable but keeps its name.
-function Settings() {
+function RunsWithOtherControls() {
   return (
     <Table.Root caption="Runs">
       <Table.Body>
@@ -390,7 +392,7 @@ function Settings() {
 export const WithOtherControls: StoryObj = {
   name: "With other controls",
   tags: ["!dev", "!autodocs"],
-  render: () => <Settings />,
+  render: () => <RunsWithOtherControls />,
   play: async ({ canvas, userEvent }) => {
     const note = canvas.getByRole("textbox", { name: "Note on run 1" });
     await userEvent.click(note);
@@ -400,21 +402,16 @@ export const WithOtherControls: StoryObj = {
     await userEvent.tab();
     await expect(canvas.getByRole("checkbox", { name: "Include run 1" })).toHaveFocus();
 
-    // Not selection: x, Space on the link and Ctrl A leave the boxes alone.
-    const boxes = () =>
+    const included = () =>
       canvas.getAllByRole("checkbox").map((box) => box.getAttribute("aria-checked"));
     canvas.getByRole("link", { name: "Run 1" }).focus();
     await userEvent.keyboard("x{Control>}a{/Control}");
-    await expect(boxes()).toEqual(["true", "false", "true"]);
-    // Ctrl A is the browser's own, selecting the page's text.
-    await expect(getSelection()?.toString()).toContain("Run 1");
-    getSelection()?.removeAllRanges();
+    await expect(included()).toEqual(["true", "false", "true"]);
+    await expectBrowserSelectedPageText();
 
-    // The unavailable button is passed over moving down its column.
     canvas.getByRole("button", { name: "Retry run 1" }).focus();
     await userEvent.keyboard("{ArrowDown}");
     await expect(focused()).toBe("Run 2");
-    // And, reached by Tab, it's left as any other.
     const unavailable = canvas.getByRole("button", { name: "Retry run 2" });
     unavailable.focus();
     await expect(unavailable).toHaveFocus();
@@ -432,32 +429,25 @@ export const SelectionFromTheKeyboard: StoryObj = {
   name: "Selection from the keyboard",
   render: () => <RunsTable />,
   play: async ({ canvas, userEvent }) => {
-    const checked = () =>
-      canvas
-        .getAllByRole("checkbox")
-        .slice(1)
-        .map((box) => box.getAttribute("aria-checked"));
     canvas.getByRole("link", { name: "Run 1" }).focus();
     await userEvent.keyboard("x");
-    await expect(checked()).toEqual(["true", "false", "false", "false"]);
+    await expect(runsSelected(canvas)).toEqual(["true", "false", "false", "false"]);
     await userEvent.keyboard("{Shift>}{ArrowDown}{ArrowDown}{/Shift}");
     await expect(focused()).toBe("Run 3");
-    await expect(checked()).toEqual(["true", "true", "true", "false"]);
+    await expect(runsSelected(canvas)).toEqual(["true", "true", "true", "false"]);
     await userEvent.keyboard("{Shift>}{ArrowUp}{/Shift}");
     await expect(focused()).toBe("Run 2");
-    await expect(checked()).toEqual(["true", "true", "false", "false"]);
+    await expect(runsSelected(canvas)).toEqual(["true", "true", "false", "false"]);
     await userEvent.keyboard(" ");
-    await expect(checked()).toEqual(["true", "false", "false", "false"]);
+    await expect(runsSelected(canvas)).toEqual(["true", "false", "false", "false"]);
     await userEvent.keyboard("{Control>}a{/Control}");
-    await expect(checked()).toEqual(["true", "false", "false", "false"]);
-    await expect(getSelection()?.toString()).toContain("Run 1");
-    getSelection()?.removeAllRanges();
+    await expect(runsSelected(canvas)).toEqual(["true", "false", "false", "false"]);
+    await expectBrowserSelectedPageText();
     await expect(focused()).toBe("Run 2");
   },
 };
 
-// A table of runs, with something standing in for its rows.
-function RunsInstead({ children }: { children: ReactNode }) {
+function RunsTableFrame({ children }: { children: ReactNode }) {
   return (
     <Table.Root caption="Runs">
       <Table.Head>
@@ -478,25 +468,29 @@ function RunsInstead({ children }: { children: ReactNode }) {
  */
 export const Loading: StoryObj = {
   render: () => (
-    <RunsInstead>
+    <RunsTableFrame>
       <Table.Loading label="Loading runs" columns={3} rows={3} />
-    </RunsInstead>
+    </RunsTableFrame>
   ),
   play: async ({ canvas, canvasElement }) => {
     const status = canvas.getByRole("status");
     await expect(status).toBeEmptyDOMElement();
-    // Nothing to see before then: no placeholders, and no room for them.
     await expect(canvasElement.querySelectorAll(".table__placeholder")).toHaveLength(0);
     await expect(present(status.closest("tr")).getBoundingClientRect().height).toBeLessThan(1);
     await waitFor(() => expect(status).toHaveTextContent("Loading runs"), {
       timeout: loadingDelay * 3,
     });
-    // A value in each cell, beneath the headers.
     await expect(canvas.getAllByRole("row")).toHaveLength(4);
     await expect(canvasElement.querySelectorAll(".table__placeholder")).toHaveLength(9);
     // The same status, so its message is announced.
     await expect(canvas.getByRole("status")).toBe(status);
   },
+};
+
+const textLeft = (element: Element) => {
+  const text = document.createRange();
+  text.selectNodeContents(element);
+  return text.getBoundingClientRect().left;
 };
 
 /**
@@ -506,23 +500,19 @@ export const Loading: StoryObj = {
 export const NoRows: StoryObj = {
   name: "No rows",
   render: () => (
-    <RunsInstead>
+    <RunsTableFrame>
       <Table.Message columns={3}>
         <Empty title="No runs yet" description="Runs appear here once the investigation starts." />
       </Table.Message>
-    </RunsInstead>
+    </RunsTableFrame>
   ),
   play: async ({ canvas }) => {
     const message = canvas.getByRole("cell", { name: /No runs yet/ });
     const header = canvas.getByRole("row", { name: /Run Status Duration/ });
     await expect(message.getBoundingClientRect().width).toBe(header.getBoundingClientRect().width);
-    // Inline, without a drawing, its words in line with the columns' text.
     await expect(message.querySelector("svg")).toBeNull();
-    const firstHeader = canvas.getByRole("columnheader", { name: "Run" });
-    const text = document.createRange();
-    text.selectNodeContents(firstHeader);
-    await expect(canvas.getByText("No runs yet").getBoundingClientRect().left).toBe(
-      text.getBoundingClientRect().left,
+    await expect(textLeft(canvas.getByText("No runs yet"))).toBe(
+      textLeft(canvas.getByRole("columnheader", { name: "Run" })),
     );
   },
 };
