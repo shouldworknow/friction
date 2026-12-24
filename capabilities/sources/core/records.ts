@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { RedactionCategory, SourceId, type RedactedRecord } from "./source.ts";
+import { RedactionCategory, parseRecordRef, type RedactedRecord } from "./source.ts";
 import { searchRecord } from "./record-search.ts";
 import { presentContent } from "./record-content.ts";
 
@@ -66,18 +66,9 @@ export const RecordPage = Schema.Struct({
   ),
 });
 
-export function referenceSource(ref: string) {
-  return ref.slice(0, ref.indexOf("."));
-}
-
-function validRef(ref: string) {
-  const source = referenceSource(ref);
-  return Schema.is(SourceId)(source) && /^\.R[1-9]\d*$/.test(ref.slice(source.length));
-}
-
 export function invalidFilter(filter: ReadFilter) {
   const { refs, contentOffset, view, turns, positions } = filter;
-  if (refs?.some((ref) => !validRef(ref)))
+  if (refs?.some((ref) => !parseRecordRef(ref)))
     return "Use the enclosing Record ref from read_records, including the Source ID and .R position.";
   if (refs && Object.keys(selectors).some((key) => Object.hasOwn(filter, key)))
     return "Use refs separately from sourceIds and search filters.";

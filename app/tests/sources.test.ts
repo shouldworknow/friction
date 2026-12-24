@@ -362,8 +362,9 @@ test("the Source catalog identifies saved sessions by time and MCP server withou
         expect(shown).toContain("booking, trains");
         expect(shown).toContain("Feedback for R2");
         expect(shown).toContain("personal result");
-        const cited = yield* app.cli("sources", "show", id + ".R3");
-        expect(cited).toContain(id + ".R3");
+        // All three Actions start before the first Feedback arrives.
+        const cited = yield* app.cli("sources", "show", id + ".R5");
+        expect(cited).toContain(id + ".R5");
         expect(cited).toContain("Feedback for R2");
         expect(cited).not.toMatch(/Look up tickets|confidential|\.R4/);
       }),

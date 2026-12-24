@@ -3,10 +3,9 @@ import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { headers, load } from "../persistence/records.ts";
 import { searchRecord } from "../core/record-search.ts";
-import type { RedactedRecord } from "../core/source.ts";
+import { parseRecordRef, type RedactedRecord } from "../core/source.ts";
 import {
   invalidFilter,
-  referenceSource,
   type RecordPage,
   type Selected,
   indexRecords,
@@ -86,7 +85,7 @@ const render = Effect.fn(function* (workspaceId: string, selected: Selected[], f
 const read = Effect.fn(function* (workspaceId: string, filter: ReadFilter) {
   const client = yield* SqlClient.SqlClient;
   yield* client`set transaction isolation level repeatable read, read only`;
-  const ids = filter.refs?.map(referenceSource) ?? filter.sourceIds;
+  const ids = filter.refs?.map((ref) => parseRecordRef(ref)!.id) ?? filter.sourceIds;
   const rows = yield* headers(workspaceId, ids);
   const available = indexRecords(rows, filter.sourceIds);
   if (!available)
