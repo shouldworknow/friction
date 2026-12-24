@@ -6,6 +6,7 @@ import { searchRecord } from "../core/record-search.ts";
 import type { RedactedRecord } from "../core/source.ts";
 import {
   validateFilter,
+  type Citation,
   type RecordPage,
   type Selected,
   indexRecords,
@@ -85,11 +86,11 @@ const render = Effect.fn(function* (workspaceId: string, selected: Selected[], f
 const read = Effect.fn(function* (
   workspaceId: string,
   filter: ReadFilter,
-  ids?: readonly string[],
+  citations?: readonly Citation[],
 ) {
   const client = yield* SqlClient.SqlClient;
   yield* client`set transaction isolation level repeatable read, read only`;
-  const rows = yield* headers(workspaceId, ids);
+  const rows = yield* headers(workspaceId, filter, citations);
   const available = indexRecords(rows, filter.sourceIds);
   if (!available)
     return yield* Effect.fail(
@@ -115,10 +116,9 @@ export const readRecords = Effect.fn(function* (
   const workspaceId = yield* requireRead(permission, "sources.read");
   const citations = validateFilter(filter);
   if (typeof citations === "string") return yield* Effect.fail(citations);
-  const ids = citations?.map(({ id }) => id) ?? filter.sourceIds;
   const client = yield* SqlClient.SqlClient;
   return yield* client
-    .withTransaction(read(workspaceId, filter, ids))
+    .withTransaction(read(workspaceId, filter, citations))
     .pipe(
       Effect.mapError((error) =>
         typeof error === "string"

@@ -33,3 +33,14 @@ test("MCP citations reject positions that the CLI cannot represent exactly", () 
   const ref = "src_0ea2a176-c725-43fc-9d79-eab51264b182.R9007199254740993";
   expect(validateFilter({ refs: [ref] })).toMatch(/Record ref/);
 });
+
+test("cited interactions keep their original positions when unrelated Records are skipped", () => {
+  const cited = indexRecords([
+    { ...action, position: 42 },
+    { ...feedback, actionPosition: 42, position: 46 },
+  ]);
+  expect(cited).toMatchObject([
+    { ref: "first.R42", interaction: { counterpartRef: "first.R46", status: "completed" } },
+    { ref: "first.R46", interaction: { counterpartRef: "first.R42", tool: "plan" } },
+  ]);
+});

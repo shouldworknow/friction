@@ -78,8 +78,10 @@ export function validateFilter(filter: ReadFilter) {
   return refs && parseCitations(refs);
 }
 
+export type Citation = { id: string; position: number };
+
 function parseCitations(refs: readonly string[]) {
-  const citations = [];
+  const citations: Citation[] = [];
   for (const ref of new Set(refs)) {
     const citation = parseRecordRef(ref);
     if (!citation)
@@ -104,19 +106,20 @@ type Interaction = {
 };
 export type Located = Identity & { ref: string; interaction?: Interaction };
 
-// Imported positions are consecutive within each Source. The Feedback's stored
-// position link, rather than proximity, identifies its Action.
+// Exact reads can skip unrelated positions between an Action and its Feedback.
 function locate(rows: Header[]) {
   const located: Located[] = [];
-  for (const { sourceId, position, kind, turn, actionPosition, status } of rows) {
+  const actions = new Map<number, { item: Located; server: string; tool: string }>();
+  for (const { sourceId, position, kind, turn, actionPosition, status, server, tool } of rows) {
     const item: Located = { sourceId, position, kind, turn, ref: sourceId + ".R" + position };
+    if (server && tool) actions.set(position, { item, server, tool });
     if (actionPosition && status) {
-      const action = located[actionPosition - 1];
-      const original = rows[actionPosition - 1];
-      if (!action || !original?.server || !original.tool) return undefined;
-      const pair = { server: original.server, tool: original.tool, status };
-      action.interaction = { ...pair, counterpartRef: item.ref };
-      item.interaction = { ...pair, counterpartRef: action.ref };
+      const action = actions.get(actionPosition);
+      if (!action) return undefined;
+      const pair = { server: action.server, tool: action.tool, status };
+      action.item.interaction = { ...pair, counterpartRef: item.ref };
+      item.interaction = { ...pair, counterpartRef: action.item.ref };
+      actions.delete(actionPosition);
     }
     located.push(item);
   }

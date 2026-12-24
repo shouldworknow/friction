@@ -3,7 +3,7 @@ import { sql } from "kysely";
 import { identity } from "./catalog.ts";
 import { db, query } from "./query.ts";
 import { RedactedRecord } from "../core/source.ts";
-import type { Located } from "../core/records.ts";
+import type { Citation, Located, ReadFilter } from "../core/records.ts";
 
 function workspaceRecords(workspaceId: string) {
   return db
@@ -12,10 +12,50 @@ function workspaceRecords(workspaceId: string) {
     .where("workspace_id", "=", workspaceId);
 }
 
-// Index only the fields needed for selection, without conversation bodies.
-export function headers(workspaceId: string, sourceIds?: readonly string[]) {
+// A citation needs its counterpart even without context, for status and
+// counterpartRef. Feedback points back directly. For an Action, walk forward
+// in Source order only until its linked Feedback, skipping concurrent calls.
+function citedPositions(workspaceId: string, citations: readonly Citation[]) {
+  return workspaceRecords(workspaceId)
+    .where((eb) =>
+      eb.or(
+        citations.map(({ id, position }) => eb.and({ source_id: id, position: String(position) })),
+      ),
+    )
+    .select([
+      "source_id",
+      sql<string>`unnest(array[position, case when record->>'kind' = 'action' then (
+        select f.position from source_records as f
+        where f.source_id = source_records.source_id and f.position > source_records.position
+          and f.record->>'actionPosition' = source_records.position::text
+        order by f.position limit 1
+      ) else (record->>'actionPosition')::bigint end])`.as("position"),
+    ]);
+}
+
+// Only browsing needs latest activity order. Explicit Sources and citations
+// are returned in caller order after resolving interactions.
+export function headers(
+  workspaceId: string,
+  { sourceIds, context }: Pick<ReadFilter, "sourceIds" | "context">,
+  citations?: readonly Citation[],
+) {
   let selection = workspaceRecords(workspaceId);
-  if (sourceIds) selection = selection.where("source_id", "in", sourceIds);
+  if (citations && context !== "turn")
+    selection = selection.where(
+      sql<boolean>`(source_id, position) in (${citedPositions(workspaceId, citations)})`,
+    );
+  else if (citations)
+    selection = selection.where(
+      "source_id",
+      "in",
+      citations.map(({ id }) => id),
+    );
+  else if (sourceIds) selection = selection.where("source_id", "in", sourceIds);
+  else
+    selection = selection.orderBy(
+      sql`max(record->>'timestamp') over (partition by source_id) desc nulls last`,
+    );
   return query(
     selection
       .select([
@@ -28,7 +68,6 @@ export function headers(workspaceId: string, sourceIds?: readonly string[]) {
         sql<"failed" | "completed" | null>`record->>'status'`.as("status"),
         sql<number | null>`(record->>'actionPosition')::int`.as("actionPosition"),
       ])
-      .orderBy(sql`max(record->>'timestamp') over (partition by source_id) desc nulls last`)
       .orderBy("source_id")
       .orderBy("position"),
   );

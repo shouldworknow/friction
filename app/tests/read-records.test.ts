@@ -188,7 +188,10 @@ test("context expands after filtering, keeping direct matches and exact citation
   expect(await read({ refs: [ref(7), ref(2), ref(7)] })).toMatchObject({
     matchCount: 2,
     total: 2,
-    records: [{ position: 7 }, { position: 2 }],
+    records: [
+      { position: 7, server: "harbor", tool: "private_plan", counterpartRef: ref(6) },
+      { position: 2, status: "failed", counterpartRef: ref(5) },
+    ],
   });
   expect(await read({ server: "github", kinds: ["feedback"], context: "turn" })).toMatchObject({
     matchCount: 1,
