@@ -85,6 +85,21 @@ export interface TableDataProps extends TableCellProps {
   numeric?: boolean;
 }
 
+// Whether content is wider than its space, as it changes.
+function useOverflows(element: HTMLElement | null) {
+  const [overflows, setOverflows] = useState(false);
+  useLayoutEffect(() => {
+    if (element === null) return undefined;
+    const update = () => setOverflows(element.scrollWidth > element.clientWidth);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    if (element.firstElementChild) observer.observe(element.firstElementChild);
+    return () => observer.disconnect();
+  }, [element]);
+  return overflows;
+}
+
 /**
  * Values to compare across rows, such as a finding in each run. Build it
  * from its parts: a `Head` and a `Body` of `Row`s, with a `Header` naming
@@ -135,21 +150,6 @@ export interface TableDataProps extends TableCellProps {
  * - It stays a table, so screen readers' own table commands still reach
  *   every cell and control.
  */
-// Whether content is wider than its space, as it changes.
-function useOverflows(element: HTMLElement | null) {
-  const [overflows, setOverflows] = useState(false);
-  useLayoutEffect(() => {
-    if (element === null) return undefined;
-    const update = () => setOverflows(element.scrollWidth > element.clientWidth);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(element);
-    if (element.firstElementChild) observer.observe(element.firstElementChild);
-    return () => observer.disconnect();
-  }, [element]);
-  return overflows;
-}
-
 function Root({ caption, children }: TableRootProps) {
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const captionId = useId();
