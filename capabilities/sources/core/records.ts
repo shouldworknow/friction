@@ -1,3 +1,4 @@
+import * as Result from "effect/Result";
 import * as Schema from "effect/Schema";
 import { CallStatus, RedactionCategory, parseRecordRef, type RedactedRecord } from "./source.ts";
 import { searchRecord } from "./record-search.ts";
@@ -67,15 +68,15 @@ export const RecordPage = Schema.Struct({
   ),
 });
 
-export function validateFilter(filter: ReadFilter) {
+export function citationsIn(filter: ReadFilter): Result.Result<Citation[] | undefined, string> {
   const { refs, contentOffset, view, turns, positions } = filter;
   if (refs && Object.keys(selectors).some((key) => Object.hasOwn(filter, key)))
-    return "Use refs separately from sourceIds and search filters.";
+    return Result.fail("Use refs separately from sourceIds and search filters.");
   if (contentOffset !== undefined && (refs?.length !== 1 || view === "overview"))
-    return "Use contentOffset with a single ref in full view.";
+    return Result.fail("Use contentOffset with a single ref in full view.");
   if ([turns, positions].some((bounds) => bounds && bounds.from > bounds.to))
-    return "The start of each turn or position range must be at or before its end.";
-  return refs && parseCitations(refs);
+    return Result.fail("The start of each turn or position range must be at or before its end.");
+  return refs ? parseCitations(refs) : Result.succeed(undefined);
 }
 
 export type Citation = { id: string; position: number };
@@ -85,10 +86,12 @@ function parseCitations(refs: readonly string[]) {
   for (const ref of new Set(refs)) {
     const citation = parseRecordRef(ref);
     if (!citation)
-      return "Use the enclosing Record ref from read_records, including the Source ID and .R position.";
+      return Result.fail(
+        "Use the enclosing Record ref from read_records, including the Source ID and .R position.",
+      );
     citations.push(citation);
   }
-  return citations;
+  return Result.succeed(citations);
 }
 
 type Identity = { sourceId: string; position: number; turn: number; kind: RedactedRecord["kind"] };
