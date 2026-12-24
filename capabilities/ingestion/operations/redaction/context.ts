@@ -83,7 +83,7 @@ async function inspectParts(text: string, field: FieldContext, scan: Scan) {
     // of individual values elsewhere in the session are protected too.
     const label = labelAwaitingValue(text.slice(cursor, start));
     if (label) found.push([{ kind: label.kind, start, end }]);
-    const inherited = isWholeList(text, start, end) ? field : rootField;
+    const inherited = cursor === 0 && isWholeList(text, start, end) ? field : rootField;
     found.push(shift(await inspectDocument(scan, label ? [label.label] : inherited), start));
 
     ranges.push({ start, end });
