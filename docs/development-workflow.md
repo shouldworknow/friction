@@ -54,7 +54,7 @@ Agents can open and update pull requests autonomously within the agreed scope. D
 
 Seek [independent review](../.agents/skills/code-review/SKILL.md) with fresh context for substantial or consequential changes. Resolve routine feedback directly and discuss changes to scope, behavior or architectural direction.
 
-Require [human authorization](technical-findings.md#github-authorization) for every change to `main`. A maintainer can approve individual pull requests, consecutive groups or entire stacks. Approval covers only the selected changes. Substantive revisions require fresh approval of the affected pull request and any pull requests that depend on it.
+Require [human authorization](decisions/merge-authorization.md) for every change to `main`. A maintainer can approve individual pull requests, consecutive groups or entire stacks. Approval covers only the selected changes. Substantive revisions require fresh approval of the affected pull request and any pull requests that depend on it.
 
 Keep approval outside the agent’s control, even when it acts under the maintainer’s identity. If the environment cannot enforce this, restrict access and hand off the affected operations.
 

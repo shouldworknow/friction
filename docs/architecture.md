@@ -1,75 +1,51 @@
 # Architecture
 
-These decisions describe how we intend to build Friction. The [glossary](glossary.md) defines the domain language they use.
+How Friction is built today, and the design agreed for what comes next. The [glossary](glossary.md) defines the domain language, [codebase design](codebase.md) shows where a change belongs and the [decisions](#decisions) explain why.
 
-## Application design
+## What exists today
+
+One local Node.js process serves the CLI's API and an MCP server. It starts and stops its own PostgreSQL. A developer imports Codex sessions as Sources, and coding agents read their Records over MCP with the developer's permission.
+
+Agent execution and analysis work only in the [Harbor example](../examples/harbor/README.md). It saves its Records to files, separately from the application's database. The analyst runs in Codex CLI.
+
+There is no web application yet, only its [design system](design-system.md).
+
+## Design rules
 
 ### Share one application core
 
-Build Friction as a modular monolith organized around domain capabilities. Each capability owns its rules and exposes operations that apply them consistently across the web app, MCP server and background workers.
+Friction is a modular monolith organized around domain capabilities. Each capability owns its rules and data, and exposes operations that every interface calls. Interfaces stay thin: validation of domain rules, authorization and transactions belong in the operations.
 
 Keep the domain model independent of interface frameworks, protocols, storage and execution infrastructure.
 
 ### Separate Record collection from analysis
 
-An Investigation can draw on Records from agent exploration, production usage and other sources. Keep analysis independent of how those Records were collected.
+An Investigation can draw on Records from agent exploration, production usage and other sources. Keep analysis independent of how they were collected.
 
-Preserve the origin and Context of each Record. Keep Findings and Claims linked to their supporting Evidence so developers can trace an interpretation back to the underlying Records.
+Preserve the origin and Context of each Record. Keep Findings and Claims linked to their Evidence so developers can trace an interpretation back to the Records.
+
+Mask sensitive data before saving Records.
 
 ### Separate agent execution from interface integrations
 
 Keep the agent loop independent of individual Interfaces. Each integration lets the agent observe the System and perform Actions.
 
-Preserve how each Interface presents available Actions and communicates Feedback. Discovering what to do and understanding what happened are part of the Experience we’re investigating.
+Preserve how each Interface presents Actions and communicates Feedback. Discovering what to do and understanding what happened are part of the Experience we're investigating.
 
-## Running Investigations
+When Friction blocks an Action, tell the agent and let it continue. Record the intervention separately from the System's Feedback.
 
-### Manage environments independently of agent execution
+## Decisions
 
-Keep environment provisioning, configuration and cleanup independent of the agent loop. This lets the same agent operate in shared and isolated environments.
+| Decision                                                                          | Status                             |
+| --------------------------------------------------------------------------------- | ---------------------------------- |
+| [Effect for the backend](decisions/effect.md)                                     | In use                             |
+| [Effect AI for models, two MCP libraries](decisions/models-and-mcp.md)            | In use                             |
+| [PostgreSQL for all storage](decisions/postgresql.md)                             | In use                             |
+| [Drizzle for schemas, Kysely for queries](decisions/database-queries.md)          | In use                             |
+| [TanStack Start for the web application](decisions/web-application.md)            | Design system built, app not built |
+| [Temporal for durable Investigations](decisions/running-investigations.md)        | Not built                          |
+| [OpenTelemetry, OpenObserve and PostHog](decisions/observability.md)              | Not built                          |
+| [One application for local and hosted use](decisions/deployment.md)               | Local only, from a checkout        |
+| [Human authorization outside the agent's reach](decisions/merge-authorization.md) | Not enforced                       |
 
-Manage concurrency per environment because one Run can change the state another encounters. Include relevant details of the environment in the Context of each Experience.
-
-### Separate configuration from access control
-
-Allow developers and coding agents to maintain Scenarios and environment definitions alongside application code or within Friction. Snapshot Scenario definitions and execution settings when an Investigation starts so they stay consistent across Runs.
-
-Friction manages connections, credentials and permissions. Contributors can restrict access through repository configuration, but changing a file cannot grant additional access.
-
-### Enforce permissions at execution time
-
-Require an explicit permission policy for each environment. The policy can narrow what the System permits, and a Scenario can restrict access further. Check current permissions and credentials before each Action so changes take effect during a Run.
-
-Keep restricted Actions discoverable so we can observe what the agent chooses. When Friction blocks an Action, inform the agent and let it continue. Record permission changes and interventions in the Context so developers can distinguish them from the System’s Feedback.
-
-### Preserve interrupted Runs
-
-Persist Records as a Run progresses. Treat failures in the System under investigation as part of the Experience.
-
-When an infrastructure failure interrupts a Run, retain its Records and continue the Investigation with a new Run. The interrupted Run may already have changed the System, so start a replacement automatically only when it is safe to do so. Otherwise, require confirmation.
-
-## Deployment and infrastructure
-
-### Support local and hosted deployment
-
-Build Friction to run locally and as a hosted application. Both deployments share the same application core and differ in how infrastructure is provisioned and managed.
-
-Prioritize the local developer experience. A developer should be able to start Friction with a single command, without Docker or separately managed dependencies.
-
-Local Friction runs while at least one session is connected. When the last session ends, Friction shuts down the processes it manages. Pending Investigations resume on the next startup, subject to the [recovery rules for interrupted Runs](#preserve-interrupted-runs).
-
-Hosted Investigations run independently of user sessions.
-
-### Separate transactional and analytical storage
-
-Keep transactional and analytical storage logically separate from the beginning. Use separate interfaces for storing and querying Records so storage can evolve independently for each access pattern.
-
-Start with [PostgreSQL](technical-findings.md#record-storage) for both. Bundle PostgreSQL locally, support existing instances and use managed PostgreSQL when hosted. Add Parquet snapshots for exploration with DuckDB when repeated analysis of the same data warrants it.
-
-### Use Temporal for durable Investigations
-
-Investigations run in the background and can survive interruptions. Use [Temporal](technical-findings.md#local-execution-and-recovery) to coordinate execution locally and when hosted. Friction retains ownership of application state in PostgreSQL.
-
-Model each Investigation as a Workflow and each Run as a child Workflow. Execute the agent loop as a single Activity without automatic retries.
-
-Start Temporal and its workers on demand locally. Reviewing existing Findings should require neither.
+Each page records the choice, the evidence and what would change it. Trials used small, mostly synthetic workloads on Apple silicon, so their timings are only a guide. When a decision changes, update its status here and on its page.
