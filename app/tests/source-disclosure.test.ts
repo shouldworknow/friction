@@ -45,7 +45,7 @@ test.for([
 
   expect(preview).toMatchObject({
     outcome: "duplicate",
-    disclosureRefs: [source.id + ".R" + position],
+    disclosureRefs: [`${source.id}.R${position}`],
   });
 });
 
@@ -106,7 +106,7 @@ test("masking saved credentials is a conflict that cites them without quoting th
   expect(preview).toMatchObject({
     outcome: "conflict",
     added: 0,
-    disclosureRefs: [source.id + ".R1", source.id + ".R3"],
+    disclosureRefs: [`${source.id}.R1`, `${source.id}.R3`],
   });
   expect(JSON.stringify(preview)).not.toContain("sentinel");
 });
@@ -154,7 +154,7 @@ test.for([
 
   expect(preview).toMatchObject({
     outcome: "conflict",
-    disclosureRefs: [source.id + ".R" + position],
+    disclosureRefs: [`${source.id}.R${position}`],
   });
 });
 

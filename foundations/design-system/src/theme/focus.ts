@@ -1,7 +1,6 @@
 import { defineTokens } from "@pandacss/dev";
 
-// Focus shows on the control itself instead of with a ring. Forced colors
-// restore the ring, since they drop tints and colored edges.
+// Forced colors restore the ring, since they drop tints and colored edges.
 export const withoutRing = {
   outlineStyle: "none",
   _highContrast: { outlineStyle: "solid" },
@@ -28,9 +27,7 @@ export const insetRing = {
   outlineOffset: "focus.inset",
 } as const;
 
-// A bar is a strip of background rather than an inset shadow, which would
-// curl around rounded corners: they clip its ends instead. Forced colors drop
-// it, as they drop every gradient.
+// Not an inset shadow, which would curl around rounded corners.
 const bar = {
   backgroundImage: "token(gradients.focusBar)",
   backgroundRepeat: "no-repeat",

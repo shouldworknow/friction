@@ -53,7 +53,7 @@ export const start = Effect.fn("Friction.start")(function* (
   }).pipe(Layer.provideMerge(http));
   const running = yield* Effect.provide(Layer.build(app), database).pipe(
     Effect.mapError(
-      () => "Cannot start Friction on 127.0.0.1:" + port + ". Check whether the port is in use.",
+      () => `Cannot start Friction on 127.0.0.1:${port}. Check whether the port is in use.`,
     ),
   );
   const { address } = Context.get(running, HttpServer.HttpServer);

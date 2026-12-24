@@ -23,11 +23,9 @@ export function report(cases: Scenario[], batch: readonly (readonly Result[])[])
     const outputs = batch[i];
     if (!outputs) throw new Error("Missing case");
     const result = score(scenario, outputs, sensitive);
-    for (const failure of result.failures) failures.push("  " + scenario.id + " / " + failure);
+    for (const failure of result.failures) failures.push(`  ${scenario.id} / ${failure}`);
     if (scenario.level === "session")
-      sessions.push(
-        "  " + scenario.id + " possible credential locations: " + result.unnecessary.total,
-      );
+      sessions.push(`  ${scenario.id} possible credential locations: ${result.unnecessary.total}`);
     return result;
   });
   function total(metric: keyof typeof labels) {
@@ -42,10 +40,10 @@ export function report(cases: Scenario[], batch: readonly (readonly Result[])[])
     total("metadata").failed;
   const status = violations ? "FAIL" : "PASS";
   const revision = hash("sha256", JSON.stringify(cases)).slice(0, 12);
-  const lines = [cases.length + " cases, revision " + revision + ", hard checks " + status];
+  const lines = [`${cases.length} cases, revision ${revision}, hard checks ${status}`];
   for (const metric of Struct.keys(labels)) {
     const { failed, count } = total(metric);
-    lines.push(labels[metric] + ": " + failed + "/" + count);
+    lines.push(`${labels[metric]}: ${failed}/${count}`);
   }
   return { status, lines: [...lines, ...sessions, ...failures] };
 }

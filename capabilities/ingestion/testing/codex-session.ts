@@ -3,7 +3,7 @@ export const header = { type: "session_meta", payload: { id: sessionId } };
 
 /** Writes a session as Codex does. The header is on line 1, so events start on line 2. */
 export function transcript(...events: unknown[]) {
-  return [header, ...events].map((entry) => JSON.stringify(entry)).join("\n") + "\n";
+  return `${[header, ...events].map((entry) => JSON.stringify(entry)).join("\n")}\n`;
 }
 
 export function event(turn: string, type: string, fields: Record<string, unknown> = {}) {

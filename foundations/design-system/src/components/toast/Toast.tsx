@@ -35,7 +35,6 @@ export interface Toasts {
   dismiss: (id: string) => void;
 }
 
-// Long enough to read a sentence, and longer to find and use an action.
 export const timeouts = { read: 5000, act: 10_000 };
 
 const ToastContext = createContext<Toasts | null>(null);
@@ -135,20 +134,18 @@ function toastsOf(manager: ToastManager): Toasts {
   return { show, dismiss: (id) => manager.close(id) };
 }
 
-// The toasts in the corner. Fanned out, the stack is as tall as all of them,
-// so its focus edge marks every one.
 function Stack() {
   const { toasts } = BaseToast.useToastManager();
   useToastKeys();
   const staying = toasts.filter(
     ({ limited, transitionStatus }) => !limited && transitionStatus !== "ending",
   );
-  const tall = staying.reduce((sum, { height = 0 }) => sum + height, 0);
-  const fanned = { height: `calc(${tall}px + ${staying.length - 1} * ${token.var("spacing.2")})` };
+  const heights = staying.reduce((sum, { height = 0 }) => sum + height, 0);
+  const fanned = {
+    height: `calc(${heights}px + ${staying.length - 1} * ${token.var("spacing.2")})`,
+  };
   return (
     <BaseToast.Viewport className={viewport} style={({ expanded }) => (expanded ? fanned : {})}>
-      {/* Newest first, where Base UI sends focus, with each drawn in front of
-          the ones before it. */}
       {toasts.map((shown, index) => (
         <Item key={shown.id} toast={shown} layer={toasts.length - index} />
       ))}
@@ -165,20 +162,19 @@ function Item({ toast: shown, layer }: { toast: BaseToast.Root.ToastObject; laye
   const styles = toast({ tone });
   const { label, icon } = tones[tone];
   return (
-    // Not swiped away: a pointer on a desktop drags to select text instead.
+    // Swiping would get in the way of selecting text.
     <BaseToast.Root
       toast={shown}
       swipeDirection={[]}
       className={styles.toast}
       style={{ zIndex: layer }}
     >
-      {/* Hidden whole behind the newest, until the stack fans out. */}
       <BaseToast.Content className={styles.content}>
         <span className={styles.icon}>
           <Icon icon={icon} label={label} />
         </span>
         <div className={styles.text}>
-          {/* A paragraph, since toasts aren't part of the page's outline. */}
+          {/* A heading would add toasts to the page's outline. */}
           <BaseToast.Title render={<p />} className={styles.title} />
           <BaseToast.Description className={styles.description} />
         </div>

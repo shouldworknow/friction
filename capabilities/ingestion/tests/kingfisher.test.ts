@@ -10,18 +10,15 @@ async function mask(scanner: Awaited<ReturnType<typeof openKingfisher>>, text: s
 }
 
 // Fictional provider shape, constructed locally. Never validate it.
-const token =
-  "ghp_" +
-  hash("sha256", "friction synthetic token", "base64")
-    .replace(/[^a-zA-Z0-9]/g, "")
-    .slice(0, 36);
+const letters = hash("sha256", "friction synthetic token", "base64").replace(/[^a-zA-Z0-9]/g, "");
+const token = `ghp_${letters.slice(0, 36)}`;
 
 test("scans offline and masks every occurrence in the original UTF-16 field", async () => {
   await using scanner = await openKingfisher();
   const prefix = "🪁 Résumé 中文 — ";
-  const text = prefix + token + "\nretry " + token + "!";
+  const text = `${prefix}${token}\nretry ${token}!`;
   const result = await mask(scanner, text);
-  expect(result.preview).toBe(prefix + "[REDACTED]\nretry [REDACTED]!");
+  expect(result.preview).toBe(`${prefix}[REDACTED]\nretry [REDACTED]!`);
   expect(result.redactions.map((r) => text.slice(r.start, r.end))).toEqual([token, token]);
   expect(JSON.stringify(result)).not.toContain(token);
   expect((await mask(scanner, text)).preview).toBe(result.preview);
@@ -30,7 +27,7 @@ test("scans offline and masks every occurrence in the original UTF-16 field", as
 test("keeps a medium-confidence provider finding private and respects stronger contextual evidence", async () => {
   await using scanner = await openKingfisher();
   const value = "DEMO_Light24SAMPLE";
-  const input = "https://dev-user:" + value + "@demo.invalid/resource";
+  const input = `https://dev-user:${value}@demo.invalid/resource`;
   const start = input.indexOf(value),
     end = start + value.length;
   const result = await mask(scanner, input);
@@ -65,13 +62,8 @@ test("a failed scanner cannot return unchecked content or expose SDK details", a
 
 test("session redaction masks MCP values and reports safe escaped field paths", async () => {
   const suspect = "DEMO_Light24SAMPLE";
-  const url = "https://dev-user:" + suspect + "@demo.invalid/resource";
-  const input =
-    '{"content":[{"type":"text","text":"🪁 ' +
-    token +
-    '"}],"structuredContent":{"id":9007199254740993,"a/b~":"' +
-    url +
-    '"}}';
+  const url = `https://dev-user:${suspect}@demo.invalid/resource`;
+  const input = `{"content":[{"type":"text","text":"🪁 ${token}"}],"structuredContent":{"id":9007199254740993,"a/b~":"${url}"}}`;
   const { version, results } = await scanSessions([
     [
       { kind: "result", input },
@@ -83,7 +75,7 @@ test("session redaction masks MCP values and reports safe escaped field paths", 
   assert.ok(result);
   expect(results[0]?.[1]?.output).toBe("[REDACTED]");
   expect(result.output).toBe(
-    input.replace(token, "[REDACTED]").replace("dev-user:" + suspect, "[REDACTED]"),
+    input.replace(token, "[REDACTED]").replace(`dev-user:${suspect}`, "[REDACTED]"),
   );
   expect(result.detection.possible).toEqual([]);
   expect(result.detection.metadata).toContainEqual({
@@ -101,13 +93,13 @@ test("transcript comments cannot suppress offline detection", async () => {
   await using scanner = await openKingfisher();
   const suffix = " # kingfisher:ignore";
   const field = await mask(scanner, token + suffix);
-  expect(field.preview).toBe("[REDACTED]" + suffix);
+  expect(field.preview).toBe(`[REDACTED]${suffix}`);
 }, 90000);
 
 test("recognizes provider values next to sentence punctuation without changing the prose", async () => {
   await using scanner = await openKingfisher();
-  const value = "npm_" + token.slice(4);
-  const input = "☕ " + value + ",retry " + token + " or " + value + "... " + value + "]";
+  const value = `npm_${token.slice(4)}`;
+  const input = `☕ ${value},retry ${token} or ${value}... ${value}]`;
   const result = await mask(scanner, input);
   expect(result.preview).toBe("☕ [REDACTED],retry [REDACTED] or [REDACTED]... [REDACTED]]");
   expect(result.redactions.map((r) => input.slice(r.start, r.end))).toEqual([

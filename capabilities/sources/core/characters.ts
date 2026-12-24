@@ -4,7 +4,7 @@ export function prefix(text: string, limit: number) {
 }
 
 export function shorten(text: string, limit: number) {
-  return text.length <= limit ? text : prefix(text, limit - 1) + "…";
+  return text.length <= limit ? text : `${prefix(text, limit - 1)}…`;
 }
 
 export function startsCharacter(text: string, offset: number) {

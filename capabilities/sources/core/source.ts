@@ -8,7 +8,7 @@ export type SourceId = typeof SourceId.Type;
 export type Citation = { id: SourceId; position: number };
 
 export function recordRef(sourceId: SourceId, position: number | string) {
-  return sourceId + ".R" + position;
+  return `${sourceId}.R${position}`;
 }
 
 export function parseRecordRef(ref: string): Citation | undefined {

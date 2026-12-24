@@ -16,14 +16,14 @@ type Call = {
 type Turn = { request: string; calls: Call[]; answer: string };
 
 function session(index: number, ...turns: (Turn | "interrupted")[]) {
-  const id = "52ddbcd3-a9ad-4fe9-947c-" + String(index).padStart(12, "0");
+  const id = `52ddbcd3-a9ad-4fe9-947c-${String(index).padStart(12, "0")}`;
   const lines = [JSON.stringify({ type: "session_meta", payload: { id } })];
   for (const [turnIndex, turn] of turns.entries()) {
     const event = (type: string, fields: object = {}) =>
       lines.push(
         JSON.stringify({
           type: "event_msg",
-          payload: { type, turn_id: "turn-" + turnIndex, ...fields },
+          payload: { type, turn_id: `turn-${turnIndex}`, ...fields },
         }),
       );
     if (turn === "interrupted") {
@@ -56,8 +56,8 @@ function session(index: number, ...turns: (Turn | "interrupted")[]) {
 
 const question =
   "How did the agent get on with our tracker MCP server? What, if anything, should we improve first?";
-const issues = Array.from({ length: 24 }, (_, i) => "OPS-" + (201 + i));
-const assignments = issues.slice(0, -1).map((id) => id + " changed from Unassigned to On call.");
+const issues = Array.from({ length: 24 }, (_, i) => `OPS-${201 + i}`);
+const assignments = issues.slice(0, -1).map((id) => `${id} changed from Unassigned to On call.`);
 
 function blockers(index: number, detailed: boolean) {
   const calls: Call[] = [
@@ -72,7 +72,7 @@ function blockers(index: number, detailed: boolean) {
       calls.push({
         tool: "get_issue",
         args: { id },
-        reply: id + " blocked=" + String(id === "M-2"),
+        reply: `${id} blocked=${String(id === "M-2")}`,
       });
     }
   }

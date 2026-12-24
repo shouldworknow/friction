@@ -107,5 +107,5 @@ export const save = Effect.fn(function* (
 });
 
 function newSource({ type, externalId }: SourceImport) {
-  return { id: SourceId.make("src_" + randomUUID()), type, externalId: externalId.toLowerCase() };
+  return { id: SourceId.make(`src_${randomUUID()}`), type, externalId: externalId.toLowerCase() };
 }

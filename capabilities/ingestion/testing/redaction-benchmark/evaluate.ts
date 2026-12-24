@@ -42,7 +42,7 @@ function check(
   report[metric].total++;
   if (!passed) {
     report[metric].failed++;
-    report.failures.push(location + ": " + metric);
+    report.failures.push(`${location}: ${metric}`);
   }
 }
 
@@ -78,11 +78,11 @@ function checkPossible(
         w.start === start &&
         w.end === w.start + target.value.length,
     );
-    check(report, "missed", index >= 0, name + ", check " + (j + 1));
+    check(report, "missed", index >= 0, `${name}, check ${j + 1}`);
     if (index >= 0) matched.add(index);
   }
   for (const k of possible.keys())
-    check(report, "unnecessary", matched.has(k), name + ", possible credential " + (k + 1));
+    check(report, "unnecessary", matched.has(k), `${name}, possible credential ${k + 1}`);
 }
 
 type Inspection = ReturnType<typeof inspect>;
@@ -107,7 +107,7 @@ function checkContent(
 ) {
   let intact = true;
   for (const [j, target] of checks.entries()) {
-    const location = name + ", check " + (j + 1);
+    const location = `${name}, check ${j + 1}`;
     const found = isRetained(before, after, target);
     if (target.required && !found) intact = false;
     if (target.expect !== "preserve")
@@ -150,7 +150,7 @@ export function score(
     validateDetection(response.detection);
     const before = validate(unit);
     const after = inspectOutput(unit, response.output);
-    const name = "unit " + (i + 1);
+    const name = `unit ${i + 1}`;
     const outputs = outputValues(response, after);
     const retained = checkContent(report, unit.checks, before, after, outputs, name);
     check(report, "relocated", !relocated(sensitive, unit, outputs), name);

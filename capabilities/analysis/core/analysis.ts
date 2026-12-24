@@ -25,7 +25,8 @@ const ChangeAssessment = Schema.Struct({
   findings: Findings,
 });
 
-export type AnalysisResult = typeof Analysis.Type | typeof ChangeAssessment.Type;
+type ChangeAssessment = typeof ChangeAssessment.Type;
+export type AnalysisResult = typeof Analysis.Type | ChangeAssessment;
 export type Finding = typeof Finding.Type;
 export type Claim = typeof Claim.Type;
 
@@ -33,15 +34,21 @@ const strict = { onExcessProperty: "error" } as const;
 const decodeAnalysis = Schema.decodeUnknownSync(Analysis, strict);
 const decodeAssessment = Schema.decodeUnknownSync(ChangeAssessment, strict);
 
+// Analyses are saved exactly as the model returned them, so they carry no tag.
+export function assessesChange(analysis: AnalysisResult): analysis is ChangeAssessment {
+  return "assessment" in analysis;
+}
+
+function claimsIn(analysis: AnalysisResult) {
+  const findings = analysis.findings.flatMap((finding) => finding.claims);
+  if (!assessesChange(analysis)) return findings;
+
+  const { assessment, recommendation } = analysis;
+  return [...assessment, ...findings, ...(recommendation ? [recommendation] : [])];
+}
+
 export function citedRecordIds(analysis: AnalysisResult) {
-  const claims = analysis.findings.flatMap((finding) => finding.claims);
-
-  if ("assessment" in analysis) {
-    claims.unshift(...analysis.assessment);
-    if (analysis.recommendation) claims.push(analysis.recommendation);
-  }
-
-  return new Set(claims.flatMap((claim) => claim.evidence));
+  return new Set(claimsIn(analysis).flatMap((claim) => claim.evidence));
 }
 
 export function findRecord(records: Schema.JsonObject, id: string) {

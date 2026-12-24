@@ -1,9 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
 
-import { Loading, Skeleton } from "./Loading.tsx";
-import { expectAnnouncedOnceNoticeable } from "./testing.ts";
-import { present } from "../testing.ts";
+import { Loading, loadingDelay, Skeleton } from "./Loading.tsx";
 
 const meta = {
   title: "Components/Feedback/Loading",
@@ -22,15 +19,7 @@ type Story = StoryObj<typeof meta>;
 export const Findings: Story = {
   args: { label: "Loading findings" },
   play: async ({ canvas }) => {
-    const status = await expectAnnouncedOnceNoticeable(canvas, "Loading findings");
-
-    // It turns steadily. Every test runs with reduced motion, so this checks
-    // that it stays still then: it turns once, in no time.
-    const icon = present(status.querySelector("span"));
-    const style = getComputedStyle(icon);
-    await expect(style.animationName).toBe("spin");
-    await expect(matchMedia("(prefers-reduced-motion: reduce)").matches).toBe(true);
-    await expect(style.animationIterationCount).toBe("1");
+    await canvas.findByText("Loading findings", {}, { timeout: loadingDelay * 3 });
   },
 };
 
@@ -39,24 +28,11 @@ export const Findings: Story = {
  * arrives. Like a view's, it appears once loading takes long enough to
  * notice, and assistive technologies hear what's loading, not the shapes.
  */
-export const ListSkeleton: Story = {
+export const ListSkeleton = {
   name: "List skeleton",
   args: { label: "Loading findings" },
   render: (args) => <Skeleton label={args.label} rows={4} />,
   play: async ({ canvas }) => {
-    const status = await expectAnnouncedOnceNoticeable(canvas, "Loading findings");
-    const rows = status.querySelectorAll("[data-row]");
-    await expect(rows).toHaveLength(4);
-    await expect(rows[0]).toHaveAttribute("aria-hidden", "true");
-    // Names of different lengths, as real ones are.
-    const widths = [...rows].map(
-      (row) =>
-        Math.round(
-          (present(row.firstElementChild).getBoundingClientRect().width /
-            row.getBoundingClientRect().width) *
-            100,
-        ) / 100,
-    );
-    await expect(widths).toEqual([0.67, 0.5, 0.75, 0.67]);
+    await canvas.findByText("Loading findings", {}, { timeout: loadingDelay * 3 });
   },
-};
+} satisfies Story;

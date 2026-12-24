@@ -107,8 +107,7 @@ export function SecretField({
           autoComplete="off"
           autoCapitalize="off"
           spellCheck={false}
-          // Password managers' own ways to leave a field alone: 1Password,
-          // LastPass, Bitwarden and Dashlane.
+          // Tells 1Password, LastPass, Bitwarden and Dashlane to leave the field alone.
           data-1p-ignore=""
           data-lpignore="true"
           data-bwignore=""

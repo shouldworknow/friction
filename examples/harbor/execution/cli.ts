@@ -33,8 +33,8 @@ export async function investigate(args: string[], output: string) {
     "Analyzing Records. To retry Analysis only, run vp run analyze --codex --investigation",
     JSON.stringify(relative(process.cwd(), dir)),
   );
-  const { analysis, trace } = await analyze(input);
-  return saveReport(dir, input, analysis, "Codex CLI", trace);
+  const result = await analyze(input);
+  return saveReport(dir, input, { ...result, source: "Codex CLI" });
 }
 
 if (import.meta.main) {

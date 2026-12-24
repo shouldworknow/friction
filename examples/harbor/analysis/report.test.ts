@@ -164,8 +164,8 @@ test("compares saved drafts on the same basis even when no analyst reports the t
 test("separates all recorded lookups from citations, including repeated calls and shorter searches", () => {
   const html = renderHarborReport(comparisonSample, harborComparison, "Test");
   expect(html.match(/142 of 142 lookups cited/g)).toHaveLength(2);
-  expect(html).toContain("Run 4 · 30 lookups · 29 distinct issues · Repeated PLT-32");
-  expect(html).toContain("Run 1 · 30 lookups · 29 distinct issues · Repeated PLT-32");
+  expect(html).toContain("Run 4 · 30 lookups · 29 distinct issues · Repeated PLT-32 <");
+  expect(html).toContain("Run 1 · 30 lookups · 29 distinct issues · Repeated PLT-32 <");
   for (const run of [5, 4]) {
     expect(html).toContain(
       `Run ${run} · 25 lookups · 25 distinct issues · Skipped PLT-35, PLT-44, PLT-51, PLT-62`,
@@ -183,4 +183,52 @@ test("partially cited lookup histories never masquerade as shorter searches", ()
   expect(html).toContain("29 lookups cited");
   expect(html).toContain("Run 1 · 30 lookups · 29 distinct issues · Repeated PLT-32");
   expect(html).not.toContain('popovertarget="record-C.R1.L16-17"');
+});
+
+test("a Run with a long list of Evidence is collapsed while shorter ones stay visible", () => {
+  const lookups = Object.keys(harborComparison.records)
+    .filter((id) => id.startsWith("C.R1.L"))
+    .slice(0, 8);
+  const evidence = ["C.TASK", "C.R1.PLAN", ...lookups, "C.R2.PLAN"];
+  const analysis = {
+    findings: [{ title: "Work", claims: [{ statement: "Sample", evidence }] }],
+  };
+
+  const html = renderHarborReport(analysis, harborComparison, "Test");
+
+  const group = html.split("<h3>After the Change · 11 Records</h3>")[1]?.split("</section>")[0];
+  assert.isDefined(group);
+  const [before, collapsed, afterwards] = group.split(/<\/?details>/);
+  expect(before).toBe('<button popovertarget="record-C.TASK">C.TASK</button>');
+  expect(collapsed).toContain("<summary>Run 1 <span>(9 Records)</span></summary>");
+  expect(collapsed?.match(/<button/g)).toHaveLength(9);
+  expect(afterwards).toBe('<button popovertarget="record-C.R2.PLAN">C.R2.PLAN</button>');
+});
+
+test.each([
+  { input: harbor, title: "Planning a cycle in Harbor", runs: "5 Runs" },
+  {
+    input: harborComparison,
+    title: "Planning with remaining estimates in Harbor",
+    runs: "10 Runs",
+  },
+])("the report on $runs is titled $title", ({ input, title, runs }) => {
+  const html = renderHarborReport({ findings: [] }, input, "Saved");
+
+  expect(html).toContain(`<h1>${title}</h1>`);
+  expect(html).toContain(`<small>Friction · ${runs} · Saved</small>`);
+});
+
+test("the saved Comparison states the actors' Goal once", () => {
+  const html = renderHarborReport({ findings: [] }, harborComparison, "Test");
+
+  expect(html.split(`<p>${harborComparison.goal}</p>`)).toHaveLength(2);
+});
+
+test("links behind the draft totals say what each Record provides", () => {
+  const html = renderHarborReport({ findings: [] }, harborComparison, "Test");
+
+  for (const label of ["Baseline draft", "Later draft", "Issue estimates", "Capacity"]) {
+    expect(html).toMatch(new RegExp(`<button popovertarget="record-([^"]+)">${label} · \\1<`));
+  }
 });

@@ -128,7 +128,7 @@ async function declarations(): Promise<string> {
       outDir: directory,
       dts: { dtsOnly: true },
       logLevel: "error",
-      // Types say nothing about a drawing, which only Vite can import.
+      // Declarations can't include a drawing, which only Vite can import.
       deps: { neverBundle: [/\?raw$/u] },
     });
     return simplified(namedParts(await readFile(join(directory, "index.d.mts"), "utf8")));

@@ -38,7 +38,6 @@ function relative([red = 0, green = 0, blue = 0]: number[]): number {
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
 
-// Linear sRGB to its gamma-encoded form, and back.
 function encode(linear: number): number {
   return linear <= 0.003_130_8 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055;
 }
@@ -76,7 +75,6 @@ function clamp(channel: number): number {
   return Math.min(Math.max(channel, 0), 1);
 }
 
-// OKLCH to OKLab: the same lightness, with chroma and hue as a and b.
 function oklab(color: string): [number, number, number] {
   const match = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/u.exec(color);
   if (!match) throw new Error(`Expected oklch(L C H), found ${color}`);
@@ -89,7 +87,7 @@ function oklab(color: string): [number, number, number] {
   ];
 }
 
-// OKLab to linear sRGB, with Björn Ottosson's published OKLab matrices.
+// Björn Ottosson's published OKLab matrices.
 function linearSrgb(color: string): [number, number, number] {
   const [lightness, a, b] = oklab(color);
   const l = (lightness + 0.396_337_777_4 * a + 0.215_803_757_3 * b) ** 3;

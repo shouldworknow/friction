@@ -25,7 +25,7 @@ test("short overviews preserve retained content, including precise JSON numbers"
 });
 
 test("full chunks preserve exact JSON and resume before a split surrogate pair", () => {
-  const payload = '{"id":9007199254740993, "message":"'.padEnd(7999, "a") + '🐝 done"}';
+  const payload = `${'{"id":9007199254740993, "message":"'.padEnd(7999, "a")}🐝 done"}`;
   const record = feedback(payload);
   const first = presentContent(record, "full");
   expect(first.nextContentOffset).toBe(7999);
@@ -113,13 +113,13 @@ test("late warnings and errors stay visible when many large fields precede them"
 });
 
 test("long messages keep a well-formed prefix", () => {
-  const text = "a".repeat(798) + "📚ok";
+  const text = `${"a".repeat(798)}📚ok`;
   const result = presentContent({ kind: "request", turn: 1, line: 1, text }, "overview");
-  expect(result).toEqual({ content: "a".repeat(798) + "…", shortened: true });
+  expect(result).toEqual({ content: `${"a".repeat(798)}…`, shortened: true });
 });
 
 test("a deeply nested payload describes its outer shape without walking the whole tree", () => {
-  const deep = "[".repeat(20000) + "null" + "]".repeat(20000);
+  const deep = `${"[".repeat(20000)}null${"]".repeat(20000)}`;
   const record: RedactedRecord = {
     kind: "action",
     turn: 1,

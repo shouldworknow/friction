@@ -209,7 +209,7 @@ test("a citation needs a Source ID and a position from 1", async () => {
   const advice = /including the Source ID and .R position/;
 
   expect(await refusal({ refs: ["missing"] })).toMatch(advice);
-  expect(await refusal({ refs: [calls.id + ".R0"] })).toMatch(advice);
+  expect(await refusal({ refs: [`${calls.id}.R0`] })).toMatch(advice);
 });
 
 test("a range can't end before it starts", async () => {
@@ -220,7 +220,7 @@ test("a range can't end before it starts", async () => {
 });
 
 test("an unavailable Source refuses the whole read", async () => {
-  const unavailable = "src_" + randomUUID();
+  const unavailable = `src_${randomUUID()}`;
 
   expect(await refusal({ sourceIds: [calls.id, unavailable] })).toMatch(/Sources are unavailable/);
 });
@@ -247,7 +247,7 @@ test("content can't continue past its end, even when the page skips the Record",
 
 test("a refusal doesn't quote saved content", async () => {
   const pastTheEnd = { refs: [calls.request], contentOffset: 100 };
-  const unavailable = { sourceIds: [calls.id, "src_" + randomUUID()] };
+  const unavailable = { sourceIds: [calls.id, `src_${randomUUID()}`] };
 
   expect(await refusal(pastTheEnd)).not.toContain("private task");
   expect(await refusal(unavailable)).not.toContain("private task");

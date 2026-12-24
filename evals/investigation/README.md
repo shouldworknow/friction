@@ -1,6 +1,6 @@
 # Evaluate an Investigation
 
-How well does Codex answer a developer’s question given different ways to inspect the same evidence? Each [controlled case](cases.ts) contains synthetic Codex sessions, one question and separate reviewer expectations. Four fresh Codex processes answer in parallel.
+How well does a coding agent answer a developer’s question given different ways to inspect the same evidence? Each [controlled case](cases.ts) contains synthetic Codex sessions, one question and separate reviewer expectations. Four fresh processes of one investigator, Codex or Claude Code, answer in parallel.
 
 | Condition  | How the investigator gets the same masked Records                                                                                          |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -22,14 +22,19 @@ node evals/investigation/cli.ts
 
 Run from the repository root after [setup](../../docs/engineering/development.md). Both commands work without model calls. The CLI starts a disposable local Friction instance per case, imports synthetic Codex sessions, grants read access and retrieves all pages through MCP. It stops if any Source is missing or a full Record needs a continuation. Each case must fit in the transcript condition's context.
 
-Live runs spend Codex allowance. Start with one group of four, or run all eight cases three times for 96 answers. Each invocation has a two-minute timeout. A failure stops subsequent groups and keeps completed answers in the printed directory.
+Live runs spend the investigator’s allowance. Start with one group of four, or run all eight cases three times for 96 answers. Each invocation has a two-minute timeout. A failure stops subsequent groups and keeps completed answers in the printed directory.
 
 ```sh
 node evals/investigation/cli.ts --case hidden-counterexample --live 1
 node evals/investigation/cli.ts --live 3
+node evals/investigation/cli.ts --case hidden-counterexample --live 1 --investigator claude
 ```
 
-Use a signed-in Codex CLI with the [configured model and flags](codex.ts). Use a clean profile for controlled comparisons. Only the files condition enables the shell. Only MCP conditions receive a temporary grant. The runner disables user configuration, memories, apps, plugins, web search and delegation. A read-only shell can still read outside its working directory. Use an isolated environment without unrelated files, project guidance or private data. Keep answer keys, previous results and rubrics outside the investigator’s context. Use only the bundled synthetic cases.
+Codex investigates unless you pass `--investigator claude`. Use a signed-in CLI with the configured model and flags for [Codex](codex.ts) or [Claude Code](claude.ts). Compare conditions within one investigator. Answers from different investigators also differ in model, system prompt and tools.
+
+Use a clean profile for controlled comparisons. Only the files condition enables the shell. Only MCP conditions receive a temporary grant. The Codex runner disables user configuration, memories, apps, plugins, web search and delegation. The Claude runner ignores settings files, skills and other MCP servers and offers only the tools of its condition. A read-only shell can still read outside its working directory.
+
+Codex runs its shell in a read-only sandbox. The Claude runner uses no sandbox, so Claude Code runs only the commands it recognizes as read-only, alongside its file search tools. It denies the rest, such as interpreters and command substitution, and the trial saves each denied command as a failed call. A denial can discourage further shell use and appear in the answer, so read the files condition's calls before comparing it. Use an isolated environment without unrelated files, project guidance or private data. Keep answer keys, previous results and rubrics outside the investigator’s context. Use only the bundled synthetic cases.
 
 Keep the output directory private. Record the Git revision, any local changes and the reviewer settings. The runner saves the masked Records, skill, settings, answers, commands or MCP arguments and usage. It discards raw command outputs and Codex event logs. Check for unexpected commands, failed lookups and missing evidence before interpreting a trial. One shell command can examine all sessions. The number of tool calls alone is a poor measure of effort.
 
@@ -56,6 +61,6 @@ node evals/investigation/report.ts "$dir" "$case_id"
 node evals/investigation/report.ts "$dir" --all
 ```
 
-The report checks packet identity, labels, excerpts and references. It counts distinct explicit `src_….R1` references per answer. Shorthand and intermediate Records in ranges require judgment. Inspect the saved calls for failed retrievals and compare the answers with the Records. Counts of strong judgments, preferences, timings and token usage answer different questions. Input totals include cached tokens.
+The report checks packet identity, labels, excerpts and references. It counts distinct explicit `src_….R1` references per answer. Shorthand and intermediate Records in ranges require judgment. Inspect the saved calls for failed retrievals and compare the answers with the Records. Counts of strong judgments, preferences, timings and token usage answer different questions. Input totals include cached tokens. For Claude they also include tokens written to the cache.
 
 Use these cases to catch regressions. Calibrate model judgments with developers, repeat disputed reviews and reserve unfamiliar sessions before tuning. A blind review of known cases cannot establish generalization.

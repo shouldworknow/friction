@@ -46,7 +46,7 @@ test("cited interactions keep their original positions when unrelated Records ar
     { ...feedback, actionPosition: 42, position: 46 },
   ]);
   expect(cited).toMatchObject([
-    { ref: first + ".R42", interaction: { counterpartRef: first + ".R46", status: "completed" } },
-    { ref: first + ".R46", interaction: { counterpartRef: first + ".R42", tool: "plan" } },
+    { ref: `${first}.R42`, interaction: { counterpartRef: `${first}.R46`, status: "completed" } },
+    { ref: `${first}.R46`, interaction: { counterpartRef: `${first}.R42`, tool: "plan" } },
   ]);
 });

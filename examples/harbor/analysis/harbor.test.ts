@@ -8,7 +8,7 @@ test("the historical fixture preserves all five original Runs and their response
   expect(records.FOLLOWUP).toContain("Thinking back on the planning task");
   expect(JSON.stringify(records)).not.toContain("remainingEstimate");
   for (let run = 1; run <= 5; run++) {
-    for (const kind of ["PLAN", "REF"]) expect(records).toHaveProperty(["R" + run + "." + kind]);
+    for (const kind of ["PLAN", "REF"]) expect(records).toHaveProperty([`R${run}.${kind}`]);
   }
   const calls = Object.entries(records).filter(([id]) => /^R\d+\.L/.test(id));
   expect(calls).toHaveLength(173);

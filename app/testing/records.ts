@@ -16,7 +16,7 @@ export const matchedRefs = (page: unknown) =>
     .map(({ ref }) => ref);
 
 export function overlappingCalls(id: string) {
-  const ref = (position: number) => id + ".R" + position;
+  const ref = (position: number) => `${id}.R${position}`;
   return {
     id,
     request: ref(1),
@@ -30,7 +30,7 @@ export function overlappingCalls(id: string) {
 }
 
 export function twoTurns(id: string) {
-  const ref = (position: number) => id + ".R" + position;
+  const ref = (position: number) => `${id}.R${position}`;
   return {
     id,
     first: { request: ref(1), answer: ref(2) },

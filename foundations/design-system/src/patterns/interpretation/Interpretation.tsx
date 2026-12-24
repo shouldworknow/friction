@@ -44,7 +44,6 @@ export function Interpretation({ title, level, tentative = false, children }: In
   const styles = interpretation({ tentative });
   const author = tentative ? "Friction’s hypothesis" : "Friction’s interpretation";
   return (
-    // Named after its author and heading, which a heading alone leaves out.
     <section aria-label={`${author}: ${title}`} className={styles.root}>
       <div>
         <p className={styles.author}>{author}</p>

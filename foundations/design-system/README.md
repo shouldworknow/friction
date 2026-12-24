@@ -71,7 +71,7 @@ Run `vp run storybook` from the repository root. Each component's page is genera
 - Write its description as what it is, then **When to use**, **Avoid** and **Accessibility**.
 - Start with a **Playground** story. A compound component lists the props of each part instead.
 - Make every other story an example worth reading, with a sentence-case name, a description and realistic synthetic data. Render the state it shows, because play functions don't run on docs pages.
-- Tag stories that only test behavior `!dev` and `!autodocs`.
+- Give each rule a short story of its own, named for the rule and tagged `!dev` and `!autodocs`. Once a component has several, keep them in `X.behavior.stories.tsx`, which sets the tags once.
 
 ## Check how it looks
 

@@ -85,7 +85,6 @@ export interface TableDataProps extends TableCellProps {
   numeric?: boolean;
 }
 
-// Whether content is wider than its space, as it changes.
 function useOverflows(element: HTMLElement | null) {
   const [overflows, setOverflows] = useState(false);
   useLayoutEffect(() => {
@@ -153,13 +152,12 @@ function useOverflows(element: HTMLElement | null) {
 function Root({ caption, children }: TableRootProps) {
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const captionId = useId();
-  // While it's wider than its space, a region the keyboard reaches to scroll.
-  const reachable = useOverflows(scroller);
+  const scrolls = useOverflows(scroller);
   return (
     <div
       ref={setScroller}
       className={styles.root}
-      {...(reachable && { tabIndex: 0, role: "region", "aria-labelledby": captionId })}
+      {...(scrolls && { tabIndex: 0, role: "region", "aria-labelledby": captionId })}
     >
       <table className={styles.table}>
         <caption id={captionId} className={styles.caption}>
@@ -243,7 +241,6 @@ function SelectBox({
   indeterminate: boolean;
   onCheckedChange: (checked: boolean) => void;
   label: string;
-  /** Whether it's a row's box, which the keyboard selects with. */
   row?: boolean;
 }) {
   return (
@@ -307,7 +304,6 @@ function Cell({ align = "start", numeric, children }: TableDataProps) {
  */
 function Loading({ label, columns, rows = 5 }: TableLoadingProps) {
   const shown = useNoticeable();
-  // Until then, a row holds its status alone, with nothing to see.
   return Array.from({ length: shown ? rows : 1 }, (_, row) => (
     <tr key={row} className={shown ? styles.row : undefined}>
       {Array.from({ length: shown ? columns : 1 }, (__, column) => (
@@ -316,7 +312,7 @@ function Loading({ label, columns, rows = 5 }: TableLoadingProps) {
           colSpan={shown ? undefined : columns}
           className={shown ? tableCell({ kind: "data" }) : styles.status}
         >
-          {/* There from the start, so its message is announced when it appears. */}
+          {/* Assistive technologies announce only text added to a status that's already there. */}
           {row === 0 && column === 0 && (
             <span role="status" className={styles.status}>
               {shown && label}

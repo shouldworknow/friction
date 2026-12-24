@@ -77,14 +77,12 @@ interface SearchedElsewhere extends PaletteShared {
 
 export type CommandPaletteProps = SearchedHere | SearchedElsewhere;
 
-// Base UI's groups, which hold their items as `items`.
 interface Group {
   label: string;
   items: readonly Command[];
 }
 
-// Without the groups that hold nothing, such as a search's that found nothing.
-const toGroups = (groups: readonly CommandGroup[]): Group[] =>
+const withoutEmptyGroups = (groups: readonly CommandGroup[]): Group[] =>
   groups
     .filter(({ commands }) => commands.length > 0)
     .map(({ label, commands }) => ({ label, items: commands }));
@@ -92,11 +90,6 @@ const toGroups = (groups: readonly CommandGroup[]): Group[] =>
 const searchable = (command: Command) =>
   command.within ? `${command.label} ${command.within}` : command.label;
 
-/**
- * Text with the first part that matches the query marked, so a person sees
- * why a result is there. Results found elsewhere may match in ways the text
- * doesn't show, and then nothing is marked.
- */
 function Marked({ text, query }: { text: string; query: string }) {
   const match = firstMatch(text, query);
   if (match === null) return text;
@@ -144,7 +137,6 @@ function Result({ command, query, onChosen }: ResultProps) {
   );
 }
 
-/** The commands that match, in their groups. */
 function Results({
   query,
   onChosen,
@@ -182,7 +174,6 @@ interface SearchFieldProps {
   describedBy: string | undefined;
 }
 
-// A launcher's field: large, without an edge, after a search icon.
 function SearchField({ label, placeholder, describedBy }: SearchFieldProps) {
   return (
     <div className={styles.search}>
@@ -197,8 +188,6 @@ function SearchField({ label, placeholder, describedBy }: SearchFieldProps) {
   );
 }
 
-// Whether results are on their way, or none match: only once there's a
-// query, and its results are in.
 function Messages({ query, searching }: { query: string; searching: boolean }) {
   return (
     <>
@@ -212,7 +201,6 @@ function Messages({ query, searching }: { query: string; searching: boolean }) {
   );
 }
 
-// How to move through the palette, at its foot, for the eye.
 function Keys() {
   return (
     <div aria-hidden className={styles.keys}>
@@ -279,13 +267,12 @@ export function CommandPalette(props: CommandPaletteProps) {
   const [ownQuery, setOwnQuery] = useState("");
   const query = props.onQueryChange ? props.query : ownQuery;
   const setQuery = props.onQueryChange ?? setOwnQuery;
-  // Until a person types.
   const shownHint = query.trim() === "" ? hint : undefined;
   const choose = (command: Command) => {
     onOpenChange(false);
     command.onSelect();
   };
-  // After the palette has faded, so its results don't change as it goes.
+  // Once it has faded, so its results don't change as it goes.
   const startAfresh = (opened: boolean) => {
     if (!opened && query !== "") setQuery("");
   };
@@ -301,7 +288,7 @@ export function CommandPalette(props: CommandPaletteProps) {
                 open
                 autoHighlight="always"
                 keepHighlight
-                items={toGroups(groups)}
+                items={withoutEmptyGroups(groups)}
                 itemToStringValue={(command: Command) => command.label}
                 filter={
                   props.onQueryChange

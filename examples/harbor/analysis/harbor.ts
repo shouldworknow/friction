@@ -1,5 +1,6 @@
 import { findingsRequest, findRecord, type AnalysisInput } from "@friction/analysis";
 import { goal } from "../scenarios/cycle-planning.ts";
+import { responseId } from "./record-links.ts";
 import harborRecords from "../records/baseline.json" with { type: "json" };
 
 export const harbor = {
@@ -22,11 +23,8 @@ export function evidenceText(records: AnalysisInput["records"], id: string) {
   if (typeof record === "string") return record;
 
   const body = JSON.stringify(record, null, 2);
-  if (!record || typeof record !== "object" || !("result" in record)) return body;
+  const response = responseId(record);
+  if (response === undefined) return body;
 
-  const responseId = record["result"];
-  if (typeof responseId !== "string") return body;
-
-  const response = readRecord(records, responseId);
-  return body + "\n\n" + JSON.stringify(response, null, 2);
+  return `${body}\n\n${JSON.stringify(readRecord(records, response), null, 2)}`;
 }

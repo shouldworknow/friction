@@ -40,9 +40,9 @@ test("starts each of five Runs with fresh Harbor state and no prior conversation
   expect(requests).toHaveLength(15);
   for (let n = 1; n <= 5; n++) {
     expect(requests[(n - 1) * 3]).not.toContain("Private");
-    expect(records["R" + n + ".BEFORE"]).toEqual(records["R1.BEFORE"]);
-    expect(records["R" + n + ".AFTER"]).toEqual(records["R1.AFTER"]);
-    expect(records["R" + n + ".STATUS"]).toBe("finished");
+    expect(records[`R${n}.BEFORE`]).toEqual(records["R1.BEFORE"]);
+    expect(records[`R${n}.AFTER`]).toEqual(records["R1.AFTER"]);
+    expect(records[`R${n}.STATUS`]).toBe("finished");
   }
 });
 

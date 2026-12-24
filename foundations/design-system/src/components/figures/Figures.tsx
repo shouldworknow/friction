@@ -27,10 +27,8 @@ export interface TimeProps {
   shows?: MomentShown | "relative";
 }
 
-// Whether the page runs in a browser, which knows the person's time zone.
 const inBrowser = () => true;
 
-// Stands in for a moment or length that can't be read, rather than break the page.
 const unknown = "—";
 
 /**
@@ -55,13 +53,10 @@ export function Time({ value, shows = "dateTime" }: TimeProps) {
 
 interface RelativeProps {
   moment: Date;
-  /** The exact moment, shown on hover or focus, and heard after how long ago it was. */
   exact: string;
-  /** What shows until the page knows the time now. */
   fallback: string;
 }
 
-// Only relative times keep up with the clock, so exact ones don't re-render.
 function Relative({ moment, exact, fallback }: RelativeProps) {
   const now = useNow();
   if (now === null) {
@@ -71,7 +66,6 @@ function Relative({ moment, exact, fallback }: RelativeProps) {
       </time>
     );
   }
-  // It takes focus, so a keyboard can show the exact moment too.
   return (
     <Tooltip label={exact}>
       <time dateTime={moment.toISOString()} tabIndex={0} className={className}>

@@ -5,7 +5,7 @@ import { cases } from "./cases.ts";
 import { expect, test } from "vite-plus/test";
 import { assess, summarize, readSuite } from "./report.ts";
 import { packet } from "./review.ts";
-import { conditions } from "./codex.ts";
+import { conditions } from "./investigator.ts";
 
 const ref = "src_f05d53f2-4cfd-488e-b656-f5bce62e4e63.R1";
 const { blind, key } = packet(
@@ -13,7 +13,7 @@ const { blind, key } = packet(
   [
     conditions.map((condition, i) => ({
       condition,
-      answer: "Result " + i + " " + ref,
+      answer: `Result ${i} ${ref}`,
       calls: [],
       usage: { input_tokens: 1, output_tokens: 2 },
       elapsedMs: 3,
@@ -85,11 +85,11 @@ test("the summary counts strong judgments separately and retains each preference
 test("the aggregate rejects a missing repetition or a duplicated packet", () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "review-"));
   const write = (file: string, data: unknown) =>
-    writeFileSync(join(dir.path, file + ".json"), JSON.stringify(data));
+    writeFileSync(join(dir.path, `${file}.json`), JSON.stringify(data));
   for (const { id } of cases) {
-    write(id + "-blind", blind);
-    write(id + "-key", mapping);
-    write(id + "-review", review);
+    write(`${id}-blind`, blind);
+    write(`${id}-key`, mapping);
+    write(`${id}-review`, review);
   }
   write("manifest", { repeats: 2 });
   expect(() => readSuite(dir.path)).toThrow(/repetitions/);

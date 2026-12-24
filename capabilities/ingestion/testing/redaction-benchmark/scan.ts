@@ -24,5 +24,5 @@ export async function scanSessions(sessions: readonly Session[]) {
     const { records } = await redactSession(inputs, scanner.detect);
     results.push(records.map(result));
   }
-  return { version: "Friction v" + redactionVersion + " / Kingfisher " + scanner.version, results };
+  return { version: `Friction v${redactionVersion} / Kingfisher ${scanner.version}`, results };
 }

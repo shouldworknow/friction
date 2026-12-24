@@ -58,7 +58,7 @@ function investigation(group: ArchiveName, prefix: string) {
   const entries = Object.entries(records).map(([id, value]) => [prefix + id, value] as const);
 
   const runs = reviewRuns(group, records).map((run, i) => ({
-    run: prefix + "R" + (i + 1),
+    run: `${prefix}R${i + 1}`,
     ...run,
   }));
 

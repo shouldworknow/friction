@@ -17,8 +17,6 @@ export interface ComboboxProps<Value extends string> extends OptionFieldProps<Va
   placeholder?: string;
 }
 
-// The options that match what a person typed, or why there are none, lined
-// up with the field's edge.
 function Options({ anchor }: { anchor: RefObject<HTMLDivElement | null> }) {
   return (
     <BaseCombobox.Portal>
@@ -116,7 +114,7 @@ export function Combobox<Value extends string>({
       >
         <BaseCombobox.InputGroup ref={group} className={styles.group}>
           <BaseCombobox.Input placeholder={placeholder} className={styles.groupInput} />
-          {/* For the pointer: Base UI names it after the field and leaves it out of the tab order. */}
+          {/* Base UI names it after the field and leaves it out of the tab order. */}
           <BaseCombobox.Trigger className={parts.toggle}>
             <Icon icon={ChevronsUpDown} />
           </BaseCombobox.Trigger>

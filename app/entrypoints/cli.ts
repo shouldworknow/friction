@@ -42,7 +42,7 @@ export function runCli(developmentServer = false) {
       // runMain exits on failure. Wait for piped disclosure warnings to drain.
       Effect.tapError((message) =>
         Effect.callback<void>((resume) => {
-          process.stderr.write(message + "\n", () => resume(Effect.void));
+          process.stderr.write(`${message}\n`, () => resume(Effect.void));
         }),
       ),
     ),

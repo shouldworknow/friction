@@ -23,7 +23,7 @@ test("closing an old server cannot unpublish a newer launch on the same port", (
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-publish-"));
   const directory = join(data.path, "postgres");
   const secret = Buffer.alloc(32, 1);
-  writeFileSync(join(data.path, "developer.token"), "installed:" + secret.toString("hex"), {
+  writeFileSync(join(data.path, "developer.token"), `installed:${secret.toString("hex")}`, {
     mode: 0o600,
   });
   const stopFirst = serverCredentials(directory, secret).publish(4783);
@@ -92,7 +92,7 @@ test("a port conflict releases PostgreSQL without publishing another runtime", a
 test("an unwritable runtime file is not reported as a database problem", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-unpublished-"));
   // Publishing cannot retire a stale launch that is a directory.
-  mkdirSync(join(data.path, "runtime." + "a".repeat(64)));
+  mkdirSync(join(data.path, `runtime.${"a".repeat(64)}`));
   const directory = join(data.path, "postgres");
   const message = await Effect.runPromise(
     Effect.flip(executeCli(directory, ["serve"], data.path, 0)),
@@ -104,7 +104,7 @@ test("an unwritable runtime file is not reported as a database problem", async (
 test("refuse malformed or exposed credentials before starting PostgreSQL", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-private-"));
   const file = join(data.path, "developer.token");
-  for (const text of ["installed:", "installed:bad", "installed:" + "a".repeat(140)]) {
+  for (const text of ["installed:", "installed:bad", `installed:${"a".repeat(140)}`]) {
     writeFileSync(file, text, { mode: 0o600 });
     expect(await failure(data.path)).toContain("private data directory");
   }

@@ -24,8 +24,7 @@ export async function* databaseTypes(url: string) {
     const generated = await new Cli().generate({
       dialect: "postgres",
       url,
-      includePattern:
-        names.length === 1 ? "public." + names[0] : "public.{" + names.join(",") + "}",
+      includePattern: names.length === 1 ? `public.${names[0]}` : `public.{${names.join(",")}}`,
       outFile: null,
       logLevel: "silent",
     });

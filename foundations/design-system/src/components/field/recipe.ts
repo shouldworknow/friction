@@ -1,10 +1,8 @@
 import { focusField, focusUnderline } from "../../theme/focus.ts";
 import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
-// What a field says about itself, beneath its label or control.
 const note = { textStyle: "interface.13", color: "text.muted" } as const;
 
-// The edge and fill of what a person types into.
 const box = {
   minHeight: "control",
   textStyle: "interface.14",
@@ -40,7 +38,6 @@ export const field = defineStrictSlotRecipe({
     label: { textStyle: "label.14", color: "text.default" },
     description: note,
     error: { ...note, display: "flex", alignItems: "flex-start", gap: "1", color: "error.text" },
-    // Keeps the icon on the first line of a message that wraps.
     errorIcon: { display: "flex", alignItems: "center", height: "line" },
     input: {
       ...box,
@@ -52,11 +49,8 @@ export const field = defineStrictSlotRecipe({
       "&[data-invalid]": { borderColor: "error.edge" },
       _focusVisible: focusField,
       _disabled: { cursor: "not-allowed", opacity: "disabled" },
-      // A text area grows downwards only, and starts a few lines tall.
       "textarea&": { minHeight: "16", resize: "vertical" },
     },
-    // An input with words inside its edge, such as a unit, which take focus
-    // and errors with it.
     group: {
       ...box,
       display: "flex",
@@ -82,11 +76,9 @@ export const field = defineStrictSlotRecipe({
       outlineStyle: "none",
       _placeholder: { color: "text.muted" },
       _disabled: { cursor: "not-allowed" },
-      // Close to its words, so a prefix and the value read as one, such as an address.
       "[data-affix] + &": { paddingInlineStart: "1" },
       "&:has(+ [data-affix])": { paddingInlineEnd: "1" },
     },
-    // Close to the input, which keeps its own padding on the other side.
     affix: {
       flexShrink: "0",
       color: "text.muted",
@@ -95,17 +87,14 @@ export const field = defineStrictSlotRecipe({
       "&:first-child": { paddingInlineStart: "2" },
       "&:last-child": { paddingInlineEnd: "2" },
     },
-    // A number's group, narrow enough that its unit stays near it.
     narrow: { maxWidth: "numberField" },
-    // Plain buttons inside a group's edge, after the input, such as a secret
-    // field's. Apart from each other and the edge, where forced colors draw
-    // theirs. A disabled group dims them already, so they don't dim again.
     actions: {
       display: "flex",
       alignItems: "center",
       gap: "1",
       flexShrink: "0",
       paddingInlineEnd: "1",
+      // A disabled group fades them already.
       "[data-disabled] > &": { "& button": { opacity: "opaque" } },
     },
   },
@@ -132,14 +121,12 @@ export const choice = defineStrictSlotRecipe({
       display: "flex",
       alignItems: "center",
       gap: "2",
-      // Only the control and its words respond to the pointer, not the space beside them.
       alignSelf: "flex-start",
       textStyle: "interface.14",
       color: "text.default",
       cursor: "pointer",
       _disabled: { cursor: "not-allowed" },
-      // One option that isn't available, in a group that is, fades while its
-      // hint, which says why, stays readable.
+      // Only one option is unavailable: its hint, which says why, stays readable.
       "&:not([data-disabled]):has(> [data-disabled])": {
         cursor: "not-allowed",
         opacity: "disabled",
@@ -158,25 +145,22 @@ export const choice = defineStrictSlotRecipe({
       borderWidth: "thin",
       borderStyle: "solid",
       borderColor: "border.control",
-      // The label shows focus instead, outlined with forced colors.
+      // The label shows focus instead.
       _focusVisible: { outlineStyle: "none" },
       "label:hover > &": {
         "&:not([data-checked], [data-indeterminate], [data-disabled])": {
           borderColor: "border.hover",
         },
       },
-      // Partly checked, for a choice that covers others only some of which are.
       "&:is([data-checked], [data-indeterminate])": {
         background: "choice.checked",
         borderColor: "choice.checked",
       },
     },
     indicator: { display: "flex" },
-    // Focus shows on the label, as on other controls.
     labelText: { "label:has(:focus-visible) > &": focusUnderline },
-    // Hints sit beneath the label, past the control.
     hint: { ...note, paddingInlineStart: "6" },
-    // A switch's thumb, edged in its own fill, which forced colors paint as text, so it shows there too.
+    // Forced colors drop its fill but paint its edge.
     thumb: {
       width: "switchThumb",
       height: "switchThumb",
@@ -199,15 +183,12 @@ export const choice = defineStrictSlotRecipe({
   variants: {
     kind: {
       checkbox: { control: { borderRadius: "sm" } },
-      // A ring with a dot when checked, lighter than a filled checkbox, since
-      // one of a group is always chosen.
       radio: {
         control: {
           borderRadius: "full",
           "&[data-checked]": { color: "choice.checked", background: "surface.panel" },
         },
       },
-      // A track whose thumb slides to the end when on.
       switch: {
         control: {
           justifyContent: "flex-start",
@@ -216,7 +197,6 @@ export const choice = defineStrictSlotRecipe({
           paddingInline: "switchInset",
           borderRadius: "full",
         },
-        // The hint sits under the label, past the control, whatever its width.
         item: {
           display: "grid",
           gridTemplateColumns: "auto 1fr",
@@ -236,10 +216,6 @@ export const choice = defineStrictSlotRecipe({
   },
 });
 
-/**
- * The parts of a select or combobox beside the field's own edge and focus:
- * what opens its options, and what it says when none match.
- */
 export const select = defineStrictSlotRecipe({
   className: "select",
   description:
@@ -263,7 +239,6 @@ export const select = defineStrictSlotRecipe({
       "&[data-placeholder]": { color: "text.muted" },
     },
     icon: { display: "flex", flexShrink: "0", color: "text.muted" },
-    // A combobox's button, inside its edge, which shows focus for both.
     toggle: {
       display: "flex",
       alignItems: "center",
@@ -274,6 +249,7 @@ export const select = defineStrictSlotRecipe({
       background: "transparent",
       borderStyle: "none",
       cursor: "pointer",
+      // The group shows focus.
       outlineStyle: "none",
       _disabled: { cursor: "not-allowed" },
     },

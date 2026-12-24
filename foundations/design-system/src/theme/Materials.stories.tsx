@@ -41,7 +41,6 @@ function Materials() {
 
 const meta = {
   title: "Foundations/Materials",
-  // A page of its own, without a generated docs page.
   tags: ["!autodocs"],
   component: Materials,
 } satisfies Meta<typeof Materials>;

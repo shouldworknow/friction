@@ -55,8 +55,7 @@ export interface NavigationWorkspaceProps {
   children: ReactNode;
 }
 
-// Whether items sit in an open view's sublist, where they go without icons.
-const Nested = createContext(false);
+const InSublist = createContext(false);
 
 /**
  * Links to the views of a place, such as a workspace, in a sidebar. Build it
@@ -115,7 +114,7 @@ function List({ children }: NavigationListProps) {
 }
 
 function Item({ href, icon, count, current, sublist, children }: NavigationItemProps) {
-  const nested = use(Nested);
+  const inSublist = use(InSublist);
   const rail = use(InRail);
   const styles = navigation({ rail });
   const follow = useFollow();
@@ -128,8 +127,7 @@ function Item({ href, icon, count, current, sublist, children }: NavigationItemP
           aria-current={current ? "page" : undefined}
           className={styles.link}
         >
-          {/* Top-level labels line up whether or not their view has an icon. */}
-          {!nested && (
+          {!inSublist && (
             <span className={styles.glyph}>
               {icon ? <Icon icon={icon} /> : rail && <span aria-hidden>{initial(children)}</span>}
             </span>
@@ -140,7 +138,6 @@ function Item({ href, icon, count, current, sublist, children }: NavigationItemP
               <span aria-hidden className={styles.count}>
                 {formatNumber(count)}
               </span>
-              {/* Heard with a unit, rather than as a bare number. */}
               <span className={styles.spoken}>{`(${formatCount(count, "item", "items")})`}</span>
             </>
           )}
@@ -148,14 +145,14 @@ function Item({ href, icon, count, current, sublist, children }: NavigationItemP
       </Tooltip>
       {sublist && (
         <div className={styles.sublist}>
-          <Nested value={true}>{sublist}</Nested>
+          <InSublist value={true}>{sublist}</InSublist>
         </div>
       )}
     </li>
   );
 }
 
-// The first character as a person sees it, even one made of several code points, such as an emoji.
+// An emoji can take several code points, which `name[0]` would split.
 const initial = (name: string) =>
   new Intl.Segmenter().segment(name.trim())[Symbol.iterator]().next().value?.segment.toUpperCase();
 

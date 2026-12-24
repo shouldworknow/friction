@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
-import { conditions } from "./codex.ts";
+import { conditions } from "./investigator.ts";
 import { cases } from "./cases.ts";
 import { citations, packetId } from "./review.ts";
 
@@ -121,7 +121,7 @@ export function assess(packet: unknown, key: unknown, response: unknown) {
       !body.answers[entry.label]?.includes(verdict.excerpt) ||
       verdict.evidence.some((ref) => !refs.has(ref))
     )
-      throw new Error("Check excerpt and evidence for " + entry.label);
+      throw new Error(`Check excerpt and evidence for ${entry.label}`);
     return { ...entry, ...verdict, preferred: chosen.has(entry.label) };
   });
 }
@@ -156,7 +156,7 @@ export function summarize(rows: readonly Row[]) {
 
 function readCase(dir: string, name: string) {
   const load = (part: string): unknown =>
-    JSON.parse(readFileSync(join(dir, name + "-" + part + ".json"), "utf8"));
+    JSON.parse(readFileSync(join(dir, `${name}-${part}.json`), "utf8"));
   const packet = load("blind");
   if (!Schema.is(blindPacket)(packet)) throw new Error("Invalid packet.");
   return { id: packet.id, rows: assess(packet, load("key"), load("review")) };
@@ -171,8 +171,8 @@ export function readSuite(dir: string) {
   return cases.flatMap((c) => {
     const { id, rows } = readCase(dir, c.id);
     if (rows.length !== repeats * conditions.length)
-      throw new Error("Incorrect number of repetitions for " + c.id);
-    if (seen.has(id)) throw new Error("Duplicate packet for " + c.id);
+      throw new Error(`Incorrect number of repetitions for ${c.id}`);
+    if (seen.has(id)) throw new Error(`Duplicate packet for ${c.id}`);
     seen.add(id);
     return rows;
   });

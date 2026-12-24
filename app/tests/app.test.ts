@@ -60,8 +60,8 @@ test.each([false, true])(
     await using server = await probeRuntime(join(data.path, "Friction's data $dir"), dev);
     const setup = await server.run("setup", "codex", "--client", "review");
     const run = async (suffix: string) => {
-      const line = setup.split("\n").find((text) => text.endsWith(" " + suffix));
-      assert.isDefined(line, "Missing command for " + suffix);
+      const line = setup.split("\n").find((text) => text.endsWith(` ${suffix}`));
+      assert.isDefined(line, `Missing command for ${suffix}`);
       const { stdout } = await promisify(execFile)("/bin/sh", ["-c", line.trim()], {
         cwd: project,
         env: { PATH: "/usr/bin:/bin", HOME: data.path },

@@ -78,7 +78,7 @@ type Unavailable = { type: "unavailable"; ref: string };
 export type Selection = { selected: (Found | Unavailable)[]; matchCount: number };
 
 function groupKey(item: Located, context: Context) {
-  if (context === "turn") return item.sourceId + ".T" + item.turn;
+  if (context === "turn") return `${item.sourceId}.T${item.turn}`;
   if (context === "interaction" && item.kind === "feedback" && item.interaction)
     return item.interaction.counterpartRef;
   return item.ref;

@@ -58,7 +58,7 @@ test("a request for another host is refused", async () => {
 
 test.for([
   { credential: "no credential", headers: {} },
-  { credential: "a wrong credential", headers: { authorization: "Bearer " + "0".repeat(64) } },
+  { credential: "a wrong credential", headers: { authorization: `Bearer ${"0".repeat(64)}` } },
 ])("a request with $credential can't create a Workspace", async ({ headers }) => {
   expect(await send(headers)).toBe(401);
   expect(await api.listWorkspaces()).toContain("No Workspaces");
@@ -71,7 +71,7 @@ test.for([
   { problem: "with an unknown field", body: '{"action":"list","other":1}', status: 400 },
   {
     problem: "that's too large",
-    body: JSON.stringify({ action: "create", name: " ".repeat(20_000) + "Large" }),
+    body: JSON.stringify({ action: "create", name: `${" ".repeat(20_000)}Large` }),
     status: 400,
   },
 ])("a request $problem is refused, even with the credential", async (example) => {
@@ -83,7 +83,7 @@ test.for([
 
 test("the CLI explains that the server rejected its credential", async () => {
   await using other = await openApi();
-  writeFileSync(other.credentialFile, "installed:" + "f".repeat(64));
+  writeFileSync(other.credentialFile, `installed:${"f".repeat(64)}`);
 
   await expect(other.listWorkspaces()).rejects.toContain("rejected");
 }, 20_000);

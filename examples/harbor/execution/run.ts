@@ -22,7 +22,7 @@ function interruption(error: unknown, signal?: AbortSignal) {
   if (AiError.isAiError(error)) {
     return {
       reason: "provider",
-      error: new Error("Actor request failed (" + error.reason.name + ")"),
+      error: new Error(`Actor request failed (${error.reason.name})`),
     } as const;
   }
   return {

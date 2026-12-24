@@ -2,15 +2,11 @@ import { createContext, type ReactNode, use, useEffect, useEffectEvent, useMemo 
 
 import { checkShortcut } from "./match.ts";
 
-// The page's shortcuts and the hooks that register them, apart from the
-// provider, which renders the list with components that use these hooks.
-
 export interface Entry {
   keys: string;
   label: string | undefined;
   /** How many layers, such as dialogs, it's within: the page's are within none. */
   layer: number;
-  /** Whether it works on every page, such as search's, rather than on this one alone. */
   everywhere: boolean;
   onPress: () => void;
 }
@@ -36,8 +32,6 @@ export interface Shortcuts {
 }
 
 export const ShortcutsContext = createContext<{ shortcuts: Shortcuts; layer: number } | null>(null);
-// Whether shortcuts registered within work on every page, such as those of
-// the shell's sidebar, rather than on this one alone.
 const Everywhere = createContext(false);
 
 export interface ShortcutOptions {
@@ -47,19 +41,10 @@ export interface ShortcutOptions {
   enabled?: boolean;
 }
 
-/**
- * Marks the shortcuts registered within as ones that work on every page,
- * such as those of the shell's sidebar, which the list shows apart from this
- * page's.
- */
 export function ShortcutsEverywhere({ children }: { children: ReactNode }) {
   return <Everywhere value={true}>{children}</Everywhere>;
 }
 
-/**
- * A layer over the page, such as a dialog's popup, which is there only while
- * the dialog is open: the page's shortcuts pause, and those within it work.
- */
 export function ShortcutLayer({ children }: { children: ReactNode }) {
   const outer = use(ShortcutsContext);
   const layer = (outer?.layer ?? 0) + 1;
