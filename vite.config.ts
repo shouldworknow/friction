@@ -3,7 +3,7 @@ import { dependencyOptions, settings } from "./boundaries.config.ts";
 
 const vagueMatchers = Object.fromEntries(
   ["", "soft.", "poll.", "resolves.", "rejects.", "soft.resolves.", "soft.rejects."]
-    .flatMap((modifier) => [modifier, modifier + "not."])
+    .flatMap((modifier) => [modifier, `${modifier}not.`])
     .flatMap((modifier) =>
       ["toBeTruthy", "toBeFalsy", "toBeDefined", "toMatchSnapshot"].map((name) => modifier + name),
     )
@@ -69,6 +69,7 @@ export default defineConfig({
       "no-empty": "error",
       "no-param-reassign": "error",
       "no-useless-assignment": "error",
+      "prefer-template": "error",
       complexity: ["error", 10],
       "max-depth": ["error", 3],
       "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],

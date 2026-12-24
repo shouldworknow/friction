@@ -27,7 +27,7 @@ test.each([
   const entry = join(import.meta.dirname, "../..", file);
   const result = spawnSync(process.execPath, ["--import", preload, entry], { encoding: "utf8" });
   expect(result.status).toBe(1);
-  expect(result.stderr).toContain("CLI client loaded server code: " + file);
+  expect(result.stderr).toContain(`CLI client loaded server code: ${file}`);
 });
 
 test("help and setup use the running CLI from another project without loading the server", () => {
@@ -43,15 +43,15 @@ test("help and setup use the running CLI from another project without loading th
     expect(result.status).toBe(0);
     return result.stdout;
   }
-  const quoted = "'" + cli.replaceAll("'", "'\\''") + "'";
+  const quoted = `'${cli.replaceAll("'", "'\\''")}'`;
   const help = run("--help");
-  expect(help).toContain(quoted + " [--dev] <command>");
+  expect(help).toContain(`${quoted} [--dev] <command>`);
   expect(help).toContain("workspace current");
   expect(help).toContain("import codex");
   expect(help).toContain("sources remove");
   const setup = run("setup", "codex");
-  expect(setup).toContain(quoted + " mcp headers --client codex");
-  expect(setup).toContain(quoted + " serve");
+  expect(setup).toContain(`${quoted} mcp headers --client codex`);
+  expect(setup).toContain(`${quoted} serve`);
   expect(help).toContain("--install-skill");
   expect(setup).toContain("setup codex --install-skill");
   expect(setup).toContain("list_sources");
@@ -73,15 +73,12 @@ test("a bad development port gives a short, actionable startup error", () => {
 
 function publishRuntime(directory: string, port: number) {
   serverCredentials(join(directory, "postgres"), Buffer.from("b".repeat(64), "hex")).publish(port);
-  writeFileSync(join(directory, "developer.token"), "installed:" + "b".repeat(64), { mode: 0o600 });
+  writeFileSync(join(directory, "developer.token"), `installed:${"b".repeat(64)}`, { mode: 0o600 });
 }
 
 test("the CLI flushes long disclosure warnings before exiting with an error", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-warning-"));
-  const warning =
-    "Possible prior disclosure in " +
-    "src_test.R1, ".repeat(38000) +
-    "Review access and rotate credentials.";
+  const warning = `Possible prior disclosure in ${"src_test.R1, ".repeat(38000)}Review access and rotate credentials.`;
   await using api = createServer((_request, response) => {
     response.writeHead(400).end(JSON.stringify({ error: warning }));
   });
@@ -109,7 +106,7 @@ test("Workspace commands connect directly even when Node uses an HTTP proxy", as
     proxied = true;
     response.end("[]");
   });
-  const proxyUrl = "http://127.0.0.1:" + (await listen(proxy));
+  const proxyUrl = `http://127.0.0.1:${await listen(proxy)}`;
   let host;
   await using local = createServer((request, response) => {
     host = request.headers.host;
@@ -129,7 +126,7 @@ test("Workspace commands connect directly even when Node uses an HTTP proxy", as
     timeout: 10000,
   });
   expect(proxied).toBe(false);
-  expect(host).toBe("127.0.0.1:" + port);
+  expect(host).toBe(`127.0.0.1:${port}`);
   expect(stdout).toContain("No Workspaces");
 });
 
@@ -179,7 +176,7 @@ test("the CLI rejects redirected or oversized responses from a replacement liste
     redirected = true;
     response.end("[]");
   });
-  const location = "http://127.0.0.1:" + (await listen(target));
+  const location = `http://127.0.0.1:${await listen(target)}`;
   await using server = createServer();
   const port = await listen(server);
   publishRuntime(data.path, port);
@@ -190,7 +187,7 @@ test("the CLI rejects redirected or oversized responses from a replacement liste
   server.once("request", (_request, response) => response.writeHead(307, { location }).end());
   expect(await list()).toContain("Cannot reach Friction");
   expect(redirected).toBe(false);
-  server.once("request", (_request, response) => response.end(" ".repeat(8 * 1024 * 1024) + "[]"));
+  server.once("request", (_request, response) => response.end(`${" ".repeat(8 * 1024 * 1024)}[]`));
   expect(await list()).toContain("Cannot reach Friction");
 });
 
@@ -210,7 +207,7 @@ test("only listing Workspaces accepts a collection as a successful response", as
       "Invalid Workspace response",
     );
   }
-  expect(await Effect.runPromise(run(workspace, ...link))).toBe("Harbor\t" + workspace.id);
+  expect(await Effect.runPromise(run(workspace, ...link))).toBe(`Harbor\t${workspace.id}`);
   expect(await Effect.runPromise(Effect.flip(run(workspace, "workspace", "list")))).toContain(
     "Invalid Workspace response",
   );
