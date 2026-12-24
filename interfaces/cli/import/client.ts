@@ -91,7 +91,7 @@ const confirm = Effect.fn(function* (settings: CliSettings, previewId: string, w
 
 type Step = "confirm" | "cancel" | "review" | "next";
 
-function parseStep(answer: string, more: boolean): Step {
+function parseStep(answer: string): Step {
   switch (answer.trim().toLowerCase()) {
     case "save":
       return "confirm";
@@ -100,7 +100,7 @@ function parseStep(answer: string, more: boolean): Step {
       return "review";
     case "n":
     case "next":
-      return more ? "next" : "cancel";
+      return "next";
     default:
       return "cancel";
   }
@@ -132,10 +132,11 @@ function reviewScreens(page: typeof Page.Type, offset: number, summary: Preview)
   });
 }
 
-function reviewPrompt(screen: string, added: number, more: boolean) {
+function reviewPrompt(screen: string, added: number, more: boolean, hint?: string) {
   const count = added === 1 ? "1 Record" : `all ${added} Records`;
   const step = more ? "[n]ext" : "[r]eview";
-  return `${screen}\n\n${step} · type save to add ${count} · [Enter] cancel\n`;
+  const keys = `${step} · type save to add ${count} · [Enter] cancel\n`;
+  return [screen, hint, keys].filter(Boolean).join("\n\n");
 }
 
 const review = Effect.fn(function* (
@@ -145,20 +146,29 @@ const review = Effect.fn(function* (
   previewId: string,
 ) {
   const { added } = summary;
-  const askStep = (screen: string, more: boolean) =>
-    Effect.map(ask(reviewPrompt(screen, added, more)), (answer) => parseStep(answer, more));
+  const keepOpen = requestImport(settings, { action: "continue", previewId });
+
+  const askStep = Effect.fn(function* (screen: string, more: boolean, hint: string) {
+    let step = parseStep(yield* ask(reviewPrompt(screen, added, more)));
+    if (more) return step;
+    while (step === "next") {
+      yield* keepOpen;
+      step = parseStep(yield* ask(reviewPrompt(screen, added, false, hint)));
+    }
+    return step;
+  });
 
   const showPage = Effect.fn(function* (screens: string[], morePages: boolean) {
     for (const [index, screen] of screens.entries()) {
       const lastOnPage = index === screens.length - 1;
-      const step = yield* askStep(screen, morePages || !lastOnPage);
+      const step = yield* askStep(screen, morePages || !lastOnPage, "This is the last Record.");
       if (step !== "next" || lastOnPage) return step;
-      yield* requestImport(settings, { action: "continue", previewId });
+      yield* keepOpen;
     }
     return yield* Effect.fail("Could not display the import preview.");
   });
 
-  let step = yield* askStep(introduction(summary, settings), false);
+  let step = yield* askStep(introduction(summary, settings), false, "Type r to start the review.");
   let offset = 0;
   while (step === "review" || step === "next") {
     if (step === "review") offset = 0;
