@@ -6,7 +6,7 @@ import { conceptIcons } from "../icon/concepts.ts";
 import { Menu } from "../menu/Menu.tsx";
 import { closed, settled } from "../testing.ts";
 import { FilterBar } from "./FilterBar.tsx";
-import { openMenu } from "./testing.ts";
+import { openMenu } from "../menu/testing.ts";
 
 const meta = {
   title: "Components/Data/Filter bar",

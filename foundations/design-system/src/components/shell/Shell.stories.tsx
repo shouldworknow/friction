@@ -8,6 +8,7 @@ import { CommandPaletteTrigger } from "../command/CommandPaletteTrigger.tsx";
 import { conceptIcons } from "../icon/concepts.ts";
 import { Reading, Stack } from "../layout/Layout.tsx";
 import { Menu } from "../menu/Menu.tsx";
+import { openMenu } from "../menu/testing.ts";
 import { Navigation } from "../navigation/Navigation.tsx";
 import { Table } from "../table/Table.tsx";
 import { Heading, Text } from "../text/Text.tsx";
@@ -319,9 +320,7 @@ export const WorkspaceMenu = {
   args: { sidebar, header: null, children: null },
   render: () => <Screen />,
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Acme" }));
-    await screen.findByRole("menu");
-    await settled();
+    await openMenu(canvas.getByRole("button", { name: "Acme" }), userEvent);
   },
 } satisfies Story;
 

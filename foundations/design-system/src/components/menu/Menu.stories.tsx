@@ -13,6 +13,7 @@ import { useState } from "react";
 import { expect, screen, waitFor } from "storybook/test";
 
 import { onPlatform, openTooltip, settled } from "../testing.ts";
+import { openMenu } from "./testing.ts";
 import type { Option } from "../option.ts";
 import { Menu, type MenuRootProps } from "./Menu.tsx";
 import { framed } from "../docs.ts";
@@ -140,9 +141,7 @@ export const Places = {
     </div>
   ),
   play: async ({ canvas, userEvent }) => {
-    await userEvent.click(canvas.getByRole("button", { name: "Acme" }));
-    await screen.findByRole("menu");
-    await settled();
+    await openMenu(canvas.getByRole("button", { name: "Acme" }), userEvent);
   },
 } satisfies Story;
 

@@ -12,7 +12,7 @@ import {
   whenForced,
 } from "../testing.ts";
 import { Adding, Applied, Filtering } from "./FilterBar.stories.tsx";
-import { openMenu } from "./testing.ts";
+import { openMenu } from "../menu/testing.ts";
 
 const meta = {
   title: "Components/Data/Filter bar",
