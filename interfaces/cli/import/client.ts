@@ -89,11 +89,21 @@ const confirm = Effect.fn(function* (settings: CliSettings, previewId: string, w
   return `Saved ${saved.added} Records to ${saved.sourceId} in Workspace ${workspace}.`;
 });
 
-function navigation(answer: string, more: boolean) {
-  if (answer === "save") return "confirm";
-  if (answer === "r" || answer === "review") return "review";
-  if (more && (answer === "n" || answer === "next")) return "next";
-  return "cancel";
+type Step = "confirm" | "cancel" | "review" | "next";
+
+function parseStep(answer: string, more: boolean): Step {
+  switch (answer.trim().toLowerCase()) {
+    case "save":
+      return "confirm";
+    case "r":
+    case "review":
+      return "review";
+    case "n":
+    case "next":
+      return more ? "next" : "cancel";
+    default:
+      return "cancel";
+  }
 }
 
 function reviewScreens(page: typeof Page.Type, offset: number, summary: Preview) {
@@ -134,33 +144,33 @@ const review = Effect.fn(function* (
   summary: Preview,
   previewId: string,
 ) {
-  let offset = 0;
-  let remaining = [introduction(summary, settings)];
-  while (true) {
-    const screen = remaining.shift();
-    if (screen === undefined) return yield* Effect.fail("Could not display the import preview.");
-    const more = remaining.length > 0 || (offset > 0 && offset < summary.added);
-    const choice = yield* ask(reviewPrompt(screen, summary.added, more));
-    const answer = navigation(choice.trim().toLowerCase(), more);
-    if (answer === "confirm") return answer;
-    if (answer === "cancel") {
-      yield* requestImport(settings, { action: "cancel", previewId });
-      return answer;
-    }
-    if (answer === "review") offset = 0;
-    else if (remaining.length) {
+  const { added } = summary;
+  const askStep = (screen: string, more: boolean) =>
+    Effect.map(ask(reviewPrompt(screen, added, more)), (answer) => parseStep(answer, more));
+
+  const showPage = Effect.fn(function* (screens: string[], morePages: boolean) {
+    for (const [index, screen] of screens.entries()) {
+      const lastOnPage = index === screens.length - 1;
+      const step = yield* askStep(screen, morePages || !lastOnPage);
+      if (step !== "next" || lastOnPage) return step;
       yield* requestImport(settings, { action: "continue", previewId });
-      continue;
     }
-    const data = yield* requestImport(settings, {
-      action: "inspect",
-      previewId,
-      offset,
-    });
+    return yield* Effect.fail("Could not display the import preview.");
+  });
+
+  let step = yield* askStep(introduction(summary, settings), false);
+  let offset = 0;
+  while (step === "review" || step === "next") {
+    if (step === "review") offset = 0;
+    const data = yield* requestImport(settings, { action: "inspect", previewId, offset });
     const page = yield* Schema.decodeUnknownEffect(Page)(data);
-    remaining = reviewScreens(page, offset, summary);
+    const screens = reviewScreens(page, offset, summary);
     offset += page.records.length;
+    step = yield* showPage(screens, offset < added);
   }
+
+  if (step === "cancel") yield* requestImport(settings, { action: "cancel", previewId });
+  return step;
 });
 
 export const importCommand = Effect.fn(function* (
@@ -184,19 +194,12 @@ export const importCommand = Effect.fn(function* (
   const summary = yield* Schema.decodeUnknownEffect(Summary)(data);
   const { previewId, sourceId, workspace } = summary;
   if (summary.outcome === "duplicate")
-    return (
-      describe(summary, settings) +
-      "\nAlready imported as " +
-      sourceId +
-      " in Workspace " +
-      workspace +
-      ". No new Records."
-    );
+    return `${describe(summary, settings)}\nAlready imported as ${sourceId} in Workspace ${workspace}. No new Records.`;
   if (summary.outcome === "conflict") return yield* Effect.fail(conflict(summary, settings));
   if (!previewId) return yield* Effect.fail("Could not open the import preview.");
-  const answer = yield* review(settings, ask ?? terminal, summary, previewId).pipe(
+  const step = yield* review(settings, ask ?? terminal, summary, previewId).pipe(
     Effect.onError(() => Effect.ignore(requestImport(settings, { action: "cancel", previewId }))),
   );
-  if (answer === "cancel") return "Cancelled. No Records saved.";
+  if (step === "cancel") return "Cancelled. No Records saved.";
   return yield* confirm(settings, previewId, workspace);
 });
