@@ -2,73 +2,54 @@ import { Schema } from "effect";
 import { findingsRequest } from "@friction/analysis";
 import { goal } from "../scenarios/cycle-planning.ts";
 
-const snapshot = Schema.Struct({
-  cycles: Schema.Array(
-    Schema.Struct({
-      id: Schema.String,
-      status: Schema.String,
-      issueIds: Schema.Array(Schema.String),
-    }),
-  ),
-  issues: Schema.Array(Schema.Struct({ id: Schema.String, remainingEstimate: Schema.Number })),
-});
+const readSnapshot = Schema.decodeUnknownSync(
+  Schema.Struct({
+    cycles: Schema.Array(
+      Schema.Struct({
+        id: Schema.String,
+        status: Schema.String,
+        issueIds: Schema.Array(Schema.String),
+      }),
+    ),
+    issues: Schema.Array(Schema.Struct({ id: Schema.String, remainingEstimate: Schema.Number })),
+  }),
+);
 
-function savedDrafts(value: unknown) {
-  const { cycles, issues } = Schema.decodeUnknownSync(snapshot)(value);
-  const estimates = new Map(issues.map((issue) => [issue.id, issue.remainingEstimate]));
-  return cycles
-    .filter((cycle) => cycle.status === "draft")
-    .map((cycle) => {
-      const work = cycle.issueIds.map((id) => {
-        const points = estimates.get(id);
-        if (points === undefined) throw new Error(`Missing estimate for ${id}`);
-        return { id, points };
-      });
-      const total = work.reduce((sum, issue) => sum + issue.points, 0);
-      return { id: cycle.id, work, total };
-    });
-}
+function savedDrafts(record: unknown) {
+  const { cycles, issues } = readSnapshot(record);
+  const remaining = new Map(issues.map((issue) => [issue.id, issue.remainingEstimate]));
 
-function requestId(record: Schema.Json | undefined) {
-  if (
-    record &&
-    typeof record === "object" &&
-    "request" in record &&
-    typeof record["request"] === "string"
-  ) {
-    return record["request"];
+  function remainingWork(id: string) {
+    const points = remaining.get(id);
+    if (points === undefined) throw new Error(`Missing estimate for ${id}`);
+    return { id, points };
   }
-  return undefined;
-}
 
-export function requestForRecord(records: Schema.JsonObject, id: string) {
-  const turnOrReflection = id.replace(/\.REF$/, ".REFLECTION");
-  return requestId(records[turnOrReflection]);
-}
-
-export function qualifyRecords(records: Schema.JsonObject, prefix: string) {
-  const entries = Object.entries(records).map(([id, value]) => {
-    const request = requestId(value);
-    const record = request ? Object.assign({}, value, { request: prefix + request }) : value;
-    return [prefix + id, record] as const;
+  const drafts = cycles.filter((cycle) => cycle.status === "draft");
+  return drafts.map((draft) => {
+    const work = draft.issueIds.map(remainingWork);
+    const total = work.reduce((sum, issue) => sum + issue.points, 0);
+    return { id: draft.id, work, total };
   });
-
-  return Object.fromEntries(entries);
 }
 
 const readStep = Schema.decodeUnknownSync(Schema.Struct({ name: Schema.String }));
 
-function reviewRun(records: Schema.JsonObject, number: number) {
-  const prefix = `R${number}.`;
+export type LiveRun = ReturnType<typeof reviewRun>;
+
+function reviewRun(records: Schema.JsonObject, investigationPrefix: string, number: number) {
+  const prefix = `${investigationPrefix}R${number}.`;
   const after = `${prefix}AFTER`;
-  const steps = Object.keys(records)
-    .filter((id) => id.startsWith(`${prefix}STEP`))
-    .map((id) => {
-      const step = readStep(records[id]);
-      return { id, name: step.name };
-    });
+
+  const stepIds = Object.keys(records).filter((id) => id.startsWith(`${prefix}STEP`));
+  const steps = stepIds.map((id) => {
+    const { name } = readStep(records[id]);
+    return { id, label: `${name} · ${id.slice(investigationPrefix.length)}` };
+  });
+
   return {
     number,
+    prefix,
     drafts: savedDrafts(records[after]),
     steps,
     after,
@@ -88,9 +69,11 @@ export const liveRecordGuide = [
 
 type LiveRecords = { records: Schema.JsonObject; count: 1 | 5 };
 
-export function reviewRuns({ records, count }: LiveRecords) {
-  return Array.from({ length: count }, (_, index) => reviewRun(records, index + 1));
+export function reviewRuns({ records, count }: LiveRecords, prefix = "") {
+  return Array.from({ length: count }, (_, index) => reviewRun(records, prefix, index + 1));
 }
+
+export type LiveInvestigation = ReturnType<typeof liveInvestigation>;
 
 export function liveInvestigation(investigation: LiveRecords) {
   return {
