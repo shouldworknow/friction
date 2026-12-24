@@ -9,7 +9,7 @@ const styles = tooltip();
 // How long the pointer rests on a control before its tooltip opens.
 const delay = 400;
 
-export interface TooltipProps {
+interface TooltipProps {
   /**
    * The control's name, which it also carries for assistive technologies.
    * Without one, where its name is shown already, it shows the shortcut alone.

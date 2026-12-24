@@ -21,7 +21,7 @@ const longString = 80;
 // How much of a string a preview names.
 const shortened = { members: 6, characters: 40 };
 
-export interface JsonTreeProps {
+interface JsonTreeProps {
   /** The value, read from the JSON as captured, with `parseJson`. */
   node: JsonNode;
   /** Names the value, such as "Response". */

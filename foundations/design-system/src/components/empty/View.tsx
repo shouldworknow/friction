@@ -9,7 +9,7 @@ import { Text } from "../text/Text.tsx";
 import { Drawing, type Scene, type Situation } from "./Drawing.tsx";
 import { DefaultLayout, type EmptyLayout } from "./layout.ts";
 
-export interface ViewProps {
+interface ViewProps {
   situation: Situation;
   layout: EmptyLayout | undefined;
   scene?: Scene | undefined;

@@ -1,7 +1,7 @@
 import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 /** Sets Friction's interpretation apart, with a tint and a bar on its leading edge. */
-export const interpretationFrame = {
+const interpretationFrame = {
   display: "flex",
   flexDirection: "column",
   paddingBlock: "3",

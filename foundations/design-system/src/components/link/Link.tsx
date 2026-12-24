@@ -40,7 +40,7 @@ export function LinkProvider({ navigate, children }: LinkProviderProps) {
  * Whether a click follows a link where it is, rather than asking for it
  * elsewhere, such as in a new tab or window.
  */
-export const plainClick = (event: MouseEvent): boolean =>
+const plainClick = (event: MouseEvent): boolean =>
   event.button === 0 && !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
 
 // Where a link leads within the application, or null when it leaves it or

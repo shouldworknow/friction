@@ -1,5 +1,5 @@
 /** An ESTree node, read without trusting its shape. */
-export type Node = { type: unknown; [key: string]: unknown };
+type Node = { type: unknown; [key: string]: unknown };
 
 export function isNode(value: unknown): value is Node {
   return typeof value === "object" && value !== null && "type" in value;

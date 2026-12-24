@@ -1,7 +1,14 @@
 import { createServer, request } from "node:http";
 import { createServer as createSocketServer } from "node:net";
 import { expect, test } from "vite-plus/test";
-import { answering, containerName, dockerArguments, image } from "./reference-browser.ts";
+import {
+  answering,
+  containerName,
+  dockerArguments,
+  image,
+  reusableSecret,
+} from "./reference-browser.ts";
+import { forwardedLine } from "./reference-browser.server.ts";
 
 const sources = {
   playwright: "/repo/playwright",
@@ -59,6 +66,38 @@ test("names a browser after its checkout", () => {
   expect(containerName("/a")).toBe(containerName("/a"));
   expect(containerName("/a")).not.toBe(containerName("/b"));
   expect(containerName("/a")).toMatch(/^friction-reference-browser-[0-9a-f]{12}$/);
+});
+
+// A browser as `docker inspect` would describe it, started with this checkout's arguments.
+const inspected = (changes: { running?: boolean; label?: string; env?: string[] } = {}) => {
+  const started = labels({}).join("").split("=").at(-1) ?? "";
+  return {
+    State: { Running: changes.running ?? true },
+    Config: {
+      Env: changes.env ?? ["PATH=/usr/bin", "FRICTION_REFERENCE_SECRET=secret"],
+      Labels: { "friction.configuration": changes.label ?? started },
+    },
+  };
+};
+
+test("reuses a running browser started the same way, with its secret", () => {
+  const args = dockerArguments("browser", sources);
+
+  expect(reusableSecret(inspected(), args)).toBe("secret");
+  expect(reusableSecret(inspected({ running: false }), args)).toBeUndefined();
+  expect(reusableSecret(inspected({ label: "0".repeat(64) }), args)).toBeUndefined();
+  expect(reusableSecret(inspected({ env: [] }), args)).toBeUndefined();
+});
+
+test("forwards only requests to the secret path, to Playwright's root", () => {
+  const secret = "s".repeat(32);
+
+  expect(forwardedLine(`GET /${secret} HTTP/1.1`, secret)).toBe("GET / HTTP/1.1");
+  expect(forwardedLine(`GET /${secret}?a=1 HTTP/1.1`, secret)).toBe("GET /?a=1 HTTP/1.1");
+  for (const path of ["/", "/json", `/${secret}/json`, `/${secret}x`, `/x${secret}`, secret]) {
+    expect(forwardedLine(`GET ${path} HTTP/1.1`, secret)).toBeUndefined();
+  }
+  expect(forwardedLine("GET", secret)).toBeUndefined();
 });
 
 test("waits until the browser server answers", async () => {

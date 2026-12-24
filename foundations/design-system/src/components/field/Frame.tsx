@@ -8,7 +8,7 @@ import { Icon } from "../icon/Icon.tsx";
 const styles = field();
 
 // Each passes on its field's own props, which may be undefined.
-export interface FrameProps {
+interface FrameProps {
   label: string;
   description?: string | undefined;
   error?: string | undefined;

@@ -11,7 +11,7 @@ const minute = 60 * second;
 const hour = 60 * minute;
 const day = 24 * hour;
 
-export interface FormattedDuration {
+interface FormattedDuration {
   /** For people, such as "1 min 12 s". */
   text: string;
   /** For machines: an ISO 8601 duration, such as "PT1M12S". */

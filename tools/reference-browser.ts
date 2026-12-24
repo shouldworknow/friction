@@ -29,7 +29,7 @@ const port = 3000;
 const secretVariable = "FRICTION_REFERENCE_SECRET";
 const label = "friction.configuration";
 
-export type Sources = {
+type Sources = {
   /** The directories of the workspace's `playwright` and `playwright-core`. */
   playwright: string;
   playwrightCore: string;
@@ -136,22 +136,28 @@ const container = z.object({
   Config: z.object({ Env: z.array(z.string()), Labels: z.record(z.string(), z.string()) }),
 });
 
-/** The secret of the checkout's running browser, if it was started as `args` would start it. */
+/**
+ * The secret of a browser, as `docker inspect` describes it, if it's running
+ * and was started as `args` would start it.
+ */
+export function reusableSecret(
+  inspected: z.infer<typeof container>,
+  args: string[],
+): string | undefined {
+  const configured = args.find((arg) => arg.startsWith(`--label=${label}=`));
+  const secret = inspected.Config.Env.find((each) => each.startsWith(`${secretVariable}=`));
+  const same = configured === `--label=${label}=${inspected.Config.Labels[label]}`;
+  return inspected.State.Running && same ? secret?.slice(secretVariable.length + 1) : undefined;
+}
+
+/** The secret of the checkout's browser, if it can be reused, removing it otherwise. */
 function reusable(name: string, args: string[]): string | undefined {
   const found = docker("ps", "--all", "--quiet", "--filter", `name=^${name}$`).trim();
   if (found === "") return undefined;
-  const [inspected] = z.array(container).parse(JSON.parse(docker("inspect", name)));
-  const secret = inspected?.Config.Env.find((each) => each.startsWith(`${secretVariable}=`));
-  const configured = args.find((arg) => arg.startsWith(`--label=${label}=`));
-  if (
-    inspected?.State.Running === true &&
-    configured === `--label=${label}=${inspected.Config.Labels[label]}` &&
-    secret !== undefined
-  ) {
-    return secret.slice(secretVariable.length + 1);
-  }
-  docker("rm", "--force", name);
-  return undefined;
+  const inspected = z.tuple([container]).parse(JSON.parse(docker("inspect", name)));
+  const secret = reusableSecret(inspected[0], args);
+  if (secret === undefined) docker("rm", "--force", name);
+  return secret;
 }
 
 function running(name: string): boolean {
