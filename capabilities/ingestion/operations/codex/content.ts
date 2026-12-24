@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import { Predicate } from "effect";
 import { cleanText, omitted } from "../../core/content.ts";
+import { UnreadableLine } from "./unreadable.ts";
 
 const object = Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown));
 const blocks = Schema.decodeUnknownSync(Schema.Array(Schema.Unknown));
@@ -110,12 +111,12 @@ function publicError(error: Fields) {
 function publicResult(result: Fields) {
   const content = result["content"];
   if (Array.isArray(content)) return { ...result, content: content.map(resultBlock) };
-  if (result["structuredContent"] == null) throw new Error();
+  if (result["structuredContent"] == null) throw new UnreadableLine("noResult");
   return result;
 }
 
 function responseSize(result?: Fields, error?: Fields) {
-  if (!result && !error) throw new Error();
+  if (!result && !error) throw new UnreadableLine("noResult");
   return Buffer.byteLength(JSON.stringify(result && error ? { result, error } : (result ?? error)));
 }
 

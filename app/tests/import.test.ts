@@ -27,11 +27,11 @@ test("an unknown Workspace is reported before the transcript is opened", async (
   await expect(server.send(request)).rejects.toMatch(/readable, regular Codex transcript/);
 });
 
-test("an unsupported session is reported by line, without quoting it", async () => {
+test("a session that can't be read is explained by line, without quoting it", async () => {
   const project = await server.createProject();
 
   await expect(project.preview("private-syntax-error")).rejects.toBe(
-    "Invalid or unsupported Codex session at line 1.",
+    "Can't read line 1 of this Codex session. A Codex session has to start with a session_meta header. Check that you chose the right file.",
   );
 });
 
