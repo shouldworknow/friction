@@ -100,8 +100,10 @@ export default defineConfig({
       ],
       exclude: [
         "**/*.stories.tsx",
-        // Lint loads the design system's plugin in a subprocess outside Vitest coverage.
+        // Lint loads the design system's plugin in a subprocess outside Vitest
+        // coverage, and only Storybook's own pages use its docs page.
         "foundations/design-system/{vite.config.ts,src/lint/plugin.ts}",
+        "foundations/design-system/.storybook/{main.ts,DocsPage.tsx}",
       ],
       // Fallow reads the JSON report to score complex functions by their coverage.
       reporter: ["text", "json"],
