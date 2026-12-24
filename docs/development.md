@@ -198,6 +198,7 @@ Use `import type` declarations so lint can see type dependencies. To investigate
 - `vp exec fallow architecture --only-rules cycles --fail-on-issues` checks runtime cycles, re-exports and cycles between packages.
 - `vp test run tools/dynamic-imports.test.ts` checks for paths back from a dynamic import, including through types.
 - `vp test run tools/package-exports.test.ts` checks public entry points and test helper exports.
+- `vp test run tools/dead-code.test.ts` checks for unused files, exports (including package entry points), runtime dependencies and stale Fallow suppressions. Check for callers that launch a file by path before removing it. Declare those executables in [Fallow's entry points](../.fallowrc.jsonc).
 - `vp test run tools/module-boundaries.test.ts` exercises allowed and forbidden imports and re-exports in disposable workspaces.
 
 ## Commit and open a pull request
