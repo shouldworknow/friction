@@ -14,7 +14,6 @@ export type DialogRootProps = Pick<
   "open" | "defaultOpen" | "onOpenChange" | "children"
 >;
 
-/** A button that opens the dialog: secondary with a label, or plain with an icon alone. */
 export type DialogTriggerProps = TriggerProps;
 
 export interface DialogPopupProps {
@@ -99,15 +98,12 @@ function Popup({
   return (
     <DialogFrame title={title} description={description} initialFocus={initialFocus}>
       {onSubmit ? (
-        // Laid out as the dialog's own parts, as if it weren't there.
-        // Fields say why they can't be used in their own errors, rather than
-        // the browser's.
         <form
           className={styles.form}
           noValidate
           onSubmit={(event) => {
             event.preventDefault();
-            // Within a form on the page, it's this dialog's alone.
+            // React bubbles it past the portal, to a form around the dialog.
             event.stopPropagation();
             onSubmit(new FormData(event.currentTarget));
           }}
@@ -125,17 +121,10 @@ interface DialogFrameProps {
   title: string;
   description?: string | undefined;
   children: ReactNode;
-  /** What to focus first: the first control, the dialog itself, or an element, such as cancel. */
   initialFocus: "control" | "dialog" | RefObject<HTMLElement | null>;
-  /** Whether closing is unavailable, such as while a confirmed action is under way. */
   closeDisabled?: boolean;
 }
 
-/**
- * A dialog's frame, shared by `Dialog` and `Confirmation`, whose alert dialog
- * is built from the same parts: its title and description, its content, and
- * the close button in its corner.
- */
 export function DialogFrame({
   title,
   description,
