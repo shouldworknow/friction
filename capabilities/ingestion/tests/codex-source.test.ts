@@ -571,7 +571,7 @@ describe("session isolation with Kingfisher", () => {
   }, 90_000);
 
   test("concurrent sessions can share the offline scanner without sharing credentials", async () => {
-    const value = "npm_" + hash("sha256", "fictional package").slice(0, 36);
+    const value = "AIza" + hash("sha256", "fictional project", "base64url").slice(0, 35);
     // Appending letters prevents a standalone provider match.
     const unlabelled = { kind: "text", input: value + "xyz" } as const;
     const [identified, independent] = await Promise.all([
