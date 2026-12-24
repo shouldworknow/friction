@@ -6,7 +6,6 @@ import { requestImport, requestSources, Summary } from "@friction/cli/testing";
 import { connect, runtime } from "./mcp.ts";
 import { grant, save } from "./sessions.ts";
 
-/** An empty Workspace and an agent connected to it over MCP, with access to read it. */
 export async function openWorkspace() {
   await using setup = new AsyncDisposableStack();
   const data = setup.use(mkdtempDisposableSync(join(tmpdir(), "friction-reader-")));
@@ -25,7 +24,6 @@ export async function openWorkspace() {
   return {
     importSession: (transcript: string, workspace = "Harbor") =>
       save(server, path, transcript, workspace),
-    /** What a developer sees before saving: the summary and the first page of Records. */
     previewImport: async (transcript: string) => {
       writeFileSync(path, transcript);
       const selection = { name: "Harbor" };
@@ -46,7 +44,6 @@ export async function openWorkspace() {
     listSources: async () => (await call("list_sources")).structuredContent,
     readRecords: async (filter: Record<string, unknown>) =>
       (await call("read_records", filter)).structuredContent,
-    /** What the agent is told when a read is refused. */
     refusal: async (filter: Record<string, unknown>) => {
       const { isError, content } = await call("read_records", filter);
       if (isError !== true) throw new Error("Expected the read to be refused.");

@@ -13,11 +13,9 @@ beforeAll(prepareScanner, 90_000);
 
 type Workspace = Awaited<ReturnType<typeof openWorkspace>>;
 
-/** The refs of Records at these positions in a Source. */
-const at = (id: string, ...positions: number[]) =>
+const refsAt = (id: string, ...positions: number[]) =>
   positions.map((position) => id + ".R" + position);
 
-/** All that a developer in the terminal and an agent over MCP can see of a Source. */
 async function everythingShown({ cli, readRecords }: Workspace, id: string) {
   return JSON.stringify([
     await cli("sources", "show", id, "--workspace", "Harbor"),
@@ -58,7 +56,7 @@ test("removing a Source retires its citations, even when the session is imported
   const removed = await workspace.importSession(transcript("private task"));
   await workspace.removeSource(removed, 2);
   const replacement = await workspace.importSession(transcript("reimported"));
-  const [ref] = at(removed, 1);
+  const [ref] = refsAt(removed, 1);
 
   const page = await workspace.readRecords({ refs: [ref], context: "turn" });
 
@@ -74,11 +72,11 @@ test("removing a Source retires its citations, even when the session is imported
 test("revoking access stops an agent that is already connected", async () => {
   await using workspace = await openWorkspace();
   const id = await workspace.importSession(transcript("private task"));
-  await workspace.readRecords({ refs: at(id, 1) });
+  await workspace.readRecords({ refs: refsAt(id, 1) });
 
   await workspace.cli("access", "revoke", "codex", "--workspace", "Harbor");
 
-  expect(await workspace.refusal({ refs: at(id, 1) })).not.toContain("private task");
+  expect(await workspace.refusal({ refs: refsAt(id, 1) })).not.toContain("private task");
 }, 20_000);
 
 const tooLong = "token=private-test " + "🚆".repeat(1024 * 1024 + 256) + "discarded";
@@ -93,7 +91,7 @@ test("a request cut short at import still says so after a restart", async () => 
   }
   await using server = await runtime(data.path);
   await using session = await connect(server.url, await server.headers("--workspace", "Harbor"));
-  const refs = at(id, 1);
+  const refs = refsAt(id, 1);
 
   const { structuredContent: page } = await session.client.callTool({
     name: "read_records",
@@ -119,7 +117,6 @@ test("search finds what was kept at import, not what was masked or cut off", asy
   expect(await search("discarded")).toMatchObject({ total: 0 });
 }, 20_000);
 
-/** A credential on the line after its header, and a private key in separate blocks. */
 function splitCredentials() {
   const lines = transcript("Authorization: Bearer\nrequest-sentinel\nRetry").split("\n");
   const content = [
@@ -163,7 +160,7 @@ test("a credential split across lines or blocks is masked, keeping the text arou
   await using workspace = await openWorkspace();
   const id = await workspace.importSession(splitCredentials());
 
-  const page = await workspace.readRecords({ refs: at(id, 1, 3) });
+  const page = await workspace.readRecords({ refs: refsAt(id, 1, 3) });
 
   const blocks = ["[REDACTED]", "[REDACTED]", "[REDACTED]", "Try again"];
   const content = blocks.map((text) => ({ type: "text", text }));
@@ -180,7 +177,6 @@ test("a credential split across lines or blocks is masked, keeping the text arou
 
 const suspected = "ref_mock_337";
 
-/** A value that only one request suggests is a credential, repeated in other places. */
 function suspectedCredential() {
   const lines = transcript(
     "Earlier " + suspected,
@@ -204,7 +200,7 @@ test("a suspected credential is masked wherever it appears", async () => {
   await using workspace = await openWorkspace();
   const id = await workspace.importSession(suspectedCredential());
 
-  const page = await workspace.readRecords({ refs: at(id, 1, 2, 3, 5, 7) });
+  const page = await workspace.readRecords({ refs: refsAt(id, 1, 2, 3, 5, 7) });
 
   expect(page).toMatchObject({
     records: [
@@ -225,7 +221,7 @@ test("a developer sees why text was masked, but an agent sees only its category"
   const id = await workspace.importSession(suspectedCredential());
 
   const shown = await workspace.cli("sources", "show", id, "--workspace", "Harbor");
-  const page = await workspace.readRecords({ refs: at(id, 1) });
+  const page = await workspace.readRecords({ refs: refsAt(id, 1) });
 
   expect(shown).toMatch(/Redaction \d+/);
   expect(shown).toContain(reason);
@@ -276,7 +272,7 @@ test.each([
       transcript("Earlier " + secret, text, "Retry " + copy),
     );
 
-    const page = await workspace.readRecords({ refs: at(id, 1, 3, 5) });
+    const page = await workspace.readRecords({ refs: refsAt(id, 1, 3, 5) });
 
     expect(page).toMatchObject({
       records: [

@@ -6,7 +6,6 @@ import { openWorkspace } from "../testing/reader.ts";
 import { matchedRefs, overlappingCalls, refs, twoTurns } from "../testing/records.ts";
 import { multiServer } from "../testing/sessions.ts";
 
-// These tests only read, so they share a Workspace. Starting one for each would take over a second.
 type Workspace = Awaited<ReturnType<typeof openWorkspace>>;
 let read: Workspace["readRecords"];
 let refusal: Workspace["refusal"];

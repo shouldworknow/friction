@@ -8,16 +8,13 @@ const refsIn = Schema.decodeUnknownSync(
   }),
 );
 
-/** The Records on a page, in order. */
 export const refs = (page: unknown) => refsIn(page).records.map(({ ref }) => ref);
 
-/** The Records on a page that matched, without those added as context. */
 export const matchedRefs = (page: unknown) =>
   refsIn(page)
     .records.filter(({ matched }) => matched)
     .map(({ ref }) => ref);
 
-/** Names the Records of `multiServer()`, whose first two calls overlap. */
 export function overlappingCalls(id: string) {
   const ref = (position: number) => id + ".R" + position;
   return {
@@ -32,7 +29,6 @@ export function overlappingCalls(id: string) {
   };
 }
 
-/** Names the Records of a conversation of two turns, without calls. */
 export function twoTurns(id: string) {
   const ref = (position: number) => id + ".R" + position;
   return {
