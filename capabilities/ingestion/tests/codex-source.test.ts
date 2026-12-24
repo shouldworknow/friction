@@ -272,7 +272,7 @@ test("rejects malformed or mixed input with safe line diagnostics", async () => 
   ];
   for (const raw of invalid)
     await expect(projectCodexSource(raw)).rejects.toThrow(
-      /^Invalid or unsupported Codex session at line 2\.$/,
+      /^Can't read line 2 of this Codex session\./,
     );
 });
 
@@ -295,7 +295,7 @@ test("interrupted attempts stay excluded even if Codex later writes a summary", 
         event("b", "task_complete", { last_agent_message: null }),
       ),
     ),
-  ).rejects.toThrow(/at line 3/);
+  ).rejects.toThrow(/line 3/);
 });
 
 test("joins adjacent message parts before masking credentials and matching a final answer", async () => {
@@ -395,7 +395,7 @@ test("transport diagnostics stay private and metadata alone cannot stand in for 
         finish("a", "Done"),
       ),
     ),
-  ).rejects.toThrow(/at line 3/);
+  ).rejects.toThrow(/line 3/);
 });
 
 test("only promotes an unphased message when the original text matches the final answer", async () => {
