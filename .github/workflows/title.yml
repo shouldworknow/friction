@@ -20,19 +20,12 @@ jobs:
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-26.04
     timeout-minutes: 5
-    env:
-      VP_HOME: ${{ github.workspace }}/.vite-plus
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
-      - name: Set up workspace
-        env:
-          VP_GIT_HOOKS: "0"
-        run: |
-          ./setup
-          echo "$VP_HOME/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/setup
 
       - name: Check PR title
         env:

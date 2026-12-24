@@ -11,11 +11,6 @@ import type { ToMatchScreenshotOptions } from "vite-plus/test/node";
 // Empty, as CI would set it if the launcher printed nothing, is unset.
 const { FRICTION_REFERENCE_BROWSER: given } = process.env;
 const referenceBrowser = given === "" ? undefined : given;
-if (referenceBrowser === undefined) {
-  if (process.env["GITHUB_ACTIONS"] === "true") {
-    throw new Error("CI compares screenshots, so set FRICTION_REFERENCE_BROWSER.");
-  }
-}
 
 // Run every story as a test, with its accessibility checks, under the light
 // and dark system settings and with forced colors, which emulate a contrast
@@ -60,6 +55,7 @@ export default defineConfig({
   optimizeDeps: { entries: ["src/**/*.stories.tsx"] },
   test: {
     name: "stories",
+    globalSetup: ["./.storybook/requireReferenceBrowser.ts"],
     setupFiles: ["./.storybook/vitest.setup.ts"],
     provide: { compareScreenshots: referenceBrowser !== undefined },
     // Storybook stops tests from writing files unless allowed, and screenshots

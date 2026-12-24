@@ -14,10 +14,6 @@ concurrency:
   group: verify-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
-env:
-  VP_HOME: ${{ github.workspace }}/.vite-plus
-  VP_GIT_HOOKS: "0"
-
 # Together, these jobs run what `vp run verify` runs locally, which
 # tools/safeguards.test.ts checks.
 jobs:
@@ -39,10 +35,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
 
-      - name: Set up workspace
-        run: |
-          ./setup
-          echo "$VP_HOME/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/setup
 
       - name: Run static checks
         run: vp run check:static
@@ -62,10 +55,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up workspace
-        run: |
-          ./setup
-          echo "$VP_HOME/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/setup
 
       - name: Start the browser screenshots come from
         run: |
@@ -91,7 +81,6 @@ jobs:
           # The directory is hidden, which the action skips unless told otherwise.
           include-hidden-files: true
           if-no-files-found: error
-          overwrite: true
           retention-days: 7
 
       - name: Upload screenshot diffs
@@ -102,7 +91,6 @@ jobs:
           path: .vitest/attachments/
           include-hidden-files: true
           if-no-files-found: ignore
-          overwrite: true
           retention-days: 7
 
   # The required check. It always runs, since GitHub lets a skipped one pass.
@@ -125,10 +113,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up workspace
-        run: |
-          ./setup
-          echo "$VP_HOME/bin" >> "$GITHUB_PATH"
+      - uses: ./.github/actions/setup
 
       - name: Download test reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -138,9 +123,6 @@ jobs:
           merge-multiple: true
 
       - name: Check coverage
-        env:
-          # The configuration requires a browser in CI, but merging reports opens none.
-          FRICTION_REFERENCE_BROWSER: ws://unused.invalid
         run: vp test run --merge-reports --coverage
 
       - name: Check complexity
