@@ -10,6 +10,7 @@
     "analyze": "node examples/harbor/analysis/cli.ts",
     "compare": "node examples/harbor/analysis/cli.ts compare",
     "documentation-audit": "node tools/documentation-audit.ts",
+    "reference-browser": "node tools/reference-browser.ts",
     "evaluate": "node evals/analysis/cli.ts",
     "verify": "vp run -r --if-present prepare && vp check --continue-on-error --deny-warnings && fallow architecture --only-rules cycles --fail-on-issues && fallow dead-code --only-rules missing-suppression-reason --fail-on-issues && fallow dupes --fail-on-issues && vp test run --coverage && fallow health --complexity",
     "db:generate": "vp run --filter @friction/app generate-migration",

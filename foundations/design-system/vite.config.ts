@@ -5,6 +5,14 @@ import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 import type { ToMatchScreenshotOptions } from "vite-plus/test/node";
 
+// The browser the screenshots come from: Chromium in Playwright's image, which
+// draws text the same on every machine. `vp run reference-browser` serves it,
+// and CI always uses it. Elsewhere, browsers launch here and skip comparing.
+const referenceBrowser = process.env["FRICTION_REFERENCE_BROWSER"];
+if (process.env["CI"] !== undefined && referenceBrowser === undefined) {
+  throw new Error("CI compares screenshots, so set FRICTION_REFERENCE_BROWSER.");
+}
+
 // Run every story as a test, with its accessibility checks, under the light
 // and dark system settings and with forced colors, which emulate a contrast
 // theme. Reduced motion lets tests read settled styles. A fixed time zone and
@@ -16,6 +24,14 @@ const browserFor = (
   browser: "chromium" as const,
   name,
   provider: playwright({
+    // The browser in the image reaches the tests' server through Playwright.
+    ...(referenceBrowser !== undefined && {
+      connectOptions: { wsEndpoint: referenceBrowser, exposeNetwork: "<loopback>" },
+    }),
+    // Grayscale text, since subpixel text turns grayscale wherever a layer
+    // composites differently, such as while a menu opens, and screenshots
+    // would differ by a few pixels from run to run.
+    launchOptions: { args: ["--disable-lcd-text"] },
     contextOptions: {
       ...contextOptions,
       reducedMotion: "reduce",
@@ -45,6 +61,7 @@ export default defineConfig({
   test: {
     name: "stories",
     setupFiles: ["./.storybook/vitest.setup.ts"],
+    provide: { compareScreenshots: referenceBrowser !== undefined },
     // Storybook stops tests from writing files unless allowed, and screenshots
     // need to. Running commands stays off.
     api: { allowWrite: true },

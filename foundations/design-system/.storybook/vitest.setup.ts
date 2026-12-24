@@ -1,5 +1,5 @@
-import { afterEach, beforeAll } from "vite-plus/test";
-import { commands, page, server } from "vite-plus/test/browser";
+import { afterEach, beforeAll, inject } from "vite-plus/test";
+import { commands, page } from "vite-plus/test/browser";
 
 import { forcedColors } from "./theme.ts";
 
@@ -28,11 +28,18 @@ function screenshotted(story: { tags: string[] } | undefined): boolean {
   return story.tags.includes("dev") || story.tags.includes("screenshot");
 }
 
+declare module "vite-plus/test" {
+  interface ProvidedContext {
+    /** Whether the stories run in the browser the reference screenshots come from. */
+    compareScreenshots: boolean;
+  }
+}
+
 // Compare each story's final state, after its play function, with a reference
-// screenshot. References come from Linux, as in CI, because font rendering
-// differs between operating systems.
+// screenshot, in the browser the references come from, since text renders
+// differently elsewhere.
 afterEach(async ({ expect, task, story }) => {
-  if (server.platform !== "linux" || task.result?.state !== "pass") return;
+  if (!inject("compareScreenshots") || task.result?.state !== "pass") return;
   if (!screenshotted(story)) return;
   // Stories render into a container beside Storybook's own wrappers.
   const canvas = document.body.querySelector(":scope > div:not(.sb-wrapper, [data-announcer])");

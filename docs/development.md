@@ -94,7 +94,7 @@ Use `fnox exec -- <command>` only for a trusted command that needs the key. It r
 
 While editing, use `vp check` for static checks, `vp fmt <path>` to format a file, `vp test` to run tests in watch mode and `vp test run` for a single run without coverage.
 
-Before requesting review, run `vp run verify`. It checks formatting, lint, types, dependency cycles and duplication, then runs tests with [coverage](../vite.config.ts) and checks [complexity against that coverage](../.fallowrc.jsonc). It leaves source files unchanged. [CI](../.github/workflows/verify.yml) runs the same command.
+Before requesting review, run `vp run verify`. It checks formatting, lint, types, dependency cycles and duplication, then runs tests with [coverage](../vite.config.ts) and checks [complexity against that coverage](../.fallowrc.jsonc). It leaves source files unchanged. [CI](../.github/workflows/verify.yml) runs the same command, with the design system's [reference browser](design-system.md#documentation) for its screenshots, which needs Docker locally.
 
 ### Respond to complexity and duplication failures
 
