@@ -38,6 +38,7 @@ When Friction blocks an Action, tell the agent and let it continue. Record the i
 
 - **Durable Investigations** on [Temporal](decisions/0006-temporal.md), with workers in a separate process and Records saved as a Run progresses.
 - **Permission policies** for each environment, [checked before every Action](decisions/0007-action-permissions.md).
+- **Workspace isolation in PostgreSQL**, with [row-level security](decisions/0014-workspace-isolation.md). Today it depends on each query.
 - **Managed environments**, provisioned and cleaned up independently of the agent loop. Limit concurrency in each, because one Run can change what another encounters.
 - **Scenarios in the repository or in Friction**, snapshotted when an Investigation starts.
 - **The web application**, with [TanStack and Redact](decisions/0008-web-application.md), and investigating other web applications with Playwright.

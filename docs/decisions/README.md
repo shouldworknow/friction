@@ -24,3 +24,4 @@ Decisions 1 to 12 were made before the repository existed, and their date is whe
 11. [Share one application between local and hosted use](0011-local-and-hosted.md)
 12. [Keep merge approval outside the agent's reach](0012-merge-approval.md)
 13. [Run the prototype analyst in Codex CLI](0013-codex-analyst.md)
+14. [Isolate Workspaces with row-level security](0014-workspace-isolation.md)
