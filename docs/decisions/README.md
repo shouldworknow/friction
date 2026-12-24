@@ -7,7 +7,7 @@ Each page is a lightweight ADR: one decision that would be expensive to reverse 
 - **Decision:** what we chose.
 - **Consequences:** what gets easier, what gets harder and what would make us revisit it.
 
-Keep each section to a few sentences. Don't rewrite an accepted decision. Add a new one that supersedes it and link the two. The [architecture](../architecture.md) says what is built.
+Keep each section to a few sentences. Don't rewrite an accepted decision. Add a new one that supersedes it and link the two. The [architecture](../engineering/architecture.md) says what is built.
 
 Decisions 1 to 12 and 17 were made before the repository existed, and their date is when they entered it. The trials used small, mostly synthetic workloads on Apple silicon.
 
