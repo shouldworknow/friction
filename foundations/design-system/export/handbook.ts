@@ -18,7 +18,7 @@ export function handbook(): Files {
   ]);
 }
 
-/** The design system's introduction and shared rules, linked and named as the artifact has them. */
+/** The design system's introduction and shared rules, named as the artifact has them. */
 export function rules(readme: string): string {
   const [introduction = "", ...sections] = readme.split(/^(?=## )/mu);
   const chosen = shared.map((title) => {
@@ -28,9 +28,10 @@ export function rules(readme: string): string {
   });
   const [, summary = ""] = introduction.split("\n\n");
   const text = `${[summary.trim(), ...chosen].join("\n\n")}\n`
-    .replaceAll(/\]\([^)]*\/(experience|glossary)\.md\)/gu, "]($1.md)")
+    // The artifact holds these pages, but shows a link to one as its source.
+    .replaceAll(/\[([^\]]*)\]\([^)]*\/(?:experience|glossary)\.md\)/gu, "$1")
     .replaceAll("`brand/", "`friction-");
-  const [lost] = /\]\((?!(?:experience|glossary)\.md|https:)[^)]*\)/u.exec(text) ?? [];
+  const [lost] = /\]\((?!https:)[^)]*\)/u.exec(text) ?? [];
   if (lost !== undefined) throw new Error(`The artifact has nowhere for the link ${lost}`);
   return text;
 }

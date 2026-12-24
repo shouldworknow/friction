@@ -26,8 +26,7 @@ Use \`brand/icon.svg\`.
 `;
 
 test("keeps the rules for anyone designing with it, as the artifact names things", () => {
-  expect(rules(readme("Red is for errors.")))
-    .toBe(`How it looks. See the [principles](experience.md).
+  expect(rules(readme("Red is for errors."))).toBe(`How it looks. See the principles.
 
 ## Colors
 
@@ -35,7 +34,7 @@ Red is for errors.
 
 ## Writing
 
-Use [glossary](glossary.md) terms.
+Use glossary terms.
 
 ## Visual details
 
