@@ -11,19 +11,24 @@ Use these package boundaries when adding to Friction’s [modular monolith](arch
 | `capabilities/*/` | Own a domain capability and its data.                                          | Other capabilities and foundations       |
 | `foundations/*/`  | Provide shared technical libraries.                                            | Other foundations                        |
 
-Keep repository tooling in `tools/` and infrastructure as code in `infrastructure/`. See [workspace organization](development-environment.md#workspace-organization) for examples and evaluations.
+Keep repository tooling in `tools/` and infrastructure as code in `infrastructure/`. Neither the application nor its capabilities depend on `examples/` or `evals/`.
+
+- **`examples/`** is organized by System. Each example keeps its implementation, Scenarios, saved Records and sample results together.
+- **`evals/`** is organized by what we assess. It holds criteria, reference judgments and regression cases. Keep these out of the inputs to the agents being evaluated.
+
+Start with one package per capability, and let one capability own each domain concept. Split a package only when dependencies, runtime constraints or build performance justify it.
 
 ## Capability entry points
 
 Expose operations through `index.ts`. Add entry points only when another package needs them.
 
-| Export      | Implementation             | Use                                                                                                                 |
-| ----------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `./core`    | `core/`                    | Pure domain rules and types. Follow the [domain import restrictions](development-environment.md#module-boundaries). |
-| `./ai`      | `ai/`                      | Agent tools consumed by interfaces or application assembly.                                                         |
-| `./web`     | `web/`                     | Web features that call operations.                                                                                  |
-| `./schema`  | `persistence/schema.ts`    | Table definitions assembled by `app/database/`.                                                                     |
-| `./testing` | `testing.ts` or `testing/` | Fixtures and helpers for tests.                                                                                     |
+| Export      | Implementation             | Use                                                             |
+| ----------- | -------------------------- | --------------------------------------------------------------- |
+| `./core`    | `core/`                    | Pure domain rules and types. No orchestration, services or I/O. |
+| `./ai`      | `ai/`                      | Agent tools consumed by interfaces or application assembly.     |
+| `./web`     | `web/`                     | Web features that call operations.                              |
+| `./schema`  | `persistence/schema.ts`    | Table definitions assembled by `app/database/`.                 |
+| `./testing` | `testing.ts` or `testing/` | Fixtures and helpers for tests.                                 |
 
 Operations coordinate work across persistence and external integrations. Keep those implementations private. For example, an agent tool calls the same operation as a CLI command. The operation handles authorization and owns the transaction.
 

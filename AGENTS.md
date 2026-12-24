@@ -9,8 +9,7 @@ Before substantive work, read the [engineering principles](docs/engineering.md) 
 - [Product](docs/product.md) for the vision and success criterion. [Strategy](docs/strategy.md) for priorities and direction.
 - [Experience](docs/experience.md) for interactions and communication. [Design system](docs/design-system.md) for the visual language and how the interface is built.
 - [Architecture](docs/architecture.md) for system boundaries. [Technology stack](docs/technology-stack.md) for implementation choices.
-- [Development guide](docs/development.md) for setup, checks, hooks and commit commands. [Development environment](docs/development-environment.md) for workspace organization and quality safeguards.
-- [Development workflow](docs/development-workflow.md) for organizing work, verifying changes and integrating pull requests.
+- [Development guide](docs/development.md) for setting up, checking and submitting a change. [Codebase design](docs/codebase.md) for where it belongs.
 - [End-to-end prototype](docs/prototype.md) for the initial product experiment and its success criteria.
 
 ## Choose an approach
@@ -54,7 +53,7 @@ Use [code-review](.agents/skills/code-review/SKILL.md) and seek independent revi
 
 [Verify](.agents/skills/verification/SKILL.md) the outcome with reproducible evidence. Lead with the result, the evidence supporting it and any remaining uncertainty.
 
-Before opening or updating a pull request, follow [Managing changes](docs/development-workflow.md#managing-changes).
+Before opening or updating a pull request, follow [Submit a change](docs/development.md#submit-a-change).
 
 ## Improve how we work
 

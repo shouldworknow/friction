@@ -76,7 +76,7 @@ Deploy the application and workers separately on managed containers. Use managed
 
 Manage the monorepo with pnpm workspaces. Use Vite+ for development, builds, formatting and linting. Create packages where they enforce meaningful boundaries.
 
-The [development environment](development-environment.md) defines workspace organization and automated safeguards. The [development workflow](development-workflow.md#verification) defines when checks run and which results block integration.
+See the [development guide](development.md) for automated checks and how changes are merged.
 
 Use Vitest for automated tests, Vitest Browser Mode for frontend behavior and Playwright for end-to-end testing. Develop and document components in Storybook, with automated accessibility and visual regression checks.
 

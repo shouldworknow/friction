@@ -1,6 +1,6 @@
 # Technical findings
 
-These findings explain choices in the [technology stack](technology-stack.md), [architecture](architecture.md) and [development workflow](development-workflow.md). The trials used small, mostly synthetic workloads on Apple silicon. Timings describe those workloads. Individual coding agent submissions showed what was feasible and where mistakes slipped through. They tell us little about average productivity.
+These findings explain choices in the [technology stack](technology-stack.md), [architecture](architecture.md) and [development guide](development.md). The trials used small, mostly synthetic workloads on Apple silicon. Timings describe those workloads. Individual coding agent submissions showed what was feasible and where mistakes slipped through. They tell us little about average productivity.
 
 ## Run execution
 

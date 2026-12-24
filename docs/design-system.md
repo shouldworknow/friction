@@ -119,7 +119,7 @@ Use short, quiet transitions to show where something came from and where it went
 
 Organize tokens in three tiers. **Primitives** define the available values. **Semantic tokens** give them meaning for each theme, with their purpose described. **Component values** stay in each component’s recipe. Keep each recipe beside its component and register it in the preset with every variant generated, so the preset alone gives an application the component styles.
 
-The design system is a [foundation package](development-environment.md#workspace-organization) with three layers. Place each piece by what would make it change.
+The design system is a [foundation package](codebase.md#where-a-change-belongs) with three layers. Place each piece by what would make it change.
 
 - **Tokens and themes** define shared values, text styles and document defaults.
 - **Components** build on Base UI and own their presentation, states, interaction and accessibility.
@@ -131,7 +131,7 @@ Public components accept no `className` or `style`. Features arrange them with l
 
 ## Safeguards
 
-Extend the [quality safeguards](development-environment.md#quality-safeguards) with checks specific to the design system:
+Extend the [automated checks](development.md#check-a-change) with checks specific to the design system:
 
 - Restrict styles to tokens with Panda’s strict checks, which recipes get by being defined with `defineStrictRecipe` or `defineStrictSlotRecipe`, and global styles with `satisfies`. Outside token definitions, reject raw CSS variables, which [escape them](technical-findings.md#web-application), Panda’s escape hatch, primitive colors and theme conditions.
 - Disallow style props in feature code and limit feature styles to layout properties.
@@ -152,4 +152,4 @@ Give each component a docs page generated from its code, so its props stay accur
 
 The design system lives in `foundations/design-system`. Run its Storybook with `vp run storybook` from the root. `vp test` runs every story as a test, with accessibility checks, under the light and dark system settings and with forced colors. It compares each story's final state with a reference screenshot in `screenshots/`, but only in the browser the references come from: Chromium in Playwright's Docker image, since text renders differently from one machine to another. With Docker running, `node tools/reference-browser.ts` starts it from the root, or finds it running, and prints the endpoint to set as `FRICTION_REFERENCE_BROWSER`, which includes the secret that keeps others out; `node tools/reference-browser.ts stop` stops it. CI always uses it. It runs for amd64, as CI does; whether Apple silicon, emulating amd64, renders the same is unconfirmed. Without it, the stories run in a local browser and skip the comparison, so check visual changes with it. After an intended visual change, run `vp test run --update` with it and review the changed images. It can update every story even when given a path, so check which images changed. When a comparison fails in CI, the run's `screenshot-diffs` artifact holds the actual and diff images, or the new reference for a story that has none.
 
-See also [Product vision](product.md), [Strategy](strategy.md), [Experience principles](experience.md), [Engineering principles](engineering.md), [Technology stack](technology-stack.md) and [Development environment](development-environment.md).
+See also [Product vision](product.md), [Strategy](strategy.md), [Experience principles](experience.md), [Engineering principles](engineering.md), [Technology stack](technology-stack.md) and the [development guide](development.md).
