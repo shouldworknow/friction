@@ -1,12 +1,13 @@
 import { parseArgs } from "node:util";
 import { Effect, Schema } from "effect";
 import { cliCommand, type CliSettings } from "../commands.ts";
+import { lines, trustedLines, text } from "../output.ts";
 import { developerRequest } from "../developer-client.ts";
 import { type Operation, path, Workspace, WorkspaceFailure, Workspaces } from "./contract.ts";
 import { identifyProject } from "./project.ts";
 
 function describe(workspace: typeof Workspace.Type) {
-  return workspace.name + "\t" + workspace.id;
+  return text`${workspace.name}\t${workspace.id}`;
 }
 
 export function commandName(args: readonly string[]) {
@@ -103,8 +104,9 @@ export const workspaceCommand = Effect.fn(function* (
   const result = yield* Schema.decodeUnknownEffect(Workspaces)(response).pipe(
     Effect.mapError(invalidResponse),
   );
-  return (
-    result.map(describe).join("\n") ||
-    `No Workspaces. To create one in this project, run\n  ${cliCommand(settings)} init`
-  );
+  if (!result.length)
+    return trustedLines(
+      `No Workspaces. To create one in this project, run\n  ${cliCommand(settings)} init`,
+    );
+  return lines(result.map(describe));
 });

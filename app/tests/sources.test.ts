@@ -74,9 +74,9 @@ function sessionWithTools() {
   lines.splice(
     2,
     0,
-    completedCall("trains", "find", 30, 90),
-    completedCall("booking", "find", 30, 90),
-    completedCall("trains", "find", 30, 90),
+    completedCall({ server: "trains", tool: "find", start: 30, end: 90 }),
+    completedCall({ server: "booking", tool: "find", start: 30, end: 90 }),
+    completedCall({ server: "trains", tool: "find", start: 30, end: 90 }),
   );
   return lines.join("\n");
 }
@@ -88,7 +88,7 @@ test("the list identifies a session by its times and MCP servers, without tool c
   const listed = await cli("sources", "list");
 
   expect(listed).toContain("1970-01-01T00:00:00.030Z – 1970-01-01T00:00:00.090Z");
-  expect(listed).toMatch(/MCP servers {2}booking, trains$/m);
+  expect(listed).toMatch(/MCP servers {3}booking, trains$/m);
   expect(listed).not.toMatch(/Look up|private/);
 });
 

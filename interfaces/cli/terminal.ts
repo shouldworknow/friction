@@ -1,11 +1,12 @@
 import { createInterface } from "node:readline";
 import { Effect } from "effect";
+import type { Output } from "./output.ts";
 
 export function interactiveTerminal() {
   return process.stdin.isTTY && process.stdout.isTTY;
 }
 
-export function terminal(prompt: string) {
+export function terminal(prompt: Output) {
   return Effect.callback<string>((resume) => {
     const lines = createInterface({ input: process.stdin, output: process.stdout });
     lines.once("SIGINT", () => lines.close());
@@ -20,4 +21,4 @@ export function terminal(prompt: string) {
   });
 }
 
-export type Ask = (prompt: string) => Effect.Effect<string>;
+export type Ask = (prompt: Output) => Effect.Effect<string>;

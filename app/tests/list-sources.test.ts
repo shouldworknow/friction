@@ -199,7 +199,11 @@ test("after restart, discovery reports saved turns including gaps and only redac
       type: "event_msg",
       payload: { turn_id: "turn-1", type: "turn_aborted" },
     });
-    lines.splice(2, 0, completedCall("private@example.com", "search", 10, 20));
+    lines.splice(
+      2,
+      0,
+      completedCall({ server: "private@example.com", tool: "search", start: 10, end: 20 }),
+    );
     id = await save(server, join(data.path, "selected.jsonl"), lines.join("\n"));
   }
   await using server = await runtime(data.path);

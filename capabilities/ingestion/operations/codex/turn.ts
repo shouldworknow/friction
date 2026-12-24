@@ -1,6 +1,7 @@
 import { Match } from "effect";
 import { messageContent, type CapturedRecord } from "./content.ts";
 import { moment, type Moment, type TurnEvent } from "./events.ts";
+import { UnreadableLine } from "./unreadable.ts";
 
 export type Action = Extract<CapturedRecord, { kind: "action" }>;
 type Feedback = Omit<Extract<CapturedRecord, { kind: "feedback" }>, "actionPosition"> & {
@@ -29,7 +30,7 @@ export function advance(turn: Turn, event: TurnEvent) {
     turn.state = "interrupted";
     return;
   }
-  if (turn.state === "complete") throw new Error("A completed turn can't continue.");
+  if (turn.state === "complete") throw new UnreadableLine("turnEnded");
 
   Match.value(event).pipe(
     Match.discriminatorsExhaustive("type")({
@@ -87,7 +88,7 @@ function finishTurn(turn: Turn, { at, answer }: EventOf<"finished">) {
 
   turn.state = "complete";
   const isEmpty = turn.records.length === 0;
-  if (isEmpty && !turn.compacted) throw new Error("A completed turn needs a conversation.");
+  if (isEmpty && !turn.compacted) throw new UnreadableLine("emptyTurn");
   if (!isEmpty && answer != null) recordAnswer(turn, at, answer);
 }
 

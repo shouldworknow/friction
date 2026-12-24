@@ -1,19 +1,25 @@
 import { writeFileSync } from "node:fs";
 import { Effect, Schema } from "effect";
-import { requestImport } from "@friction/cli/testing";
+import { requestImport, Saved, Summary } from "@friction/cli/testing";
 import { transcript } from "./imports.ts";
 import type { runtime } from "./mcp.ts";
 
 type Server = Awaited<ReturnType<typeof runtime>>;
-export async function save(server: Server, path: string, contents: string, name = "Harbor") {
+export async function preview(server: Server, path: string, contents: string, name = "Harbor") {
   writeFileSync(path, contents);
   const send = (request: object) => Effect.runPromise(requestImport(server.settings, request));
-  const preview = await send({ action: "preview", selection: { name }, transcript: { path } });
-  const { previewId } = Schema.decodeUnknownSync(Schema.Struct({ previewId: Schema.String }))(
-    preview,
-  );
-  const result = await send({ action: "confirm", previewId });
-  return Schema.decodeUnknownSync(Schema.Struct({ sourceId: Schema.String }))(result).sourceId;
+  const summary = await send({ action: "preview", selection: { name }, transcript: { path } });
+  const { previewId } = Schema.decodeUnknownSync(Summary)(summary);
+  return {
+    summary,
+    inspect: () => send({ action: "inspect", previewId, offset: 0 }),
+    confirm: () => send({ action: "confirm", previewId }),
+  };
+}
+
+export async function save(...session: Parameters<typeof preview>) {
+  const { confirm } = await preview(...session);
+  return Schema.decodeUnknownSync(Saved)(await confirm()).sourceId;
 }
 
 export async function grant(server: Server, name = "Harbor") {
@@ -22,13 +28,9 @@ export async function grant(server: Server, name = "Harbor") {
   return server.headers("--workspace", name);
 }
 
-export const completedCall = (
-  server: string,
-  tool: string,
-  start: number,
-  end: number,
-  failed = false,
-) =>
+type Call = { server: string; tool: string; start: number; end: number; failed?: boolean };
+
+export const completedCall = ({ server, tool, start, end, failed = false }: Call) =>
   JSON.stringify({
     type: "event_msg",
     payload: {
@@ -52,10 +54,10 @@ export function multiServer(lastActivity = 80) {
   lines.splice(
     2,
     0,
-    completedCall("github", "private_issue", 20, 30),
-    completedCall("harbor", "private_plan", 10, 40, true),
-    completedCall("harbor", "private_plan", 50, 60),
-    completedCall("harbor", "private_lookup", 70, lastActivity),
+    completedCall({ server: "github", tool: "private_issue", start: 20, end: 30 }),
+    completedCall({ server: "harbor", tool: "private_plan", start: 10, end: 40, failed: true }),
+    completedCall({ server: "harbor", tool: "private_plan", start: 50, end: 60 }),
+    completedCall({ server: "harbor", tool: "private_lookup", start: 70, end: lastActivity }),
   );
   return lines.join("\n");
 }

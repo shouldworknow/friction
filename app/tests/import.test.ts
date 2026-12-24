@@ -243,7 +243,7 @@ test("MCP credentials cannot inspect or confirm, and a replaced grant invalidate
         expect(yield* preview()).toMatchObject({ outcome: "created" });
         writeFileSync(path, "private-syntax-error");
         expect(yield* Effect.flip(preview())).toBe(
-          "Invalid or unsupported Codex session at line 1.",
+          "Can't read line 1 of this Codex session. A Codex session has to start with a session_meta header. Check that you chose the right file.",
         );
       }),
     ),

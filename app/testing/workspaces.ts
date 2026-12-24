@@ -23,6 +23,6 @@ export function resolveWorkspace(selection: workspaces.WorkspaceSelection) {
 }
 
 export const linkWorkspace = Effect.fn(function* (projectKey: string, name: string) {
-  const { id } = yield* resolveWorkspace({ name });
+  const { id } = yield* resolveWorkspace({ type: "name", name });
   return yield* workspaces.linkWorkspace(developer.authorize("workspaces.link", id), projectKey);
 });

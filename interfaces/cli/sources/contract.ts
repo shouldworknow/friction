@@ -17,7 +17,7 @@ export const SourcesRequest = Schema.Union([
     through: positive,
   }),
 ]);
-export type SourcesRequest = typeof SourcesRequest.Type;
+export type SourcesRequest = typeof SourcesRequest.Encoded;
 
 const source = Schema.Struct({
   id: SourceId,

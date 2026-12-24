@@ -15,7 +15,7 @@ function post(settings: CliSettings, path: string, body: object, timeoutMs: numb
         method: "POST",
         agent: false,
         headers: {
-          host: "127.0.0.1:" + port,
+          host: `127.0.0.1:${port}`,
           authorization: settings.authorization(),
           "content-type": "application/json",
         },

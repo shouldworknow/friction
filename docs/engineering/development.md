@@ -94,6 +94,8 @@ Write for a specific reader and purpose. Prefer revising a page to adding one, a
 
 ## Submit a change
 
+Before opening a pull request or pushing new code to one, [review the whole change](../../.agents/skills/code-review/SKILL.md) yourself.
+
 Every change to `main` goes through a pull request with one outcome that can be reviewed and verified alone. Include its tests and documentation. Prefer independent pull requests, and use GitHub's native stacks for dependent ones.
 
 Use [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) for commits and pull request titles. `wip:`, `fixup!` and `squash!` are for local checkpoints only. To test a title:

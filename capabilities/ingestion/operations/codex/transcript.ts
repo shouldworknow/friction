@@ -2,6 +2,7 @@ import * as Schema from "effect/Schema";
 import { parseLosslessJson } from "../../core/json.ts";
 import { openEnvelope, parseEvent } from "./events.ts";
 import { advance, startTurn, type Turn } from "./turn.ts";
+import { UnreadableLine } from "./unreadable.ts";
 
 export class CodexSourceError extends Error {}
 
@@ -22,14 +23,14 @@ type Entry = ReturnType<typeof decodeEntry>;
 
 export function readTranscript(jsonl: string) {
   const [header = "", ...lines] = jsonl.trimEnd().split("\n");
-  const session = atLine(1, () => decodeHeader(parseLosslessJson(header)).payload.id.toLowerCase());
+  const session = atLine(1, () => readHeader(header));
 
   const turns = new Map<string, Turn>();
   for (const [index, text] of lines.entries()) {
     const line = index + 2;
     atLine(line, () => {
-      const entry = decodeEntry(parseLosslessJson(text));
-      if (entry.type === "session_meta") throw new Error("A transcript holds a single session.");
+      const entry = decodeEntry(parseLine(text));
+      if (entry.type === "session_meta") throw new UnreadableLine("secondHeader");
       if (entry.type === "event_msg") readEvent(turns, session, line, entry);
     });
   }
@@ -39,9 +40,26 @@ export function readTranscript(jsonl: string) {
 function atLine<T>(line: number, read: () => T) {
   try {
     return read();
-  } catch {
+  } catch (error) {
     // Decoder failures may contain raw transcript fragments.
-    throw new CodexSourceError("Invalid or unsupported Codex session at line " + line + ".");
+    const { message } = error instanceof UnreadableLine ? error : new UnreadableLine("unsupported");
+    throw new CodexSourceError(`Can't read line ${line} of this Codex session. ${message}`);
+  }
+}
+
+function readHeader(text: string) {
+  try {
+    return decodeHeader(parseLosslessJson(text)).payload.id.toLowerCase();
+  } catch {
+    throw new UnreadableLine("noHeader");
+  }
+}
+
+function parseLine(text: string) {
+  try {
+    return parseLosslessJson(text);
+  } catch {
+    throw new UnreadableLine("notJson");
   }
 }
 
@@ -49,7 +67,7 @@ function readEvent(turns: Map<string, Turn>, session: string, line: number, entr
   const event = openEnvelope(entry.payload);
   if (!event) return;
   if (event.threadId !== undefined && event.threadId !== session)
-    throw new Error("The event belongs to another session.");
+    throw new UnreadableLine("otherSession");
 
   const turn = turns.get(event.turnId) ?? startTurn(turns.size + 1, line);
   turns.set(event.turnId, turn);
