@@ -13,7 +13,7 @@ import { listedShortcuts, Page, renamed, searched } from "./testing.tsx";
 const meta = {
   title: "Components/Overlays/Keyboard shortcuts",
   tags: ["!dev", "!autodocs"],
-  component: ShortcutProvider,
+  render: (args) => <ShortcutProvider {...args} />,
   args: { children: <Page /> },
   beforeEach: () => {
     searched.mockClear();

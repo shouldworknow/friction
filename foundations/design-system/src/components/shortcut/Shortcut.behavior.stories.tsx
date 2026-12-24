@@ -8,7 +8,7 @@ import { OnACap } from "./Shortcut.stories.tsx";
 const meta = {
   title: "Components/Layout and text/Shortcut",
   tags: ["!dev", "!autodocs"],
-  component: Shortcut,
+  render: (args) => <Shortcut {...args} />,
   args: { keys: "Mod+Shift+P" },
   beforeEach: onPlatform("windows"),
 } satisfies Meta<typeof Shortcut>;

@@ -8,7 +8,7 @@ import { Breadcrumbs } from "./Breadcrumbs.tsx";
 const meta = {
   title: "Components/Navigation/Breadcrumbs",
   tags: ["!dev", "!autodocs"],
-  component: Breadcrumbs,
+  render: (args) => <Breadcrumbs {...args} />,
   args: examples.args,
 } satisfies Meta<typeof Breadcrumbs>;
 
