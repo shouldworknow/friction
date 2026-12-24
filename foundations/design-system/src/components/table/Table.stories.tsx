@@ -218,10 +218,15 @@ async function expectSettledBackground(element: Element, role: ColorToken, withi
   );
 }
 
-const runsSelected = (canvas: Canvas) =>
+const selectAllBox = (canvas: Canvas) => canvas.getByRole("checkbox", { name: "Select all runs" });
+
+const selectBox = (canvas: Canvas, run: number) =>
+  canvas.getByRole("checkbox", { name: `Select run ${run}` });
+
+const selectedRuns = (canvas: Canvas) =>
   canvas
-    .getAllByRole("checkbox", { name: /^Select run \d/ })
-    .map((box) => box.getAttribute("aria-checked"));
+    .queryAllByRole("checkbox", { name: /^Select run \d/, checked: true })
+    .map((box) => rowOf(box).querySelector("th")?.textContent);
 
 const runNames = (canvas: HTMLElement) =>
   [...canvas.querySelectorAll("tbody th")].map((cell) => cell.textContent);
@@ -268,26 +273,53 @@ export const Sorting: StoryObj = {
 export const Selection: StoryObj = {
   render: () => <RunsTable />,
   play: async ({ canvas, canvasElement, userEvent }) => {
-    const all = canvas.getByRole("checkbox", { name: "Select all runs" });
-    const second = canvas.getByRole("checkbox", { name: "Select run 2" });
+    await userEvent.click(selectBox(canvas, 2));
+    await userEvent.click(selectBox(canvas, 4));
+
+    await expect(selectedRuns(canvas)).toEqual(["Run 2", "Run 4"]);
+    await expect(selectAllBox(canvas)).toBePartiallyChecked();
+    await expectSettledBackground(selectAllBox(canvas), "choice.checked", canvasElement);
+    await expectSettledBackground(rowOf(selectBox(canvas, 2)), "surface.selected", canvasElement);
+  },
+};
+
+export const SelectingAll: StoryObj = {
+  name: "Selecting all",
+  tags: ["!dev", "!autodocs"],
+  render: () => <RunsTable />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(selectBox(canvas, 2));
+
+    await userEvent.click(selectAllBox(canvas));
+    await expect(selectedRuns(canvas)).toEqual(["Run 1", "Run 2", "Run 3", "Run 4"]);
+
+    await userEvent.click(selectAllBox(canvas));
+    await expect(selectedRuns(canvas)).toEqual([]);
+  },
+};
+
+export const PressBesideABox: StoryObj = {
+  name: "Press beside a box",
+  tags: ["!dev", "!autodocs"],
+  render: () => <RunsTable />,
+  play: async ({ canvas, userEvent }) => {
+    const besideTheBox = present(elementJustRightOf(selectBox(canvas, 4)));
+
+    await userEvent.click(besideTheBox);
+
+    await expect(selectedRuns(canvas)).toEqual(["Run 4"]);
+  },
+};
+
+export const FocusOnABox: StoryObj = {
+  name: "Focus on a box",
+  tags: ["!dev", "!autodocs"],
+  render: () => <RunsTable />,
+  play: async ({ canvas, userEvent }) => {
     await userEvent.tab();
-    await expect(all).toHaveFocus();
-    await expect(getComputedStyle(all).outlineStyle).toBe("solid");
-    await userEvent.click(second);
-    await expect(second).toBeChecked();
-    await expect(all).toHaveAttribute("aria-checked", "mixed");
-    await expectSettledBackground(all, "choice.checked", canvasElement);
-    await expectSettledBackground(rowOf(second), "surface.selected", canvasElement);
-    await userEvent.click(all);
-    await expect(runsSelected(canvas)).toEqual(["true", "true", "true", "true"]);
-    await userEvent.click(all);
-    await expect(second).not.toBeChecked();
-    await userEvent.click(second);
-    const fourth = canvas.getByRole("checkbox", { name: "Select run 4" });
-    const cellLabel = present(fourth.closest("label"));
-    await expect(cellLabel.contains(elementJustRightOf(fourth))).toBe(true);
-    await userEvent.click(cellLabel);
-    await expect(fourth).toBeChecked();
+
+    await expect(selectAllBox(canvas)).toHaveFocus();
+    await expect(getComputedStyle(selectAllBox(canvas)).outlineStyle).toBe("solid");
   },
 };
 
@@ -431,17 +463,17 @@ export const SelectionFromTheKeyboard: StoryObj = {
   play: async ({ canvas, userEvent }) => {
     canvas.getByRole("link", { name: "Run 1" }).focus();
     await userEvent.keyboard("x");
-    await expect(runsSelected(canvas)).toEqual(["true", "false", "false", "false"]);
+    await expect(selectedRuns(canvas)).toEqual(["Run 1"]);
     await userEvent.keyboard("{Shift>}{ArrowDown}{ArrowDown}{/Shift}");
     await expect(focused()).toBe("Run 3");
-    await expect(runsSelected(canvas)).toEqual(["true", "true", "true", "false"]);
+    await expect(selectedRuns(canvas)).toEqual(["Run 1", "Run 2", "Run 3"]);
     await userEvent.keyboard("{Shift>}{ArrowUp}{/Shift}");
     await expect(focused()).toBe("Run 2");
-    await expect(runsSelected(canvas)).toEqual(["true", "true", "false", "false"]);
+    await expect(selectedRuns(canvas)).toEqual(["Run 1", "Run 2"]);
     await userEvent.keyboard(" ");
-    await expect(runsSelected(canvas)).toEqual(["true", "false", "false", "false"]);
+    await expect(selectedRuns(canvas)).toEqual(["Run 1"]);
     await userEvent.keyboard("{Control>}a{/Control}");
-    await expect(runsSelected(canvas)).toEqual(["true", "false", "false", "false"]);
+    await expect(selectedRuns(canvas)).toEqual(["Run 1"]);
     await expectBrowserSelectedPageText();
     await expect(focused()).toBe("Run 2");
   },
