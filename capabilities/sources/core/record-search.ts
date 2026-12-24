@@ -1,4 +1,4 @@
-import type { RedactedRecord } from "./source.ts";
+import { matchRecord, type RedactedRecord } from "./source.ts";
 
 type Interaction = { server: string; tool: string };
 type Hit = {
@@ -32,10 +32,23 @@ function* payloadFields(json: string) {
   }
 }
 
-function* content(record: RedactedRecord) {
-  if ("text" in record) yield { text: record.text, start: 0 };
-  if (!("payloadJson" in record)) return;
+type Part = {
+  text: string;
+  start: number;
+  escaped?: string;
+  wrapper?: { encoded: string; start: number };
+};
 
+const content = (record: RedactedRecord): Iterable<Part> =>
+  matchRecord(record, {
+    request: ({ text }) => [{ text, start: 0 }],
+    agent: ({ text }) => [{ text, start: 0 }],
+    action: payload,
+    feedback: payload,
+    omission: () => [],
+  });
+
+function* payload(record: Extract<RedactedRecord, { payloadJson: string }>) {
   // A truncated payload wraps a partial JSON document in a JSON string.
   // Search its original tokens and map hits back through both escape layers.
   const wrapper = '{"truncated":true,"preview":';
@@ -47,10 +60,7 @@ function* content(record: RedactedRecord) {
   } else yield* payloadFields(record.payloadJson);
 }
 
-function hitOffset(
-  part: { start: number; escaped?: string; wrapper?: { encoded: string; start: number } },
-  index: number,
-) {
+function hitOffset(part: Omit<Part, "text">, index: number) {
   const offset = part.start + (part.escaped ? jsonOffset(part.escaped, index) : index);
   return part.wrapper ? part.wrapper.start + jsonOffset(part.wrapper.encoded, offset) : offset;
 }

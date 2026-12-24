@@ -1,7 +1,7 @@
 import { requireDeveloper, type DeveloperAuthorization } from "@friction/access";
 import { randomUUID } from "node:crypto";
 import { previewSource, confirmSource, type SourcePreview } from "@friction/sources/changes";
-import type { RedactedRecord, SourceImport } from "@friction/sources/core";
+import { fillPage, type RedactedRecord, type SourceImport } from "@friction/sources/core";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 
@@ -23,15 +23,8 @@ type Pending = {
   expires: number;
 };
 
-// Keep a large Record intact even if it fills a page by itself.
 function inspect({ additions, position }: Pending, offset: number) {
-  const records: RedactedRecord[] = [];
-  let bytes = 0;
-  for (const record of additions.slice(offset, offset + 10)) {
-    bytes += Buffer.byteLength(JSON.stringify(record));
-    if (bytes > 64 * 1024 && records.length) break;
-    records.push(record);
-  }
+  const records = fillPage(additions.slice(offset, offset + 10), 64 * 1024);
   return { position: position + offset, records };
 }
 

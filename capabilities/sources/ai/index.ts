@@ -1,7 +1,8 @@
 import { WorkspaceRead, type ReadAuthorization } from "@friction/access";
 import { Effect, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
-import { ReadFilter, RecordPage } from "../core/records.ts";
+import { ReadFilter } from "../core/read-request.ts";
+import { RecordPage } from "../core/record-page.ts";
 import { readRecords } from "../operations/records.ts";
 import { discoverSources } from "../operations/sources.ts";
 

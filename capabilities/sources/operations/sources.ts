@@ -12,7 +12,7 @@ import { query } from "../persistence/query.ts";
 import { discover, loadCatalog, summaries, type DiscoveryFilter } from "../persistence/catalog.ts";
 import { decodeRecord, recordsIn } from "../persistence/records.ts";
 import { deleteSource } from "../persistence/history.ts";
-import { absence } from "./history.ts";
+import { endAbsence } from "./absence.ts";
 
 export function discoverSources(
   permission: ReadAuthorization<"sources.list">,
@@ -67,8 +67,9 @@ export const removeSource = Effect.fn(function* (
       if (current && current.recordCount !== expected.recordCount)
         return yield* Effect.fail(changed);
       const [removed] = yield* deleteSource(workspaceId, id);
-      if (removed) absence(removed.workspaceId, removed, true);
-      return !!removed;
+      if (!removed) return false;
+      endAbsence(removed.workspaceId, removed);
+      return true;
     }),
   );
 });

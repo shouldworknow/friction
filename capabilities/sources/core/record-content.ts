@@ -1,4 +1,4 @@
-import type { RedactedRecord } from "./source.ts";
+import { matchRecord, type RedactedRecord } from "./source.ts";
 
 type Presentation = {
   content: string;
@@ -7,27 +7,33 @@ type Presentation = {
   nextContentOffset?: number;
 };
 
+const retained = (record: RedactedRecord) =>
+  matchRecord(record, {
+    request: ({ text }) => text,
+    agent: ({ text }) => text,
+    action: ({ payloadJson }) => payloadJson,
+    feedback: ({ payloadJson }) => payloadJson,
+    omission: ({ reason }) => reason,
+  });
+
 export function presentContent(
   record: RedactedRecord,
   view: "overview" | "full",
   contentOffset = 0,
-): Presentation | undefined {
-  const content =
-    "text" in record ? record.text : "payloadJson" in record ? record.payloadJson : record.reason;
+): Presentation {
+  const content = retained(record);
   if (view === "overview") {
-    if (contentOffset !== 0) return undefined;
     if (content.length <= 800) return { content };
-    const summary =
-      "payloadJson" in record
-        ? `${Buffer.byteLength(content)} bytes ${describe(JSON.parse(content), 0)}`
-        : content;
+    const isCall = record.kind === "action" || record.kind === "feedback";
+    const summary = isCall
+      ? `${Buffer.byteLength(content)} bytes ${describe(JSON.parse(content), 0)}`
+      : content;
     return { content: shorten(summary, 800), shortened: true };
   }
   return full(content, contentOffset);
 }
 
-function full(content: string, contentOffset: number): Presentation | undefined {
-  if (!validOffset(content, contentOffset)) return undefined;
+function full(content: string, contentOffset: number): Presentation {
   let chunk = prefix(content.slice(contentOffset), 8000);
   while (Buffer.byteLength(JSON.stringify(chunk)) > 12000) {
     chunk = prefix(chunk, Math.floor(chunk.length / 2));
@@ -40,7 +46,8 @@ function full(content: string, contentOffset: number): Presentation | undefined 
   };
 }
 
-function validOffset(text: string, offset: number) {
+export function canContinueAt(record: RedactedRecord, offset: number) {
+  const text = retained(record);
   if (offset === 0) return true;
   if (!Number.isInteger(offset) || offset < 0 || offset >= text.length) return false;
   // Retained content is well-formed. A high surrogate starts a pair.
