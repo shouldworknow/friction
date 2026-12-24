@@ -1,8 +1,13 @@
 import { Predicate } from "effect";
-import { resultBlocks, projectBlocks, decodeUrlPart, passcodeCopies } from "./context.ts";
-import { documentCursor, documents, type DocumentRange } from "./embedded.ts";
 import { classify, type Detection } from "../../core/redaction/engine.ts";
 import type { FieldContext } from "../../core/redaction/fields.ts";
+import { projectBlocks, resultBlocks } from "./blocks.ts";
+import { documentSplitter, type DocumentRange } from "./document-ranges.ts";
+import { documents, nestingLimit } from "./embedded.ts";
+import { decodeNested } from "./json-strings.ts";
+import { decodeUrlPart } from "./rules/links.ts";
+import { passcodeCopies } from "./rules/passcodes.ts";
+import { shift } from "./spans.ts";
 
 export type OriginalField = {
   text: string;
@@ -37,22 +42,6 @@ function copyOf(detection: Detection) {
   return undefined;
 }
 
-// Projected intervals include the source escapes. Recover their exact
-// decoded value for matching, never for public metadata.
-function decoded(encoded: string, depth = 0) {
-  let value = encoded;
-  for (let i = 0; i < depth; i++) {
-    try {
-      const plain: unknown = JSON.parse('"' + value + '"');
-      if (typeof plain !== "string") throw new Error();
-      value = plain;
-    } catch {
-      throw new Error("Cannot decode credential location");
-    }
-  }
-  return value;
-}
-
 // A client can echo the original query value or the decoded signature,
 // sometimes without its trailing base64 padding.
 function indexSignature(values: Values, value: string) {
@@ -82,7 +71,7 @@ function indexField(values: Values, { text, detections }: OriginalField) {
     const kind = copyOf(detection);
     if (kind === "credential-copy") protectedUntil = Math.max(protectedUntil, detection.end);
     if (!kind) continue;
-    const value = decoded(text.slice(detection.start, detection.end), detection.jsonDepth);
+    const value = decodeNested(text.slice(detection.start, detection.end), detection.jsonDepth);
     if (detection.kind === "passcode") {
       for (const copy of passcodeCopies(value)) values.set(copy, literalCredential);
     } else if (detection.kind === "url-signature") {
@@ -93,25 +82,12 @@ function indexField(values: Values, { text, detections }: OriginalField) {
   }
 }
 
-// Each pass visits matches in source order. Skip documents behind the match,
-// and allow it to cover one or more complete documents.
-function documentBoundaries(ranges: DocumentRange[]) {
-  const atStart = documentCursor(ranges);
-  const atEnd = documentCursor(ranges);
-  return function splitsDocument(start: number, end: number) {
-    const first = atStart(start);
-    if (first && first.start < start) return true;
-    const last = atEnd(end);
-    return last !== undefined && last.start < end;
-  };
-}
-
 // Match complete literal values across prose and whole documents, but
 // never split a JSON escape. Document interiors are visited decoded below.
 function literals(text: string, values: Values, ranges: DocumentRange[], found: Detection[]) {
   for (const [value, { kind, match }] of values) {
     if (match === "field") continue;
-    const splitsDocument = documentBoundaries(ranges);
+    const splitsDocument = documentSplitter(ranges);
     for (let start = text.indexOf(value); start !== -1; start = text.indexOf(value, start + 1)) {
       const end = start + value.length;
       if (splitsDocument(start, end)) continue;
@@ -134,7 +110,7 @@ function fieldCopies(
   ranges: DocumentRange[],
   found: Detection[],
 ) {
-  const splitsDocument = documentBoundaries(ranges);
+  const splitsDocument = documentSplitter(ranges);
   let start = 0;
   for (const block of blocks) {
     const end = start + block.length;
@@ -148,15 +124,15 @@ function fieldCopies(
 async function copies(input: string | string[], values: Values, depth = 0): Promise<Detection[]> {
   const text = typeof input === "string" ? input : input.join("\n");
   const found: Detection[] = [];
-  if (!text || depth > 12) return found;
+  if (!text || depth > nestingLimit) return found;
   const ranges = [];
   for (const doc of documents(text)) {
     ranges.push({ start: doc.start, end: doc.end });
-    const matches = await doc.inspect(async (value, _label, numeric) =>
-      numeric ? exact(value, values) : copies(value, values, depth + 1),
-    );
-    for (const span of matches)
-      found.push({ ...span, start: doc.start + span.start, end: doc.start + span.end });
+    const matches = await doc.inspect({
+      text: (value) => copies(value, values, depth + 1),
+      number: (value) => exact(value, values),
+    });
+    for (const span of shift(matches, doc.start)) found.push(span);
   }
   fieldCopies(typeof input === "string" ? [input] : input, values, ranges, found);
   literals(text, values, ranges, found);

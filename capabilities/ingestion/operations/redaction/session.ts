@@ -1,16 +1,12 @@
 import { Predicate } from "effect";
-import { rootField, type FieldContext } from "../../core/redaction/fields.ts";
-import {
-  detectContext,
-  memberField,
-  numericContext,
-  resultBlocks,
-  detectBlocks,
-} from "./context.ts";
 import { cleanText } from "../../core/content.ts";
 import { parseLosslessJson } from "../../core/json.ts";
 import { redactSpans, type Detection } from "../../core/redaction/engine.ts";
+import { childField, rootField, type FieldContext } from "../../core/redaction/fields.ts";
+import { resultBlocks } from "./blocks.ts";
+import { detectBlocks, detectContext } from "./context.ts";
 import { propagate, type DisclosureCheck, type OriginalField } from "./propagation.ts";
+import { fieldDetections } from "./rules/fields.ts";
 
 export const redactionVersion = "15";
 
@@ -81,6 +77,11 @@ function extract(input: Input, scopes: OriginalField[][]) {
   return visit(root);
 }
 
+function memberField(object: Record<string, unknown>, key: string, parent: FieldContext) {
+  const alias = object["name"] ?? object["key"];
+  return childField(parent, key === "value" && typeof alias === "string" ? alias : key);
+}
+
 async function identify(fields: OriginalField[], detect: Detect) {
   const blocks =
     fields.length > 1
@@ -92,7 +93,7 @@ async function identify(fields: OriginalField[], detect: Detect) {
   for (const [index, field] of fields.entries()) {
     const { text, context } = field;
     if (field.scalar) {
-      field.detections = numericContext(text, context);
+      field.detections = fieldDetections(text, context);
       continue;
     }
     const providers = await detect(text);
