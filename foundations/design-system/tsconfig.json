@@ -1,0 +1,20 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // Vite bundles this package, so resolve modules as a bundler does.
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": []
+  },
+  // TypeScript skips dot directories unless a pattern names them.
+  "include": [
+    "src",
+    ".storybook/*.ts",
+    ".storybook/*.tsx",
+    "panda.config.ts",
+    "postcss.config.ts",
+    "vite.config.ts"
+  ]
+}

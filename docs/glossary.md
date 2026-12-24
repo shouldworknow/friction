@@ -68,7 +68,11 @@ We can explore a scenario through **Runs** or recognize it in existing **Records
 
 **Run**
 
-A single, deliberate execution of a **Scenario** as part of an **Investigation**. Examining an existing experience later does not turn it into a run.
+A single, deliberate execution of a **Scenario** as part of an **Investigation**. Examining an existing experience later does not turn it into a run. A run waits to start, runs, then finishes or is interrupted before it finishes, keeping its **Records** either way. Whether its **Actor** accomplished the **Goal** is a separate matter.
+
+**Step**
+
+One **Action** of an **Actor**, with the **Feedback** it received, as the **Records** of an **Experience** show it. Steps are numbered from 1 in the order they happened, whether in a **Run** or an existing experience.
 
 ## Making sense of evidence
 

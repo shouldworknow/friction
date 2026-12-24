@@ -24,19 +24,13 @@ export default defineConfig({
   lint: {
     options: { typeAware: true, typeCheck: true, reportUnusedDisableDirectives: "error" },
     plugins: ["typescript", "unicorn", "oxc", "vitest", "import"],
-    jsPlugins: ["eslint-plugin-boundaries", "./boundaries.plugin.ts"],
+    jsPlugins: [
+      "eslint-plugin-boundaries",
+      "./boundaries.plugin.ts",
+      "@friction/design-system/lint",
+    ],
     settings,
     categories: { correctness: "error", suspicious: "error" },
-    overrides: [
-      // Module augmentations can import the module they extend for its declarations alone.
-      { files: ["**/*.d.ts"], rules: { "import/no-unassigned-import": "off" } },
-      { files: ["capabilities/**", "foundations/**"], rules: { "no-console": "error" } },
-      // The benchmark CLI prints the report and sanitized failures.
-      {
-        files: ["capabilities/ingestion/testing/redaction-benchmark/cli.ts"],
-        rules: { "no-console": "off" },
-      },
-    ],
     rules: {
       "boundaries/no-unknown-files": "error",
       "boundaries/no-unknown-dependencies": "error",
@@ -79,18 +73,74 @@ export default defineConfig({
       "max-depth": ["error", 3],
       "max-lines-per-function": ["error", { max: 60, skipBlankLines: true, skipComments: true }],
     },
+    overrides: [
+      // Module augmentations can import the module they extend for its declarations alone.
+      { files: ["**/*.d.ts"], rules: { "import/no-unassigned-import": "off" } },
+      { files: ["capabilities/**", "foundations/**"], rules: { "no-console": "error" } },
+      // The benchmark CLI prints the report and sanitized failures.
+      {
+        files: ["capabilities/ingestion/testing/redaction-benchmark/cli.ts"],
+        rules: { "no-console": "off" },
+      },
+      // The design system runs in the browser.
+      { files: ["foundations/design-system/**"], rules: { "no-restricted-globals": "off" } },
+      {
+        // Styles and words in the interface.
+        files: ["foundations/design-system/**", "**/*.tsx"],
+        rules: { "design-system/semantic-tokens": "error", "design-system/no-middle-dot": "error" },
+      },
+      {
+        // Stylesheets and fonts apply when imported.
+        files: [
+          "foundations/design-system/.storybook/preview.tsx",
+          "foundations/design-system/src/fonts.ts",
+        ],
+        rules: { "import/no-unassigned-import": "off" },
+      },
+      {
+        // Features arrange design system components rather than styling them.
+        files: ["app/**", "interfaces/**", "capabilities/**"],
+        rules: {
+          "design-system/feature-styles": "error",
+          "no-restricted-imports": [
+            "error",
+            {
+              patterns: [
+                {
+                  group: [
+                    "**/styled-system/{jsx,patterns,recipes}",
+                    "**/styled-system/{jsx,patterns,recipes}/*",
+                  ],
+                  message: "Use the design system's components, and css() for layout.",
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ],
   },
   test: {
     allowOnly: false,
+    // Packages with their own Vite configuration, such as the design system's browser tests.
+    projects: [{ extends: true, test: { name: "unit" } }, "foundations/*/vite.config.ts"],
     coverage: {
       include: [
         "app/**/*.ts",
         "interfaces/**/*.ts",
-        "foundations/**/*.ts",
+        // The design system's components are measured through their stories.
+        "foundations/**/*.{ts,tsx}",
         "capabilities/**/*.ts",
         "evals/**/*.ts",
         "examples/**/*.ts",
         "tools/**/*.ts",
+      ],
+      exclude: [
+        "**/*.stories.tsx",
+        // Lint loads the design system's plugin in a subprocess outside Vitest
+        // coverage, and only Storybook's own pages use its docs page.
+        "foundations/design-system/{vite.config.ts,src/lint/plugin.ts}",
+        "foundations/design-system/.storybook/{main.ts,DocsPage.tsx}",
       ],
       // Fallow reads the JSON report to score complex functions by their coverage.
       reporter: ["text", "json"],

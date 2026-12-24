@@ -1,0 +1,31 @@
+import { defineStrictRecipe } from "../../theme/strict.ts";
+
+export const heading = defineStrictRecipe({
+  className: "heading",
+  description: "A heading, sized independently of its level.",
+  base: { color: "text.default" },
+  variants: {
+    size: {
+      25: { textStyle: "heading.25" },
+      20: { textStyle: "heading.20" },
+      16: { textStyle: "heading.16" },
+      14: { textStyle: "label.14" },
+    },
+  },
+});
+
+export const text = defineStrictRecipe({
+  className: "text",
+  description: "Gives a run of copy a role. Everything else comes from its surroundings.",
+  base: {},
+  variants: {
+    variant: {
+      supporting: { color: "text.muted" },
+      caption: { textStyle: "interface.13", color: "text.muted" },
+      emphasis: { fontWeight: "medium", color: "text.default" },
+      record: { textStyle: "record.13" },
+    },
+    // Figures that line up, for counts, durations and anything compared.
+    numeric: { true: { fontVariantNumeric: "tabular-nums" } },
+  },
+});
