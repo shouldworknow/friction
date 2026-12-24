@@ -199,6 +199,15 @@ export const port = 3000; // ${effectDirective} floatingEffect:warning
 export const port = 3000;
 `,
   },
+  "Effect severity change": {
+    rule: "friction(suppression-reason)",
+    rejected: `// ${effectDirective}-next-line floatingEffect:message -- This example demonstrates a lost Effect.
+export const port = 3000;
+`,
+    accepted: `// ${effectDirective}-next-line floatingEffect:off -- See node:fs for the synchronous equivalent.
+export const port = 3000;
+`,
+  },
   "Effect suppression of every rule": {
     rule: "friction(suppression-reason)",
     count: 4,
@@ -212,9 +221,12 @@ export const port = 3000;
   },
   "Effect suppression that could outlive its purpose": {
     rule: "friction(suppression-reason)",
-    count: 2,
+    count: 4,
     rejected: `// ${effectDirective} floatingEffect:off -- This example demonstrates a lost Effect.
 // ${effectDirective}-next-line floatingEffect:off returnEffectInGen:off -- This example is wrong.
+// ${effectDirective}-next-line floatingEffect:off -- Example with returnEffectInGen:message
+/* ${effectDirective}-next-line floatingEffect:off -- Example.
+   ${effectDirective} returnEffectInGen:off */
 export const port = 3000;
 `,
     accepted: `export const port = 3000;\n`,
@@ -226,7 +238,11 @@ export const port = 3000;
   },
   "Effect suppression hidden in text": {
     rule: "friction(suppression-reason)",
-    rejected: `export const note = "${effectDirective} floatingEffect:off";\n`,
+    count: 3,
+    rejected: `export const note = "${effectDirective} floatingEffect:off";
+export const empty = "${effectDirective}-next-line floatingEffect:off -- ";
+export const example = "// ${effectDirective}-next-line floatingEffect:off -- Example.";
+`,
     accepted: `export const note = "floatingEffect:off";\n`,
   },
 };

@@ -146,17 +146,25 @@ const explainedLint = /^[@a-z].*?\s--\s+\S/s;
 // effect-tsgo obeys a directive anywhere in a file, even inside text, and applies every
 // "<rule>:<level>" setting that follows it, including settings within the reason. It only
 // reports an unused directive when a single rule is suppressed for the next line.
-const effectDirective = /@effect-diagnostics(?:-next-line)?\s+.*[\w*]:\w.*/g;
-const explainedEffect = /^@effect-diagnostics-next-line\s+\w+:[\w-]+\s+--\s+(?!\*\/|.*[\w*]:\w)\S/;
+const effectDirective = /@effect-diagnostics(?:-next-line)?\s+[^\n]*[\w*]:\w[^\n]*/g;
+const effectSetting = /[\w*]:(?:off|skip-file|error|warn|warning|message|suggestion)\b/gi;
+const explainedEffect = /^\s*@effect-diagnostics-next-line[ \t]+\w+:off[ \t]+--[ \t]+\S/;
 
 function unexplainedSuppressions({ sourceCode }: Context) {
-  const lint = sourceCode.getAllComments().flatMap(({ value, loc }) => {
+  const comments = sourceCode.getAllComments();
+  const lint = comments.flatMap(({ value, loc }) => {
     const directive = lintDirective.exec(value);
     if (!directive || explainedLint.test(directive[1] ?? "")) return [];
     return [{ line: loc.start.line, example: "oxlint-disable-next-line <rule>" }];
   });
+  // Match the exact directive in the comment. The range includes the opening // or /*.
+  const explained = new Set(
+    comments
+      .filter(({ value }) => explainedEffect.test(value))
+      .map(({ range, value }) => range[0] + 2 + value.indexOf("@")),
+  );
   const effect = Array.from(sourceCode.text.matchAll(effectDirective))
-    .filter(([directive]) => !explainedEffect.test(directive))
+    .filter((match) => !explained.has(match.index) || match[0].match(effectSetting)?.length !== 1)
     .map(({ index }) => ({
       line: sourceCode.getLocFromIndex(index).line,
       example: "@effect-diagnostics-next-line <rule>:off",

@@ -27,16 +27,7 @@ ${code}`,
   };
 }
 
-const check = [
-  "exec",
-  "effect-tsgo",
-  "diagnostics",
-  "--project",
-  "tsconfig.json",
-  "--strict",
-  "--severity",
-  "error,warning",
-];
+const check = ["run", "check:effect"];
 
 test.each([
   [

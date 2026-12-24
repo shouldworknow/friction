@@ -123,7 +123,9 @@ Use `fnox exec -- <command>` only for a trusted command that needs the key. It r
 
 ## Check your changes
 
-While editing, use `vp check` for static checks, `vp fmt <path>` to format a file, `vp test` to run tests in watch mode and `vp test run` for a single run without coverage.
+While editing, use `vp check` for formatting, lint and types, `vp fmt <path>` to format a file, `vp test` to run tests in watch mode and `vp test run` for a single run without coverage.
+
+Run `vp run check:effect` to check for common Effect mistakes such as a missing `yield*`. These diagnostics also run during verification. The pre-commit hook and `vp check` only check the syntax of Effect suppressions.
 
 Before requesting review, run `vp run verify`. It checks formatting, lint, types, [Effect mistakes](../tsconfig.json), dependency cycles and duplication, then runs tests with [coverage](../vite.config.ts) and checks [complexity against that coverage](../.fallowrc.jsonc). It leaves source files unchanged. [CI](../.github/workflows/verify.yml) runs the same command.
 
@@ -141,7 +143,7 @@ Exceptions need [explicit agreement](development-environment.md#quality-safeguar
 
 - `// oxlint-disable-next-line <rule> -- <reason>` for lint
 - `// @ts-expect-error <reason>` for types
-- `// @effect-diagnostics-next-line <rule>:off -- <reason>` for Effect
+- `// @effect-diagnostics-next-line <rule>:off -- <reason>` for Effect. Use one rule per comment. The tool also reads directives inside strings, so split the directive name when writing examples in test fixtures.
 - `// fallow-ignore-next-line complexity -- <reason>` for Fallow
 
 The `no-unnecessary-condition` rule cannot see variables assigned inside a callback, so it can call a reachable branch impossible. Check how the value changes before deleting the branch. Returning the value from the callback, or using a method such as `some`, usually makes the code clearer.
