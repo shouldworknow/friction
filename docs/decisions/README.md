@@ -9,7 +9,7 @@ Each page is a lightweight ADR: one decision that would be expensive to reverse 
 
 Keep each section to a few sentences. Don't rewrite an accepted decision. Add a new one that supersedes it and link the two. The [architecture](../architecture.md) says what is built.
 
-Decisions 1 to 12 were made before the repository existed, and their date is when they entered it. Their trials used small, mostly synthetic workloads on Apple silicon.
+Decisions 1 to 12 and 17 were made before the repository existed, and their date is when they entered it. The trials used small, mostly synthetic workloads on Apple silicon.
 
 1. [Build the backend with Effect](0001-effect-backend.md)
 2. [Call models through Effect AI](0002-effect-ai-models.md)
@@ -25,3 +25,6 @@ Decisions 1 to 12 were made before the repository existed, and their date is whe
 12. [Keep merge approval outside the agent's reach](0012-merge-approval.md)
 13. [Run the prototype analyst in Codex CLI](0013-codex-analyst.md)
 14. [Isolate Workspaces with row-level security](0014-workspace-isolation.md)
+15. [Work without external AI providers later](0015-external-ai-providers.md)
+16. [Keep original Records so we can analyze them again](0016-original-records.md)
+17. [License Friction under Apache 2.0](0017-apache-license.md)
