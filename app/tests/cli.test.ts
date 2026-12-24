@@ -52,6 +52,8 @@ test("help and setup use the running CLI from another project without loading th
   const setup = run("setup", "codex");
   expect(setup).toContain(quoted + " mcp headers --client codex");
   expect(setup).toContain(quoted + " serve");
+  expect(help).toContain("--install-skill");
+  expect(setup).toContain("setup codex --install-skill");
   expect(setup).toContain("list_sources");
   expect(setup).toContain("read_records");
   expect(existsSync(join(project.path, "postgres"))).toBe(false);

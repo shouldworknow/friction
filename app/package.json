@@ -15,6 +15,7 @@
     "@friction/cli": "workspace:*",
     "@friction/database": "workspace:*",
     "@friction/mcp": "workspace:*",
+    "@friction/skills": "workspace:*",
     "@friction/sources": "workspace:*",
     "@friction/workspaces": "workspace:*",
     "drizzle-orm": "catalog:",

@@ -27,7 +27,7 @@ Sources
   sources remove <source-id> [--workspace <name>]      Remove a Source and its Records
 
 MCP access and setup
-  setup codex [--client <name>]  Print Codex configuration
+  setup codex [--client <name>] [--install-skill]  Print Codex configuration and optionally install the Investigation skill
   access grant <client> [--workspace <name>]     Allow reads of all current and future Sources
   access revoke <client> [--workspace <name>]    End access for this client
   access list [--workspace <name>]               Show grants and last use
