@@ -25,8 +25,8 @@ If review began early, check what changed or went unreviewed before handing the 
 
 - **Intent.** Does the change accomplish its purpose? Is anything missing or unnecessarily included?
 - **Correctness.** Does it handle relevant edge cases, failure modes and interactions with existing behavior?
-- **Design.** Does it reflect the domain model, respect architectural decisions and follow our engineering principles? Could it be simpler?
-- **Verification.** Would the tests and evaluations detect meaningful regressions?
+- **Design.** Does it reflect the domain model, respect architectural decisions and follow our engineering principles? Could it be simpler? Can a reader follow the main steps without opening the helpers? Is each rule written in one place?
+- **Verification.** Would the tests and evaluations detect meaningful regressions? Does each test check one rule, named for it, and show only what matters to it?
 - **Experience.** What is it like to use? Where might someone encounter unnecessary friction?
 - **Documentation.** Who needs this information, and when? Is it accurate? Is it where readers would look for it? Does it repeat information maintained elsewhere? What could be removed without making the system harder to understand or use?
 - **Comments.** What would a reader lose without this comment? Remove it if it repeats the code. If it explains what the code does, try a clearer name or a well-named helper first. Keep reasons and constraints the code can't show, and the JSDoc Storybook displays.
