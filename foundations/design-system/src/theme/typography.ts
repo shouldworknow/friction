@@ -34,21 +34,25 @@ export const textStyles = defineTextStyles({
   // What names something, such as a control, a field, a group or a key, in a medium weight.
   label: {
     12: {
+      description: "Names a badge or a compact group.",
       value: { fontFamily: "sans", fontSize: "12", fontWeight: "medium", lineHeight: "interface" },
     },
     13: {
+      description: "Names a field, a key or a compact control.",
       value: { fontFamily: "sans", fontSize: "13", fontWeight: "medium", lineHeight: "interface" },
     },
     14: {
+      description: "Names a control or a group, and titles an empty state.",
       value: { fontFamily: "sans", fontSize: "14", fontWeight: "medium", lineHeight: "interface" },
     },
   },
   interface: {
-    // Quiet small text, such as a table's column headers.
     12: {
+      description: "Quiet small text, such as a table's column headers.",
       value: { fontFamily: "sans", fontSize: "12", fontWeight: "regular", lineHeight: "interface" },
     },
     13: {
+      description: "Compact information: table cells, hints and descriptions.",
       value: {
         fontFamily: "sans",
         fontSize: "13",
@@ -57,6 +61,7 @@ export const textStyles = defineTextStyles({
       },
     },
     14: {
+      description: "The document's default, for controls and interface text.",
       value: {
         fontFamily: "sans",
         fontSize: "14",
@@ -64,8 +69,8 @@ export const textStyles = defineTextStyles({
         lineHeight: "interface",
       },
     },
-    // A launcher's field, such as the command palette's.
     16: {
+      description: "A launcher's field, such as the command palette's.",
       value: {
         fontFamily: "sans",
         fontSize: "16",
@@ -76,6 +81,7 @@ export const textStyles = defineTextStyles({
   },
   reading: {
     16: {
+      description: "Findings, explanations and other prose, at the reading measure.",
       value: {
         fontFamily: "sans",
         fontSize: "16",
@@ -87,9 +93,11 @@ export const textStyles = defineTextStyles({
   // Titles a page, a section or a finding, in reading's sizes.
   heading: {
     16: {
+      description: "Titles a dialog, Friction's interpretation or a part of a section.",
       value: { fontFamily: "sans", fontSize: "16", fontWeight: "medium", lineHeight: "reading" },
     },
     20: {
+      description: "Titles a section.",
       value: {
         fontFamily: "sans",
         fontSize: "20",
@@ -99,6 +107,7 @@ export const textStyles = defineTextStyles({
       },
     },
     25: {
+      description: "Titles a page.",
       value: {
         fontFamily: "sans",
         fontSize: "25",
@@ -110,6 +119,7 @@ export const textStyles = defineTextStyles({
   },
   record: {
     12: {
+      description: "Identifiers and compact records.",
       value: {
         fontFamily: "mono",
         fontSize: "12",
@@ -118,6 +128,7 @@ export const textStyles = defineTextStyles({
       },
     },
     13: {
+      description: "Records and code, verbatim.",
       value: {
         fontFamily: "mono",
         fontSize: "13",

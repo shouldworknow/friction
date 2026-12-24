@@ -12,7 +12,8 @@
   "scripts": {
     "prepare": "panda codegen --spec",
     "storybook": "storybook dev --port 6006",
-    "build-storybook": "storybook build"
+    "build-storybook": "storybook build",
+    "export": "panda codegen --spec && node export/cli.ts"
   },
   "dependencies": {
     "@base-ui/react": "catalog:",
