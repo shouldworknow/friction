@@ -1,0 +1,6 @@
+{
+  "$schema": "../../node_modules/fallow/schema.json",
+  // For CI runs without stories, which measure no coverage in the unchanged design system.
+  "extends": ["../../.fallowrc.jsonc"],
+  "health": { "ignore": ["foundations/design-system/**"] },
+}
