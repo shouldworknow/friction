@@ -83,9 +83,7 @@ function parseCitations(refs: readonly string[]) {
   for (const ref of new Set(refs)) {
     const citation = parseRecordRef(ref);
     if (!citation)
-      return Result.fail(
-        "Use the enclosing Record ref from read_records, including the Source ID and .R position.",
-      );
+      return Result.fail("Use the whole Record ref, including the Source ID and .R position.");
     citations.push(citation);
   }
   return Result.succeed(citations);

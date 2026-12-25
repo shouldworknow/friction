@@ -131,7 +131,7 @@ test("a Workspace without grants says so", async () => {
 
 test("an unknown Workspace points to the list of Workspaces", async () => {
   await using api = await openApi();
-  api.respond({ error: { kind: "WorkspaceUnknown", name: "Team" } }, 400);
+  api.respond({ failure: { _tag: "WorkspaceUnknown", name: "Team" } }, 400);
 
   await expect(api.run("access", "list", "--workspace", "Team")).rejects.toMatch(
     /Team.*workspace list/s,
@@ -140,7 +140,7 @@ test("an unknown Workspace points to the list of Workspaces", async () => {
 
 test("an unlinked project explains how to create or link a Workspace", async () => {
   await using api = await openApi();
-  api.respond({ error: { kind: "ProjectUnlinked" } }, 400);
+  api.respond({ failure: { _tag: "ProjectUnlinked" } }, 400);
 
   await expect(api.run("access", "list")).rejects.toMatch(/cli\.ts' init.*workspace link/s);
   await expect(api.run("access", "status", "codex")).rejects.toContain("cli.ts' init");
@@ -186,7 +186,7 @@ test.for([
     body: { headers: { Authorization: `Bearer ${"b".repeat(64)}` } },
     status: 200,
   },
-  { reply: "an unlinked project", body: { error: { kind: "ProjectUnlinked" } }, status: 400 },
+  { reply: "an unlinked project", body: { failure: { _tag: "ProjectUnlinked" } }, status: 400 },
   { reply: "a rejected developer credential", body: {}, status: 401 },
 ])("the helper returns empty JSON for $reply", async ({ body, status }) => {
   await using api = await openApi();

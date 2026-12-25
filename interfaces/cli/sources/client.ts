@@ -1,5 +1,5 @@
 import { parseRecordRef } from "@friction/sources/core";
-import { Effect, Schema } from "effect";
+import { Effect, Match, Schema } from "effect";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
 import { fields, indent, lines, type Output, sections, text } from "../output.ts";
@@ -11,24 +11,29 @@ import {
   SourceId,
   SourcePage,
   SourceFailure,
+  type SourceMissing,
   type SourcesRequest,
 } from "./contract.ts";
 import { sessionLabels } from "../session-labels.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
-import { workspaceArgs, workspaceSelection, workspaceRecovery } from "../workspaces/client.ts";
+import { workspaceArgs, workspaceSelection, workspaceFailures } from "../workspaces/client.ts";
 
 export function requestSources(settings: CliSettings, body: object, unavailable?: string) {
-  return developerRequest(settings, sourcesPath, body, SourceFailure, { unavailable }).pipe(
-    Effect.mapError((error) => {
-      if (typeof error === "string" || error.kind !== "SourceMissing")
-        return workspaceRecovery(error, settings);
-      const { workspace } = error;
-      return lines([
-        text`Source not found in Workspace ${workspace}. Check the Source ID in the same Workspace.`,
-        text`  ${cliCommand(settings)} sources list --workspace=${shellQuote(workspace)}`,
-      ]);
+  return developerRequest(settings, sourcesPath, body, {
+    unavailable,
+    failure: SourceFailure,
+    explain: Match.valueTags({
+      ...workspaceFailures(settings),
+      SourceMissing: ({ workspace }: SourceMissing) =>
+        lines([
+          text`Source not found in Workspace ${workspace}. Check the Source ID in the same Workspace.`,
+          text`  ${cliCommand(settings)} sources list --workspace=${shellQuote(workspace)}`,
+        ]),
+      StaleRemoval: () => "The Workspace or Source changed. Review it again before removing it.",
+      UnreadableRecord: () =>
+        "This version of Friction can't read a saved Record in this Source. Update Friction, or remove the Source and import the session again.",
     }),
-  );
+  });
 }
 
 function parse(args: readonly string[]) {

@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { readCodexTranscript } from "./codex-selection.ts";
-import { SelectionError } from "./transcript-file.ts";
+import { SessionRefused } from "../core/errors.ts";
 
 const sessionId = "019ae9bb-c725-73fc-9d79-eab51264b182";
 const rolloutId = "019ae9bb-c725-73fc-9d79-eab51264b183";
@@ -111,7 +111,9 @@ test.for([
   using home = openCodexHome({ [rollout]: transcript, [name]: transcript });
 
   await expect(home.readSession()).rejects.toThrow(
-    new SelectionError("Multiple matching Codex sessions found. Provide a transcript path."),
+    new SessionRefused({
+      message: "Multiple matching Codex sessions found. Provide a transcript path.",
+    }),
   );
 });
 
@@ -148,7 +150,7 @@ test("a missing session is reported without naming the directory", async () => {
   using home = openCodexHome();
 
   await expect(home.readSession()).rejects.toThrow(
-    new SelectionError("No matching Codex session found. Provide a transcript path."),
+    new SessionRefused({ message: "No matching Codex session found. Provide a transcript path." }),
   );
 });
 
@@ -156,7 +158,7 @@ test("a sessions directory that can't be searched is reported without naming it"
   using home = openCodexHome({ sessions: "a file instead of a directory" });
 
   await expect(home.readSession()).rejects.toThrow(
-    new SelectionError("Cannot search Codex sessions. Provide a transcript path."),
+    new SessionRefused({ message: "Cannot search Codex sessions. Provide a transcript path." }),
   );
 });
 

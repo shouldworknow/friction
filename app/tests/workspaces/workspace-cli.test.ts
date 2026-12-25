@@ -118,6 +118,20 @@ test("a project stays linked if the Workspace it should move to doesn't exist", 
   expect(await project.run("workspace", "list")).toBe(linked);
 }, 20_000);
 
+test("a new Workspace needs a valid name that nobody else uses", async () => {
+  await using project = await openProject();
+  const linked = await project.run("init");
+
+  await expect(project.run("workspace", "create", "web")).rejects.toBe(
+    'Workspace "web" already exists.',
+  );
+  await expect(project.run("workspace", "create", "x".repeat(129))).rejects.toContain(
+    "Use a Workspace name of 1–128 characters",
+  );
+
+  expect(await project.run("workspace", "list")).toBe(linked);
+}, 20_000);
+
 test.for([
   "init extra",
   "workspace init",

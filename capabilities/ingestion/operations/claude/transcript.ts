@@ -1,5 +1,6 @@
 import { claudeSessionId } from "../../integrations/claude-selection.ts";
-import { atLine, parseEntry, SessionError, UnreadableLine } from "../session/unreadable.ts";
+import { SessionRefused } from "../../core/errors.ts";
+import { atLine, parseEntry, UnreadableLine } from "../session/unreadable.ts";
 import { parseEvents } from "./events.ts";
 import { advance, finishedTurns, startConversation } from "./turn.ts";
 
@@ -8,9 +9,9 @@ const agent = "Claude Code";
 export function readTranscript(jsonl: string) {
   const session = claudeSessionId(jsonl);
   if (!session)
-    throw new SessionError(
-      "No Claude Code session in this file. Check that you chose the right file.",
-    );
+    throw new SessionRefused({
+      message: "No Claude Code session in this file. Check that you chose the right file.",
+    });
 
   const conversation = startConversation();
   for (const [index, text] of jsonl.trimEnd().split("\n").entries()) {

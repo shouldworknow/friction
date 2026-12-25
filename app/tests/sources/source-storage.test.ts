@@ -3,6 +3,7 @@ import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inspect } from "node:util";
+import { PermissionRefused } from "@friction/access/core";
 import { developer } from "@friction/access/testing";
 import { removeSource } from "@friction/sources";
 import type { RedactedRecord } from "@friction/sources/core";
@@ -352,7 +353,7 @@ test("permission to read Sources doesn't allow removing them", async () => {
         recordCount: 2,
       }),
     ),
-  ).rejects.toMatch(/authorization/i);
+  ).rejects.toBeInstanceOf(PermissionRefused);
 
   expect(await workspace.listSources()).toEqual([source]);
 });

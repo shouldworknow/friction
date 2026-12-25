@@ -2,13 +2,12 @@ import { constants as limits } from "node:buffer";
 import { constants, open } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import * as Schema from "effect/Schema";
+import { SessionRefused } from "../core/errors.ts";
 
 /** `agentHome` is the directory where the coding agent keeps its sessions. */
 export type TranscriptSelection =
   | { type: "session"; sessionId: string; agentHome: string }
   | { type: "file"; path: string };
-
-export class SelectionError extends Error {}
 
 async function readRegularFile(agent: string, path: string) {
   try {
@@ -21,13 +20,13 @@ async function readRegularFile(agent: string, path: string) {
     if (!details.isFile()) throw new Error();
     // Node can't hold a longer transcript as one string.
     if (details.size > limits.MAX_STRING_LENGTH)
-      throw new SelectionError(`This ${agent} transcript is too large to import.`);
+      throw new SessionRefused({ message: `This ${agent} transcript is too large to import.` });
     return await file.readFile();
   } catch (error) {
-    if (error instanceof SelectionError) throw error;
-    throw new SelectionError(
-      `Provide an absolute path to a readable, regular ${agent} transcript file.`,
-    );
+    if (error instanceof SessionRefused) throw error;
+    throw new SessionRefused({
+      message: `Provide an absolute path to a readable, regular ${agent} transcript file.`,
+    });
   }
 }
 
@@ -36,7 +35,7 @@ export async function readTranscriptFile(agent: string, path: string) {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {
-    throw new SelectionError(`Expected a UTF-8 ${agent} transcript.`);
+    throw new SessionRefused({ message: `Expected a UTF-8 ${agent} transcript.` });
   }
 }
 
@@ -48,17 +47,22 @@ export async function findTranscript(
   sessionId: string,
   list: (id: string) => Promise<string[]>,
 ) {
-  if (!isUUID(sessionId)) throw new SelectionError(`Provide the full ${agent} session UUID.`);
+  if (!isUUID(sessionId))
+    throw new SessionRefused({ message: `Provide the full ${agent} session UUID.` });
   const paths = await list(sessionId.toLowerCase()).catch((error: unknown) => {
     if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
-    throw new SelectionError(`Cannot search ${agent} sessions. Provide a transcript path.`);
+    throw new SessionRefused({
+      message: `Cannot search ${agent} sessions. Provide a transcript path.`,
+    });
   });
   const [path] = paths;
   if (!path)
-    throw new SelectionError(`No matching ${agent} session found. Provide a transcript path.`);
+    throw new SessionRefused({
+      message: `No matching ${agent} session found. Provide a transcript path.`,
+    });
   if (paths.length > 1)
-    throw new SelectionError(
-      `Multiple matching ${agent} sessions found. Provide a transcript path.`,
-    );
+    throw new SessionRefused({
+      message: `Multiple matching ${agent} sessions found. Provide a transcript path.`,
+    });
   return path;
 }
