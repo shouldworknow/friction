@@ -40,7 +40,7 @@ test("a caller can't add its own Records to a preview", async () => {
   project.write(transcript("First"));
 
   await expect(server.send({ ...project.previewRequest, records: [] })).rejects.toMatch(
-    /Invalid Workspace operation/,
+    /Could not read the request/,
   );
 });
 
@@ -54,7 +54,7 @@ test.for([
   const { previewId } = await project.review(transcript("password=private-secret"));
 
   await expect(server.send({ ...request, previewId })).rejects.toMatch(
-    /Invalid Workspace operation/,
+    /Could not read the request/,
   );
 });
 

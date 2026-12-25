@@ -235,14 +235,14 @@ test.for([
   await using server = await answering(body);
 
   await expect(server.run("workspace", "link", "Harbor")).rejects.toContain(
-    "Invalid Workspace response",
+    "Could not read the response",
   );
 });
 
 test("listing Workspaces doesn't accept a single one as the response", async () => {
   await using server = await answering(workspace);
 
-  await expect(server.run("workspace", "list")).rejects.toContain("Invalid Workspace response");
+  await expect(server.run("workspace", "list")).rejects.toContain("Could not read the response");
 });
 
 test("an empty list of Workspaces says so", async () => {

@@ -66,6 +66,9 @@ function refuse(status: number, error: unknown) {
   return Response.jsonUnsafe({ error }, { status });
 }
 
+const unreadable =
+  "Could not read the request. Friction and the CLI may be different versions. Restart the server and retry.";
+
 function readBody<Input>(schema: Schema.ConstraintDecoder<Input>) {
   return HttpServerRequest.schemaBodyJson(schema, { onExcessProperty: "error" }).pipe(
     Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.kilobytes(16)),
@@ -85,7 +88,7 @@ function developerRoute<Input>(
   ) {
     if (headers["content-type"] !== "application/json") return refuse(415, "Expected JSON.");
     const input = yield* readBody(schema);
-    if (Option.isNone(input)) return refuse(400, "Invalid Workspace operation.");
+    if (Option.isNone(input)) return refuse(400, unreadable);
 
     return yield* handle(input.value, developer).pipe(
       Effect.provideService(SqlClient.SqlClient, sql),

@@ -232,3 +232,14 @@ test("saving from the end of the review reports how many Records were saved", as
 
   expect(output()).toContain("Saved 10");
 });
+
+test.for([
+  { command: importSession, replies: [{}] },
+  { command: ["sources", "list"], replies: [{}] },
+  { command: ["sources", "show", id], replies: [{}] },
+  { command: ["sources", "show", id], replies: [details, {}] },
+])("an unreadable reply to $command points to the server's version", async (example) => {
+  const { error } = await run(example.command, example.replies);
+
+  expect(error()).toMatch(/different versions.*Restart the server/s);
+});

@@ -1,6 +1,5 @@
-import type { RedactedRecord } from "@friction/sources/core";
+import { failedPayload, type RedactedRecord } from "@friction/sources/core";
 import { Match, Struct } from "effect";
-import { parseLosslessJson } from "../../core/json.ts";
 import { redactSession, type Detect, type DisclosureCheck } from "../redaction/index.ts";
 import type { Input } from "../redaction/record-fields.ts";
 import { limitedPayload, message, type CapturedRecord } from "./content.ts";
@@ -89,10 +88,7 @@ function storedMessage<Message extends { text: string; originalBytes: number }>(
 
 function feedbackPayload(resultJson?: string, errorJson?: string) {
   if (resultJson !== undefined && errorJson !== undefined)
-    return JSON.stringify({
-      result: parseLosslessJson(resultJson),
-      error: parseLosslessJson(errorJson),
-    });
+    return failedPayload(resultJson, errorJson);
 
   const payloadJson = resultJson ?? errorJson;
   if (payloadJson === undefined) throw new Error("Missing result or error in Feedback");

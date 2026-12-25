@@ -35,7 +35,7 @@ test("a value that nothing identifies as a credential is saved without a warning
   const [message] = await importSession(firstTurn, disclosure);
 
   expect(message).toMatchObject({ text: echo });
-  expect(await disclosure.matches(echo, false)).toBe(false);
+  expect(await disclosure.matches(echo)).toBe(false);
 });
 
 test("a credential that a later turn reveals is masked in earlier Records and reported as disclosed", async () => {
@@ -53,7 +53,7 @@ test("a credential that a later turn reveals is masked in earlier Records and re
     { text: 'curl -H "X-API-Key: [REDACTED]" https://example.invalid' },
     { text: "Done" },
   ]);
-  expect(await disclosure.matches(echo, false)).toBe(true);
+  expect(await disclosure.matches(echo)).toBe(true);
 });
 
 test("sessions read at the same time don't share their credentials", async () => {

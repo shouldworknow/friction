@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect";
 import { cliCommand, parseOptions, type CliSettings } from "../commands.ts";
-import { developerRequest } from "../developer-client.ts";
+import { developerRequest, readResponse } from "../developer-client.ts";
 import { lines, text } from "../output.ts";
 import { type Operation, path, Workspace, WorkspaceFailure, Workspaces } from "./contract.ts";
 import { identifyProject } from "./project.ts";
@@ -64,12 +64,6 @@ export function workspaceRecovery(error: typeof WorkspaceFailure.Type, settings:
   ]);
 }
 
-function decodeResponse<A>(schema: Schema.Decoder<A>, response: unknown) {
-  return Schema.decodeUnknownEffect(schema)(response).pipe(
-    Effect.mapError(() => "Invalid Workspace response from Friction."),
-  );
-}
-
 function describe({ name, id }: typeof Workspace.Type) {
   return text`${name}\t${id}`;
 }
@@ -96,6 +90,6 @@ export const workspaceCommand = Effect.fn(function* (
   const response = yield* developerRequest(settings, path, request, WorkspaceFailure).pipe(
     Effect.mapError((error) => workspaceRecovery(error, settings)),
   );
-  if (request.action === "list") return list(yield* decodeResponse(Workspaces, response), settings);
-  return describe(yield* decodeResponse(Workspace, response));
+  if (request.action === "list") return list(yield* readResponse(Workspaces, response), settings);
+  return describe(yield* readResponse(Workspace, response));
 });

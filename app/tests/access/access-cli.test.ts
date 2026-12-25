@@ -150,7 +150,7 @@ test("an invalid response is reported", async () => {
   await using api = await openApi();
   api.respond({ workspace: { id: "broken", name: "Team" }, grants: [], changed: false });
 
-  await expect(api.run("access", "list")).rejects.toContain("Invalid access response");
+  await expect(api.run("access", "list")).rejects.toContain("Could not read the response");
 });
 
 test("a rejected developer credential is reported", async () => {
