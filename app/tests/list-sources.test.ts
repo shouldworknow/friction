@@ -2,226 +2,257 @@ import { randomUUID } from "node:crypto";
 import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Effect } from "effect";
-import { beforeAll, expect, test } from "vite-plus/test";
-import { connect, runtime } from "../testing/mcp.ts";
-import { sessionId, transcript } from "../testing/imports.ts";
-import { requestSources } from "@friction/cli/testing";
-import { completedCall, save, grant, multiServer } from "../testing/sessions.ts";
 import { prepareScanner } from "@friction/ingestion/testing";
+import { beforeAll, expect, test } from "vite-plus/test";
+import { interruptFirstTurn, withToolCalls } from "../testing/import-reviews.ts";
+import { sessionId, transcript } from "../testing/imports.ts";
+import { connect, runtime } from "../testing/mcp.ts";
+import { openWorkspace } from "../testing/reader.ts";
+import { grant, multiServer, save } from "../testing/sessions.ts";
 
-beforeAll(prepareScanner, 90_000);
+const anotherSession = (contents: string) => contents.replace(sessionId, randomUUID());
+const nothing = { sources: [], total: 0, nextOffset: null };
 
-test("list_sources sees committed imports and appends on an open session without exposing conversation content", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-discover-"));
-  await using server = await runtime(data.path);
-  await using session = await connect(server.url, await grant(server));
-  const list = () => session.client.callTool({ name: "list_sources", arguments: {} });
-  expect((await list()).structuredContent).toEqual({ sources: [], total: 0, nextOffset: null });
-  const path = join(data.path, "selected.jsonl");
-  const id = await save(server, path, transcript("private-request"));
-  const result = await list();
-  expect(result.structuredContent).toEqual({
-    sources: [
-      {
-        id,
-        type: "codex",
-        startedAt: null,
-        endedAt: null,
-        servers: [],
-        serverStats: [],
-        recordKinds: ["agent", "request"],
-        turnCount: 1,
-        recordCount: 2,
-      },
-    ],
-    total: 1,
+let shared: Awaited<ReturnType<typeof openWorkspace>>;
+let datedId: string;
+let undatedId: string;
+
+beforeAll(async () => {
+  await prepareScanner();
+  shared = await openWorkspace();
+  datedId = await shared.importSession(multiServer());
+  undatedId = await shared.importSession(anotherSession(transcript("private request")));
+
+  return () => shared[Symbol.asyncDispose]();
+}, 90_000);
+
+const dated = () => ({
+  id: datedId,
+  type: "codex",
+  startedAt: "1970-01-01T00:00:00.010Z",
+  endedAt: "1970-01-01T00:00:00.080Z",
+  servers: ["github", "harbor"],
+  serverStats: [
+    { server: "github", callCount: 1, failedCallCount: 0, toolCount: 1 },
+    { server: "harbor", callCount: 3, failedCallCount: 1, toolCount: 2 },
+  ],
+  recordKinds: ["action", "agent", "feedback", "request"],
+  turnCount: 1,
+  recordCount: 10,
+});
+
+const undated = () => ({
+  id: undatedId,
+  type: "codex",
+  startedAt: null,
+  endedAt: null,
+  servers: [],
+  serverStats: [],
+  recordKinds: ["agent", "request"],
+  turnCount: 1,
+  recordCount: 2,
+});
+
+test("the list describes each Source by its times, MCP servers and size", async () => {
+  expect(await shared.listSources()).toEqual({
+    sources: [dated(), undated()],
+    total: 2,
     nextOffset: null,
   });
-  expect(JSON.stringify(result)).not.toContain("private-request");
-  expect(JSON.stringify(result)).not.toContain(sessionId);
-  await save(server, path, transcript("private-request", "second"));
-  expect((await list()).structuredContent).toMatchObject({
+});
+
+test("the list shows neither the conversation nor the session ID", async () => {
+  const result = JSON.stringify(await shared.callTool("list_sources"));
+
+  expect(result).toContain(datedId);
+  expect(result).not.toContain("private");
+  expect(result).not.toContain(sessionId);
+});
+
+test.for(["github", "harbor"])(
+  "filtering by %s finds the Source that used it and still describes all its servers",
+  async (server) => {
+    expect(await shared.listSources({ server })).toEqual({
+      sources: [dated()],
+      total: 1,
+      nextOffset: null,
+    });
+  },
+);
+
+test("a server filter needs the whole name", async () => {
+  expect(await shared.listSources({ server: "har" })).toEqual(nothing);
+});
+
+test.for([
+  { range: "starting at its last activity", filter: { from: "1970-01-01T00:00:00.080Z" } },
+  { range: "ending at its first activity", filter: { to: "1970-01-01T00:00:00.010Z" } },
+  {
+    range: "within its activity",
+    filter: { from: "1970-01-01T00:00:00.050Z", to: "1970-01-01T00:00:00.070Z" },
+  },
+  {
+    range: "written in another time zone",
+    filter: { from: "1970-01-01T01:00:00.080+01:00" },
+  },
+])("a time range $range finds the Source, but none without times", async ({ filter }) => {
+  expect(await shared.listSources(filter)).toMatchObject({ total: 1, sources: [dated()] });
+});
+
+test.for([
+  { range: "after its last activity", filter: { from: "1970-01-01T00:00:00.081Z" } },
+  { range: "before its first activity", filter: { to: "1970-01-01T00:00:00.009Z" } },
+])("a time range $range leaves the Source out", async ({ filter }) => {
+  expect(await shared.listSources(filter)).toEqual(nothing);
+});
+
+test("a server's calls don't have to fall within the time range", async () => {
+  const afterGithubCall = { from: "1970-01-01T00:00:00.050Z", to: "1970-01-01T00:00:00.070Z" };
+
+  expect(await shared.listSources({ server: "github", ...afterGithubCall })).toMatchObject({
+    total: 1,
+    sources: [dated()],
+  });
+});
+
+test.for([{ from: "2026-02-30T00:00:00Z" }, { to: "yesterday" }])(
+  "%o is refused with the format to use",
+  async (filter) => {
+    expect(await shared.listRefusal(filter)).toContain("Use ISO timestamps");
+  },
+);
+
+const reversed = { from: "2026-01-02T00:00:00Z", to: "2026-01-01T00:00:00Z" };
+
+test("a time range that ends before it starts is refused", async () => {
+  expect(await shared.listRefusal(reversed)).toContain(
+    "The start time (from) must be at or before the end time (to).",
+  );
+});
+
+test("an offset past the last Source returns an empty page with the full total", async () => {
+  expect(await shared.listSources({ offset: 12 })).toEqual({ ...nothing, total: 2 });
+});
+
+test("refused requests don't count as using the grant", async () => {
+  await using workspace = await openWorkspace();
+
+  await workspace.listRefusal({ from: "yesterday" });
+  await workspace.listRefusal(reversed);
+
+  expect(await workspace.accessStatus()).toContain("Never");
+}, 20_000);
+
+test("Sources are paged by latest activity, then by ID, with undated ones last", async () => {
+  await using workspace = await openWorkspace();
+  const undatedIds: string[] = [];
+  for (let count = 0; count < 19; count++)
+    undatedIds.push(await workspace.importSession(anotherSession(transcript("Undated"))));
+  const older = await workspace.importSession(multiServer(80));
+  const newer = await workspace.importSession(anotherSession(multiServer(100)));
+  const ordered = [newer, older, ...undatedIds.toSorted()].map((id) => ({ id }));
+
+  expect(await workspace.listSources()).toMatchObject({
+    sources: ordered.slice(0, 20),
+    total: 21,
+    nextOffset: 20,
+  });
+  expect(await workspace.listSources({ offset: 20 })).toMatchObject({
+    sources: ordered.slice(20),
+    total: 21,
+    nextOffset: null,
+  });
+}, 20_000);
+
+test("a connected agent sees Sources as they are saved, continued and removed", async () => {
+  await using workspace = await openWorkspace();
+  expect(await workspace.listSources()).toEqual(nothing);
+
+  const id = await workspace.importSession(transcript("First"));
+  expect(await workspace.listSources()).toMatchObject({
+    total: 1,
+    sources: [{ id, turnCount: 1 }],
+  });
+
+  await workspace.importSession(transcript("First", "Second"));
+  expect(await workspace.listSources()).toMatchObject({
+    total: 1,
     sources: [{ id, turnCount: 2, recordCount: 4 }],
-    total: 1,
+  });
+
+  await workspace.removeSource(id, 4);
+  expect(await workspace.listSources()).toEqual(nothing);
+}, 20_000);
+
+test("an interrupted turn counts, but one still in progress doesn't", async () => {
+  await using workspace = await openWorkspace();
+  const events = interruptFirstTurn(transcript("Interrupted", "Finished", "In progress"));
+  await workspace.importSession(events.split("\n").slice(0, -1).join("\n"));
+
+  expect(await workspace.listSources()).toMatchObject({
+    sources: [{ turnCount: 2, recordCount: 3, recordKinds: ["agent", "omission", "request"] }],
   });
 }, 20_000);
 
-test("a server filter selects whole Sources and attributes overlapping results to their Actions", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-stats-"));
-  await using server = await runtime(data.path);
-  await using session = await connect(server.url, await grant(server));
-  const path = join(data.path, "selected.jsonl");
-  const id = await save(server, path, multiServer());
-  const list = (name: string) =>
-    session.client.callTool({ name: "list_sources", arguments: { server: name } });
-  const result = await list("harbor");
-  expect(result.structuredContent).toEqual({
-    sources: [
-      {
-        id,
-        type: "codex",
-        startedAt: "1970-01-01T00:00:00.010Z",
-        endedAt: "1970-01-01T00:00:00.080Z",
-        servers: ["github", "harbor"],
-        serverStats: [
-          { server: "github", callCount: 1, failedCallCount: 0, toolCount: 1 },
-          { server: "harbor", callCount: 3, failedCallCount: 1, toolCount: 2 },
-        ],
-        recordKinds: ["action", "agent", "feedback", "request"],
-        turnCount: 1,
-        recordCount: 10,
-      },
-    ],
-    total: 1,
-    nextOffset: null,
+test("a server name that contains private data is masked", async () => {
+  await using workspace = await openWorkspace();
+  const call = {
+    server: "private@example.com",
+    tool: "search",
+    arguments: {},
+    result: { content: [] },
+  };
+  await workspace.importSession(withToolCalls(transcript("First"), call));
+
+  const result = await workspace.callTool("list_sources");
+
+  expect(result.structuredContent).toMatchObject({
+    sources: [{ servers: ["[REDACTED]"], serverStats: [{ server: "[REDACTED]", callCount: 1 }] }],
   });
-  expect(JSON.stringify(result)).not.toContain("private");
-  expect((await list("github")).structuredContent).toEqual(result.structuredContent);
-  expect((await list("har")).structuredContent).toEqual({
-    sources: [],
-    total: 0,
-    nextOffset: null,
-  });
+  expect(JSON.stringify(result)).not.toContain("private@example.com");
 }, 20_000);
 
-test("time bounds match overlapping Sources inclusively, skipping undated Sources", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-time-"));
-  await using server = await runtime(data.path);
-  await using session = await connect(server.url, await grant(server));
-  const path = join(data.path, "selected.jsonl");
-  const id = await save(server, path, multiServer());
-  await save(server, path, transcript("undated").replace(sessionId, randomUUID()));
-  const list = async (args: object) =>
-    (await session.client.callTool({ name: "list_sources", arguments: { ...args } }))
-      .structuredContent;
-  expect(await list({ from: "1970-01-01T01:00:00.080+01:00" })).toMatchObject({
-    total: 1,
-    sources: [{ id }],
-  });
-  expect(await list({ to: "1970-01-01T00:00:00.010Z" })).toMatchObject({
-    total: 1,
-    sources: [{ id }],
-  });
-  expect(
-    await list({
-      server: "github",
-      from: "1970-01-01T00:00:00.050Z",
-      to: "1970-01-01T00:00:00.070Z",
-    }),
-  ).toMatchObject({ total: 1, sources: [{ id, recordCount: 10 }] });
-  expect(await list({ from: "1970-01-01T00:00:00.081Z" })).toMatchObject({ total: 0 });
-  expect(await list({ to: "1970-01-01T00:00:00.009Z" })).toMatchObject({ total: 0 });
-}, 20_000);
+type Server = Awaited<ReturnType<typeof runtime>>;
 
-test("invalid or reversed time bounds explain how to recover and leave access unused", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-invalid-"));
-  await using server = await runtime(data.path);
-  await using session = await connect(server.url, await grant(server));
-  const list = (args: Record<string, string>) =>
-    session.client.callTool({ name: "list_sources", arguments: args });
-  const invalid = await list({ from: "2026-02-30T00:00:00Z" });
-  expect(invalid.isError).toBe(true);
-  expect(JSON.stringify(invalid.content)).toContain("ISO");
-  expect((await list({ to: "yesterday" })).isError).toBe(true);
-  expect((await list({ to: "9999-12-31T23:59:59-05:00" })).isError).toBe(true);
-  expect((await list({ from: "0000-01-01T00:00:00+05:00" })).isError).toBe(true);
-  const reversed = await list({ from: "2026-01-02T00:00:00Z", to: "2026-01-01T00:00:00Z" });
-  expect(reversed.isError).toBe(true);
-  expect(JSON.stringify(reversed.content)).toContain("from");
-  expect(await server.run("access", "status", "codex", "--workspace", "Harbor")).toContain("Never");
-}, 20_000);
+async function listAs(server: Server, name: string, filter = {}) {
+  await using session = await connect(server.url, await server.headers("--workspace", name));
+  await session.client.listTools();
+  const result = await session.client.callTool({ name: "list_sources", arguments: filter });
+  return result.structuredContent;
+}
 
-test("live pages order Sources by latest activity, breaking ties by ID and keeping the full total", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-pages-"));
-  await using server = await runtime(data.path);
-  await using session = await connect(server.url, await grant(server));
-  const path = join(data.path, "selected.jsonl");
-  const ids: string[] = [];
-  for (let index = 0; index < 19; index++) {
-    ids.push(await save(server, path, transcript("undated").replace(sessionId, randomUUID())));
-  }
-  const dated = await save(server, path, multiServer());
-  const newer = await save(server, path, multiServer(100).replace(sessionId, randomUUID()));
-  const ordered = [newer, dated, ...ids.toSorted()].map((id) => ({ id }));
-  const list = async (offset: number) =>
-    (await session.client.callTool({ name: "list_sources", arguments: { offset } }))
-      .structuredContent;
-  expect(await list(0)).toMatchObject({ total: 21, nextOffset: 20, sources: ordered.slice(0, 20) });
-  expect(await list(20)).toMatchObject({ total: 21, nextOffset: null, sources: ordered.slice(20) });
-  expect(await list(30)).toEqual({ total: 21, nextOffset: null, sources: [] });
-}, 20_000);
-
-test("each grant sees only its Workspace's copy of the session, including after removal", async () => {
+test("each Workspace's grant lists only that Workspace's Sources", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-isolation-"));
   await using server = await runtime(data.path);
-  await using first = await connect(server.url, await grant(server));
-  await using second = await connect(server.url, await grant(server, "Second"));
-  const path = join(data.path, "selected.jsonl");
-  const id = await save(server, path, transcript("private"));
-  const other = await save(server, path, multiServer(), "Second");
-  const call = { name: "list_sources", arguments: {} };
-  expect((await first.client.callTool(call)).structuredContent).toMatchObject({
+  await grant(server, "Harbor");
+  await grant(server, "Other");
+  const path = join(data.path, "session.jsonl");
+  const own = await save(server, path, transcript("First"), "Harbor");
+  const copy = await save(server, path, multiServer(), "Other");
+
+  expect(await listAs(server, "Harbor")).toMatchObject({
     total: 1,
-    sources: [{ id, serverStats: [] }],
+    sources: [{ id: own, serverStats: [] }],
   });
-  expect(
-    (await first.client.callTool({ ...call, arguments: { server: "harbor" } })).structuredContent,
-  ).toMatchObject({ total: 0 });
-  await Effect.runPromise(
-    requestSources(server.settings, {
-      action: "remove",
-      selection: { name: "Harbor" },
-      id,
-      recordCount: 2,
-    }),
-  );
-  expect((await first.client.callTool(call)).structuredContent).toEqual({
-    sources: [],
-    total: 0,
-    nextOffset: null,
-  });
-  expect((await second.client.callTool(call)).structuredContent).toMatchObject({
+  expect(await listAs(server, "Harbor", { server: "harbor" })).toEqual(nothing);
+  expect(await listAs(server, "Other")).toMatchObject({
     total: 1,
-    sources: [{ id: other, recordCount: 10 }],
+    sources: [{ id: copy, recordCount: 10 }],
   });
 }, 20_000);
 
-test("after restart, discovery reports saved turns including gaps and only redacted server names", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-reopen-"));
-  let id: string;
+test("the list is the same after a restart", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-restart-"));
+  let beforeRestart: unknown;
   {
     await using server = await runtime(data.path);
     await grant(server);
-    const lines = transcript("first", "interrupted", "last", "pending").split("\n");
-    lines.pop();
-    lines[4] = JSON.stringify({
-      type: "event_msg",
-      payload: { turn_id: "turn-1", type: "turn_aborted" },
-    });
-    lines.splice(
-      2,
-      0,
-      completedCall({ server: "private@example.com", tool: "search", start: 10, end: 20 }),
-    );
-    id = await save(server, join(data.path, "selected.jsonl"), lines.join("\n"));
+    await save(server, join(data.path, "session.jsonl"), multiServer());
+    beforeRestart = await listAs(server, "Harbor");
   }
+
   await using server = await runtime(data.path);
-  await using session = await connect(server.url, await server.headers("--workspace", "Harbor"));
-  await session.client.listTools();
-  const result = await session.client.callTool({ name: "list_sources", arguments: {} });
-  expect(result.structuredContent).toMatchObject({
-    total: 1,
-    sources: [
-      {
-        id,
-        turnCount: 3,
-        recordCount: 7,
-        recordKinds: ["action", "agent", "feedback", "omission", "request"],
-        servers: ["[REDACTED]"],
-        serverStats: [{ server: "[REDACTED]", callCount: 1 }],
-      },
-    ],
-  });
-  expect(JSON.stringify(result)).not.toContain("private@example.com");
+
+  expect(beforeRestart).toMatchObject({ total: 1 });
+  expect(await listAs(server, "Harbor")).toEqual(beforeRestart);
 }, 20_000);

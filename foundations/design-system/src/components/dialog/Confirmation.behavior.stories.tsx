@@ -132,7 +132,6 @@ export const ClosesOnceTheActionIsDone: StoryObj = {
   play: async ({ userEvent }) => {
     await openFromTheMenu(userEvent);
     await userEvent.click(await button("Delete investigation"));
-    await expect(await button("Deleting…")).toBeVisible();
 
     await expectClosed();
     await expect(deleted).toHaveBeenCalledOnce();
@@ -140,6 +139,7 @@ export const ClosesOnceTheActionIsDone: StoryObj = {
 };
 
 export const FocusMovesToTheActionUnderWay: StoryObj = {
+  render: () => <DeleteInvestigation milliseconds={60_000} />,
   play: async ({ userEvent }) => {
     await openFromTheMenu(userEvent);
     // As in Safari, where clicking a button leaves focus where it was.

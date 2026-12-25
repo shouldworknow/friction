@@ -20,7 +20,8 @@ const lockDestination = Effect.fn(function* (
   const workspaceId = yield* requireDeveloper(permission, "ingestion.importCodex");
   const destination = yield* lockSelectedWorkspace(workspaceId, selection);
   if (!destination) return yield* Effect.fail(stale);
-  return destination;
+  // The lock confirmed that this is the selected Workspace's own ID.
+  return { workspaceId, ...destination };
 });
 
 export const previewSource = Effect.fn(function* (
@@ -34,8 +35,8 @@ export const previewSource = Effect.fn(function* (
   const client = yield* SqlClient.SqlClient;
   return yield* client.withTransaction(
     Effect.gen(function* () {
-      const { workspace, lockAccess } = yield* lockDestination(permission, selection);
-      const { change, disclosureRefs } = yield* compareSource(workspace.id, session, matches);
+      const { workspaceId, workspace, lockAccess } = yield* lockDestination(permission, selection);
+      const { change, disclosureRefs } = yield* compareSource(workspaceId, session, matches);
       const destination = yield* lockAccess;
       return {
         workspace,
@@ -60,13 +61,12 @@ export const confirmSource = Effect.fn(function* (
   const client = yield* SqlClient.SqlClient;
   return yield* client.withTransaction(
     Effect.gen(function* () {
-      const { lockAccess } = yield* lockDestination(permission, selection);
+      const { workspaceId, lockAccess } = yield* lockDestination(permission, selection);
       const current = yield* lockAccess;
       if (!isDeepStrictEqual(current, destination)) return yield* Effect.fail(stale);
-      const { id } = current.workspace;
-      const { change: rechecked } = yield* compareSource(id, session);
+      const { change: rechecked } = yield* compareSource(workspaceId, session);
       if (!isDeepStrictEqual(rechecked, change)) return yield* Effect.fail(stale);
-      return yield* save(id, session, rechecked);
+      return yield* save(workspaceId, session, rechecked);
     }),
   );
 });

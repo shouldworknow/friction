@@ -1,5 +1,6 @@
 import { expect, test } from "vite-plus/test";
-import { request, readTrial } from "./codex.ts";
+import { codex } from "./codex.ts";
+import { request } from "./investigator.ts";
 import type { Workspace } from "./workspace.ts";
 
 const workspace: Workspace = {
@@ -18,7 +19,7 @@ const workspace: Workspace = {
 };
 test("the conditions expose only the selected evidence interface and instructions", () => {
   const calls = (["transcript", "files", "mcp", "skill"] as const).map((condition) =>
-    request(condition, "How did it go?", workspace),
+    request(codex, condition, "How did it go?", workspace),
   );
   expect(calls.map((c) => c.prompt.includes(workspace.skill))).toEqual([false, false, false, true]);
   expect(calls.map((c) => c.prompt.includes("Find my ticket."))).toEqual([
@@ -42,12 +43,14 @@ test("the conditions expose only the selected evidence interface and instruction
 });
 
 test("incomplete Codex output and unrelated tools cannot produce trials", () => {
-  expect(() => readTrial("", "transcript")).toThrow(SyntaxError);
+  expect(() => codex.readTrial("", "transcript")).toThrow(SyntaxError);
   const events = [
     { type: "item.completed", item: { type: "command_execution" } },
     { type: "turn.completed", usage: { input_tokens: 4, output_tokens: 5 } },
   ];
-  expect(() => readTrial(events.map((x) => JSON.stringify(x)).join("\n"), "mcp")).toThrow(/tool/);
+  expect(() => codex.readTrial(events.map((x) => JSON.stringify(x)).join("\n"), "mcp")).toThrow(
+    /tool/,
+  );
 });
 
 test("a progress update followed by a tool call is not a final answer", () => {
@@ -65,7 +68,9 @@ test("a progress update followed by a tool call is not a final answer", () => {
     },
     { type: "turn.completed", usage: { input_tokens: 4, output_tokens: 5 } },
   ];
-  expect(() => readTrial(events.map((x) => JSON.stringify(x)).join("\n"), "mcp")).toThrow(/answer/);
+  expect(() => codex.readTrial(events.map((x) => JSON.stringify(x)).join("\n"), "mcp")).toThrow(
+    /answer/,
+  );
 });
 
 const events = (item: object) =>
@@ -83,10 +88,10 @@ test("only files trials accept shell commands and retain no command output", () 
     status: "completed",
     aggregated_output: "private",
   });
-  expect(readTrial(shell, "files").calls).toEqual([
+  expect(codex.readTrial(shell, "files").calls).toEqual([
     { tool: "shell", arguments: { command: "rg ticket" }, status: "completed" },
   ]);
-  expect(() => readTrial(shell, "skill")).toThrow(/tool/);
+  expect(() => codex.readTrial(shell, "skill")).toThrow(/tool/);
   const mcp = events({
     type: "mcp_tool_call",
     server: "friction",
@@ -94,7 +99,7 @@ test("only files trials accept shell commands and retain no command output", () 
     status: "completed",
     arguments: {},
   });
-  expect(() => readTrial(mcp, "files")).toThrow(/tool/);
+  expect(() => codex.readTrial(mcp, "files")).toThrow(/tool/);
 });
 
 test.each([
@@ -110,7 +115,7 @@ test.each([
     arguments: {},
     ...failure,
   });
-  const { calls } = readTrial(response, "mcp");
+  const { calls } = codex.readTrial(response, "mcp");
   expect(calls[0]?.status).toBe("failed");
   expect(JSON.stringify(calls)).not.toContain("private");
 });

@@ -7,6 +7,7 @@ import {
 import { lockSelection } from "@friction/workspaces/locks";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
+import type { SourceId } from "../core/source.ts";
 import { SqlClient } from "effect/sql";
 import { query } from "../persistence/query.ts";
 import { discover, loadCatalog, summaries, type DiscoveryFilter } from "../persistence/catalog.ts";
@@ -25,7 +26,7 @@ export function discoverSources(
 
 export const sourceCatalog = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.list">,
-  id?: string,
+  id?: SourceId,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.list");
   return yield* loadCatalog(workspaceId, id);
@@ -35,7 +36,7 @@ export const sourceCatalog = Effect.fn(function* (
 // developer opened the Source so a concurrent append cannot extend the review.
 export const readSourcePage = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.read">,
-  id: string,
+  id: SourceId,
   position: number,
   through: number,
 ) {
@@ -52,7 +53,7 @@ export const readSourcePage = Effect.fn(function* (
 
 export const removeSource = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.remove">,
-  id: string,
+  id: SourceId,
   expected: { selection: WorkspaceSelection; recordCount: number },
 ) {
   const client = yield* SqlClient.SqlClient;

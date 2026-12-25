@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { promisify } from "node:util";
 import { Effect } from "effect";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { commandLine, executeCli } from "../entrypoints/cli.ts";
+import { commandLine, developmentServer, executeCli } from "../entrypoints/cli.ts";
 import { serverCredentials } from "../runtime/local/credentials.ts";
 import { listen } from "../testing/listen.ts";
 
@@ -113,7 +113,7 @@ test("serving with --dev points to the development server, even with invalid set
 test("the development server refuses arguments before reading its settings", async () => {
   vi.stubEnv("FRICTION_DEV_PORT", "-1");
 
-  expect(await Effect.runPromise(Effect.flip(commandLine(["init"], true)))).toContain(
+  await expect(Effect.runPromise(developmentServer(["init"]))).rejects.toContain(
     "without arguments",
   );
 });
@@ -121,7 +121,7 @@ test("the development server refuses arguments before reading its settings", asy
 test("the development server reports an invalid port", async () => {
   vi.stubEnv("FRICTION_DEV_PORT", "-1");
 
-  expect(await Effect.runPromise(Effect.flip(commandLine([], true)))).toContain("port");
+  await expect(Effect.runPromise(developmentServer([]))).rejects.toContain("port");
 });
 
 test("starting the development server with an invalid port prints one line and no database", () => {

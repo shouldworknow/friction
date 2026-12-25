@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
-import { conditions } from "./codex.ts";
+import { conditions } from "./investigator.ts";
 import { cases } from "./cases.ts";
 import { citations, packetId } from "./review.ts";
 

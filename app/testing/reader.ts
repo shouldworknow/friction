@@ -15,8 +15,14 @@ export async function openWorkspace() {
   await client.listTools();
   const opened = setup.move();
 
-  const call = (name: string, args: Record<string, unknown> = {}) =>
+  const callTool = (name: string, args: Record<string, unknown> = {}) =>
     client.callTool({ name, arguments: args });
+
+  async function refusalFrom(name: string, args: Record<string, unknown>) {
+    const { isError, content } = await callTool(name, args);
+    if (isError !== true) throw new Error(`Expected ${name} to be refused.`);
+    return JSON.stringify(content);
+  }
 
   const path = join(data.path, "session.jsonl");
 
@@ -37,14 +43,13 @@ export async function openWorkspace() {
         }),
       ),
     cli: server.run,
-    listSources: async () => (await call("list_sources")).structuredContent,
+    callTool,
+    listSources: async (filter?: Record<string, unknown>) =>
+      (await callTool("list_sources", filter)).structuredContent,
+    listRefusal: (filter: Record<string, unknown>) => refusalFrom("list_sources", filter),
     readRecords: async (filter: Record<string, unknown>) =>
-      (await call("read_records", filter)).structuredContent,
-    refusal: async (filter: Record<string, unknown>) => {
-      const { isError, content } = await call("read_records", filter);
-      if (isError !== true) throw new Error("Expected the read to be refused.");
-      return JSON.stringify(content);
-    },
+      (await callTool("read_records", filter)).structuredContent,
+    refusal: (filter: Record<string, unknown>) => refusalFrom("read_records", filter),
     accessStatus: () => server.run("access", "status", "codex", "--workspace", "Harbor"),
     [Symbol.asyncDispose]: () => opened.disposeAsync(),
   };

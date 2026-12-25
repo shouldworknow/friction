@@ -10,7 +10,7 @@ import {
   withTestPermissions,
 } from "@friction/access/testing";
 import { removeSource } from "@friction/sources";
-import type { RedactedRecord, SourceImport } from "@friction/sources/core";
+import type { RedactedRecord, SourceId, SourceImport } from "@friction/sources/core";
 import {
   confirmSource,
   importSource,
@@ -91,7 +91,7 @@ export async function openDatabase() {
       confirm: (preview: Parameters<typeof confirmSource>[1]) =>
         run(confirmSource(authorizeImport(), preview)),
       remove: (
-        source: { id: string; recordCount: number },
+        source: { id: SourceId; recordCount: number },
         selection: WorkspaceSelection = { type: "name", name },
       ) =>
         run(
@@ -101,7 +101,7 @@ export async function openDatabase() {
           }),
         ),
       listSources: () => run(listSources(id)),
-      readSource: (sourceId: string) => run(readSource(id, sourceId)),
+      readSource: (sourceId: SourceId) => run(readSource(id, sourceId)),
       readRecord: (ref: string) => run(readRecord(id, ref)),
       grantAccess: (client: string) => run(grantAccess(id, client, randomUUID())),
       revokeAccess: (client: string) => run(revokeAccess(id, client)),
