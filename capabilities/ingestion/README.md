@@ -1,6 +1,6 @@
 # Codex session ingestion
 
-Use [`openCodexImports`](index.ts) within a runtime scope. The [integration tests](../../app/tests/codex-import.test.ts) show how to preview a selected session and confirm a masked snapshot. For terminal usage, see [Try the local app](../../README.md#try-the-local-app).
+Use [`openCodexImports`](index.ts) within a runtime scope. The [integration tests](../../app/tests/imports/codex-import.test.ts) show how to preview a selected session and confirm a masked snapshot. For terminal usage, see [Try the local app](../../README.md#try-the-local-app).
 
 A developer selects one regular file by absolute path or a full session UUID. For a UUID, Ingestion looks for one matching rollout under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`) and checks the session header before projecting Records. A revert can leave several files for the same conversation. If more than one matches, select the intended file by path. No background collection runs.
 
@@ -22,4 +22,4 @@ Masking is best effort. Review the additions and the Workspace's active grants b
 
 Inspection returns only masked additions. An active preview expires after ten minutes of inactivity. Confirmation consumes it and asks [Sources](../../docs/engineering/codebase.md#workspace-data-and-access) to recheck the destination and saved history. Changes to the transcript after preview require another import.
 
-Run `vp test run capabilities/ingestion app/tests/codex-import.test.ts` to exercise masking and persistence. Use the [redaction benchmark](testing/redaction-benchmark/README.md) to inspect detection and Evidence preservation separately.
+Run `vp test run capabilities/ingestion app/tests/imports/codex-import.test.ts` to exercise masking and persistence. Use the [redaction benchmark](testing/redaction-benchmark/README.md) to inspect detection and Evidence preservation separately.

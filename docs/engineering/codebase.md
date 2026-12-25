@@ -18,6 +18,14 @@ Keep repository tooling in `tools/` and infrastructure as code in `infrastructur
 
 Start with one package per capability, and let one capability own each domain concept. Split a package only when dependencies, runtime constraints or build performance justify it.
 
+## Organize a directory
+
+- Keep a test beside the file it tests. Use a package's `tests/` only for behavior that crosses files, such as a CLI command that saves to the database.
+- When a directory covers several subjects, group it by subject, not by kind of file. A change to Sources then finds its CLI, MCP and storage tests in `app/tests/sources/`.
+- Keep helpers that several subjects share in the package's `testing/`.
+
+Split a directory when it mixes subjects, not because it has many files.
+
 ## Capability entry points
 
 Expose operations through `index.ts`. Add entry points only when another package needs them.
@@ -34,7 +42,7 @@ Operations coordinate work across persistence and external integrations. Keep th
 
 Some collaborators need narrower access. Only application assembly can choose credential verification through Access’s `./assembly`. Only Ingestion can submit reviewed imports through Sources’ `./changes`. Sources can lock a Workspace through Workspaces’ `./locks` entry point, and Workspaces can lock Access grants through Access’s `./locks` entry point. Keep these operations out of the general package exports, including indirect re-exports.
 
-Use `tests/` for behavior tests. See [working across module boundaries](development.md#work-across-module-boundaries) for the diagnostic commands and [the boundary policies](../../boundaries.config.ts) for exact import rules.
+See [working across module boundaries](development.md#work-across-module-boundaries) for the diagnostic commands and [the boundary policies](../../boundaries.config.ts) for exact import rules.
 
 ## Workspace data and access
 

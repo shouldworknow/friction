@@ -23,7 +23,7 @@ The report gives the redaction and Kingfisher versions, dataset revision and gen
 - With `--check`, a failed hard check sets exit status 1. Without it, a completed report exits with 0.
 - Invalid arguments or scanner failures exit with 2. The scanner must return both possible credential locations and redaction metadata for every unit. Either list may be empty. A missing list is a scanner failure.
 
-These checks measure the annotated examples. Run the [import and persistence tests](../../../../app/tests/codex-import.test.ts) separately with `vp test run app/tests/codex-import.test.ts`.
+These checks measure the annotated examples. Run the [import and persistence tests](../../../../app/tests/imports/codex-import.test.ts) separately with `vp test run app/tests/imports/codex-import.test.ts`.
 
 ## Reserve the holdout
 
