@@ -1,7 +1,7 @@
 import { join } from "node:path";
-import { cases } from "./cases.ts";
+import { cases } from "../cases/cases.ts";
 import { packet } from "./packet.ts";
-import { readCase, readRepeats, readTrialGroup, saveResult } from "./results.ts";
+import { readCase, readRepeats, readTrialGroup, saveResult } from "../results.ts";
 
 export function prepare(dir: string, caseId: string) {
   if (!cases.some(({ id }) => id === caseId)) throw new Error("Unknown case.");
@@ -17,7 +17,7 @@ export function prepare(dir: string, caseId: string) {
 if (import.meta.main) {
   const [dir, caseId] = process.argv.slice(2);
   if (!dir || !caseId) {
-    throw new Error("Usage: node evals/investigation/review.ts <run-directory> <case>");
+    throw new Error("Usage: node evals/investigation/review/review.ts <run-directory> <case>");
   }
   prepare(dir, caseId);
   console.log(join(dir, `${caseId}-blind.json`));

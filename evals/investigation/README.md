@@ -1,6 +1,6 @@
 # Evaluate an Investigation
 
-How well does a coding agent answer a developer’s question given different ways to inspect the same evidence? Each [case](cases.ts) contains synthetic Codex sessions, one question and separate reviewer expectations. Four fresh processes of one investigator, Codex or Claude Code, answer in parallel.
+How well does a coding agent answer a developer’s question given different ways to inspect the same evidence? Each [case](cases/cases.ts) contains synthetic Codex sessions, one question and separate reviewer expectations. Four fresh processes of one investigator, Codex or Claude Code, answer in parallel.
 
 | Condition  | How the investigator gets the same masked Records                                                                                          |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -13,7 +13,7 @@ Use files as the baseline for a coding agent that can search saved sessions. The
 
 Eight controlled cases include an exception across five Sources, a misleading success report, a later correction and a case where restraint is appropriate. For example, in `confidently-wrong` the receipt records 23 assignments and one pending approval. The agent reported all 24 assigned. The Records establish a misleading report. Whether the user missed the handoff remains unknown.
 
-Three [populations](populations.ts) of forty Sources each ask for what one reading rarely gets right. One hides three misleading reports among routine sessions and six harmless failures. One needs exact counts of sessions per route and of the calls a shorter route would have saved. One asks whether a warning changed the outcome when some agents had already acted before it arrived. Each population carries a checklist of the values and Sources a complete answer names. Its [tests](populations.test.ts) derive the same counts from the transcripts alone.
+Three [populations](cases/populations.ts) of forty Sources each ask for what one reading rarely gets right. One hides three misleading reports among routine sessions and six harmless failures. One needs exact counts of sessions per route and of the calls a shorter route would have saved. One asks whether a warning changed the outcome when some agents had already acted before it arrived. Each population carries a checklist of the values and Sources a complete answer names. Its [tests](cases/populations.test.ts) derive the same counts from the transcripts alone.
 
 ## Run the cases
 
@@ -33,7 +33,7 @@ node evals/investigation/cli.ts --case hidden-counterexample --live 1 --investig
 node evals/investigation/cli.ts --case count-across-sessions --live 2 --limit 300
 ```
 
-Codex investigates unless you pass `--investigator claude`. Use a signed-in CLI with the configured model and flags for [Codex](codex.ts) or [Claude Code](claude.ts). Compare conditions within one investigator. Answers from different investigators also differ in model, system prompt and tools.
+Codex investigates unless you pass `--investigator claude`. Use a signed-in CLI with the configured model and flags for [Codex](investigators/codex.ts) or [Claude Code](investigators/claude.ts). Compare conditions within one investigator. Answers from different investigators also differ in model, system prompt and tools.
 
 Use a clean profile for controlled comparisons. Only the files condition enables the shell. Only MCP conditions receive a temporary grant. The Codex runner disables user configuration, memories, apps, plugins, web search and delegation. The Claude runner ignores settings files, skills and other MCP servers and offers only the tools of its condition. Either shell can still read other files on the machine.
 
@@ -47,7 +47,7 @@ Set `dir` to the printed directory. Prepare each case once. This shuffles the an
 
 ```sh
 case_id=hidden-counterexample
-node evals/investigation/review.ts "$dir" "$case_id"
+node evals/investigation/review/review.ts "$dir" "$case_id"
 ```
 
 Give a reviewer **only** the printed `-blind.json` packet and the response format below. The reviewer should have no access to the run directory. The answers can still hint at how they were produced. Save the reply as `$dir/$case_id-review.json`.
@@ -59,9 +59,9 @@ Give a reviewer **only** the printed `-blind.json` packet and the response forma
 > Each preference needs the numeric `group`, an array of preferred `labels` from that group and a `reason`. List all tied choices or use an empty array for neither.
 
 ```sh
-node evals/investigation/report.ts "$dir" "$case_id"
+node evals/investigation/review/report.ts "$dir" "$case_id"
 # After reviewing all eleven cases
-node evals/investigation/report.ts "$dir" --all
+node evals/investigation/review/report.ts "$dir" --all
 ```
 
 The report checks packet identity, labels, excerpts and references. It counts distinct explicit `src_….R1` references per answer. Shorthand and intermediate Records in ranges require judgment. For a population it also shows how many checklist facts each answer states and how many checklist Sources it cites through a complete reference. This screens for omissions. An answer can state a value and still attach it to the wrong claim, so read the reviewer’s judgment beside it. Inspect the saved calls for failed retrievals and compare the answers with the Records. Counts of strong judgments, preferences, timings and token usage answer different questions. Input totals include cached tokens. For Claude they also include tokens written to the cache.

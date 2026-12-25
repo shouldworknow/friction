@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { Schema } from "effect";
 import { expect, test } from "vite-plus/test";
 import { claude } from "./claude.ts";
-import { conditions, type Condition } from "./conditions.ts";
+import { conditions, type Condition } from "../conditions.ts";
 
 const workspace = {
   url: "http://127.0.0.1:5555/mcp",
@@ -87,7 +87,7 @@ test("the shell can't read the repository, which holds the reviewer expectations
   const [hidden] = filesSandbox().filesystem.denyRead;
 
   expect(import.meta.dirname.startsWith(hidden)).toBe(true);
-  expect(existsSync(join(hidden, "evals/investigation/cases.ts"))).toBe(true);
+  expect(existsSync(join(hidden, "evals/investigation/cases/cases.ts"))).toBe(true);
 });
 
 test.each(["transcript", "mcp", "skill"] as const)(

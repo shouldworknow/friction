@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { Schema } from "effect";
-import { usesMcp, type Condition } from "./conditions.ts";
-import type { AnsweredTrial, SavedTrial } from "./results.ts";
-import type { Workspace } from "./workspace.ts";
+import { usesMcp, type Condition } from "../conditions.ts";
+import type { AnsweredTrial, SavedTrial } from "../results.ts";
+import type { Workspace } from "../workspace.ts";
 
 export type Investigator = {
   command: "codex" | "claude";

@@ -3,10 +3,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { assess } from "./assessment.ts";
-import { cases } from "./cases.ts";
-import { conditions } from "./conditions.ts";
+import { cases } from "../cases/cases.ts";
+import { conditions } from "../conditions.ts";
 import { readSuite, summarize } from "./report.ts";
-import { saveResult } from "./results.ts";
+import { saveResult } from "../results.ts";
 import { reviewedPacket } from "./testing.ts";
 
 const reviewed = reviewedPacket();

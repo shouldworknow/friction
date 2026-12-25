@@ -1,4 +1,4 @@
-import { conditions, type Condition } from "./conditions.ts";
+import { conditions, type Condition } from "../conditions.ts";
 import { packet } from "./packet.ts";
 
 const ref = "src_f05d53f2-4cfd-488e-b656-f5bce62e4e63.R1";

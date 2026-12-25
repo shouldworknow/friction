@@ -2,12 +2,12 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { resolveChecklist, type InvestigationCase } from "./case.ts";
-import { cases } from "./cases.ts";
-import { claude } from "./claude.ts";
-import { codex } from "./codex.ts";
+import { resolveChecklist, type InvestigationCase } from "./cases/case.ts";
+import { cases } from "./cases/cases.ts";
+import { claude } from "./investigators/claude.ts";
+import { codex } from "./investigators/codex.ts";
 import { conditions } from "./conditions.ts";
-import { investigate, type Investigator } from "./investigator.ts";
+import { investigate, type Investigator } from "./investigators/investigator.ts";
 import { saveResult, trialName, type SavedTrial } from "./results.ts";
 import { openWorkspace, type Workspace } from "./workspace.ts";
 

@@ -2,8 +2,8 @@ import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { conditions } from "./conditions.ts";
-import { saveResult, trialName } from "./results.ts";
+import { conditions } from "../conditions.ts";
+import { saveResult, trialName } from "../results.ts";
 import { prepare } from "./review.ts";
 
 test("an unknown case can't be prepared for review", () => {
