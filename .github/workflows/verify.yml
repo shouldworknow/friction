@@ -14,6 +14,10 @@ concurrency:
   group: verify-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
+env:
+  # Unchanged components keep the coverage their stories gave them.
+  WITHOUT_STORIES: --project=unit --coverage.exclude=foundations/design-system/**
+
 jobs:
   checks:
     runs-on: ubuntu-26.04
@@ -50,10 +54,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The merged pull request and the base it changes.
+          fetch-depth: 2
 
       - uses: ./.github/actions/setup
 
+      - name: See whether the change could affect stories
+        id: change
+        if: github.event_name == 'pull_request'
+        run: node tools/checks/affected-stories.ts HEAD^1 >> "$GITHUB_OUTPUT"
+
       - name: Start the browser screenshots come from
+        if: steps.change.outputs.stories != 'false'
         run: |
           endpoint=$(node tools/reference-browser/reference-browser.ts)
           echo "FRICTION_REFERENCE_BROWSER=$endpoint" >> "$GITHUB_ENV"
@@ -61,8 +73,9 @@ jobs:
       - name: Run tests
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
+          SCOPE: ${{ steps.change.outputs.stories == 'false' && env.WITHOUT_STORIES || '' }}
         run: >-
-          vp test run --shard="$SHARD"
+          vp test run --shard="$SHARD" $SCOPE
           --coverage --no-coverage.thresholds --coverage.reporter=json
           --reporter=default --reporter=github-actions --reporter=blob
 
@@ -104,8 +117,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # The merged pull request and the base it changes.
+          fetch-depth: 2
 
       - uses: ./.github/actions/setup
+
+      - name: See whether the change could affect stories
+        id: change
+        if: github.event_name == 'pull_request'
+        run: node tools/checks/affected-stories.ts HEAD^1 >> "$GITHUB_OUTPUT"
 
       - name: Download test reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -115,7 +135,11 @@ jobs:
           merge-multiple: true
 
       - name: Check coverage
-        run: vp test run --merge-reports --coverage
+        env:
+          SCOPE: ${{ steps.change.outputs.stories == 'false' && env.WITHOUT_STORIES || '' }}
+        run: vp test run --merge-reports --coverage $SCOPE
 
       - name: Check complexity
-        run: vp run check:complexity
+        env:
+          CONFIG: ${{ steps.change.outputs.stories == 'false' && '--config=tools/checks/complexity-without-stories.jsonc' || '' }}
+        run: vp run check:complexity $CONFIG
