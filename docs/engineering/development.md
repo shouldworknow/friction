@@ -113,6 +113,16 @@ After changing a pull request's base branch, update the branch so CI runs agains
 
 Explain the problem, what changes and why. Point out trade-offs, risks and limitations. Include evidence when it shows whether the change works. Leave out routine check results, accounts of the work and temporary status. Keep the description accurate as the change evolves.
 
+### Get an independent review
+
+A change of 200 lines or more to code, tests or documentation needs a review by an agent that didn't write it. Give a fresh agent the outcome, the constraints and the whole change, and ask it to follow the [code review skill](../../.agents/skills/code-review/SKILL.md), starting with [what the change leaves behind](../../.agents/skills/code-review/SKILL.md#review-what-the-change-leaves-behind). It posts its findings as a GitHub review that starts with `## Independent review`. Reply to each finding with the fix or the reason to leave it. After a substantive revision, ask for another review.
+
+### Say what needs a person's decision
+
+CI adds the `decision` label to a change to the architecture, packages and dependencies, domain language, database schema, agent guidance or checks. Start its description with a `## Your decision` section of a few plain sentences: what would change, the main alternative, your recommendation and what would be hard to undo. If there is nothing to decide, say why. Add the section to other changes when they need it too.
+
+The `review` status fails while either is missing. It checks that they exist, not that they are good, and can't tell whether a person has read them. The rules are in [`readiness.ts`](../../tools/pull-requests/readiness.ts).
+
 ### Get it merged
 
 Choose **Merge when ready** to add a pull request to the merge queue, which tests it against the latest `main` before merging it. There's no need to update the branch first unless it conflicts.
