@@ -1,5 +1,6 @@
 import { sourcesCommand, sourcesUsage } from "./sources/client.ts";
 import { importCommand, importUsage } from "./import/client.ts";
+import { recordsCommand, recordsUsage } from "./records/client.ts";
 import type { Ask } from "./terminal.ts";
 import { accessCommand, accessUsage } from "./access/client.ts";
 import { headersCommand, headersUsage } from "./access/headers.ts";
@@ -20,6 +21,7 @@ const usages = new Map([
   ["workspace", workspaceUsage],
   ["import", importUsage],
   ["sources", sourcesUsage],
+  ["records", recordsUsage],
   ["setup", setupUsage],
   ["access", accessUsage],
   ["mcp", headersUsage],
@@ -33,7 +35,7 @@ function help(cliPath: string) {
       text`  ${shellQuote(process.execPath)} ${shellQuote(cliPath)} [--dev] <command>`,
     ]),
     usageRows([...serveUsage, ...workspaceUsage]),
-    lines([text`Sources`, usageRows([...importUsage, ...sourcesUsage])]),
+    lines([text`Sources`, usageRows([...importUsage, ...sourcesUsage, ...recordsUsage])]),
     lines([
       text`MCP access and setup`,
       usageRows([...setupUsage, ...accessUsage, ...headersUsage]),
@@ -70,6 +72,13 @@ const serve = Effect.fn(function* (settings: CliSettings, args: readonly string[
   return yield* stopped;
 });
 
+function unknownCommand(name: string, cliPath: string) {
+  return sections([
+    text`${name ? `Unknown command "${name}".` : "Missing command."}`,
+    help(cliPath),
+  ]);
+}
+
 const command = Effect.fn(function* (
   settings: CliSettings,
   cwd: string,
@@ -85,6 +94,8 @@ const command = Effect.fn(function* (
       return yield* workspaceCommand(settings, cwd, args);
     case "sources":
       return yield* sourcesCommand(settings, cwd, args, ask);
+    case "records":
+      return yield* recordsCommand(settings, cwd, args, ask);
     case "import":
       return yield* importCommand(settings, cwd, args, ask);
     case "access":
@@ -94,12 +105,7 @@ const command = Effect.fn(function* (
     case "mcp":
       return yield* headersCommand(settings, cwd, args);
     default:
-      return yield* Effect.fail(
-        sections([
-          text`${name ? `Unknown command "${name}".` : "Missing command."}`,
-          help(settings.cliPath),
-        ]),
-      );
+      return yield* Effect.fail(unknownCommand(name, settings.cliPath));
   }
 });
 

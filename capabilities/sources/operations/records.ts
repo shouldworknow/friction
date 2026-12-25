@@ -1,4 +1,10 @@
-import { readingWorkspace, requireRead, type ReadAuthorization } from "@friction/access";
+import {
+  type DeveloperAuthorization,
+  readingWorkspace,
+  requireDeveloper,
+  requireRead,
+  type ReadAuthorization,
+} from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect, Match, Schema } from "effect";
 import { InvalidFilter, SourcesUnavailable, UnreadableRecord } from "../core/errors.ts";
@@ -6,7 +12,13 @@ import { fillPage } from "../core/page.ts";
 import { canContinueAt } from "../core/record-content.ts";
 import { present } from "../core/record-page.ts";
 import { searchRecord } from "../core/record-search.ts";
-import { type Browsing, type Citing, parseRequest, type ReadFilter } from "../core/read-request.ts";
+import {
+  type Browsing,
+  type Citing,
+  type Criteria,
+  parseRequest,
+  type ReadFilter,
+} from "../core/read-request.ts";
 import {
   inCitedOrder,
   indexRecords,
@@ -27,15 +39,36 @@ export const readRecords = Effect.fn(function* (
     Effect.mapError((advice) => new InvalidFilter({ advice })),
   );
 
-  return yield* readingWorkspace(workspaceId, readPage(workspaceId, request));
+  return yield* readingWorkspace(
+    workspaceId,
+    Effect.flatMap(select(workspaceId, request), (selection) =>
+      readPage(workspaceId, request, selection),
+    ),
+  );
+});
+
+/** A developer's search of a Workspace. Without ranges or citations, no filter is invalid. */
+export const findRecords = Effect.fn(function* (
+  permission: DeveloperAuthorization<"sources.read">,
+  criteria: Omit<Criteria, "turns" | "positions">,
+  offset: number,
+) {
+  const workspaceId = yield* requireDeveloper(permission, "sources.read");
+  const request = { type: "browse", criteria, context: "none", view: "overview", offset } as const;
+
+  return yield* readingWorkspace(
+    workspaceId,
+    Effect.flatMap(browse(workspaceId, request), (selection) =>
+      readPage(workspaceId, request, selection),
+    ),
+  );
 });
 
 const readPage = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   request: Browsing | Citing,
+  { selected, matchCount }: Selection,
 ) {
-  const { selected, matchCount } = yield* select(workspaceId, request);
-
   const { offset } = request;
   const records = yield* presentPage(workspaceId, selected.slice(offset, offset + 20), request);
 

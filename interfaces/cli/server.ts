@@ -22,6 +22,8 @@ import {
 import { manageWorkspaces } from "./workspaces/server.ts";
 import { AccessFailure, accessPath, AccessRequest, AccessResponse } from "./access/contract.ts";
 import { manageAccess } from "./access/server.ts";
+import { Found, RecordsFailure, recordsPath, RecordsRequest } from "./records/contract.ts";
+import { manageRecords } from "./records/server.ts";
 
 interface Options {
   acceptRequest: (request: HttpServerRequest.HttpServerRequest) => boolean;
@@ -60,6 +62,13 @@ export function cliRoutes(options: Options) {
       response: SourcesResponse,
       failure: SourceFailure,
       handle: manageSources,
+    }),
+    developerRoute(options, {
+      path: recordsPath,
+      request: RecordsRequest,
+      response: Found,
+      failure: RecordsFailure,
+      handle: manageRecords,
     }),
     developerRoute(options, {
       path: importPath,

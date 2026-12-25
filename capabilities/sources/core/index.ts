@@ -7,6 +7,8 @@ export {
   UnreadableRecord,
 } from "./errors.ts";
 export { fillPage } from "./page.ts";
+export { RecordPage } from "./record-page.ts";
+export { Criteria, longestSearch } from "./read-request.ts";
 export { failedPayload, textBlocks, truncatedPayload } from "./payload.ts";
 export {
   matchRecord,
