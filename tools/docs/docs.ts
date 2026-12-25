@@ -12,7 +12,8 @@ type DocRule =
   | "docs/broken-anchor"
   | "docs/unlinked-doc"
   | "docs/observation-name"
-  | "docs/agents-length";
+  | "docs/agents-length"
+  | "docs/middle-dot";
 
 type DocIssue = {
   readonly rule: DocRule;
@@ -89,11 +90,17 @@ function linksIn(file: string, tree: Markdown) {
   return links;
 }
 
+// Code has a lint rule for it.
+function linesWithMiddleDot(content: string) {
+  return content.split("\n").flatMap((line, index) => (line.includes("\u00B7") ? [index + 1] : []));
+}
+
 function parseDocument(file: string, content: string) {
   const tree = fromMarkdown(content);
   return {
     anchors: headingAnchors(tree),
     links: linksIn(file, tree),
+    middleDotLines: linesWithMiddleDot(content),
     words: content.split(/\s+/).filter(Boolean).length,
   };
 }
@@ -194,6 +201,15 @@ export function checkRepositoryDocs(root = process.cwd()): DocIssue[] {
     for (const link of document.links) {
       const issue = linkIssue(repo, file, link);
       if (issue) issues.push(issue);
+    }
+
+    for (const line of document.middleDotLines) {
+      issues.push({
+        rule: "docs/middle-dot",
+        file,
+        line,
+        message: "Say how things relate in words rather than with a middle dot.",
+      });
     }
 
     if (file.startsWith(".agents/observations/")) {

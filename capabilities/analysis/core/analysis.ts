@@ -84,9 +84,9 @@ export function changeAssessmentRequest(baseline: Schema.JsonObject, after: Sche
     const analysis = decodeAssessment(value);
     checkCitations(analysis, records);
 
-    for (const claim of analysis.assessment) {
+    for (const [index, claim] of analysis.assessment.entries()) {
       if (!cites(claim, baselineIds) || !cites(claim, afterIds)) {
-        throw new Error("Each assessment Claim must cite both Investigations.");
+        throw new Error(`Assessment Claim ${index + 1} must cite both Investigations.`);
       }
     }
 

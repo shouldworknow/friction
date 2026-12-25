@@ -10,5 +10,5 @@ export async function analyze(input: AnalysisInput, analyst: Analyst = analysts.
   const analysis = input.request.validate(candidate);
 
   const elapsedMs = Math.round(performance.now() - started);
-  return { analysis, source: analyst.product, trace: { prompt, elapsedMs, events } };
+  return { analysis, origin: analyst.product, trace: { prompt, elapsedMs, events } };
 }

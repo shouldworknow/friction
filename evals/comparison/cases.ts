@@ -1,6 +1,7 @@
 import { hash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { qualifyRecords } from "@friction/harbor/record-links";
 import itemized from "./cases/itemized.json" with { type: "json" };
 import projectCount from "./cases/project-count.json" with { type: "json" };
 import overclaim from "./cases/overclaim.json" with { type: "json" };
@@ -55,10 +56,9 @@ export function manifest(name: Experiment) {
 
 function investigation(group: ArchiveName, prefix: string) {
   const records = archive(group);
-  const entries = Object.entries(records).map(([id, value]) => [`${prefix}${id}`, value] as const);
   const runs = reviewRuns(group, records).map((run) => ({ ...run, run: `${prefix}${run.run}` }));
 
-  return { records: Object.fromEntries(entries), runs };
+  return { records: qualifyRecords(records, prefix), runs };
 }
 
 export function loadCase(name: Experiment) {

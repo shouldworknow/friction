@@ -108,5 +108,5 @@ test("Codex analyzes unless another analyst is chosen", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
   installCodex(dir.path);
 
-  expect(await analyze(input)).toHaveProperty("source", "Codex CLI");
+  expect(await analyze(input)).toHaveProperty("origin", "Codex CLI");
 });
