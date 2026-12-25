@@ -49,7 +49,12 @@ function tokens(usage: Response.Usage) {
   return { input: usage.inputTokens.total, output: usage.outputTokens.total };
 }
 
-function performActions(system: Interface, actions: Action[], previous: number, record: Recorder) {
+function performActions(
+  system: Interface,
+  actions: readonly Action[],
+  previous: number,
+  record: Recorder,
+) {
   return Effect.gen(function* () {
     const results: Prompt.ToolResultPart[] = [];
     for (const action of actions) {

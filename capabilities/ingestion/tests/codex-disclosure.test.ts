@@ -2,6 +2,7 @@ import { hash } from "node:crypto";
 import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import * as Result from "effect/Result";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { openKingfisher } from "../integrations/kingfisher.ts";
 import { prepareCodexImport } from "../operations/codex/index.ts";
@@ -23,8 +24,8 @@ async function importSession(events: unknown[], disclosure: DisclosureCheck) {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
   const path = join(data.path, "export.jsonl");
   writeFileSync(path, transcript(...events));
-  const { source } = await prepareCodexImport({ type: "file", path }, scanner.detect, disclosure);
-  return source.records;
+  const prepared = await prepareCodexImport({ type: "file", path }, scanner.detect, disclosure);
+  return Result.getOrThrow(prepared).source.records;
 }
 
 test("a value that nothing identifies as a credential is saved without a warning", async () => {

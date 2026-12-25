@@ -5,7 +5,7 @@ export const SourceId = Schema.String.check(
 ).pipe(Schema.brand("SourceId"));
 export type SourceId = typeof SourceId.Type;
 
-export type Citation = { id: SourceId; position: number };
+export type Citation = { readonly id: SourceId; readonly position: number };
 
 export function recordRef(sourceId: SourceId, position: number | string) {
   return `${sourceId}.R${position}`;

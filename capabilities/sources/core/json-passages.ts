@@ -1,4 +1,7 @@
-export type Passage = { text: string; originalPosition: (index: number) => number };
+export type Passage = {
+  readonly text: string;
+  readonly originalPosition: (index: number) => number;
+};
 
 const stringsAndScalars =
   /"((?:[^"\\]|\\(?:u[\da-fA-F]{4}|[^u]))*)(?:"|(?:\\(?:u[\da-fA-F]{0,3})?)?$)|[^\s,:[\]{}"]+/g;
