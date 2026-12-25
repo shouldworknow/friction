@@ -16,6 +16,14 @@ export function summaries(workspaceId: AuthorizedWorkspaceId) {
     .groupBy("id");
 }
 
+/** How much each of these Sources holds, or every Source, measured as the text of its Records. */
+export function volumes(workspaceId: AuthorizedWorkspaceId, ids?: readonly SourceId[]) {
+  const sizes = summaries(workspaceId)
+    .select(sql<string>`sum(length(record::text))`.as("characters"))
+    .orderBy("id");
+  return query(ids ? sizes.where("id", "in", ids) : sizes);
+}
+
 // Session timestamps are normalized to UTC ISO strings on import. Aggregate only
 // the discovery metadata here, keeping conversation bodies out of the catalog.
 function catalogQuery(workspaceId: AuthorizedWorkspaceId) {

@@ -61,6 +61,7 @@ fs.appendFileSync(__dirname + "/invocations.jsonl", JSON.stringify({
   schema: read(args[args.indexOf("--output-schema") + 1]),
   sandbox: args[args.indexOf("--sandbox") + 1],
   unrelated: process.env.UNRELATED_TEST_VARIABLE,
+  home: process.env.CODEX_HOME,
   temporary: process.env.TMPDIR,
   temporaryFiles: fs.readdirSync(process.env.TMPDIR)
 }) + "\\n");

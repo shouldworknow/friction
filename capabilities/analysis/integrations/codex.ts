@@ -2,7 +2,14 @@ import { mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Schema } from "effect";
-import { runAnalystProcess, writeFiles, type Files } from "./analyst-process.ts";
+import {
+  runAnalystProcess,
+  SessionFailure,
+  sessionHome,
+  writeFiles,
+  type Files,
+  type SessionControl,
+} from "./analyst-process.ts";
 
 const schemaFile = "analysis.schema.json";
 const resultFile = "analysis.json";
@@ -29,9 +36,10 @@ const args = [
 
 const codex = { command: "codex", name: "Codex", product: "Codex CLI" };
 
-function invokeCodex(cwd: string, prompt: string) {
+function invokeCodex(cwd: string, prompt: string, control: SessionControl) {
   const { HOME, PATH, CODEX_HOME } = process.env;
-  return runAnalystProcess(codex, { args, cwd, env: { HOME, PATH, CODEX_HOME }, prompt });
+  const env = { HOME, PATH, CODEX_HOME: sessionHome(control, CODEX_HOME) };
+  return runAnalystProcess(codex, { args, cwd, env, prompt, signal: control.signal });
 }
 
 const completed = Schema.is(Schema.Struct({ type: Schema.Literal("turn.completed") }));
@@ -48,14 +56,19 @@ function readOutput(stdout: string, cwd: string) {
     return { events, candidate };
   } catch {
     // Parsing errors can include model output or private diagnostic text.
-    throw new Error("Codex analysis failed (invalid output)");
+    throw new SessionFailure("Codex analysis failed (invalid output)");
   }
 }
 
-export async function runCodex(prompt: string, files: Files, schema: object) {
+export async function runCodex(
+  prompt: string,
+  files: Files,
+  schema: object,
+  control: SessionControl = {},
+) {
   using workspace = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-"));
   writeFiles(workspace.path, { ...files, [schemaFile]: schema });
 
-  const stdout = await invokeCodex(workspace.path, prompt);
+  const stdout = await invokeCodex(workspace.path, prompt, control);
   return readOutput(stdout, workspace.path);
 }

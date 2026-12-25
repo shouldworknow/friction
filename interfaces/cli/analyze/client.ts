@@ -1,0 +1,206 @@
+import {
+  analystProducts,
+  sessionMinutes,
+  type AnalystFailed,
+  type AnalystName,
+} from "@friction/analysis/core";
+import { parseRecordRef } from "@friction/sources/core";
+import { Effect, Match } from "effect";
+import { customHome, unresolvedHome } from "../agent-home.ts";
+import { cliCommand, parseOptions, shellQuote, type CliSettings } from "../commands.ts";
+import { developerRequest, readResponse } from "../developer-client.ts";
+import { lines, sections, text } from "../output.ts";
+import { sourceFailures, sourceId } from "../sources/client.ts";
+import { notify } from "../terminal.ts";
+import { readArguments, UsageError, type Usage } from "../usage.ts";
+import { workspaceSelection } from "../workspaces/client.ts";
+import {
+  AnalysesFailure,
+  analysesPath,
+  type AnalysesRequest,
+  Analyzed,
+  longestQuestion,
+  mostSources,
+  type NoSources,
+  Planned,
+} from "./contract.ts";
+
+export const analyzeUsage: Usage = [
+  [
+    "analyze <--codex|--claude> [<source-id>...] [--workspace <name>]",
+    "Have your coding agent look for Findings",
+  ],
+  ["  --question <text>", "What the Analysis should answer"],
+];
+
+function chosenAnalyst(codex: boolean, claude: boolean): AnalystName {
+  if (codex !== claude) return codex ? "codex" : "claude";
+  throw new UsageError(
+    codex
+      ? "Choose one analyst: --codex or --claude."
+      : "Choose the analyst that receives the Records: --codex or --claude.",
+  );
+}
+
+function asked(question: string | undefined) {
+  if (question === undefined) return undefined;
+  if (question.trim() === "") throw new UsageError("Missing value for --question.");
+  if (question.length > longestQuestion)
+    throw new UsageError(`Ask in at most ${longestQuestion} characters.`);
+  return question;
+}
+
+// Words after an unquoted question would otherwise be taken for Source IDs.
+function named(given: string, question: string | undefined) {
+  if (question !== undefined && !given.startsWith("src_"))
+    throw new UsageError(
+      `Unexpected argument "${given}" for analyze. Quote a question that contains spaces.`,
+    );
+  return sourceId(given);
+}
+
+function parse(args: readonly string[]) {
+  const { positionals, values } = parseOptions(args, {
+    workspace: { type: "string" },
+    question: { type: "string" },
+    codex: { type: "boolean", default: false },
+    claude: { type: "boolean", default: false },
+  });
+  const question = asked(values.question);
+  const sources = [...new Set(positionals.slice(1).map((given) => named(given, question)))];
+  if (sources.length > mostSources) throw new UsageError(`Name at most ${mostSources} Sources.`);
+  return {
+    name: values.workspace,
+    analyst: chosenAnalyst(values.codex, values.claude),
+    chosen: {
+      ...(sources.length > 0 && { sources }),
+    },
+    ...(question !== undefined && { question }),
+  };
+}
+
+const counted = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
+
+type Analysis = typeof Analyzed.Type;
+
+// The analyst wrote these words after reading recorded text, so none of them is trusted.
+const prose = (indent: string, said: string) =>
+  lines(said.split("\n").map((line) => text`${indent}${line}`));
+
+// A Claim about every turn cites dozens of Records. One line per Source keeps the Claims in view.
+function citations(evidence: readonly string[]) {
+  const positions = new Map<string, Set<number>>();
+  const others = new Set<string>();
+  for (const ref of evidence) {
+    const cited = parseRecordRef(ref);
+    if (!cited) others.add(ref);
+    else positions.set(cited.id, (positions.get(cited.id) ?? new Set()).add(cited.position));
+  }
+  return [
+    ...[...positions].map(([id, cited]) => {
+      const [first, ...rest] = [...cited].toSorted((a, b) => a - b);
+      return text`     ${id}.R${first ?? ""}${rest.map((position) => ` R${position}`).join("")}`;
+    }),
+    ...[...others].map((ref) => text`     ${ref}`),
+  ];
+}
+
+function finding({ title, claims }: Analysis["findings"][number], index: number) {
+  return lines([
+    text`${index + 1}. ${title.replaceAll("\n", " ")}`,
+    ...claims.flatMap(({ statement, evidence }) => [
+      prose("   ", statement),
+      ...citations(evidence),
+    ]),
+  ]);
+}
+
+function display(settings: CliSettings, analysis: Analysis) {
+  const { workspace, analyst, sources, records, findings } = analysis;
+  const heading = text`Analysis by ${analyst} · Workspace ${workspace} · ${counted(sources, "Source")} · ${counted(records, "Record")}`;
+  if (findings.length === 0)
+    return sections([heading, text`The analyst found nothing worth bringing to your attention.`]);
+  return sections([
+    heading,
+    ...findings.map(finding),
+    lines([
+      text`Open a cited Record with`,
+      text`  ${cliCommand(settings)} sources show <source-id>.R<position> --workspace=${shellQuote(workspace)}`,
+    ]),
+  ]);
+}
+
+// Only the server sees why the analyst failed, and it keeps that to itself: it can quote Records.
+const howToCheck = {
+  codex: "Run codex on its own to check that it works and is signed in",
+  claude:
+    "Run claude on its own to check that it works and is signed in. On Linux its sandbox also needs bubblewrap and socat",
+};
+
+function failures(settings: CliSettings, analyst: AnalystName, sourcesNamed: number) {
+  const product = analystProducts[analyst];
+  return {
+    ...sourceFailures(settings),
+    UnreadableRecord: () =>
+      "This version of Friction can't read one of the saved Records. Update Friction, or analyze one Source at a time to find it, then remove that Source and import the session again.",
+    NoSources: ({ workspace }: NoSources) =>
+      lines([
+        text`No Sources in Workspace ${workspace}. Import a session first`,
+        text`  ${cliCommand(settings)} import <codex|claude> --workspace=${shellQuote(workspace)}`,
+      ]),
+    TooMuchToAnalyze: () =>
+      sourcesNamed === 1
+        ? "This Source holds more than one Analysis can examine, and Friction can't analyze part of a Source yet."
+        : lines([
+            text`These Sources hold more than one Analysis can examine. Name fewer of them`,
+            text`  ${cliCommand(settings)} analyze --${analyst} <source-id>...`,
+          ]),
+    AnalystUnavailable: () =>
+      `${product} isn't installed where Friction's server runs. Install it and sign in, or choose the other analyst.`,
+    AnalystStopped: () =>
+      `${product} was stopped before it finished. Each of its two sessions gets ${sessionMinutes} minutes. Name fewer Sources or ask a narrower question.`,
+    AnalystFailed: ({ message }: AnalystFailed) =>
+      text`${message.replace(/\.$/, "")}. ${howToCheck[analyst]}, then run the Analysis again.`,
+    AnalysisRejected: () =>
+      `${product} returned an Analysis that Friction can't accept: it cites a Record it wasn't given, or doesn't have the expected form. Run the Analysis again.`,
+  };
+}
+
+// Both sessions at their limit, and a minute to read the Records and to stop.
+const longestAnalysis = (2 * sessionMinutes + 1) * 60_000;
+
+export const analyzeCommand = Effect.fn(function* (
+  settings: CliSettings,
+  cwd: string,
+  args: readonly string[],
+) {
+  const { name, analyst, chosen, question } = yield* readArguments(analyzeUsage, () => parse(args));
+  const selection = yield* workspaceSelection(cwd, name);
+  const home = yield* Effect.try({
+    try: () => customHome(analyst),
+    catch: () => unresolvedHome(analyst),
+  });
+  const explained = failures(settings, analyst, chosen.sources?.length ?? 0);
+  const send = (request: AnalysesRequest, timeoutMs?: number) =>
+    developerRequest(settings, analysesPath, request, {
+      failure: AnalysesFailure,
+      explain: Match.valueTags(explained),
+      ...(timeoutMs !== undefined && { timeoutMs }),
+    });
+
+  const plan = yield* readResponse(Planned, yield* send({ action: "plan", selection, ...chosen }));
+  yield* notify(
+    text`${analystProducts[analyst]} will send the ${counted(plan.records, "masked Record")} of ${counted(plan.sources, "Source")} in Workspace ${plan.workspace} to its provider under your account. An Analysis can take several minutes.`,
+  );
+
+  const request = {
+    action: "analyze" as const,
+    selection,
+    ...chosen,
+    analyst,
+    ...(question !== undefined && { question }),
+    ...(home !== undefined && { agentHome: home }),
+  };
+  const response = yield* send(request, longestAnalysis);
+  return display(settings, yield* readResponse(Analyzed, response));
+});

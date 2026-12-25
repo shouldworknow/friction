@@ -10,9 +10,14 @@ import { lockSelection } from "@friction/workspaces/locks";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import { type ListFilter, parseListing } from "../core/list-request.ts";
-import { InvalidFilter, StaleRemoval } from "../core/errors.ts";
+import {
+  InvalidFilter,
+  SourcesTooLarge,
+  SourcesUnavailable,
+  StaleRemoval,
+} from "../core/errors.ts";
 import type { SourceId } from "../core/source.ts";
-import { discover, loadCatalog } from "../persistence/catalog.ts";
+import { discover, loadCatalog, volumes } from "../persistence/catalog.ts";
 import { savedRecords } from "../persistence/records.ts";
 import { countRecords, deleteSource } from "../persistence/history.ts";
 import { endAbsence } from "./absence.ts";
@@ -47,6 +52,34 @@ export const readSourcePage = Effect.fn(function* (
   const workspaceId = yield* requireDeveloper(permission, "sources.read");
   const range = { from: position, to: through, limit: 10 };
   return yield* readingWorkspace(workspaceId, savedRecords(workspaceId, id, range));
+});
+
+/**
+ * Everything the named Sources hold, or every Source of the Workspace when none is named.
+ * Refuses more than `maxCharacters` of Records, so a caller never loads what it can't use.
+ */
+export const readWholeSources = Effect.fn(function* (
+  permission: DeveloperAuthorization<"sources.read">,
+  ids: readonly SourceId[] | undefined,
+  maxCharacters: number,
+) {
+  const workspaceId = yield* requireDeveloper(permission, "sources.read");
+  return yield* readingWorkspace(
+    workspaceId,
+    Effect.gen(function* () {
+      const wanted = ids && [...new Set(ids)];
+      const chosen = yield* volumes(workspaceId, wanted);
+      if (wanted && chosen.length !== wanted.length)
+        return yield* Effect.fail(new SourcesUnavailable());
+      const characters = chosen.reduce((sum, source) => sum + Number(source.characters), 0);
+      if (characters > maxCharacters) return yield* Effect.fail(new SourcesTooLarge());
+
+      const everything = { from: 1, to: Number.MAX_SAFE_INTEGER };
+      return yield* Effect.forEach(chosen, ({ id }) =>
+        Effect.map(savedRecords(workspaceId, id, everything), (records) => ({ id, records })),
+      );
+    }),
+  );
 });
 
 export const removeSource = Effect.fn(function* (

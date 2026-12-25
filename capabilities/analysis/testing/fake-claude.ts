@@ -16,6 +16,7 @@ const invocation = Schema.Struct({
   records: Schema.Json,
   draft: Schema.optionalKey(Schema.Json),
   unrelated: Schema.optionalKey(Schema.String),
+  home: Schema.optionalKey(Schema.String),
   temporary: Schema.String,
   temporaryFiles: Schema.Array(Schema.String),
 });
@@ -53,6 +54,7 @@ fs.writeFileSync(__dirname + (verifying ? "/verification.json" : "/invocation.js
   records: read("records.json"),
   draft: verifying ? read("draft.json") : undefined,
   unrelated: process.env.UNRELATED_TEST_VARIABLE,
+  home: process.env.CLAUDE_CONFIG_DIR,
   temporary: process.env.TMPDIR,
   temporaryFiles: fs.readdirSync(process.env.TMPDIR),
 }));

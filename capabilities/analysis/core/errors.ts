@@ -1,0 +1,36 @@
+import * as Schema from "effect/Schema";
+
+// Interfaces choose the words for each failure. None of these keeps its cause,
+// because a cause can quote the Records or the analyst's answer.
+
+/** The Workspace holds no Records to analyze. */
+export class NothingToAnalyze extends Schema.TaggedError<NothingToAnalyze>()(
+  "NothingToAnalyze",
+  {},
+) {}
+
+/** The chosen Sources hold more than one analyst session can examine. */
+export class TooMuchToAnalyze extends Schema.TaggedError<TooMuchToAnalyze>()(
+  "TooMuchToAnalyze",
+  {},
+) {}
+
+/** The analyst's coding agent isn't installed where the Analysis runs. */
+export class AnalystUnavailable extends Schema.TaggedError<AnalystUnavailable>()(
+  "AnalystUnavailable",
+  {},
+) {}
+
+/** The analyst was stopped before it answered. Most often it ran out of the time a session gets. */
+export class AnalystStopped extends Schema.TaggedError<AnalystStopped>()("AnalystStopped", {}) {}
+
+/** The analyst's session ended without a usable answer. The message names how, and nothing else. */
+export class AnalystFailed extends Schema.TaggedError<AnalystFailed>()("AnalystFailed", {
+  message: Schema.String,
+}) {}
+
+/** The analyst answered, but cited a Record it wasn't given or broke the form of an Analysis. */
+export class AnalysisRejected extends Schema.TaggedError<AnalysisRejected>()(
+  "AnalysisRejected",
+  {},
+) {}

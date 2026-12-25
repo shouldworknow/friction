@@ -33,6 +33,16 @@ vp run friction setup codex
 
 For Claude Code, use `import claude` and `setup claude`. Without a session, `import` offers the latest ones that the agent started in the current directory.
 
+To have a coding agent look for Findings in what you imported, name the one you're signed in to. Add Source IDs to analyze only those, and `--question` to ask something specific.
+
+```sh
+vp run friction analyze --codex
+```
+
+This sends the masked Records to that agent's provider under your account and can take several minutes. Each Claim cites the Records behind it, which `sources show` opens. Friction prints the Analysis and doesn't save it yet, so redirect the output to keep it.
+
+Records can hold text that others wrote, such as tool results. The analyst is told to treat them as data and can't change files, but it can read other files on the machine, as your coding agent can. On Linux, Claude Code needs `bubblewrap` and `socat` for its sandbox. [Nobody has yet compared](evals/README.md) these Findings with what your own agent finds over MCP.
+
 Run `vp run friction help` for the other commands, including how to use Friction from another project.
 
 [Evaluate an Investigation](evals/investigation/README.md) to compare answers from inline transcripts, searchable files and Friction MCP with or without the skill.

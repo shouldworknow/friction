@@ -1,11 +1,12 @@
 import { sourcesCommand, sourcesUsage } from "./sources/client.ts";
 import { importCommand, importUsage } from "./import/client.ts";
 import { recordsCommand, recordsUsage } from "./records/client.ts";
+import { analyzeCommand, analyzeUsage } from "./analyze/client.ts";
 import type { Ask } from "./terminal.ts";
 import { accessCommand, accessUsage } from "./access/client.ts";
 import { headersCommand, headersUsage } from "./access/headers.ts";
 import { setupCommand, setupUsage } from "./setup/setup.ts";
-import { Effect } from "effect";
+import { Effect, type Scope } from "effect";
 import { lines, type Output, sections, text, trustedLines } from "./output.ts";
 import { parseOptions, shellQuote, type CliSettings } from "./commands.ts";
 import { noMore, readArguments, showUsage, usageRows, type Usage } from "./usage.ts";
@@ -22,6 +23,7 @@ const usages = new Map([
   ["import", importUsage],
   ["sources", sourcesUsage],
   ["records", recordsUsage],
+  ["analyze", analyzeUsage],
   ["setup", setupUsage],
   ["access", accessUsage],
   ["mcp", headersUsage],
@@ -36,6 +38,7 @@ function help(cliPath: string) {
     ]),
     usageRows([...serveUsage, ...workspaceUsage]),
     lines([text`Sources`, usageRows([...importUsage, ...sourcesUsage, ...recordsUsage])]),
+    lines([text`Analysis`, usageRows(analyzeUsage)]),
     lines([
       text`MCP access and setup`,
       usageRows([...setupUsage, ...accessUsage, ...headersUsage]),
@@ -79,35 +82,31 @@ function unknownCommand(name: string, cliPath: string) {
   ]);
 }
 
-const command = Effect.fn(function* (
+type Run = (
   settings: CliSettings,
   cwd: string,
   args: readonly string[],
   ask?: Ask,
-) {
+) => Effect.Effect<Output, unknown, Scope.Scope>;
+
+const commands = new Map<string, Run>([
+  ["serve", (settings, _cwd, args) => serve(settings, args)],
+  ["init", workspaceCommand],
+  ["workspace", workspaceCommand],
+  ["sources", sourcesCommand],
+  ["records", recordsCommand],
+  ["import", importCommand],
+  ["analyze", analyzeCommand],
+  ["access", accessCommand],
+  ["setup", (settings, _cwd, args) => setupCommand(settings, args)],
+  ["mcp", headersCommand],
+]);
+
+const command: Run = (settings, cwd, args, ask) => {
   const name = commandName(args);
-  switch (name) {
-    case "serve":
-      return yield* serve(settings, args);
-    case "init":
-    case "workspace":
-      return yield* workspaceCommand(settings, cwd, args);
-    case "sources":
-      return yield* sourcesCommand(settings, cwd, args, ask);
-    case "records":
-      return yield* recordsCommand(settings, cwd, args, ask);
-    case "import":
-      return yield* importCommand(settings, cwd, args, ask);
-    case "access":
-      return yield* accessCommand(settings, cwd, args);
-    case "setup":
-      return yield* setupCommand(settings, args);
-    case "mcp":
-      return yield* headersCommand(settings, cwd, args);
-    default:
-      return yield* Effect.fail(unknownCommand(name, settings.cliPath));
-  }
-});
+  const run = commands.get(name);
+  return run ? run(settings, cwd, args, ask) : Effect.fail(unknownCommand(name, settings.cliPath));
+};
 
 export function execute(
   settings: CliSettings,

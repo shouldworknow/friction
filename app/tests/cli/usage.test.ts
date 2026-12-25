@@ -55,6 +55,16 @@ test.for([
     'Unexpected argument "words" for records. Quote a value that contains spaces.',
     "records [",
   ],
+  [
+    "analyze",
+    "Choose the analyst that receives the Records: --codex or --claude.",
+    "analyze <--codex|--claude>",
+  ],
+  [
+    "analyze --codex --claude",
+    "Choose one analyst: --codex or --claude.",
+    "analyze <--codex|--claude>",
+  ],
   ["setup", "setup needs codex or claude.", "setup <codex|claude>"],
   ["setup gemini", 'Unknown agent "gemini". Use codex or claude.', "setup <codex|claude>"],
   ["access", "access needs a command: grant, revoke, list or status.", "access grant"],
@@ -99,11 +109,33 @@ test.for([
   [`sources remove ${sourceId}.R1`, `Invalid Source ID "${sourceId}.R1".`],
   ["sources remove abc", "Use an ID from sources list, such as src_<uuid>."],
   ["records --source abc", 'Invalid Source ID "abc".'],
+  ["analyze --codex abc", 'Invalid Source ID "abc". Use an ID from sources list'],
+  ["analyze --codex --question=", "Missing value for --question."],
+  [
+    "analyze --codex --question why did it fail",
+    'Unexpected argument "did" for analyze. Quote a question that contains spaces.',
+  ],
+  [`analyze --codex --question ${"why".repeat(667)}`, "Ask in at most 2000 characters."],
   ["access grant !bad", 'Invalid client name "!bad".'],
   ["setup codex --client !bad", "letters, digits, dots, hyphens or underscores"],
   ["mcp headers --client !bad", 'Invalid client name "!bad".'],
 ] as const)("'%s' explains the value it can't use", async ([command, explanation]) => {
   expect(await mistake(command)).toContain(explanation);
+});
+
+test("a question of only spaces is missing", async () => {
+  const asked = executeCli("unused", ["analyze", "--claude", "--question", "  "]);
+
+  expect(await Effect.runPromise(Effect.flip(asked))).toContain("Missing value for --question.");
+});
+
+test("analyze names more Sources than it can take", async () => {
+  const ids = Array.from(
+    { length: 101 },
+    (_, index) => `src_019ae9bb-c725-73fc-9d79-${String(index).padStart(12, "0")}`,
+  );
+
+  expect(await mistake(`analyze --codex ${ids.join(" ")}`)).toContain("Name at most 100 Sources.");
 });
 
 test("an unknown command is named above every command", async () => {

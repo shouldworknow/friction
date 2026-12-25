@@ -14,6 +14,9 @@ export class SourcesUnavailable extends Schema.TaggedError<SourcesUnavailable>()
   {},
 ) {}
 
+/** The requested Sources hold more than the caller said it can take at once. */
+export class SourcesTooLarge extends Schema.TaggedError<SourcesTooLarge>()("SourcesTooLarge", {}) {}
+
 /** A session that the importer prepared breaks the rules for Sources. */
 export class InvalidSource extends Schema.TaggedError<InvalidSource>()("InvalidSource", {}) {}
 
