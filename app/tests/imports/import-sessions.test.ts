@@ -295,6 +295,19 @@ test("a stray file among Claude Code's projects doesn't hide the sessions", asyn
   expect(listed).toContain("Plan the cycle");
 });
 
+test("when import stops looking before the list is full, it says older sessions may exist", async () => {
+  const { keep, choose } = await openProject("codex");
+  keep({ day: 1, requests: ["Older work"] });
+  for (let count = 0; count < 29; count++) keep({ day: 2, requests: [] });
+  keep({ day: 3, requests: ["Plan the cycle"] });
+
+  const { listed } = await choose("");
+
+  expect(listed).toContain("Plan the cycle\n29 other sessions have nothing to import yet");
+  expect(listed).not.toContain("Older work");
+  expect(listed).toContain("For an older session, give its session ID or path.");
+});
+
 test("when none of the latest sessions can be imported, import says so and stops looking", async () => {
   const { directory, keep, choose } = await openProject("codex");
   keep({ day: 1, requests: ["Plan the cycle"] });

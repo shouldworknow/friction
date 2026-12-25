@@ -53,8 +53,8 @@ async function latest(format: SessionFormat, agentHome: string, directory: strin
   let examined = 0;
   let older = false;
   for await (const file of format.sessionsIn(agentHome, directory)) {
-    older = found.length === offered;
-    if (older || examined === read) break;
+    older = found.length === offered || examined === read;
+    if (older) break;
     examined++;
     const summary = await summarize(format, file.path);
     if (summary) found.push({ ...file, ...summary });
@@ -70,7 +70,7 @@ async function latest(format: SessionFormat, agentHome: string, directory: strin
       request: (request && excerpts.get(request)) ?? null,
     })),
     leftOut: examined - found.length,
-    // Another session started here, but the list is full.
+    // Another session started here, but the list is full or enough have been read.
     older,
   };
 }
