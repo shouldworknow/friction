@@ -1,22 +1,26 @@
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { lockGrants } from "@friction/access/locks";
 import { Effect, Match } from "effect";
 import { lockProjectLink, lockWorkspaceRow } from "../persistence/workspaces.ts";
 import { lookup, workspaceName, type WorkspaceSelection } from "./workspaces.ts";
 
 // The caller owns the transaction.
-const lockWorkspace = Effect.fn(function* (workspaceId: string, name?: string) {
+const lockWorkspace = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, name?: string) {
   const [workspace] = yield* lockWorkspaceRow(workspaceId, name);
   return workspace !== undefined;
 });
 
 // A project may have been relinked since resolution.
-const lockLinkedWorkspace = Effect.fn(function* (workspaceId: string, projectKey: string) {
+const lockLinkedWorkspace = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  projectKey: string,
+) {
   const [linked] = yield* lockProjectLink(projectKey);
   if (linked?.workspace_id !== workspaceId) return false;
   return yield* lockWorkspace(workspaceId);
 });
 
-export const lockSelection = (workspaceId: string, selection: WorkspaceSelection) =>
+export const lockSelection = (workspaceId: AuthorizedWorkspaceId, selection: WorkspaceSelection) =>
   Match.value(selection).pipe(
     Match.discriminatorsExhaustive("type")({
       project: ({ projectKey }) => lockLinkedWorkspace(workspaceId, projectKey),
@@ -26,7 +30,7 @@ export const lockSelection = (workspaceId: string, selection: WorkspaceSelection
   );
 
 export const lockSelectedWorkspace = Effect.fn(function* (
-  workspaceId: string,
+  workspaceId: AuthorizedWorkspaceId,
   selection: WorkspaceSelection,
 ) {
   const workspace = yield* lookup(selection);
@@ -36,6 +40,6 @@ export const lockSelectedWorkspace = Effect.fn(function* (
     return undefined;
   return {
     workspace,
-    lockAccess: Effect.map(lockGrants(workspace.id), (grants) => ({ workspace, grants })),
+    lockAccess: Effect.map(lockGrants(workspaceId), (grants) => ({ workspace, grants })),
   };
 });
