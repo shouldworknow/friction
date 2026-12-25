@@ -53,10 +53,17 @@ test("Codex doesn't inherit unrelated environment variables", async () => {
 test("the prompt explains the Analysis and leaves the Records in their file", async () => {
   const { prompt } = await invokeCodex();
 
+  expect(prompt).toContain(input.brief);
   expect(prompt).toContain(input.goal);
   expect(prompt).toContain(input.recordGuide);
   expect(prompt).toContain("records.json");
   expect(prompt).not.toContain(input.records.reply);
+});
+
+test("a Claim about every Run needs a citation from each of them", async () => {
+  const { prompt } = await invokeCodex();
+
+  expect(prompt).toContain("cite a Record from each Run that establishes it, not an example");
 });
 
 test("analyze validates citations against the supplied Records and returns the session trace", async () => {
