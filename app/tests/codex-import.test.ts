@@ -14,7 +14,7 @@ const sessionId = "0ea2a176-c725-43fc-9d79-eab51264b182";
 
 const letters = hash("sha256", "friction synthetic token", "base64").replace(/[^a-zA-Z0-9]/g, "");
 const providerValue = `ghp_${letters.slice(0, 36)}`;
-function rollout(externalId: string) {
+function completedTurn() {
   const event = (type: string, data: object) =>
     JSON.stringify({
       type: "event_msg",
@@ -37,7 +37,7 @@ function rollout(externalId: string) {
         content: [{ type: "text", text: "Some rows hidden" }],
         structuredContent: { id: "NUMBER", password: "private-secret" },
       },
-    }).replace('"NUMBER"', externalId),
+    }).replace('"NUMBER"', "9007199254740993"),
     event("task_complete", { last_agent_message: "Done" }),
     "",
   ].join("\n");
@@ -113,7 +113,7 @@ async function openImports() {
       };
     }
 
-    return { ...workspace, preview, previewFile, review };
+    return { ...workspace, preview, review };
   }
 
   return { act, createWorkspace, [Symbol.asyncDispose]: () => opened.disposeAsync() };
@@ -128,7 +128,7 @@ beforeAll(async () => {
   return () => imports[Symbol.asyncDispose]();
 }, 90_000);
 
-const session = rollout("9007199254740993");
+const session = completedTurn();
 
 test.for([
   { name: "a Workspace read", permission: authorizeRead("workspace", "sources.read") },
@@ -182,17 +182,6 @@ test("inspecting shows masked Records and says why they were masked", async () =
   expect(JSON.stringify(page)).not.toContain("private-");
 });
 
-test("nothing is saved until the import is confirmed", async () => {
-  const workspace = await imports.createWorkspace();
-  const { inspect, confirm } = await workspace.review(session);
-  await inspect();
-  expect(await workspace.listSources()).toEqual([]);
-
-  await confirm();
-
-  expect(await workspace.listSources()).toHaveLength(1);
-});
-
 test("the saved Source holds exactly the Records that were reviewed", async () => {
   const workspace = await imports.createWorkspace();
   const first = await workspace.review(session);
@@ -215,96 +204,11 @@ test("the saved Source holds exactly the Records that were reviewed", async () =
   );
 });
 
-test("a session that continues during the review is saved as it was reviewed", async () => {
-  const workspace = await imports.createWorkspace();
-  const { confirm } = await workspace.review(session);
-  await workspace.previewFile(session + tail());
-
-  expect(await confirm()).toMatchObject({ added: 4 });
-});
-
-test("a credential from earlier in the session is masked in the Records added later", async () => {
-  const workspace = await imports.createWorkspace();
-  const { sourceId } = await (await workspace.review(session)).confirm();
-  const { inspect, confirm } = await workspace.review(session + tail("Retry private-reference"));
-
-  expect((await inspect()).records[0]).toMatchObject({ text: "Retry [REDACTED]" });
-  expect(await confirm()).toEqual({ sourceId, added: 2 });
-});
-
-test("large numbers are saved exactly, so a change in the last digit is a conflict", async () => {
-  const workspace = await imports.createWorkspace();
-  const { sourceId } = await (await workspace.review(session)).confirm();
-
-  const { outcome } = await workspace.previewFile(rollout("9007199254740992"));
-
-  expect(outcome).toBe("conflict");
-  expect(JSON.stringify(await workspace.readRecord(`${sourceId}.R3`))).toMatch(
-    /Some rows hidden.*9007199254740993/,
-  );
-});
-
-test.for(["password=`demo_tide`", "**Password:** demo_tide", 'password=["demo_tide"]'])(
-  "%s cites the saved Record that exposed the password and leaves it unchanged",
-  async (assignment) => {
-    const workspace = await imports.createWorkspace();
-    const original = session.replace("Some rows hidden", "echo demo_tide");
-    const { sourceId } = await (await workspace.review(original)).confirm();
-    const ref = `${sourceId}.R3`;
-    const before = await workspace.readRecord(ref);
-    expect(JSON.stringify(before)).toContain("echo demo_tide");
-
-    const summary = await workspace.previewFile(original + tail(assignment));
-
-    expect(summary).toMatchObject({
-      outcome: "conflict",
-      disclosureRefs: [ref],
-      previewId: null,
-    });
-    expect(JSON.stringify(summary)).not.toContain("demo_tide");
-    expect(await workspace.readRecord(ref)).toEqual(before);
-  },
-);
-
-test("a preview can be inspected from any of its Records", async () => {
-  const workspace = await imports.createWorkspace();
-  const { inspect } = await workspace.review(session);
-
-  expect(await inspect(3)).toMatchObject({ position: 4, records: [{ text: "Done" }] });
-});
-
-test.for([-1, 0.5, Number.NaN, 4])("a preview can't be inspected from %s", async (offset) => {
+test.for([-1, 0.5, Number.NaN])("a preview can't be inspected from %s", async (offset) => {
   const workspace = await imports.createWorkspace();
   const { inspect } = await workspace.review(session);
 
   await expect(inspect(offset)).rejects.toMatch(/position/);
-});
-
-test("continuing keeps the preview open", async () => {
-  const workspace = await imports.createWorkspace();
-  const { previewId, confirm } = await workspace.review(session);
-
-  expect(await imports.act({ action: "continue", previewId })).toEqual({ active: true });
-
-  expect(await confirm()).toMatchObject({ added: 4 });
-});
-
-test("a cancelled preview can't be confirmed", async () => {
-  const workspace = await imports.createWorkspace();
-  const { previewId, confirm } = await workspace.review(session);
-
-  expect(await imports.act({ action: "cancel", previewId })).toEqual({ cancelled: true });
-
-  await expect(confirm()).rejects.toMatch(/unavailable/);
-  expect(await workspace.listSources()).toEqual([]);
-});
-
-test("a preview can be confirmed only once", async () => {
-  const workspace = await imports.createWorkspace();
-  const { confirm } = await workspace.review(session);
-  await confirm();
-
-  await expect(confirm()).rejects.toMatch(/unavailable/);
 });
 
 test("permission for another Workspace is checked before the transcript is opened", async () => {

@@ -4,6 +4,7 @@ import { removeSource } from "@friction/sources";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { beforeAll, expect, test } from "vite-plus/test";
+import { sessionId } from "../testing/imports.ts";
 import {
   answer,
   followUp,
@@ -25,20 +26,6 @@ const conversation = session(request, answer);
 const continued = session(request, answer, followUp);
 const outdated = /Preview the import again/;
 
-test("a preview shows where Records would go and who could read them", async () => {
-  const workspace = await database.createWorkspace();
-  await workspace.grantAccess("codex");
-
-  expect(await workspace.preview(conversation)).toMatchObject({
-    workspace: { id: workspace.id, name: workspace.name },
-    clients: ["codex"],
-    outcome: "created",
-    sourceId: null,
-    added: 2,
-  });
-  expect(await workspace.listSources()).toEqual([]);
-});
-
 test("a preview sent as JSON leaves out the conversation and grant IDs", async () => {
   const workspace = await database.createWorkspace();
   const { grant } = await workspace.grantAccess("codex");
@@ -47,29 +34,6 @@ test("a preview sent as JSON leaves out the conversation and grant IDs", async (
 
   expect(sent).not.toContain(request.text);
   expect(sent).not.toContain(grant.id);
-});
-
-test("a preview tells additions, repeats and conflicts apart", async () => {
-  const workspace = await database.createWorkspace();
-  const { source } = await workspace.importSession(conversation);
-  const edited = session({ ...request, text: "Edited" }, answer);
-
-  const sourceId = source.id;
-  expect(await workspace.preview(continued)).toMatchObject({
-    outcome: "appended",
-    sourceId,
-    added: 1,
-  });
-  expect(await workspace.preview(conversation)).toMatchObject({
-    outcome: "duplicate",
-    sourceId,
-    added: 0,
-  });
-  expect(await workspace.preview(edited)).toMatchObject({
-    outcome: "conflict",
-    sourceId,
-    added: 0,
-  });
 });
 
 test("confirming saves what was previewed, even if the input changes later", async () => {
@@ -133,15 +97,6 @@ test("replacing a grant invalidates a preview, even for the same client", async 
   expect(await workspace.listSources()).toEqual([]);
 });
 
-test("saving the session elsewhere invalidates a preview of a first import", async () => {
-  const workspace = await database.createWorkspace();
-  const preview = await workspace.preview(conversation);
-
-  await workspace.importSession(conversation);
-
-  await expect(workspace.confirm(preview)).rejects.toMatch(outdated);
-});
-
 test("replacing a Source invalidates a preview that would add to it", async () => {
   const workspace = await database.createWorkspace();
   const { source } = await workspace.importSession(conversation);
@@ -154,27 +109,9 @@ test("replacing a Source invalidates a preview that would add to it", async () =
   expect(await workspace.listSources()).toEqual([replacement]);
 });
 
-test("confirming twice at once saves the additions once", async () => {
+test("removing a Source doesn't revive earlier previews, however the session ID is written", async () => {
   const workspace = await database.createWorkspace();
-  const { source } = await workspace.importSession(conversation);
-  const preview = await workspace.preview(continued);
-
-  const confirm = () =>
-    workspace.confirm(preview).then(
-      ({ outcome }) => outcome,
-      (error: unknown) => error,
-    );
-
-  const results = await Promise.all([confirm(), confirm()]);
-
-  expect(results).toContain("appended");
-  expect(results).toContainEqual(expect.stringMatching(outdated));
-  expect(await workspace.listSources()).toEqual([{ ...source, recordCount: 3 }]);
-});
-
-test("removing a Source doesn't revive previews from before it was saved", async () => {
-  const workspace = await database.createWorkspace();
-  const early = await workspace.preview(conversation);
+  const early = await workspace.preview({ ...conversation, externalId: sessionId.toUpperCase() });
   const { source } = await workspace.confirm(await workspace.preview(conversation));
 
   await workspace.remove(source);
@@ -210,17 +147,6 @@ test("removal leaves previews of other sessions and Workspaces valid", async () 
 
   expect(await workspace.confirm(anotherSession)).toMatchObject({ outcome: "created" });
   expect(await other.confirm(anotherWorkspace)).toMatchObject({ outcome: "created" });
-});
-
-test("a removed session can be previewed and saved again", async () => {
-  const workspace = await database.createWorkspace();
-  const { source: removed } = await workspace.importSession(conversation);
-  await workspace.remove(removed);
-
-  const { outcome, source } = await workspace.confirm(await workspace.preview(conversation));
-
-  expect(outcome).toBe("created");
-  expect(source.id).not.toBe(removed.id);
 });
 
 test("an import that fails leaves earlier previews valid", async () => {

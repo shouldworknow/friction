@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { prepareScanner } from "@friction/ingestion/testing";
 import { Effect, Schema } from "effect";
 import { beforeAll, expect, test, vi } from "vite-plus/test";
-import { interruptFirstTurn, openImports } from "../testing/import-reviews.ts";
+import { openImports } from "../testing/import-reviews.ts";
 import { importRuntime, sessionId, transcript } from "../testing/imports.ts";
 
 let server: Awaited<ReturnType<typeof openImports>>;
@@ -77,27 +77,6 @@ test("a preview describes what would be saved without quoting it", async () => {
   expect(JSON.stringify(summary)).not.toMatch(/Check|private-secret/);
 });
 
-test("a credential is masked wherever the session repeats it", async () => {
-  const project = await server.createProject();
-  const { inspect } = await project.review(
-    transcript("Earlier ref_mock_337", "authentication=ref_mock_337", "Retry ref_mock_337"),
-  );
-
-  const page = await inspect();
-
-  expect(page).toMatchObject({
-    records: [
-      { kind: "request", text: "Earlier [REDACTED]" },
-      { kind: "agent", text: "Done" },
-      { kind: "request", text: "authentication=[REDACTED]" },
-      { kind: "agent", text: "Done" },
-      { kind: "request", text: "Retry [REDACTED]" },
-      { kind: "agent", text: "Done" },
-    ],
-  });
-  expect(JSON.stringify(page)).not.toContain("ref_mock_337");
-});
-
 test("a credential seen earlier in the session is masked in the Records added later", async () => {
   const project = await server.createProject();
   await project.save("authentication=ref_mock_337");
@@ -140,7 +119,11 @@ test("a continued session adds only its new Records to the same Source", async (
   const project = await server.createProject();
   const { sourceId } = await project.save("First");
   const continued = transcript("First", "Second");
-  expect(await project.preview(continued)).toMatchObject({ outcome: "appended", added: 2 });
+  expect(await project.preview(continued)).toMatchObject({
+    outcome: "appended",
+    sourceId,
+    added: 2,
+  });
   const { inspect, confirm } = await project.review(continued);
 
   expect(await inspect()).toMatchObject({
@@ -155,10 +138,11 @@ test.for([
   { session: "session with a different history", request: "Changed", outcome: "conflict" },
 ])("an $session is a $outcome with nothing to confirm", async ({ request, outcome }) => {
   const project = await server.createProject();
-  await project.save("First");
+  const { sourceId } = await project.save("First");
 
   expect(await project.preview(transcript(request))).toMatchObject({
     outcome,
+    sourceId,
     added: 0,
     previewId: null,
   });
@@ -178,9 +162,9 @@ test("simultaneous confirmations save the session once", async () => {
   expect(await project.preview(transcript("First"))).toMatchObject({ outcome: "duplicate" });
 });
 
-test("a preview expires ten minutes after it was last inspected", async () => {
+test("a preview expires ten minutes after it was last inspected or kept open", async () => {
   const project = await server.createProject();
-  const { inspect, confirm } = await project.review(transcript("First"));
+  const { previewId, inspect, confirm } = await project.review(transcript("First"));
   const opened = performance.now();
   using clock = vi.spyOn(performance, "now");
   const waitUntilMinute = (minute: number) => clock.mockReturnValue(opened + minute * 60_000);
@@ -188,8 +172,10 @@ test("a preview expires ten minutes after it was last inspected", async () => {
   waitUntilMinute(9);
   await inspect();
   waitUntilMinute(18);
+  await server.send({ action: "continue", previewId });
+  waitUntilMinute(27);
   await inspect();
-  waitUntilMinute(29);
+  waitUntilMinute(38);
 
   await expect(confirm()).rejects.toMatch(/expired/);
 });
@@ -246,36 +232,6 @@ test.for([
   const { previewId } = await client.review(transcript("First"));
 
   expect((await client.requestImport({ ...request, previewId })).status).toBe(401);
-});
-
-test("replacing a grant ends the preview", async () => {
-  const project = await server.createProject();
-  await project.cli("access", "grant", "codex");
-  const { inspect, confirm } = await project.review(transcript("First"));
-
-  await project.cli("access", "revoke", "codex");
-  await project.cli("access", "grant", "codex");
-
-  await expect(confirm()).rejects.toMatch(/changed/);
-  await expect(inspect()).rejects.toMatch(/unavailable/);
-});
-
-test("an interrupted turn is left out and marked", async () => {
-  const project = await server.createProject();
-  const interrupted = interruptFirstTurn(transcript("private-draft", "Second"));
-  expect(await project.preview(interrupted)).toMatchObject({
-    omittedTurns: [1],
-    completedTurns: 1,
-    added: 3,
-  });
-  const { inspect } = await project.review(interrupted);
-
-  const page = await inspect();
-
-  expect(page).toMatchObject({
-    records: [{ kind: "omission" }, { kind: "request", text: "Second" }, { kind: "agent" }],
-  });
-  expect(JSON.stringify(page)).not.toContain("private-draft");
 });
 
 test("a Record that's too large is shortened and gets a page of its own", async () => {

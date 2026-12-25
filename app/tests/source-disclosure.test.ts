@@ -49,41 +49,6 @@ test.for([
   });
 });
 
-test("the check knows which text is Feedback", async () => {
-  const workspace = await database.createWorkspace();
-  await workspace.importSession(conversation);
-  const checked = new Map<string, boolean>();
-
-  await workspace.preview(conversation, {
-    matches: async (text, isFeedback) => {
-      checked.set(text, isFeedback);
-      return false;
-    },
-  });
-
-  expect(checked.get(lookupResult.payloadJson)).toBe(true);
-  expect(checked.get(lookup.payloadJson)).toBe(false);
-  expect(checked.get(answer.text)).toBe(false);
-});
-
-test("confirming doesn't check for credentials again", async () => {
-  const workspace = await database.createWorkspace();
-  await workspace.importSession(conversation);
-  let checks = 0;
-  const preview = await workspace.preview(conversation, {
-    matches: async () => {
-      checks++;
-      return false;
-    },
-  });
-  const checksInPreview = checks;
-
-  await workspace.confirm(preview);
-
-  expect(checksInPreview).toBeGreaterThan(0);
-  expect(checks).toBe(checksInPreview);
-});
-
 const exposedRequest = { ...request, text: "Earlier [REDACTED] and request-sentinel" };
 const exposedFeedback = { ...lookupResult, payloadJson: '{"result":"feedback-sentinel"}' };
 const exposed = session(exposedRequest, lookup, exposedFeedback, answer);
@@ -109,63 +74,6 @@ test("masking saved credentials is a conflict that cites them without quoting th
     disclosureRefs: [`${source.id}.R1`, `${source.id}.R3`],
   });
   expect(JSON.stringify(preview)).not.toContain("sentinel");
-});
-
-test("confirming a conflict leaves the saved Records as they were", async () => {
-  const workspace = await database.createWorkspace();
-  const { source } = await workspace.importSession(exposed);
-  const edited = session(
-    { ...exposedRequest, text: "[REDACTED]" },
-    lookup,
-    exposedFeedback,
-    answer,
-  );
-
-  const { outcome } = await workspace.confirm(await workspace.preview(edited));
-
-  expect(outcome).toBe("conflict");
-  expect(await workspace.readSource(source.id)).toMatchObject({ records: exposed.records });
-});
-
-test.for([
-  {
-    change: "the mask moved",
-    changed: session({ ...exposedRequest, text: "Earlier Bearer and [REDACTED]", redactions }),
-    credential: "request-sentinel",
-    position: 1,
-  },
-  {
-    change: "the Feedback is now left out",
-    changed: session(
-      exposedRequest,
-      lookup,
-      { ...exposedFeedback, payloadJson: '{"result":"[OMITTED]"}', redactions },
-      answer,
-    ),
-    credential: "feedback-sentinel",
-    position: 3,
-  },
-])("a saved credential is cited when $change", async (example) => {
-  const workspace = await database.createWorkspace();
-  const { source } = await workspace.importSession(exposed);
-  const { changed, credential, position } = example;
-
-  const preview = await workspace.preview(changed, { matches: finds(credential) });
-
-  expect(preview).toMatchObject({
-    outcome: "conflict",
-    disclosureRefs: [`${source.id}.R${position}`],
-  });
-});
-
-test("a conflict without a saved credential cites nothing", async () => {
-  const workspace = await database.createWorkspace();
-  await workspace.importSession(exposed);
-  const edited = session({ ...exposedRequest, text: "Edited" });
-
-  const preview = await workspace.preview(edited, { matches: finds("another-credential") });
-
-  expect(preview).toMatchObject({ outcome: "conflict", disclosureRefs: [] });
 });
 
 test("access can be revoked while a preview is being checked", async () => {

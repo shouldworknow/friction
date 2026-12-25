@@ -201,28 +201,31 @@ test("a Source being read doesn't grow when Records are added", async () => {
   expect(await cli("sources", "list")).toContain("14 Records");
 });
 
-test("removal explains what will be lost, and Enter keeps the Source", async () => {
-  const { answering, cli, importSession, workspace } = await createProject();
-  const id = await importSession(transcript("Review this"));
-  let explanation = "";
+test.for(["", "y"])(
+  "removal explains what will be lost, and answering %j keeps the Source",
+  async (answer) => {
+    const { answering, cli, importSession, workspace } = await createProject();
+    const id = await importSession(transcript("Review this"));
+    let explanation = "";
 
-  const cancelled = await answering(
-    (prompt) => {
-      explanation = prompt;
-      return "";
-    },
-    "sources",
-    "remove",
-    id,
-  );
+    const cancelled = await answering(
+      (prompt) => {
+        explanation = prompt;
+        return answer;
+      },
+      "sources",
+      "remove",
+      id,
+    );
 
-  expect(explanation).toContain(`Workspace ${workspace}`);
-  expect(explanation).toContain("2 Records");
-  expect(explanation).toContain("invalidates their citations");
-  expect(explanation).not.toContain("Review this");
-  expect(cancelled).toContain("Cancelled");
-  expect(await cli("sources", "show", id)).toContain(`${id}.R1`);
-});
+    expect(explanation).toContain(`Workspace ${workspace}`);
+    expect(explanation).toContain("2 Records");
+    expect(explanation).toContain("invalidates their citations");
+    expect(explanation).not.toContain("Review this");
+    expect(cancelled).toContain("Cancelled");
+    expect(await cli("sources", "show", id)).toContain(`${id}.R1`);
+  },
+);
 
 test("confirming removal deletes the Source and keeps the transcript", async () => {
   const { answering, cli, importSession, transcriptPath } = await createProject();
