@@ -31,7 +31,7 @@ vp run friction records --failed
 vp run friction setup codex
 ```
 
-For Claude Code, use `import claude` and `setup claude`.
+For Claude Code, use `import claude` and `setup claude`. Without a session, `import` offers the latest ones that the agent started in the current directory.
 
 Run `vp run friction help` for the other commands, including how to use Friction from another project.
 

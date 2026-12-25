@@ -37,7 +37,6 @@ test.for([
   ["workspace list --workspace other", "workspace list doesn't accept --workspace.", "workspace"],
   ["init --workspace other", "init doesn't accept --workspace.", "workspace current"],
   ["import", "import needs codex or claude.", "import <codex|claude>"],
-  ["import codex", "import needs a session ID or path.", "import <codex|claude>"],
   [
     "import gemini session",
     'Unknown agent "gemini". Use codex or claude.',

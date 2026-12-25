@@ -4,6 +4,7 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { SessionRefused } from "../core/errors.ts";
+import { sessionsStartedIn } from "./session-files.ts";
 import {
   findTranscript,
   isUUID,
@@ -23,6 +24,29 @@ async function listRollouts(home: string, id: string) {
   return entries
     .filter((entry) => entry.isFile() && matchesSession(entry.name, id))
     .map((entry) => join(entry.parentPath, entry.name));
+}
+
+async function uncompressedRollouts(home: string) {
+  const entries = await readdir(join(home, "sessions"), { recursive: true, withFileTypes: true });
+  return entries
+    .filter((entry) => entry.isFile() && /^rollout-.*\.jsonl$/i.test(entry.name))
+    .map((entry) => join(entry.parentPath, entry.name));
+}
+
+const decodeDirectory = Schema.decodeUnknownOption(
+  Schema.fromJsonString(
+    Schema.Struct({
+      type: Schema.Literal("session_meta"),
+      payload: Schema.Struct({ cwd: Schema.String }),
+    }),
+  ),
+);
+
+export function codexSessionsIn(home: string, directory: string) {
+  return sessionsStartedIn("Codex", directory, () => uncompressedRollouts(home), {
+    lines: 1,
+    read: (header) => Option.getOrUndefined(decodeDirectory(header))?.payload.cwd,
+  });
 }
 
 const decodeHeader = Schema.decodeUnknownOption(

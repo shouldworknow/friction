@@ -2,6 +2,7 @@ import type { SourceImport, SourceType } from "@friction/sources/core";
 import * as Result from "effect/Result";
 import { SessionRefused } from "../../core/errors.ts";
 import { ScannerError } from "../../integrations/kingfisher.ts";
+import type { SessionFile } from "../../integrations/session-files.ts";
 import type { TranscriptSelection } from "../../integrations/transcript-file.ts";
 import { redactionVersion, type Detect } from "../redaction/index.ts";
 import type { CapturedRecord } from "./content.ts";
@@ -13,6 +14,8 @@ export type SessionFormat = {
   type: SourceType;
   importerVersion: string;
   select: (selection: TranscriptSelection) => Promise<string>;
+  /** The files of the sessions that started in a directory or below it, latest first. */
+  sessionsIn: (agentHome: string, directory: string) => AsyncIterable<SessionFile>;
   read: (jsonl: string) => { session: string; turns: SessionTurn[] };
 };
 
@@ -43,7 +46,7 @@ export async function projectSource(format: SessionFormat, jsonl: string, detect
 }
 
 // An unfinished turn can still complete, unless a later one already has.
-function splitAfterLastComplete(turns: SessionTurn[]) {
+export function splitAfterLastComplete(turns: SessionTurn[]) {
   const end = turns.findLastIndex((turn) => turn.state === "complete") + 1;
   return { settled: turns.slice(0, end), pending: turns.slice(end) };
 }
@@ -74,7 +77,7 @@ function appendTurn(records: CapturedRecord[], turn: SessionTurn) {
   }
 }
 
-async function mask(records: CapturedRecord[], detect: Detect) {
+export async function mask(records: CapturedRecord[], detect: Detect) {
   try {
     return await maskRecords(records, detect);
   } catch (error) {
