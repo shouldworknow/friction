@@ -50,6 +50,15 @@ test("accepts valid links, anchors, duplicate headings, reachability and observa
   expect(issues).toEqual([]);
 });
 
+test("reports each line that joins things with a middle dot", () => {
+  const issues = check({
+    "README.md": "# Friction\nRuns \u00B7 Findings\n",
+    "AGENTS.md": "# Agents\n",
+  });
+
+  expect(formatDocIssues(issues)).toContain("[docs/middle-dot] README.md:2:");
+});
+
 test("reports missing link targets and paths escaping the repository root", () => {
   const issues = check({
     "README.md": "[missing](docs/missing.md)\n[escape](../outside.md)\n[parent](..)\n",

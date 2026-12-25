@@ -95,10 +95,10 @@ test("Claude Code writes temporary files where no other session can find them", 
 test("the answer is validated like any Analysis and returned with the session's events", async () => {
   using claude = installClaude({ events: [answered(analysis)] });
 
-  const { analysis: validated, trace, source } = await analyze(input, analysts.claude);
+  const { analysis: validated, trace, origin } = await analyze(input, analysts.claude);
 
   expect(validated).toEqual(analysis);
-  expect(source).toBe("Claude Code");
+  expect(origin).toBe("Claude Code");
   expect(trace.events).toEqual([answered(analysis)]);
   expect(trace.prompt).toBe(claude.invocation().prompt);
 });

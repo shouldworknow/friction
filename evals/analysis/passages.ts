@@ -1,9 +1,10 @@
 import type { AnalysisResult } from "@friction/analysis";
 
 type Title = { ref: string; statement: string; evidence?: undefined };
-type Source = Title | ReturnType<typeof claimsOf>[number];
+/** A title or Claim in the candidate analysis that a reviewer can quote. */
+type Passage = Title | ReturnType<typeof claimsOf>[number];
 type Quote = { ref: string; quote: string };
-export type Sources = ReadonlyMap<string, Source>;
+export type Passages = ReadonlyMap<string, Passage>;
 
 export function claimsOf({ findings }: AnalysisResult) {
   return findings.flatMap((finding, i) =>
@@ -11,22 +12,22 @@ export function claimsOf({ findings }: AnalysisResult) {
   );
 }
 
-export function sourcesOf(analysis: AnalysisResult): Sources {
+export function passagesOf(analysis: AnalysisResult): Passages {
   const titles = analysis.findings.map(({ title }, i) => ({ ref: `F${i + 1}`, statement: title }));
-  const sources: Source[] = [...titles, ...claimsOf(analysis)];
-  return new Map(sources.map((source) => [source.ref, source]));
+  const passages: Passage[] = [...titles, ...claimsOf(analysis)];
+  return new Map(passages.map((passage) => [passage.ref, passage]));
 }
 
-export function findSource(sources: Sources, ref: string) {
-  const source = sources.get(ref);
-  if (!source) throw new Error(`Unknown candidate reference: ${ref}`);
-  return source;
+export function findPassage(passages: Passages, ref: string) {
+  const passage = passages.get(ref);
+  if (!passage) throw new Error(`Unknown candidate reference: ${ref}`);
+  return passage;
 }
 
-export function quotedSource(sources: Sources, { ref, quote }: Quote) {
-  const source = findSource(sources, ref);
-  if (!source.statement.includes(quote)) throw new Error(`Quote does not occur in ${ref}`);
-  return source;
+export function quotedPassage(passages: Passages, { ref, quote }: Quote) {
+  const passage = findPassage(passages, ref);
+  if (!passage.statement.includes(quote)) throw new Error(`Quote does not occur in ${ref}`);
+  return passage;
 }
 
 const numberWords = [
@@ -63,8 +64,8 @@ function quoteSpans(statement: string, quote: string) {
 }
 
 // Look for the count in the whole statement, so that quoting "3 points" from "13 points" doesn't yield 3.
-export function checkQuotedCount(sources: Sources, count: Quote & { value: number }) {
-  const { statement } = quotedSource(sources, count);
+export function checkQuotedCount(passages: Passages, count: Quote & { value: number }) {
+  const { statement } = quotedPassage(passages, count);
   const counts = countSpans(statement, count.value);
 
   const quoted = quoteSpans(statement, count.quote).some((quote) =>

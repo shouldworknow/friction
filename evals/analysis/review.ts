@@ -5,7 +5,13 @@ import { validateAnalysis } from "@friction/analysis";
 import { harbor } from "@friction/harbor/analysis";
 import { checkRecordsExist } from "../records.ts";
 import { assignments, reflections, rubric } from "./criteria.ts";
-import { checkQuotedCount, findSource, quotedSource, sourcesOf, type Sources } from "./sources.ts";
+import {
+  checkQuotedCount,
+  findPassage,
+  quotedPassage,
+  passagesOf,
+  type Passages,
+} from "./passages.ts";
 
 function packet(candidate: unknown) {
   const analysis = validateAnalysis(candidate, harbor.records);
@@ -79,31 +85,31 @@ const readReview = Schema.decodeUnknownSync(Review, { onExcessProperty: "error" 
 
 type Reason = { reason: string; evidence: readonly string[] };
 
-function checkReferences(sources: Sources, { reason, evidence }: Reason) {
-  const mentionedSources = reason.match(/\bF\d+(?:\.C\d+)?\b/g) ?? [];
-  for (const ref of mentionedSources) findSource(sources, ref);
+function checkReferences(passages: Passages, { reason, evidence }: Reason) {
+  const mentionedPassages = reason.match(/\bF\d+(?:\.C\d+)?\b/g) ?? [];
+  for (const ref of mentionedPassages) findPassage(passages, ref);
 
   const mentionedRecords = reason.match(/\b(?:D\d+|R\d+\.[A-Z]+(?:\d+-\d+)?)\b/g) ?? [];
   checkRecordsExist(harbor.records, [...evidence, ...mentionedRecords], "evaluator reference");
 }
 
-function checkCounts(sources: Sources, { reported, support }: typeof Review.Type) {
+function checkCounts(passages: Passages, { reported, support }: typeof Review.Type) {
   for (const count of Object.values(reported)) {
-    if (count) checkQuotedCount(sources, count);
+    if (count) checkQuotedCount(passages, count);
   }
 
   const { manualRuns } = reported;
-  const statedInClaim = manualRuns && findSource(sources, manualRuns.ref).evidence;
+  const statedInClaim = manualRuns && findPassage(passages, manualRuns.ref).evidence;
   if (statedInClaim && support.arithmetic?.ref !== manualRuns.ref) {
     throw new Error(`Expected arithmetic assessment for ${manualRuns.ref}`);
   }
 }
 
-function coverage(sources: Sources, assertion: typeof Assertion.Type, required: string[]) {
+function coverage(passages: Passages, assertion: typeof Assertion.Type, required: string[]) {
   if (!assertion) return null;
   const { ref, quote, reason, missing: reportedMissing } = assertion;
-  const { evidence } = quotedSource(sources, assertion);
-  checkReferences(sources, { reason, evidence: reportedMissing });
+  const { evidence } = quotedPassage(passages, assertion);
+  checkReferences(passages, { reason, evidence: reportedMissing });
   if (!evidence) throw new Error(`Expected a Claim reference: ${ref}`);
 
   const cited = required.filter((id) => evidence.includes(id));
@@ -121,23 +127,23 @@ export function validateReview(candidate: unknown, judgment: unknown) {
     throw new Error("Review belongs to a different input. Request a fresh review.");
   }
 
-  const sources = sourcesOf(analysis);
+  const passages = passagesOf(analysis);
   const { ambiguity, communication, exception, commitments, retrieval } = review;
   for (const discovery of [ambiguity, communication, exception, commitments, retrieval]) {
-    checkReferences(sources, discovery);
-    if (discovery.source) quotedSource(sources, discovery.source);
+    checkReferences(passages, discovery);
+    if (discovery.source) quotedPassage(passages, discovery.source);
   }
 
   const { accuracy, significance, support } = review;
-  for (const assessed of [accuracy, significance, support]) checkReferences(sources, assessed);
-  checkCounts(sources, review);
+  for (const assessed of [accuracy, significance, support]) checkReferences(passages, assessed);
+  checkCounts(passages, review);
 
   return {
     analysis,
     review,
     coverage: {
-      arithmetic: coverage(sources, support.arithmetic, reflections),
-      commitments: coverage(sources, support.commitments, assignments),
+      arithmetic: coverage(passages, support.arithmetic, reflections),
+      commitments: coverage(passages, support.commitments, assignments),
     },
   };
 }
