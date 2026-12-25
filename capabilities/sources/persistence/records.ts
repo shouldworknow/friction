@@ -1,12 +1,13 @@
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect, Schema } from "effect";
 import { sql } from "kysely";
 import { identity } from "./catalog.ts";
 import { db, query } from "./query.ts";
-import { type Citation, recordRef, RedactedRecord } from "../core/source.ts";
+import { type Citation, recordRef, RedactedRecord, type SourceId } from "../core/source.ts";
 import type { Context } from "../core/read-request.ts";
 import type { Located } from "../core/records.ts";
 
-function workspaceRecords(workspaceId: string) {
+function workspaceRecords(workspaceId: AuthorizedWorkspaceId) {
   return db
     .selectFrom("workspace_sources")
     .innerJoin("source_records", "source_id", "workspace_sources.id")
@@ -16,7 +17,7 @@ function workspaceRecords(workspaceId: string) {
 // A citation needs its counterpart even without context, for status and
 // counterpartRef. Feedback points back directly. For an Action, walk forward
 // in Source order only until its linked Feedback, skipping concurrent calls.
-function citedPositions(workspaceId: string, citations: readonly Citation[]) {
+function citedPositions(workspaceId: AuthorizedWorkspaceId, citations: readonly Citation[]) {
   return workspaceRecords(workspaceId)
     .where((eb) =>
       eb.or(
@@ -34,7 +35,10 @@ function citedPositions(workspaceId: string, citations: readonly Citation[]) {
     ]);
 }
 
-export function browsedHeaders(workspaceId: string, sourceIds?: readonly string[]) {
+export function browsedHeaders(
+  workspaceId: AuthorizedWorkspaceId,
+  sourceIds?: readonly SourceId[],
+) {
   const records = workspaceRecords(workspaceId);
   if (sourceIds) return headers(records.where("source_id", "in", sourceIds));
 
@@ -43,7 +47,7 @@ export function browsedHeaders(workspaceId: string, sourceIds?: readonly string[
 }
 
 export function citedHeaders(
-  workspaceId: string,
+  workspaceId: AuthorizedWorkspaceId,
   citations: readonly Citation[],
   context: Context,
 ) {
@@ -74,7 +78,10 @@ function headers(records: ReturnType<typeof workspaceRecords>) {
   );
 }
 
-export const load = Effect.fn(function* (workspaceId: string, items: readonly Located[]) {
+export const load = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  items: readonly Located[],
+) {
   const result = new Map<string, RedactedRecord>();
   if (!items.length) return result;
   const rows = yield* query(
@@ -95,7 +102,7 @@ export const load = Effect.fn(function* (workspaceId: string, items: readonly Lo
   return result;
 });
 
-export function recordsIn(workspaceId: string, sourceId: string) {
+export function recordsIn(workspaceId: AuthorizedWorkspaceId, sourceId: SourceId) {
   return db
     .selectFrom("workspace_sources")
     .innerJoin("source_records", "source_id", "workspace_sources.id")
@@ -111,7 +118,7 @@ export function recordsIn(workspaceId: string, sourceId: string) {
 }
 
 export function decodeRecord(row: {
-  id: string;
+  id: SourceId;
   position: string;
   record: unknown;
   importerVersion: string;

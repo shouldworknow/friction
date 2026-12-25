@@ -3,61 +3,77 @@ import { Effect, Layer } from "effect";
 import { Migrator, SqlClient } from "effect/sql";
 import { migrateDatabase } from "../../database/migrate.ts";
 import { createDeveloperCredential, prepareDirectory } from "./credentials.ts";
-import { MissingCluster, openCluster } from "./postgres.ts";
+import { environmentFor, type Environment } from "./environment.ts";
+import { MissingCluster, openCluster, type ClusterMode } from "./postgres.ts";
 
-// Only initialize identity after this launch ran initdb successfully. Older
-// databases without this table must stay untouched.
-const verifyEnvironment = Effect.fn(function* (dev: boolean, initialized: boolean) {
+const recordEnvironment = Effect.fn(
+  function* (environment: Environment) {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql.withTransaction(
+      Effect.gen(function* () {
+        yield* sql`create schema friction_local`;
+        yield* sql`create table friction_local.environment (
+          singleton boolean primary key default true check (singleton),
+          mode text not null check (mode in ('installed', 'development'))
+        )`;
+        yield* sql`insert into friction_local.environment (mode) values (${environment})`;
+      }),
+    );
+  },
+  Effect.mapError(() => "Cannot initialize the Friction database environment."),
+);
+
+const directoryVariables = {
+  installed: "FRICTION_DATA_DIR",
+  development: "FRICTION_DEV_DATA_DIR",
+};
+
+const verifyEnvironment = Effect.fn(function* (expected: Environment) {
+  const unidentified = `Cannot verify this database’s environment. Leave the existing directory intact. To start fresh, set ${directoryVariables[expected]} to a new directory.`;
   const sql = yield* SqlClient.SqlClient;
-  const mode = dev ? "development" : "installed";
-  const variable = dev ? "FRICTION_DEV_DATA_DIR" : "FRICTION_DATA_DIR";
-  const unidentified = `Cannot verify this database’s environment. Leave the existing directory intact. To start fresh, set ${variable} to a new directory.`;
-  if (initialized) {
-    yield* sql
-      .withTransaction(
-        Effect.gen(function* () {
-          yield* sql`create schema friction_local`;
-          yield* sql`create table friction_local.environment (
-            singleton boolean primary key default true check (singleton),
-            mode text not null check (mode in ('installed', 'development'))
-          )`;
-          yield* sql`insert into friction_local.environment (mode) values (${mode})`;
-        }),
-      )
-      .pipe(Effect.mapError(() => "Cannot initialize the Friction database environment."));
-  }
   const rows = yield* sql<{
     mode: unknown;
   }>`select mode from friction_local.environment limit 2`.pipe(Effect.mapError(() => unidentified));
-  const stored = rows[0]?.mode;
-  if (rows.length !== 1 || (stored !== "installed" && stored !== "development"))
+  const recorded = rows[0]?.mode;
+  if (rows.length !== 1 || (recorded !== "installed" && recorded !== "development"))
     yield* Effect.fail(unidentified);
-  if (stored !== mode)
+  if (recorded !== expected)
     yield* Effect.fail("This data directory belongs to a different environment.");
 });
 
-export const openInstallation = Effect.fn(function* (directory: string, dev: boolean) {
-  const existing = yield* prepareDirectory(directory, dev);
-  const { config, initialized, stopped } = yield* openCluster(
-    directory,
-    existing ? "existing" : "createIfMissing",
-  ).pipe(
+const openDatabase = Effect.fn(function* (directory: string, mode: ClusterMode) {
+  const cluster = yield* openCluster(directory, mode).pipe(
     Effect.mapError((error) =>
       error instanceof MissingCluster
         ? "Found developer.token but the database is missing. Restore the original postgres/ directory or select a fresh data directory."
         : "Cannot start PostgreSQL. Check the data directory and whether Friction is already running.",
     ),
   );
-  const database = yield* Layer.build(PgClient.layer(config));
-  yield* Effect.provide(verifyEnvironment(dev, initialized), database);
-  yield* Effect.provide(migrateDatabase, database).pipe(
-    Effect.mapError((error) =>
-      error instanceof Migrator.MigrationError && error.kind === "BadState"
-        ? error.message
-        : "Cannot migrate the Friction database. Check the data directory and retry.",
-    ),
+  return { ...cluster, database: yield* Layer.build(PgClient.layer(cluster.config)) };
+});
+
+const migrate = migrateDatabase.pipe(
+  Effect.mapError((error) =>
+    error instanceof Migrator.MigrationError && error.kind === "BadState"
+      ? error.message
+      : "Cannot migrate the Friction database. Check the data directory and retry.",
+  ),
+);
+
+export const openInstallation = Effect.fn(function* (directory: string, dev: boolean) {
+  const environment = environmentFor(dev);
+  const savedSecret = yield* prepareDirectory(directory, dev);
+  const { database, initialized, stopped } = yield* openDatabase(
+    directory,
+    savedSecret ? "existing" : "createIfMissing",
   );
-  if (existing) return { database, stopped, secret: existing };
+
+  // An existing database without a recorded environment isn't ours to claim.
+  if (initialized) yield* Effect.provide(recordEnvironment(environment), database);
+  yield* Effect.provide(verifyEnvironment(environment), database);
+  yield* Effect.provide(migrate, database);
+
+  if (savedSecret) return { database, stopped, secret: savedSecret };
   const secret = yield* createDeveloperCredential(directory, dev);
   if (!initialized)
     yield* Effect.sync(() =>

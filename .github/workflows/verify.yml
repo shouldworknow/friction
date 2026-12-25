@@ -58,7 +58,6 @@ jobs:
           endpoint=$(node tools/reference-browser.ts)
           echo "FRICTION_REFERENCE_BROWSER=$endpoint" >> "$GITHUB_ENV"
 
-      # Don't split by --project: it can leave the coverage report empty and pass.
       - name: Run tests
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}

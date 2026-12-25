@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { projectCodexSource } from "../operations/codex/index.ts";
+import { readSession } from "../testing/codex-records.ts";
 import { call, event, finish, header, item, request } from "../testing/codex-session.ts";
 
 const otherSession = "0ea2a176-c725-43fc-9d79-eab51264b183";
@@ -9,7 +9,7 @@ const ended = finish("a", "private-answer");
 const lines = (...entries: unknown[]) => entries.map((entry) => JSON.stringify(entry)).join("\n");
 
 async function refusal(jsonl: string) {
-  return projectCodexSource(jsonl, async () => []).then(
+  return readSession(jsonl).then(
     () => "The session was read.",
     (error: unknown) => (error instanceof Error ? error.message : "Unknown failure"),
   );

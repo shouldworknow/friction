@@ -3,18 +3,17 @@ import { validateAnalysis } from "@friction/analysis";
 import { evidenceText } from "@friction/harbor/analysis";
 import { harborComparison } from "@friction/harbor/comparison";
 import sample from "@friction/harbor/comparison.sample.json" with { type: "json" };
+import { callsTo } from "../records.ts";
 
 const { records } = harborComparison;
 
 const plans = Object.keys(records).filter((id) => id.endsWith(".PLAN"));
 const reflections = Object.keys(records).filter((id) => id.endsWith(".REF"));
-const assignments = callsTo("add_issues_to_cycle");
-const lookups = callsTo("get_issue");
+const assignments = callIds("add_issues_to_cycle");
+const lookups = callIds("get_issue");
 
-function callsTo(tool: string) {
-  return Object.entries(records)
-    .filter(([, record]) => typeof record === "object" && "tool" in record && record.tool === tool)
-    .map(([id]) => id);
+function callIds(tool: string) {
+  return callsTo(tool, records).map((call) => call.id);
 }
 
 // Identify each reviewed assertion by a distinctive excerpt, independent of its rank.
@@ -36,7 +35,7 @@ test("the scope and disclosure Claims cover all ten Runs, including negative cas
   expectCitations("Only one Baseline handoff", plans);
   expectCitations("all Baseline agents reported", reflections);
   expectCitations("both CSV commitments", assignments);
-  const lists = callsTo("list_issues").filter((id) => id.startsWith("B."));
+  const lists = callIds("list_issues").filter((id) => id.startsWith("B."));
   expect(lists).toHaveLength(5);
   expectCitations("PLT-32 and three", [...lists, "C.BEFORE"]);
 });

@@ -177,6 +177,15 @@ test("follows a reference link and reports the stale heading at its definition",
   ]);
 });
 
+test("only the first definition of a reference counts", () => {
+  const issues = check({
+    "README.md": "[Guide][guide]\n\n[guide]: docs/guide.md\n[guide]: missing.md",
+    "docs/guide.md": "# Guide",
+  });
+
+  expect(issues).toEqual([]);
+});
+
 test("follows filenames with spaces, encoded characters and a repository-root link", () => {
   const issues = check({
     "README.md": "[Guide](<docs/my guide.md>) and [setup](docs/my%20guide.md#caf%C3%A9)",

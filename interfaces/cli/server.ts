@@ -22,56 +22,91 @@ interface Options {
   sql: SqlClient.SqlClient;
 }
 
+interface Route<Input> {
+  path: `/${string}`;
+  request: Schema.ConstraintDecoder<Input>;
+  failure: Schema.ConstraintDecoder<unknown>;
+  handle: (
+    input: Input,
+    developer: Developer,
+  ) => Effect.Effect<unknown, unknown, SqlClient.SqlClient>;
+}
+
 export const cliRoutes = Effect.fn(function* (options: Options) {
   const imports = yield* importService();
   return Layer.mergeAll(
-    developerRoute(options, path, Operation, manageWorkspaces),
-    developerRoute(options, sourcesPath, SourcesRequest, manageSources),
-    developerRoute(options, importPath, ImportRequest, imports),
-    developerRoute(options, accessPath, AccessRequest, manageAccess),
+    developerRoute(options, {
+      path,
+      request: Operation,
+      failure: WorkspaceFailure,
+      handle: manageWorkspaces,
+    }),
+    developerRoute(options, {
+      path: sourcesPath,
+      request: SourcesRequest,
+      failure: SourceFailure,
+      handle: manageSources,
+    }),
+    developerRoute(options, {
+      path: importPath,
+      request: ImportRequest,
+      failure: WorkspaceFailure,
+      handle: imports,
+    }),
+    developerRoute(options, {
+      path: accessPath,
+      request: AccessRequest,
+      failure: WorkspaceFailure,
+      handle: manageAccess,
+    }),
   );
 });
 
-function failure(status: number, error: typeof SourceFailure.Type) {
+function refuse(status: number, error: unknown) {
   return Response.jsonUnsafe({ error }, { status });
 }
 
-function developerRoute<A>(
+function readBody<Input>(schema: Schema.ConstraintDecoder<Input>) {
+  return HttpServerRequest.schemaBodyJson(schema, { onExcessProperty: "error" }).pipe(
+    Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.kilobytes(16)),
+    Effect.option,
+  );
+}
+
+function developerRoute<Input>(
   { acceptRequest, authenticate, sql }: Options,
-  endpoint: `/${string}`,
-  schema: Schema.ConstraintDecoder<A>,
-  handle: (input: A, developer: Developer) => Effect.Effect<unknown, unknown, SqlClient.SqlClient>,
+  { path: endpoint, request: schema, failure, handle }: Route<Input>,
 ) {
-  const knownFailure =
-    endpoint === sourcesPath ? Schema.is(SourceFailure) : Schema.is(WorkspaceFailure);
+  const isExpected = Schema.is(failure);
+
+  const answer = Effect.fn(function* (
+    { headers }: HttpServerRequest.HttpServerRequest,
+    developer: Developer,
+  ) {
+    if (headers["content-type"] !== "application/json") return refuse(415, "Expected JSON.");
+    const input = yield* readBody(schema);
+    if (Option.isNone(input)) return refuse(400, "Invalid Workspace operation.");
+
+    return yield* handle(input.value, developer).pipe(
+      Effect.provideService(SqlClient.SqlClient, sql),
+      Effect.match({
+        onSuccess: (result) =>
+          Response.jsonUnsafe(result, { headers: { "cache-control": "no-store" } }),
+        onFailure: (error) =>
+          isExpected(error)
+            ? refuse(400, error)
+            : refuse(500, "Could not access the Workspace database."),
+      }),
+    );
+  });
+
   return HttpRouter.add("POST", endpoint, (request) =>
     Effect.gen(function* () {
-      const { headers } = request;
-      if (!acceptRequest(request)) return failure(403, "Invalid local request.");
-      const response = yield* authenticate(headers["authorization"], (developer) =>
-        Effect.gen(function* () {
-          if (headers["content-type"] !== "application/json") return failure(415, "Expected JSON.");
-          const input = yield* HttpServerRequest.schemaBodyJson(schema, {
-            onExcessProperty: "error",
-          }).pipe(
-            Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.kilobytes(16)),
-            Effect.option,
-          );
-          if (Option.isNone(input)) return failure(400, "Invalid Workspace operation.");
-          return yield* handle(input.value, developer).pipe(
-            Effect.provideService(SqlClient.SqlClient, sql),
-            Effect.match({
-              onFailure: (error) =>
-                knownFailure(error)
-                  ? failure(400, error)
-                  : failure(500, "Could not access the Workspace database."),
-              onSuccess: (result) =>
-                Response.jsonUnsafe(result, { headers: { "cache-control": "no-store" } }),
-            }),
-          );
-        }),
+      if (!acceptRequest(request)) return refuse(403, "Invalid local request.");
+      const answered = yield* authenticate(request.headers["authorization"], (developer) =>
+        answer(request, developer),
       );
-      return response ?? failure(401, "Developer credential required.");
+      return answered ?? refuse(401, "Developer credential required.");
     }),
   );
 }
