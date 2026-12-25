@@ -1,8 +1,8 @@
 import type { SessionRefused } from "@friction/ingestion/core";
-import { SourceType } from "@friction/sources/core";
+import type { SourceType } from "@friction/sources/core";
 import { resolve } from "node:path";
 import { Effect, Match, Schema } from "effect";
-import { agentHome, unresolvedHome } from "../agent-home.ts";
+import { agentHome, chooseAgent, unresolvedHome } from "../agent-home.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import { ImportFailure, importPath, Summary, Page, Saved, type ImportRequest } from "./contract.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
@@ -10,6 +10,7 @@ import { fields, inline, lines, type Output, sections, text } from "../output.ts
 import { sessionLabels } from "../session-labels.ts";
 import { recordScreens } from "../record-display.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
+import { noMore, readArguments, required, type Usage } from "../usage.ts";
 import { workspaceArgs, workspaceSelection, workspaceFailures } from "../workspaces/client.ts";
 
 export function sendImport(
@@ -42,11 +43,19 @@ function requestImport(settings: CliSettings, request: ImportRequest, unavailabl
   return sendImport(settings, request, { timeoutMs, unavailable });
 }
 
+export const importUsage: Usage = [
+  [
+    "import <codex|claude> <session-id|path> [--workspace <name>]",
+    "Review and save masked Records",
+  ],
+];
+
 function parse(args: readonly string[]) {
   const { positionals, name } = workspaceArgs(args);
-  const [command, kind, target] = positionals;
-  if (command !== "import" || !target || positionals.length !== 3) throw new Error();
-  return { name, type: Schema.decodeUnknownSync(SourceType)(kind), target };
+  const [, agent, target, ...extra] = positionals;
+  const type = chooseAgent("import", agent);
+  noMore("import", extra, true);
+  return { name, type, target: required("import", target, "a session ID or path") };
 }
 
 // The server may have started with a different agent home, so send this terminal's.
@@ -223,13 +232,9 @@ export const importCommand = Effect.fn(function* (
   settings: CliSettings,
   cwd: string,
   args: readonly string[],
-  usage: string,
   ask?: Ask,
 ) {
-  const { name, type, target } = yield* Effect.try({
-    try: () => parse(args),
-    catch: () => usage,
-  });
+  const { name, type, target } = yield* readArguments(importUsage, () => parse(args));
   if (!ask && !interactiveTerminal())
     return yield* Effect.fail(
       "Import requires an interactive terminal. Repeat the original command there with the same Workspace selection, without pipes or redirection.",

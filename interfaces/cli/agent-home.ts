@@ -1,12 +1,18 @@
 import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
-import type { SourceType } from "@friction/sources/core";
+import { SourceType } from "@friction/sources/core";
+import { choose, required } from "./usage.ts";
 
 const homes: Record<SourceType, { variable: string; directory: string }> = {
   codex: { variable: "CODEX_HOME", directory: ".codex" },
   claude: { variable: "CLAUDE_CONFIG_DIR", directory: ".claude" },
 };
+
+/** The coding agent named after a command such as `import` or `setup`. */
+export function chooseAgent(command: string, given: string | undefined) {
+  return choose("agent", required(command, given, "codex or claude"), SourceType.literals);
+}
 
 export const homeVariable = (agent: SourceType) => homes[agent].variable;
 

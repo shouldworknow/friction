@@ -5,19 +5,37 @@ import { developerRequest, readResponse } from "../developer-client.ts";
 import { lines, type Output, text } from "../output.ts";
 import { workspaceArgs, workspaceFailures, workspaceSelection } from "../workspaces/client.ts";
 import { AccessFailure, accessPath, type AccessRequest, type Grant, Report } from "./contract.ts";
+import { chooseAction, noMore, readArguments, required, UsageError, type Usage } from "../usage.ts";
 
-const access = Schema.Literal("access");
-const parseCommand = Schema.decodeUnknownSync(
-  Schema.Union([
-    Schema.Tuple([access, Schema.Literal("list")]),
-    Schema.Tuple([access, Schema.Literals(["grant", "revoke", "status"]), ClientName]),
-  ]),
-);
+export const accessUsage: Usage = [
+  ["access grant <client> [--workspace <name>]", "Allow reads of all current and future Sources"],
+  ["access revoke <client> [--workspace <name>]", "End access for this client"],
+  ["access list [--workspace <name>]", "Show grants and last use"],
+  ["access status <client> [--workspace <name>]", "Check a grant and its credential"],
+];
+
+export function clientName(given: string) {
+  const valid: boolean = Schema.is(ClientName)(given);
+  if (valid) return given;
+  throw new UsageError(
+    `Invalid client name "${given}". Use up to 63 letters, digits, dots, hyphens or underscores, starting with a letter or digit.`,
+  );
+}
 
 function parse(args: readonly string[]) {
   const { positionals, name } = workspaceArgs(args);
-  const [, action, client] = parseCommand(positionals);
-  return { name, command: action === "list" ? { action } : { action, client } };
+  const [, given, client, ...extra] = positionals;
+  const action = chooseAction("access", given, ["grant", "revoke", "list", "status"]);
+  const command = `access ${action}`;
+  if (action === "list") {
+    noMore(command, positionals.slice(2));
+    return { name, command: { action } };
+  }
+  noMore(command, extra);
+  return {
+    name,
+    command: { action, client: clientName(required(command, client, "a client name")) },
+  };
 }
 
 export function requestAccess(settings: CliSettings, request: AccessRequest) {
@@ -78,9 +96,8 @@ export const accessCommand = Effect.fn(function* (
   settings: CliSettings,
   cwd: string,
   args: readonly string[],
-  usage: string,
 ) {
-  const { name, command } = yield* Effect.try({ try: () => parse(args), catch: () => usage });
+  const { name, command } = yield* readArguments(accessUsage, () => parse(args));
   const selection = yield* workspaceSelection(cwd, name);
   const response = yield* requestAccess(settings, { ...command, selection });
   const report = yield* readResponse(Report, response);

@@ -142,7 +142,7 @@ test.for(["unknown", "serve extra"])(
     vi.stubEnv("FRICTION_DATA_DIR", data.path);
     vi.stubEnv("FRICTION_PORT", "0");
 
-    await expect(run(...command.split(" "))).rejects.toBe(await run("help"));
+    await expect(run(...command.split(" "))).rejects.toContain("Usage");
 
     expect(existsSync(join(data.path, "postgres"))).toBe(false);
   },

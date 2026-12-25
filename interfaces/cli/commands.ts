@@ -1,6 +1,7 @@
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import type { Effect, Scope } from "effect";
 import { lines, text } from "./output.ts";
+import { UsageError } from "./usage.ts";
 
 export interface CliSettings {
   port: number;
@@ -20,22 +21,40 @@ export interface CliSettings {
   >;
 }
 
+// parseArgs explains a mistake for someone writing the options, not for someone typing them.
+function explainOption(error: unknown) {
+  if (!(error instanceof Error) || !("code" in error)) return "Invalid options.";
+  const [, option = "an option"] = /'(-[^' ]*)/.exec(error.message) ?? [];
+  if (error.code === "ERR_PARSE_ARGS_UNKNOWN_OPTION")
+    return `Unknown option ${option}.${option === "--dev" ? " Put --dev before the command." : ""}`;
+  if (error.code !== "ERR_PARSE_ARGS_INVALID_OPTION_VALUE") return "Invalid options.";
+  return error.message.includes("does not take")
+    ? `${option} takes no value.`
+    : `Missing value for ${option}.`;
+}
+
+function readOptions<const Options extends ParseArgsOptionsConfig>(
+  args: readonly string[],
+  options: Options,
+) {
+  try {
+    return parseArgs({ args: [...args], options, allowPositionals: true, tokens: true });
+  } catch (error) {
+    throw new UsageError(explainOption(error));
+  }
+}
+
 // On its own, parseArgs keeps the last value of a repeated option.
 export function parseOptions<const Options extends ParseArgsOptionsConfig>(
   args: readonly string[],
   options: Options,
 ) {
-  const { positionals, values, tokens } = parseArgs({
-    args: [...args],
-    options,
-    allowPositionals: true,
-    tokens: true,
-  });
+  const { positionals, values, tokens } = readOptions(args, options);
   const given = new Set<string>();
   for (const token of tokens) {
     if (token.kind !== "option") continue;
-    if (given.has(token.name)) throw new Error(`Repeated option --${token.name}.`);
-    if (token.value === "") throw new Error(`Missing value for --${token.name}.`);
+    if (given.has(token.name)) throw new UsageError(`Repeated option --${token.name}.`);
+    if (token.value === "") throw new UsageError(`Missing value for --${token.name}.`);
     given.add(token.name);
   }
   return { positionals, values };
