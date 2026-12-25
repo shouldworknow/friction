@@ -4,7 +4,7 @@ import { lockProjectLink, lockWorkspaceRow } from "../persistence/workspaces.ts"
 import { lookup, workspaceName, type WorkspaceSelection } from "./workspaces.ts";
 
 // The caller owns the transaction.
-export const lockWorkspace = Effect.fn(function* (workspaceId: string, name?: string) {
+const lockWorkspace = Effect.fn(function* (workspaceId: string, name?: string) {
   const [workspace] = yield* lockWorkspaceRow(workspaceId, name);
   return workspace !== undefined;
 });

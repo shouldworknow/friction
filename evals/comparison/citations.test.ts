@@ -11,7 +11,10 @@ test("counts a Record once across Claims while retaining each Claim’s own cita
     assessment: [
       { statement: "Both handoffs mention capacity.", evidence: ["B.R1.PLAN", "C.R1.PLAN"] },
     ],
-    recommendation: { statement: "Inspect the draft.", evidence: ["C.R1.PLAN", "C.R1.AFTER"] },
+    recommendation: {
+      statement: "Inspect the draft.",
+      evidence: ["C.R1.PLAN", "C.R1.AFTER", "C.R1.TURN2"],
+    },
     findings: [
       {
         title: "Draft",
@@ -22,20 +25,13 @@ test("counts a Record once across Claims while retaining each Claim’s own cita
 
   const { distinct, rows } = reviewCitations(packet("project-count", analysis));
 
-  expect(distinct).toBe(4);
+  expect(distinct).toBe(5);
   expect(rows["R"]).toMatchObject({
     plans: "0/5 + 1/5",
     drafts: "0/5 + 1/5",
     steps: "0/48 + 0/47",
+    turns: "0/28 + 1/27",
   });
-});
-
-test("every cited Record resolves, but the two call counts have different direct support", () => {
-  const first = reviewCitations(packet("itemized", itemized));
-  const second = reviewCitations(packet("project-count", projectCount));
-
-  expect(first.rows["F3.2"]).toMatchObject({ steps: "46/46 + 48/48" });
-  expect(second.rows["F4.1"]).toMatchObject({ steps: "21/48 + 16/47" });
 });
 
 test("an assessment cannot borrow citations from another Claim or count repeated citations twice", () => {

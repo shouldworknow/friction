@@ -23,5 +23,5 @@ export const exercisedSuites = [
 export const holdoutSuites = [{ name: "Holdout", cases: holdout }];
 
 export function inputsFor(cases: Scenario[]) {
-  return cases.map((s) => s.units.map(({ kind, input }) => ({ kind, input })));
+  return cases.map(({ units }) => units.map(({ kind, input }) => ({ kind, input })));
 }

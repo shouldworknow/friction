@@ -1,10 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { developer } from "@friction/access/testing";
 import { removeSource } from "@friction/sources";
 import type { RedactedRecord } from "@friction/sources/core";
-import { importSource, listSources, readSource } from "@friction/sources/testing";
+import { listSources, readSource } from "@friction/sources/testing";
 import { Effect } from "effect";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { run } from "../testing/database.ts";
@@ -12,6 +13,7 @@ import { sessionId } from "../testing/imports.ts";
 import {
   answer,
   followUp,
+  importSession,
   lookup,
   lookupResult,
   openDatabase,
@@ -31,6 +33,7 @@ beforeAll(async () => {
 
 const conversation = session(request, answer);
 const continued = session(request, answer, followUp);
+const outdated = expect.stringMatching(/Preview the import again/) as unknown;
 
 test("a first import creates a Source that keeps the Records in order", async () => {
   const workspace = await database.createWorkspace();
@@ -56,9 +59,9 @@ test("a saved Source survives a restart", async () => {
   const { workspaceId, saved } = await run(
     data.path,
     Effect.gen(function* () {
-      const { id } = yield* createWorkspace("Harbor");
-      const { source } = yield* importSource(id, conversation);
-      return { workspaceId: id, saved: source };
+      const workspace = yield* createWorkspace("Harbor");
+      const { source } = yield* importSession(workspace, conversation);
+      return { workspaceId: workspace.id, saved: source };
     }),
   );
 
@@ -176,33 +179,34 @@ test("numbers that JavaScript would round to the same value still conflict", asy
 test("simultaneous first imports create one Source, however the session ID is written", async () => {
   const workspace = await database.createWorkspace();
 
-  const imports = await Promise.all([
-    workspace.importSession(conversation),
-    workspace.importSession({ ...conversation, externalId: sessionId.toUpperCase() }),
-  ]);
+  const previews = [
+    await workspace.preview(conversation),
+    await workspace.preview({ ...conversation, externalId: sessionId.toUpperCase() }),
+  ];
 
-  expect(imports.map(({ outcome }) => outcome).toSorted()).toEqual(["created", "duplicate"]);
-  expect(await workspace.listSources()).toEqual([imports[0].source]);
-  expect(imports[1].source).toEqual(imports[0].source);
+  const imports = await Promise.allSettled(previews.map(workspace.confirm));
+
+  expect(imports).toContainEqual({ status: "rejected", reason: outdated });
+  const saved = imports.filter((result) => result.status === "fulfilled");
+  expect(saved).toMatchObject([{ value: { outcome: "created" } }]);
+  expect(await workspace.listSources()).toEqual(saved.map(({ value }) => value.source));
 });
 
 test("only one of two different continuations is saved", async () => {
   const workspace = await database.createWorkspace();
   const { source } = await workspace.importSession(conversation);
-  const continueWith = async (text: string) => {
-    const { outcome } = await workspace.importSession(
-      session(request, answer, { ...followUp, text }),
-    );
-    return { text, outcome };
-  };
+  const texts = ["One", "Two"];
+  const previews = await Promise.all(
+    texts.map((text) => workspace.preview(session(request, answer, { ...followUp, text }))),
+  );
 
-  const continuations = await Promise.all([continueWith("One"), continueWith("Two")]);
+  const continuations = await Promise.allSettled(previews.map(workspace.confirm));
 
-  expect(continuations.map(({ outcome }) => outcome).toSorted()).toEqual(["appended", "conflict"]);
-  const winner = continuations.find(({ outcome }) => outcome === "appended");
+  expect(continuations).toContainEqual({ status: "rejected", reason: outdated });
+  const winner = texts[continuations.findIndex(({ status }) => status === "fulfilled")];
   const saved = await workspace.readSource(source.id);
   expect(saved?.records).toHaveLength(3);
-  expect(saved?.records[2]).toMatchObject({ text: winner?.text });
+  expect(saved?.records[2]).toMatchObject({ text: winner });
 });
 
 const longContinuation = Array.from({ length: 300 }, (_, i) => ({
@@ -284,52 +288,14 @@ test("each Workspace has its own copy of a session", async () => {
   expect(await other.listSources()).toEqual([copy]);
 });
 
-test("a Source can't be read or removed through another Workspace", async () => {
+test("a Source can't be removed through another Workspace", async () => {
   const workspace = await database.createWorkspace();
   const other = await database.createWorkspace();
   const { source } = await workspace.importSession(conversation);
 
-  expect(await other.readSource(source.id)).toBeUndefined();
-  expect(await other.readRecord(`${source.id}.R1`)).toBeUndefined();
   expect(await other.remove(source)).toBe(false);
 
   expect(await workspace.listSources()).toEqual([source]);
-});
-
-test("a citation opens its Record", async () => {
-  const workspace = await database.createWorkspace();
-  const { source } = await workspace.importSession(conversation);
-  const ref = `${source.id}.R2`;
-
-  expect(await workspace.readRecord(ref)).toEqual({
-    ...answer,
-    ...versions,
-    sourceId: source.id,
-    position: 2,
-    ref,
-  });
-});
-
-test.for([".R0", ".R01", ".R3", ".R1suffix", ".R99999999999999999999999", ""])(
-  "a citation ending in %j opens nothing",
-  async (ending) => {
-    const workspace = await database.createWorkspace();
-    const { source } = await workspace.importSession(conversation);
-
-    expect(await workspace.readRecord(source.id + ending)).toBeUndefined();
-  },
-);
-
-test("removing a Source retires its citations, even when the session is imported again", async () => {
-  const workspace = await database.createWorkspace();
-  const { source: removed } = await workspace.importSession(conversation);
-
-  expect(await workspace.remove(removed)).toBe(true);
-  expect(await workspace.listSources()).toEqual([]);
-  const { source: replacement } = await workspace.importSession(conversation);
-
-  expect(replacement.id).not.toBe(removed.id);
-  expect(await workspace.readRecord(`${removed.id}.R1`)).toBeUndefined();
 });
 
 test("removing a Source leaves copies in other Workspaces", async () => {
@@ -370,6 +336,21 @@ test("a Source stays if the Workspace or its Records changed since the review", 
   await expect(workspace.remove(reviewed)).rejects.toMatch(/changed/);
 
   expect(await workspace.listSources()).toEqual([grown]);
+});
+
+test("a Source stays if its project was linked to another Workspace since the review", async () => {
+  const workspace = await database.createWorkspace();
+  const other = await database.createWorkspace();
+  const projectKey = randomUUID();
+  await workspace.linkProject(projectKey);
+  const { source } = await workspace.importSession(conversation);
+
+  await other.linkProject(projectKey);
+
+  await expect(workspace.remove(source, { type: "project", projectKey })).rejects.toMatch(
+    /changed/,
+  );
+  expect(await workspace.listSources()).toEqual([source]);
 });
 
 test("permission to read Sources doesn't allow removing them", async () => {

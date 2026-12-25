@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { projectCodexSource } from "../operations/codex/index.ts";
+import { readDuringTurn, readSession } from "../testing/codex-records.ts";
 import {
   call,
   event,
@@ -11,19 +11,12 @@ import {
   transcript,
 } from "../testing/codex-session.ts";
 
-const read = (jsonl: string) => projectCodexSource(jsonl, async () => []);
-const readRecords = async (...events: unknown[]) =>
-  (await read(transcript(...events))).source.records;
-
 const at = (milliseconds: number) => new Date(milliseconds).toISOString();
 
-const during = (...events: unknown[]) =>
-  readRecords(request("a", "Find it"), ...events, finish("a", "Done")).then((records) =>
-    records.slice(1, -1),
-  );
-
 test("a completed call becomes an Action and its Feedback", async () => {
-  const records = await during(item("a", call("find", found), { started: 20, completed: 50 }));
+  const records = await readDuringTurn(
+    item("a", call("find", found), { started: 20, completed: 50 }),
+  );
 
   const line = 3;
   expect(records).toEqual([
@@ -57,7 +50,7 @@ test("numbers too large for JavaScript keep every digit", async () => {
     finish("a", "Done"),
   ).replaceAll('"LARGE"', "9007199254740993");
 
-  const { source } = await read(jsonl);
+  const { source } = await readSession(jsonl);
 
   expect(source.records.slice(1, 3)).toMatchObject([
     { payloadJson: '{"id":9007199254740993}' },
@@ -66,7 +59,7 @@ test("numbers too large for JavaScript keep every digit", async () => {
 });
 
 test("a call keeps its Feedback when Codex dropped oversized arguments", async () => {
-  const records = await during(item("a", { ...call("find", found), arguments: null }));
+  const records = await readDuringTurn(item("a", { ...call("find", found), arguments: null }));
 
   expect(records).toMatchObject([
     { kind: "action", payloadJson: "null" },
@@ -75,7 +68,7 @@ test("a call keeps its Feedback when Codex dropped oversized arguments", async (
 });
 
 test("an error that the tool returns marks the call as failed", async () => {
-  const [, feedback] = await during(item("a", call("find", { ...found, isError: true })));
+  const [, feedback] = await readDuringTurn(item("a", call("find", { ...found, isError: true })));
 
   expect(feedback).toMatchObject({ kind: "feedback", status: "failed" });
 });
@@ -83,7 +76,9 @@ test("an error that the tool returns marks the call as failed", async () => {
 test("an error in reaching the tool keeps its message, but not internal details", async () => {
   const error = { message: "Timeout", internal: "private-debug" };
 
-  const [, feedback] = await during(item("a", { ...call("find", null), status: "failed", error }));
+  const [, feedback] = await readDuringTurn(
+    item("a", { ...call("find", null), status: "failed", error }),
+  );
 
   expect(feedback).toMatchObject({
     status: "failed",
@@ -92,7 +87,7 @@ test("an error in reaching the tool keeps its message, but not internal details"
 });
 
 test("Feedback can hold both a result and an error", async () => {
-  const [, feedback] = await during(
+  const [, feedback] = await readDuringTurn(
     item("a", { ...call("find", found), error: { message: "Timeout" } }),
   );
 
@@ -109,7 +104,7 @@ const started = (milliseconds?: number) =>
   });
 
 test("an Action is placed where its call started", async () => {
-  const records = await during(
+  const records = await readDuringTurn(
     started(10),
     message("a", "Searching", "commentary"),
     item("a", call("find", found)),
@@ -123,7 +118,7 @@ test("an Action is placed where its call started", async () => {
 });
 
 test("overlapping calls are ordered by time, each with its own Feedback", async () => {
-  const records = await during(
+  const records = await readDuringTurn(
     item("a", call("teams", found), { started: 30, completed: 40 }),
     item("a", call("projects", found), { started: 20, completed: 50 }),
   );
@@ -137,7 +132,7 @@ test("overlapping calls are ordered by time, each with its own Feedback", async 
 });
 
 test("events at the same time keep the order of the transcript", async () => {
-  const records = await during(
+  const records = await readDuringTurn(
     item("a", call("first", found), { started: 30, completed: 30 }),
     item("a", call("second", found), { started: 30, completed: 30 }),
   );
@@ -151,7 +146,7 @@ test("events at the same time keep the order of the transcript", async () => {
 });
 
 test("an earlier time doesn't move a call across a message without one", async () => {
-  const records = await during(
+  const records = await readDuringTurn(
     item("a", call("first", found), { started: 50, completed: 60 }),
     message("a", "Next", "commentary"),
     item("a", call("second", found), { started: 10, completed: 20 }),
@@ -167,7 +162,9 @@ test("an earlier time doesn't move a call across a message without one", async (
 });
 
 test("Feedback follows its Action even if the clock went backwards", async () => {
-  const records = await during(item("a", call("find", found), { started: 60, completed: 50 }));
+  const records = await readDuringTurn(
+    item("a", call("find", found), { started: 60, completed: 50 }),
+  );
 
   expect(records).toMatchObject([
     { kind: "action", timestamp: at(60) },

@@ -1,21 +1,23 @@
-import { assert, expect, test } from "vite-plus/test";
+import { assert, describe, expect, test } from "vite-plus/test";
 import { redactSession } from "../operations/redaction/index.ts";
 
-const noProviders = async () => [];
-async function mask(input: string) {
-  const { records } = await redactSession([{ kind: "text", input }], noProviders);
-  const [record] = records;
-  assert.isDefined(record);
-  return record.preview;
+type Input = Parameters<typeof redactSession>[0][number];
+
+async function maskAll(...inputs: Input[]) {
+  const { records } = await redactSession(inputs, async () => []);
+  return records.map(({ preview }) => preview);
 }
 
-test("masks credential fields in structured and embedded JSON while preserving pagination and diagnostics", async () => {
-  const data = {
+async function mask(text: string) {
+  const [preview] = await maskAll({ kind: "text", input: text });
+  assert.isDefined(preview);
+  return preview;
+}
+
+describe("credential fields in JSON", () => {
+  const credentials = {
     credentials: [{ password: "private-password" }],
-    headers: [
-      { key: "X-API-Key", value: "private-api" },
-      { name: "Accept", value: "application/json" },
-    ],
+    headers: [{ key: "X-API-Key", value: "private-api" }],
     tokens: {
       apiToken: "private-api-token",
       jwt: "private-jwt",
@@ -24,95 +26,150 @@ test("masks credential fields in structured and embedded JSON while preserving p
       privateKey: "private-key",
       GITHUB_TOKEN: "private-github",
     },
-    next_page_token: "page2",
-    max_tokens: 300,
-    query: "token count",
-    url: "https://example.test/users/1",
   };
-  const input = JSON.stringify(data);
-  const masked = input.replaceAll(/private-[a-z-]+/g, "[REDACTED]");
-  const { records } = await redactSession([{ kind: "data", input }], noProviders);
-  expect(records[0]?.preview).toBe(masked);
-  expect(await mask(`Warning ${input} [search]`)).toBe(`Warning ${masked} [search]`);
+  const json = JSON.stringify(credentials);
+  const masked = json.replaceAll(/private-[a-z-]+/g, "[REDACTED]");
+
+  test("are masked in structured data", async () => {
+    expect(await maskAll({ kind: "data", input: json })).toEqual([masked]);
+  });
+
+  test("are masked in a document inside a message", async () => {
+    expect(await mask(`Warning ${json} [search]`)).toBe(`Warning ${masked} [search]`);
+  });
+
+  test("don't include pagination, limits or ordinary headers", async () => {
+    const input = JSON.stringify({
+      headers: [{ name: "Accept", value: "application/json" }],
+      next_page_token: "page2",
+      max_tokens: 300,
+      query: "token count",
+      url: "https://example.test/users/1",
+    });
+
+    expect(await maskAll({ kind: "data", input })).toEqual([input]);
+    expect(await mask(`Warning ${input} [search]`)).toBe(`Warning ${input} [search]`);
+  });
 });
 
-test("environment variables and inline assignments retain surrounding diagnostics", async () => {
-  const input = [
-    "Basic authentication failed for AWS_SECRET_ACCESS_KEY=demo_aws",
-    "export OPENAI_API_KEY='demo key'",
-    'auth=demo_auth session_id=demo_session password=demo_password"[REDACTED]" 403',
-  ].join("\n");
-  expect(await mask(input)).toBe(
-    [
-      "Basic authentication failed for AWS_SECRET_ACCESS_KEY=[REDACTED]",
-      "export OPENAI_API_KEY='[REDACTED]'",
-      'auth=[REDACTED] session_id=[REDACTED] password=[REDACTED]"[REDACTED]" 403',
-    ].join("\n"),
+test.for([
+  {
+    assignment: "an environment variable",
+    input: "Basic authentication failed for AWS_SECRET_ACCESS_KEY=demo_aws",
+    masked: "Basic authentication failed for AWS_SECRET_ACCESS_KEY=[REDACTED]",
+  },
+  {
+    assignment: "a quoted export",
+    input: "export OPENAI_API_KEY='demo key'",
+    masked: "export OPENAI_API_KEY='[REDACTED]'",
+  },
+  {
+    assignment: "several assignments on a line, one already masked",
+    input: 'auth=demo_auth session_id=demo_session password=demo_password"[REDACTED]" 403',
+    masked: 'auth=[REDACTED] session_id=[REDACTED] password=[REDACTED]"[REDACTED]" 403',
+  },
+])("$assignment loses only its credentials", async ({ input, masked }) => {
+  expect(await mask(input)).toBe(masked);
+});
+
+describe("documents inside a message", () => {
+  const alreadyMasked = '{"warning":"}","token":"[REDACTED]","id":9007199254740993}';
+
+  test("keep existing masks, exact numbers and the results around them", async () => {
+    const header = '{"message":"Authorization: Bearer alpha","amount":42}';
+    const input = `Got ${alreadyMasked} then ${header}\nWarning {"nextPageToken":"continue"}`;
+
+    expect(await mask(input)).toBe(input.replace("alpha", "[REDACTED]"));
+  });
+
+  test("are masked when they're encoded as a string", async () => {
+    const encoded = JSON.stringify(alreadyMasked.replace("[REDACTED]", "private"));
+
+    expect(await mask(encoded)).toBe(JSON.stringify(alreadyMasked));
+  });
+
+  const next = '\n{"nextPageToken":"continue"}';
+  const documents = ['{"user":"abc","pass":"private"}', '[{"user":"abc"},{"pass":"private"}]'];
+  const labels = ["credentials=", "credentials:\n"];
+
+  test.for(labels.flatMap((label) => documents.map((document) => ({ label, document }))))(
+    "are masked whole after $label, but not the next result ($document)",
+    async ({ label, document }) => {
+      expect(await mask(`${label}${document}${next}`)).toBe(`${label}[REDACTED]${next}`);
+    },
+  );
+
+  test.for(documents)(
+    "are masked inside a private key, but not the next result (%s)",
+    async (document) => {
+      const key = `-----BEGIN PRIVATE KEY-----\n${document}\n-----END PRIVATE KEY-----`;
+
+      expect(await mask(`${key}${next}`)).toBe(`[REDACTED]${next}`);
+    },
   );
 });
 
-test("embedded documents retain existing masks, precise IDs and adjacent results", async () => {
-  const block = '{"warning":"}","token":"[REDACTED]","id":9007199254740993}';
-  const next = '{"nextPageToken":"continue"}';
-  const first = '{"message":"Authorization: Bearer alpha","amount":42}';
-  const input = `Got ${block} then ${first}\nWarning ${next}`;
-  expect(await mask(input)).toBe(input.replace("alpha", "[REDACTED]"));
-  expect(await mask(JSON.stringify(block.replace("[REDACTED]", "private")))).toBe(
-    JSON.stringify(block),
+describe("headers that wrap onto the next line", () => {
+  test.for([
+    ["Authorization: Bearer\n", "example-sentinel"],
+    ["Authorization: Bearer\n", "example-sentinel="],
+    ["Authorization:\nBearer ", "example-sentinel"],
+    ["Authorization:\nBearer\n", "example-sentinel"],
+    ["Proxy-Authorization: Basic\r\n  ", "Zm9vOmJhcg=="],
+    ["Authorization:\nAuthorization: Bearer\n", "example-sentinel"],
+  ])("lose only the value (%j, %j)", async ([label, value]) => {
+    expect(await mask(`${label}${value}\nRetry after 30s`)).toBe(
+      `${label}[REDACTED]\nRetry after 30s`,
+    );
+  });
+
+  test("lose a value that looks like a label, but not the interval after it", async () => {
+    const preview = await mask("Authorization: Bearer\nexample-sentinel-token=\nRetry after 30s");
+
+    expect(preview).not.toContain("example-sentinel");
+    expect(preview).toContain("after 30s");
+  });
+
+  const unfinished = [
+    "Authorization:",
+    "Authorization: Bearer",
+    "Authorization:\nBearer",
+    "Cookie:",
+  ];
+  const values = ["\nexample-sentinel", ' "a\nexample-sentinel"'];
+
+  test.for(unfinished.flatMap((header) => values.map((value) => ({ header, value }))))(
+    "can't hide the API key after them ($header, $value)",
+    async ({ header, value }) => {
+      const preview = await mask(`${header}\nX-API-Key:${value}\nRetry`);
+
+      expect(preview).not.toContain("example-sentinel");
+      expect(preview).toContain("Retry");
+    },
   );
 });
 
-test.each(['{"user":"abc","pass":"private"}', '[{"user":"abc"},{"pass":"private"}]'])(
-  "masks assigned credential documents without consuming the next result (%#)",
-  async (doc) => {
-    const next = '\n{"nextPageToken":"continue"}';
-    for (const label of ["credentials=", "credentials:\n"]) {
-      expect(await mask(label + doc + next)).toBe(`${label}[REDACTED]${next}`);
-    }
-    expect(
-      await mask(`-----BEGIN PRIVATE KEY-----\n${doc}\n-----END PRIVATE KEY-----${next}`),
-    ).toBe(`[REDACTED]${next}`);
-  },
-);
+describe("cookies in a response", () => {
+  test("are masked even when they're named like an attribute", async () => {
+    expect(await mask("Set-Cookie: Path=/demo-session; Secure")).toBe(
+      "Set-Cookie: [REDACTED]; Secure",
+    );
+  });
 
-test.each([
-  "Authorization: Bearer\nexample-sentinel",
-  "Authorization: Bearer\nexample-sentinel=",
-  "Authorization:\nBearer example-sentinel",
-  "Authorization:\nBearer\nexample-sentinel",
-  "Proxy-Authorization: Basic\r\n  Zm9vOmJhcg==",
-  "Authorization:\nAuthorization: Bearer\nexample-sentinel",
-])("masks wrapped authorization values and keeps the next diagnostic (%#)", async (header) => {
-  const input = `${header}\nRetry after 30s`;
-  expect(await mask(input)).toBe(input.replace(/example-sentinel=?|Zm9vOmJhcg==/, "[REDACTED]"));
+  test("with a value of three characters don't mask the same characters elsewhere", async () => {
+    expect(await mask("Set-Cookie: beta=yes; Secure\nyes, retry")).toBe(
+      "Set-Cookie: [REDACTED]; Secure\nyes, retry",
+    );
+  });
 });
 
-test("a wrapped value ending in token= stays private without losing the retry interval", async () => {
-  const result = await mask("Authorization: Bearer\nexample-sentinel-token=\nRetry after 30s");
-  expect(result).not.toContain("example-sentinel");
-  expect(result).toContain("after 30s");
-});
-
-test.each(["Authorization:", "Authorization: Bearer", "Authorization:\nBearer", "Cookie:"])(
-  "an unfinished header cannot hide the next API key (%#)",
-  async (header) => {
-    for (const value of ["\nexample-sentinel", ' "a\nexample-sentinel"']) {
-      const result = await mask(`${header}\nX-API-Key:${value}\nRetry`);
-      expect(result).not.toContain("example-sentinel");
-      expect(result).toContain("Retry");
-    }
-  },
-);
-
-test("a credential after an uninterrupted four MiB word still protects earlier copies", async () => {
+test("a credential after a word of four mebibytes still masks earlier copies", async () => {
   const word = "a".repeat(4 * 1024 * 1024);
-  const { records } = await redactSession(
-    [
-      { kind: "text", input: "demo_secret" },
-      { kind: "text", input: `${word} password=demo_secret` },
-    ],
-    noProviders,
+
+  const previews = await maskAll(
+    { kind: "text", input: "demo_secret" },
+    { kind: "text", input: `${word} password=demo_secret` },
   );
-  expect(records[0]?.preview).toBe("[REDACTED]");
-  expect(records[1]?.preview).toBe(`${word} password=[REDACTED]`);
+
+  expect(previews).toEqual(["[REDACTED]", `${word} password=[REDACTED]`]);
 });

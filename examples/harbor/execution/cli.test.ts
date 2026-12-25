@@ -12,6 +12,7 @@ import { afterEach, assert, expect, test, vi } from "vite-plus/test";
 import { analysisCiting, installCodex } from "@friction/analysis/testing";
 import { run as analyzeHarbor } from "../analysis/cli.ts";
 import { investigate } from "./cli.ts";
+import { loadCompleted } from "./records.ts";
 import { collect } from "./run.ts";
 import { actor, calls, create, saved, stop, text } from "./testing.ts";
 
@@ -166,7 +167,8 @@ test("does not send replaced Records to Codex", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "changed-"));
   actor(stop("Done"), stop("Fine"));
   await collect(dir.path);
-  writeFileSync(join(dir.path, "records.json"), '{"private":"unrelated"}');
+  const replaced = { ...loadCompleted(dir.path).records, "R1.PLAN": "Unrelated private text" };
+  writeFileSync(join(dir.path, "records.json"), JSON.stringify(replaced));
   const codex = installCodex(dir.path);
 
   await expect(analyzeHarbor(["--codex", "--investigation", dir.path], dir.path)).rejects.toThrow(

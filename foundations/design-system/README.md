@@ -87,6 +87,14 @@ Set `FRICTION_REFERENCE_BROWSER` to the endpoint it prints, which contains a sec
 
 After an intended change, run `vp test run --update` and review every changed image. It can update all stories even when you give it a path. When CI fails, download its `screenshot-diffs` artifact.
 
+## Test looks and behavior
+
+Stories and screenshots do different jobs. A story states a rule and says when it breaks. A screenshot shows that something looks different, but not whether that’s wrong.
+
+Write a behavior story when people would notice the rule breaking: what a control does, what a screen reader announces, that focus stands out, that an invalid field turns red or that labels line up. Leave the overall look to the documented story’s screenshot. A story that only repeats a style value, with no rule behind it, adds nothing to the screenshot.
+
+Find elements by role and name, as people do. Use a class name only when nothing else identifies the element.
+
 ## Use it outside this repository
 
 `vp run export-design-system` writes the design system to `export/output/` as a Design System artifact for Claude, so people and agents can design with its real tokens and components. It comes from the code and the rules on this page. What only its readers need is written in `export/`.

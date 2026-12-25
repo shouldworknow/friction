@@ -5,6 +5,18 @@ import { runInWorkspace } from "./testing.ts";
 // The Effect checks look for directives anywhere in a file, including this one.
 const effectDirective = ["@effect", "diagnostics"].join("-");
 
+// Stand in for React and the generated style functions, which this workspace doesn't have.
+const styling = `/** @jsxRuntime classic */
+/** @jsx element */
+declare function css(styles: object): string;
+declare function cva(recipe: object): string;
+declare function element(...args: unknown[]): string;
+declare namespace element.JSX {
+  type Element = string;
+  type IntrinsicElements = { div: object };
+}
+`;
+
 type Example = { rule: string; file?: string; count?: number; rejected: string; accepted: string };
 
 const examples: Record<string, Example> = {
@@ -176,6 +188,34 @@ test("vague", async () => {
 test("precise", () => {
   expect("name").toBe("name");
 });
+`,
+  },
+  "theme condition in a style": {
+    rule: "design-system(semantic-tokens)",
+    file: "foundations/design-system/src/theme-condition.ts",
+    count: 2,
+    rejected: `export const card = { color: "gray.light.5", _dark: { color: "text.default" } };\n`,
+    accepted: `export const card = { color: "text.default" };\n`,
+  },
+  "middle dot in the interface": {
+    rule: "design-system(no-middle-dot)",
+    file: "app/assembly/middle-dot.tsx",
+    count: 2,
+    rejected: `// Run 2 \u00B7 step 14\nexport const title = "Request \u00B7 run 2";\n`,
+    accepted: `// Run 2, step 14\nexport const title = "Request (run 2)";\n`,
+  },
+  "presentation in a feature": {
+    rule: "design-system(feature-styles)",
+    file: "app/assembly/feature-styles.tsx",
+    count: 4,
+    rejected: `${styling}const shared = { gap: "4" };
+export const card = css({ color: "text.default", ...shared });
+export const recipe = cva({});
+export const attribute = <div style={{ gap: 4 }} />;
+`,
+    accepted: `${styling}export const card = css({ display: "flex", _hover: { gap: "4" } });
+export const unrelated = cva;
+export const attribute = <div className={card} />;
 `,
   },
   "suppression without a reason": {

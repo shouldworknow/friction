@@ -55,12 +55,8 @@ export function manifest(name: Experiment) {
 
 function investigation(group: ArchiveName, prefix: string) {
   const records = archive(group);
-  const entries = Object.entries(records).map(([id, value]) => [prefix + id, value] as const);
-
-  const runs = reviewRuns(group, records).map((run, i) => ({
-    run: `${prefix}R${i + 1}`,
-    ...run,
-  }));
+  const entries = Object.entries(records).map(([id, value]) => [`${prefix}${id}`, value] as const);
+  const runs = reviewRuns(group, records).map((run) => ({ ...run, run: `${prefix}${run.run}` }));
 
   return { records: Object.fromEntries(entries), runs };
 }

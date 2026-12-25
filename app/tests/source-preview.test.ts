@@ -1,11 +1,17 @@
 import { randomUUID } from "node:crypto";
 import { developer, recordAccess } from "@friction/access/testing";
 import { removeSource } from "@friction/sources";
-import { importSource } from "@friction/sources/testing";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { beforeAll, expect, test } from "vite-plus/test";
-import { answer, followUp, openDatabase, request, session } from "../testing/sources.ts";
+import {
+  answer,
+  followUp,
+  importSession,
+  openDatabase,
+  request,
+  session,
+} from "../testing/sources.ts";
 
 let database: Awaited<ReturnType<typeof openDatabase>>;
 
@@ -223,7 +229,7 @@ test("an import that fails leaves earlier previews valid", async () => {
   const failing = Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     yield* sql.withTransaction(
-      Effect.andThen(importSource(workspace.id, conversation), Effect.fail("aborted")),
+      Effect.andThen(importSession(workspace, conversation), Effect.fail("aborted")),
     );
   });
 

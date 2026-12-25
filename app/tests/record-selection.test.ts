@@ -209,7 +209,8 @@ test("a citation needs a Source ID and a position from 1", async () => {
   const advice = /including the Source ID and .R position/;
 
   expect(await refusal({ refs: ["missing"] })).toMatch(advice);
-  expect(await refusal({ refs: [`${calls.id}.R0`] })).toMatch(advice);
+  for (const ending of ["", ".R0", ".R01", ".R1suffix", ".R99999999999999999999999"])
+    expect(await refusal({ refs: [calls.id + ending] })).toMatch(advice);
 });
 
 test("a range can't end before it starts", async () => {
@@ -223,6 +224,10 @@ test("an unavailable Source refuses the whole read", async () => {
   const unavailable = `src_${randomUUID()}`;
 
   expect(await refusal({ sourceIds: [calls.id, unavailable] })).toMatch(/Sources are unavailable/);
+});
+
+test("text that could not be a Source ID is an unavailable Source", async () => {
+  expect(await refusal({ sourceIds: [calls.id, "elsewhere"] })).toMatch(/Sources are unavailable/);
 });
 
 test("continuing within content needs one citation in full view", async () => {

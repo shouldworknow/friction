@@ -77,28 +77,35 @@ function dynamicNamespace(node: ESTree.Node) {
   return source.type === "Literal" && typeof source.value === "string" ? source.value : undefined;
 }
 
-function importedSource(context: Context, node: ESTree.Node, depth: number) {
-  let members = depth;
-  const seen = new Set<ESTree.Node>();
-  let expression = unwrap(node);
-  while (!seen.has(expression)) {
-    seen.add(expression);
-    const local = localBinding(expression);
-    if (local !== expression) members++;
+// Follows an exported expression through local constants to the module it was imported from.
+function importedSource(context: Context, exported: ESTree.Node, depth: number) {
+  let expression = unwrap(exported);
+  let selections = depth;
+  const visited = new Set<ESTree.Node>();
+
+  while (!visited.has(expression)) {
+    visited.add(expression);
+
+    const binding = localBinding(expression);
+    if (binding !== expression) selections++;
     // One selection names a namespace export. Further selections read its properties.
-    if (members > 1) return undefined;
-    const definition = definitionOf(context, local);
-    if (!definition) return dynamicNamespace(local);
+    if (selections > 1) return undefined;
+
+    const definition = definitionOf(context, binding);
+    if (!definition) return dynamicNamespace(binding);
+
     if (definition.parent?.type === "ImportDeclaration") {
       // Only namespace members name exports. A value like fn.name is ordinary metadata.
-      if (members && definition.node.type !== "ImportNamespaceSpecifier") return undefined;
-      return definition.parent.source.value;
+      const isNamespace = definition.node.type === "ImportNamespaceSpecifier";
+      return selections && !isNamespace ? undefined : definition.parent.source.value;
     }
+
     const alias = constantAlias(definition);
     if (!alias) return undefined;
-    members += alias.depth;
     expression = alias.expression;
+    selections += alias.depth;
   }
+
   return undefined;
 }
 

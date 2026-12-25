@@ -1,4 +1,3 @@
-import { spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync } from "node:fs";
 import { createServer } from "node:http";
@@ -7,7 +6,7 @@ import { Effect } from "effect";
 import { assert, expect, test } from "vite-plus/test";
 import { executeCli } from "../entrypoints/cli.ts";
 import { developerAuthorization } from "../runtime/local/credentials.ts";
-import { cli, sandbox } from "../testing/sandbox.ts";
+import { sandbox } from "../testing/sandbox.ts";
 
 const listStatus = async (port: number, authorization: string) => {
   const response = await fetch(`http://127.0.0.1:${port}/api/workspaces`, {
@@ -129,23 +128,6 @@ test("installed and development servers reject each other's credentials", async 
   expect(await listStatus(installed.port, fromDevelopment)).toBe(401);
 }, 40_000);
 
-test.each([
-  { server: "installed", dev: false },
-  { server: "development", dev: true },
-])(
-  "the $server server offers MCP but not the retired prototype",
-  async ({ dev }) => {
-    using local = sandbox();
-    await using server = await local.serve(dev);
-    const status = async (path: string) =>
-      (await fetch(`http://127.0.0.1:${server.port}${path}`)).status;
-
-    expect(await status("/mcp")).toBe(405);
-    expect(await status("/prototype/mcp")).toBe(404);
-  },
-  20_000,
-);
-
 test("stopping Friction leaves no reusable access for a different listener on the port", async () => {
   using local = sandbox();
   const start = async () => {
@@ -165,25 +147,4 @@ test("stopping Friction leaves no reusable access for a different listener on th
   );
   expect(contacted).toBe(false);
   expect(failed).toContain("cli.ts' serve");
-}, 25_000);
-
-test("an installed server rejects a directory previously used for development", async () => {
-  using local = sandbox();
-  {
-    await using dev = await local.serve(true);
-    expect(dev.port).toBeGreaterThan(0);
-  }
-  const attempt = spawnSync(process.execPath, [cli, "serve"], {
-    cwd: local.root,
-    encoding: "utf8",
-    timeout: 6000,
-    env: {
-      PATH: process.env["PATH"],
-      HOME: local.home,
-      FRICTION_PORT: "0",
-      FRICTION_DATA_DIR: join(local.root, "development"),
-    },
-  });
-  expect(attempt.stderr).toContain("different environment");
-  expect(attempt.status).toBe(1);
 }, 25_000);

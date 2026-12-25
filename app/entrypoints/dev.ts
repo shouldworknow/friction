@@ -1,3 +1,3 @@
-import { runCli } from "./cli.ts";
+import { developmentServer, runCli } from "./cli.ts";
 
-runCli(true);
+runCli(developmentServer);
