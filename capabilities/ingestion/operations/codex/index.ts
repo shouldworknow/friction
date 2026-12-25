@@ -76,6 +76,8 @@ async function redact(
   }
 }
 
+// Selection and preparation never open a database. Keep consent and the
+// Workspace transaction separate from reading a live, growing transcript.
 async function prepare(selection: CodexSelection, detect: Detect, disclosure: DisclosureCheck) {
   const projected = await projectCodexSource(
     await readCodexTranscript(selection),
@@ -91,8 +93,6 @@ async function prepare(selection: CodexSelection, detect: Detect, disclosure: Di
 
 type Prepared = Awaited<ReturnType<typeof prepare>>;
 
-// Selection and preparation never open a database. Keep consent and the
-// Workspace transaction separate from reading a live, growing transcript.
 /** Fails with the reason, in words for the developer, when the session can't be imported. */
 export async function prepareCodexImport(
   selection: CodexSelection,

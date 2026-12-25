@@ -11,8 +11,8 @@ import { prepareCodexImport, projectCodexSource } from "../operations/codex/inde
 import { abort, call, finish, item, request, transcript } from "../testing/codex-session.ts";
 
 const readSession = (jsonl: string) => projectCodexSource(jsonl, async () => []);
-const prepare = async (...selection: Parameters<typeof prepareCodexImport>) =>
-  Result.getOrThrow(await prepareCodexImport(...selection));
+const prepare = async (...args: Parameters<typeof prepareCodexImport>) =>
+  Result.getOrThrow(await prepareCodexImport(...args));
 
 test("a credential named in a call's arguments is masked", async () => {
   const login = { ...call("login", { content: [] }), arguments: { token: "private-token" } };
