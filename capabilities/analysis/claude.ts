@@ -1,8 +1,8 @@
-import { mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Schema } from "effect";
-import { runAnalystProcess } from "./analyst-process.ts";
+import { runAnalystProcess, writeFiles, type Files } from "./analyst-process.ts";
 import { isolatedSession, sandboxedShell } from "./claude-code.ts";
 
 const claude = { command: "claude", name: "Claude Code", product: "Claude Code" };
@@ -49,9 +49,9 @@ function readOutput(stdout: string) {
   }
 }
 
-export async function runClaude(prompt: string, records: Schema.JsonObject, schema: object) {
+export async function runClaude(prompt: string, files: Files, schema: object) {
   using workspace = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-"));
-  writeFileSync(join(workspace.path, "records.json"), JSON.stringify(records, null, 2));
+  writeFiles(workspace.path, files);
 
   const stdout = await invokeClaude(workspace.path, prompt, schema);
   return readOutput(stdout);

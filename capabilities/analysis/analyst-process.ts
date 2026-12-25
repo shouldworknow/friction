@@ -1,4 +1,6 @@
 import { execFile } from "node:child_process";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { promisify } from "node:util";
 
 const execute = promisify(execFile);
@@ -15,6 +17,14 @@ function processFailure({ name, product }: Analyst, error: unknown, killed: bool
 
   const reason = killed ? "timed out or interrupted" : `exit ${String(code)}`;
   return new Error(`${name} analysis failed (${reason})`);
+}
+
+/** The JSON files a session may read, by name. */
+export type Files = Readonly<Record<string, unknown>>;
+
+export function writeFiles(directory: string, files: Files) {
+  for (const [name, contents] of Object.entries(files))
+    writeFileSync(join(directory, name), JSON.stringify(contents, null, 2));
 }
 
 type Invocation = { args: string[]; cwd: string; env: NodeJS.ProcessEnv; prompt: string };

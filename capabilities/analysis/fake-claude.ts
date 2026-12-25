@@ -14,12 +14,19 @@ const invocation = Schema.Struct({
   args: Schema.Array(Schema.String),
   prompt: Schema.String,
   records: Schema.Json,
+  draft: Schema.optionalKey(Schema.Json),
   unrelated: Schema.optionalKey(Schema.String),
   temporary: Schema.String,
   temporaryFiles: Schema.Array(Schema.String),
 });
 
-type Reply = { events: readonly object[]; exitCode?: number; diagnostic?: string };
+type Reply = {
+  events: readonly object[];
+  // What the session that checks a draft emits. It repeats the events unless given.
+  verified?: readonly object[];
+  exitCode?: number;
+  diagnostic?: string;
+};
 
 // Exercise the real child process boundary while keeping model calls offline.
 export function installClaude(reply: Reply) {
@@ -34,17 +41,21 @@ export function installClaude(reply: Reply) {
     `#!/usr/bin/env node
 const fs = require("node:fs");
 const reply = JSON.parse(fs.readFileSync(__dirname + "/reply.json", "utf8"));
-fs.writeFileSync(__dirname + "/invocation.json", JSON.stringify({
+const verifying = fs.existsSync("draft.json");
+const read = name => JSON.parse(fs.readFileSync(name, "utf8"));
+fs.writeFileSync(__dirname + (verifying ? "/verification.json" : "/invocation.json"), JSON.stringify({
   cwd: process.cwd(),
   files: fs.readdirSync("."),
   args: process.argv.slice(2),
   prompt: fs.readFileSync(0, "utf8"),
-  records: JSON.parse(fs.readFileSync("records.json", "utf8")),
+  records: read("records.json"),
+  draft: verifying ? read("draft.json") : undefined,
   unrelated: process.env.UNRELATED_TEST_VARIABLE,
   temporary: process.env.TMPDIR,
   temporaryFiles: fs.readdirSync(process.env.TMPDIR),
 }));
-for (const event of reply.events) console.log(JSON.stringify(event));
+const events = verifying && reply.verified ? reply.verified : reply.events;
+for (const event of events) console.log(JSON.stringify(event));
 process.stderr.write(reply.diagnostic);
 process.exitCode = reply.exitCode;
 `,
@@ -52,11 +63,15 @@ process.exitCode = reply.exitCode;
   );
   vi.stubEnv("PATH", dir.path);
 
+  const session = (file: string) =>
+    Schema.decodeUnknownSync(Schema.fromJsonString(invocation))(
+      readFileSync(join(dir.path, file), "utf8"),
+    );
+
+  // An Analysis takes two sessions: one drafts it and one checks the draft.
   return {
     [Symbol.dispose]: () => dir[Symbol.dispose](),
-    invocation: () =>
-      Schema.decodeUnknownSync(Schema.fromJsonString(invocation))(
-        readFileSync(join(dir.path, "invocation.json"), "utf8"),
-      ),
+    invocation: () => session("invocation.json"),
+    verification: () => session("verification.json"),
   };
 }

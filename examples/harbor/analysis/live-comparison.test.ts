@@ -90,12 +90,12 @@ function section(html: string, start: string, end: string) {
   return contents;
 }
 
-test("both Investigations go to Codex once, without repeating any Runs", async () => {
+test("Codex drafts and checks one Comparison of both Investigations, without repeating any Runs", async () => {
   const investigations = await collectInvestigations();
 
   const { codex } = await compare(investigations, result);
 
-  expect(codex.invocations()).toHaveLength(1);
+  expect(codex.invocations()).toHaveLength(2);
   expect(investigations.actorRequests).toHaveLength(5);
 });
 

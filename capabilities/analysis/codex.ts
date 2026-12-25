@@ -1,8 +1,8 @@
-import { mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Schema } from "effect";
-import { runAnalystProcess } from "./analyst-process.ts";
+import { runAnalystProcess, writeFiles, type Files } from "./analyst-process.ts";
 
 const schemaFile = "analysis.schema.json";
 const resultFile = "analysis.json";
@@ -47,10 +47,9 @@ function readOutput(stdout: string, cwd: string) {
   }
 }
 
-export async function runCodex(prompt: string, records: Schema.JsonObject, schema: object) {
+export async function runCodex(prompt: string, files: Files, schema: object) {
   using workspace = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-"));
-  writeFileSync(join(workspace.path, "records.json"), JSON.stringify(records, null, 2));
-  writeFileSync(join(workspace.path, schemaFile), JSON.stringify(schema));
+  writeFiles(workspace.path, { ...files, [schemaFile]: schema });
 
   const stdout = await invokeCodex(workspace.path, prompt);
   return readOutput(stdout, workspace.path);

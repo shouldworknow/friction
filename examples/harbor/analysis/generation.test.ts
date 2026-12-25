@@ -53,7 +53,10 @@ test("a generated Analysis is saved as returned and shown in the report", async 
 test("the trace keeps the prompt, the duration and every event", async () => {
   const { invocation, trace } = await generate(["--codex"], draftRequested);
 
-  expect(trace).toMatchObject({ prompt: invocation.prompt, events });
+  expect(trace).toMatchObject({
+    draft: { prompt: invocation.prompt, events },
+    verification: { events },
+  });
   expect(trace).toHaveProperty("elapsedMs", expect.any(Number));
 });
 
