@@ -116,7 +116,18 @@ async function openImports() {
       };
     }
 
-    return { ...workspace, preview, review };
+    const sessions = (authorize: Authorize) =>
+      database.run(
+        imports.sessions(
+          developer.installation("workspaces.resolve"),
+          authorize,
+          { type: "name", name },
+          "codex",
+          { agentHome: data.path, directory: data.path },
+        ),
+      );
+
+    return { ...workspace, preview, review, sessions };
   }
 
   return { act, createWorkspace, [Symbol.asyncDispose]: () => opened.disposeAsync() };
@@ -139,8 +150,11 @@ test.for([
     name: "another developer action",
     permission: developer.authorize("sources.remove", "workspace"),
   },
-])("authorization for $name can't open an import", async ({ permission }) => {
+])("authorization for $name can't open an import or list sessions", async ({ permission }) => {
   const workspace = await imports.createWorkspace();
+
+  // @ts-expect-error Both the type and the runtime check must reject unrelated permissions.
+  await expect(workspace.sessions(() => permission)).rejects.toBeInstanceOf(PermissionRefused);
 
   await expect(
     // @ts-expect-error Both the type and the runtime check must reject unrelated permissions.
