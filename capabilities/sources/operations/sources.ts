@@ -1,4 +1,6 @@
 import {
+  inWorkspace,
+  readingWorkspace,
   requireDeveloper,
   type DeveloperAuthorization,
   requireRead,
@@ -10,7 +12,6 @@ import { Effect } from "effect";
 import { type ListFilter, parseListing } from "../core/list-request.ts";
 import { InvalidFilter, StaleRemoval } from "../core/errors.ts";
 import type { SourceId } from "../core/source.ts";
-import { SqlClient } from "effect/sql";
 import { query } from "../persistence/query.ts";
 import { discover, loadCatalog, summaries } from "../persistence/catalog.ts";
 import { decodeRecord, recordsIn } from "../persistence/records.ts";
@@ -25,7 +26,7 @@ export const discoverSources = Effect.fn(function* (
   const listing = yield* Effect.fromResult(parseListing(filter)).pipe(
     Effect.mapError((advice) => new InvalidFilter({ advice })),
   );
-  return yield* discover(workspaceId, listing);
+  return yield* readingWorkspace(workspaceId, discover(workspaceId, listing));
 });
 
 export const sourceCatalog = Effect.fn(function* (
@@ -33,7 +34,7 @@ export const sourceCatalog = Effect.fn(function* (
   id?: SourceId,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.list");
-  return yield* loadCatalog(workspaceId, id);
+  return yield* readingWorkspace(workspaceId, loadCatalog(workspaceId, id));
 });
 
 // Positions are immutable. Bound a read by the last position seen when the
@@ -45,12 +46,15 @@ export const readSourcePage = Effect.fn(function* (
   through: number,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.read");
-  const rows = yield* query(
-    recordsIn(workspaceId, id)
-      .where("source_records.position", ">=", String(position))
-      .where("source_records.position", "<=", String(through))
-      .orderBy("source_records.position")
-      .limit(10),
+  const rows = yield* readingWorkspace(
+    workspaceId,
+    query(
+      recordsIn(workspaceId, id)
+        .where("source_records.position", ">=", String(position))
+        .where("source_records.position", "<=", String(through))
+        .orderBy("source_records.position")
+        .limit(10),
+    ),
   );
   return yield* Effect.forEach(rows, decodeRecord);
 });
@@ -60,10 +64,10 @@ export const removeSource = Effect.fn(function* (
   id: SourceId,
   expected: { selection: WorkspaceSelection; recordCount: number },
 ) {
-  const client = yield* SqlClient.SqlClient;
-  return yield* client.withTransaction(
+  const workspaceId = yield* requireDeveloper(permission, "sources.remove");
+  return yield* inWorkspace(
+    workspaceId,
     Effect.gen(function* () {
-      const workspaceId = yield* requireDeveloper(permission, "sources.remove");
       if (!(yield* lockSelection(workspaceId, expected.selection)))
         return yield* Effect.fail(new StaleRemoval());
       // A reimport gets a new ID. Only an append can change this Source in place.

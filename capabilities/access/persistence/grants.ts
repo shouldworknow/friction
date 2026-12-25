@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { createDatabase, query } from "@friction/database";
+import { actFor } from "@friction/database/isolation";
 import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
 import type { Compilable, Selectable } from "kysely";
 import type { AuthorizedWorkspaceId } from "../core/authorized-workspace.ts";
 import type { Grant } from "../core/grant.ts";
@@ -63,6 +65,21 @@ export const findAccess = Effect.fn(function* (tokenHash: string) {
     db.selectFrom("workspace_grants").select(grantColumns).where("token_hash", "=", tokenHash),
   );
   return grant;
+});
+
+// No Workspace has this ID.
+const noWorkspace = "00000000-0000-0000-0000-000000000000";
+
+// Until its grant is found, a credential has no Workspace to act for.
+export const authenticate = Effect.fn(function* (tokenHash: string) {
+  const client = yield* SqlClient.SqlClient;
+  return yield* client.withTransaction(
+    Effect.gen(function* () {
+      yield* actFor(noWorkspace);
+      yield* client`select set_config('friction.token_hash', ${tokenHash}, true)`;
+      return yield* findAccess(tokenHash);
+    }),
+  );
 });
 
 export const revokeAccess = Effect.fn(function* (

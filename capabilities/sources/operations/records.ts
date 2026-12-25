@@ -1,7 +1,6 @@
-import { requireRead, type ReadAuthorization } from "@friction/access";
+import { readingWorkspace, requireRead, type ReadAuthorization } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect, Match, Schema } from "effect";
-import { SqlClient } from "effect/sql";
 import { InvalidFilter, SourcesUnavailable, UnreadableRecord } from "../core/errors.ts";
 import { fillPage } from "../core/page.ts";
 import { canContinueAt } from "../core/record-content.ts";
@@ -28,17 +27,13 @@ export const readRecords = Effect.fn(function* (
     Effect.mapError((advice) => new InvalidFilter({ advice })),
   );
 
-  const client = yield* SqlClient.SqlClient;
-  return yield* client.withTransaction(readPage(workspaceId, request));
+  return yield* readingWorkspace(workspaceId, readPage(workspaceId, request));
 });
 
 const readPage = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   request: Browsing | Citing,
 ) {
-  const client = yield* SqlClient.SqlClient;
-  yield* client`set transaction isolation level repeatable read, read only`;
-
   const { selected, matchCount } = yield* select(workspaceId, request);
 
   const { offset } = request;

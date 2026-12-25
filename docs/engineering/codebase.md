@@ -46,7 +46,7 @@ A cause can quote private Records. Leave it out of errors that reach an interfac
 
 ## Workspace data and access
 
-[Access](../../capabilities/access/operations/access.ts) authenticates the caller and issues permissions for the duration of a request. Check the permission for the operation before reading or writing data. Use the Workspace ID returned by that check to scope queries. Type a table's Workspace column as `AuthorizedWorkspaceId`, as [Sources does](../../capabilities/sources/persistence/query.ts), so that no other ID compiles.
+[Access](../../capabilities/access/operations/access.ts) authenticates the caller and issues permissions for the duration of a request. Check the permission for the operation before reading or writing data. Pass the Workspace ID returned by that check to [`inWorkspace` or `readingWorkspace`](../../capabilities/access/operations/isolation.ts), which open a transaction where PostgreSQL allows only that Workspace's data. Use the same ID to scope queries. Type a table's Workspace column as `AuthorizedWorkspaceId`, as [Sources does](../../capabilities/sources/persistence/query.ts), so that no other ID compiles.
 
 [Ingestion](../../capabilities/ingestion/README.md) reads one selected Codex session after checking developer access. It prepares masked Records for review and keeps the preview in memory until confirmation, cancellation or expiry.
 

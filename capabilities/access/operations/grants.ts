@@ -1,6 +1,7 @@
 import { requireDeveloper, type DeveloperAuthorization } from "./authorization.ts";
+import { inWorkspace, readingWorkspace } from "./isolation.ts";
 import { Effect } from "effect";
-import { SqlClient } from "effect/sql";
+import type { AuthorizedWorkspaceId } from "../core/authorized-workspace.ts";
 import type { Grant } from "../core/grant.ts";
 import { findAccess, grantAccess, listAccess, revokeAccess } from "../persistence/grants.ts";
 
@@ -20,14 +21,27 @@ const inspectCredential = Effect.fn(function* (credentials: GrantCredentials, gr
   return credential;
 });
 
+function savedGrants(
+  credentials: GrantCredentials,
+  workspaceId: AuthorizedWorkspaceId,
+  client?: string,
+) {
+  const inspect = (grant: Grant) =>
+    Effect.map(inspectCredential(credentials, grant), (credential) => ({ grant, credential }));
+  return readingWorkspace(
+    workspaceId,
+    Effect.flatMap(listAccess(workspaceId, client), Effect.forEach(inspect)),
+  );
+}
+
 export function developerOperations(credentials: GrantCredentials) {
   const createGrant = Effect.fn(function* (
     permission: DeveloperAuthorization<"access.grant">,
     client: string,
   ) {
     const workspaceId = yield* requireDeveloper(permission, "access.grant");
-    const sql = yield* SqlClient.SqlClient;
-    return yield* sql.withTransaction(
+    return yield* inWorkspace(
+      workspaceId,
       Effect.gen(function* () {
         const credential = credentials.issue();
         const { grant, created } = yield* grantAccess(workspaceId, client, credential.digest);
@@ -42,7 +56,7 @@ export function developerOperations(credentials: GrantCredentials) {
     client: string,
   ) {
     const workspaceId = yield* requireDeveloper(permission, "access.revoke");
-    const removed = yield* revokeAccess(workspaceId, client);
+    const removed = yield* inWorkspace(workspaceId, revokeAccess(workspaceId, client));
     if (removed) yield* credentials.remove(removed.id);
     return !!removed;
   });
@@ -52,10 +66,8 @@ export function developerOperations(credentials: GrantCredentials) {
     client: string,
   ) {
     const workspaceId = yield* requireDeveloper(permission, "access.bearer");
-    const [grant] = yield* listAccess(workspaceId, client);
-    if (!grant) return undefined;
-    const credential = yield* inspectCredential(credentials, grant);
-    return credential.state === "ready" ? credential.bearer : undefined;
+    const [saved] = yield* savedGrants(credentials, workspaceId, client);
+    return saved?.credential.state === "ready" ? saved.credential.bearer : undefined;
   });
 
   const list = Effect.fn(function* (
@@ -63,15 +75,13 @@ export function developerOperations(credentials: GrantCredentials) {
     client?: string,
   ) {
     const workspaceId = yield* requireDeveloper(permission, "access.list");
-    const grants = yield* listAccess(workspaceId, client);
-    return yield* Effect.forEach(grants, (grant) =>
-      Effect.map(inspectCredential(credentials, grant), ({ state }) => ({
-        client: grant.client,
-        grantedAt: grant.grantedAt,
-        lastUsedAt: grant.lastUsedAt,
-        credential: state,
-      })),
-    );
+    const saved = yield* savedGrants(credentials, workspaceId, client);
+    return saved.map(({ grant, credential }) => ({
+      client: grant.client,
+      grantedAt: grant.grantedAt,
+      lastUsedAt: grant.lastUsedAt,
+      credential: credential.state,
+    }));
   });
 
   return { grant: createGrant, revoke, list, bearer };

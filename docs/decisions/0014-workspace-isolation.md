@@ -12,6 +12,7 @@ Keep Workspaces in one database and schema, and have PostgreSQL enforce the boun
 
 ## Consequences
 
-- This isn't built yet. Until it is, scope every query to the Workspace ID that the permission check returns.
-- The application connects as the `postgres` superuser today, which bypasses these policies. It needs its own role, separate from the one that runs migrations. Each transaction has to say which Workspace it acts for.
+- The application needs its own role, separate from the one that runs migrations, because superusers and table owners bypass these policies. Each transaction has to say which Workspace it acts for.
+- Workspace names and project links stay outside the boundary. Friction reads them to find the Workspace, before it has permission for one.
+- PostgreSQL trusts the application to name the right Workspace. The policies catch a mistaken query, not code that can run any SQL it likes.
 - Test the boundary by trying to cross it. Checking migrations isn't enough.

@@ -1,11 +1,13 @@
 import { Effect, Result } from "effect";
 import {
   accessDenied,
+  authorized,
   withRequest,
   type authorizationRequest,
   type ReadAuthorization,
 } from "./authorization.ts";
-import { findAccess, recordAccess } from "../persistence/grants.ts";
+import { inWorkspace } from "./isolation.ts";
+import { authenticate, recordAccess } from "../persistence/grants.ts";
 import { developerOperations, type GrantCredentials } from "./grants.ts";
 
 interface Credentials extends GrantCredentials {
@@ -32,15 +34,15 @@ export function createAccess(credentials: Credentials) {
   ) {
     const credential = credentials.verify(authorization);
     if (!credential) return yield* Effect.fail(accessDenied);
-    const grant = yield* findAccess(credential.digest);
+    const grant = yield* authenticate(credential.digest);
     if (!grant || grant.id !== credential.id) return yield* Effect.fail(accessDenied);
     const result = yield* Effect.result(
       withRequest((request) => operation(request.read(grant.workspaceId, action))),
     );
     // Both values and errors can contain Workspace data. Recheck the original grant.
     const active = Result.isSuccess(result)
-      ? yield* recordAccess(grant.id)
-      : (yield* findAccess(credential.digest))?.id === grant.id;
+      ? yield* inWorkspace(authorized(grant.workspaceId), recordAccess(grant.id))
+      : (yield* authenticate(credential.digest))?.id === grant.id;
     if (!active) return yield* Effect.fail(accessDenied);
     return yield* Effect.fromResult(result);
   });
