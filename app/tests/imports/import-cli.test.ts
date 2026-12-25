@@ -1,7 +1,9 @@
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { prepareScanner } from "@friction/ingestion/testing";
-import { beforeAll, expect, test } from "vite-plus/test";
+import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import { openImports, withToolCalls } from "../../testing/import-reviews.ts";
-import { transcript } from "../../testing/imports.ts";
+import { sessionId, transcript } from "../../testing/imports.ts";
 
 let server: Awaited<ReturnType<typeof openImports>>;
 
@@ -11,6 +13,8 @@ beforeAll(async () => {
 
   return () => server[Symbol.asyncDispose]();
 }, 90_000);
+
+afterEach(() => vi.unstubAllEnvs());
 
 async function reviewAndSave(...requests: string[]) {
   const project = await server.createProject();
@@ -178,4 +182,36 @@ test("pressing n before the review starts explains how to start it", async () =>
   expect(afterNext).toContain("Create a Source");
   expect(afterNext).toContain("Type r to start the review.");
   expect(firstScreen).toContain("Plan the trip");
+});
+
+async function openCodexHome(name: string) {
+  const project = await server.createProject();
+  const home = join(project.directory, name);
+  mkdirSync(join(home, "sessions"), { recursive: true });
+  writeFileSync(
+    join(home, "sessions", `rollout-2026-12-22T00-00-00-${sessionId}.jsonl`),
+    transcript("Plan the trip"),
+  );
+  return {
+    ...project,
+    home,
+    importSession: () => project.answering(() => "save", "import", "codex", sessionId),
+  };
+}
+
+test("a session ID is looked up in the Codex home that a link leads to", async () => {
+  const { directory, home, importSession } = await openCodexHome("codex");
+  mkdirSync(join(home, "target"));
+  symlinkSync(join(home, "target"), join(directory, "link"));
+  vi.stubEnv("CODEX_HOME", `${join(directory, "link")}/..`);
+
+  expect(await importSession()).toContain("Saved 2 Records");
+});
+
+test("an empty CODEX_HOME means the default Codex home", async () => {
+  const { directory, importSession } = await openCodexHome(".codex");
+  vi.stubEnv("HOME", directory);
+  vi.stubEnv("CODEX_HOME", "");
+
+  expect(await importSession()).toContain("Saved 2 Records");
 });

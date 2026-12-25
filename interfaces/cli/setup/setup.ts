@@ -9,7 +9,8 @@ import {
 } from "../commands.ts";
 import { lines, sections, text, trustedLines } from "../output.ts";
 import { Client } from "../access/contract.ts";
-import { codexHome, installSkill } from "./install-skill.ts";
+import { customCodexHome, unresolvedCodexHome } from "../codex-home.ts";
+import { installSkill } from "./install-skill.ts";
 
 const parseCommand = Schema.decodeUnknownSync(
   Schema.Tuple([Schema.Literal("setup"), Schema.Literal("codex")]),
@@ -102,8 +103,8 @@ export const setupCommand = Effect.fn(function* (
       `Set ${settings.dev ? "FRICTION_DEV_PORT" : "FRICTION_PORT"} to the actual port printed by the server, then repeat setup.`,
     );
   const home = yield* Effect.try({
-    try: codexHome,
-    catch: () => "Cannot resolve CODEX_HOME. Check the directory and permissions.",
+    try: customCodexHome,
+    catch: () => unresolvedCodexHome,
   });
   const skill = install
     ? trustedLines(yield* installSkill(settings.skillBundle, home))

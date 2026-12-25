@@ -10,7 +10,11 @@ export const ImportRequest = Schema.Union([
     action: Schema.Literal("preview"),
     selection: WorkspaceSelection,
     transcript: Schema.Union([
-      Schema.Struct({ type: Schema.tagDefaultOmit("session"), sessionId: uuid }),
+      Schema.Struct({
+        type: Schema.tagDefaultOmit("session"),
+        sessionId: uuid,
+        codexHome: Schema.NonEmptyString,
+      }),
       Schema.Struct({ type: Schema.tagDefaultOmit("file"), path: Schema.NonEmptyString }),
     ]),
   }),
