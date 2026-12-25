@@ -1,7 +1,7 @@
 import { SourcesRequest, SourcesResponse, sourcesPath, SourceFailure } from "./sources/contract.ts";
 import { manageSources } from "./sources/server.ts";
 import { ImportFailure, ImportRequest, ImportResponse, importPath } from "./import/contract.ts";
-import { importService } from "./import/server.ts";
+import { manageImports, type Imports } from "./import/server.ts";
 import type { Access, Developer } from "@friction/access";
 import type { PermissionRefused } from "@friction/access/core";
 import { logUnexpected } from "@friction/diagnostics";
@@ -12,8 +12,13 @@ import {
   HttpServerResponse as Response,
   HttpIncomingMessage,
 } from "effect/http";
-import { SqlClient, type SqlError } from "effect/sql";
-import { Operation, path, WorkspaceFailure, WorkspacesResponse } from "./workspaces/contract.ts";
+import type { SqlClient, SqlError } from "effect/sql";
+import {
+  WorkspaceFailure,
+  workspacesPath,
+  WorkspacesRequest,
+  WorkspacesResponse,
+} from "./workspaces/contract.ts";
 import { manageWorkspaces } from "./workspaces/server.ts";
 import { AccessFailure, accessPath, AccessRequest, AccessResponse } from "./access/contract.ts";
 import { manageAccess } from "./access/server.ts";
@@ -21,7 +26,7 @@ import { manageAccess } from "./access/server.ts";
 interface Options {
   acceptRequest: (request: HttpServerRequest.HttpServerRequest) => boolean;
   authenticate: Access["authenticateDeveloper"];
-  sql: SqlClient.SqlClient;
+  imports: Imports;
 }
 
 /** Failures that no developer can act on. The CLI needs words for any other failure. */
@@ -40,12 +45,11 @@ interface Route<Input extends { action: string }, Output, Failure> {
   ) => Effect.Effect<NoInfer<Output>, NoInfer<Failure> | Unexpected, SqlClient.SqlClient>;
 }
 
-export const cliRoutes = Effect.fn(function* (options: Options) {
-  const imports = yield* importService();
+export function cliRoutes(options: Options) {
   return Layer.mergeAll(
     developerRoute(options, {
-      path,
-      request: Operation,
+      path: workspacesPath,
+      request: WorkspacesRequest,
       response: WorkspacesResponse,
       failure: WorkspaceFailure,
       handle: manageWorkspaces,
@@ -62,7 +66,7 @@ export const cliRoutes = Effect.fn(function* (options: Options) {
       request: ImportRequest,
       response: ImportResponse,
       failure: ImportFailure,
-      handle: imports,
+      handle: manageImports(options.imports),
     }),
     developerRoute(options, {
       path: accessPath,
@@ -72,7 +76,7 @@ export const cliRoutes = Effect.fn(function* (options: Options) {
       handle: manageAccess,
     }),
   );
-});
+}
 
 /** Refuses with an explanation. A failure that the CLI explains is sent as `failure` instead. */
 function refuse(status: number, error: string) {
@@ -93,7 +97,7 @@ function readBody<Input>(schema: Schema.ConstraintDecoder<Input>) {
 }
 
 function developerRoute<Input extends { action: string }, Output, Failure>(
-  { acceptRequest, authenticate, sql }: Options,
+  { acceptRequest, authenticate }: Options,
   { path: endpoint, request: schema, failure, handle }: Route<Input, Output, Failure>,
 ) {
   const isExpected = Schema.is(failure);
@@ -110,7 +114,6 @@ function developerRoute<Input extends { action: string }, Output, Failure>(
     const operation = `${endpoint.replace("/api/", "")}.${input.value.action}`;
     return yield* handle(input.value, developer).pipe(
       logUnexpected(operation, isExpected),
-      Effect.provideService(SqlClient.SqlClient, sql),
       Effect.match({
         onSuccess: (result) =>
           Response.jsonUnsafe(result, { headers: { "cache-control": "no-store" } }),

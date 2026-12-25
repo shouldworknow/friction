@@ -7,7 +7,13 @@ import { Effect, Match, Schema } from "effect";
 import { cliCommand, parseOptions, type CliSettings } from "../commands.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import { lines, text } from "../output.ts";
-import { type Operation, path, Workspace, WorkspaceFailure, Workspaces } from "./contract.ts";
+import {
+  Workspace,
+  WorkspaceFailure,
+  Workspaces,
+  workspacesPath,
+  type WorkspacesRequest,
+} from "./contract.ts";
 import { identifyProject } from "./project.ts";
 
 const workspace = Schema.Literal("workspace");
@@ -42,7 +48,10 @@ function parse(args: readonly string[]) {
   return { command, override: name };
 }
 
-function operation(cwd: string, { command, override }: ReturnType<typeof parse>): Operation {
+function requestFor(
+  cwd: string,
+  { command, override }: ReturnType<typeof parse>,
+): WorkspacesRequest {
   const [, action, target] = command;
   if (action === "list") return { action };
   if (action === "create") return { action, name: target };
@@ -95,10 +104,10 @@ export const workspaceCommand = Effect.fn(function* (
 ) {
   const command = yield* Effect.try({ try: () => parse(args), catch: () => usage });
   const request = yield* Effect.try({
-    try: () => operation(cwd, command),
+    try: () => requestFor(cwd, command),
     catch: unknownProject,
   });
-  const response = yield* developerRequest(settings, path, request, {
+  const response = yield* developerRequest(settings, workspacesPath, request, {
     failure: WorkspaceFailure,
     explain: Match.valueTags(workspaceFailures(settings)),
   });

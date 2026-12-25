@@ -33,7 +33,7 @@ export function transcript(...requests: string[]) {
 export function importRuntime(root: string, dev = false) {
   return Effect.gen(function* () {
     const { url } = yield* start(root, 0, dev);
-    const settings = cliSettings(join(root, "postgres"), Number(url.port), dev);
+    const settings = cliSettings(root, Number(url.port), dev);
     const cli = (...args: string[]) => execute(settings, root, args);
     const send = (request: object) => requestImport(settings, request);
     const path = join(root, "session.jsonl");

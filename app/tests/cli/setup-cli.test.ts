@@ -15,9 +15,7 @@ afterEach(() => vi.unstubAllEnvs());
 async function setup({ agent = "codex", args = [] as string[], port = 5219, dev = false } = {}) {
   using local = mkdtempDisposableSync(join(tmpdir(), "friction-setup-"));
   const command = ["setup", agent, ...args];
-  const output = await Effect.runPromise(
-    executeCli(join(local.path, "postgres"), command, local.path, port, dev),
-  );
+  const output = await Effect.runPromise(executeCli(local.path, command, local.path, port, dev));
   return { output, files: readdirSync(local.path) };
 }
 

@@ -66,6 +66,7 @@ async function run(command: string[], replies: object[], ...answers: string[]) {
     port: server.port,
     dev: true,
     dataRoot: "/demo",
+    variables: { port: "FRICTION_DEV_PORT", dataRoot: "FRICTION_DEV_DATA_DIR" },
     cliPath: "/app/cli.ts",
     devPath: "/app/dev.ts",
     skillBundle: "/app/skill",

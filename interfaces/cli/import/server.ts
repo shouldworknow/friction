@@ -1,19 +1,19 @@
 import type { Developer } from "@friction/access";
-import { openSessionImports } from "@friction/ingestion";
-import { Effect } from "effect";
+import type { openSessionImports } from "@friction/ingestion";
+import type { Effect } from "effect";
 import type { ImportRequest } from "./contract.ts";
 
-export const importService = Effect.fn(function* () {
-  const imports = yield* openSessionImports();
-  return Effect.fn(function* (request: typeof ImportRequest.Type, developer: Developer) {
+export type Imports = Effect.Success<ReturnType<typeof openSessionImports>>;
+
+export const manageImports =
+  (imports: Imports) => (request: typeof ImportRequest.Type, developer: Developer) => {
     const authorize = (id: string) => developer.authorize("ingestion.importSession", id);
-    if (request.action !== "preview") return yield* imports.review(authorize, request);
-    return yield* imports.preview(
+    if (request.action !== "preview") return imports.review(authorize, request);
+    return imports.preview(
       developer.installation("workspaces.resolve"),
       authorize,
       request.selection,
       request.type,
       request.transcript,
     );
-  });
-});
+  };

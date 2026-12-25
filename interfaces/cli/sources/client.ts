@@ -18,7 +18,7 @@ import { sessionLabels } from "../session-labels.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
 import { workspaceArgs, workspaceSelection, workspaceFailures } from "../workspaces/client.ts";
 
-export function requestSources(settings: CliSettings, body: object, unavailable?: string) {
+export function requestSources(settings: CliSettings, body: SourcesRequest, unavailable?: string) {
   return developerRequest(settings, sourcesPath, body, {
     unavailable,
     failure: SourceFailure,

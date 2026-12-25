@@ -14,7 +14,7 @@ beforeEach(() => {
 
 test("installed Friction keeps its data in the home directory by default", () => {
   expect(localSettings(false)).toEqual({
-    directory: join(homedir(), ".local/share/friction/postgres"),
+    dataRoot: join(homedir(), ".local/share/friction"),
     dev: false,
     port: 4783,
   });
@@ -22,7 +22,7 @@ test("installed Friction keeps its data in the home directory by default", () =>
 
 test("development Friction keeps its data in the checkout by default", () => {
   expect(localSettings(true)).toEqual({
-    directory: join(import.meta.dirname, "../../../.friction/postgres"),
+    dataRoot: join(import.meta.dirname, "../../../.friction"),
     dev: true,
     port: 4784,
   });
@@ -34,8 +34,8 @@ test("installed and development Friction read their own overrides", () => {
   vi.stubEnv("FRICTION_DEV_PORT", "65535");
   vi.stubEnv("FRICTION_DEV_DATA_DIR", "/tmp/other");
 
-  expect(localSettings(false)).toMatchObject({ directory: "/tmp/main/postgres", port: 5010 });
-  expect(localSettings(true)).toMatchObject({ directory: "/tmp/other/postgres", port: 65535 });
+  expect(localSettings(false)).toMatchObject({ dataRoot: "/tmp/main", port: 5010 });
+  expect(localSettings(true)).toMatchObject({ dataRoot: "/tmp/other", port: 65535 });
 });
 
 test("port 0 lets the system choose a port", () => {

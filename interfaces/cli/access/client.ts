@@ -1,22 +1,16 @@
+import { ClientName } from "@friction/access/core";
 import { Effect, Match, Schema } from "effect";
 import { cliCommand, shellQuote, type CliSettings } from "../commands.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import { lines, type Output, text } from "../output.ts";
 import { workspaceArgs, workspaceFailures, workspaceSelection } from "../workspaces/client.ts";
-import {
-  AccessFailure,
-  accessPath,
-  type AccessRequest,
-  Client,
-  type Grant,
-  Report,
-} from "./contract.ts";
+import { AccessFailure, accessPath, type AccessRequest, type Grant, Report } from "./contract.ts";
 
 const access = Schema.Literal("access");
 const parseCommand = Schema.decodeUnknownSync(
   Schema.Union([
     Schema.Tuple([access, Schema.Literal("list")]),
-    Schema.Tuple([access, Schema.Literals(["grant", "revoke", "status"]), Client]),
+    Schema.Tuple([access, Schema.Literals(["grant", "revoke", "status"]), ClientName]),
   ]),
 );
 

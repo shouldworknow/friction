@@ -52,7 +52,7 @@ export async function openProbe(root?: string) {
     run: server.run,
     headers: server.headers,
     developerHeaders: () => ({
-      Authorization: developerHeader(join(directory, "postgres"), Number(server.url.port), false),
+      Authorization: developerHeader(directory, Number(server.url.port), false),
     }),
     inWorkspace,
     createWorkspace,

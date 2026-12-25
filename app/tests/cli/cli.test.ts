@@ -152,16 +152,15 @@ async function openServer(answer: RequestListener) {
   await using setup = new AsyncDisposableStack();
   const directory = setup.use(mkdtempDisposableSync(join(tmpdir(), "friction-server-"))).path;
   const port = await listen(setup.use(createServer(answer)));
-  const database = join(directory, "postgres");
   const secret = "b".repeat(64);
-  serverCredentials(database, Buffer.from(secret, "hex")).publish(port);
+  serverCredentials(directory, Buffer.from(secret, "hex")).publish(port);
   writeFileSync(join(directory, "developer.token"), `installed:${secret}`, { mode: 0o600 });
   const opened = setup.move();
 
   return {
     port,
     directory,
-    run: (...args: string[]) => Effect.runPromise(executeCli(database, args, directory, port)),
+    run: (...args: string[]) => Effect.runPromise(executeCli(directory, args, directory, port)),
     runProcess: (args: string[], env: NodeJS.ProcessEnv = {}) =>
       promisify(execFile)(process.execPath, [cli, ...args], {
         cwd: directory,

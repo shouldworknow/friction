@@ -27,7 +27,7 @@ export function dataDirectory() {
 
   const running = Effect.fn(function* ({ dev = false, port = 0 }: Options) {
     const { url } = yield* start(root, port, dev);
-    return (...args: string[]) => executeCli(database, args, root, Number(url.port), dev);
+    return (...args: string[]) => executeCli(root, args, root, Number(url.port), dev);
   });
 
   return {
@@ -39,7 +39,7 @@ export function dataDirectory() {
 
     startAndStop: (options: Options = {}) => run(Effect.asVoid(running(options))),
     startupError: (options: Options = {}) => run(Effect.flip(running(options))),
-    serveError: () => run(Effect.flip(executeCli(database, ["serve"], root, 0))),
+    serveError: () => run(Effect.flip(executeCli(root, ["serve"], root, 0))),
     whileRunning: <A, E>(
       options: Options,
       use: (cli: Effect.Success<ReturnType<typeof running>>) => Effect.Effect<A, E, Scope.Scope>,
