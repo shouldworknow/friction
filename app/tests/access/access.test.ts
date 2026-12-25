@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assert, beforeAll, expect, test } from "vite-plus/test";
 import { openProbe } from "../../testing/access.ts";
-import { connect, runtime } from "../../testing/mcp.ts";
+import { connect, refusalText, runtime } from "../../testing/mcp.ts";
 
 async function openSources() {
   await using setup = new AsyncDisposableStack();
@@ -56,7 +56,7 @@ test.for(["list_sources", "read_records"])(
 
     expect(result).toMatchObject(refused);
     expect(result.structuredContent).toBeUndefined();
-    const guidance = JSON.stringify(result.content);
+    const guidance = refusalText(result.content);
     for (const step of [
       "friction_cli",
       "app/entrypoints/cli.ts",
@@ -65,6 +65,8 @@ test.for(["list_sources", "read_records"])(
       "--client",
     ])
       expect(guidance).toContain(step);
+    // The agent passes these commands on to the developer, so they arrive as a shell reads them.
+    expect(guidance).toContain('node "$friction_cli" workspace current');
     expect(guidance).not.toContain("--dev");
     expect(guidance).not.toContain(join(import.meta.dirname, "../../.."));
     expect(guidance).not.toContain(sources.directory);

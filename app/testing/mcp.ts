@@ -4,7 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { Effect, Exit, Layer, Scope, Schema } from "effect";
 import { assembleCli } from "../assembly/cli.ts";
 import { start } from "../assembly/server.ts";
-import { requireRead, WorkspaceRead } from "@friction/access";
+import { Advice, requireRead, WorkspaceRead } from "@friction/access";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 
 // Exercise the complete grant check without exposing a diagnostic tool in production.
@@ -13,7 +13,7 @@ const probe = Toolkit.make(
     description: "Return the authorized Workspace ID for this test.",
     parameters: Schema.Struct({ fail: Schema.optionalKey(Schema.Boolean) }),
     success: Schema.Struct({ id: Schema.String }),
-    failure: Schema.String,
+    failure: Advice,
     dependencies: [WorkspaceRead],
   })
     .annotate(Tool.Readonly, true)
@@ -28,7 +28,7 @@ const registrations = McpServer.toolkit(probe).pipe(
           read("test.read", (permission) =>
             Effect.gen(function* () {
               const id = yield* Effect.orDie(requireRead(permission, "test.read"));
-              if (fail) return yield* Effect.fail("Read failed");
+              if (fail) return yield* new Advice({ message: "Read failed" });
               return { id };
             }),
           ),
@@ -64,6 +64,15 @@ export async function runtime(root: string, dev = false, tools?: typeof registra
     await close();
     throw error;
   }
+}
+
+const textAlone = Schema.decodeUnknownSync(
+  Schema.Tuple([Schema.Struct({ type: Schema.Literal("text"), text: Schema.String })]),
+);
+
+/** The words an agent reads when a tool refuses a call. */
+export function refusalText(content: unknown) {
+  return textAlone(content)[0].text;
 }
 
 export async function connect(url: URL, headers: Record<string, string> = {}) {

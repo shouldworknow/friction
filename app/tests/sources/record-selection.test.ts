@@ -239,6 +239,12 @@ test("content can't continue past its end, even when the page skips the Record",
   expect(await refusal({ ...pastTheEnd, offset: 1 })).toMatch(advice);
 });
 
+test("a refusal is its advice in plain text, ready to act on", async () => {
+  expect(await refusal({ refs: ["missing"] })).toBe(
+    "Use the whole Record ref, including the Source ID and .R position.",
+  );
+});
+
 test("a refusal doesn't quote saved content", async () => {
   const pastTheEnd = { refs: [calls.request], contentOffset: 100 };
   const unavailable = { sourceIds: [calls.id, `src_${randomUUID()}`] };

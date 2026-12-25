@@ -1,4 +1,4 @@
-import { WorkspaceRead } from "@friction/access";
+import { Advice, WorkspaceRead } from "@friction/access";
 import { logUnexpected } from "@friction/diagnostics";
 import { Effect, Match, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
@@ -37,7 +37,7 @@ export const sourceTools = Toolkit.make(
       "List Sources in the authorized Workspace, latest activity first. Filter by exact server name or an overlapping time range (inclusive ISO timestamps with time zone in from and to). Time filters exclude undated Sources. Counts cover each whole Source across all servers. Use returned IDs as sourceIds in read_records. No conversation bodies are included. Repeat with offset set to nextOffset until null.",
     parameters: ListFilter,
     success: sources,
-    failure: Schema.String,
+    failure: Advice,
     dependencies: [WorkspaceRead],
   })
     .annotate(Tool.Readonly, true)
@@ -54,7 +54,7 @@ export const sourceTools = Toolkit.make(
       "Repeat with offset set to nextOffset until null. For a single full ref, set contentOffset to nextContentOffset or a hit's contentOffset (UTF-16). Import truncation is permanent.",
     parameters: ReadFilter,
     success: RecordPage,
-    failure: Schema.String,
+    failure: Advice,
     dependencies: [WorkspaceRead],
   })
     .annotate(Tool.Readonly, true)
@@ -84,8 +84,8 @@ function advise(operation: string, failed: string) {
   return <A, R>(read: Effect.Effect<A, Failure, R>) =>
     read.pipe(
       logUnexpected(operation, agentCanAct),
-      Effect.mapError(advice),
-      Effect.catchDefect(() => Effect.fail(retry())),
+      Effect.mapError((error) => new Advice({ message: advice(error) })),
+      Effect.catchDefect(() => Effect.fail(new Advice({ message: retry() }))),
     );
 }
 
