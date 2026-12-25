@@ -1,6 +1,6 @@
 import * as Schema from "effect/Schema";
 import { Predicate } from "effect";
-import { cleanText, omitted } from "../../core/content.ts";
+import { cleanText, omitted, redacted } from "../../core/content.ts";
 import { UnreadableLine } from "./unreadable.ts";
 
 const object = Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown));
@@ -70,7 +70,7 @@ function capture(value: unknown): unknown {
 }
 
 function captureField(value: Fields, key: string, item: unknown) {
-  if (key === "_meta") return "[REDACTED]";
+  if (key === "_meta") return redacted;
   if (/^(blob|binary|base64|image_url|input_audio)$/i.test(key)) return omitted;
   const type = value["type"];
   if (key === "data" && typeof type === "string" && /^(image|audio|video)$/i.test(type))
@@ -103,7 +103,7 @@ function publicError(error: Fields) {
   return Object.fromEntries(
     Object.entries(error).map(([key, value]) => [
       key,
-      ["message", "code", "data"].includes(key) ? value : "[REDACTED]",
+      ["message", "code", "data"].includes(key) ? value : redacted,
     ]),
   );
 }

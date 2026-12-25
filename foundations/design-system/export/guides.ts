@@ -145,7 +145,7 @@ function examples(): (card: string) => string {
   return (card) => {
     const example = quoted.get(card);
     if (example === undefined) throw new Error(`Add an example of ${card} to export/examples.tsx`);
-    const uses = [...helpers].filter(([name]) => example.includes(`<${name} `));
+    const uses = [...helpers].filter(([name]) => new RegExp(`<${name}\\b`, "u").test(example));
     return [...uses.map(([, { code }]) => code), example].join("\n\n");
   };
 }
