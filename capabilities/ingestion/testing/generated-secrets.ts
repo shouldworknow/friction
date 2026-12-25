@@ -65,8 +65,14 @@ export const identifications: Identification[] = [
     identify: (secret) => text(`token=${secret} set`),
   },
   {
-    place: "a quoted header",
+    place: "a command option",
     characters: wordlike,
+    identify: (secret) => text(`mysql --password ${secret} --user demo`),
+  },
+  // A name followed by a colon or an equals sign starts the next assignment.
+  {
+    place: "a quoted header",
+    characters: without(line, '"\\:='),
     identify: (secret) => text(`curl -H "X-API-Key: ${secret}" localhost`),
   },
   {

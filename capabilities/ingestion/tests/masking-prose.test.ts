@@ -62,6 +62,84 @@ describe("a credential after its label", () => {
   });
 });
 
+describe("a credential after a command option", () => {
+  test.for([
+    "mysql --password «demo_tide» -u demo",
+    "vercel deploy --token «demoTide7», then retry",
+    "run --api-key  «demo,tide» | tee log",
+    'run --client-secret \'«demo tide»\' --auth "«demo\\"sail»" now',
+    "Use `mysql --password «demo_tide»`.",
+    "mysql --password «tide» --user demo",
+    "mysql --user demo --password «tide»",
+    "mysql --password «tide» && retry",
+    "mysql --password «tide»\nRetry",
+    "mysql --password=«tide» --user demo",
+  ])("is masked: %s", async (marked) => {
+    const { input, masked } = example(marked);
+
+    expect(await mask(input)).toBe(masked);
+  });
+
+  test.for([
+    "Pass the --password flag to log in, or --token instead.",
+    "The --api-key option",
+    "Without --token set, pass --password first. With --token both work.",
+    "Then add --token again.",
+    "Set --token.",
+    "Use --password or --token to log in",
+    "run --password --user demo",
+    "run --token <token>, --token $TOKEN or --token ${TOKEN}",
+    "run --with-token < token.txt && run --token | cat",
+    "run --max-tokens 4096 --page-token-size 20",
+    "a--password demo_tide",
+    "usage: login [--password PASSWORD] [--token YOUR_TOKEN]\n  --token string\n",
+  ])("isn't confused with other uses of the option: %s", async (message) => {
+    expect(await mask(message)).toBe(message);
+  });
+
+  test("is protected without the punctuation that ends its sentence", async () => {
+    const previews = await maskSession(text("echo demo7 now"), text("Run login --token demo7."));
+
+    expect(previews).toEqual(["echo [REDACTED] now", "Run login --token [REDACTED]"]);
+  });
+});
+
+describe("a credential in a quoted argument", () => {
+  test.for([
+    'curl -H "X-API-Key: «demo,tide; sail» " localhost',
+    "curl -d 'password=«demo tide»' localhost",
+    'curl -d "password=«demo&tide»"',
+    `curl -d "password='«demo tide»'" localhost`,
+    'curl -d "password=«demo tide»&retry=2" localhost',
+    'curl -d "password=«demo tide», user=sail" localhost',
+    'curl -H "X-API-Key: «demo»; Accept: json" localhost',
+    'curl -H "Set-Cookie: «sid=demo_tide»; Secure; Path=/" localhost',
+  ])("ends at the quote or at the next assignment: %s", async (marked) => {
+    const { input, masked } = example(marked);
+
+    expect(await mask(input)).toBe(masked);
+  });
+
+  test.for([
+    'Failed: "Password: «demo_tide» is wrong. Retry in 5 minutes" now',
+    'curl -d "password=«demo_tide» is wrong\nRetry',
+    'curl -d "user=demo_sail&password=«demo_tide» wrong" localhost',
+  ])("ends at the first space elsewhere: %s", async (marked) => {
+    const { input, masked } = example(marked);
+
+    expect(await mask(input)).toBe(masked);
+  });
+
+  test("is protected in copies with and without what follows it", async () => {
+    const previews = await maskSession(
+      text("Saw demo, then demo,tide"),
+      text('curl -H "X-API-Key: demo,tide" localhost'),
+    );
+
+    expect(previews[0]).toBe("Saw [REDACTED], then [REDACTED]");
+  });
+});
+
 describe("a value after its label", () => {
   test.for([
     ["a quote that never closes", 'password=demo_tide"', 'demo_tide"'],
@@ -115,6 +193,11 @@ describe("an authorization header", () => {
   test.for([
     "Authorization: «demo_tide»",
     "Authorization: Bearer «demo_tide»",
+    "Authorization: «demo:tide»\nRetry after 30s",
+    "Authorization: Basic «demo:tide»",
+    "Authorization: «Key: demo_tide»",
+    "Authorization:\n«demo:tide»",
+    'curl -H "Authorization: «demo:tide»" localhost',
     'Authorization: "«Bearer demo tide»"\nRetry after 30s',
     "Authorization: «Digest username=demo, response=tide»\nRetry after 30s",
     "Authorization: Bearer\n«demo_tide=»\nRetry after 30s",

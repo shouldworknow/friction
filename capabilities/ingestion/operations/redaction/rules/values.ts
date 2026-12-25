@@ -2,7 +2,7 @@ import { requiredCapture } from "../../../core/redaction/captures.ts";
 import type { Detection } from "../../../core/redaction/engine.ts";
 import { matchAt, type Kind } from "../spans.ts";
 
-type Value = { start: number; end: number; after: number };
+export type Value = { start: number; end: number; after: number };
 
 const quotedValues = [
   /"(?<value>(?:\\.|[^"\\])*)"/dy,

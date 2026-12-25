@@ -7,10 +7,13 @@ import {
   type ValuePosition,
 } from "./values.ts";
 
+// On a later line, a name followed by a colon and a space is the next header.
+const credentials = /(?!(?<=[\r\n]\s*)[\w-]+:(?:\s|$))[^\r\n]+/y;
+
 export function* authorization(position: ValuePosition): Generator<Detection> {
   const { text, remaining, start } = position;
   const scheme = matchAt(/(?:bearer|basic)\s+/iy, text, start)?.[0] ?? "";
-  const value = valueAt({ ...position, start: start + scheme.length }, /(?![\w-]+:)[^\r\n]+/y);
+  const value = valueAt({ ...position, start: start + scheme.length }, credentials);
   if (!value) return;
   yield* valueDetections(text, value, "credential");
   yield* foldedLines(remaining, value.after);
