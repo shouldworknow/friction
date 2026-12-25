@@ -2,10 +2,10 @@ import { existsSync, mkdtempDisposableSync, readFileSync, readdirSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { evaluationPrompt } from "./analysis/review.ts";
-import { answered, installClaude } from "./analysis/fake-claude.ts";
-import { generate } from "./candidates.ts";
-import { run as compare } from "./comparison/cli.ts";
+import { evaluationPrompt } from "../analysis/review.ts";
+import { answered, installClaude } from "./fake-claude.ts";
+import { generate } from "./generate.ts";
+import { run as compare } from "../comparison/cli.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
