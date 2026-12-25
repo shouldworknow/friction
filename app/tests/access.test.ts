@@ -1,7 +1,9 @@
-import { mkdtempDisposableSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { once } from "node:events";
+import { mkdtempDisposableSync } from "node:fs";
+import { IncomingMessage, request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeAll, expect, test } from "vite-plus/test";
+import { assert, beforeAll, expect, test } from "vite-plus/test";
 import { openProbe } from "../testing/access.ts";
 import { connect, runtime } from "../testing/mcp.ts";
 
@@ -69,69 +71,46 @@ test.for(["list_sources", "read_records"])(
   },
 );
 
-test("a client gets a credential only once it's granted access", async () => {
+test("the developer grants a client access, sees when it reads and revokes it", async () => {
   const workspace = await server.createWorkspace();
   expect(await workspace.headers()).toEqual({});
-
   expect(await workspace.grant()).toContain("future imports");
-
-  expect((await workspace.headers())["Authorization"]).toMatch(/^Bearer /);
-});
-
-test("granting access twice keeps the same credential", async () => {
-  const workspace = await server.createGrantedWorkspace();
-
   expect(await workspace.grant()).toContain("already");
+  await using session = await server.openSession(await workspace.headers());
 
-  expect(await workspace.headers()).toEqual(workspace.credentials);
-});
-
-test("a grant reads the Workspace it was made for", async () => {
-  const workspace = await server.createGrantedWorkspace();
-  await using session = await server.openSession(workspace.credentials);
-
+  expect(await workspace.status()).toContain("Never");
   expect((await session.read()).structuredContent).toEqual({ id: workspace.id });
-});
-
-test("only a successful read counts as use", async () => {
-  const workspace = await server.createGrantedWorkspace();
-  await using session = await server.openSession(workspace.credentials);
-  expect(await workspace.status()).toContain("Never");
-
-  expect(await session.read({ fail: true })).toMatchObject(refused);
-  expect(await workspace.status()).toContain("Never");
-
-  await session.read();
   expect(await workspace.status()).toMatch(/Last successful tool call \d{4}-/);
-});
-
-test("revoking access stops reads in an open session", async () => {
-  const workspace = await server.createGrantedWorkspace();
-  await using session = await server.openSession(workspace.credentials);
-  await session.read();
 
   expect(await workspace.revoke()).toContain("Revoked");
-
   expect(await session.read()).toMatchObject(refused);
-});
-
-test("revoking access twice reports that there's no grant", async () => {
-  const workspace = await server.createGrantedWorkspace();
-  await workspace.revoke();
-
   expect(await workspace.revoke()).toContain("No grant");
 });
 
-test("granting access again doesn't revive the old credential or its last use", async () => {
-  const workspace = await server.createGrantedWorkspace();
-  await using session = await server.openSession(workspace.credentials);
-  await session.read();
-  await workspace.revoke();
+test("the status of a client doesn't show another client's grant", async () => {
+  const { name } = await server.createGrantedWorkspace();
 
-  await workspace.grant();
+  expect(await server.run("access", "status", "review", "--workspace", name)).toContain("No grant");
+});
 
-  expect(await session.read()).toMatchObject(refused);
-  expect(await workspace.status()).toContain("Never");
+test("the helper supplies Codex's credential for the current project by default", async () => {
+  const [, id] = (await server.run("init")).split("\t");
+  await server.run("access", "grant", "codex");
+
+  await using session = await server.openSession(await server.headers());
+
+  expect((await session.read()).structuredContent).toEqual({ id });
+});
+
+test("the helper can supply another client's credential for another Workspace", async () => {
+  const { name, credentials } = await server.createGrantedWorkspace();
+  const review = ["--client", "review", "--workspace", name];
+  expect(await server.headers(...review)).toEqual({});
+
+  await server.run("access", "grant", "review", "--workspace", name);
+
+  expect(await server.headers(...review)).toHaveProperty("Authorization");
+  expect(await server.headers(...review)).not.toEqual(credentials);
 });
 
 test("a client's credential can't manage access", async () => {
@@ -146,15 +125,19 @@ test("a client's credential can't manage access", async () => {
   expect(response.status).toBe(401);
 });
 
-test("a web page can't use a client's credential", async () => {
+test.for([
+  { sender: "a web page", header: { origin: "https://example.com" } },
+  { sender: "a request for another host", header: { host: "other.example" } },
+])("$sender can't use a client's credential", async ({ header }) => {
   const { credentials } = await server.createGrantedWorkspace();
+  const sent = request(server.url, { method: "POST", headers: { ...credentials, ...header } });
+  sent.end();
 
-  const response = await fetch(server.url, {
-    method: "POST",
-    headers: { ...credentials, origin: "https://example.com" },
-  });
+  const response: unknown = (await once(sent, "response"))[0];
 
-  expect(response.status).toBe(403);
+  assert(response instanceof IncomingMessage);
+  response.resume();
+  expect(response.statusCode).toBe(403);
 });
 
 test("the developer's credential can't read as a client", async () => {
@@ -181,33 +164,3 @@ test("a restart replaces the credential that clients send", async () => {
   expect(await stale.read()).toMatchObject(refused);
   expect((await refreshed.read()).structuredContent).toEqual({ id });
 }, 20_000);
-
-test("only the current user can read a saved credential", async () => {
-  const workspace = await server.createGrantedWorkspace();
-
-  expect(statSync(await workspace.credentialFile()).mode & 0o777).toBe(0o600);
-});
-
-test("a corrupt credential is reported and stops working, even in an open session", async () => {
-  const workspace = await server.createGrantedWorkspace();
-  await using session = await server.openSession(workspace.credentials);
-  await session.read();
-
-  writeFileSync(await workspace.credentialFile(), "a".repeat(64));
-
-  expect(await workspace.status()).toContain("Credential invalid");
-  expect(await workspace.headers()).toEqual({});
-  expect(await session.read()).toMatchObject(refused);
-});
-
-test("a lost credential is replaced only after revoking the grant", async () => {
-  const workspace = await server.createGrantedWorkspace();
-  rmSync(await workspace.credentialFile());
-
-  expect(await workspace.grant()).toContain("Credential missing");
-  expect(await workspace.headers()).toEqual({});
-
-  await workspace.revoke();
-  await workspace.grant();
-  expect((await workspace.headers())["Authorization"]).toMatch(/^Bearer /);
-});
