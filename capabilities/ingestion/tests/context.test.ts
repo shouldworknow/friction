@@ -75,7 +75,7 @@ test("uses field names and assignments, keeping references and diagnostics legib
 });
 
 function encode(value: string) {
-  return "Request: " + JSON.stringify(JSON.stringify(value)) + " (retry)";
+  return `Request: ${JSON.stringify(JSON.stringify(value))} (retry)`;
 }
 
 test("masks the original range inside multiply encoded JSON without rewriting other bytes", async () => {
@@ -161,10 +161,10 @@ test("preserves credential context at document and container boundaries", async 
 });
 
 test("scans decoded provider values and isolates malformed blocks", async () => {
-  const value = "npm_" + hash("sha256", "fictional package").slice(0, 36);
+  const value = `npm_${hash("sha256", "fictional package").slice(0, 36)}`;
   const input = JSON.stringify({ pageToken: value }).replace("_", "\\u005f");
   const cookie = JSON.stringify({
-    "Set-Cookie": "sid=fictional; Path=/" + value + "; Secure",
+    "Set-Cookie": `sid=fictional; Path=/${value}; Secure`,
   }).replace("_", "\\u005f");
   const blocks = ["Notice: [1,", '{"value":"example","name":"X-API-Key"}'];
   const result = JSON.stringify({
@@ -223,8 +223,8 @@ test("recognizes unpadded Basic credentials, folded cookies and trailing diagnos
 });
 
 test("limits incomplete inspection to the embedded document and resumes at the next field", async () => {
-  const nested = "[".repeat(20000) + "0" + "]".repeat(20000);
-  const field = await inspect("body " + nested + ' retry {"value":"public"}');
+  const nested = `${"[".repeat(20000)}0${"]".repeat(20000)}`;
+  const field = await inspect(`body ${nested} retry {"value":"public"}`);
   expect(field.preview).toBe('body [OMITTED] retry {"value":"public"}');
   expect(field.redactions[0]?.category).toBe("omission");
 });
@@ -294,10 +294,7 @@ test("empty or already masked signatures leave nearby diagnostics unchanged", as
 
 test("preserves Set-Cookie attributes and the redirect while keeping request cookies private", async () => {
   const attrs = "Path=/admin; Secure; HttpOnly; SameSite=Lax";
-  const input =
-    "HTTP/1.1 302 Found\r\nSet-Cookie: sessionid=demo_secret; " +
-    attrs +
-    "\r\nLocation: /dashboard";
+  const input = `HTTP/1.1 302 Found\r\nSet-Cookie: sessionid=demo_secret; ${attrs}\r\nLocation: /dashboard`;
   const result = await inspect(input);
   expect(result.preview).toBe(input.replace("sessionid=demo_secret", "[REDACTED]"));
   const request = await inspect("Cookie: sessionid=demo_secret; Path=/private; Secure=another");
@@ -306,7 +303,7 @@ test("preserves Set-Cookie attributes and the redirect while keeping request coo
 
 test("malformed cookie payloads and unrecognized attributes cannot expose hidden values", async () => {
   const broken = 'sid="start; Path=/private; tail"; Secure';
-  expect((await inspect("Set-Cookie: " + broken)).preview).toBe("Set-Cookie: [REDACTED]");
+  expect((await inspect(`Set-Cookie: ${broken}`)).preview).toBe("Set-Cookie: [REDACTED]");
   expect((await inspect(broken, "Set-Cookie")).preview).toBe("[REDACTED]");
   expect((await inspect("opaque; Path=/private", "Set-Cookie")).preview).toBe("[REDACTED]");
   const input = "Set-Cookie: id=abc; Path=/admin; Secure=another; extension=private; HttpOnly";
@@ -373,7 +370,7 @@ test("the benchmark counts one location whether a mask has one reason or two", a
   const { results } = await scanSessions(
     ["foo", "food"].map((value) => [
       { kind: "data" as const, input: JSON.stringify({ authentication: value }) },
-      { kind: "text" as const, input: "join code: ABC" + value + "1" },
+      { kind: "text" as const, input: `join code: ABC${value}1` },
     ]),
   );
   const invitations = results.map((batch) => batch[1]);

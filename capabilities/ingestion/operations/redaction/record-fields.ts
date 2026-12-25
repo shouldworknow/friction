@@ -41,7 +41,7 @@ export function extractFields(input: Input, scopes: OriginalField[][]) {
     if (value === null || typeof value === "boolean") return () => value;
     if (Array.isArray(value)) {
       const items = value.map((item) => visit(item, context));
-      return (render, at) => items.map((build, i) => build(render, at + "/" + i));
+      return (render, at) => items.map((build, i) => build(render, `${at}/${i}`));
     }
     if (!Predicate.isObject(value) || JSON.isRawJSON(value)) {
       const text = JSON.stringify(value);
@@ -81,7 +81,7 @@ type Member = {
 };
 function unique(fields: Map<string, unknown>, name: string) {
   let key = name;
-  for (let n = 2; fields.has(key); n++) key = name + " " + n;
+  for (let n = 2; fields.has(key); n++) key = `${name} ${n}`;
   return key;
 }
 
@@ -93,7 +93,7 @@ function objectBuilder(members: Member[]): Build {
       const name = unique(preview, key);
       const child = member.build(
         render,
-        at + "/" + name.replaceAll("~", "~0").replaceAll("/", "~1"),
+        `${at}/${name.replaceAll("~", "~0").replaceAll("/", "~1")}`,
       );
       preview.set(name, child);
     }

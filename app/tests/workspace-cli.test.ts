@@ -85,7 +85,7 @@ test("an unknown Workspace is named in the error, with a command for the same se
 
   expect(status).toBe(1);
   expect(stderr).toContain(`Unknown Workspace "${name}"`);
-  expect(stderr).toContain("FRICTION_DEV_PORT=" + dev.port);
+  expect(stderr).toContain(`FRICTION_DEV_PORT=${dev.port}`);
   expect(stderr).toContain("cli.ts' --dev workspace list");
 }, 20_000);
 
@@ -121,7 +121,7 @@ test("creating another Workspace leaves the project linked to its own", async ()
 
   expect(other).toMatch(/^Review team\s/);
   expect(await project.run("workspace", "current")).toBe(linked);
-  expect(await project.run("workspace", "list")).toBe(other + "\n" + linked);
+  expect(await project.run("workspace", "list")).toBe(`${other}\n${linked}`);
 }, 20_000);
 
 test("--workspace selects another Workspace for one command, before or after it", async () => {
