@@ -1,9 +1,9 @@
 import { cookieField } from "../../../core/redaction/cookies.ts";
 import type { Detection } from "../../../core/redaction/engine.ts";
-import type { FieldContext } from "../../../core/redaction/fields.ts";
+import { credentialKind, type FieldContext } from "../../../core/redaction/fields.ts";
 import { captures } from "../spans.ts";
 import { invitationField } from "./invitations.ts";
-import { credentialKind, isAuthorization, isRequestCookie, isResponseCookie } from "./labels.ts";
+import { isAuthorization, isRequestCookie, isResponseCookie } from "./labels.ts";
 import { passcodeField } from "./passcodes.ts";
 
 export function fieldDetections(text: string, field: FieldContext) {
