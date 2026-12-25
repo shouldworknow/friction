@@ -1,28 +1,9 @@
-import { parseArgs } from "node:util";
 import { Effect, Schema } from "effect";
-import { cliCommand, type CliSettings } from "../commands.ts";
-import { lines, trustedLines, text } from "../output.ts";
+import { cliCommand, parseOptions, type CliSettings } from "../commands.ts";
 import { developerRequest } from "../developer-client.ts";
+import { lines, text } from "../output.ts";
 import { type Operation, path, Workspace, WorkspaceFailure, Workspaces } from "./contract.ts";
 import { identifyProject } from "./project.ts";
-
-function describe(workspace: typeof Workspace.Type) {
-  return text`${workspace.name}\t${workspace.id}`;
-}
-
-export function commandName(args: readonly string[]) {
-  const offset = args[0] === "--workspace" ? 2 : args[0]?.startsWith("--workspace=") ? 1 : 0;
-  return args[offset];
-}
-
-export function isWorkspaceCommand(action = "") {
-  return (
-    action === "init" ||
-    action === "workspace" ||
-    action === "--workspace" ||
-    action.startsWith("--workspace=")
-  );
-}
 
 const workspace = Schema.Literal("workspace");
 const parseCommand = Schema.decodeUnknownSync(
@@ -34,21 +15,17 @@ const parseCommand = Schema.decodeUnknownSync(
 );
 
 export function workspaceArgs(args: readonly string[]) {
-  const { positionals, values } = parseArgs({
-    args: [...args],
-    allowPositionals: true,
-    options: { workspace: { type: "string", multiple: true } },
-  });
-  const name = values.workspace?.[0];
-  if (values.workspace && (!name || values.workspace.length !== 1))
-    throw new Error("Expected one Workspace name.");
-  return { positionals, name };
+  const { positionals, values } = parseOptions(args, { workspace: { type: "string" } });
+  return { positionals, name: values.workspace };
 }
+
+const unknownProject = () =>
+  "Could not identify the current project. Check Git and the current directory.";
 
 export function workspaceSelection(cwd: string, name: string | undefined) {
   return Effect.try({
     try: () => (name ? { name } : { projectKey: identifyProject(cwd).projectKey }),
-    catch: () => "Could not identify the current project. Check Git and the current directory.",
+    catch: unknownProject,
   });
 }
 
@@ -75,11 +52,35 @@ export function workspaceRecovery(error: typeof WorkspaceFailure.Type, settings:
   if (typeof error === "string") return error;
   const cli = cliCommand(settings);
   if (error.kind === "WorkspaceUnknown")
-    return `Unknown Workspace "${error.name}". To see available Workspaces, run\n  ${cli} workspace list`;
-  return `No Workspace linked to this project. Create one here\n  ${cli} init\nor link an existing Workspace\n  ${cli} workspace link <name>`;
+    return lines([
+      text`Unknown Workspace "${error.name}". To see available Workspaces, run`,
+      text`  ${cli} workspace list`,
+    ]);
+  return lines([
+    text`No Workspace linked to this project. Create one here`,
+    text`  ${cli} init`,
+    text`or link an existing Workspace`,
+    text`  ${cli} workspace link <name>`,
+  ]);
 }
 
-const invalidResponse = () => "Invalid Workspace response from Friction.";
+function decodeResponse<A>(schema: Schema.Decoder<A>, response: unknown) {
+  return Schema.decodeUnknownEffect(schema)(response).pipe(
+    Effect.mapError(() => "Invalid Workspace response from Friction."),
+  );
+}
+
+function describe({ name, id }: typeof Workspace.Type) {
+  return text`${name}\t${id}`;
+}
+
+function list(workspaces: typeof Workspaces.Type, settings: CliSettings) {
+  if (workspaces.length) return lines(workspaces.map(describe));
+  return lines([
+    text`No Workspaces. To create one in this project, run`,
+    text`  ${cliCommand(settings)} init`,
+  ]);
+}
 
 export const workspaceCommand = Effect.fn(function* (
   settings: CliSettings,
@@ -87,26 +88,14 @@ export const workspaceCommand = Effect.fn(function* (
   args: readonly string[],
   usage: string,
 ) {
-  const selection = yield* Effect.try({ try: () => parse(args), catch: () => usage });
-  const body = yield* Effect.try({
-    try: () => operation(cwd, selection),
-    catch: () => "Could not identify the current project. Check Git and the current directory.",
+  const command = yield* Effect.try({ try: () => parse(args), catch: () => usage });
+  const request = yield* Effect.try({
+    try: () => operation(cwd, command),
+    catch: unknownProject,
   });
-  const response = yield* developerRequest(settings, path, body, WorkspaceFailure).pipe(
+  const response = yield* developerRequest(settings, path, request, WorkspaceFailure).pipe(
     Effect.mapError((error) => workspaceRecovery(error, settings)),
   );
-  if (body.action !== "list") {
-    const selected = yield* Schema.decodeUnknownEffect(Workspace)(response).pipe(
-      Effect.mapError(invalidResponse),
-    );
-    return describe(selected);
-  }
-  const result = yield* Schema.decodeUnknownEffect(Workspaces)(response).pipe(
-    Effect.mapError(invalidResponse),
-  );
-  if (!result.length)
-    return trustedLines(
-      `No Workspaces. To create one in this project, run\n  ${cliCommand(settings)} init`,
-    );
-  return lines(result.map(describe));
+  if (request.action === "list") return list(yield* decodeResponse(Workspaces, response), settings);
+  return describe(yield* decodeResponse(Workspace, response));
 });
