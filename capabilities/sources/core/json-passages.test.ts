@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { jsonPassages } from "../core/json-passages.ts";
+import { jsonPassages } from "./json-passages.ts";
 
 const texts = (json: string) => [...jsonPassages(json)].map(({ text }) => text);
 

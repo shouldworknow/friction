@@ -2,7 +2,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { assert, expect, onTestFinished, test } from "vite-plus/test";
 import { z } from "zod";
-import { createHarbor } from "./src/server.ts";
+import { createHarbor } from "./server.ts";
 
 const platform = { teamId: "platform" };
 const next = { ...platform, name: "Cycle 14", startDate: "2027-05-17", endDate: "2027-05-28" };

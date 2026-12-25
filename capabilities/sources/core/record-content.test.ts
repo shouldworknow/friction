@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
-import { canContinueAt, presentContent } from "../core/record-content.ts";
-import type { RedactedRecord } from "../core/source.ts";
+import { canContinueAt, presentContent } from "./record-content.ts";
+import type { RedactedRecord } from "./source.ts";
 
 function feedback(payloadJson: string): RedactedRecord {
   return {

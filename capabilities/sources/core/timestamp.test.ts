@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { parseTimestamp } from "../core/timestamp.ts";
+import { parseTimestamp } from "./timestamp.ts";
 
 test.for([
   { value: "2026-01-01T00:00:00Z", utc: "2026-01-01T00:00:00.000Z" },

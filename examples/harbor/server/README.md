@@ -12,4 +12,4 @@ Start a fresh process for each Run. Give the agent the [planning request](../sce
 
 Use `list_cycles` in the same session to inspect the draft before stopping the server. All changes live in memory.
 
-For automated Runs, call [`createHarbor()`](src/server.ts) once per Run and keep `snapshot()` private to the harness. The [server tests](server.test.ts) show how to inspect the resulting state independently of the agent’s summary.
+For automated Runs, call [`createHarbor()`](src/server.ts) once per Run and keep `snapshot()` private to the harness. The [server tests](src/server.test.ts) show how to inspect the resulting state independently of the agent’s summary.

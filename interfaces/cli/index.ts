@@ -3,7 +3,7 @@ import { importCommand } from "./import/client.ts";
 import type { Ask } from "./terminal.ts";
 import { accessCommand } from "./access/client.ts";
 import { headersCommand } from "./access/headers.ts";
-import { setupCommand } from "./access/setup.ts";
+import { setupCommand } from "./setup/setup.ts";
 import { Effect } from "effect";
 import { type Output, trustedLines } from "./output.ts";
 import { shellQuote, type CliSettings } from "./commands.ts";

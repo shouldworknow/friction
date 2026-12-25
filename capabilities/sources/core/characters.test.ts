@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { excerptAround, prefix, shorten, startsCharacter } from "../core/characters.ts";
+import { excerptAround, prefix, shorten, startsCharacter } from "./characters.ts";
 
 test("a prefix leaves out a character that doesn't fit whole", () => {
   expect(prefix("ab🐝", 3)).toBe("ab");

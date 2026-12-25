@@ -8,7 +8,7 @@ import {
   type CliSettings,
 } from "../commands.ts";
 import { lines, sections, text, trustedLines } from "../output.ts";
-import { Client } from "./contract.ts";
+import { Client } from "../access/contract.ts";
 import { codexHome, installSkill } from "./install-skill.ts";
 
 const parseCommand = Schema.decodeUnknownSync(

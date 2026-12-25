@@ -24,7 +24,7 @@ async function startHarbor() {
   await client.connect(
     new StdioClientTransport({
       command: process.execPath,
-      args: [`${import.meta.dirname}/src/stdio.ts`],
+      args: [`${import.meta.dirname}/stdio.ts`],
     }),
   );
   return client;

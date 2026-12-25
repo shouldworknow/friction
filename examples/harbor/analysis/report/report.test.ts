@@ -1,10 +1,10 @@
 import { assert, expect, test } from "vite-plus/test";
 import { validateAnalysis } from "@friction/analysis";
-import { harbor } from "./harbor.ts";
+import { harbor } from "../harbor.ts";
 import { renderHarborReport } from "./report.ts";
-import sample from "./sample.json" with { type: "json" };
-import { harborComparison } from "./comparison.ts";
-import comparisonSample from "./comparison.sample.json" with { type: "json" };
+import sample from "../sample.json" with { type: "json" };
+import { harborComparison } from "../comparison.ts";
+import comparisonSample from "../comparison.sample.json" with { type: "json" };
 
 test("every sample citation opens its Record in a self-contained report", () => {
   const html = renderHarborReport(validateAnalysis(sample, harbor.records), harbor, "Review");

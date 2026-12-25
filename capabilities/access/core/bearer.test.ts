@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { mcpAuthorization } from "../core/bearer.ts";
+import { mcpAuthorization } from "./bearer.ts";
 
 const grantId = "0f8fad5b-d9cb-469f-a165-70867728950e";
 const secret = "a1".repeat(32);

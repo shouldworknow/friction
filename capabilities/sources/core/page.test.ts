@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { fillPage } from "../core/page.ts";
+import { fillPage } from "./page.ts";
 
 const tenBytes = "12345678";
 
