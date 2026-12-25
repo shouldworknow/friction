@@ -17,7 +17,7 @@ After pushing a change in behavior, have a fresh agent update the brief.
 
 ## Read the diff first
 
-1. Get the changed files and the diff without the description. Read the code around the change and any decision it touches.
+1. Get the diff with `git diff` against the merge base. GitHub's pull request API and the commit messages would show you the description. Read the code around the change and any decision it touches.
 2. Write down what changes, what would be hard to reverse and what could go wrong.
 3. Now read the description. Look for what it gets wrong, leaves out or plays down. Confirm its claims in the code, or say that they come from the description.
 
@@ -30,13 +30,13 @@ It does if it contains any of these, even when an accepted decision covers the i
 - A change to permissions or to who can see data.
 - A visible design change.
 - A check that only they can run.
-- Anything that [needs explicit agreement](../../../docs/engineering/development.md#protect-the-safeguards).
+- A change to agent guidance, a weaker check, a new production dependency or anything else that [needs their agreement](../../../docs/engineering/development.md#protect-the-safeguards).
 
 Otherwise it doesn't. Don't ask for a look just in case.
 
 ## Write it
 
-Start with the verdict and the one thing to do. Add only the points that apply, one or two sentences each. A cleanup may need a single line.
+Start with the verdict and the one thing to do. Add only the points that apply, one or two sentences each, and repeat a label if you need to. A cleanup may need a single line.
 
 ```md
 <!-- pull-request-brief -->
