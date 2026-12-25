@@ -223,5 +223,5 @@ export function formatDocIssues(issues: readonly DocIssue[]): string {
     const location = issue.line === undefined ? issue.file : `${issue.file}:${issue.line}`;
     return `[${issue.rule}] ${location}: ${issue.message}`;
   });
-  return [...lines, "Run `vp test run tools/docs.test.ts` to verify fixes."].join("\n");
+  return [...lines, "Run `vp test run tools/docs/docs.test.ts` to verify fixes."].join("\n");
 }

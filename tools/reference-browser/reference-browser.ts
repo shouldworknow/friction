@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname } from "node:path";
+import { dirname, join } from "node:path";
 import { z } from "zod";
 
 /**
@@ -43,7 +43,7 @@ export function containerName(checkout: string): string {
 export function dockerArguments(name: string, sources: Sources): string[] {
   if (sources.version !== image.version) {
     throw new Error(
-      `Playwright is ${sources.version}, but the reference browser's image is for ${image.version}. Update the image in tools/reference-browser.ts.`,
+      `Playwright is ${sources.version}, but the reference browser's image is for ${image.version}. Update the image in tools/reference-browser/reference-browser.ts.`,
     );
   }
 
@@ -194,7 +194,7 @@ function stop(name: string): void {
 }
 
 if (import.meta.main) {
-  const checkout = dirname(dirname(realpathSync(new URL(import.meta.url))));
+  const checkout = realpathSync(join(import.meta.dirname, "../.."));
   const name = containerName(checkout);
   const [command] = process.argv.slice(2);
   if (command === undefined) console.log(await start(name));

@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import manifest from "../package.json" with { type: "json" };
+import manifest from "../../package.json" with { type: "json" };
 import { verifyToolchain, verifyVitePlusPins } from "./toolchain.ts";
 
 verifyToolchain(

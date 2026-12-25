@@ -9,7 +9,7 @@ import { z } from "zod";
 test("dynamic imports have no path back through types or values", () => {
   expect(
     findImportCycles(),
-    "[imports/dynamic-cycle] Break the cycle by moving shared types to a separate module. Rerun vp test run tools/dynamic-imports.test.ts",
+    "[imports/dynamic-cycle] Break the cycle by moving shared types to a separate module. Rerun vp test run tools/checks/dynamic-imports.test.ts",
   ).toEqual([]);
 }, 20_000);
 

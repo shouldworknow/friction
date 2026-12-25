@@ -7,8 +7,8 @@
     "examples/harbor/server/src/stdio.ts",
     "foundations/design-system/export/ShortcutsPage.tsx",
     "foundations/design-system/export/examples.tsx",
-    "tools/reference-browser.ts",
-    "tools/reference-browser.server.ts",
+    "tools/reference-browser/reference-browser.ts",
+    "tools/reference-browser/reference-browser.server.ts",
   ],
   // Kysely generates the full declaration file. db:check verifies its contents.
   "ignoreExports": [
