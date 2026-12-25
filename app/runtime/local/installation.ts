@@ -44,8 +44,8 @@ const verifyEnvironment = Effect.fn(function* (expected: Environment) {
 const openDatabase = Effect.fn(function* (directory: string) {
   const cluster = yield* openCluster(directory).pipe(
     Effect.mapError(
-      () =>
-        "Cannot start PostgreSQL. Check the data directory and whether Friction is already running.",
+      ({ message }) =>
+        `Cannot start PostgreSQL. Check the data directory and whether Friction is already running.\n\n${message.trim()}`,
     ),
   );
   return { ...cluster, database: yield* Layer.build(PgClient.layer(cluster.config)) };
