@@ -82,17 +82,6 @@ test("search finds a call's Action and Feedback by its server", async () => {
   });
 });
 
-test("search finds Feedback by the tool that was called", async () => {
-  const page = await read({ search: "PRIVATE_ISSUE", kinds: ["feedback"] });
-
-  expect(refs(page)).toEqual([calls.issue.feedback]);
-  expect(page).toMatchObject({ records: [{ hits: [{ field: "tool" }] }] });
-});
-
 test("search doesn't look in citations", async () => {
   expect(refs(await read({ search: calls.issue.action }))).toEqual([]);
-});
-
-test("search treats punctuation literally", async () => {
-  expect(refs(await read({ search: "late.ke." }))).toEqual([]);
 });

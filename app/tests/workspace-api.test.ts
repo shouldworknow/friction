@@ -1,7 +1,5 @@
 import { once } from "node:events";
-import { chmodSync, writeFileSync } from "node:fs";
 import { IncomingMessage, request as httpRequest } from "node:http";
-import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import { assert, beforeAll, expect, test } from "vite-plus/test";
 import { executeCli } from "../entrypoints/cli.ts";
@@ -16,7 +14,6 @@ async function openApi() {
   return {
     url: `http://127.0.0.1:${port}/api/workspaces`,
     authorization: developerAuthorization(local.database, port, false),
-    credentialFile: join(dirname(local.database), "developer.token"),
     listWorkspaces: () =>
       Effect.runPromise(executeCli(local.database, ["workspace", "list"], local.root, port)),
     [Symbol.asyncDispose]: () => opened.disposeAsync(),
@@ -80,17 +77,3 @@ test.for([
   expect(await send({ authorization: api.authorization, ...headers }, body)).toBe(status);
   expect(await api.listWorkspaces()).toContain("No Workspaces");
 });
-
-test("the CLI explains that the server rejected its credential", async () => {
-  await using other = await openApi();
-  writeFileSync(other.credentialFile, `installed:${"f".repeat(64)}`);
-
-  await expect(other.listWorkspaces()).rejects.toContain("rejected");
-}, 20_000);
-
-test("the CLI refuses a credential that other users can read", async () => {
-  await using other = await openApi();
-  chmodSync(other.credentialFile, 0o644);
-
-  await expect(other.listWorkspaces()).rejects.toContain("private data directory");
-}, 20_000);

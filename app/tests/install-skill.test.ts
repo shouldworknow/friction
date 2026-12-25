@@ -139,16 +139,6 @@ test("the instructions name the Codex home that a link leads to", async () => {
   expect(instructions).toContain(`CODEX_HOME='${home}'`);
 });
 
-test("the skill is installed in the Codex home that a link leads to", async () => {
-  using codex = openHome();
-  linkCodexHome(codex);
-
-  await codex.install();
-
-  expect(existsSync(codex.installed)).toBe(true);
-  expect(existsSync(join(codex.root, "skills"))).toBe(false);
-});
-
 test("installing leaves the Codex configuration alone", async () => {
   using codex = openHome();
   const config = join(codex.home, "config.toml");

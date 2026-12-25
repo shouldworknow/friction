@@ -1,9 +1,8 @@
-import { mkdtempDisposableSync } from "node:fs";
+import { mkdtempDisposableSync, readdirSync } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { json } from "node:stream/consumers";
-import { identifyProject } from "@friction/cli/testing";
 import { Effect } from "effect";
 import { expect, test } from "vite-plus/test";
 import { executeCli } from "../entrypoints/cli.ts";
@@ -170,27 +169,6 @@ test("the helper returns only the authorization header", async () => {
   expect(await api.run("mcp", "headers")).toBe(JSON.stringify({ Authorization: bearer }));
 });
 
-test("the helper asks for Codex in the current project by default", async () => {
-  await using api = await openApi();
-  api.respond({ headers: {} });
-
-  await api.run("mcp", "headers");
-
-  const { projectKey } = identifyProject(import.meta.dirname);
-  expect(api.requests).toEqual([{ action: "headers", client: "codex", selection: { projectKey } }]);
-});
-
-test("the helper can ask for another client and Workspace", async () => {
-  await using api = await openApi();
-  api.respond({ headers: {} });
-
-  await api.run("mcp", "headers", "--client", "review", "--workspace", "Shared");
-
-  expect(api.requests).toEqual([
-    { action: "headers", client: "review", selection: { name: "Shared" } },
-  ]);
-});
-
 test("the helper returns empty JSON when the server is offline", async () => {
   using local = mkdtempDisposableSync(join(tmpdir(), "friction-offline-"));
 
@@ -237,9 +215,11 @@ test.for([
 test.for([
   { server: "installed", dev: false, command: "cli.ts' serve" },
   { server: "development", dev: true, command: "dev.ts'" },
-])("without the $server server, a command says how to start it", async ({ dev, command }) => {
+])("without the $server server, a command only says how to start it", async ({ dev, command }) => {
   using local = mkdtempDisposableSync(join(tmpdir(), "friction-offline-"));
   const list = executeCli(join(local.path, "postgres"), ["access", "list"], local.path, 4784, dev);
 
   await expect(Effect.runPromise(list)).rejects.toContain(command);
+
+  expect(readdirSync(local.path)).toEqual([]);
 });

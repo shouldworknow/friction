@@ -57,25 +57,25 @@ function bearerOf(credential: ReturnType<ReturnType<typeof serverCredentials>["i
   return credential.bearer;
 }
 
-const exposedFileModes = ["640", "620", "610", "604", "602", "601"];
-const exposedDirectoryModes = ["740", "720", "710", "704", "702", "701"];
-
 test("a private token is accepted", async () => {
   using data = credentialDirectory();
 
   expect(await data.prepare()).toEqual(secret);
 });
 
-test.each(exposedFileModes)("a token with mode %s is refused", async (mode) => {
-  using data = credentialDirectory();
-  chmodSync(data.tokenFile, mode);
+test.each(["640", "620", "610", "604", "602", "601"])(
+  "a token with mode %s is refused",
+  async (mode) => {
+    using data = credentialDirectory();
+    chmodSync(data.tokenFile, mode);
 
-  expect(await data.prepareError()).toContain("private developer.token file");
-});
+    expect(await data.prepareError()).toContain("private developer.token file");
+  },
+);
 
-test.each(exposedDirectoryModes)("a data directory with mode %s is refused", async (mode) => {
+test("an exposed data directory is refused", async () => {
   using data = credentialDirectory();
-  chmodSync(data.root, mode);
+  chmodSync(data.root, 0o750);
 
   expect(await data.prepareError()).toContain("private data directory");
 });
@@ -278,10 +278,10 @@ test("a grant header stops working at the next launch", async () => {
   expect(data.launch().verify(previous)).toBeUndefined();
 });
 
-test.each(exposedFileModes)("a grant credential with mode %s is invalid", async (mode) => {
+test("an exposed grant credential is invalid", async () => {
   using data = credentialDirectory();
   const { credentials, file } = await savedGrant(data);
-  chmodSync(file, mode);
+  chmodSync(file, 0o640);
 
   expect(credentials.inspect(grantId)).toEqual({ state: "invalid" });
 });

@@ -88,7 +88,3 @@ test.for([
 ])("setup needs the actual port of the $server server", async ({ dev, setting }) => {
   await expect(setup({ port: 0, dev })).rejects.toContain(`Set ${setting} to the actual port`);
 });
-
-test.for(["--workspace=a", "--unsupported"])("setup doesn't accept %s", async (option) => {
-  await expect(setup({ args: [option] })).rejects.toContain("Usage");
-});

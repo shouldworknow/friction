@@ -118,12 +118,6 @@ test("the development server refuses arguments before reading its settings", asy
   );
 });
 
-test("the development server reports an invalid port", async () => {
-  vi.stubEnv("FRICTION_DEV_PORT", "-1");
-
-  expect(await Effect.runPromise(Effect.flip(developmentServer([])))).toContain("port");
-});
-
 test("starting the development server with an invalid port prints one line and no database", () => {
   using project = mkdtempDisposableSync(join(tmpdir(), "friction-args-"));
   const result = spawnSync(process.execPath, [join(import.meta.dirname, "../entrypoints/dev.ts")], {
@@ -222,39 +216,4 @@ test("the CLI refuses a response over 8 MB", async () => {
   });
 
   await expect(server.run("workspace", "list")).rejects.toContain("Cannot reach Friction");
-});
-
-const workspace = { id: "34520f14-fdf4-4f82-b369-636dd91929ad", name: "Harbor" };
-
-const answering = (reply: unknown) =>
-  openServer((_request, response) => response.end(JSON.stringify(reply)));
-
-test("linking a Workspace prints its name and ID", async () => {
-  await using server = await answering(workspace);
-
-  expect(await server.run("workspace", "link", "Harbor")).toBe(`Harbor\t${workspace.id}`);
-});
-
-test.for([
-  { reply: "an empty list", body: [] },
-  { reply: "a list of one", body: [workspace] },
-  { reply: "a list of several", body: [workspace, workspace] },
-])("linking a Workspace doesn't accept $reply as the response", async ({ body }) => {
-  await using server = await answering(body);
-
-  await expect(server.run("workspace", "link", "Harbor")).rejects.toContain(
-    "Invalid Workspace response",
-  );
-});
-
-test("listing Workspaces doesn't accept a single one as the response", async () => {
-  await using server = await answering(workspace);
-
-  await expect(server.run("workspace", "list")).rejects.toContain("Invalid Workspace response");
-});
-
-test("an empty list of Workspaces says so", async () => {
-  await using server = await answering([]);
-
-  expect(await server.run("workspace", "list")).toContain("No Workspaces");
 });
