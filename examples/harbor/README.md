@@ -30,8 +30,8 @@ Friction prints the Investigation directory at startup. If the command stops, ch
 
 Run `vp run analyze` with an analyst to analyze the Baseline again. The analyst must be on your `PATH` and signed in.
 
-- **`--codex`** uses Codex CLI. Its read-only mode permits reads outside the temporary directory.
-- **`--claude`** uses Claude Code. Its shell runs in a sandbox that blocks the network, hides this repository and permits writes only to its own temporary files. It can still read other files on your computer. The sandbox is built into macOS. On Linux, install `bubblewrap` and `socat`, or the Analysis fails.
+- **`--codex`** uses Codex CLI with GPT-6.2 Sol. Its read-only mode permits reads outside the temporary directory.
+- **`--claude`** uses Claude Code with Claude Sonnet 5.6. Its shell runs in a sandbox that blocks the network, hides this repository and permits writes only to its own temporary files. It can still read other files on your computer. The sandbox is built into macOS. On Linux, install `bubblewrap` and `socat`, or the Analysis fails.
 
 Either analyst sends Records to its model and uses your account’s allowance. Use only trusted synthetic data and keep traces private. If the command is a launcher, child processes can outlive the timeout.
 

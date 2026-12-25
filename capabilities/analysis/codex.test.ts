@@ -44,6 +44,13 @@ test("each Analysis is a fresh session without the developer's Codex settings", 
   );
 });
 
+test("Codex analyzes with its everyday model, the counterpart of Claude Code's", async () => {
+  expect(await invokeCodex()).toHaveProperty(
+    "args",
+    expect.arrayContaining(["--model", "gpt-6.2-sol"]),
+  );
+});
+
 test("Codex doesn't inherit unrelated environment variables", async () => {
   vi.stubEnv("UNRELATED_TEST_VARIABLE", "unrelated");
 
