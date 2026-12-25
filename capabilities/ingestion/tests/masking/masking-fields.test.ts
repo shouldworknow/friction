@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { blocks, data, mask, maskSession, result, text } from "../../testing/masking.ts";
+import { blocks, data, example, mask, maskSession, result, text } from "../../testing/masking.ts";
 
 describe("a field's name", () => {
   test.for([
@@ -58,6 +58,41 @@ describe("a field's name", () => {
 
     expect(await maskSession(data(headers))).toEqual([masked]);
     expect(await mask(JSON.stringify(headers))).toBe(masked);
+  });
+});
+
+describe("a list item after a command option", () => {
+  test.for([
+    '["mysql","--password","«demo_tide»","--user","public"]',
+    '["--API-Key","«demo tide»"]',
+    '["--token","«tide»","public"]',
+    '["--token","«$demo!»"]',
+    '["--authorization","«Bearer demo_tide»"]',
+    '["--otp","«048261»","--retries","048262"]',
+  ])("is masked if the option names a secret: %s", async (marked) => {
+    const { input, masked } = example(marked);
+
+    expect(await maskSession({ kind: "data", input })).toEqual([masked]);
+    expect(await mask(`Failed ${input} now`)).toBe(`Failed ${masked} now`);
+  });
+
+  test.for([
+    '["--password","--token","-u","public"]',
+    '["--token","$TOKEN","--token","${token}","--token","<token>","--token","YOUR_TOKEN"]',
+    '["--token","string","--password","password"]',
+    '["password","public","--max-tokens","4096","see --password","public"]',
+    '["--password",["public"],"--token",{"id":"public"},"--token",true]',
+  ])("isn't confused with other lists: %s", async (input) => {
+    expect(await maskSession({ kind: "data", input }, text(input))).toEqual([input, input]);
+  });
+
+  test.for(["428156", "9007199254740993"])("can be the number %s", async (number) => {
+    const input = `["--password",${number}]`;
+
+    const previews = await maskSession({ kind: "data", input }, text(`Saw ${number}`));
+
+    expect(previews).toEqual(['["--password","[REDACTED]"]', "Saw [REDACTED]"]);
+    expect(await mask(`Failed ${input}`)).toBe("Failed [OMITTED]");
   });
 });
 

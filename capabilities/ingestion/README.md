@@ -2,7 +2,7 @@
 
 Use [`openCodexImports`](index.ts) within a runtime scope. The [integration tests](../../app/tests/imports/codex-import.test.ts) show how to preview a selected session and confirm a masked snapshot. For terminal usage, see [Try the local app](../../README.md#try-the-local-app).
 
-A developer selects one regular file by absolute path or a full session UUID. For a UUID, Ingestion looks for one matching rollout under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`) and checks the session header before projecting Records. A revert can leave several files for the same conversation. If more than one matches, select the intended file by path. No background collection runs.
+A developer selects one regular file by absolute path or a full session UUID. For a UUID, Ingestion looks for one matching rollout under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`), using the terminal's setting rather than the server's, and checks the session header before projecting Records. A revert can leave several files for the same conversation. If more than one matches, select the intended file by path. No background collection runs.
 
 Use an uncompressed UTF-8 JSONL rollout with a `session_meta` header and Codex’s paginated history format (`item_completed` events). Legacy message streams and compressed `.jsonl.zst` files are unsupported. Compressed files still count when checking for ambiguous selections.
 
@@ -16,7 +16,7 @@ The [session redactor](operations/redaction/session.ts) looks for copies before 
 
 For ordinary text copies, four or more Unicode code points match even within identifiers. Shorter copies need identifier boundaries. Short punctuation or whitespace values must fill a field. Numeric JSON values match exactly. Signed URLs and one-time passcodes have additional handling. These rules limit accidental masking of useful Evidence and can leave some copies visible.
 
-A credential after a command option is masked, as in `--password value`. A plain lowercase word in the middle of a sentence or command stays visible, because prose names options too. Inside a quoted command argument, a value ends where the next assignment begins.
+A credential after a command option is masked, as in `--password value` or the list `["--password", "value"]`. A plain lowercase word in the middle of a sentence or command stays visible, because prose names options too. Inside a quoted command argument, a value ends where the next assignment begins.
 
 Masking is best effort. Review the additions and the Workspace's active grants before confirming. Reimport can flag possible earlier disclosures by Record reference. It never silently edits a saved Record.
 
