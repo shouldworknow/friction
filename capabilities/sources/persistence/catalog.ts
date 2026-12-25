@@ -1,11 +1,13 @@
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect } from "effect";
 import { sql } from "kysely";
 import { jsonArrayFrom } from "kysely/helpers/postgres";
+import type { SourceId } from "../core/source.ts";
 import { db, query } from "./query.ts";
 
 export const identity = ["id", "type", "external_id as externalId"] as const;
 
-export function summaries(workspaceId: string) {
+export function summaries(workspaceId: AuthorizedWorkspaceId) {
   return db
     .selectFrom("workspace_sources")
     .innerJoin("source_records", "source_id", "id")
@@ -17,7 +19,7 @@ export function summaries(workspaceId: string) {
 
 // Codex timestamps are normalized to UTC ISO strings on import. Aggregate only
 // the discovery metadata here, keeping conversation bodies out of the catalog.
-function catalogQuery(workspaceId: string) {
+function catalogQuery(workspaceId: AuthorizedWorkspaceId) {
   return summaries(workspaceId).select([
     sql<string | null>`min(record->>'timestamp')`.as("startedAt"),
     sql<string | null>`max(record->>'timestamp')`.as("endedAt"),
@@ -26,7 +28,7 @@ function catalogQuery(workspaceId: string) {
   ]);
 }
 
-export function loadCatalog(workspaceId: string, id?: string) {
+export function loadCatalog(workspaceId: AuthorizedWorkspaceId, id?: SourceId) {
   const catalog = catalogQuery(workspaceId);
   if (id !== undefined) return query(catalog.where("id", "=", id));
   return query(catalog.orderBy(sql`max(record->>'timestamp') desc nulls last`).orderBy("id"));
@@ -59,7 +61,7 @@ export type DiscoveryFilter = {
   offset?: number;
 };
 
-function matchingSources(workspaceId: string, filter: DiscoveryFilter) {
+function matchingSources(workspaceId: AuthorizedWorkspaceId, filter: DiscoveryFilter) {
   let catalog = catalogQuery(workspaceId).select([
     sql<number>`count(distinct record->>'turn')::int`.as("turnCount"),
     sql<string[]>`jsonb_agg(distinct record->>'kind' order by record->>'kind')`.as("recordKinds"),
@@ -75,7 +77,10 @@ function matchingSources(workspaceId: string, filter: DiscoveryFilter) {
 
 // Count and page the same snapshot, including when the offset is past the end.
 // Only compute call statistics for the returned page.
-export const discover = Effect.fn(function* (workspaceId: string, filter: DiscoveryFilter) {
+export const discover = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  filter: DiscoveryFilter,
+) {
   const offset = filter.offset ?? 0;
   const [result] = yield* query(
     db
