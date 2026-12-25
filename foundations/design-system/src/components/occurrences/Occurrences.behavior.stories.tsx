@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { present, resolvedColor, systemColor, whenForced } from "../testing.ts";
+import { lefts, part, present, resolvedColor, systemColor, whenForced } from "../testing.ts";
 import { AcrossRuns } from "./Occurrences.stories.tsx";
+import { Occurrences } from "./Occurrences.tsx";
 
 const meta = {
   title: "Components/Data/Occurrences",
@@ -42,8 +43,38 @@ export const CountFollowsTheSquares: StoryObj = {
 
 export const PastTenTheCountStandsAlone: StoryObj = {
   play: async ({ canvas }) => {
-    const fortyRuns = present(canvas.getByText("26 of 40").closest(".occurrences__root"));
+    const fortyRuns = present(canvas.getByText("26 of 40").closest(part("occurrences", "root")));
     await expect(fortyRuns.querySelector("svg")).toBeNull();
+  },
+};
+
+const elevenRuns = Array.from({ length: 11 }, () => true);
+
+export const SquaresShowPastTenWhenAsked: StoryObj = {
+  render: () => <Occurrences occurrences={elevenRuns} unit="run" plural="runs" squares />,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("img", { name: /^Seen in runs 1, .+ and 11$/u })).toBeVisible();
+  },
+};
+
+export const BriefItIsHeardAsItsCountAlone: StoryObj = {
+  render: () => <Occurrences occurrences={[true, false]} unit="run" plural="runs" brief />,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.queryByRole("img")).toBeNull();
+    await expect(canvasElement.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    await expect(canvas.getByText("1 of 2")).toBeVisible();
+  },
+};
+
+export const AlignedCountsLineUp: StoryObj = {
+  render: () => (
+    <div style={{ display: "grid", gridTemplateColumns: "auto 1fr" }}>
+      <Occurrences occurrences={[true]} unit="run" plural="runs" aligned />
+      <Occurrences occurrences={[true, true, false, true, true]} unit="run" plural="runs" aligned />
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    await expect(lefts(canvas.getAllByText(/^\d of \d$/u)).size).toBe(1);
   },
 };
 

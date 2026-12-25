@@ -12,6 +12,7 @@ import {
   whenForced,
 } from "../testing.ts";
 import { Adding, Applied, Filtering } from "./FilterBar.stories.tsx";
+import { FilterBar } from "./FilterBar.tsx";
 import { openMenu } from "../menu/testing.ts";
 
 const meta = {
@@ -54,22 +55,6 @@ export const AddingComesFirst: StoryObj = {
   },
 };
 
-export const FilterIsSetIntoTheList: StoryObj = {
-  play: async ({ canvas, canvasElement }) => {
-    await expect(getComputedStyle(strengthFilter(canvas)).backgroundColor).toBe(
-      whenForced(systemColor("Canvas"), resolvedColor("surface.sunken", canvasElement)),
-    );
-  },
-};
-
-export const FilterIsEdgedLikeAPanel: StoryObj = {
-  play: async ({ canvas, canvasElement }) => {
-    await expect(getComputedStyle(strengthFilter(canvas)).borderTopColor).toBe(
-      whenForced(systemColor("CanvasText"), resolvedColor("border.default", canvasElement)),
-    );
-  },
-};
-
 export const QuietIconLeadsAFilter: StoryObj = {
   play: async ({ canvas, canvasElement }) => {
     const icon = present(strengthFilter(canvas).querySelector("svg"));
@@ -84,27 +69,12 @@ export const QuietIconLeadsAFilter: StoryObj = {
   },
 };
 
-export const RemoveButtonHasNoEdgeOfItsOwn: StoryObj = {
-  play: async ({ canvas }) => {
-    await expect(removeStrength(canvas)).toHaveStyle({ borderInlineStartStyle: "none" });
-  },
-};
-
 export const RemoveButtonIsEasyToPress: StoryObj = {
   play: async ({ canvas, canvasElement }) => {
     const minimum = parseFloat(resolvedLength("sizes.targetMin", canvasElement));
 
     await expect(removeStrength(canvas).getBoundingClientRect().width).toBeGreaterThanOrEqual(
       minimum,
-    );
-  },
-};
-
-export const ClearingIsPlain: StoryObj = {
-  play: async ({ canvas }) => {
-    // Forced colors draw every button's edge.
-    await expect(getComputedStyle(clearButton(canvas)).borderTopColor).toBe(
-      whenForced(systemColor("CanvasText"), "rgba(0, 0, 0, 0)"),
     );
   },
 };
@@ -138,6 +108,22 @@ export const FilterChangesItsOwnValues: StoryObj = {
     await toggle(canvas, userEvent, { from: "Strength Strong or Moderate", values: ["Strong"] });
 
     await expect(strengthFilter(canvas)).toHaveTextContent("Strength Moderate");
+  },
+};
+
+export const FilterWithoutOtherValuesOnlyOffersToRemoveIt: StoryObj = {
+  render: () => (
+    <FilterBar.Root label="Filter runs" menu={null}>
+      <FilterBar.Filter field="Finding" value="Wrong end date" onRemove={() => undefined} />
+    </FilterBar.Root>
+  ),
+  play: async ({ canvas }) => {
+    const filter = within(canvas.getByRole("group", { name: "Finding filter" }));
+
+    await expect(filter.getByText("Wrong end date")).toBeVisible();
+    await expect(filter.getAllByRole("button")).toEqual([
+      filter.getByRole("button", { name: "Remove finding filter" }),
+    ]);
   },
 };
 

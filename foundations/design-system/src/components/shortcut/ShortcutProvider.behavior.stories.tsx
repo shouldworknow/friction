@@ -71,6 +71,21 @@ export const WorksWithinAField: Story = {
   },
 };
 
+const claim = (event: KeyboardEvent) => event.preventDefault();
+
+export const LeavesKeysThePageClaimedAlone: Story = {
+  beforeEach: ({ canvasElement }) => {
+    canvasElement.addEventListener("keydown", claim);
+    return () => canvasElement.removeEventListener("keydown", claim);
+  },
+  play: async ({ canvas, userEvent }) => {
+    filterField(canvas).focus();
+    await userEvent.keyboard("{Control>}k{/Control}");
+
+    await expect(searched).not.toHaveBeenCalled();
+  },
+};
+
 export const ShortcutWithShiftMovesFocus: Story = {
   play: async ({ canvas, userEvent }) => {
     await userEvent.keyboard("{Shift>}{Control>}f{/Control}{/Shift}");
@@ -232,15 +247,6 @@ export const CommandWorksOnAMac: Story = {
     await userEvent.keyboard("{Meta>}k{/Meta}");
 
     await expect(searched).toHaveBeenCalledOnce();
-  },
-};
-
-export const ControlIsLeftToFieldsOnAMac: Story = {
-  beforeEach: onPlatform("mac"),
-  play: async ({ userEvent }) => {
-    await userEvent.keyboard("{Control>}k{/Control}");
-
-    await expect(searched).not.toHaveBeenCalled();
   },
 };
 

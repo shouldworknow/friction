@@ -5,6 +5,7 @@ import { LinkProvider } from "../../components/link/Link.tsx";
 import {
   computedStyle,
   focusedControlStyle,
+  part,
   present,
   resolvedColor,
   settled,
@@ -118,7 +119,7 @@ export const Long: Story = {
     </div>
   ),
   play: async ({ canvas, canvasElement }) => {
-    const citation = present(canvasElement.querySelector(".citation__root"));
+    const citation = present(canvasElement.querySelector(part("citation", "root")));
     const linesPerPiece = canvas.getAllByRole("link").map((link) => link.getClientRects().length);
 
     await expect(citation).toHaveTextContent("(R2 S14, S15, S16, S17, S18, S19)");

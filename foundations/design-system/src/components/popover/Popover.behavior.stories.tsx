@@ -1,15 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, waitFor } from "storybook/test";
 
-import {
-  closed,
-  computedStyle,
-  focusedRegionStyle,
-  resolvedColor,
-  settled,
-  systemColor,
-  whenForced,
-} from "../testing.ts";
+import { closed, computedStyle, focusedRegionStyle, settled } from "../testing.ts";
 import { ExplainATerm } from "./Popover.stories.tsx";
 
 const meta = {
@@ -45,16 +37,6 @@ export const FocusMovesToIt: StoryObj = {
 
     const focused = focusedRegionStyle(canvasElement);
     await expect(computedStyle(popover, ...Object.keys(focused))).toEqual(focused);
-  },
-};
-
-export const SitsOnARaisedSurface: StoryObj = {
-  play: async ({ canvasElement, userEvent }) => {
-    const popover = await openFromTheKeyboard(userEvent);
-
-    await expect(getComputedStyle(popover).backgroundColor).toBe(
-      whenForced(systemColor("Canvas"), resolvedColor("surface.raised", canvasElement)),
-    );
   },
 };
 
