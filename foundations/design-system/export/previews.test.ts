@@ -27,7 +27,7 @@ test("shows a story without its tests", () => {
 });
 
 test("draws with the design system's own bundle", async () => {
-  const html = (await preview(badge, ["Badge", "Stack", "Inline"]))(181);
+  const html = (await preview(badge, ["Badge", "Stack", "Inline"])).html(181);
   expect(html).toMatch(/^<!-- @dsCard group="Data" height=181 -->/u);
   expect(html).toContain("components.Badge");
   expect(html).not.toContain("storybook/react");
@@ -35,7 +35,7 @@ test("draws with the design system's own bundle", async () => {
 
 test("a card named after no component says it's a page", async () => {
   const badges = await preview({ ...badge, name: "Badges" }, ["Badge", "Stack", "Inline"]);
-  expect(badges(181)).toMatch(/^<!-- @dsCard group="Data" height=181 page -->/u);
+  expect(badges.html(181)).toMatch(/^<!-- @dsCard group="Data" height=181 page -->/u);
 });
 
 test("a preview can't use what the design system keeps to itself", async () => {
