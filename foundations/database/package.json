@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./isolation": "./isolation.ts",
     "./migrations": "./migrations.ts"
   },
   "dependencies": {

@@ -4,6 +4,7 @@ import { basename, join } from "node:path";
 import type { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import { applicationRole } from "@friction/database/isolation";
 import { Effect, Schema } from "effect";
 
 const username = "postgres";
@@ -44,6 +45,13 @@ export const openCluster = Effect.fn(function* (directory: string) {
 
 export const postgres = (directory: string) =>
   Effect.map(openCluster(directory), (cluster) => cluster.config);
+
+type Config = Effect.Success<ReturnType<typeof postgres>>;
+
+// The cluster's own user owns the tables, so row-level security doesn't restrict it.
+export function asApplication(config: Config) {
+  return { ...config, username: applicationRole.name };
+}
 
 async function start(directory: string, host: string) {
   const programs = embeddedPrograms(host);

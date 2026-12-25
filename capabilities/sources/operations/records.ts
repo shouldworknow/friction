@@ -1,7 +1,6 @@
-import { requireRead, type ReadAuthorization } from "@friction/access";
+import { readingWorkspace, requireRead, type ReadAuthorization } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect, Match, Schema } from "effect";
-import { SqlClient } from "effect/sql";
 import { fillPage } from "../core/page.ts";
 import { canContinueAt } from "../core/record-content.ts";
 import { present } from "../core/record-page.ts";
@@ -25,25 +24,19 @@ export const readRecords = Effect.fn(function* (
   const workspaceId = yield* requireRead(permission, "sources.read");
   const request = yield* Effect.fromResult(parseRequest(filter));
 
-  const client = yield* SqlClient.SqlClient;
-  return yield* client
-    .withTransaction(readPage(workspaceId, request))
-    .pipe(
-      Effect.mapError((error) =>
-        typeof error === "string"
-          ? error
-          : "Could not read Records. Check the local Friction server and retry.",
-      ),
-    );
+  return yield* readingWorkspace(workspaceId, readPage(workspaceId, request)).pipe(
+    Effect.mapError((error) =>
+      typeof error === "string"
+        ? error
+        : "Could not read Records. Check the local Friction server and retry.",
+    ),
+  );
 });
 
 const readPage = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   request: Browsing | Citing,
 ) {
-  const client = yield* SqlClient.SqlClient;
-  yield* client`set transaction isolation level repeatable read, read only`;
-
   const { selected, matchCount } = yield* select(workspaceId, request);
 
   const { offset } = request;

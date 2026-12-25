@@ -4,7 +4,7 @@ import { Migrator, SqlClient } from "effect/sql";
 import { migrateDatabase } from "../../database/migrate.ts";
 import { createDeveloperCredential, prepareDirectory } from "./credentials.ts";
 import { environmentFor, type Environment } from "./environment.ts";
-import { hasCluster, openCluster } from "./postgres.ts";
+import { asApplication, hasCluster, openCluster } from "./postgres.ts";
 
 const recordEnvironment = Effect.fn(
   function* (environment: Environment) {
@@ -41,15 +41,13 @@ const verifyEnvironment = Effect.fn(function* (expected: Environment) {
     yield* Effect.fail("This data directory belongs to a different environment.");
 });
 
-const openDatabase = Effect.fn(function* (directory: string) {
-  const cluster = yield* openCluster(directory).pipe(
+const startPostgres = (directory: string) =>
+  openCluster(directory).pipe(
     Effect.mapError(
       () =>
         "Cannot start PostgreSQL. Check the data directory and whether Friction is already running.",
     ),
   );
-  return { ...cluster, database: yield* Layer.build(PgClient.layer(cluster.config)) };
-});
 
 const migrate = migrateDatabase.pipe(
   Effect.mapError((error) =>
@@ -59,6 +57,13 @@ const migrate = migrateDatabase.pipe(
   ),
 );
 
+const prepareDatabase = Effect.fn(function* (environment: Environment, initialized: boolean) {
+  // An existing database without a recorded environment isn't ours to claim.
+  if (initialized) yield* recordEnvironment(environment);
+  yield* verifyEnvironment(environment);
+  yield* migrate;
+});
+
 export const openInstallation = Effect.fn(function* (directory: string, dev: boolean) {
   const environment = environmentFor(dev);
   const savedSecret = yield* prepareDirectory(directory, dev);
@@ -67,12 +72,9 @@ export const openInstallation = Effect.fn(function* (directory: string, dev: boo
     return yield* Effect.fail(
       "Found developer.token but the database is missing. Restore the original postgres/ directory or select a fresh data directory.",
     );
-  const { database, initialized, stopped } = yield* openDatabase(directory);
-
-  // An existing database without a recorded environment isn't ours to claim.
-  if (initialized) yield* Effect.provide(recordEnvironment(environment), database);
-  yield* Effect.provide(verifyEnvironment(environment), database);
-  yield* Effect.provide(migrate, database);
+  const { config, initialized, stopped } = yield* startPostgres(directory);
+  yield* Effect.provide(prepareDatabase(environment, initialized), PgClient.layer(config));
+  const database = yield* Layer.build(PgClient.layer(asApplication(config)));
 
   if (savedSecret) return { database, stopped, secret: savedSecret };
   const secret = yield* createDeveloperCredential(directory, dev);

@@ -1,7 +1,9 @@
 import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
 import { expect, test, vi } from "vite-plus/test";
+import { openInstallation } from "../../runtime/local/installation.ts";
 import { dataDirectory, nothingRunning } from "../../testing/data-directory.ts";
 
 const validToken = `installed:${"b".repeat(64)}`;
@@ -27,6 +29,22 @@ test.each([
   },
   20_000,
 );
+
+test("row-level security restricts the running application", async () => {
+  using data = dataDirectory();
+  const restricted = Effect.gen(function* () {
+    const { database } = yield* openInstallation(data.database, false);
+    return yield* Effect.provide(
+      Effect.flatMap(
+        SqlClient.SqlClient,
+        (sql) => sql`select row_security_active('workspace_sources') as active`,
+      ),
+      database,
+    );
+  });
+
+  expect(await Effect.runPromise(Effect.scoped(restricted))).toEqual([{ active: true }]);
+}, 20_000);
 
 test("a valid credential does not vouch for an unidentified database", async () => {
   using data = await unidentifiedDatabase();

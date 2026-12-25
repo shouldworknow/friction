@@ -2,10 +2,11 @@ import { randomUUID } from "node:crypto";
 import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { PgClient } from "@effect/sql-pg";
 import {
   developer,
   grantAccess,
+  inWorkspace,
+  recordAccess,
   revokeAccess,
   withoutPermission,
   withTestPermissions,
@@ -22,8 +23,7 @@ import {
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect, Layer, ManagedRuntime } from "effect";
 import type { SqlClient } from "effect/sql";
-import { migrateDatabase } from "../database/migrate.ts";
-import { postgres } from "../runtime/local/postgres.ts";
+import { migratedDatabase } from "./database.ts";
 import { sessionId } from "./imports.ts";
 import * as workspaces from "./workspaces.ts";
 
@@ -76,9 +76,8 @@ export const importSession = Effect.fn(function* (
 export async function openDatabase() {
   await using setup = new AsyncDisposableStack();
   const data = setup.use(mkdtempDisposableSync(join(tmpdir(), "friction-sources-")));
-  const database = Layer.unwrap(Effect.map(postgres(data.path), PgClient.layer));
+  const database = Layer.unwrap(migratedDatabase(data.path));
   const runtime = setup.use(ManagedRuntime.make(database));
-  await runtime.runPromise(migrateDatabase);
   const opened = setup.move();
 
   const run = <A, E>(operation: Effect.Effect<A, E, SqlClient.SqlClient>) =>
@@ -86,6 +85,7 @@ export async function openDatabase() {
 
   async function createWorkspace() {
     const { id, name } = await run(workspaces.createWorkspace(randomUUID()));
+    const workspaceId = withoutPermission(id);
     const authorizeImport = () => developer.authorize("ingestion.importCodex", id);
 
     return {
@@ -115,8 +115,10 @@ export async function openDatabase() {
       readSource: (sourceId: SourceId) => run(readSource(id, sourceId)),
       readRecord: (ref: string) => run(readRecord(id, ref)),
       grantAccess: (client: string) =>
-        run(grantAccess(withoutPermission(id), client, randomUUID())),
-      revokeAccess: (client: string) => run(revokeAccess(withoutPermission(id), client)),
+        run(inWorkspace(workspaceId, grantAccess(workspaceId, client, randomUUID()))),
+      revokeAccess: (client: string) =>
+        run(inWorkspace(workspaceId, revokeAccess(workspaceId, client))),
+      recordAccess: (grantId: string) => run(inWorkspace(workspaceId, recordAccess(grantId))),
       linkProject: (projectKey: string) => run(workspaces.linkWorkspace(projectKey, name)),
     };
   }
