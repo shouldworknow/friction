@@ -52,8 +52,10 @@ export default defineConfig({
     provide: { compareScreenshots: referenceBrowser !== undefined },
     // Storybook stops tests from writing files, which screenshots need.
     api: { allowWrite: true },
-    // Files would share one page's pointer and focus.
-    fileParallelism: false,
+    // Light, dark and forced colors run together. Files that run at the same time have separate pages.
+    maxWorkers: 3,
+    // Vitest requires projects in the same group to have the same number of workers.
+    sequence: { groupOrder: 1 },
     browser: {
       enabled: true,
       headless: true,
