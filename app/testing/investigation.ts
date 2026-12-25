@@ -36,6 +36,7 @@ async function prepareWorkspace(server: Server, path: string, transcripts: reado
   await using session = await connect(server.url, headers);
   return {
     records: await readAllRecords(session.client, sourceIds),
+    sourceIds,
     skill: readFileSync(join(server.settings.skillBundle, "SKILL.md"), "utf8"),
     url: server.url.href,
     token: headers["Authorization"]?.replace(/^Bearer /, ""),

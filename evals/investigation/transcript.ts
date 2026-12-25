@@ -1,4 +1,4 @@
-type Call = {
+export type Call = {
   tool: string;
   args: object;
   reply: string;

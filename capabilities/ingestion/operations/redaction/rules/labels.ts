@@ -20,6 +20,10 @@ export function isResponseCookie(label: string) {
   return /^set-cookie$/i.test(label);
 }
 
+export function isCookie(label: string) {
+  return isRequestCookie(label) || isResponseCookie(label);
+}
+
 const delimiterPattern = "(?<delimiter>(?<!`)`+|\\*{1,3}|_{1,3})";
 const namePattern = String.raw`(?<name>api key|private key|pre[ -]?shared key|session id|[\w-]+?)`;
 const labelQuotePattern = `(?<labelQuote>["'])`;
@@ -44,8 +48,14 @@ export function* credentialLabels(text: string) {
     const opening = parts["delimiter"] ?? openingQuote(text, match.index, parts["labelQuote"]);
     const wrapper = closesBeforeValue ? undefined : opening;
     const value = valueStart(text, match.index + match[0].length, wrapper);
-    yield { label, kind, separator: parts["separator"], ...value } as const;
+    const isArgument = !isCookie(label) && opensArgument(text, match.index);
+    yield { label, kind, separator: parts["separator"], isArgument, ...value } as const;
   }
+}
+
+// Whether a quote before this position follows an option, as in curl -H "X-API-Key: value".
+function opensArgument(text: string, start: number) {
+  return /(?<![\w-])--?[\w-]+[ =]?["']$/.test(text.slice(Math.max(0, start - 40), start));
 }
 
 function withoutCookiePrefix(name: string) {

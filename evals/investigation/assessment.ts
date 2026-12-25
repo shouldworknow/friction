@@ -36,6 +36,13 @@ const BlindPacket = Schema.Struct({
 });
 type PacketContents = Omit<typeof BlindPacket.Type, "id">;
 
+const ChecklistResult = Schema.Struct({
+  stated: Schema.Int,
+  facts: Schema.Int,
+  cited: Schema.Int,
+  sources: Schema.Int,
+  missed: Schema.Array(Text),
+});
 const KeyEntry = Schema.Struct({
   label: Text,
   condition: Schema.Literals(conditions),
@@ -44,14 +51,24 @@ const KeyEntry = Schema.Struct({
   tools: Schema.Int,
   reads: Schema.Int,
   elapsedMs: Schema.Int,
+  checklist: Schema.optionalKey(ChecklistResult),
   ...TokenUsage.fields,
 });
-const AnswerKey = Schema.Struct({ id: Text, key: Schema.NonEmptyArray(KeyEntry) });
+const Timeout = Schema.Struct({
+  group: Schema.Int,
+  condition: Schema.Literals(conditions),
+  elapsedMs: Schema.Int,
+});
+const AnswerKey = Schema.Struct({
+  id: Text,
+  key: Schema.NonEmptyArray(KeyEntry),
+  timeouts: Schema.Array(Timeout),
+});
 
 export function assess(packet: unknown, savedKey: unknown, response: unknown) {
   if (!Schema.is(BlindPacket)(packet)) throw new Error("Invalid packet.");
   const { id, ...contents } = packet;
-  const { id: keyId, key } = Schema.decodeUnknownSync(AnswerKey)(savedKey);
+  const { id: keyId, key, timeouts } = Schema.decodeUnknownSync(AnswerKey)(savedKey);
   const { id: reviewId, judgments, preferences } = Schema.decodeUnknownSync(Review)(response);
   if ([packetId(contents), keyId, reviewId].some((other) => other !== id)) {
     throw new Error("Packet mismatch.");
@@ -60,7 +77,8 @@ export function assess(packet: unknown, savedKey: unknown, response: unknown) {
   const labels = Object.keys(contents.answers);
   requireSameLabels(labelsOf(key), labels);
   requireSameLabels(labelsOf(judgments), labels);
-  requireFaithfulKey(key, contents);
+  requireEveryTrial(key, timeouts);
+  requireFaithfulCitations(key, contents);
   requireValidPreferences(preferences, labels);
 
   const preferred = new Set(preferences.flatMap((group) => group.labels));
@@ -69,7 +87,7 @@ export function assess(packet: unknown, savedKey: unknown, response: unknown) {
     ...groundedJudgment(entry.label, judgments, contents),
     preferred: preferred.has(entry.label),
   }));
-  return { id, rows };
+  return { id, rows, timeouts };
 }
 
 const labelsOf = (entries: readonly { label: string }[]) => entries.map(({ label }) => label);
@@ -80,14 +98,24 @@ function requireSameLabels(actual: readonly string[], expected: readonly string[
   }
 }
 
-function requireFaithfulKey(
-  key: (typeof AnswerKey.Type)["key"],
-  { answers, records }: PacketContents,
+function requireEveryTrial(
+  key: readonly (typeof KeyEntry.Type)[],
+  timeouts: readonly (typeof Timeout.Type)[],
 ) {
-  const groups = Map.groupBy(key, ({ label }) => labelGroup(label));
+  const trials = [
+    ...key.map(({ label, condition }) => ({ group: labelGroup(label), condition })),
+    ...timeouts.map(({ group, condition }) => ({ group: String(group), condition })),
+  ];
+  const groups = Map.groupBy(trials, ({ group }) => group);
   if (![...groups.values()].every(hasEachConditionOnce)) {
     throw new Error("Missing or repeated condition.");
   }
+}
+
+function requireFaithfulCitations(
+  key: readonly (typeof KeyEntry.Type)[],
+  { answers, records }: PacketContents,
+) {
   for (const { label, valid, unknown } of key) {
     if (!isDeepStrictEqual({ valid, unknown }, citations(answers[label] ?? "", records))) {
       throw new Error("Inconsistent citation counts.");

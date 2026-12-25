@@ -20,7 +20,7 @@ Check each finding against files, configuration or commands. Read the reported i
 
 ## Route new findings
 
-**Routine fixes.** If an audit PR is open, leave it alone and skip routine edits. Otherwise, correct stale instructions, remove duplication or retire resolved observations on `docs/audit-YYYY-MM-DD` from the reported revision. Limit edits to Markdown under `docs/` and `.agents/observations/`, and `README.md` files. Exclude `docs/glossary.md`, all `AGENTS.md` files and other hidden paths. See the [validator](../../../tools/documentation-audit.ts) for the full file rules.
+**Routine fixes.** If an audit PR is open, leave it alone and skip routine edits. Otherwise, correct stale instructions, remove duplication or retire resolved observations on `docs/audit-YYYY-MM-DD` from the reported revision. Limit edits to Markdown under `docs/` and `.agents/observations/`, and `README.md` files. Exclude `docs/glossary.md`, all `AGENTS.md` files and other hidden paths. See the [validator](../../../tools/docs/documentation-audit.ts) for the full file rules.
 
 Commit the changes and run `vp run verify`. If it passes, run `vp run documentation-audit validate` immediately before publication. If the checkout lacks the latest `main` commit, fetch it and retry validation. Only publish a validated revision. Open one [draft PR](../../../docs/engineering/development.md#submit-a-change) labeled `documentation` from that branch and explain why the edits matter.
 

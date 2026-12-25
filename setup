@@ -55,5 +55,5 @@ activate_vite_plus
 vp install --frozen-lockfile
 # Story tests run in Chromium. Playwright skips the download once it is installed.
 vp exec playwright install chromium
-vp exec node tools/verify-setup.ts
+vp exec node tools/setup/verify-setup.ts
 configure_hooks

@@ -6,6 +6,7 @@ import type { DocumentRange } from "./document-ranges.ts";
 import { documents, nestingLimit } from "./embedded.ts";
 import { assignments } from "./rules/assignments.ts";
 import { basicTokens, bearerTokens } from "./rules/authorization.ts";
+import { commandOptions } from "./rules/command-options.ts";
 import { fieldDetections } from "./rules/fields.ts";
 import { invitationCodes } from "./rules/invitations.ts";
 import { isRequestCookie, labelAwaitingValue } from "./rules/labels.ts";
@@ -20,6 +21,7 @@ type Rule = (text: string, remaining: string) => Iterable<Detection>;
 const proseRules: Rule[] = [
   invitationCodes,
   assignments,
+  commandOptions,
   basicTokens,
   linkLogins,
   bearerTokens,

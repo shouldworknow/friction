@@ -1,18 +1,28 @@
-import { conditions } from "./conditions.ts";
+import { conditions, type Condition } from "./conditions.ts";
 import { packet } from "./packet.ts";
 
 const ref = "src_f05d53f2-4cfd-488e-b656-f5bce62e4e63.R1";
 
-export function reviewedPacket({ question = "What happened?", repeats = 1 } = {}) {
-  const trials = conditions.map((condition, index) => ({
-    condition,
-    answer: `Result ${index} ${ref}`,
-    calls: [],
-    usage: { input_tokens: 1, output_tokens: 2 },
-    elapsedMs: 3,
-  }));
+type Options = { question?: string; repeats?: number; timedOut?: Condition };
+
+export function reviewedPacket({
+  question = "What happened?",
+  repeats = 1,
+  timedOut,
+}: Options = {}) {
+  const trials = conditions.map((condition, index) =>
+    condition === timedOut
+      ? { condition, elapsedMs: 120_000, timedOut: true as const }
+      : {
+          condition,
+          answer: `Result ${index} ${ref}`,
+          calls: [],
+          usage: { input_tokens: 1, output_tokens: 2 },
+          elapsedMs: 3,
+        },
+  );
   const groups = Array.from({ length: repeats }, () => trials);
-  const { blind, key } = packet(
+  const { blind, key, timeouts } = packet(
     { records: [{ ref }], question, expectations: ["Check the receipt."] },
     groups,
   );
@@ -36,7 +46,7 @@ export function reviewedPacket({ question = "What happened?", repeats = 1 } = {}
 
   return {
     blind,
-    key: { id: blind.id, key },
+    key: { id: blind.id, key, timeouts },
     review: { id: blind.id, judgments, preferences },
   };
 }

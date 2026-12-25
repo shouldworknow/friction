@@ -38,10 +38,8 @@ debug-storybook.log
 /coverage/
 
 # Local analysis reports
-/tools/analysis/output/
-/tools/harbor-analysis/output/
 /examples/harbor/output/
 
 # Local Investigation trials
 /evals/investigation/output/
-/evals/output/
+/evals/candidates/output/

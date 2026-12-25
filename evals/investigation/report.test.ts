@@ -83,11 +83,46 @@ test("the summary adds up tool calls and averages time and tokens", () => {
   });
 });
 
+test("the summary adds up checklist facts and Sources", () => {
+  const answers = [
+    ...mcpAnswer({ checklist: { stated: 2, facts: 3, cited: 1, sources: 4, missed: ["one"] } }),
+    ...mcpAnswer({ checklist: { stated: 1, facts: 1, cited: 2, sources: 2, missed: [] } }),
+    ...mcpAnswer({}),
+  ];
+
+  expect(summarize(answers)[conditions.indexOf("mcp")]).toMatchObject({
+    factsStated: "3/4",
+    sourcesCited: "3/6",
+  });
+});
+
+test("the summary leaves the checklist blank for cases without one", () => {
+  expect(summarize(rows)[0]).toMatchObject({ factsStated: "", sourcesCited: "" });
+});
+
+test("the summary counts a timeout against its condition", () => {
+  const timeouts = [{ group: 1, condition: "mcp", elapsedMs: 120_000 }] as const;
+
+  const counts = summarize([], timeouts).map(({ condition, timedOut }) => [condition, timedOut]);
+
+  expect(Object.fromEntries(counts)).toEqual({ transcript: 0, files: 0, mcp: 1, skill: 0 });
+});
+
 test("the suite report covers every repetition of every case", () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "review-"));
   saveSuite(dir.path, (caseId) => reviewedPacket({ question: caseId, repeats: 2 }));
 
-  expect(readSuite(dir.path)).toHaveLength(cases.length * 2 * conditions.length);
+  expect(readSuite(dir.path).rows).toHaveLength(cases.length * 2 * conditions.length);
+});
+
+test("a trial that timed out still counts as a repetition", () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "review-"));
+  saveSuite(dir.path, (question) => reviewedPacket({ question, repeats: 2, timedOut: "mcp" }));
+
+  const { rows: answers, timeouts } = readSuite(dir.path);
+
+  expect(answers).toHaveLength(cases.length * 2 * (conditions.length - 1));
+  expect(timeouts).toHaveLength(cases.length * 2);
 });
 
 test("the suite report rejects a missing repetition", () => {

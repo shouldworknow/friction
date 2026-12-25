@@ -5,6 +5,7 @@ import { conditions, type Condition } from "./conditions.ts";
 const workspace = {
   url: "http://127.0.0.1:5555/mcp",
   token: "private",
+  sourceIds: ["src_a"],
   skill: "Investigate carefully.",
   records: [
     { ref: "src_a.R1", kind: "request", position: 1, sourceId: "src_a", content: "Find it." },
