@@ -1,5 +1,5 @@
 import type { RedactionCategory } from "@friction/sources/core";
-import { redacted, uninspected } from "../content.ts";
+import { redacted, omitted } from "../content.ts";
 
 /** A range of UTF-16 code units in a field, from `start` up to but not including `end`. */
 type Span = { readonly start: number; readonly end: number };
@@ -113,7 +113,7 @@ function byPosition(a: Match, b: Match) {
 }
 
 function replacement(matches: readonly Match[]) {
-  if (matches.some(({ decision }) => decision.category === "omission")) return uninspected;
+  if (matches.some(({ decision }) => decision.category === "omission")) return omitted;
   const number = matches.find((match) => match.jsonNumber);
   return number ? quoteInJson(redacted, number.jsonDepth ?? 0) : redacted;
 }

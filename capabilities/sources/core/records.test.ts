@@ -1,5 +1,6 @@
 import { Result } from "effect";
 import { expect, test } from "vite-plus/test";
+import { SourcesUnavailable, UnreadableRecord } from "./errors.ts";
 import { parseRequest } from "./read-request.ts";
 import { indexRecords } from "./records.ts";
 import { SourceId } from "./source.ts";
@@ -27,12 +28,15 @@ const feedback = {
   status: "completed",
 } as const;
 
+const unavailable = Result.fail(new SourcesUnavailable());
+const unreadable = Result.fail(new UnreadableRecord());
+
 test("selection requires each requested Source, even when the catalog contains as many other Sources", () => {
-  expect(indexRecords([action, feedback], [second])).toBeUndefined();
+  expect(indexRecords([action, feedback], [second])).toEqual(unavailable);
 });
 
 test("Feedback cannot borrow an Action from a different Source at the same position", () => {
-  expect(indexRecords([action, { ...feedback, sourceId: second }])).toBeUndefined();
+  expect(indexRecords([action, { ...feedback, sourceId: second }])).toEqual(unreadable);
 });
 
 test("MCP citations reject positions that the CLI cannot represent exactly", () => {
@@ -41,12 +45,14 @@ test("MCP citations reject positions that the CLI cannot represent exactly", () 
 });
 
 test("cited interactions keep their original positions when unrelated Records are skipped", () => {
-  const cited = indexRecords([
-    { ...action, position: 42 },
-    { ...feedback, actionPosition: 42, position: 46 },
-  ]);
+  const cited = Result.getOrThrow(
+    indexRecords([
+      { ...action, position: 42 },
+      { ...feedback, actionPosition: 42, position: 46 },
+    ]),
+  );
   expect(cited).toMatchObject([
-    { ref: `${first}.R42`, interaction: { counterpartRef: `${first}.R46`, status: "completed" } },
-    { ref: `${first}.R46`, interaction: { counterpartRef: `${first}.R42`, tool: "plan" } },
+    { ref: `${first}.R42`, counterpartRef: `${first}.R46`, status: "completed" },
+    { ref: `${first}.R46`, counterpartRef: `${first}.R42`, tool: "plan" },
   ]);
 });

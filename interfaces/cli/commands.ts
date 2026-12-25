@@ -6,10 +6,13 @@ export interface CliSettings {
   port: number;
   dev: boolean;
   dataRoot: string;
+  /** The environment variables that choose the port and the data directory. */
+  variables: { port: string; dataRoot: string };
   cliPath: string;
   devPath: string;
   skillBundle: string;
-  authorization: () => string;
+  /** Reads the developer credential for each request. Nothing when no server runs. */
+  authorization: Effect.Effect<string | undefined, string>;
   start: () => Effect.Effect<
     { url: URL; stopped: Effect.Effect<never, string> },
     unknown,
@@ -45,10 +48,10 @@ export function shellQuote(value: string) {
 // Keep the project as the working directory. Pin the instance even if a
 // developer pastes a command into another terminal with different defaults.
 function invocation(settings: CliSettings, script: string) {
-  const prefix = settings.dev ? "FRICTION_DEV_" : "FRICTION_";
+  const { variables, port, dataRoot } = settings;
   return [
-    `${prefix}PORT=${settings.port}`,
-    `${prefix}DATA_DIR=${shellQuote(settings.dataRoot)}`,
+    `${variables.port}=${port}`,
+    `${variables.dataRoot}=${shellQuote(dataRoot)}`,
     shellQuote(process.execPath),
     shellQuote(script),
   ].join(" ");

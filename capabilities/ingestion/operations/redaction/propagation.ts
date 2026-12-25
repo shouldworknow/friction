@@ -1,15 +1,13 @@
 import type { Detection } from "../../core/redaction/engine.ts";
 import { projectBlocks } from "./blocks.ts";
 import { findCopies, wholeCopy } from "./copies.ts";
-import type { DisclosureCheck } from "./disclosure.ts";
 import { copyKind, knownSecrets, type KnownSecrets } from "./known-secrets.ts";
 import type { OriginalField } from "./record-fields.ts";
 
 // Collect every secret before looking for copies, so the order of Records doesn't matter.
-export async function propagate(scopes: OriginalField[][], disclosure?: DisclosureCheck) {
+export async function propagate(scopes: OriginalField[][]) {
   const known = knownSecrets(scopes.flat());
-  disclosure?.collect(known);
-  if (!known.size) return;
+  if (!known.size) return known;
   for (const fields of scopes) {
     const copies = await copiesIn(fields, known);
     for (const [i, field] of fields.entries()) {
@@ -18,6 +16,7 @@ export async function propagate(scopes: OriginalField[][], disclosure?: Disclosu
       addCopies(field, matches);
     }
   }
+  return known;
 }
 
 async function copiesIn(fields: OriginalField[], known: KnownSecrets) {

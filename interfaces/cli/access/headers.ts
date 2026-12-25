@@ -1,9 +1,10 @@
+import { ClientName } from "@friction/access/core";
 import { Effect, Schema } from "effect";
 import { parseOptions, type CliSettings } from "../commands.ts";
 import { text } from "../output.ts";
 import { workspaceSelection } from "../workspaces/client.ts";
 import { requestAccess } from "./client.ts";
-import { Client, Headers } from "./contract.ts";
+import { Headers } from "./contract.ts";
 
 const parseCommand = Schema.decodeUnknownSync(
   Schema.Tuple([Schema.Literal("mcp"), Schema.Literal("headers")]),
@@ -15,7 +16,7 @@ function parse(args: readonly string[]) {
     workspace: { type: "string" },
   });
   parseCommand(positionals);
-  return { client: Schema.decodeUnknownSync(Client)(values.client), name: values.workspace };
+  return { client: Schema.decodeUnknownSync(ClientName)(values.client), name: values.workspace };
 }
 
 const requestHeaders = Effect.fn(function* (

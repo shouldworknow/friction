@@ -11,14 +11,10 @@ const directory = join(import.meta.dirname, "../../brand");
 describe.each(["icon", "favicon"])("%s.svg", (name) => {
   const svg = readFileSync(join(directory, `${name}.svg`), "utf8");
 
-  test("draws its sparks in the spark color", () => {
-    const stops = [
-      ...svg.matchAll(/<linearGradient id="[^"]*spark[^>]*>(.*?)<\/linearGradient>/gu),
-    ];
-    expect(stops.length).toBeGreaterThan(0);
-    for (const [, gradient] of stops) {
-      expect(gradient).toContain(`stop-color="${hex(resolve("{colors.spark.dark}"))}"`);
-    }
+  test("marks the contact between the two pieces in the spark color", () => {
+    const contact = svg.match(/<path [^>]*id="[^"]+-contact"[^>]*>/u)?.[0];
+    const fill = contact?.match(/fill="([^"]+)"/u)?.[1];
+    expect(fill).toBe(hex(resolve("{colors.spark.dark}")));
   });
 
   // Ids shared between the files would clash on a page that holds both.

@@ -149,7 +149,7 @@ function isRunning(name: string): boolean {
 }
 
 function remove(name: string): void {
-  docker(["rm", "--force", name]);
+  if (containerExists(name)) docker(["rm", "--force", name]);
 }
 
 function secretOfRunning(name: string, args: string[]): string | undefined {
@@ -159,7 +159,7 @@ function secretOfRunning(name: string, args: string[]): string | undefined {
 }
 
 function launch(name: string, args: string[]): string {
-  if (containerExists(name)) remove(name);
+  remove(name);
   if (!networkExists(name)) docker(["network", "create", name]);
 
   const secret = randomBytes(32).toString("base64url");

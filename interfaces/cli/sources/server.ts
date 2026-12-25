@@ -1,9 +1,11 @@
 import type { Developer } from "@friction/access";
 import { resolveWorkspace } from "@friction/workspaces";
 import { removeSource, sourceCatalog, readSourcePage } from "@friction/sources";
-import { fillPage } from "@friction/sources/core";
-import { Effect } from "effect";
-import type { SourcesRequest } from "./contract.ts";
+import { fillPage, type SourceId } from "@friction/sources/core";
+import { Effect, Match } from "effect";
+import { SourceMissing, type SourcesRequest } from "./contract.ts";
+
+type Request<Action> = Extract<typeof SourcesRequest.Type, { action: Action }>;
 
 export const manageSources = Effect.fn(function* (
   request: typeof SourcesRequest.Type,
@@ -13,62 +15,41 @@ export const manageSources = Effect.fn(function* (
     developer.installation("workspaces.resolve"),
     request.selection,
   );
-  const missing = { kind: "SourceMissing", workspace } as const;
-  switch (request.action) {
-    case "list":
-      return {
-        workspace,
-        sources: yield* sourceCatalog(developer.authorize("sources.list", workspaceId)),
-      };
-    case "describe": {
-      const [source] = yield* sourceCatalog(
-        developer.authorize("sources.list", workspaceId),
-        request.id,
-      );
-      if (!source) return yield* Effect.fail(missing);
-      return { workspace, source };
-    }
-    case "remove": {
-      const removed = yield* removeSource(
-        developer.authorize("sources.remove", workspaceId),
-        request.id,
-        {
-          selection: request.selection,
-          recordCount: request.recordCount,
-        },
-      ).pipe(
-        Effect.catchTag("StaleRemoval", () =>
-          Effect.fail("The Workspace or Source changed. Review it again before removing it."),
-        ),
-      );
-      if (!removed) return yield* Effect.fail(missing);
-      return { removed: request.id };
-    }
-    case "show": {
-      const rows = yield* readSourcePage(
-        developer.authorize("sources.read", workspaceId),
-        request.id,
-        request.position,
-        request.through,
-      );
-      const page = sourcePage(rows);
-      if (!page) return yield* Effect.fail(missing);
-      return page;
-    }
-    default:
-      throw new Error("Unknown Source operation.");
-  }
+  const missing = new SourceMissing({ workspace });
+  const catalog = (id?: SourceId) =>
+    sourceCatalog(developer.authorize("sources.list", workspaceId), id);
+
+  const describe = Effect.fn(function* ({ id }: Request<"describe">) {
+    const [source] = yield* catalog(id);
+    if (!source) return yield* Effect.fail(missing);
+    return { workspace, source };
+  });
+
+  const remove = Effect.fn(function* ({ id, selection, recordCount }: Request<"remove">) {
+    const permission = developer.authorize("sources.remove", workspaceId);
+    const removed = yield* removeSource(permission, id, { selection, recordCount });
+    if (!removed) return yield* Effect.fail(missing);
+    return { removed: id };
+  });
+
+  const show = Effect.fn(function* ({ id, position, through }: Request<"show">) {
+    const permission = developer.authorize("sources.read", workspaceId);
+    const page = sourcePage(yield* readSourcePage(permission, id, position, through));
+    if (!page) return yield* Effect.fail(missing);
+    return page;
+  });
+
+  return yield* Match.value(request).pipe(
+    Match.discriminatorsExhaustive("action")({
+      list: () => Effect.map(catalog(), (sources) => ({ workspace, sources })),
+      describe,
+      remove,
+      show,
+    }),
+  );
 });
 
 // Ten large Records together could exceed the developer client's response limit.
-function sourcePage(rows: Effect.Success<ReturnType<typeof readSourcePage>>) {
-  const [first, ...rest] = rows.map(
-    ({ ref, importerVersion, redactionVersion, position: _position, ...record }) => ({
-      ref,
-      importerVersion,
-      redactionVersion,
-      record,
-    }),
-  );
+function sourcePage([first, ...rest]: Effect.Success<ReturnType<typeof readSourcePage>>) {
   return first && fillPage([first, ...rest], 64 * 1024);
 }

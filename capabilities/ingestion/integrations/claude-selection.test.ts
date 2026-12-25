@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { readClaudeTranscript } from "./claude-selection.ts";
-import { SelectionError } from "./transcript-file.ts";
+import { SessionRefused } from "../core/errors.ts";
 
 const sessionId = "019ae9bb-c725-73fc-9d79-eab51264b182";
 const transcript = `{"type":"mode"}\n${JSON.stringify({ type: "user", sessionId })}\n`;
@@ -52,7 +52,9 @@ test("a copy in another project makes the session ambiguous", async () => {
   });
 
   await expect(home.read()).rejects.toThrow(
-    new SelectionError("Multiple matching Claude Code sessions found. Provide a transcript path."),
+    new SessionRefused({
+      message: "Multiple matching Claude Code sessions found. Provide a transcript path.",
+    }),
   );
 });
 
@@ -60,7 +62,9 @@ test("a missing session is reported without naming the directory", async () => {
   using home = openClaudeHome();
 
   await expect(home.read()).rejects.toThrow(
-    new SelectionError("No matching Claude Code session found. Provide a transcript path."),
+    new SessionRefused({
+      message: "No matching Claude Code session found. Provide a transcript path.",
+    }),
   );
 });
 

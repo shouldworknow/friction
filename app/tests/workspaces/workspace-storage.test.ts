@@ -1,4 +1,9 @@
 import { randomUUID } from "node:crypto";
+import {
+  InvalidWorkspaceName,
+  WorkspaceNameTaken,
+  WorkspaceUnknown,
+} from "@friction/workspaces/core";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { openDatabase } from "../../testing/sources.ts";
 import {
@@ -46,7 +51,9 @@ test("two Workspaces can't have the same name", async () => {
   const name = uniqueName();
   await database.run(createWorkspace(name));
 
-  await expect(database.run(createWorkspace(name))).rejects.toMatch(/already exists/);
+  await expect(database.run(createWorkspace(name))).rejects.toEqual(
+    new WorkspaceNameTaken({ name }),
+  );
 });
 
 test("names that differ only in case belong to different Workspaces", async () => {
@@ -56,10 +63,9 @@ test("names that differ only in case belong to different Workspaces", async () =
 
   expect(await findByName(name)).toEqual(original);
   expect(await findByName(name.toLowerCase())).toEqual(lowercase);
-  await expect(findByName(name.toUpperCase())).rejects.toEqual({
-    kind: "WorkspaceUnknown",
-    name: name.toUpperCase(),
-  });
+  await expect(findByName(name.toUpperCase())).rejects.toEqual(
+    new WorkspaceUnknown({ name: name.toUpperCase() }),
+  );
 });
 
 test("spaces around a name are ignored", async () => {
@@ -69,10 +75,7 @@ test("spaces around a name are ignored", async () => {
 
   expect(workspace.name).toBe(name);
   expect(await findByName(` ${name}`)).toEqual(workspace);
-  await expect(findByName(" Missing ")).rejects.toEqual({
-    kind: "WorkspaceUnknown",
-    name: "Missing",
-  });
+  await expect(findByName(" Missing ")).rejects.toEqual(new WorkspaceUnknown({ name: "Missing" }));
 });
 
 test.for([
@@ -83,7 +86,7 @@ test.for([
   { problem: "an escape sequence", name: "\u001b[0m" },
   { problem: "129 characters", name: "x".repeat(129) },
 ])("a name with $problem is refused", async ({ name }) => {
-  await expect(database.run(createWorkspace(name))).rejects.toMatch(/Workspace name/);
+  await expect(database.run(createWorkspace(name))).rejects.toBeInstanceOf(InvalidWorkspaceName);
 });
 
 test("an emoji counts as one of the 128 characters in a name", async () => {

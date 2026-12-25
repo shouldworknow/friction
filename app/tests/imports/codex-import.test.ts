@@ -2,8 +2,10 @@ import { hash } from "node:crypto";
 import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PermissionRefused } from "@friction/access/core";
 import { authorizeRead, developer } from "@friction/access/testing";
 import { openSessionImports } from "@friction/ingestion";
+import { NoSuchAddition } from "@friction/ingestion/core";
 import { prepareScanner } from "@friction/ingestion/testing";
 import { RedactedRecord, SourceId } from "@friction/sources/core";
 import { Effect, Exit, Schema, Scope } from "effect";
@@ -143,7 +145,7 @@ test.for([
   await expect(
     // @ts-expect-error Both the type and the runtime check must reject unrelated permissions.
     workspace.preview({ type: "file", path: "missing" }, () => permission),
-  ).rejects.toMatch(/developer/i);
+  ).rejects.toBeInstanceOf(PermissionRefused);
 });
 
 test("a session is found by its ID in the developer's Codex home, not the server's", async ({
@@ -203,7 +205,7 @@ test("the saved Source holds exactly the Records that were reviewed", async () =
       position: index + 1,
       ref: `${sourceId}.R${index + 1}`,
       importerVersion: "2",
-      redactionVersion: "18",
+      redactionVersion: "19",
     })),
   );
 });
@@ -212,7 +214,7 @@ test.for([-1, 0.5, Number.NaN])("a preview can't be inspected from %s", async (o
   const workspace = await imports.createWorkspace();
   const { inspect } = await workspace.review(session);
 
-  await expect(inspect(offset)).rejects.toMatch(/position/);
+  await expect(inspect(offset)).rejects.toBeInstanceOf(NoSuchAddition);
 });
 
 test("permission for another Workspace is checked before the transcript is opened", async () => {
@@ -221,7 +223,7 @@ test("permission for another Workspace is checked before the transcript is opene
 
   await expect(
     workspace.preview({ type: "file", path: "missing" }, () => authorizeImport(other.id)),
-  ).rejects.toMatch(/authorization/i);
+  ).rejects.toBeInstanceOf(PermissionRefused);
 });
 
 test.for([
@@ -236,7 +238,7 @@ test.for([
 
   await expect(
     imports.act({ ...step, previewId }, () => authorizeImport(other.id)),
-  ).rejects.toMatch(/authorization/i);
+  ).rejects.toBeInstanceOf(PermissionRefused);
 
   expect(await workspace.listSources()).toEqual([]);
   expect(await confirm()).toMatchObject({ added: 4 });

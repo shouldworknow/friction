@@ -3,11 +3,11 @@ import { join } from "node:path";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
+import { SessionRefused } from "../core/errors.ts";
 import {
   findTranscript,
   isUUID,
   readTranscriptFile,
-  SelectionError,
   type TranscriptSelection,
 } from "./transcript-file.ts";
 
@@ -36,7 +36,9 @@ const decodeHeader = Schema.decodeUnknownOption(
 
 async function readTranscript(path: string) {
   if (path.toLowerCase().endsWith(".jsonl.zst"))
-    throw new SelectionError("Compressed Codex session. Provide an uncompressed JSONL transcript.");
+    throw new SessionRefused({
+      message: "Compressed Codex session. Provide an uncompressed JSONL transcript.",
+    });
   return readTranscriptFile("Codex", path);
 }
 
@@ -45,7 +47,9 @@ async function readSession(sessionId: string, codexHome: string) {
   const transcript = await readTranscript(path);
   const header = decodeHeader(transcript.split("\n", 1)[0]);
   if (Option.isNone(header) || header.value.payload.id.toLowerCase() !== sessionId.toLowerCase())
-    throw new SelectionError("Codex transcript metadata does not match the selected session.");
+    throw new SessionRefused({
+      message: "Codex transcript metadata does not match the selected session.",
+    });
   return transcript;
 }
 

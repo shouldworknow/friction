@@ -1,7 +1,7 @@
 import { truncatedPayload } from "@friction/sources/core";
 import * as Schema from "effect/Schema";
 import { Predicate } from "effect";
-import { cleanText, omitted, redacted } from "../../core/content.ts";
+import { cleanText, nonTextOmitted, redacted } from "../../core/content.ts";
 import { UnreadableLine } from "./unreadable.ts";
 
 const object = Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown));
@@ -57,20 +57,20 @@ function capture(value: unknown): unknown {
 
 function captureField(value: Fields, key: string, item: unknown) {
   if (key === "_meta") return redacted;
-  if (/^(blob|binary|base64|image_url|input_audio)$/i.test(key)) return omitted;
+  if (/^(blob|binary|base64|image_url|input_audio)$/i.test(key)) return nonTextOmitted;
   const type = value["type"];
   if (key === "data" && typeof type === "string" && /^(image|audio|video)$/i.test(type))
-    return omitted;
+    return nonTextOmitted;
   return capture(item);
 }
 
 function resultBlock(value: unknown) {
-  if (!Predicate.isObject(value)) return omitted;
+  if (!Predicate.isObject(value)) return nonTextOmitted;
   const type = value["type"];
-  if (typeof type !== "string") return omitted;
+  if (typeof type !== "string") return nonTextOmitted;
   if (/^(text|resource|resource_link)$/i.test(type)) return value;
   const mimeType = value["mimeType"];
-  return { type, data: omitted, ...(typeof mimeType === "string" && { mimeType }) };
+  return { type, data: nonTextOmitted, ...(typeof mimeType === "string" && { mimeType }) };
 }
 
 export function actionContent(item: Fields) {

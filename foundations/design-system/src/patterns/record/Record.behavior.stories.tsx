@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, spyOn, waitFor } from "storybook/test";
 
 import { nestedRadius, present, radius } from "../../components/testing.ts";
@@ -26,6 +27,28 @@ const showMore = (canvas: Canvas) => canvas.getByRole("button", { name: /^Show a
 export const NamedByItsCaptionInFull: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("figure", { name: "Request, Run 2, step 14" })).toBeVisible();
+  },
+};
+
+function NextRecord() {
+  const [text, setText] = useState(LongSingleLine.args.children);
+  return (
+    <>
+      <Record label="Request">{text}</Record>
+      <button type="button" onClick={() => setText(`Next: ${LongSingleLine.args.children}`)}>
+        Next
+      </button>
+    </>
+  );
+}
+
+export const OtherContentStartsClosed: Story = {
+  render: () => <NextRecord />,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(showMore(canvas));
+    await userEvent.click(canvas.getByRole("button", { name: "Next" }));
+
+    await expect(showMore(canvas)).toHaveAttribute("aria-expanded", "false");
   },
 };
 

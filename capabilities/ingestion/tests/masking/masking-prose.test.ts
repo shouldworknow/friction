@@ -62,6 +62,12 @@ describe("a credential after its label", () => {
   });
 });
 
+test("an empty quoted value has nothing to mask", async () => {
+  const input = `mysql --password "" --user public, password=''`;
+
+  expect(await maskSession(text(input))).toEqual([input]);
+});
+
 describe("a credential after a command option", () => {
   test.for([
     "mysql --password «demo_tide» -u demo",

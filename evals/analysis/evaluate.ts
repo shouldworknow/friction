@@ -1,6 +1,6 @@
 import { referenceCounts } from "./criteria.ts";
 import { validateReview, type Count } from "./review.ts";
-import { claimsOf } from "./sources.ts";
+import { claimsOf } from "./passages.ts";
 
 function compareCount(reference: number, reported: Count) {
   if (!reported) return { reference, reported, outcome: "not extracted" } as const;

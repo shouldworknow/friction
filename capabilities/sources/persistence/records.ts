@@ -1,9 +1,9 @@
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect, Schema } from "effect";
 import { sql } from "kysely";
-import { identity } from "./catalog.ts";
 import { db, query } from "./query.ts";
 import { type Citation, recordRef, RedactedRecord, type SourceId } from "../core/source.ts";
+import { UnreadableRecord } from "../core/errors.ts";
 import type { Context } from "../core/read-request.ts";
 import type { Located } from "../core/records.ts";
 
@@ -78,6 +78,11 @@ function headers(records: ReturnType<typeof workspaceRecords>) {
   );
 }
 
+const decode = (record: unknown) =>
+  Schema.decodeUnknownEffect(RedactedRecord)(record).pipe(
+    Effect.mapError(() => new UnreadableRecord()),
+  );
+
 export const load = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   items: readonly Located[],
@@ -96,42 +101,35 @@ export const load = Effect.fn(function* (
       ),
   );
   for (const row of rows) {
-    const record = yield* Schema.decodeUnknownEffect(RedactedRecord)(row.record);
+    const record = yield* decode(row.record);
     result.set(recordRef(row.source_id, row.position), record);
   }
   return result;
 });
 
-export function recordsIn(workspaceId: AuthorizedWorkspaceId, sourceId: SourceId) {
-  return db
-    .selectFrom("workspace_sources")
-    .innerJoin("source_records", "source_id", "workspace_sources.id")
-    .select(identity)
-    .select([
-      sql<string>`position::text`.as("position"),
-      "record",
-      "importer_version as importerVersion",
-      "redaction_version as redactionVersion",
-    ])
-    .where("workspace_id", "=", workspaceId)
-    .where("workspace_sources.id", "=", sourceId);
-}
+type Range = { readonly from: number; readonly to: number; readonly limit?: number };
 
-export function decodeRecord(row: {
-  id: SourceId;
-  position: string;
-  record: unknown;
-  importerVersion: string;
-  redactionVersion: string;
-}) {
-  const { id, position, record, importerVersion, redactionVersion } = row;
-  return Schema.decodeUnknownEffect(RedactedRecord)(record).pipe(
-    Effect.map((value) => ({
-      ...value,
-      position: Number(position),
-      ref: recordRef(id, position),
-      importerVersion,
-      redactionVersion,
+/** Reads what a Source holds, in order. */
+export const savedRecords = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  id: SourceId,
+  range: Range,
+) {
+  const saved = workspaceRecords(workspaceId)
+    .select(["position", "record", "importer_version", "redaction_version"])
+    .where("source_id", "=", id)
+    .where("position", ">=", String(range.from))
+    .where("position", "<=", String(range.to))
+    .orderBy("position");
+  const rows = yield* query(range.limit === undefined ? saved : saved.limit(range.limit));
+
+  return yield* Effect.forEach(rows, (row) =>
+    Effect.map(decode(row.record), (record) => ({
+      ref: recordRef(id, row.position),
+      position: Number(row.position),
+      importerVersion: row.importer_version,
+      redactionVersion: row.redaction_version,
+      record,
     })),
   );
-}
+});

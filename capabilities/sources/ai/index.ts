@@ -1,9 +1,11 @@
 import { WorkspaceRead } from "@friction/access";
+import { logUnexpected } from "@friction/diagnostics";
 import { Effect, Match, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { ListFilter } from "../core/list-request.ts";
 import { ReadFilter } from "../core/read-request.ts";
 import { RecordPage } from "../core/record-page.ts";
+import { InvalidFilter, SourcesUnavailable } from "../core/errors.ts";
 import { readRecords } from "../operations/records.ts";
 import { discoverSources } from "../operations/sources.ts";
 
@@ -64,32 +66,40 @@ type Failure =
   | Effect.Error<ReturnType<typeof discoverSources>>
   | Effect.Error<ReturnType<typeof readRecords>>;
 
-function advise(failed: string) {
+const agentCanAct = (error: Failure) =>
+  error instanceof InvalidFilter || error instanceof SourcesUnavailable;
+
+function advise(operation: string, failed: string) {
   const retry = () => `${failed} Check the local Friction server and retry.`;
-  return Effect.mapError((error: Failure) => {
-    if (typeof error === "string") return error;
-    return Match.valueTags(error, {
-      InvalidFilter: ({ advice }) => advice,
+  const advice = (error: Failure) =>
+    Match.valueTags(error, {
+      InvalidFilter: (invalid) => invalid.advice,
       SourcesUnavailable: () =>
         "One or more Sources are unavailable. Use list_sources to check the selected Workspace.",
-      UnreadableRecord: retry,
-      SchemaError: retry,
+      UnreadableRecord: () =>
+        "This version of Friction can't read a saved Record. Ask the developer to update Friction, or narrow the filter to other Records.",
+      PermissionRefused: retry,
       SqlError: retry,
     });
-  });
+  return <A, R>(read: Effect.Effect<A, Failure, R>) =>
+    read.pipe(
+      logUnexpected(operation, agentCanAct),
+      Effect.mapError(advice),
+      Effect.catchDefect(() => Effect.fail(retry())),
+    );
 }
 
 export const sourceHandlers = sourceTools.toLayer({
   list_sources: (filter) =>
     Effect.flatMap(WorkspaceRead, (read) =>
       read("sources.list", (permission) =>
-        discoverSources(permission, filter).pipe(advise("Could not list Sources.")),
+        discoverSources(permission, filter).pipe(advise("list_sources", "Could not list Sources.")),
       ),
     ),
   read_records: (filter) =>
     Effect.flatMap(WorkspaceRead, (read) =>
       read("sources.read", (permission) =>
-        readRecords(permission, filter).pipe(advise("Could not read Records.")),
+        readRecords(permission, filter).pipe(advise("read_records", "Could not read Records.")),
       ),
     ),
 });

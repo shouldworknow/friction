@@ -7,11 +7,11 @@ import { localSettings } from "../runtime/local/settings.ts";
 export const { executeCli } = assembleCli(import.meta.dirname);
 
 const configuredCommand = Effect.fn(function* (args: readonly string[], dev: boolean) {
-  const { directory, port } = yield* Effect.try({
+  const { dataRoot, port } = yield* Effect.try({
     try: () => localSettings(dev),
     catch: (error) => String(error),
   });
-  return yield* executeCli(directory, args, process.cwd(), port, dev);
+  return yield* executeCli(dataRoot, args, process.cwd(), port, dev);
 });
 
 export function commandLine(argv: readonly string[]) {

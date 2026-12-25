@@ -1,7 +1,7 @@
 import { hash, randomBytes } from "node:crypto";
 import { rmSync } from "node:fs";
 import { join } from "node:path";
-import { mcpAuthorization } from "@friction/access/core";
+import { CredentialNotRemoved, CredentialNotStored, mcpAuthorization } from "@friction/access/core";
 import { Effect } from "effect";
 import { deriveForLaunch, matchesBearer } from "./bearer.ts";
 import { createPrivateFile, readPrivateFile } from "./private-files.ts";
@@ -50,7 +50,7 @@ export function grantCredentials(root: string) {
       save: (id: string) =>
         Effect.try({
           try: () => createPrivateFile(tokenFile(id), token),
-          catch: () => "Could not store a private credential. Check the Friction data directory.",
+          catch: () => new CredentialNotStored(),
         }),
     };
   }
@@ -58,7 +58,7 @@ export function grantCredentials(root: string) {
   function remove(id: string) {
     return Effect.try({
       try: () => rmSync(tokenFile(id), { force: true }),
-      catch: () => "Access revoked. Could not remove the obsolete credential file.",
+      catch: () => new CredentialNotRemoved(),
     });
   }
 

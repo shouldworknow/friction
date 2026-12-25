@@ -33,7 +33,7 @@ test.each([
 test("row-level security restricts the running application", async () => {
   using data = dataDirectory();
   const restricted = Effect.gen(function* () {
-    const { database } = yield* openInstallation(data.database, false);
+    const { database } = yield* openInstallation(data.root, false);
     return yield* Effect.provide(
       Effect.flatMap(
         SqlClient.SqlClient,

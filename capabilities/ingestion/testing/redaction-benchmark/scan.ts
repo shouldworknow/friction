@@ -2,7 +2,7 @@ import { openKingfisher } from "../../integrations/kingfisher.ts";
 import { redactSession, redactionVersion } from "../../operations/redaction/session.ts";
 
 type Session = Parameters<typeof redactSession>[0];
-type Masked = Awaited<ReturnType<typeof redactSession>>["records"][number];
+type Masked = Awaited<ReturnType<typeof redactSession>>["fields"][number];
 
 function result({ preview, redactions }: Masked) {
   // A mask can have several reasons. Count the location once and check all metadata.
@@ -21,8 +21,8 @@ export async function scanSessions(sessions: readonly Session[]) {
   await using scanner = await openKingfisher();
   const results = [];
   for (const inputs of sessions) {
-    const { records } = await redactSession(inputs, scanner.detect);
-    results.push(records.map(result));
+    const { fields } = await redactSession(inputs, scanner.detect);
+    results.push(fields.map(result));
   }
   return { version: `Friction v${redactionVersion} / Kingfisher ${scanner.version}`, results };
 }

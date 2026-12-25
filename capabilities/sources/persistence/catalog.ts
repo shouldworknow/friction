@@ -6,13 +6,11 @@ import type { Listing } from "../core/list-request.ts";
 import type { SourceId } from "../core/source.ts";
 import { db, query } from "./query.ts";
 
-export const identity = ["id", "type", "external_id as externalId"] as const;
-
 export function summaries(workspaceId: AuthorizedWorkspaceId) {
   return db
     .selectFrom("workspace_sources")
     .innerJoin("source_records", "source_id", "id")
-    .select(identity)
+    .select(["id", "type", "external_id as externalId"])
     .select(sql<number>`count(*)::int`.as("recordCount"))
     .where("workspace_id", "=", workspaceId)
     .groupBy("id");

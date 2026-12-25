@@ -2,7 +2,7 @@ import { parseTree, type Node, type ParseError } from "jsonc-parser";
 import { documentEnd } from "../../core/json.ts";
 import { rootField } from "../../core/redaction/fields.ts";
 import { inspectFields, omission, type Scan } from "./document-fields.ts";
-import { matchAt } from "./spans.ts";
+import { matchAt } from "../../core/redaction/spans.ts";
 
 export const nestingLimit = 12;
 

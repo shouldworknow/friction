@@ -76,7 +76,8 @@ interface MemberProps {
 }
 
 function Member({ node, name, depth, label }: MemberProps) {
-  if (node.kind === "string") return <StringMember node={node} name={name} depth={depth} />;
+  if (node.kind === "string")
+    return <StringMember node={node} name={name} depth={depth} label={label} />;
   const members = contents(node);
   if (members === null || members.length === 0) {
     return <Leaf name={name}>{written(node)}</Leaf>;
@@ -109,6 +110,7 @@ function StringMember({
   node,
   name,
   depth,
+  label,
 }: MemberProps & { node: { value: string; source: string } }) {
   const embedded = useMemo(() => embeddedJson(node.value), [node.value]);
   if (embedded !== null) {
@@ -119,6 +121,7 @@ function StringMember({
         members={members}
         name={name}
         depth={depth}
+        label={label}
         tag="JSON in a string"
       />
     );
@@ -129,6 +132,7 @@ function StringMember({
   return (
     <Branch
       name={name}
+      label={label}
       open={false}
       preview={brief(node.source)}
       count={formatCount(node.value.length, "character", "characters")}

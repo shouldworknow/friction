@@ -27,7 +27,7 @@ const registrations = McpServer.toolkit(probe).pipe(
         Effect.flatMap(WorkspaceRead, (read) =>
           read("test.read", (permission) =>
             Effect.gen(function* () {
-              const id = yield* requireRead(permission, "test.read");
+              const id = yield* Effect.orDie(requireRead(permission, "test.read"));
               if (fail) return yield* Effect.fail("Read failed");
               return { id };
             }),
@@ -47,16 +47,14 @@ export async function runtime(root: string, dev = false, tools?: typeof registra
   const close = () => Effect.runPromise(Scope.close(scope, Exit.void));
   try {
     const { url } = await Effect.runPromise(Scope.provide(start(root, 0, dev, tools), scope));
-    const database = join(root, "postgres");
     const port = Number(url.port);
-    const run = (...args: string[]) =>
-      Effect.runPromise(executeCli(database, args, root, port, dev));
+    const run = (...args: string[]) => Effect.runPromise(executeCli(root, args, root, port, dev));
     const headers = async (...args: string[]) =>
       Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)))(
         await run("mcp", "headers", ...args),
       );
     return {
-      settings: cliSettings(database, port, dev),
+      settings: cliSettings(root, port, dev),
       url: new URL("/mcp", url),
       run,
       headers,

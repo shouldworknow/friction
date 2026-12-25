@@ -1,12 +1,11 @@
 import { describe, expect, test } from "vite-plus/test";
-import { DisclosureCheck, redactSession } from "../../operations/redaction/index.ts";
+import { redactSession } from "../../operations/redaction/index.ts";
 import { data, text } from "../../testing/masking.ts";
 
 type Input = Parameters<typeof redactSession>[0][number];
 
 async function checkAgainst(...inputs: Input[]) {
-  const disclosure = new DisclosureCheck();
-  await redactSession(inputs, async () => [], { disclosure });
+  const { disclosure } = await redactSession(inputs, async () => []);
   return disclosure;
 }
 

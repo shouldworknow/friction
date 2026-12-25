@@ -1,11 +1,11 @@
 import { once } from "node:events";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, symlinkSync } from "node:fs";
 import { createServer } from "node:http";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { Effect } from "effect";
 import { assert, expect, test } from "vite-plus/test";
 import { executeCli } from "../../entrypoints/cli.ts";
-import { developerAuthorization } from "../../runtime/local/credentials.ts";
+import { developerHeader } from "../../testing/developer.ts";
 import { sandbox } from "../../testing/sandbox.ts";
 
 const listStatus = async (port: number, authorization: string) => {
@@ -42,9 +42,7 @@ test("losing PostgreSQL stops the server and allows the same Workspace to restar
   const { code, stderr } = await closed;
   expect(code).toBe(1);
   expect(stderr).toContain("PostgreSQL stopped");
-  expect(readdirSync(dirname(local.database)).filter((file) => file.startsWith("runtime"))).toEqual(
-    [],
-  );
+  expect(readdirSync(local.dataRoot).filter((file) => file.startsWith("runtime"))).toEqual([]);
   await using next = await local.serve();
   expect(next.port).toBeGreaterThan(0);
   expect(local.ok(local.root, "workspace", "current")).toBe(workspace);
@@ -55,14 +53,14 @@ test("only the current user can read the developer credential", async () => {
   await using servers = new AsyncDisposableStack();
   servers.use(await local.serve());
 
-  expect(statSync(join(dirname(local.database), "developer.token")).mode & 0o777).toBe(0o600);
+  expect(statSync(join(local.dataRoot, "developer.token")).mode & 0o777).toBe(0o600);
 }, 20_000);
 
 test("two simultaneous inits create one Workspace", async () => {
   using local = sandbox();
   await using server = await local.serve();
   const init = () =>
-    Effect.runPromise(executeCli(local.database, ["init"], local.root, server.port));
+    Effect.runPromise(executeCli(local.dataRoot, ["init"], local.root, server.port));
 
   const [first, second] = await Promise.all([init(), init()]);
 
@@ -84,13 +82,13 @@ test("stopping the server stops PostgreSQL and takes commands offline", async ()
 
 test("a restart keeps the Workspaces and the saved credential, but not what was sent", async () => {
   using local = sandbox();
-  const file = join(dirname(local.database), "developer.token");
+  const file = join(local.dataRoot, "developer.token");
   async function initBeforeRestart() {
     await using server = await local.serve();
     return {
       workspace: local.ok(local.root, "init"),
       saved: readFileSync(file, "utf8"),
-      sent: developerAuthorization(local.database, server.port, false),
+      sent: developerHeader(local.dataRoot, server.port, false),
     };
   }
   const { workspace, saved, sent } = await initBeforeRestart();
@@ -119,10 +117,10 @@ test("installed and development servers reject each other's credentials", async 
   using local = sandbox();
   await using installed = await local.serve();
   await using dev = await local.serve(true);
-  const development = join(local.root, "development", "postgres");
+  const development = join(local.root, "development");
 
-  const fromInstalled = developerAuthorization(local.database, installed.port, false);
-  const fromDevelopment = developerAuthorization(development, dev.port, true);
+  const fromInstalled = developerHeader(local.dataRoot, installed.port, false);
+  const fromDevelopment = developerHeader(development, dev.port, true);
 
   expect(await listStatus(dev.port, fromInstalled)).toBe(401);
   expect(await listStatus(installed.port, fromDevelopment)).toBe(401);
@@ -143,7 +141,7 @@ test("stopping Friction leaves no reusable access for a different listener on th
   replacement.listen(port, "127.0.0.1");
   await once(replacement, "listening");
   const failed = await Effect.runPromise(
-    Effect.flip(executeCli(local.database, ["workspace", "list"], local.root, port)),
+    Effect.flip(executeCli(local.dataRoot, ["workspace", "list"], local.root, port)),
   );
   expect(contacted).toBe(false);
   expect(failed).toContain("cli.ts' serve");

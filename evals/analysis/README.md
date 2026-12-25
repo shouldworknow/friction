@@ -14,7 +14,7 @@ node evals/candidates/generate.ts analysis 5
 
 This drafts and checks five Analyses of the Baseline Records, each in its own two Claude Code sessions, and prints a directory with one numbered folder per candidate. Each holds `analysis.json`, or `error.txt` when a session failed or its answer failed validation. Count those failures as results. The command fails only when no candidate was saved. `trace.json` keeps the draft, so you can see what the check changed. Use `itemized` or `project-count` in place of `analysis` for a [Comparison case](../comparison/experiments.md).
 
-Each session reads the Records in a sandbox that blocks the network, hides this repository and has its own temporary directory. The sandbox is built into macOS and needs `bubblewrap` and `socat` on Linux. The [runner](../../capabilities/analysis/claude.ts) sets the model and effort.
+Each session reads the Records in a sandbox that blocks the network, hides this repository and has its own temporary directory. The sandbox is built into macOS and needs `bubblewrap` and `socat` on Linux. The [runner](../../capabilities/analysis/integrations/claude.ts) sets the model and effort.
 
 A different model runs a different loop. Use these candidates to find problems and compare prompts, then confirm a change with Codex, the default analyst, before relying on it.
 

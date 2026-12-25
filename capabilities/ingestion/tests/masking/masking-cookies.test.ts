@@ -89,6 +89,28 @@ test.for([
   expect(previews[1]).toBe("[REDACTED], then [REDACTED]");
 });
 
+test.for<[string, unknown, string]>([
+  ["cookies", "sid=demo_tide; theme=dusk", "[REDACTED]"],
+  ["set_cookie", `sid=demo_tide; ${attributes}`, `[REDACTED]; ${attributes}`],
+  ["setCookie", "sid=demo_tide; Secure", "[REDACTED]; Secure"],
+  ["X-Forwarded-Cookie", "sid=demo_tide; role=basic", "[REDACTED]"],
+])("a value in the %s field is protected without its name", async ([name, cookie, masked]) => {
+  const previews = await maskSession(data({ [name]: cookie }), text("Then demo_tide"));
+
+  expect(previews).toEqual([JSON.stringify({ [name]: masked }), "Then [REDACTED]"]);
+});
+
+test("a list of cookies doesn't mask copies of their attributes", async () => {
+  const echo = "Open /admin at app.example.test";
+
+  const previews = await maskSession(
+    data({ cookies: ["sid=demo_tide; Path=/admin; Domain=app.example.test"] }),
+    text(echo),
+  );
+
+  expect(previews).toEqual(['{"cookies":["[REDACTED]"]}', echo]);
+});
+
 test("a cookie's attributes and values under four characters don't mask other text", async () => {
   const echo = "yes, latency is High at /admin, so test";
 

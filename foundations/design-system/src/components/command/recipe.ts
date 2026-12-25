@@ -71,13 +71,12 @@ export const commandPalette = defineStrictSlotRecipe({
       maxHeight: "commandPaletteResults",
     },
     results: {
-      // Nested to outrank the menu item's own height.
-      "& .commandPalette__result": { minHeight: "commandResult" },
       outlineStyle: "none",
       "&[data-empty]": { display: "none" },
     },
     group: { "& + &": { marginBlockStart: "1" } },
-    result: {},
+    // Doubled to outrank the menu item's own height.
+    result: { "&&": { minHeight: "commandResult" } },
     name: { flex: "1", minWidth: "0" },
     within: {
       flexShrink: "1",
