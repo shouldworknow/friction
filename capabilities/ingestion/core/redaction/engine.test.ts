@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
-import { requiredCapture } from "../core/redaction/captures.ts";
-import { redactSpans } from "../core/redaction/engine.ts";
+import { requiredCapture } from "./captures.ts";
+import { redactSpans } from "./engine.ts";
 
 const recognized = { category: "credential", reason: "Recognized provider credential" };
 const possiblyRecognized = {

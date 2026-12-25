@@ -4,11 +4,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import * as Result from "effect/Result";
 import { beforeAll, expect, test } from "vite-plus/test";
-import { openKingfisher } from "../integrations/kingfisher.ts";
-import { prepareCodexImport } from "../operations/codex/index.ts";
-import { DisclosureCheck } from "../operations/redaction/index.ts";
-import { readSession } from "../testing/codex-records.ts";
-import { finish, request, transcript } from "../testing/codex-session.ts";
+import { openKingfisher } from "../../integrations/kingfisher.ts";
+import { prepareCodexImport } from "../../operations/codex/index.ts";
+import { DisclosureCheck } from "../../operations/redaction/index.ts";
+import { readSession } from "../../testing/codex-records.ts";
+import { finish, request, transcript } from "../../testing/codex-session.ts";
 
 let scanner: Awaited<ReturnType<typeof openKingfisher>>;
 

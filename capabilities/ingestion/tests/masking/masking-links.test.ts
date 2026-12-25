@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { blocks, data, example, mask, maskSession, text } from "../testing/masking.ts";
+import { blocks, data, example, mask, maskSession, text } from "../../testing/masking.ts";
 
 test.for([
   "https://demo.test/a.zip?sp=r&sig=«demo%2Btide%3D»&se=2031-07-14T11:35:00Z#trace",

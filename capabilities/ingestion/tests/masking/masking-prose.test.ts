@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { example, mask, maskSession, text } from "../testing/masking.ts";
+import { example, mask, maskSession, text } from "../../testing/masking.ts";
 
 describe("a credential after its label", () => {
   test.for([

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
-import { DisclosureCheck, redactSession } from "../operations/redaction/index.ts";
-import { blocks, data, result, text } from "../testing/masking.ts";
+import { DisclosureCheck, redactSession } from "../../operations/redaction/index.ts";
+import { blocks, data, result, text } from "../../testing/masking.ts";
 
 type Input = Parameters<typeof redactSession>[0][number];
 

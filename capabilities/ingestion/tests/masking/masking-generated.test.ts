@@ -5,8 +5,8 @@ import {
   identifications,
   readings,
   repeat,
-} from "../testing/generated-secrets.ts";
-import { maskSession, text } from "../testing/masking.ts";
+} from "../../testing/generated-secrets.ts";
+import { maskSession, text } from "../../testing/masking.ts";
 
 const secretsPerPlace = 25;
 

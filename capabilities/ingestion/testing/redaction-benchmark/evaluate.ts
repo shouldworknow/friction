@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { inspect, validate } from "./inspect.ts";
-import type { Scenario, Target, Unit } from "./cases.ts";
+import type { Scenario, Target, Unit } from "./cases/cases.ts";
 
 type Location = { at: string; start: number; end: number; reason: string };
 export type Result = {
