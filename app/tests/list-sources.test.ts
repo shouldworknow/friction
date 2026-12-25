@@ -8,7 +8,7 @@ import { interruptFirstTurn } from "../testing/import-reviews.ts";
 import { sessionId, transcript } from "../testing/imports.ts";
 import { connect, runtime } from "../testing/mcp.ts";
 import { openWorkspace } from "../testing/reader.ts";
-import { grant, multiServer, save } from "../testing/sessions.ts";
+import { completedCall, grant, multiServer, save } from "../testing/sessions.ts";
 
 const anotherSession = (contents: string) => contents.replace(sessionId, randomUUID());
 const nothing = { sources: [], total: 0, nextOffset: null };
@@ -85,12 +85,8 @@ test.for([
   { range: "starting at its last activity", filter: { from: "1970-01-01T00:00:00.080Z" } },
   { range: "ending at its first activity", filter: { to: "1970-01-01T00:00:00.010Z" } },
   {
-    range: "within its activity",
-    filter: { from: "1970-01-01T00:00:00.050Z", to: "1970-01-01T00:00:00.070Z" },
-  },
-  {
-    range: "written in another time zone",
-    filter: { from: "1970-01-01T01:00:00.080+01:00" },
+    range: "within its activity, in other time zones",
+    filter: { from: "1970-01-01T01:00:00.050+01:00", to: "1969-12-31T23:00:00.070-01:00" },
   },
 ])("a time range $range finds the Source, but none without times", async ({ filter }) => {
   expect(await shared.listSources(filter)).toMatchObject({ total: 1, sources: [dated()] });
@@ -131,12 +127,18 @@ test("an offset past the last Source returns an empty page with the full total",
   expect(await shared.listSources({ offset: 12 })).toEqual({ ...nothing, total: 2 });
 });
 
+function startedLater() {
+  const [session, request, ...rest] = transcript("Started later").split("\n");
+  const call = completedCall({ server: "harbor", tool: "lookup", start: 20, end: 80 });
+  return anotherSession([session, request, call, ...rest].join("\n"));
+}
+
 test("Sources are paged by latest activity, then by ID, with undated ones last", async () => {
   await using workspace = await openWorkspace();
   const undatedIds: string[] = [];
   for (let count = 0; count < 19; count++)
     undatedIds.push(await workspace.importSession(anotherSession(transcript("Undated"))));
-  const older = await workspace.importSession(multiServer(80));
+  const older = await workspace.importSession(startedLater());
   const newer = await workspace.importSession(anotherSession(multiServer(100)));
   const ordered = [newer, older, ...undatedIds.toSorted()].map((id) => ({ id }));
 
