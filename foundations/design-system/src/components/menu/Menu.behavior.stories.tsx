@@ -120,6 +120,23 @@ export const WithoutIconsLabelsStartAtTheEdge: StoryObj = {
   },
 };
 
+export const IconInAGroupLinesUpLabelsOutsideIt: StoryObj = {
+  render: () => (
+    <Menu.Root>
+      <Menu.Trigger icon={Ellipsis} label="More actions" />
+      <Menu.Popup>
+        <Menu.Item>Show in its run</Menu.Item>
+        <Menu.Separator />
+        <Menu.Group label="Copy">
+          <Menu.Item icon={Copy}>Copy record</Menu.Item>
+          <Menu.Item>Copy link</Menu.Item>
+        </Menu.Group>
+      </Menu.Popup>
+    </Menu.Root>
+  ),
+  play: threeLabelsLineUp,
+};
+
 export const InAFragment: StoryObj = {
   name: "In a fragment",
   tags: ["screenshot"],

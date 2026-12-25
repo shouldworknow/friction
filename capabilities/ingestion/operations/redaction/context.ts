@@ -31,15 +31,11 @@ const proseRules: Rule[] = [
 
 type ProviderScan = (text: string) => Promise<Detection[]>;
 
-export function detectContext(
-  text: string,
-  field: string | FieldContext = rootField,
-  provider?: ProviderScan,
-) {
-  return inspect(text, typeof field === "string" ? [field] : field, 0, provider);
+export function detectContext(text: string, field: FieldContext, provider: ProviderScan) {
+  return inspect(text, field, 0, provider);
 }
 
-export async function detectBlocks(blocks: string[], provider?: ProviderScan) {
+export async function detectBlocks(blocks: string[], provider: ProviderScan) {
   return projectBlocks(blocks, await inspect(blocks.join("\n"), rootField, 0, provider));
 }
 
@@ -47,13 +43,13 @@ async function inspect(
   text: string,
   field: FieldContext,
   depth: number,
-  provider?: ProviderScan,
+  provider: ProviderScan,
 ): Promise<Detection[]> {
   if (!text) return [];
   const labelled = fieldDetections(text, field);
   if (depth > nestingLimit)
     return [...labelled, { kind: "uninspectable", start: 0, end: text.length }];
-  const provided = depth && provider ? await provider(text) : [];
+  const provided = depth ? await provider(text) : [];
   const scan: Scan = {
     text: (value, member) => inspect(value, member, depth + 1, provider),
     number: fieldDetections,

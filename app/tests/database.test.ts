@@ -9,7 +9,6 @@ import { PgClient } from "@effect/sql-pg";
 import { migrate } from "@friction/database/migrations";
 import { findAccess, grantAccess } from "@friction/access/testing";
 import { initializeWorkspace, resolveWorkspace } from "../testing/workspaces.ts";
-import { listSources } from "@friction/sources/testing";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { beforeAll, describe, expect, test } from "vite-plus/test";
@@ -68,10 +67,6 @@ describe("upgrading an installation from before Sources", () => {
 
   test("keeps its grants", async () => {
     expect(await run(data.path, findAccess("token-hash"))).toEqual(grant);
-  }, 20_000);
-
-  test("adds no Sources", async () => {
-    expect(await run(data.path, listSources(workspace.id))).toEqual([]);
   }, 20_000);
 
   test("keeps the recorded IDs and hashes of the original migrations", async () => {

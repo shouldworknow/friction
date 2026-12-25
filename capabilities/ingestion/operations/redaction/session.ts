@@ -1,4 +1,4 @@
-import { redactSpans, type Detection } from "../../core/redaction/engine.ts";
+import { redactSpans, type Detection, type Redaction } from "../../core/redaction/engine.ts";
 import { detectBlocks, detectContext } from "./context.ts";
 import type { DisclosureCheck } from "./disclosure.ts";
 import { propagate } from "./propagation.ts";
@@ -8,7 +8,6 @@ import { fieldDetections } from "./rules/fields.ts";
 export const redactionVersion = "15";
 
 export type Detect = (text: string) => Promise<Detection[]>;
-type Redaction = ReturnType<typeof redactSpans>["redactions"][number];
 type Located<T> = T & { at: string; keyIndex?: number };
 
 export async function redactSession(

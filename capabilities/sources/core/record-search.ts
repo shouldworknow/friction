@@ -2,11 +2,11 @@ import { excerptAround } from "./characters.ts";
 import { jsonPassages, jsonString, type Passage } from "./json-passages.ts";
 import { matchRecord, type RedactedRecord } from "./source.ts";
 
-type Interaction = { server: string; tool: string };
+type Interaction = { readonly server: string; readonly tool: string };
 type Hit = {
-  field: "content" | "server" | "tool";
-  excerpt: string;
-  contentOffset?: number;
+  readonly field: "content" | "server" | "tool";
+  readonly excerpt: string;
+  readonly contentOffset?: number;
 };
 
 export function searchRecord(needle: string, record: RedactedRecord, interaction?: Interaction) {

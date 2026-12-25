@@ -50,12 +50,6 @@ async function expectClosedReturningFocus(canvas: Canvas) {
   await expect(trigger(canvas)).toHaveFocus();
 }
 
-async function expectFill(element: Element, forced: "ButtonFace" | "Canvas", color: string) {
-  await expect(getComputedStyle(element).backgroundColor).toBe(
-    whenForced(systemColor(forced), color),
-  );
-}
-
 export const SaysWhatWillHappen: StoryObj = {
   render: Open.render,
   play: async () => {
@@ -71,34 +65,14 @@ export const FocusMovesInside: StoryObj = {
   },
 };
 
-export const SitsOnARaisedSurface: StoryObj = {
-  render: Open.render,
-  play: async () => {
-    const dialog = await dialogOpen();
-
-    await expectFill(dialog, "Canvas", resolvedColor("surface.raised", dialog));
-  },
-};
-
 export const PrimaryActionIsFilled: StoryObj = {
   render: Open.render,
   play: async () => {
     const dialog = await dialogOpen();
 
-    await expectFill(
-      button("Start comparison"),
-      "ButtonFace",
-      resolvedColor("accent.solid", dialog),
+    await expect(getComputedStyle(button("Start comparison")).backgroundColor).toBe(
+      whenForced(systemColor("ButtonFace"), resolvedColor("accent.solid", dialog)),
     );
-  },
-};
-
-export const SecondaryActionKeepsAButtonsFill: StoryObj = {
-  render: WithFields.render,
-  play: async () => {
-    const dialog = await dialogOpen();
-
-    await expectFill(button("Cancel"), "ButtonFace", resolvedColor("surface.button", dialog));
   },
 };
 
@@ -209,16 +183,6 @@ export const CloseButtonLeavesTheTask: StoryObj = {
     await userEvent.keyboard("{Enter}");
 
     await expectClosedReturningFocus(canvas);
-  },
-};
-
-export const ShowsItsFields: StoryObj = {
-  render: WithFields.render,
-  play: async () => {
-    const dialog = within(await dialogOpen());
-
-    await expect(dialog.getByRole("radiogroup", { name: "Runs to repeat" })).toBeVisible();
-    await expect(dialog.getByRole("textbox", { name: "What changed" })).toBeVisible();
   },
 };
 

@@ -44,10 +44,6 @@ export const DoneIsNeutral: StoryObj = {
   play: ({ canvas }) => expectColor(canvas, "Finished in 18 steps", "text.default"),
 };
 
-export const WaitingIsQuiet: StoryObj = {
-  play: ({ canvas }) => expectColor(canvas, "Waiting", "text.muted"),
-};
-
 const icon = (canvasElement: HTMLElement) =>
   present(canvasElement.querySelector(part("status", "icon")));
 

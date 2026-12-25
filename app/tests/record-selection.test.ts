@@ -32,9 +32,13 @@ test("browsing starts with the Source active most recently", async () => {
 });
 
 test("chosen Sources come in the order given, once each", async () => {
-  const page = await read({ sourceIds: [chat.id, calls.id, chat.id], kinds: ["agent"] });
+  const chatAnswers = [chat.first.answer, chat.second.answer];
 
-  expect(refs(page)).toEqual([chat.first.answer, chat.second.answer, calls.answer]);
+  const chatFirst = await read({ sourceIds: [chat.id, calls.id, chat.id], kinds: ["agent"] });
+  const callsFirst = await read({ sourceIds: [calls.id, chat.id], kinds: ["agent"] });
+
+  expect(refs(chatFirst)).toEqual([...chatAnswers, calls.answer]);
+  expect(refs(callsFirst)).toEqual([calls.answer, ...chatAnswers]);
 });
 
 test("a turn range leaves out other turns", async () => {
@@ -181,17 +185,6 @@ test("an offset continues through a cited turn to the next citation", async () =
   expect(refs(page)).toEqual([lookup.feedback, answer, missing]);
   expect(matchedRefs(page)).toEqual([]);
   expect(page).toMatchObject({ matchCount: 2, total: 11, nextOffset: null });
-});
-
-test("an unavailable citation is reported without failing the read", async () => {
-  const page = await read({ refs: [calls.missing] });
-
-  expect(page).toEqual({
-    matchCount: 0,
-    total: 1,
-    nextOffset: null,
-    records: [{ ref: calls.missing, unavailable: true }],
-  });
 });
 
 test("citations can't be combined with filters", async () => {

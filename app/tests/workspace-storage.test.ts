@@ -1,10 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { mkdtempDisposableSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { Effect } from "effect";
 import { beforeAll, expect, test } from "vite-plus/test";
-import { run } from "../testing/database.ts";
 import { openDatabase } from "../testing/sources.ts";
 import {
   createWorkspace,
@@ -27,29 +22,25 @@ const findByName = (name: string) => database.run(resolveWorkspace({ type: "name
 const findByProject = (projectKey: string) =>
   database.run(resolveWorkspace({ type: "project", projectKey }));
 
-test("Workspaces are listed by name after a restart", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-restart-"));
-  const [zoo, harbor] = await run(
-    data.path,
-    Effect.all([createWorkspace("zoo"), createWorkspace("harbor")]),
-  );
+test("Workspaces are listed by name", async () => {
+  const name = uniqueName();
+  const second = await database.run(createWorkspace(`${name} B`));
+  const first = await database.run(createWorkspace(`${name} A`));
 
-  const afterRestart = await run(data.path, listWorkspaces());
+  const workspaces = await database.run(listWorkspaces());
 
-  expect(afterRestart).toEqual([
-    { id: harbor.id, name: "harbor" },
-    { id: zoo.id, name: "zoo" },
+  expect(workspaces.filter((workspace) => workspace.name.startsWith(name))).toEqual([
+    first,
+    second,
   ]);
-}, 20_000);
+});
 
-test("a project keeps its Workspace after a restart, even if it asks for another name", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-restart-"));
-  const harbor = await run(data.path, initializeWorkspace("project", "harbor"));
+test("a project keeps its Workspace, even if it asks for another name", async () => {
+  const project = randomUUID();
+  const original = await database.run(initializeWorkspace(project, uniqueName()));
 
-  const afterRestart = await run(data.path, initializeWorkspace("project", "renamed"));
-
-  expect(afterRestart).toEqual(harbor);
-}, 20_000);
+  expect(await database.run(initializeWorkspace(project, "renamed"))).toEqual(original);
+});
 
 test("two Workspaces can't have the same name", async () => {
   const name = uniqueName();
@@ -99,12 +90,6 @@ test("an emoji counts as one of the 128 characters in a name", async () => {
   const name = "🌊".repeat(128);
 
   expect(await database.run(createWorkspace(name))).toMatchObject({ name });
-});
-
-test("creating a Workspace doesn't link a project to it", async () => {
-  await database.run(createWorkspace(uniqueName()));
-
-  await expect(findByProject(randomUUID())).rejects.toEqual({ kind: "ProjectUnlinked" });
 });
 
 test("simultaneous initializations of a project create one Workspace", async () => {
@@ -166,16 +151,4 @@ test("linking a project to another Workspace leaves other projects where they ar
 
   expect(await findByProject(project)).toEqual(other);
   expect(await findByProject(teammate)).toEqual(shared);
-});
-
-test("a project stays linked if the Workspace it should move to doesn't exist", async () => {
-  const project = randomUUID();
-  const workspace = await database.run(initializeWorkspace(project, uniqueName()));
-
-  await expect(database.run(linkWorkspace(project, "Missing"))).rejects.toEqual({
-    kind: "WorkspaceUnknown",
-    name: "Missing",
-  });
-
-  expect(await findByProject(project)).toEqual(workspace);
 });

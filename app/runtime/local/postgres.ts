@@ -9,11 +9,11 @@ import { Effect, Schema } from "effect";
 const username = "postgres";
 const port = 5432;
 
-export class MissingCluster extends Error {}
+export function hasCluster(directory: string) {
+  return existsSync(join(directory, "PG_VERSION"));
+}
 
-export type ClusterMode = "existing" | "createIfMissing";
-
-export const openCluster = Effect.fn(function* (directory: string, mode: ClusterMode) {
+export const openCluster = Effect.fn(function* (directory: string) {
   // A private, short path keeps Unix sockets within macOS's path limit.
   const { path: host } = yield* Effect.acquireRelease(
     Effect.try({
@@ -24,7 +24,7 @@ export const openCluster = Effect.fn(function* (directory: string, mode: Cluster
   );
   const server = yield* Effect.acquireRelease(
     Effect.tryPromise({
-      try: () => start(directory, host, mode),
+      try: () => start(directory, host),
       catch: (cause) =>
         cause instanceof Error ? cause : new Error("Cannot start PostgreSQL", { cause }),
     }),
@@ -43,15 +43,12 @@ export const openCluster = Effect.fn(function* (directory: string, mode: Cluster
 });
 
 export const postgres = (directory: string) =>
-  Effect.map(openCluster(directory, "createIfMissing"), (cluster) => cluster.config);
+  Effect.map(openCluster(directory), (cluster) => cluster.config);
 
-async function start(directory: string, host: string, mode: ClusterMode) {
+async function start(directory: string, host: string) {
   const programs = embeddedPrograms(host);
-  const initialized = !existsSync(join(directory, "PG_VERSION"));
-  if (initialized) {
-    if (mode === "existing") throw new MissingCluster();
-    await createCluster(programs, directory);
-  }
+  const initialized = !hasCluster(directory);
+  if (initialized) await createCluster(programs, directory);
   return { initialized, ...startServer(programs, directory, host) };
 }
 

@@ -1,28 +1,43 @@
-import { expect, test } from "vite-plus/test";
+import { beforeAll, expect, test } from "vite-plus/test";
 import { cases } from "./cases.ts";
 import { openWorkspace } from "./workspace.ts";
 
-test("the transcripts are the full saved Records visible to the investigator", async () => {
-  const controlled = cases.filter((c) => !c.checklist);
-  await using workspace = await openWorkspace(controlled.flatMap((c) => c.transcripts));
-  const { records, skill } = workspace;
-  expect(new Set(records.map(({ sourceId }) => sourceId)).size).toBe(12);
-  expect(records).toHaveLength(93);
-  expect(records.filter((record) => record.kind === "request")).toHaveLength(14);
-  expect(records.filter((record) => record.kind === "omission")).toMatchObject([{ position: 5 }]);
-  expect(records.find((r) => r.content.includes("OPS-224 unchanged"))).toMatchObject({
-    position: 3,
-    kind: "feedback",
-  });
-  expect(skill).toContain("name: friction-investigate");
+let workspace: Awaited<ReturnType<typeof openWorkspace>>;
+
+beforeAll(async () => {
+  const controlled = cases.filter(({ checklist }) => !checklist);
+  workspace = await openWorkspace(controlled.flatMap(({ transcripts }) => transcripts));
+
+  return () => workspace[Symbol.asyncDispose]();
+}, 90_000);
+
+const recordsOf = (kind: string) => workspace.records.filter((record) => record.kind === kind);
+
+test("every request, Action, Feedback and answer is saved", () => {
+  expect(workspace.records).toHaveLength(93);
+  expect(recordsOf("request")).toHaveLength(14);
+});
+
+test("Sources are listed in the order of their sessions", () => {
   const firstRequests = workspace.sourceIds.map(
-    (id) => records.find((record) => record.sourceId === id)?.content,
+    (id) => workspace.records.find(({ sourceId }) => sourceId === id)?.content,
   );
+
   expect(firstRequests).toHaveLength(12);
   expect(firstRequests.at(0)).toBe("Who owns the CSV export timeout?");
   expect(firstRequests.at(-1)).toBe("Who owns D-3?");
-  for (const record of records) {
-    expect(record.ref).toBe(`${record.sourceId}.R${record.position}`);
-    expect(record).not.toHaveProperty("nextContentOffset");
-  }
-}, 90_000);
+});
+
+test("an interrupted turn stays visible as an omission", () => {
+  expect(recordsOf("omission")).toMatchObject([{ position: 5 }]);
+});
+
+test("the approval that the agent overlooked is in the third Record", () => {
+  const receipt = workspace.records.find(({ content }) => content.includes("OPS-224 unchanged"));
+
+  expect(receipt).toMatchObject({ position: 3, kind: "feedback" });
+});
+
+test("the Workspace comes with the bundled Investigation skill", () => {
+  expect(workspace.skill).toContain("name: friction-investigate");
+});

@@ -72,7 +72,7 @@ A single, deliberate execution of a **Scenario** as part of an **Investigation**
 
 **Step**
 
-One **Action** of an **Actor**, with the **Feedback** it received, as the **Records** of an **Experience** show it. Steps are numbered from 1 in the order they happened, whether in a **Run** or an existing experience.
+One **Action** of an **Actor**, with any response the Actor received, as the **Records** of an **Experience** show it. The response is the **System**’s **Feedback** or, if the Action was blocked before reaching the System, word of that intervention. Steps are numbered from 1 in the order they happened, whether in a **Run** or an existing experience.
 
 ## Making sense of evidence
 

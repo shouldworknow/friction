@@ -11,6 +11,7 @@ import { loadingDelay } from "../loading/Loading.tsx";
 import {
   computedStyle,
   focusedControlStyle,
+  part,
   present,
   resolvedColor,
   settled,
@@ -469,7 +470,7 @@ export const MovingLeavesAnUnavailableButton: StoryObj = {
 };
 
 const placeholders = (canvasElement: HTMLElement) =>
-  canvasElement.querySelectorAll(".table__placeholder");
+  canvasElement.querySelectorAll(part("table", "placeholder"));
 
 export const LoadingShowsNothingAtFirst: StoryObj = {
   render: Loading.render,

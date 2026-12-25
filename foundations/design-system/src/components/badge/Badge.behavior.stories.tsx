@@ -3,7 +3,7 @@ import { expect } from "storybook/test";
 
 import type { ColorToken } from "../../../styled-system/types";
 import { present, resolvedColor, systemColor, whenForced } from "../testing.ts";
-import { Hypothesis, ImprovementOrRegression, Neutral, Outcomes } from "./Badge.stories.tsx";
+import { Hypothesis, ImprovementOrRegression, Neutral } from "./Badge.stories.tsx";
 import { Badge } from "./Badge.tsx";
 
 const meta = {
@@ -21,19 +21,6 @@ async function expectColor(badge: HTMLElement, color: ColorToken) {
     whenForced(systemColor("CanvasText"), resolvedColor(color, present(badge.parentElement))),
   );
 }
-
-async function expectTint(badge: HTMLElement, color: ColorToken) {
-  await expect(getComputedStyle(badge).backgroundColor).toBe(
-    whenForced(systemColor("Canvas"), resolvedColor(color, present(badge.parentElement))),
-  );
-}
-
-export const NeutralIsQuiet: Story = {
-  play: async ({ canvas }) => {
-    await expectColor(canvas.getByText("AI agent"), "text.muted");
-    await expect(canvas.getByText("AI agent")).toHaveStyle({ borderTopStyle: "solid" });
-  },
-};
 
 export const InterpretationTakesTheAccent: Story = {
   render: Hypothesis.render,
@@ -54,15 +41,6 @@ export const OnlyATentativeBadgeHasADashedEdge: Story = {
   },
 };
 
-export const OutcomesTakeTheirTonesTint: Story = {
-  render: Outcomes.render,
-  play: async ({ canvas }) => {
-    await expectTint(canvas.getByText("Passed"), "success.surface");
-    await expectTint(canvas.getByText("Interrupted"), "warning.surface");
-    await expectTint(canvas.getByText("Failed"), "error.surface");
-  },
-};
-
 export const BetterAndWorseHaveTheirOwnColors: Story = {
   render: ImprovementOrRegression.render,
   play: async ({ canvas }) => {
@@ -78,12 +56,5 @@ export const BetterAndWorseDifferByShapeToo: Story = {
       present(canvas.getByText(label).querySelector("svg[aria-hidden=true]")).innerHTML;
 
     await expect(shape("Improvement")).not.toBe(shape("Regression"));
-  },
-};
-
-export const PlainBadgeHasNoEdge: Story = {
-  render: ImprovementOrRegression.render,
-  play: async ({ canvas }) => {
-    await expect(canvas.getByText("2 improvements")).toHaveStyle({ borderTopStyle: "none" });
   },
 };

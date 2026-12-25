@@ -36,7 +36,6 @@ interface Place {
   row: number;
   cell: number;
   within: number;
-  body: HTMLTableSectionElement;
 }
 
 function focusRow({ rows, cell, within }: Place, index: number): boolean {
@@ -105,7 +104,7 @@ function placeOf(body: HTMLTableSectionElement, target: HTMLElement): Place | un
   const cell = target.closest("td, th");
   if (row === -1 || !(cell instanceof HTMLTableCellElement)) return undefined;
   const within = Math.max(0, controlsIn(cell).indexOf(target));
-  return { rows, row, cell: cell.cellIndex, within, body };
+  return { rows, row, cell: cell.cellIndex, within };
 }
 
 /** Moves through the rows, and selects them, as a key press asks. */

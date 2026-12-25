@@ -1,8 +1,8 @@
 import type { InstallationAuthorization } from "@friction/access";
 import { resolveWorkspace, type WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
-import { CodexSelectionError, type CodexSelection } from "../integrations/codex-selection.ts";
-import { prepareCodexImport, CodexSourceError } from "./codex/index.ts";
+import type { CodexSelection } from "../integrations/codex-selection.ts";
+import { prepareCodexImport } from "./codex/index.ts";
 import { credentialScanner, DisclosureCheck } from "./redaction/index.ts";
 import { authorizeReview, openImportReviews, type AuthorizeImport } from "./reviews.ts";
 
@@ -21,11 +21,8 @@ export const openCodexImports = Effect.fn(function* () {
     using disclosure = new DisclosureCheck();
     const projected = yield* Effect.tryPromise({
       try: () => prepareCodexImport(transcript, scanner.detect, disclosure),
-      catch: (error) =>
-        error instanceof CodexSelectionError || error instanceof CodexSourceError
-          ? error.message
-          : "Cannot prepare this Codex session.",
-    });
+      catch: () => "Cannot prepare this Codex session.",
+    }).pipe(Effect.flatMap(Effect.fromResult));
     const review = yield* reviews.prepare(
       permission,
       selection,

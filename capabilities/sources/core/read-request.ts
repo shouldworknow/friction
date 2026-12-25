@@ -31,10 +31,18 @@ export type ReadFilter = typeof ReadFilter.Type;
 export type Range = typeof range.Type;
 export type Criteria = typeof Criteria.Type;
 export type Context = NonNullable<ReadFilter["context"]>;
-type Shown = { context: Context; view: NonNullable<ReadFilter["view"]>; offset: number };
+type Shown = {
+  readonly context: Context;
+  readonly view: NonNullable<ReadFilter["view"]>;
+  readonly offset: number;
+};
 
-export type Browsing = Shown & { type: "browse"; criteria: Criteria };
-export type Citing = Shown & { type: "cite"; citations: Citation[]; contentOffset: number };
+export type Browsing = Shown & { readonly type: "browse"; readonly criteria: Criteria };
+export type Citing = Shown & {
+  readonly type: "cite";
+  readonly citations: readonly Citation[];
+  readonly contentOffset: number;
+};
 
 export function parseRequest(filter: ReadFilter): Result.Result<Browsing | Citing, string> {
   const { refs, contentOffset, ...browsing } = filter;

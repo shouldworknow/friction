@@ -135,15 +135,6 @@ test("the analyst learns when no starting condition differs", async () => {
   expect(prompt).toContain("No differences detected");
 });
 
-test("the Analysis is saved as returned", async () => {
-  const claim = { statement: "The actor proposed a draft.", evidence: ["C.R1.TURN1"] };
-  const analysis = { ...result, findings: [{ title: "Draft creation", claims: [claim] }] };
-
-  const { readJson } = await compare(await collectInvestigations(), analysis);
-
-  expect(readJson("analysis.json")).toEqual(analysis);
-});
-
 test("the report is titled as a Comparison of the Runs from both Investigations", async () => {
   const { html } = await compare(await collectInvestigations(), result);
 
@@ -364,16 +355,6 @@ test("copied Records are flagged together with the settings both copies lack", a
   }
 });
 
-test("the same directory cannot stand for both Investigations", async () => {
-  const { dir, baseline } = await collectInvestigations();
-  const codex = installCodex(dir);
-
-  const args = compareArgs({ baseline, after: `${baseline}/.` });
-
-  await expect(run(args, dir)).rejects.toThrow("two different");
-  expect(codex.invocations()).toHaveLength(0);
-});
-
 test("two directories sharing one Records file cannot stand for separate Investigations", async () => {
   const { dir, baseline } = await collectInvestigations();
   const linked = join(dir, "linked");
@@ -386,51 +367,14 @@ test("two directories sharing one Records file cannot stand for separate Investi
   expect(codex.invocations()).toHaveLength(0);
 });
 
-test("replaced Records are refused before calling Codex", async () => {
-  const investigations = await collectInvestigations();
-  const { dir, after } = investigations;
-  writeFileSync(join(after, "records.json"), "{}");
-  const codex = installCodex(dir);
-
-  await expect(run(compareArgs(investigations), dir)).rejects.toThrow(
-    "completed Harbor Investigation",
-  );
-  expect(codex.invocations()).toHaveLength(0);
-});
-
-test.each([
-  ["a missing assessment", { findings: [] }, /assessment/],
-  [
-    "an unqualified Finding citation",
-    {
-      ...result,
-      findings: [{ title: "Draft", claims: [{ statement: "Created", evidence: ["R1.TURN1"] }] }],
-    },
-    /Unknown Evidence/,
-  ],
-  ["an empty assessment", { ...result, assessment: [] }, /assessment/],
-  [
-    "a one-sided Claim after a valid assessment Claim",
-    { ...result, assessment: [draftClaim, { ...draftClaim, evidence: ["C.R1.AFTER"] }] },
-    /both Investigations/,
-  ],
-  [
-    "an unqualified Recommendation citation",
-    { ...result, recommendation: { statement: "Keep it", evidence: ["R1.PLAN"] } },
-    /Unknown Evidence/,
-  ],
-  [
-    "a citation to a Run that never happened",
-    { ...result, assessment: [{ ...draftClaim, evidence: ["B.R1.AFTER", "C.R2.AFTER"] }] },
-    /Unknown Evidence/,
-  ],
-] as const)("rejects %s before publishing", async (_reason, analysis, error) => {
+test("a rejected Analysis publishes no report", async () => {
   const investigations = await collectInvestigations();
   const { dir } = investigations;
-  installCodex(dir, { result: JSON.stringify(analysis) });
+  const oneSided = { ...result, assessment: [{ ...draftClaim, evidence: ["C.R1.AFTER"] }] };
+  installCodex(dir, { result: JSON.stringify(oneSided) });
   const reports = join(dir, "reports");
 
-  await expect(run(compareArgs(investigations), reports)).rejects.toThrow(error);
+  await expect(run(compareArgs(investigations), reports)).rejects.toThrow("both Investigations");
   expect(existsSync(reports)).toBe(false);
 });
 

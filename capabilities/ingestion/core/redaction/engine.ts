@@ -4,11 +4,19 @@ type Confidence = "high" | "medium" | "low";
 export type Detection = Span & {
   readonly jsonDepth?: number;
   readonly jsonNumber?: true;
-} & ({ kind: "provider"; confidence: Confidence } | { kind: keyof typeof decisions });
+} & (
+    | { readonly kind: "provider"; readonly confidence: Confidence }
+    | { readonly kind: keyof typeof decisions }
+  );
 
 type Category = "credential" | "email" | "home" | "omission";
-type Decision = { category: Category; reason: string; possible?: true };
-type Redaction = Span & Decision;
+type Decision = {
+  readonly category: Category;
+  readonly reason: string;
+  readonly possible?: true;
+};
+export type Redaction = Span & Decision;
+type RedactedText = { readonly preview: string; readonly redactions: readonly Redaction[] };
 
 const decisions = {
   "possible-copy": {
@@ -49,7 +57,7 @@ function classifyProvider(confidence: Confidence): Decision | undefined {
   throw new Error("Unknown provider confidence");
 }
 
-export function redactSpans(text: string, detections: readonly Detection[]) {
+export function redactSpans(text: string, detections: readonly Detection[]): RedactedText {
   const redactions: Redaction[] = [];
   const preview: string[] = [];
   let maskedUpTo = 0;
@@ -62,7 +70,7 @@ export function redactSpans(text: string, detections: readonly Detection[]) {
   return { preview: preview.join(""), redactions };
 }
 
-type Match = Detection & { decision: Decision };
+type Match = Detection & { readonly decision: Decision };
 type Mask = { start: number; end: number; matches: Match[] };
 
 function classifyAll(text: string, detections: readonly Detection[]) {
@@ -84,7 +92,7 @@ function isBoundary(text: string, offset: number) {
 }
 
 /** Joins matches that overlap under one mask. Matches that only touch are separate values. */
-function planMasks(matches: Match[]) {
+function planMasks(matches: readonly Match[]) {
   const masks: Mask[] = [];
   for (const match of matches.toSorted(byPosition)) {
     const mask = masks.at(-1);
@@ -104,7 +112,7 @@ function byPosition(a: Match, b: Match) {
 
 const marker = "[REDACTED]";
 
-function replacement(matches: Match[]) {
+function replacement(matches: readonly Match[]) {
   if (matches.some(({ decision }) => decision.category === "omission")) return "[OMITTED]";
   const number = matches.find((match) => match.jsonNumber);
   return number ? quoteInJson(marker, number.jsonDepth ?? 0) : marker;

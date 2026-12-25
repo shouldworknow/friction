@@ -59,6 +59,13 @@ test("restricted capability exports cannot be published under another name", () 
   }
 });
 
+test("a restricted export belongs to one capability", () => {
+  const manifest = { exports: { "./changes": "./operations/changes.ts" } };
+  expect(() => checkPackageExports(manifest, "capabilities/access/package.json")).toThrow(
+    /Invalid export/,
+  );
+});
+
 test("Workspaces cannot publish the former Source and Record entry points", () => {
   for (const name of ["sources", "records"]) {
     const manifest = { exports: { [`./${name}`]: `./${name}.ts` } };

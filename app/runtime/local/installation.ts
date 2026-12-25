@@ -4,7 +4,7 @@ import { Migrator, SqlClient } from "effect/sql";
 import { migrateDatabase } from "../../database/migrate.ts";
 import { createDeveloperCredential, prepareDirectory } from "./credentials.ts";
 import { environmentFor, type Environment } from "./environment.ts";
-import { MissingCluster, openCluster, type ClusterMode } from "./postgres.ts";
+import { hasCluster, openCluster } from "./postgres.ts";
 
 const recordEnvironment = Effect.fn(
   function* (environment: Environment) {
@@ -41,12 +41,11 @@ const verifyEnvironment = Effect.fn(function* (expected: Environment) {
     yield* Effect.fail("This data directory belongs to a different environment.");
 });
 
-const openDatabase = Effect.fn(function* (directory: string, mode: ClusterMode) {
-  const cluster = yield* openCluster(directory, mode).pipe(
-    Effect.mapError((error) =>
-      error instanceof MissingCluster
-        ? "Found developer.token but the database is missing. Restore the original postgres/ directory or select a fresh data directory."
-        : "Cannot start PostgreSQL. Check the data directory and whether Friction is already running.",
+const openDatabase = Effect.fn(function* (directory: string) {
+  const cluster = yield* openCluster(directory).pipe(
+    Effect.mapError(
+      () =>
+        "Cannot start PostgreSQL. Check the data directory and whether Friction is already running.",
     ),
   );
   return { ...cluster, database: yield* Layer.build(PgClient.layer(cluster.config)) };
@@ -63,10 +62,12 @@ const migrate = migrateDatabase.pipe(
 export const openInstallation = Effect.fn(function* (directory: string, dev: boolean) {
   const environment = environmentFor(dev);
   const savedSecret = yield* prepareDirectory(directory, dev);
-  const { database, initialized, stopped } = yield* openDatabase(
-    directory,
-    savedSecret ? "existing" : "createIfMissing",
-  );
+  // A saved credential belongs to its database. A new database cannot take that one's place.
+  if (savedSecret && !hasCluster(directory))
+    return yield* Effect.fail(
+      "Found developer.token but the database is missing. Restore the original postgres/ directory or select a fresh data directory.",
+    );
+  const { database, initialized, stopped } = yield* openDatabase(directory);
 
   // An existing database without a recorded environment isn't ours to claim.
   if (initialized) yield* Effect.provide(recordEnvironment(environment), database);

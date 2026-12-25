@@ -53,6 +53,7 @@ test("Codex doesn't inherit unrelated environment variables", async () => {
 test("the prompt explains the Analysis and leaves the Records in their file", async () => {
   const { prompt } = await invokeCodex();
 
+  expect(prompt).toContain(input.brief);
   expect(prompt).toContain(input.goal);
   expect(prompt).toContain(input.recordGuide);
   expect(prompt).toContain("records.json");
@@ -89,3 +90,18 @@ test.each(failedTurns)(
     expect(codex.workspaceExists()).toBe(false);
   },
 );
+
+test("an Analysis from another analyst's loop is validated against the same Records", async () => {
+  const cited = analysisCiting("reply", "The system confirmed the save.");
+  const unknown = analysisCiting("unknown", "Unverifiable claim.");
+
+  const { analysis, trace } = await analyze(input, () =>
+    Promise.resolve({ candidate: cited, events: [completed] }),
+  );
+
+  expect(analysis).toEqual(cited);
+  expect(trace.events).toEqual([completed]);
+  await expect(
+    analyze(input, () => Promise.resolve({ candidate: unknown, events: [] })),
+  ).rejects.toThrow(/^Unknown Evidence reference: unknown$/);
+});

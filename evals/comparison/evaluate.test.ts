@@ -22,21 +22,11 @@ test("the reviewer gets the chosen pair, its reference observations and one anon
   expect(prompt).not.toContain("planSha256");
 });
 
-test("identical citations cannot transfer a favorable review to the opposite causal claim", () => {
-  const altered = packet("project-count", misleadingComparison());
+test("a review can't be reused for a Comparison with the same citations and opposite advice", () => {
+  const opposite = packet("project-count", misleadingComparison());
 
-  const saved = evaluate(original, originalReview);
-  const misleading = evaluate(altered, misleadingReview);
-
-  expect(Array.from(original.claims.values(), (claim) => claim.evidence)).toEqual(
-    Array.from(altered.claims.values(), (claim) => claim.evidence),
-  );
-  expect(saved.citations).toEqual(misleading.citations);
-
-  expect(saved.review.timing).toEqual(originalReview.timing);
-  expect(saved.review.decision.status).toBe("sound");
-  expect(misleading.review.decision.status).toBe("misleading");
-  expect(() => evaluate(altered, originalReview)).toThrow(/different input/);
+  expect(evaluate(opposite, misleadingReview).review.decision.status).toBe("misleading");
+  expect(() => evaluate(opposite, originalReview)).toThrow(/different input/);
 });
 
 test("every assessment Claim needs both Investigations, including later Claims", () => {

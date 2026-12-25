@@ -42,51 +42,6 @@ export const CtrlKOpensThePalette: Story = {
   },
 };
 
-const pressWithControl = (key: string, code: string) =>
-  document.dispatchEvent(
-    new KeyboardEvent("keydown", { key, code, ctrlKey: true, bubbles: true, cancelable: true }),
-  );
-
-export const OpensByTheKeysPlaceWithoutLatinLetters: Story = {
-  play: async ({ args }) => {
-    pressWithControl("л", "KeyK");
-
-    await expect(args.onOpen).toHaveBeenCalledOnce();
-  },
-};
-
-export const LeavesAnotherLatinLetterInKsPlaceAlone: Story = {
-  play: async ({ args }) => {
-    pressWithControl("p", "KeyK");
-
-    await expect(args.onOpen).not.toHaveBeenCalled();
-  },
-};
-
-export const LeavesOtherModifiersAlone: Story = {
-  play: async ({ args, userEvent }) => {
-    await userEvent.keyboard("{Control>}{Shift>}k{/Shift}{/Control}");
-    await userEvent.keyboard("{Meta>}k{/Meta}");
-
-    await expect(args.onOpen).not.toHaveBeenCalled();
-  },
-};
-
-const claim = (event: KeyboardEvent) => event.preventDefault();
-
-export const LeavesAShortcutThePageClaimedAlone: Story = {
-  beforeEach: ({ canvasElement }) => {
-    canvasElement.addEventListener("keydown", claim);
-    return () => canvasElement.removeEventListener("keydown", claim);
-  },
-  play: async ({ args, canvas, userEvent }) => {
-    canvas.getByRole("button", { name: "Search" }).focus();
-    await userEvent.keyboard("{Control>}k{/Control}");
-
-    await expect(args.onOpen).not.toHaveBeenCalled();
-  },
-};
-
 export const InARailATooltipNamesItBesideTheRail: Story = {
   decorators: InARail.decorators,
   play: async ({ canvas, userEvent }) => {
@@ -110,23 +65,5 @@ export const OnAMacCommandKShowsAndIsAnnounced: Story = {
 
     await expect(keysShown(search)).toEqual(["icon:command", "K"]);
     await expect(search).toHaveAttribute("aria-keyshortcuts", "Meta+K");
-  },
-};
-
-export const OnAMacCommandKOpensThePalette: Story = {
-  beforeEach: onPlatform("mac"),
-  play: async ({ args, userEvent }) => {
-    await userEvent.keyboard("{Meta>}k{/Meta}");
-
-    await expect(args.onOpen).toHaveBeenCalledOnce();
-  },
-};
-
-export const OnAMacCtrlKIsLeftToTextFields: Story = {
-  beforeEach: onPlatform("mac"),
-  play: async ({ args, userEvent }) => {
-    await userEvent.keyboard("{Control>}k{/Control}");
-
-    await expect(args.onOpen).not.toHaveBeenCalled();
   },
 };

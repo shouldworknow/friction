@@ -3,10 +3,10 @@ import { summarizeJson } from "./json-summary.ts";
 import { matchRecord, type RedactedRecord } from "./source.ts";
 
 type Presentation = {
-  content: string;
-  shortened?: true;
-  contentOffset?: number;
-  nextContentOffset?: number;
+  readonly content: string;
+  readonly shortened?: true;
+  readonly contentOffset?: number;
+  readonly nextContentOffset?: number;
 };
 
 const retained = (record: RedactedRecord) =>

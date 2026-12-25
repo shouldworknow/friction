@@ -1,11 +1,8 @@
-import { execFile } from "node:child_process";
 import { mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { Schema } from "effect";
-
-const execute = promisify(execFile);
+import { runAnalystProcess } from "./analyst-process.ts";
 
 const schemaFile = "analysis.schema.json";
 const resultFile = "analysis.json";
@@ -25,37 +22,11 @@ const args = [
   "-",
 ];
 
-// execFile embeds stderr in the message, which can include Record contents.
-function processFailure(error: unknown, killed: boolean) {
-  const code = error instanceof Error && "code" in error ? error.code : undefined;
-  if (code === "ENOENT") return new Error("Install Codex CLI to generate an analysis.");
-  if (code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") {
-    return new Error("Codex analysis exceeded the output limit.");
-  }
+const codex = { command: "codex", name: "Codex", product: "Codex CLI" };
 
-  const reason = killed ? "timed out or interrupted" : `exit ${String(code)}`;
-  return new Error(`Codex analysis failed (${reason})`);
-}
-
-async function invokeCodex(cwd: string, prompt: string) {
+function invokeCodex(cwd: string, prompt: string) {
   const { HOME, PATH, TMPDIR, CODEX_HOME } = process.env;
-  const command = execute("codex", args, {
-    cwd,
-    env: { HOME, PATH, TMPDIR, CODEX_HOME },
-    encoding: "utf8",
-    timeout: 6 * 60_000,
-    killSignal: "SIGKILL",
-    maxBuffer: 16 * 1024 * 1024,
-  });
-
-  command.child.stdin?.on("error", () => command.child.kill()).end(prompt);
-
-  try {
-    const { stdout } = await command;
-    return stdout;
-  } catch (error) {
-    throw processFailure(error, command.child.killed);
-  }
+  return runAnalystProcess(codex, { args, cwd, env: { HOME, PATH, TMPDIR, CODEX_HOME }, prompt });
 }
 
 const completed = Schema.is(Schema.Struct({ type: Schema.Literal("turn.completed") }));

@@ -61,6 +61,7 @@ test("only successful reads count as using the grant", async () => {
   const id = await workspace.importSession(transcript("First request"));
 
   await workspace.refusal({ refs: ["missing"] });
+  await workspace.listRefusal({ from: "yesterday" });
   expect(await workspace.accessStatus()).toContain("Never");
 
   await workspace.readRecords({ refs: [`${id}.R9`] });

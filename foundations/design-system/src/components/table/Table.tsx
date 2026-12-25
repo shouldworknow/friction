@@ -304,21 +304,28 @@ function Cell({ align = "start", numeric, children }: TableDataProps) {
  */
 function Loading({ label, columns, rows = 5 }: TableLoadingProps) {
   const shown = useNoticeable();
-  return Array.from({ length: shown ? rows : 1 }, (_, row) => (
-    <tr key={row} className={shown ? styles.row : undefined}>
-      {Array.from({ length: shown ? columns : 1 }, (__, column) => (
-        <td
-          key={column}
-          colSpan={shown ? undefined : columns}
-          className={shown ? tableCell({ kind: "data" }) : styles.status}
-        >
-          {/* Assistive technologies announce only text added to a status that's already there. */}
-          {row === 0 && column === 0 && (
-            <span role="status" className={styles.status}>
-              {shown && label}
-            </span>
-          )}
-          {shown && <span aria-hidden className={styles.placeholder} />}
+  // Assistive technologies announce only text added to a status that's already there, so it keeps
+  // its row and cell, by their keys, once the rest shows.
+  const status = (
+    <span role="status" className={styles.status}>
+      {shown && label}
+    </span>
+  );
+  if (!shown) {
+    return (
+      <tr key={0}>
+        <td key={0} colSpan={columns} className={styles.status}>
+          {status}
+        </td>
+      </tr>
+    );
+  }
+  return Array.from({ length: rows }, (_, row) => (
+    <tr key={row} className={styles.row}>
+      {Array.from({ length: columns }, (__, column) => (
+        <td key={column} className={tableCell({ kind: "data" })}>
+          {row === 0 && column === 0 && status}
+          <span aria-hidden className={styles.placeholder} />
         </td>
       ))}
     </tr>

@@ -3,11 +3,11 @@ import { join } from "node:path";
 import { Schema } from "effect";
 import { expect, test } from "vite-plus/test";
 import { claude } from "./claude.ts";
-import { conditions, request } from "./investigator.ts";
+import { conditions, type Condition } from "./conditions.ts";
 
 const workspace = {
   url: "http://127.0.0.1:5555/mcp",
-  authorization: "Bearer private",
+  token: "private",
   sourceIds: ["src_a"],
   skill: "Investigate carefully.",
   records: [
@@ -15,68 +15,106 @@ const workspace = {
   ],
 } as const;
 
-function option(args: string[], name: string) {
+const evidenceDir = "/tmp/evidence";
+
+function option(condition: Condition, name: string) {
+  const args = claude.arguments(condition, workspace, evidenceDir);
   const index = args.indexOf(name);
   return index === -1 ? undefined : args[index + 1];
 }
 
-test("each condition gets only its own tools and no credential in the command", () => {
-  const calls = conditions.map((condition) =>
-    request(claude, condition, "How?", workspace, "/tmp/evidence"),
-  );
-
-  expect(calls.map((c) => option(c.args, "--tools"))).toEqual(["", "Bash,Read,Grep,Glob", "", ""]);
-  expect(calls.map((c) => option(c.args, "--allowed-tools"))).toEqual([
-    undefined,
-    "Bash",
-    "mcp__friction__list_sources,mcp__friction__read_records",
-    "mcp__friction__list_sources,mcp__friction__read_records",
+test("only the files condition gets built-in tools", () => {
+  expect(conditions.map((condition) => option(condition, "--tools"))).toEqual([
+    "",
+    "Bash,Read,Grep,Glob",
+    "",
+    "",
   ]);
-  expect(calls.map((c) => option(c.args, "--mcp-config")?.includes(workspace.url))).toEqual([
-    undefined,
-    undefined,
-    true,
-    true,
-  ]);
-  for (const { args, prompt } of calls) {
-    expect(args).toEqual(expect.arrayContaining(["--restricted", "--strict-mcp-config"]));
-    expect(option(args, "--permission-prompts")).toBe("none");
-    expect(prompt + args.join(" ")).not.toContain("private");
-  }
 });
 
-test("only the files condition gets a shell, sandboxed to read the evidence and nothing else", () => {
-  const settings = conditions.map((condition) =>
-    option(request(claude, condition, "How?", workspace, "/tmp/evidence").args, "--settings"),
-  );
+test.each(["mcp", "skill"] as const)(
+  "the %s condition can only read from Friction",
+  (condition) => {
+    expect(option(condition, "--mcp-config")).toContain(workspace.url);
+    expect(option(condition, "--allowed-tools")).toBe(
+      "mcp__friction__list_sources,mcp__friction__read_records",
+    );
+  },
+);
 
-  expect(settings.map((value) => value !== undefined)).toEqual([false, true, false, false]);
-  const { sandbox } = Schema.decodeUnknownSync(
-    Schema.fromJsonString(
-      Schema.Struct({
-        sandbox: Schema.Struct({
-          enabled: Schema.Boolean,
-          failIfUnavailable: Schema.Boolean,
-          allowUnsandboxedCommands: Schema.Boolean,
-          filesystem: Schema.Struct({
-            denyRead: Schema.Tuple([Schema.String]),
-            denyWrite: Schema.Array(Schema.String),
-          }),
-        }),
+test.each(["transcript", "files"] as const)(
+  "the %s condition has no connection to Friction",
+  (condition) => {
+    expect(claude.arguments(condition, workspace, evidenceDir).join(" ")).not.toContain("mcp__");
+    expect(option(condition, "--mcp-config")).toBeUndefined();
+  },
+);
+
+test("the transcript condition has no allowed tools", () => {
+  expect(option("transcript", "--allowed-tools")).toBeUndefined();
+});
+
+const Settings = Schema.fromJsonString(
+  Schema.Struct({
+    sandbox: Schema.Struct({
+      enabled: Schema.Boolean,
+      failIfUnavailable: Schema.Boolean,
+      allowUnsandboxedCommands: Schema.Boolean,
+      filesystem: Schema.Struct({
+        denyRead: Schema.Tuple([Schema.String]),
+        denyWrite: Schema.Array(Schema.String),
       }),
-    ),
-  )(settings[1]);
-  expect(sandbox).toMatchObject({
+    }),
+  }),
+);
+const filesSandbox = () =>
+  Schema.decodeUnknownSync(Settings)(option("files", "--settings")).sandbox;
+
+test("the files condition runs any command, but only inside a working sandbox", () => {
+  expect(option("files", "--allowed-tools")).toBe("Bash");
+  expect(filesSandbox()).toMatchObject({
     enabled: true,
     failIfUnavailable: true,
     allowUnsandboxedCommands: false,
   });
-  expect(sandbox.filesystem.denyWrite).toEqual(["/tmp/evidence"]);
-  // The repository holds the reviewer expectations for every case.
-  expect(import.meta.dirname.startsWith(sandbox.filesystem.denyRead[0])).toBe(true);
-  expect(existsSync(join(sandbox.filesystem.denyRead[0], "evals/investigation/cases.ts"))).toBe(
-    true,
+});
+
+test("the shell can't change the evidence", () => {
+  expect(filesSandbox().filesystem.denyWrite).toEqual([evidenceDir]);
+});
+
+test("the shell can't read the repository, which holds the reviewer expectations", () => {
+  const [hidden] = filesSandbox().filesystem.denyRead;
+
+  expect(import.meta.dirname.startsWith(hidden)).toBe(true);
+  expect(existsSync(join(hidden, "evals/investigation/cases.ts"))).toBe(true);
+});
+
+test.each(["transcript", "mcp", "skill"] as const)(
+  "the %s condition needs no sandbox",
+  (condition) => {
+    expect(option(condition, "--settings")).toBeUndefined();
+  },
+);
+
+test("Claude Code reads the credential from its environment", () => {
+  expect(option("mcp", "--mcp-config")).toContain("Bearer ${FRICTION_EVAL_TOKEN}");
+});
+
+test.each(conditions)("the %s condition keeps the credential out of the command", (condition) => {
+  expect(claude.arguments(condition, workspace, evidenceDir).join(" ")).not.toContain(
+    workspace.token,
   );
+});
+
+test.each(conditions)("the %s condition ignores the developer's own setup", (condition) => {
+  expect(claude.arguments(condition, workspace, evidenceDir)).toEqual(
+    expect.arrayContaining(["--restricted", "--strict-mcp-config", "--disable-slash-commands"]),
+  );
+});
+
+test.each(conditions)("the %s condition denies what would need permission", (condition) => {
+  expect(option(condition, "--permission-prompts")).toBe("none");
 });
 
 const use = (id: string, name: string, input: object) => ({

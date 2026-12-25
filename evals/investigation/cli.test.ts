@@ -1,35 +1,30 @@
 import {
   existsSync,
+  mkdirSync,
   mkdtempDisposableSync,
   readdirSync,
   readFileSync,
   writeFileSync,
 } from "node:fs";
-import { join } from "node:path";
 import { tmpdir } from "node:os";
-import { expect, test, vi, afterEach } from "vite-plus/test";
-import { Schema } from "effect";
+import { join } from "node:path";
+import { afterEach, beforeAll, describe, expect, test, vi } from "vite-plus/test";
+import { plan, runLive } from "./cli.ts";
 import { prepare } from "./review.ts";
-import { plan, run } from "./cli.ts";
+import { readCase, readResult } from "./results.ts";
 
-afterEach(() => vi.unstubAllEnvs());
-
-test("live spending needs an explicit bounded trial count and a valid selection", () => {
+test("a run makes no model calls unless asked to", () => {
   expect(plan([]).repeats).toBe(0);
-  expect(plan(["--live", "3"]).selection).toHaveLength(11);
-  expect(plan(["--live", "1", "--case", "later-correction"]).selection).toHaveLength(1);
-  for (const args of [
-    ["--live", "4"],
-    ["--live", "1", "--case", "unknown"],
-    ["--live"],
-    ["--live", "3", "extra"],
-    ["--investigator", "unknown"],
-    ["--limit", "0"],
-    ["--limit", "1.5"],
-    ["--limit", "soon"],
-  ]) {
-    expect(() => plan(args)).toThrow(Error);
-  }
+});
+
+test("a run covers all eleven cases by default", () => {
+  expect(plan(["--live", "3"])).toMatchObject({ repeats: 3, selection: { length: 11 } });
+});
+
+test("a run can cover a single case", () => {
+  const { selection } = plan(["--live", "1", "--case", "later-correction"]);
+
+  expect(selection.map(({ id }) => id)).toEqual(["later-correction"]);
 });
 
 test("Codex investigates unless Claude is selected", () => {
@@ -42,125 +37,224 @@ test("each trial has two minutes unless the run sets another limit", () => {
   expect(plan(["--limit", "300"]).limitMs).toBe(300_000);
 });
 
-const fakes = {
+test.each([
+  { problem: "more than three repetitions", args: ["--live", "4"] },
+  { problem: "a number that only starts with a valid digit", args: ["--live", "12"] },
+  { problem: "a number that only ends with a valid digit", args: ["--live", "03"] },
+  { problem: "an unknown case", args: ["--live", "1", "--case", "unknown"] },
+  { problem: "no number of repetitions", args: ["--live"] },
+  { problem: "an unknown investigator", args: ["--investigator", "unknown"] },
+  { problem: "no time to answer", args: ["--limit", "0"] },
+  { problem: "a fraction of a second", args: ["--limit", "1.5"] },
+  { problem: "a limit that isn't a number", args: ["--limit", "soon"] },
+  { problem: "an extra argument", args: ["--live", "3", "extra"] },
+])("a run with $problem is rejected", ({ args }) => {
+  expect(() => plan(args)).toThrow(Error);
+});
+
+type Command = "codex" | "claude";
+type Output = Record<"lookup" | "search" | "answer", object[]>;
+
+const codexItem = (item: object) => ({ type: "item.completed", item });
+const claudeUse = (name: string, input: object) => ({
+  type: "assistant",
+  message: { content: [{ type: "tool_use", id: "a", name, input }] },
+});
+const claudeResult = {
+  type: "user",
+  message: { content: [{ type: "tool_result", tool_use_id: "a", content: "private" }] },
+};
+
+const outputs: Record<Command, Output> = {
   codex: {
-    read: '{"type":"item.completed","item":{"type":"mcp_tool_call","server":"friction","tool":"read_records","arguments":{},"status":"completed","result":"private"}}',
-    search:
-      '{"type":"item.completed","item":{"type":"command_execution","command":"rg blocked","status":"completed"}}',
+    lookup: [
+      codexItem({
+        type: "mcp_tool_call",
+        server: "friction",
+        tool: "read_records",
+        arguments: {},
+        status: "completed",
+        result: "private",
+      }),
+    ],
+    search: [codexItem({ type: "command_execution", command: "rg blocked", status: "completed" })],
     answer: [
-      '{"type":"item.completed","item":{"type":"agent_message","text":"One lookup."}}',
-      '{"type":"turn.completed","usage":{"input_tokens":11,"output_tokens":5}}',
+      codexItem({ type: "agent_message", text: "One lookup." }),
+      { type: "turn.completed", usage: { input_tokens: 11, output_tokens: 5 } },
     ],
   },
   claude: {
-    read: [
-      '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"mcp__friction__read_records","input":{}}]}}',
-      '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a","content":"private"}]}}',
-    ].join("\n"),
-    search: [
-      '{"type":"assistant","message":{"content":[{"type":"tool_use","id":"a","name":"Bash","input":{"command":"rg blocked"}}]}}',
-      '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"a","is_error":false,"content":"private"}]}}',
-    ].join("\n"),
+    lookup: [claudeUse("mcp__friction__read_records", {}), claudeResult],
+    search: [claudeUse("Bash", { command: "rg blocked" }), claudeResult],
     answer: [
-      '{"type":"result","subtype":"success","is_error":false,"result":"One lookup.","usage":{"input_tokens":1,"cache_creation_input_tokens":4,"cache_read_input_tokens":6,"output_tokens":5}}',
+      {
+        type: "result",
+        subtype: "success",
+        is_error: false,
+        result: "One lookup.",
+        usage: {
+          input_tokens: 1,
+          cache_creation_input_tokens: 4,
+          cache_read_input_tokens: 6,
+          output_tokens: 5,
+        },
+      },
     ],
   },
 };
 
-test.each(["codex", "claude"] as const)(
-  "the four %s trials share a Workspace and yield a reusable blind packet",
-  async (investigator) => {
-    using root = mkdtempDisposableSync(join(tmpdir(), "evaluation-"));
-    const fake = fakes[investigator];
-    writeFileSync(
-      join(root.path, investigator),
-      `#!/bin/sh
+const echo = (events: object[]) =>
+  events.map((event) => `echo '${JSON.stringify(event)}'`).join("\n");
+
+function installFake(root: string, command: Command, { whenFiles = ":", answer = "" } = {}) {
+  const { lookup, search, answer: finalAnswer } = outputs[command];
+  const script = `#!/bin/sh
 if [ "$1" = "--version" ]; then echo test; exit 0; fi
+/bin/cat >/dev/null
 if [ -n "$FRICTION_EVAL_TOKEN" ]; then
   test -z "$(/bin/ls -A)" || exit 1
-  echo '${fake.read}'
+  ${echo(lookup)}
 elif [ -n "$(/bin/ls -A)" ]; then
-  test "$(/bin/ls -A | /usr/bin/wc -l)" -eq 5 || exit 1
-  /bin/cat src_*.jsonl > "${root.path}/export"
-  echo '${fake.search}'
+  ${whenFiles}
+  ${echo(search)}
 fi
-/bin/cat >/dev/null
-${fake.answer.map((line) => `echo '${line}'`).join("\n")}
-`,
-      { mode: 0o700 },
-    );
-    vi.stubEnv("PATH", root.path);
-    const name = "hidden-counterexample";
-    const dir = await run(
-      ["--case", name, "--live", "1", "--investigator", investigator],
-      root.path,
-    );
-    expect(readFileSync(join(dir, "manifest.json"), "utf8")).toContain(
-      `"investigator": "${investigator}"`,
-    );
-    const exported = readFileSync(join(root.path, "export"), "utf8")
-      .trim()
-      .split("\n")
-      .map((line): unknown => JSON.parse(line));
-    const saved = Schema.decodeUnknownSync(
-      Schema.Struct({ records: Schema.Array(Schema.JsonObject) }),
-    )(JSON.parse(readFileSync(join(dir, `${name}.json`), "utf8")));
-    expect(exported).toHaveLength(saved.records.length);
-    expect(exported).toEqual(expect.arrayContaining([...saved.records]));
-    const key = prepare(dir, name);
-    expect(key.map((k) => k.reads).toSorted((a, b) => a - b)).toEqual([0, 0, 1, 1]);
-    expect(key.find((k) => k.condition === "files")?.tools).toBe(1);
-    expect(key.map((k) => k.input_tokens)).toEqual([11, 11, 11, 11]);
-    expect(key.map((k) => k.output_tokens)).toEqual([5, 5, 5, 5]);
-    expect(readFileSync(join(dir, `${name}-blind.json`), "utf8")).toContain("One lookup.");
-    expect(readFileSync(join(dir, `${name}-1-skill.json`), "utf8")).not.toContain("private");
-    expect(() => prepare(dir, name)).toThrow(/EEXIST/);
-  },
-  90_000,
-);
+${answer || echo(finalAnswer)}
+`;
+  writeFileSync(join(root, command), script, { mode: 0o700 });
+  vi.stubEnv("PATH", root);
+}
 
-test("a trial that outlasts the limit is saved as a timeout and left out of the blind packet", async () => {
+async function reviewLiveRun(command: Command, caseId: string) {
+  const root = mkdtempDisposableSync(join(tmpdir(), "evaluation-"));
+  const sourceFiles = join(root.path, "files");
+  mkdirSync(sourceFiles);
+  installFake(root.path, command, { whenFiles: `/bin/cp * "${sourceFiles}"` });
+  const live = plan(["--case", caseId, "--live", "1", "--investigator", command]);
+  const dir = await runLive(live, root.path);
+  vi.unstubAllEnvs();
+  return { dir, sourceFiles, key: prepare(dir, caseId), remove: () => root.remove() };
+}
+
+describe.each(["codex", "claude"] as const)("a live %s run", (command) => {
+  const caseId = "hidden-counterexample";
+  let run: Awaited<ReturnType<typeof reviewLiveRun>>;
+
+  beforeAll(async () => {
+    run = await reviewLiveRun(command, caseId);
+
+    return run.remove;
+  }, 90_000);
+
+  const measured = (measure: "tools" | "reads" | "input_tokens" | "output_tokens") =>
+    Object.fromEntries(run.key.map((entry) => [entry.condition, entry[measure]]));
+
+  test("gives the files condition one file per Source with the saved Records", () => {
+    const files = readdirSync(run.sourceFiles);
+    const lines = files.flatMap((file) =>
+      readFileSync(join(run.sourceFiles, file), "utf8").trim().split("\n"),
+    );
+
+    expect(files).toHaveLength(5);
+    const { records } = readCase(run.dir, caseId);
+    expect(lines).toHaveLength(records.length);
+    expect(lines.map((line): unknown => JSON.parse(line))).toEqual(
+      expect.arrayContaining([...records]),
+    );
+  });
+
+  test("records which investigator ran", () => {
+    expect(readResult(run.dir, "manifest")).toMatchObject({ investigator: command });
+  });
+
+  test("counts each condition's tool calls", () => {
+    expect(measured("tools")).toEqual({ transcript: 0, files: 1, mcp: 1, skill: 1 });
+  });
+
+  test("counts only Friction lookups as reads", () => {
+    expect(measured("reads")).toEqual({ transcript: 0, files: 0, mcp: 1, skill: 1 });
+  });
+
+  test("keeps each condition's token usage", () => {
+    expect(measured("input_tokens")).toEqual({ transcript: 11, files: 11, mcp: 11, skill: 11 });
+    expect(measured("output_tokens")).toEqual({ transcript: 5, files: 5, mcp: 5, skill: 5 });
+  });
+
+  test("puts the answers in the blind packet", () => {
+    expect(readResult(run.dir, `${caseId}-blind`)).toMatchObject({
+      answers: {
+        "1A": "One lookup.",
+        "1B": "One lookup.",
+        "1C": "One lookup.",
+        "1D": "One lookup.",
+      },
+    });
+  });
+
+  test("saves the key for the report", () => {
+    expect(readResult(run.dir, `${caseId}-key`)).toMatchObject({ key: run.key });
+  });
+
+  test("leaves what a lookup returned out of the saved trial", () => {
+    expect(JSON.stringify(readResult(run.dir, `${caseId}-1-skill`))).not.toContain("private");
+  });
+
+  test("never overwrites a prepared packet", () => {
+    expect(() => prepare(run.dir, caseId)).toThrow(/EEXIST/);
+  });
+});
+
+describe("a live run with a trial that reaches the limit", () => {
+  const caseId = "nothing-interesting";
+  const root = mkdtempDisposableSync(join(tmpdir(), "evaluation-"));
+  let dir: string;
+
+  beforeAll(async () => {
+    installFake(root.path, "codex", { whenFiles: "exec /bin/sleep 30" });
+    dir = await runLive(plan(["--case", caseId, "--live", "1", "--limit", "5"]), root.path);
+    vi.unstubAllEnvs();
+    prepare(dir, caseId);
+
+    return () => root.remove();
+  }, 90_000);
+
+  test("records the limit", () => {
+    expect(readResult(dir, "manifest")).toMatchObject({ limitSeconds: 5 });
+  });
+
+  test("saves the timeout as that trial's result", () => {
+    expect(readResult(dir, `${caseId}-1-files`)).toMatchObject({
+      condition: "files",
+      timedOut: true,
+    });
+  });
+
+  test("lists the timeout for the report", () => {
+    expect(readResult(dir, `${caseId}-key`)).toMatchObject({
+      key: { length: 3 },
+      timeouts: [{ group: 1, condition: "files" }],
+    });
+  });
+});
+
+test("a live run saves a population's checklist for the review", async () => {
   using root = mkdtempDisposableSync(join(tmpdir(), "evaluation-"));
-  writeFileSync(
-    join(root.path, "codex"),
-    `#!/bin/sh
-if [ "$1" = "--version" ]; then echo test; exit 0; fi
-if [ -n "$FRICTION_EVAL_TOKEN" ]; then exec /bin/sleep 30; fi
-/bin/cat >/dev/null
-${fakes.codex.answer.map((line) => `echo '${line}'`).join("\n")}
-`,
-    { mode: 0o700 },
-  );
-  vi.stubEnv("PATH", root.path);
-  const name = "nothing-interesting";
+  installFake(root.path, "codex");
 
-  const dir = await run(["--case", name, "--live", "1", "--limit", "5"], root.path);
-  const key = prepare(dir, name);
+  const dir = await runLive(plan(["--case", "count-across-sessions", "--live", "1"]), root.path);
+  vi.unstubAllEnvs();
 
-  expect(readFileSync(join(dir, "manifest.json"), "utf8")).toContain('"limitSeconds": 5');
-  expect(readFileSync(join(dir, `${name}-1-mcp.json`), "utf8")).toContain('"timedOut": true');
-  expect(key.map((entry) => entry.condition).toSorted()).toEqual(["files", "transcript"]);
-  expect(readFileSync(join(dir, `${name}-key.json`), "utf8")).toMatch(
-    /"timeouts": \[\s+\{\s+"group": 1,\s+"condition": "mcp"/,
-  );
+  expect(readCase(dir, "count-across-sessions")).toMatchObject({
+    checklist: { sources: [{ label: "one-call route", sourceIds: { length: 11 } }] },
+  });
 }, 90_000);
 
-test("each trial writes temporary files where no other trial can find them", async () => {
+test("each trial has its own temporary directory, which is removed afterwards", async () => {
   using root = mkdtempDisposableSync(join(tmpdir(), "evaluation-"));
-  writeFileSync(
-    join(root.path, "codex"),
-    `#!/bin/sh
-if [ "$1" = "--version" ]; then echo test; exit 0; fi
-test -z "$(/bin/ls -A "$TMPDIR")" || exit 1
-echo "$TMPDIR" > "${root.path}/tmp-$$"
-/bin/cat >/dev/null
-${fakes.codex.answer.map((line) => `echo '${line}'`).join("\n")}
-`,
-    { mode: 0o700 },
-  );
-  vi.stubEnv("PATH", root.path);
+  const recordDirectory = `echo "$TMPDIR" > "${root.path}/tmp-$$"`;
+  installFake(root.path, "codex", { answer: `${recordDirectory}\n${echo(outputs.codex.answer)}` });
 
-  await run(["--case", "nothing-interesting", "--live", "2"], root.path);
+  await runLive(plan(["--case", "nothing-interesting", "--live", "2"]), root.path);
+  vi.unstubAllEnvs();
 
   const directories = readdirSync(root.path)
     .filter((name) => name.startsWith("tmp-"))
@@ -168,3 +262,40 @@ ${fakes.codex.answer.map((line) => `echo '${line}'`).join("\n")}
   expect(new Set(directories).size).toBe(8);
   expect(directories.filter((directory) => existsSync(directory))).toEqual([]);
 }, 90_000);
+
+describe("a live run that goes wrong", () => {
+  const live = plan(["--case", "nothing-interesting", "--live", "2"]);
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  test("keeps the completed answers and stops before the next repetition", async () => {
+    using root = mkdtempDisposableSync(join(tmpdir(), "evaluation-"));
+    installFake(root.path, "codex", { whenFiles: "exit 1" });
+
+    await expect(runLive(live, root.path)).rejects.toThrow(
+      "nothing-interesting trial 1 failed for files. Completed answers are preserved.",
+    );
+    expect(savedResults(root.path)).toEqual([
+      "manifest.json",
+      "nothing-interesting-1-mcp.json",
+      "nothing-interesting-1-skill.json",
+      "nothing-interesting-1-transcript.json",
+      "nothing-interesting.json",
+    ]);
+  }, 90_000);
+
+  test("saves no answer that contains the credential", async () => {
+    using root = mkdtempDisposableSync(join(tmpdir(), "evaluation-"));
+    const { answer } = outputs.codex;
+    const leak = echo(answer).replace("One lookup.", `'"$FRICTION_EVAL_TOKEN"'`);
+    installFake(root.path, "codex", { answer: leak });
+
+    await expect(runLive(live, root.path)).rejects.toThrow("Unexpected credential in output.");
+    expect(savedResults(root.path)).not.toContain("nothing-interesting-1-mcp.json");
+  }, 90_000);
+});
+
+function savedResults(root: string) {
+  const [run = ""] = readdirSync(root).filter((name) => name.startsWith("run-"));
+  return readdirSync(join(root, run)).toSorted();
+}

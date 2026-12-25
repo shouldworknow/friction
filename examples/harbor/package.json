@@ -4,10 +4,8 @@
   "type": "module",
   "exports": {
     "./analysis": "./analysis/harbor.ts",
-    "./comparison": "./analysis/comparison.ts",
+    "./live-comparison": "./analysis/live-comparison.ts",
     "./records": "./execution/records.ts",
-    "./report": "./analysis/report.ts",
-    "./comparison.sample.json": "./analysis/comparison.sample.json",
     "./sample.json": "./analysis/sample.json"
   },
   "devDependencies": {

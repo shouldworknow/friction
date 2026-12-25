@@ -1,4 +1,5 @@
 export { analyze } from "./analyze.ts";
+export { runAnalystProcess } from "./analyst-process.ts";
 export {
   assessesChange,
   changeAssessmentRequest,
