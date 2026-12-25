@@ -2,13 +2,7 @@ import { existsSync, mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import {
-  analysisCiting,
-  answered,
-  completed,
-  installClaude,
-  installCodex,
-} from "@friction/analysis/testing";
+import { analysisCiting, completed, installCodex } from "@friction/analysis/testing";
 import { run } from "./cli.ts";
 import { harbor } from "./harbor.ts";
 import { harborComparison } from "./comparison.ts";
@@ -108,18 +102,4 @@ test("a generated Comparison shows the Change, its intended effect and the cited
   expect(html).toContain(harborComparison.comparison.intent);
   expect(html).toContain("remainingEstimate");
   expect(html).toContain("Codex CLI");
-});
-
-test.each([
-  { args: ["--claude"], input: harbor, analysis: draftRequested },
-  { args: ["compare", "--claude"], input: harborComparison, analysis: estimatesShown },
-])("Claude Code can analyze instead with $args", async ({ args, input, analysis }) => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  using claude = installClaude({ events: [answered(analysis)] });
-
-  const html = readFileSync(await run(args, dir.path), "utf8");
-
-  expect(claude.invocation().records).toEqual(input.records);
-  expect(html).toContain("Claude Code");
-  expect(html).not.toContain("Codex CLI");
 });

@@ -1,7 +1,7 @@
 import { join } from "node:path";
 
 // The repository holds reviewer expectations and saved reviews, which a model under test must not read.
-const repository = join(import.meta.dirname, "../..");
+const repository = join(import.meta.dirname, "..");
 
 // A fresh session that ignores the developer's settings, skills and other MCP servers.
 export const isolatedSession = [
