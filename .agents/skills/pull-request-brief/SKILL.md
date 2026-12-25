@@ -1,0 +1,60 @@
+---
+name: pull-request-brief
+description: Tell the maintainer in a few lines what a pull request changes and whether it needs them. Use after opening a pull request or changing its behavior, or when asked to brief one.
+---
+
+# Pull request brief
+
+Help the maintainer decide in under a minute whether a pull request needs them, without opening the diff. Reasons, alternatives and test results belong in the description.
+
+## Hand it over as the author
+
+Start a fresh agent once the pull request is open. Give it only the pull request's link and this skill, so that it doesn't inherit your view of the change. If you can't start one, tell the maintainer that there's no brief.
+
+When you report that the pull request is ready, repeat the brief. If it needs the maintainer, ask them for exactly what it names. A brief that doesn't need them still isn't [approval to merge](../../../docs/engineering/development.md#get-it-merged).
+
+After pushing a change in behavior, have a fresh agent update the brief.
+
+## Read the diff first
+
+1. Get the diff with `git diff` against the merge base. GitHub's pull request API and the commit messages would show you the description. Read the code around the change and any decision it touches.
+2. Write down what changes, what would be hard to reverse and what could go wrong.
+3. Now read the description. Look for what it gets wrong, leaves out or plays down. Confirm its claims in the code, or say that they come from the description.
+
+## Decide whether it needs the maintainer
+
+It does if it contains any of these, even when an accepted decision covers the idea:
+
+- A database migration, a change to a saved format or another choice that would be hard to reverse.
+- A change to what the MCP tools or the CLI promise.
+- A change to permissions or to who can see data.
+- A visible design change.
+- A check that only they can run.
+- A change to agent guidance, a weaker check, a new production dependency or anything else that [needs their agreement](../../../docs/engineering/development.md#protect-the-safeguards).
+
+Otherwise it doesn't. Don't ask for a look just in case.
+
+## Write it
+
+Start with the verdict and the one thing to do. Add only the points that apply, one or two sentences each, and repeat a label if you need to. A cleanup may need a single line.
+
+```md
+<!-- pull-request-brief -->
+
+**Needs you: yes, approve a database migration.**
+
+- **What changes:** PostgreSQL enforces Workspace isolation with row-level security. The server connects as a new restricted role, `friction_app`.
+- **Hard to reverse:** There's no down migration. No saved data is rewritten, so undoing it takes another migration plus query changes.
+- **Check this:** The new role can't update saved Records, which decision 14 doesn't mention.
+
+_Written by an agent that didn't make the change, from commit 9c8a029._
+```
+
+- Name the real thing, such as row-level security. Explain what it means for someone using or maintaining Friction rather than listing files.
+- Under **Hard to reverse**, include only what this pull request adds.
+- Under **Check this**, put risks, untested behavior and mismatches with the description.
+- For a visible change, show before and after images of the views that changed most. Take them from the [committed screenshots](../../../foundations/design-system/screenshots/) at the merge base and the head commit. If no story covers the view, say so.
+
+## Post it
+
+Post the brief as one comment on the pull request. If a comment with the `pull-request-brief` marker exists, edit it instead. Change nothing else, and don't approve or merge.
