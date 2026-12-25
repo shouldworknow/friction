@@ -5,8 +5,8 @@ import { valueAt, valueDetections } from "./values.ts";
 
 /** Finds values given as `--password value`. Assignments cover `--password=value`. */
 export function* commandOptions(text: string): Generator<Detection> {
-  for (const match of text.matchAll(/(?<![\w-])--([a-z][\w-]*)[ \t]+/gi)) {
-    const kind = credentialKind(match[1] ?? "");
+  for (const match of text.matchAll(/(?<![\w-])--[a-z][\w-]*[ \t]+/gi)) {
+    const kind = credentialKind(match[0].slice(2).trimEnd());
     const start = match.index + match[0].length;
     if (!kind || isReference(text, start) || isProse(text, start)) continue;
     const position = { text, remaining: text, start, wrapper: undefined };
