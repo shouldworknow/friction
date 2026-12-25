@@ -2,11 +2,12 @@ import * as Schema from "effect/Schema";
 
 export const SourceId = Schema.String.check(
   Schema.isPattern(/^src_[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/),
-);
+).pipe(Schema.brand("SourceId"));
+export type SourceId = typeof SourceId.Type;
 
-export type Citation = { id: string; position: number };
+export type Citation = { id: SourceId; position: number };
 
-export function recordRef(sourceId: string, position: number | string) {
+export function recordRef(sourceId: SourceId, position: number | string) {
   return `${sourceId}.R${position}`;
 }
 

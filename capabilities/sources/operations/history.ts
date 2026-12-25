@@ -1,7 +1,8 @@
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { Effect, Schema, Struct } from "effect";
-import { recordRef, RedactedRecord, SourceImport } from "../core/source.ts";
+import { recordRef, RedactedRecord, SourceId, SourceImport } from "../core/source.ts";
 import { append, createSource, findSource, savedRecords } from "../persistence/history.ts";
 import { currentAbsence } from "./absence.ts";
 import { exposesCredential, type MatchesCredential } from "./disclosure.ts";
@@ -20,7 +21,7 @@ type SourceChange =
   | { outcome: "duplicate" | "conflict"; added: 0; source: SavedSource };
 
 export const compareSource = Effect.fn(function* (
-  workspaceId: string,
+  workspaceId: AuthorizedWorkspaceId,
   session: SourceImport,
   matches?: MatchesCredential,
 ) {
@@ -70,7 +71,7 @@ const compareHistory = Effect.fn(function* (
   return { conflict, disclosureRefs };
 });
 
-const loadRecords = Effect.fn(function* (id: string, start: number, end: number) {
+const loadRecords = Effect.fn(function* (id: SourceId, start: number, end: number) {
   const rows = yield* savedRecords(id, start, end);
   return yield* Effect.forEach(rows, ({ position, record }) =>
     Schema.decodeUnknownEffect(RedactedRecord)(record).pipe(
@@ -89,7 +90,7 @@ function evidence(record: RedactedRecord) {
 }
 
 export const save = Effect.fn(function* (
-  workspaceId: string,
+  workspaceId: AuthorizedWorkspaceId,
   session: SourceImport,
   change: SourceChange,
 ) {
@@ -106,5 +107,5 @@ export const save = Effect.fn(function* (
 });
 
 function newSource({ type, externalId }: SourceImport) {
-  return { id: `src_${randomUUID()}`, type, externalId: externalId.toLowerCase() };
+  return { id: SourceId.make(`src_${randomUUID()}`), type, externalId: externalId.toLowerCase() };
 }

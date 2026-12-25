@@ -1,7 +1,8 @@
+import { withoutPermission } from "@friction/access/testing";
 import { lockWorkspace } from "@friction/workspaces/locks";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
-import { parseRecordRef, type SourceImport } from "./core/source.ts";
+import { parseRecordRef, type SourceId, type SourceImport } from "./core/source.ts";
 import { decodeSession, compareSource, save } from "./operations/history.ts";
 import { query } from "./persistence/query.ts";
 import { summaries } from "./persistence/catalog.ts";
@@ -10,10 +11,11 @@ import { recordsIn, decodeRecord } from "./persistence/records.ts";
 export { previewSource, confirmSource } from "./operations/changes.ts";
 
 export function listSources(workspaceId: string) {
-  return query(summaries(workspaceId).orderBy("id"));
+  return query(summaries(withoutPermission(workspaceId)).orderBy("id"));
 }
 
-export const importSource = Effect.fn(function* (workspaceId: string, input: SourceImport) {
+export const importSource = Effect.fn(function* (id: string, input: SourceImport) {
+  const workspaceId = withoutPermission(id);
   const session = yield* decodeSession(input);
   const client = yield* SqlClient.SqlClient;
   return yield* client.withTransaction(
@@ -26,8 +28,10 @@ export const importSource = Effect.fn(function* (workspaceId: string, input: Sou
   );
 });
 
-export const readSource = Effect.fn(function* (workspaceId: string, id: string) {
-  const rows = yield* query(recordsIn(workspaceId, id).orderBy("source_records.position"));
+export const readSource = Effect.fn(function* (workspaceId: string, id: SourceId) {
+  const rows = yield* query(
+    recordsIn(withoutPermission(workspaceId), id).orderBy("source_records.position"),
+  );
   const first = rows[0];
   if (!first) return undefined;
   const records = yield* Effect.forEach(rows, decodeRecord);
@@ -38,7 +42,9 @@ export const readRecord = Effect.fn(function* (workspaceId: string, ref: string)
   const target = parseRecordRef(ref);
   if (!target) return undefined;
   const { id, position } = target;
-  const [row] = yield* query(recordsIn(workspaceId, id).where("position", "=", String(position)));
+  const [row] = yield* query(
+    recordsIn(withoutPermission(workspaceId), id).where("position", "=", String(position)),
+  );
   if (!row) return undefined;
   return { sourceId: id, ...(yield* decodeRecord(row)) };
 });

@@ -1,5 +1,6 @@
 import { requireRead, type ReadAuthorization } from "@friction/access";
-import { Effect, Match } from "effect";
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
+import { Effect, Match, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 import { fillPage } from "../core/page.ts";
 import { canContinueAt } from "../core/record-content.ts";
@@ -14,7 +15,7 @@ import {
   type Selection,
   withContext,
 } from "../core/records.ts";
-import type { RedactedRecord } from "../core/source.ts";
+import { type RedactedRecord, SourceId } from "../core/source.ts";
 import { browsedHeaders, citedHeaders, load } from "../persistence/records.ts";
 
 export const readRecords = Effect.fn(function* (
@@ -36,7 +37,10 @@ export const readRecords = Effect.fn(function* (
     );
 });
 
-const readPage = Effect.fn(function* (workspaceId: string, request: Browsing | Citing) {
+const readPage = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  request: Browsing | Citing,
+) {
   const client = yield* SqlClient.SqlClient;
   yield* client`set transaction isolation level repeatable read, read only`;
 
@@ -54,7 +58,7 @@ const readPage = Effect.fn(function* (workspaceId: string, request: Browsing | C
   };
 });
 
-const select = (workspaceId: string, request: Browsing | Citing) =>
+const select = (workspaceId: AuthorizedWorkspaceId, request: Browsing | Citing) =>
   Match.value(request).pipe(
     Match.discriminatorsExhaustive("type")({
       browse: (browsing) => browse(workspaceId, browsing),
@@ -62,8 +66,15 @@ const select = (workspaceId: string, request: Browsing | Citing) =>
     }),
   );
 
-const browse = Effect.fn(function* (workspaceId: string, { criteria, context }: Browsing) {
-  const { sourceIds, search } = criteria;
+const browse = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  { criteria, context }: Browsing,
+) {
+  const { search } = criteria;
+  // Text that could not be a Source ID names no Source.
+  const sourceIds = criteria.sourceIds?.filter(Schema.is(SourceId));
+  if (sourceIds?.length !== criteria.sourceIds?.length)
+    return yield* Effect.fail(unavailableSources);
   const available = indexRecords(yield* browsedHeaders(workspaceId, sourceIds), sourceIds);
   if (!available) return yield* Effect.fail(unavailableSources);
 
@@ -72,7 +83,7 @@ const browse = Effect.fn(function* (workspaceId: string, { criteria, context }: 
   return withContext(available, matching, context);
 });
 
-const openCitations = Effect.fn(function* (workspaceId: string, request: Citing) {
+const openCitations = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, request: Citing) {
   const { citations, context, contentOffset } = request;
   const available = indexRecords(yield* citedHeaders(workspaceId, citations, context));
   if (!available) return yield* Effect.fail(unavailableSources);
@@ -87,7 +98,7 @@ const unavailableSources =
 
 // Batches keep a search from holding all of a large Workspace's content at once.
 const searchContent = Effect.fn(function* (
-  workspaceId: string,
+  workspaceId: AuthorizedWorkspaceId,
   candidates: Located[],
   search: string,
 ) {
@@ -107,7 +118,7 @@ const searchContent = Effect.fn(function* (
 
 // The page may skip the cited Record, and an invalid contentOffset must still fail.
 const checkContentOffset = Effect.fn(function* (
-  workspaceId: string,
+  workspaceId: AuthorizedWorkspaceId,
   { selected }: Selection,
   contentOffset: number,
 ) {
@@ -122,7 +133,7 @@ const checkContentOffset = Effect.fn(function* (
 });
 
 const presentPage = Effect.fn(function* (
-  workspaceId: string,
+  workspaceId: AuthorizedWorkspaceId,
   entries: Selection["selected"],
   request: Browsing | Citing,
 ) {
