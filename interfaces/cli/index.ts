@@ -1,11 +1,13 @@
 import { sourcesCommand } from "./sources/client.ts";
 import { importCommand } from "./import/client.ts";
 import type { Ask } from "./terminal.ts";
-import { accessCommand, isAccessCommand } from "./access/client.ts";
+import { accessCommand } from "./access/client.ts";
+import { headersCommand } from "./access/headers.ts";
+import { setupCommand } from "./access/setup.ts";
 import { Effect } from "effect";
 import { type Output, trustedLines } from "./output.ts";
 import { shellQuote, type CliSettings } from "./commands.ts";
-import { commandName, isWorkspaceCommand, workspaceCommand } from "./workspaces/client.ts";
+import { workspaceCommand } from "./workspaces/client.ts";
 
 export type { CliSettings } from "./commands.ts";
 
@@ -38,6 +40,19 @@ MCP access and setup
 Start the development server with vp run dev from the Friction checkout. Use --dev for its CLI commands.`);
 }
 
+const serve = Effect.fn(function* (settings: CliSettings) {
+  const { url, stopped } = yield* settings.start();
+  console.log(`Friction is listening at ${url.href}`);
+  return yield* stopped;
+});
+
+// --workspace can also come before the command.
+function commandName(args: readonly string[]) {
+  const [first = "", second = "", third = ""] = args;
+  if (first === "--workspace") return third;
+  return first.startsWith("--workspace=") ? second : first;
+}
+
 const command = Effect.fn(function* (
   settings: CliSettings,
   cwd: string,
@@ -45,18 +60,24 @@ const command = Effect.fn(function* (
   ask?: Ask,
 ) {
   const usage = help(settings.cliPath);
-  const [action] = args;
-  if (action === "serve" && args.length === 1) {
-    const { url, stopped } = yield* settings.start();
-    console.log(`Friction is listening at ${url.href}`);
-    return yield* stopped;
+  if (args.length === 1 && args[0] === "serve") return yield* serve(settings);
+  switch (commandName(args)) {
+    case "init":
+    case "workspace":
+      return yield* workspaceCommand(settings, cwd, args, usage);
+    case "sources":
+      return yield* sourcesCommand(settings, cwd, args, usage, ask);
+    case "import":
+      return yield* importCommand(settings, cwd, args, usage, ask);
+    case "access":
+      return yield* accessCommand(settings, cwd, args, usage);
+    case "setup":
+      return yield* setupCommand(settings, args, usage);
+    case "mcp":
+      return yield* headersCommand(settings, cwd, args, usage);
+    default:
+      return yield* Effect.fail(usage);
   }
-  const name = commandName(args);
-  if (name === "sources") return yield* sourcesCommand(settings, cwd, args, usage, ask);
-  if (name === "import") return yield* importCommand(settings, cwd, args, usage, ask);
-  if (isAccessCommand(args)) return trustedLines(yield* accessCommand(settings, cwd, args, usage));
-  if (isWorkspaceCommand(action)) return yield* workspaceCommand(settings, cwd, args, usage);
-  return yield* Effect.fail(usage);
 });
 
 export function execute(

@@ -27,13 +27,14 @@ interface Options {
   sql: SqlClient.SqlClient;
 }
 
-// Effect owns session lifetimes and evicts idle sessions at capacity. Bind each
-// client-facing ID to its original bearer without keeping a second session cache.
 const maxSessions = 10_000;
 const sessionHeader = "mcp-session-id";
 
-function sessionGuard(acceptRequest: Options["acceptRequest"]) {
+// Effect owns session lifetimes and evicts idle sessions at capacity. Bind each
+// client-facing ID to its original bearer without keeping a second session cache.
+function sessionBinding() {
   const key = randomBytes(32);
+
   function bind(id: string, owner: string) {
     const tag = createHmac("sha256", key)
       .update(JSON.stringify([id, owner]))
@@ -41,36 +42,48 @@ function sessionGuard(acceptRequest: Options["acceptRequest"]) {
     return `${id}.${tag}`;
   }
 
+  function unbind(session: string, owner: string) {
+    const id = session.slice(0, session.lastIndexOf("."));
+    const expected = Buffer.from(bind(id, owner));
+    const actual = Buffer.from(session);
+    const matches = actual.length === expected.length && timingSafeEqual(actual, expected);
+    return matches ? id : undefined;
+  }
+
+  return { bind, unbind };
+}
+
+function sessionGuard(acceptRequest: Options["acceptRequest"]) {
+  const { bind, unbind } = sessionBinding();
+  const refused = HttpServerResponse.empty({ status: 403 });
+
+  const bindNewSession = (owner: string) =>
+    HttpEffect.appendPreResponseHandler((_, response) => {
+      const id = response.headers[sessionHeader];
+      return Effect.succeed(
+        id ? HttpServerResponse.setHeader(response, sessionHeader, bind(id, owner)) : response,
+      );
+    });
+
   return HttpRouter.middleware((next) =>
     Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
-      if (!acceptRequest(request)) return HttpServerResponse.empty({ status: 403 });
-      const session = request.headers[sessionHeader];
-      const owner = request.headers["authorization"] ?? "";
+      if (!acceptRequest(request)) return refused;
       const handle = next.pipe(
         Effect.provideService(HttpIncomingMessage.MaxBodySize, ByteSize.kilobytes(256)),
       );
-      if (session !== undefined) {
-        const id = session.slice(0, session.lastIndexOf("."));
-        const expected = Buffer.from(bind(id, owner));
-        const actual = Buffer.from(session);
-        if (actual.length !== expected.length || !timingSafeEqual(actual, expected))
-          return HttpServerResponse.empty({ status: 403 });
-        const headers = Headers.set(request.headers, sessionHeader, id);
-        return yield* Effect.provideService(
-          handle,
-          HttpServerRequest.HttpServerRequest,
-          request.modify({ headers }),
-        );
-      }
-      const response = yield* handle;
-      yield* HttpEffect.appendPreResponseHandler((_, final) => {
-        const issued = final.headers[sessionHeader];
-        return Effect.succeed(
-          issued ? HttpServerResponse.setHeader(final, sessionHeader, bind(issued, owner)) : final,
-        );
-      });
-      return response;
+      const owner = request.headers["authorization"] ?? "";
+      const session = request.headers[sessionHeader];
+      if (session === undefined) return yield* Effect.tap(handle, () => bindNewSession(owner));
+
+      const id = unbind(session, owner);
+      if (id === undefined) return refused;
+      const headers = Headers.set(request.headers, sessionHeader, id);
+      return yield* Effect.provideService(
+        handle,
+        HttpServerRequest.HttpServerRequest,
+        request.modify({ headers }),
+      );
     }),
   ).layer;
 }
