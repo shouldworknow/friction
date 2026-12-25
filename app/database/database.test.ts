@@ -7,7 +7,7 @@ import * as schema from "./schema.ts";
 import { tableOwners } from "./types.ts";
 import { PgClient } from "@effect/sql-pg";
 import { migrate } from "@friction/database/migrations";
-import { findAccess, grantAccess } from "@friction/access/testing";
+import { findAccess, grantAccess, withoutPermission } from "@friction/access/testing";
 import { initializeWorkspace, resolveWorkspace } from "../testing/workspaces.ts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -47,7 +47,7 @@ describe("upgrading an installation from before Sources", () => {
       data.path,
       Effect.gen(function* () {
         workspace = yield* initializeWorkspace("project", "harbor");
-        ({ grant } = yield* grantAccess(workspace.id, "codex", "token-hash"));
+        ({ grant } = yield* grantAccess(withoutPermission(workspace.id), "codex", "token-hash"));
       }),
       beforeSources,
     );
