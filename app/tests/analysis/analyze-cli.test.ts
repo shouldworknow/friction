@@ -36,6 +36,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 const anotherSession = (...requests: string[]) =>
@@ -361,15 +362,36 @@ test("when the analyst fails, analyze says how, without its diagnostics", async 
   );
 });
 
-// A session that is stopped at its time limit ends the same way as one that is killed.
-test("an analyst that is stopped is told apart from one that fails", async () => {
+// The system ends a process that uses too much memory this way. More time wouldn't have helped.
+test("an analyst that something else ends isn't said to have run out of time", async () => {
   const { analyze } = await projectWithSessions();
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyze-cli-"));
   writeFileSync(join(dir.path, "codex"), "#!/bin/sh\nkill -9 $$\n", { mode: 0o700 });
   vi.stubEnv("PATH", `${dir.path}:${path}`);
 
   await expect(analyze("--codex")).rejects.toBe(
-    "Codex CLI was stopped before it finished. Each of its two sessions gets 6 minutes. Name fewer Sources or ask a narrower question.",
+    "Something outside Friction ended Codex CLI before it finished, as the system does when memory runs out. Run the Analysis again, and name fewer Sources if it happens again.",
+  );
+});
+
+test("an analyst that reaches its time limit is stopped, with what to change", async () => {
+  const { analyze } = await projectWithSessions();
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyze-cli-"));
+  const started = join(dir.path, "started");
+  writeFileSync(
+    join(dir.path, "codex"),
+    `#!/bin/sh\n: > "${started}"\nwhile :; do sleep 0.05; done\n`,
+    { mode: 0o700 },
+  );
+  vi.stubEnv("PATH", `${dir.path}:${path}`);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+  const refused = analyze("--codex");
+  await vi.waitFor(() => expect(existsSync(started)).toBe(true), 5000);
+  vi.advanceTimersByTime(6 * 60_000);
+
+  await expect(refused).rejects.toBe(
+    "Codex CLI didn't finish within the 6 minutes that each of its two sessions gets, so Friction stopped it. Name fewer Sources or ask a narrower question.",
   );
 });
 

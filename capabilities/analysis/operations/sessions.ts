@@ -7,6 +7,7 @@ import {
   AnalysisRejected,
   AnalystFailed,
   AnalystStopped,
+  AnalystTimedOut,
   AnalystUnavailable,
   NothingToAnalyze,
   TooMuchToAnalyze,
@@ -55,6 +56,7 @@ export const planSessionsAnalysis = Effect.fn(function* (permission: Permission,
 
 const sessionFailures = {
   missing: () => new AnalystUnavailable(),
+  timedOut: () => new AnalystTimedOut(),
   stopped: () => new AnalystStopped(),
   failed: (message: string) => new AnalystFailed({ message }),
 };

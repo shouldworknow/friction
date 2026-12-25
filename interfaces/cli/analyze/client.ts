@@ -170,8 +170,10 @@ function failures(settings: CliSettings, analyst: AnalystName, sourcesNamed: num
           ]),
     AnalystUnavailable: () =>
       `${product} isn't installed where Friction's server runs. Install it and sign in, or choose the other analyst.`,
+    AnalystTimedOut: () =>
+      `${product} didn't finish within the ${sessionMinutes} minutes that each of its two sessions gets, so Friction stopped it. Name fewer Sources or ask a narrower question.`,
     AnalystStopped: () =>
-      `${product} was stopped before it finished. Each of its two sessions gets ${sessionMinutes} minutes. Name fewer Sources or ask a narrower question.`,
+      `Something outside Friction ended ${product} before it finished, as the system does when memory runs out. Run the Analysis again, and name fewer Sources if it happens again.`,
     AnalystFailed: ({ message }: AnalystFailed) =>
       text`${message.replace(/\.$/, "")}. ${howToCheck[analyst]}, then run the Analysis again.`,
     AnalysisRejected: () =>

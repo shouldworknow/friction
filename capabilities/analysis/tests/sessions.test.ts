@@ -1,12 +1,16 @@
-import { existsSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
+import { sessionMinutes } from "../core/analysts.ts";
 import { analyze, analysts, findingsRequest } from "../index.ts";
 import { installCodex } from "../testing.ts";
 import { analystPrompt, verificationPrompt } from "../operations/analyst-prompt.ts";
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.useRealTimers();
+});
 
 const input = {
   brief: "Study note taking.",
@@ -74,6 +78,61 @@ test("an Analysis that is no longer wanted stops its analyst", async () => {
   stop.abort();
 
   // The Analysis ends only once the analyst has, after a chance to stop what it started.
-  await expect(analysis).rejects.toThrow(/^Codex analysis failed \(timed out or interrupted\)$/);
+  await expect(analysis).rejects.toMatchObject({
+    message: "Codex analysis failed (interrupted)",
+    reason: "stopped",
+  });
   expect(existsSync(stopped)).toBe(true);
+});
+
+/** A Codex that says when it has started, then works until something ends it. */
+function installEndlessCodex(dir: string, started: string) {
+  writeFileSync(
+    join(dir, "codex"),
+    `#!/bin/sh\n: > "${started}"\necho $$ > "${started}.pid"\nwhile :; do sleep 0.05; done\n`,
+    { mode: 0o700 },
+  );
+  vi.stubEnv("PATH", `${dir}:/usr/bin:/bin`);
+}
+
+test("a session that reaches its time limit is stopped, and says that it ran out of time", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  const started = join(dir.path, "started");
+  installEndlessCodex(dir.path, started);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+  const analysis = analyze(input);
+  await vi.waitFor(() => expect(existsSync(started)).toBe(true));
+  vi.advanceTimersByTime(sessionMinutes * 60_000);
+
+  await expect(analysis).rejects.toMatchObject({
+    message: "Codex analysis failed (timed out)",
+    reason: "timedOut",
+  });
+});
+
+// The system ends a process that uses too much memory this way. More time wouldn't have helped.
+test("a session that something else ends doesn't say that it ran out of time", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  const started = join(dir.path, "started");
+  installEndlessCodex(dir.path, started);
+
+  const analysis = analyze(input);
+  await vi.waitFor(() => expect(existsSync(`${started}.pid`)).toBe(true));
+  process.kill(Number(readFileSync(`${started}.pid`, "utf8")), "SIGKILL");
+
+  await expect(analysis).rejects.toMatchObject({
+    message: "Codex analysis failed (ended by SIGKILL)",
+    reason: "stopped",
+  });
+});
+
+test("an analyst that isn't installed leaves no time limit running", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  vi.stubEnv("PATH", dir.path);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+  await expect(analyze(input)).rejects.toMatchObject({ reason: "missing" });
+
+  expect(vi.getTimerCount()).toBe(0);
 });

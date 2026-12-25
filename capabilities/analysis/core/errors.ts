@@ -27,7 +27,10 @@ export class AnalystUnavailable extends Schema.TaggedError<AnalystUnavailable>()
   {},
 ) {}
 
-/** The analyst was stopped before it answered. Most often it ran out of the time a session gets. */
+/** The analyst reached the time that a session gets, and Friction stopped it. */
+export class AnalystTimedOut extends Schema.TaggedError<AnalystTimedOut>()("AnalystTimedOut", {}) {}
+
+/** Something other than its time limit ended the analyst before it answered, such as the system. */
 export class AnalystStopped extends Schema.TaggedError<AnalystStopped>()("AnalystStopped", {}) {}
 
 /** The analyst's session ended without a usable answer. The message names how, and nothing else. */
