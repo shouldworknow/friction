@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 import { assess } from "./assessment.ts";
-import { conditions } from "./conditions.ts";
+import { conditions } from "../conditions.ts";
 import { packet } from "./packet.ts";
 import { reviewedPacket } from "./testing.ts";
 

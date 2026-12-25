@@ -1,5 +1,5 @@
 import { beforeAll, expect, test } from "vite-plus/test";
-import { cases } from "./cases.ts";
+import { cases } from "./cases/cases.ts";
 import { openWorkspace } from "./workspace.ts";
 
 let workspace: Awaited<ReturnType<typeof openWorkspace>>;

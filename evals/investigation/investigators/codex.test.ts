@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { codex } from "./codex.ts";
-import { conditions, type Condition } from "./conditions.ts";
+import { conditions, type Condition } from "../conditions.ts";
 
 const workspace = {
   url: "http://127.0.0.1:5555/mcp",

@@ -1,7 +1,7 @@
 import { assess } from "./assessment.ts";
-import { cases } from "./cases.ts";
-import { conditions, type Condition } from "./conditions.ts";
-import { readRepeats, readResult } from "./results.ts";
+import { cases } from "../cases/cases.ts";
+import { conditions, type Condition } from "../conditions.ts";
+import { readRepeats, readResult } from "../results.ts";
 
 type Assessment = ReturnType<typeof assess>;
 type Row = Assessment["rows"][number];
@@ -128,7 +128,9 @@ if (import.meta.main) {
   const [dir, name] = process.argv.slice(2);
   const isKnown = name === "--all" || cases.some(({ id }) => id === name);
   if (!dir || !name || !isKnown) {
-    throw new Error("Usage: node evals/investigation/report.ts <run-directory> <case|--all>");
+    throw new Error(
+      "Usage: node evals/investigation/review/report.ts <run-directory> <case|--all>",
+    );
   }
   if (name === "--all") printSuite(dir);
   else printCase(dir, name);

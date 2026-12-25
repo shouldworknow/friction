@@ -1,8 +1,8 @@
 import { Schema } from "effect";
-import { usesMcp, type Condition } from "./conditions.ts";
+import { usesMcp, type Condition } from "../conditions.ts";
 import { readEvents, tokenVariable, type Investigator } from "./investigator.ts";
-import { TokenUsage } from "./results.ts";
-import type { Workspace } from "./workspace.ts";
+import { TokenUsage } from "../results.ts";
+import type { Workspace } from "../workspace.ts";
 
 const model = "gpt-6.2-astra";
 

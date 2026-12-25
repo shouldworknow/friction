@@ -1,8 +1,8 @@
 import { Schema } from "effect";
-import { isolatedSession, sandboxedShell } from "../claude-code.ts";
-import { usesMcp, type Condition } from "./conditions.ts";
+import { isolatedSession, sandboxedShell } from "../../claude-code.ts";
+import { usesMcp, type Condition } from "../conditions.ts";
 import { readEvents, tokenVariable, type Investigator } from "./investigator.ts";
-import type { Workspace } from "./workspace.ts";
+import type { Workspace } from "../workspace.ts";
 
 const model = "claude-sonnet-5-6";
 

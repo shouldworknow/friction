@@ -2,7 +2,7 @@ import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
-import { conditions } from "./conditions.ts";
+import { conditions } from "../conditions.ts";
 import { investigate, investigationPrompt, type Investigator } from "./investigator.ts";
 
 const question = "How did it go?";
