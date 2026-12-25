@@ -1,4 +1,6 @@
 import {
+  inWorkspace,
+  readingWorkspace,
   requireDeveloper,
   type DeveloperAuthorization,
   requireRead,
@@ -9,7 +11,6 @@ import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import { type ListFilter, parseListing } from "../core/list-request.ts";
 import type { SourceId } from "../core/source.ts";
-import { SqlClient } from "effect/sql";
 import { query } from "../persistence/query.ts";
 import { discover, loadCatalog, summaries } from "../persistence/catalog.ts";
 import { decodeRecord, recordsIn } from "../persistence/records.ts";
@@ -22,7 +23,7 @@ export const discoverSources = Effect.fn(function* (
 ) {
   const workspaceId = yield* requireRead(permission, "sources.list");
   const listing = yield* Effect.fromResult(parseListing(filter));
-  return yield* discover(workspaceId, listing).pipe(
+  return yield* readingWorkspace(workspaceId, discover(workspaceId, listing)).pipe(
     Effect.mapError(() => "Could not list Sources. Check the local Friction server and retry."),
   );
 });
@@ -32,7 +33,7 @@ export const sourceCatalog = Effect.fn(function* (
   id?: SourceId,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.list");
-  return yield* loadCatalog(workspaceId, id);
+  return yield* readingWorkspace(workspaceId, loadCatalog(workspaceId, id));
 });
 
 // Positions are immutable. Bound a read by the last position seen when the
@@ -44,12 +45,15 @@ export const readSourcePage = Effect.fn(function* (
   through: number,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.read");
-  const rows = yield* query(
-    recordsIn(workspaceId, id)
-      .where("source_records.position", ">=", String(position))
-      .where("source_records.position", "<=", String(through))
-      .orderBy("source_records.position")
-      .limit(10),
+  const rows = yield* readingWorkspace(
+    workspaceId,
+    query(
+      recordsIn(workspaceId, id)
+        .where("source_records.position", ">=", String(position))
+        .where("source_records.position", "<=", String(through))
+        .orderBy("source_records.position")
+        .limit(10),
+    ),
   );
   return yield* Effect.forEach(rows, decodeRecord);
 });
@@ -59,10 +63,10 @@ export const removeSource = Effect.fn(function* (
   id: SourceId,
   expected: { selection: WorkspaceSelection; recordCount: number },
 ) {
-  const client = yield* SqlClient.SqlClient;
-  return yield* client.withTransaction(
+  const workspaceId = yield* requireDeveloper(permission, "sources.remove");
+  return yield* inWorkspace(
+    workspaceId,
     Effect.gen(function* () {
-      const workspaceId = yield* requireDeveloper(permission, "sources.remove");
       const changed = "The Workspace or Source changed. Review it again before removing it.";
       if (!(yield* lockSelection(workspaceId, expected.selection)))
         return yield* Effect.fail(changed);

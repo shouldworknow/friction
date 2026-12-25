@@ -1,9 +1,9 @@
-import { requireDeveloper, type DeveloperAuthorization } from "@friction/access";
+import { inWorkspace, requireDeveloper, type DeveloperAuthorization } from "@friction/access";
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { isDeepStrictEqual } from "node:util";
 import { lockSelectedWorkspace } from "@friction/workspaces/locks";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
-import { SqlClient } from "effect/sql";
 import type { SourceImport } from "../core/source.ts";
 import { compareSource, decodeSession, save } from "./history.ts";
 import { disclosureError, type MatchesCredential } from "./disclosure.ts";
@@ -14,14 +14,12 @@ const stale = "The Workspace, its access or the Source changed. Preview the impo
 
 type ImportPermission = DeveloperAuthorization<"ingestion.importCodex">;
 const lockDestination = Effect.fn(function* (
-  permission: ImportPermission,
+  workspaceId: AuthorizedWorkspaceId,
   selection: WorkspaceSelection,
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "ingestion.importCodex");
   const destination = yield* lockSelectedWorkspace(workspaceId, selection);
   if (!destination) return yield* Effect.fail(stale);
-  // The lock confirmed that this is the selected Workspace's own ID.
-  return { workspaceId, ...destination };
+  return destination;
 });
 
 export const previewSource = Effect.fn(function* (
@@ -32,10 +30,11 @@ export const previewSource = Effect.fn(function* (
 ) {
   if (typeof matches !== "function") return yield* Effect.fail(disclosureError);
   const session = yield* decodeSession(input);
-  const client = yield* SqlClient.SqlClient;
-  return yield* client.withTransaction(
+  const workspaceId = yield* requireDeveloper(permission, "ingestion.importCodex");
+  return yield* inWorkspace(
+    workspaceId,
     Effect.gen(function* () {
-      const { workspaceId, workspace, lockAccess } = yield* lockDestination(permission, selection);
+      const { workspace, lockAccess } = yield* lockDestination(workspaceId, selection);
       const { change, disclosureRefs } = yield* compareSource(workspaceId, session, matches);
       const destination = yield* lockAccess;
       return {
@@ -58,10 +57,11 @@ export const confirmSource = Effect.fn(function* (
   preview: SourcePreview,
 ) {
   const { session, selection, destination, change } = preview[confirmation];
-  const client = yield* SqlClient.SqlClient;
-  return yield* client.withTransaction(
+  const workspaceId = yield* requireDeveloper(permission, "ingestion.importCodex");
+  return yield* inWorkspace(
+    workspaceId,
     Effect.gen(function* () {
-      const { workspaceId, lockAccess } = yield* lockDestination(permission, selection);
+      const { lockAccess } = yield* lockDestination(workspaceId, selection);
       const current = yield* lockAccess;
       if (!isDeepStrictEqual(current, destination)) return yield* Effect.fail(stale);
       const { change: rechecked } = yield* compareSource(workspaceId, session);

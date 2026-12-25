@@ -1,3 +1,4 @@
+import { actingWorkspace, workspacePolicy } from "@friction/database/isolation";
 import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
@@ -24,7 +25,10 @@ export function defineSourceTables(
       type: text().notNull(),
       externalId: text("external_id").notNull(),
     },
-    (source) => [unique().on(source.workspaceId, source.type, source.externalId)],
+    (source) => [
+      unique().on(source.workspaceId, source.type, source.externalId),
+      workspacePolicy(sql`${source.workspaceId} = ${actingWorkspace}`),
+    ],
   );
 
   const sourceRecords = pgTable(
@@ -41,6 +45,10 @@ export function defineSourceTables(
     (record) => [
       primaryKey({ columns: [record.sourceId, record.position] }),
       check("source_records_position_positive", sql`${sql.identifier(record.position.name)} > 0`),
+      // The subquery sees only the acting Workspace's Sources.
+      workspacePolicy(
+        sql`${record.sourceId} in (select ${workspaceSources.id} from ${workspaceSources})`,
+      ),
     ],
   );
   return { workspaceSources, sourceRecords };

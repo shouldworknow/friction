@@ -1,0 +1,137 @@
+import {
+  authenticate,
+  grantAccess,
+  inWorkspace,
+  withoutPermission,
+} from "@friction/access/testing";
+import { Effect } from "effect";
+import { SqlClient, type SqlError } from "effect/sql";
+import { beforeAll, expect, test } from "vite-plus/test";
+import { answer, openDatabase, request, session } from "../../testing/sources.ts";
+
+let database: Awaited<ReturnType<typeof openDatabase>>;
+
+beforeAll(async () => {
+  database = await openDatabase();
+
+  return () => database[Symbol.asyncDispose]();
+}, 30_000);
+
+// These statements skip the queries and permission checks that name a Workspace.
+const execute = (statement: string, parameters: unknown[] = []) =>
+  Effect.flatMap(SqlClient.SqlClient, (sql) => sql.unsafe(statement, parameters));
+
+const refusal = (statement: Effect.Effect<unknown, SqlError.SqlError, SqlClient.SqlClient>) =>
+  database.run(Effect.flip(statement)).then((error) => String(error.reason.cause));
+
+async function openWorkspace() {
+  const workspace = await database.createWorkspace();
+  const { source } = await workspace.importSession(session(request, answer));
+  await workspace.grantAccess("codex");
+  const inside = (statement: string, parameters?: unknown[]) =>
+    inWorkspace(withoutPermission(workspace.id), execute(statement, parameters));
+
+  return { ...workspace, source, inside };
+}
+
+const anyRecord = `'{"kind":"request","turn":1,"line":1,"text":"Planted"}', '1', '1'`;
+
+test("a statement without a Workspace filter reads only the acting Workspace", async () => {
+  const workspace = await openWorkspace();
+  await openWorkspace();
+
+  const visible = await database.run(
+    Effect.all({
+      sources: workspace.inside("select id from workspace_sources"),
+      records: workspace.inside("select distinct source_id as id from source_records"),
+      grants: workspace.inside("select workspace_id as id from workspace_grants"),
+    }),
+  );
+
+  expect(visible).toEqual({
+    sources: [{ id: workspace.source.id }],
+    records: [{ id: workspace.source.id }],
+    grants: [{ id: workspace.id }],
+  });
+});
+
+test.for(["workspace_sources", "source_records", "workspace_grants"])(
+  "reading %s fails until the transaction names a Workspace",
+  async (table) => {
+    await openWorkspace();
+
+    expect(await refusal(execute(`select * from ${table}`))).toMatch(
+      /friction\.workspace_id|invalid input syntax for type uuid/,
+    );
+  },
+);
+
+test("one Workspace can't add to another", async () => {
+  const workspace = await openWorkspace();
+  const other = await openWorkspace();
+  const statements = [
+    workspace.inside("insert into workspace_sources values ('src_planted', $1, 'codex', '1')", [
+      other.id,
+    ]),
+    workspace.inside(`insert into source_records values ($1, 3, ${anyRecord})`, [other.source.id]),
+    workspace.inside(
+      "insert into workspace_grants values (gen_random_uuid(), $1, 'planted', 'planted')",
+      [other.id],
+    ),
+  ];
+
+  for (const statement of statements)
+    expect(await refusal(statement)).toMatch(/violates row-level security policy/);
+});
+
+test("one Workspace can't change or remove what belongs to another", async () => {
+  const workspace = await openWorkspace();
+  const other = await openWorkspace();
+
+  await database.run(workspace.inside("delete from workspace_sources"));
+  await database.run(workspace.inside("update workspace_grants set client = 'changed'"));
+  await database.run(workspace.inside("delete from workspace_grants"));
+
+  expect(await workspace.listSources()).toEqual([]);
+  expect(await other.listSources()).toEqual([other.source]);
+  expect(await database.run(other.inside("select client from workspace_grants"))).toEqual([
+    { client: "codex" },
+  ]);
+});
+
+test("a credential finds only its own grant", async () => {
+  const workspace = await database.createWorkspace();
+  await workspace.grantAccess("another");
+  const id = withoutPermission(workspace.id);
+  const { grant } = await database.run(inWorkspace(id, grantAccess(id, "codex", "token-hash")));
+
+  const visible = Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    return yield* sql.withTransaction(
+      Effect.andThen(authenticate("token-hash"), sql`select id from workspace_grants`),
+    );
+  });
+
+  expect(await database.run(visible)).toEqual([{ id: grant.id }]);
+});
+
+test.for(["update source_records set position = 9", "delete from source_records"])(
+  "saved Records can't be rewritten with %s",
+  async (statement) => {
+    const workspace = await openWorkspace();
+
+    expect(await refusal(workspace.inside(statement))).toMatch(/permission denied/);
+  },
+);
+
+test("only Workspace names and project links are visible across Workspaces", async () => {
+  const shared = await database.run(
+    execute(`select relname as name from pg_class
+      where relkind in ('r', 'p', 'v', 'm') and not relrowsecurity
+        and relnamespace not in ('pg_catalog'::regnamespace, 'information_schema'::regnamespace)
+        and has_any_column_privilege(oid, 'select')
+      order by relname`),
+  );
+
+  expect(shared).toEqual([{ name: "workspace_projects" }, { name: "workspaces" }]);
+});

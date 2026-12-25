@@ -60,9 +60,10 @@ A suppression needs a person's agreement and a reason. Keep it narrow and name t
 ### Change a database schema
 
 1. Edit the schema of the capability that owns the table. The [application schema](../../app/database/schema.ts) connects tables across capabilities, and the [type generator](../../app/database/types.ts) must match table ownership.
-2. Run `vp run db:generate` and review the new SQL and snapshot in [the migration history](../../app/database/migrations/). Never edit an applied migration.
-3. Run `vp run db:types` with `DATABASE_URL` set to a migrated development database.
-4. Run `vp run db:check`. For a change to an existing table, also test the upgrade with representative data.
+2. Give a new table a [Workspace policy](../../foundations/database/isolation.ts).
+3. Run `vp run db:generate` and review the new SQL and snapshot in [the migration history](../../app/database/migrations/). Grant the application role only the operations it needs on a new table. Never edit an applied migration.
+4. Run `vp run db:types` with `DATABASE_URL` set to a migrated development database.
+5. Run `vp run db:check`. For a change to an existing table, also test the upgrade with representative data.
 
 ### Work across module boundaries
 
