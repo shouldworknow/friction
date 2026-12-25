@@ -1,11 +1,12 @@
 import { Field } from "@base-ui/react/field";
 import { Select as BaseSelect } from "@base-ui/react/select";
-import { Check, ChevronsUpDown, CircleAlert } from "lucide-react";
+import { Check, ChevronsUpDown } from "lucide-react";
 
 import { field, menu, select } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
 import type { Option, OptionFieldProps } from "../option.ts";
 import { ScrollArea } from "../scroll/ScrollArea.tsx";
+import { FieldError } from "./Frame.tsx";
 
 const styles = field();
 const trigger = select();
@@ -71,14 +72,7 @@ export function Select<Value extends string>({
         </BaseSelect.Trigger>
         <Options choices={choices} />
       </BaseSelect.Root>
-      {error && (
-        <Field.Error match className={styles.error}>
-          <span className={styles.errorIcon}>
-            <Icon icon={CircleAlert} />
-          </span>
-          {error}
-        </Field.Error>
-      )}
+      <FieldError error={error} />
     </Field.Root>
   );
 }

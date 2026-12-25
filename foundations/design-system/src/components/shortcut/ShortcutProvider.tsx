@@ -175,7 +175,7 @@ function sectionsOf({ entries, hints }: Listed) {
         ...hints.map(({ label, keys }): Row => [label, [keys]]),
       ]),
     },
-  ].filter(({ rows: listed }) => listed.length > 0);
+  ].filter(({ rows }) => rows.length > 0);
 }
 
 const rowsOf = (rows: readonly Row[]) =>
