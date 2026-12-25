@@ -190,3 +190,11 @@ test("restoring a missing database brings its Workspaces back", async () => {
 
   expect(await data.cli({}, "workspace", "current")).toBe(workspace);
 }, 20_000);
+
+test("starting Friction twice repeats PostgreSQL's own explanation", async () => {
+  using data = dataDirectory();
+
+  const error = await data.whileRunning({}, () => Effect.promise(() => data.startupError()));
+
+  expect(error).toMatch(/whether Friction is already running.*lock file .* already exists/s);
+}, 20_000);
