@@ -13,7 +13,6 @@ import { removeSource } from "@friction/sources";
 import type { RedactedRecord, SourceImport } from "@friction/sources/core";
 import {
   confirmSource,
-  importSource,
   listSources,
   previewSource,
   readRecord,
@@ -62,6 +61,17 @@ export function session(...records: [RedactedRecord, ...RedactedRecord[]]): Sour
 
 const nothingExposed = async () => false;
 
+// Previews and confirms a session, as a developer's import does.
+export const importSession = Effect.fn(function* (
+  workspace: { id: string; name: string },
+  input: SourceImport,
+) {
+  const permission = developer.authorize("ingestion.importCodex", workspace.id);
+  const selection = { type: "name", name: workspace.name } as const;
+  const preview = yield* previewSource(permission, selection, input, nothingExposed);
+  return yield* confirmSource(permission, preview);
+});
+
 export async function openDatabase() {
   await using setup = new AsyncDisposableStack();
   const data = setup.use(mkdtempDisposableSync(join(tmpdir(), "friction-sources-")));
@@ -80,7 +90,7 @@ export async function openDatabase() {
     return {
       id,
       name,
-      importSession: (input: SourceImport) => run(importSource(id, input)),
+      importSession: (input: SourceImport) => run(importSession({ id, name }, input)),
       preview: (
         input: SourceImport,
         {
