@@ -27,7 +27,7 @@ export function savedRecords(id: SourceId, start: number, end: number) {
 
 export function createSource(
   workspaceId: AuthorizedWorkspaceId,
-  { id, type, externalId }: { id: SourceId; type: string; externalId: string },
+  { id, type, externalId }: { id: SourceId; type: SourceImport["type"]; externalId: string },
 ) {
   return query(
     db

@@ -44,3 +44,6 @@ export const Page = Schema.Struct({
   records: Schema.NonEmptyArray(RedactedRecord),
 });
 export const Saved = Schema.Struct({ sourceId: Schema.String, added: count });
+const Cancelled = Schema.Struct({ cancelled: Schema.Boolean });
+const Continued = Schema.Struct({ active: Schema.Boolean });
+export const ImportResponse = Schema.Union([Summary, Page, Saved, Cancelled, Continued]);
