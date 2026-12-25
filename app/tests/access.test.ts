@@ -85,6 +85,12 @@ test("the developer grants a client access, sees when it reads and revokes it", 
   expect(await workspace.revoke()).toContain("No grant");
 });
 
+test("the status of a client doesn't show another client's grant", async () => {
+  const { name } = await server.createGrantedWorkspace();
+
+  expect(await server.run("access", "status", "review", "--workspace", name)).toContain("No grant");
+});
+
 test("the helper supplies Codex's credential for the current project by default", async () => {
   const [, id] = (await server.run("init")).split("\t");
   await server.run("access", "grant", "codex");
