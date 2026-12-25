@@ -4,6 +4,7 @@ export {
   matchRecord,
   parseRecordRef,
   RedactedRecord,
+  type RedactionCategory,
   SourceId,
   type SourceImport,
 } from "./source.ts";
