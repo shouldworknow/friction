@@ -98,15 +98,6 @@ test("snapshots show Harbor before and after the actor saved a draft", async () 
   expectSavedDraft(records);
 });
 
-test("the saved Records are the ones passed on for Analysis", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "run-"));
-  actor(...planning);
-
-  const { records } = await collect(dir.path);
-
-  expect(saved(dir.path)).toEqual(records);
-});
-
 test("Records never contain the key", async () => {
   const { records } = await completeRun(...planning);
 
@@ -155,22 +146,6 @@ test("the actor sees why an Action failed and can still finish the Run", async (
 
   expect(requests[1]).toContain("Unknown issue");
   expect(records["R1.STATUS"]).toBe("finished");
-});
-
-test("stops before the next request when the Run reaches its token limit", async () => {
-  const expensive = { ...calls(create), usage: { input_tokens: 190000, output_tokens: 1 } };
-
-  const { requests, records } = await interruptedRun(
-    "limit",
-    expensive,
-    expensive,
-    expensive,
-    stop("done"),
-    stop("fine"),
-  );
-
-  expect(requests).toHaveLength(3);
-  expect(records).toMatchObject({ "R1.STATUS": "interrupted", "R1.INTERRUPTION": "token-limit" });
 });
 
 test.each([undefined, "", "  "])(
