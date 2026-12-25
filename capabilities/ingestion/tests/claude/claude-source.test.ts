@@ -110,6 +110,21 @@ test("running a skill counts as a request, without the text Claude Code adds", a
   expect(records).toMatchObject([{ kind: "request", text: command }, { kind: "agent" }]);
 });
 
+test("setting a goal counts as a request, because the agent starts on it", async () => {
+  const goal = "<command-name>/goal</command-name>\n<command-args>Plan a cycle</command-args>";
+
+  const records = await readRecords(
+    injected("a", goal),
+    injected("a", "<local-command-stdout>Goal set</local-command-stdout>"),
+    answer("m1", "Planned"),
+  );
+
+  expect(records).toMatchObject([
+    { turn: 1, kind: "request", text: goal },
+    { turn: 1, kind: "agent" },
+  ]);
+});
+
 test.for([
   "<bash-input>private-command</bash-input>",
   "<command-name>/model</command-name>",
@@ -284,6 +299,31 @@ test("a waiting message sent after an interruption starts a new turn", async () 
     { turn: 3, text: "Three" },
     { turn: 3, text: "Third" },
   ]);
+});
+
+// Claude Code writes this reply itself, without asking the model.
+const filler = {
+  type: "assistant",
+  message: {
+    id: "filler",
+    model: "<synthetic>",
+    stop_reason: "stop_sequence",
+    content: [{ type: "text", text: "No response requested." }],
+  },
+};
+
+test("resuming after an interruption adds no turn", async () => {
+  const session = await readSession(
+    ...first,
+    request("b", "private-request"),
+    interruption("b"),
+    filler,
+    request("c", "Three"),
+    answer("m3", "Third"),
+  );
+
+  expect(session).toMatchObject({ completedTurns: 2, omittedTurns: [2] });
+  expect(JSON.stringify(session)).not.toContain("No response requested");
 });
 
 test("the rest of an interrupted response adds no turn", async () => {

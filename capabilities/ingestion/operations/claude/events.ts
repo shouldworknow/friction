@@ -62,13 +62,20 @@ export function parseEvents(entry: Entry, line: number): SessionEvent[] {
     case "user":
       return parseUser(entry, at);
     case "assistant":
-      return entry["isApiErrorMessage"] === true ? [] : parseResponse(entry["message"], at);
+      return repliedWithoutModel(entry) ? [] : parseResponse(entry["message"], at);
     case "attachment":
       return parseAttachment(entry["attachment"], at);
     default:
       return [];
   }
 }
+
+// Claude Code replies itself after an API error or when an interrupted session resumes.
+function repliedWithoutModel({ isApiErrorMessage, message }: Entry) {
+  return isApiErrorMessage === true || isSynthetic(message);
+}
+
+const isSynthetic = Schema.is(Schema.Struct({ model: Schema.Literal("<synthetic>") }));
 
 function parseUser(entry: Entry, at: Moment): SessionEvent[] {
   if (entry["isMeta"] === true || entry["isCompactSummary"] === true) return [];
@@ -86,9 +93,9 @@ function parseUser(entry: Entry, at: Moment): SessionEvent[] {
   return [{ type: "requested", at, prompt, text, queued: false }];
 }
 
-// A skill starts with <command-message> instead, and does go to the agent as a request.
+// A skill starts with <command-message> instead. Skills and goals do go to the agent as requests.
 const writtenByClaudeCode =
-  /^\s*<(?:bash-(?:input|stdout|stderr)|local-command-[a-z]+|command-name|task-notification)>/;
+  /^\s*<(?:bash-(?:input|stdout|stderr)|local-command-[a-z]+|command-name(?!>\/goal<)|task-notification)>/;
 
 const isToolResult = (block: Block) => block.type === "tool_result";
 

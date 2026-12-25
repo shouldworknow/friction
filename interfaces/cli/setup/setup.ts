@@ -1,3 +1,4 @@
+import { SourceType } from "@friction/sources/core";
 import { Effect, Schema } from "effect";
 import { cliCommand, parseOptions, serverCommand, type CliSettings } from "../commands.ts";
 import { lines, sections, text, trustedLines } from "../output.ts";
@@ -5,9 +6,7 @@ import { Client } from "../access/contract.ts";
 import { claude, codex, homePrefix, type CodingAgent } from "./agents.ts";
 import { installSkill } from "./install-skill.ts";
 
-const parseCommand = Schema.decodeUnknownSync(
-  Schema.Tuple([Schema.Literal("setup"), Schema.Literals(["codex", "claude"])]),
-);
+const parseCommand = Schema.decodeUnknownSync(Schema.Tuple([Schema.Literal("setup"), SourceType]));
 const agents = { codex, claude };
 
 function parse(args: readonly string[]) {

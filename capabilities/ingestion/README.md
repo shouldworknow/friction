@@ -23,8 +23,8 @@ For a UUID, Ingestion looks for `projects/*/<session-id>.jsonl` under `$CLAUDE_C
 - **Turns.** The file doesn’t mark where turns end. A turn is complete once the agent answers and every MCP call has a result. Work that continues after an answer, such as after a hook, counts as a new turn.
 - **Rewinds.** Claude Code keeps rewound turns in the same file, and so does the importer. Their Actions did happen, but the agent no longer remembered them.
 - **Order.** Claude Code can save a result while the agent is still choosing other calls in the same response. Feedback comes after all of those Actions, because the agent hadn’t seen it yet.
-- **Requests.** Messages sent while the agent works and skills run by the developer are requests. Shell output, notifications and other text that Claude Code writes as the user are left out.
-- **Refused calls.** A call the developer refused looks like failed Feedback. Its text says who refused it.
+- **Requests.** Messages sent while the agent works, goals and skills run by the developer are requests. When a skill runs in the background, its request is an omission and its answer is a later turn without a request. Shell output, notifications and other text that Claude Code writes as the user are left out.
+- **Refused calls.** A refused call looks like failed Feedback, and its text says who refused it. If the refusal also stopped the agent, the turn is an interrupted one.
 - **Subagents.** Their conversations are left out, including any MCP calls they made.
 
 ## Masking policy
