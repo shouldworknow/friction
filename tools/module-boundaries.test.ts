@@ -212,30 +212,40 @@ export type { Table } from "@friction/sources/schema";`,
   expectBoundaryErrors(result.output, "tools.ts", [1]);
 });
 
-test("only assembly chooses credentials and only the collaborating operations can lock rows", () => {
+test("an interface cannot choose how Access verifies credentials", () => {
   const result = runInWorkspace(["lint", "--format", "unix"], {
     "capabilities/access/package.json": fixtureManifest("access", {
       "./assembly": "./operations/access.ts",
-      "./locks": "./operations/locks.ts",
     }),
     "capabilities/access/operations/access.ts": exportedFunction,
+    "interfaces/cli/package.json": fixtureManifest("cli", {}, ["access"]),
+    "interfaces/cli/bypass.ts": 'export const choose = () => import("@friction/access/assembly");',
+  });
+
+  assert.strictEqual(result.status, 1, result.output);
+  expectBoundaryErrors(result.output, "bypass.ts", [1]);
+});
+
+test("only the collaborating operations can lock rows", () => {
+  const result = runInWorkspace(["lint", "--format", "unix"], {
+    "capabilities/access/package.json": fixtureManifest("access", {
+      "./locks": "./operations/locks.ts",
+    }),
     "capabilities/access/operations/locks.ts": exportedFunction,
     "capabilities/workspaces/package.json": fixtureManifest(
       "workspaces",
-      {
-        "./locks": "./operations/locks.ts",
-      },
+      { "./locks": "./operations/locks.ts" },
       ["access"],
     ),
     "capabilities/workspaces/operations/locks.ts": 'export { sign } from "@friction/access/locks";',
     "capabilities/workspaces/index.ts": 'export * from "./operations/locks.ts";',
     "interfaces/cli/package.json": fixtureManifest("cli", {}, ["access", "workspaces"]),
-    "interfaces/cli/bypass.ts": `export const choose = () => import("@friction/access/assembly");
-export { sign } from "@friction/access/locks";
+    "interfaces/cli/bypass.ts": `export { sign } from "@friction/access/locks";
 export * from "@friction/workspaces/locks";`,
   });
+
   assert.strictEqual(result.status, 1, result.output);
-  expectBoundaryErrors(result.output, "bypass.ts", [1, 2, 3]);
+  expectBoundaryErrors(result.output, "bypass.ts", [1, 2]);
   expectBoundaryErrors(result.output, "workspaces/index.ts", [1]);
   expectBoundaryErrors(result.output, "workspaces/operations/locks.ts", [1]);
 });
@@ -314,6 +324,7 @@ test("capability layers separate adapters, operations and storage", () => {
     "capabilities/sources/integrations/import.ts": exportedFunction,
     "capabilities/sources/ai/tool.ts": 'export { sign } from "../persistence/query.ts";',
     "capabilities/sources/web/view.ts": 'export { sign } from "../integrations/import.ts";',
+    "capabilities/sources/web/actions.ts": 'export { read } from "../ai/index.ts";',
     "capabilities/sources/persistence/db.ts": 'export { read } from "../operations/read.ts";',
     "capabilities/sources/integrations/client.ts": 'export { read } from "../index.ts";',
     "capabilities/sources/operations/catalog.ts": 'export { read } from "../ai/index.ts";',
@@ -322,7 +333,7 @@ test("capability layers separate adapters, operations and storage", () => {
   });
 
   assert.strictEqual(result.status, 1, result.output);
-  for (const file of ["tool", "view", "db", "client", "catalog", "setup"]) {
+  for (const file of ["tool", "view", "actions", "db", "client", "catalog", "setup"]) {
     expectBoundaryErrors(result.output, `${file}.ts`, [1]);
   }
 });
@@ -338,14 +349,12 @@ export { sign as query } from "./persistence/query.ts";`,
 export { sign } from "../persistence/query.ts";`,
     ...capability("ingestion", ["sources"]),
     "capabilities/ingestion/operations/expose.ts": 'export * from "@friction/sources/changes";',
-    "capabilities/sources/web/actions.ts": 'export { read } from "../ai/index.ts";',
   });
   assert.strictEqual(result.status, 1, result.output);
   expectBoundaryErrors(result.output, "index.ts", [1, 2, 3]);
   expectBoundaryErrors(result.output, "tools.ts", [1]);
   expectBoundaryErrors(result.output, "leak.ts", [1, 2]);
   expectBoundaryErrors(result.output, "expose.ts", [1]);
-  expectBoundaryErrors(result.output, "actions.ts", [1]);
 });
 
 test("intermediate capability files cannot publish private implementations or locks", () => {
@@ -553,34 +562,44 @@ export type { Command as Internal } from "./server.ts";`,
   expect(result.output).not.toContain("client.ts:1:");
 });
 
-test("package boundaries apply to tests, re-exports, types and dynamic imports", () => {
+test("another package's files are reached only through its exports, even by tests and types", () => {
   const result = runInWorkspace(["lint", "--format", "unix"], {
     ...capability("one"),
-    ...capability("two", ["one", "demo"]),
-    "examples/demo/package.json": fixtureManifest("demo", "./demo.ts"),
-    "examples/demo/demo.ts": exportedFunction,
-    "evals/demo.ts": exportedFunction,
-    "tools/demo.ts": exportedFunction,
+    ...capability("two", ["one"]),
     "app/entrypoints/main.ts": 'export { run } from "../../capabilities/one/index.ts";',
-    "capabilities/two/reverse.ts": 'export { run } from "../../app/entrypoints/main.ts";',
-    "examples/demo/runner.ts": 'export { sign } from "../../evals/demo.ts";',
     "capabilities/two/execute.test.ts": 'export { sample } from "../one/testing.ts";',
-    "capabilities/two/execute.ts": `export { sign } from "@friction/demo";
-export { sign as evaluate } from "../../evals/demo.ts";
-export { sign as tool } from "../../tools/demo.ts";
-export type { Id } from "../one/core/model.ts";
+    "capabilities/two/execute.ts": `export type { Id } from "../one/core/model.ts";
 export const load = () => import("../one/index.ts");
 export type { Id as Private } from "@friction/one/core/model.ts";
 `,
   });
 
   assert.strictEqual(result.status, 1, result.output);
-  expectBoundaryErrors(result.output, "runner.ts", [1]);
   expectBoundaryErrors(result.output, "main.ts", [1]);
-  expectBoundaryErrors(result.output, "reverse.ts", [1]);
   expectBoundaryErrors(result.output, "execute.test.ts", [1]);
-  expectBoundaryErrors(result.output, "execute.ts", [1, 2, 3, 4, 5]);
-  expect(result.output).toMatch(/execute\.ts:6:.*boundaries\(no-unknown-dependencies\)/);
+  expectBoundaryErrors(result.output, "execute.ts", [1, 2]);
+  expect(result.output).toMatch(/execute\.ts:3:.*boundaries\(no-unknown-dependencies\)/);
+});
+
+test("capabilities and examples cannot depend on the code that uses them", () => {
+  const result = runInWorkspace(["lint", "--format", "unix"], {
+    ...capability("two", ["demo"]),
+    "examples/demo/package.json": fixtureManifest("demo", "./demo.ts"),
+    "examples/demo/demo.ts": exportedFunction,
+    "app/entrypoints/main.ts": exportedFunction,
+    "evals/demo.ts": exportedFunction,
+    "tools/demo.ts": exportedFunction,
+    "examples/demo/runner.ts": 'export { sign } from "../../evals/demo.ts";',
+    "capabilities/two/execute.ts": `export { sign } from "@friction/demo";
+export { sign as evaluate } from "../../evals/demo.ts";
+export { sign as tool } from "../../tools/demo.ts";
+export { sign as start } from "../../app/entrypoints/main.ts";
+`,
+  });
+
+  assert.strictEqual(result.status, 1, result.output);
+  expectBoundaryErrors(result.output, "runner.ts", [1]);
+  expectBoundaryErrors(result.output, "execute.ts", [1, 2, 3, 4]);
 });
 
 test("domain models cannot reach orchestration or I/O even through a public export", () => {

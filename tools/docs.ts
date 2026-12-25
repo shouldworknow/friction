@@ -39,38 +39,63 @@ const entryPoints = ["README.md", "AGENTS.md"] as const;
 // Agents load this file for every task. Raising the limit needs a person's agreement.
 const agentsWordLimit = 300;
 
-function parseDocument(file: string, content: string) {
-  const tree = fromMarkdown(content);
+type Markdown = ReturnType<typeof fromMarkdown>;
+
+function headingAnchors(tree: Markdown) {
   const slugger = new GithubSlugger();
   const anchors = new Set<string>();
-  const links: LinkRef[] = [];
-  const references = new Map<string, LinkRef["kind"]>();
-
-  visit(tree, (node) => {
-    if (node.type === "heading") anchors.add(slugger.slug(toString(node, { includeHtml: false })));
-    if (node.type === "linkReference") references.set(node.identifier, "link");
-    if (node.type === "imageReference" && !references.has(node.identifier)) {
-      references.set(node.identifier, "image");
-    }
+  visit(tree, "heading", (heading) => {
+    anchors.add(slugger.slug(toString(heading, { includeHtml: false })));
   });
+  return anchors;
+}
 
-  // Only the first definition of a used reference supplies a destination.
-  visit(tree, (node) => {
-    if (node.type !== "definition" && node.type !== "link" && node.type !== "image") return;
-    const kind = node.type === "definition" ? references.get(node.identifier) : node.type;
-    if (!kind) return;
-    if (node.type === "definition") references.delete(node.identifier);
+// A definition used by both a link and an image counts as a link, which readers can follow.
+function referenceKinds(tree: Markdown) {
+  const kinds = new Map<string, LinkRef["kind"]>();
+  visit(tree, "imageReference", ({ identifier }) => void kinds.set(identifier, "image"));
+  visit(tree, "linkReference", ({ identifier }) => void kinds.set(identifier, "link"));
+  return kinds;
+}
 
-    if (/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(node.url)) return;
+function linksIn(file: string, tree: Markdown) {
+  const references = referenceKinds(tree);
+  const defined = new Set<string>();
+  const links: LinkRef[] = [];
+
+  function add(
+    kind: LinkRef["kind"],
+    { url, position }: Pick<Markdown, "position"> & { url: string },
+  ) {
+    const isExternal = /^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(url);
+    if (isExternal) return;
     links.push({
       kind,
-      line: node.position?.start.line,
-      target: node.url,
-      resolved: resolveTarget(file, node.url),
+      line: position?.start.line,
+      target: url,
+      resolved: resolveTarget(file, url),
     });
-  });
+  }
 
-  return { anchors, links, words: content.split(/\s+/).filter(Boolean).length };
+  visit(tree, (node) => {
+    if (node.type === "link" || node.type === "image") add(node.type, node);
+    if (node.type !== "definition") return;
+
+    // Markdown ignores every later definition of the same reference.
+    const kind = references.get(node.identifier);
+    if (kind && !defined.has(node.identifier)) add(kind, node);
+    defined.add(node.identifier);
+  });
+  return links;
+}
+
+function parseDocument(file: string, content: string) {
+  const tree = fromMarkdown(content);
+  return {
+    anchors: headingAnchors(tree),
+    links: linksIn(file, tree),
+    words: content.split(/\s+/).filter(Boolean).length,
+  };
 }
 
 function resolveTarget(sourceFile: string, target: string): ResolvedTarget | undefined {

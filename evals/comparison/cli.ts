@@ -47,6 +47,12 @@ function savedReport(name: Experiment) {
   });
 }
 
+function candidateReport(name: Experiment, dir: string, reviewPath: string) {
+  const input = loadCandidate(name, dir);
+  const result = evaluate(input, read(reviewPath));
+  return report(savedResult(name), { label: "Candidate", ...result });
+}
+
 function comparisonCommand(name: Experiment) {
   const { baseline, change, intent } = cases[name];
   const root = "examples/harbor/records/";
@@ -61,20 +67,16 @@ function comparisonCommand(name: Experiment) {
 }
 
 export function run(args: string[]) {
-  const [name, first, second] = args;
+  const [name, ...request] = args;
   if (name !== "itemized" && name !== "project-count") usage();
+  if (!request.length) return savedReport(name);
 
-  if (args.length === 1) return savedReport(name);
-  if (args.length === 2 && first === "--command") return comparisonCommand(name);
+  const [first, second, ...rest] = request;
+  if (first === "--command" && !second) return comparisonCommand(name);
+  if (!first || !second || rest.length) usage();
 
-  if (args.length !== 3 || !first || !second) usage();
   if (first === "--prompt") return loadCandidate(name, second).prompt;
-
-  const input = loadCandidate(name, first);
-  const review = read(second);
-  const result = evaluate(input, review);
-
-  return report(savedResult(name), { label: "Candidate", ...result });
+  return candidateReport(name, first, second);
 }
 
 if (import.meta.main) {

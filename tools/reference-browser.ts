@@ -8,14 +8,11 @@ import { z } from "zod";
 /**
  * Starts the browser the design system's screenshots come from: Chromium in
  * Playwright's image, for amd64 as in CI, so text renders as it does there.
- * It prints the endpoint for FRICTION_REFERENCE_BROWSER, reusing the
- * checkout's browser if it's running, and `stop` stops it.
+ * It prints the endpoint for FRICTION_REFERENCE_BROWSER, and `stop` stops it.
  *
- * The browser answers only at a secret path, so web pages, other users and
- * other containers can't use it, nor reach this machine's localhost through
- * the tunnel the tests open for it. Its container is on a network of its own
- * and holds only the image, the workspace's Playwright and the font
- * configuration, and clients can't set the browser's flags.
+ * The tests open a tunnel from the browser to this machine's localhost. Only a
+ * secret path and a network of its own keep web pages, other users and other
+ * containers from using that tunnel.
  */
 
 // Update with Playwright, from `docker buildx imagetools inspect` of the tag.
@@ -24,26 +21,23 @@ export const image = {
   digest: "sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27",
 };
 
-/** The port the container publishes, which the host maps to a free one. */
-const port = 3000;
+const containerPort = 3000;
 const secretVariable = "FRICTION_REFERENCE_SECRET";
 const label = "friction.configuration";
 
 type Sources = {
-  /** The directories of the workspace's `playwright` and `playwright-core`. */
   playwright: string;
   playwrightCore: string;
-  /** The installed Playwright's version, which the image's must match. */
   version: string;
   tools: string;
 };
 
-/**
- * Each checkout gets its own browser and network, so one checkout's tests
- * don't stop another's.
- */
-export function containerName(root: string): string {
-  return `friction-reference-browser-${createHash("sha256").update(root).digest("hex").slice(0, 12)}`;
+function sha256(text: string) {
+  return createHash("sha256").update(text).digest("hex");
+}
+
+export function containerName(checkout: string): string {
+  return `friction-reference-browser-${sha256(checkout).slice(0, 12)}`;
 }
 
 export function dockerArguments(name: string, sources: Sources): string[] {
@@ -52,16 +46,16 @@ export function dockerArguments(name: string, sources: Sources): string[] {
       `Playwright is ${sources.version}, but the reference browser's image is for ${image.version}. Update the image in tools/reference-browser.ts.`,
     );
   }
-  const args = [
-    "run",
+
+  const options = [
     "--detach",
     "--init",
     `--name=${name}`,
     `--network=${name}`,
     "--platform=linux/amd64",
-    `--publish=127.0.0.1::${port}`,
-    // Its value comes from the launcher's environment, which keeps it out of
-    // the machine's list of processes.
+    `--publish=127.0.0.1::${containerPort}`,
+    // Without a value, Docker reads it from the environment, which keeps the
+    // secret out of the machine's list of processes.
     `--env=${secretVariable}`,
     "--cap-drop=ALL",
     "--security-opt=no-new-privileges",
@@ -70,20 +64,18 @@ export function dockerArguments(name: string, sources: Sources): string[] {
     `--volume=${sources.tools}/reference-browser.server.ts:/reference/server.ts:ro`,
     `--volume=${sources.tools}/reference-browser.fonts.conf:/etc/fonts/local.conf:ro`,
     "--user=pwuser",
+  ];
+  const server = [
     `mcr.microsoft.com/playwright:v${image.version}-noble@${image.digest}`,
     "node",
     "/reference/server.ts",
   ];
-  // A running browser started otherwise, such as from an older image, is replaced.
-  const configuration = createHash("sha256").update(JSON.stringify(args)).digest("hex");
-  return [...args.slice(0, -3), `--label=${label}=${configuration}`, ...args.slice(-3)];
+
+  const configuration = sha256(JSON.stringify(["run", ...options, ...server]));
+  return ["run", ...options, `--label=${label}=${configuration}`, ...server];
 }
 
-/**
- * Resolves once the server at the URL answers, within the time given, unless
- * it stops first. An open port isn't enough: Docker accepts connections before
- * the server listens.
- */
+// An open port isn't enough: Docker accepts connections before the server listens.
 export async function answering(
   url: string,
   withinMs: number,
@@ -119,16 +111,12 @@ function workspaceSources(): Sources {
   };
 }
 
-function docker(...args: string[]): string {
-  return dockerWith({}, ...args);
-}
-
-function dockerWith(env: Record<string, string>, ...args: string[]): string {
+function docker(args: string[], env: Record<string, string> = {}): string {
   return execFileSync("docker", args, {
     encoding: "utf8",
     env: { ...process.env, ...env },
     stdio: ["ignore", "pipe", "inherit"],
-  });
+  }).trim();
 }
 
 const container = z.object({
@@ -136,65 +124,78 @@ const container = z.object({
   Config: z.object({ Env: z.array(z.string()), Labels: z.record(z.string(), z.string()) }),
 });
 
-/**
- * The secret of a browser, as `docker inspect` describes it, if it's running
- * and was started as `args` would start it.
- */
 export function reusableSecret(
-  inspected: z.infer<typeof container>,
+  { State, Config }: z.infer<typeof container>,
   args: string[],
 ): string | undefined {
-  const configured = args.find((arg) => arg.startsWith(`--label=${label}=`));
-  const secret = inspected.Config.Env.find((each) => each.startsWith(`${secretVariable}=`));
-  const same = configured === `--label=${label}=${inspected.Config.Labels[label]}`;
-  return inspected.State.Running && same ? secret?.slice(secretVariable.length + 1) : undefined;
+  const startedTheSameWay = args.includes(`--label=${label}=${Config.Labels[label]}`);
+  if (!State.Running || !startedTheSameWay) return undefined;
+
+  const assignment = `${secretVariable}=`;
+  const variable = Config.Env.find((each) => each.startsWith(assignment));
+  return variable?.slice(assignment.length);
 }
 
-/** The secret of the checkout's browser, if it can be reused, removing it otherwise. */
-function reusable(name: string, args: string[]): string | undefined {
-  const found = docker("ps", "--all", "--quiet", "--filter", `name=^${name}$`).trim();
-  if (found === "") return undefined;
-  const inspected = z.tuple([container]).parse(JSON.parse(docker("inspect", name)));
-  const secret = reusableSecret(inspected[0], args);
-  if (secret === undefined) docker("rm", "--force", name);
+function containerExists(name: string): boolean {
+  return docker(["ps", "--all", "--quiet", "--filter", `name=^${name}$`]) !== "";
+}
+
+function networkExists(name: string): boolean {
+  return docker(["network", "ls", "--quiet", "--filter", `name=^${name}$`]) !== "";
+}
+
+function isRunning(name: string): boolean {
+  return docker(["inspect", "--format", "{{.State.Running}}", name]) === "true";
+}
+
+function remove(name: string): void {
+  docker(["rm", "--force", name]);
+}
+
+function secretOfRunning(name: string, args: string[]): string | undefined {
+  if (!containerExists(name)) return undefined;
+  const [inspected] = z.tuple([container]).parse(JSON.parse(docker(["inspect", name])));
+  return reusableSecret(inspected, args);
+}
+
+function launch(name: string, args: string[]): string {
+  if (containerExists(name)) remove(name);
+  if (!networkExists(name)) docker(["network", "create", name]);
+
+  const secret = randomBytes(32).toString("base64url");
+  docker(args, { [secretVariable]: secret });
   return secret;
 }
 
-function running(name: string): boolean {
-  return docker("inspect", "--format", "{{.State.Running}}", name).trim() === "true";
+function publishedPort(name: string): string | undefined {
+  // Docker prints a mapping per address family, such as "127.0.0.1:49153".
+  return docker(["port", name, String(containerPort)])
+    .split(":")
+    .at(-1);
 }
 
 async function start(name: string): Promise<string> {
   const args = dockerArguments(name, workspaceSources());
-  let secret = reusable(name, args);
-  if (secret === undefined) {
-    secret = randomBytes(32).toString("base64url");
-    if (docker("network", "ls", "--quiet", "--filter", `name=^${name}$`).trim() === "") {
-      docker("network", "create", name);
-    }
-    dockerWith({ [secretVariable]: secret }, ...args);
-  }
+  const secret = secretOfRunning(name, args) ?? launch(name, args);
+
   try {
-    // Docker prints a mapping per address family, such as "127.0.0.1:49153".
-    const published = Number(docker("port", name, String(port)).trim().split(":").at(-1));
-    const endpoint = `127.0.0.1:${published}/${secret}`;
-    await answering(`http://${endpoint}`, 60_000, () => running(name));
+    const endpoint = `127.0.0.1:${publishedPort(name)}/${secret}`;
+    await answering(`http://${endpoint}`, 60_000, () => isRunning(name));
     return `ws://${endpoint}`;
   } catch (error) {
-    console.error(docker("logs", name));
+    console.error(docker(["logs", name]));
     throw error;
   }
 }
 
 function stop(name: string): void {
-  docker("rm", "--force", name);
-  if (docker("network", "ls", "--quiet", "--filter", `name=^${name}$`).trim() !== "") {
-    docker("network", "rm", name);
-  }
+  remove(name);
+  if (networkExists(name)) docker(["network", "rm", name]);
 }
 
 if (import.meta.main) {
-  const name = containerName(dirname(dirname(realpathSync(new URL(import.meta.url)))));
+  const checkout = dirname(dirname(realpathSync(new URL(import.meta.url))));
+  const name = containerName(checkout);
   const [command] = process.argv.slice(2);
   if (command === undefined) console.log(await start(name));
   else if (command === "stop") stop(name);

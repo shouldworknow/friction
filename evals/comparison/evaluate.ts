@@ -1,6 +1,7 @@
 import { hash } from "node:crypto";
 import { harbor } from "@friction/harbor/analysis";
 import { Schema } from "effect";
+import { checkRecordsExist } from "../records.ts";
 import { reviewCitations } from "./citations.ts";
 import { loadCase, type Experiment } from "./cases.ts";
 import { summarizeRuns } from "./experiments.ts";
@@ -39,9 +40,7 @@ function checkCandidate(
   { before, after, records }: ReturnType<typeof loadCase>,
 ) {
   for (const [ref, { evidence }] of claims) {
-    for (const id of evidence) {
-      if (!Object.hasOwn(records, id)) throw new Error(`Unknown Evidence reference: ${id}`);
-    }
+    checkRecordsExist(records, evidence, "Evidence reference");
 
     if (!ref.startsWith("A")) continue;
     const citesBaseline = evidence.some((id) => Object.hasOwn(before.records, id));
@@ -119,9 +118,7 @@ function checkReferences(input: ReviewPacket, entry: typeof Judgment.Type) {
 
   const mentionedRecords =
     reason.match(/\b[BC]\.(?:R\d+\.[A-Z]+\d*|TASK|FOLLOWUP|MODEL|LIMITS)\b/g) ?? [];
-  for (const ref of [...evidence, ...mentionedRecords]) {
-    if (!Object.hasOwn(input.records, ref)) throw new Error(`Unknown reviewer Record: ${ref}`);
-  }
+  checkRecordsExist(input.records, [...evidence, ...mentionedRecords], "reviewer Record");
 }
 
 export function evaluate(input: ReviewPacket, value: unknown) {

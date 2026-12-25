@@ -5,8 +5,9 @@ import original from "./cases/original.json" with { type: "json" };
 import originalReview from "./cases/original.review.json" with { type: "json" };
 import sonnet from "./cases/sonnet.json" with { type: "json" };
 import sonnetReview from "./cases/sonnet.review.json" with { type: "json" };
-import { evaluate, evaluationPrompt } from "./evaluate.ts";
+import { evaluate } from "./evaluate.ts";
 import { report } from "./report.ts";
+import { evaluationPrompt } from "./review.ts";
 
 function read(path: string): unknown {
   return JSON.parse(readFileSync(path, "utf8"));
