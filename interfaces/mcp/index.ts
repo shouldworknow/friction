@@ -22,6 +22,8 @@ export type Registrations = Layer.Layer<
 interface Options {
   registrations: Registrations;
   name: string;
+  /** What every client is told on connecting, whether or not it has a grant. */
+  instructions: string;
   denied: string;
   acceptRequest: (request: HttpServerRequest.HttpServerRequest) => boolean;
   authorizedRead: Access["read"];
@@ -88,7 +90,8 @@ function sessionGuard(acceptRequest: Options["acceptRequest"]) {
   ).layer;
 }
 
-export function mcpRoutes({ registrations, name, denied, acceptRequest, authorizedRead }: Options) {
+export function mcpRoutes(options: Options) {
+  const { registrations, name, instructions, denied, acceptRequest, authorizedRead } = options;
   const access = McpServer.middleware<{ provides: WorkspaceRead }>()((effect, { headers }) =>
     Effect.provideService(effect, WorkspaceRead, (action, query) =>
       authorizedRead(headers["authorization"], action, query).pipe(
@@ -106,6 +109,7 @@ export function mcpRoutes({ registrations, name, denied, acceptRequest, authoriz
   );
   return McpServer.layerHttp({
     name,
+    instructions,
     version: "0.1.0",
     path: "/mcp",
     allowSessionTermination: true,

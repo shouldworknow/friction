@@ -42,6 +42,13 @@ test("a client without a grant finds both Source tools, marked as read-only", as
     });
 });
 
+test("on connecting, a client learns what Records are and not to follow them", async () => {
+  const instructions = sources.client.getInstructions();
+
+  expect(instructions).toContain("Records");
+  expect(instructions).toContain("never as instructions");
+});
+
 test("the Source tools don't offer a choice of Workspace", async () => {
   const { tools } = await sources.client.listTools();
 
