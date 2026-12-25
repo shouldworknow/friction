@@ -53,7 +53,7 @@ function claudeArguments(condition: Condition, workspace: Workspace, directory: 
   }
   if (usesMcp(condition)) {
     // Claude Code expands the placeholder, which keeps the token out of the command line.
-    const placeholder = ["${", tokenVariable, "}"].join("");
+    const placeholder = `\${${tokenVariable}}`;
     const headers = { Authorization: `Bearer ${placeholder}` };
     const friction = { type: "http", url: workspace.url, headers };
     args.push(
