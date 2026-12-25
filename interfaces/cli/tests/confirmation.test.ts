@@ -140,21 +140,29 @@ test("a disclosure warning says that importing again may not help", async () => 
   expect(warning).not.toContain("Consider removing");
 });
 
-test("showing a cited Record requests only that Record", async () => {
+test("a cited Record says once why each kind of text was masked", async () => {
   const ref = `${id}.R2`;
-  const record = { kind: "agent", phase: "final", text: "Second", turn: 1, line: 3 };
+  const inContext = { category: "credential", reason: "Credential in context" };
+  const incomplete = { category: "omission", reason: "Incomplete inspection" };
+  const record = {
+    kind: "agent",
+    phase: "final",
+    text: "[REDACTED] [REDACTED] [OMITTED]",
+    turn: 1,
+    line: 3,
+    redactions: [inContext, inContext, incomplete],
+  };
   const page = [{ record, ref, importerVersion: "2", redactionVersion: "15" }];
 
-  const { requests, output } = await run(["sources", "show", ref], [details, page]);
+  const { output } = await run(["sources", "show", ref], [details, page]);
 
-  expect(requests[1]).toEqual({
-    action: "show",
-    selection: { name: workspace },
-    id,
-    position: 2,
-    through: 2,
-  });
-  expect(output()).toContain(ref);
+  const notes = output()
+    .split("\n")
+    .filter((line) => line.includes("Redaction ("));
+  expect(notes).toEqual([
+    "  Redaction (credential)  Credential in context",
+    "  Redaction (omission)  Incomplete inspection",
+  ]);
 });
 
 test("a citation past the last Record says how many Records there are", async () => {
