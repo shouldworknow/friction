@@ -9,12 +9,12 @@ Run `vp run evaluate` to compare three [saved reviews](cases/) offline: **Origin
 Friction's analyst [runs in Codex CLI](../../docs/decisions/0013-codex-analyst.md). Where Codex is unavailable, Claude Code can stand in for it during an Evaluation:
 
 ```sh
-node evals/candidates.ts analysis 5
+node evals/candidates/generate.ts analysis 5
 ```
 
 This sends the analyst's prompt and the Baseline Records to five fresh Claude Code sessions and prints a directory with one numbered folder per candidate. Each holds `analysis.json`, or `error.txt` when the session failed or its answer failed validation. Count those failures as results. The command fails only when no candidate was saved. Use `itemized` or `project-count` in place of `analysis` for a [Comparison case](../comparison/experiments.md).
 
-Each session reads the Records in a sandbox that blocks the network, hides this repository and has its own temporary directory. The sandbox is built into macOS and needs `bubblewrap` and `socat` on Linux. The [runner](claude.ts) sets the model and effort.
+Each session reads the Records in a sandbox that blocks the network, hides this repository and has its own temporary directory. The sandbox is built into macOS and needs `bubblewrap` and `socat` on Linux. The [runner](../candidates/claude.ts) sets the model and effort.
 
 A different model runs a different loop. Use these candidates to find problems and compare prompts, then confirm a change with Codex before relying on it.
 

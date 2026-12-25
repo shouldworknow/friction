@@ -3,11 +3,11 @@ import { join } from "node:path";
 import { analyze } from "@friction/analysis";
 import { harbor } from "@friction/harbor/analysis";
 import { liveComparison } from "@friction/harbor/live-comparison";
-import { runClaude } from "./analysis/claude.ts";
-import { cases, type Experiment } from "./comparison/cases.ts";
-import { directory } from "./comparison/experiments.ts";
+import { runClaude } from "./claude.ts";
+import { cases, type Experiment } from "../comparison/cases.ts";
+import { directory } from "../comparison/experiments.ts";
 
-const usage = "Usage: node evals/candidates.ts analysis|itemized|project-count [1-5]";
+const usage = "Usage: node evals/candidates/generate.ts analysis|itemized|project-count [1-5]";
 
 function comparison(name: Experiment) {
   const { baseline, change, intent } = cases[name];
