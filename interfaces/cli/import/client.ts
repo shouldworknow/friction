@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { Effect, Schema } from "effect";
 import { codexHome, unresolvedCodexHome } from "../codex-home.ts";
-import { developerRequest } from "../developer-client.ts";
+import { developerRequest, readResponse } from "../developer-client.ts";
 import { importPath, Summary, Page, Saved, type ImportRequest } from "./contract.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
 import { fields, inline, lines, type Output, sections, text } from "../output.ts";
@@ -187,7 +187,7 @@ const review = Effect.fn(function* (
   while (step === "review" || step === "next") {
     if (step === "review") offset = 0;
     const data = yield* requestImport(settings, { action: "inspect", previewId, offset });
-    const page = yield* Schema.decodeUnknownEffect(Page)(data);
+    const page = yield* readResponse(Page, data);
     const screens = reviewScreens(page, offset, summary);
     offset += page.records.length;
     step = yield* showPage(screens, offset < added);
@@ -216,7 +216,7 @@ export const importCommand = Effect.fn(function* (
   const transcript = yield* selectTranscript(cwd, target);
   const request: ImportRequest = { action: "preview", selection, transcript };
   const data = yield* requestImport(settings, request);
-  const summary = yield* Schema.decodeUnknownEffect(Summary)(data);
+  const summary = yield* readResponse(Summary, data);
   const { previewId, sourceId, workspace } = summary;
   if (summary.outcome === "duplicate")
     return lines([

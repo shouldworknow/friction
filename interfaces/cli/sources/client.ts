@@ -1,6 +1,6 @@
 import { parseRecordRef } from "@friction/sources/core";
 import { Effect, Schema } from "effect";
-import { developerRequest } from "../developer-client.ts";
+import { developerRequest, readResponse } from "../developer-client.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
 import { fields, indent, lines, type Output, sections, text } from "../output.ts";
 import { displayRecords, recordScreens } from "../record-display.ts";
@@ -81,7 +81,7 @@ const readPage = Effect.fn(function* (
   range: Range,
 ) {
   const data = yield* requestSources(settings, { action: "show", ...target, ...range });
-  const page = yield* Schema.decodeUnknownEffect(SourcePage)(data);
+  const page = yield* readResponse(SourcePage, data);
   return page.map(({ record, ...metadata }) => ({ ...record, ...metadata }));
 });
 
@@ -174,14 +174,14 @@ export const sourcesCommand = Effect.fn(function* (
   const selection = yield* workspaceSelection(cwd, command.name);
   if (command.action === "list") {
     const result = yield* requestSources(settings, { action: "list", selection });
-    return list(yield* Schema.decodeUnknownEffect(Catalog)(result));
+    return list(yield* readResponse(Catalog, result));
   }
   const result = yield* requestSources(settings, {
     action: "describe",
     selection,
     id: command.id,
   });
-  const details = yield* Schema.decodeUnknownEffect(Details)(result);
+  const details = yield* readResponse(Details, result);
   const prompt = ask ?? (interactiveTerminal() ? terminal : undefined);
   if (command.action === "remove") return yield* remove(settings, selection, details, prompt);
   const { position } = command;

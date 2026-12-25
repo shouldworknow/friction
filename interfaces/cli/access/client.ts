@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect";
 import { cliCommand, shellQuote, type CliSettings } from "../commands.ts";
-import { developerRequest } from "../developer-client.ts";
+import { developerRequest, readResponse } from "../developer-client.ts";
 import { lines, type Output, text } from "../output.ts";
 import { workspaceArgs, workspaceRecovery, workspaceSelection } from "../workspaces/client.ts";
 import { Workspace, WorkspaceFailure } from "../workspaces/contract.ts";
@@ -89,8 +89,6 @@ export const accessCommand = Effect.fn(function* (
   const { name, command } = yield* Effect.try({ try: () => parse(args), catch: () => usage });
   const selection = yield* workspaceSelection(cwd, name);
   const response = yield* requestAccess(settings, { ...command, selection });
-  const report = yield* Schema.decodeUnknownEffect(Report)(response).pipe(
-    Effect.mapError(() => "Invalid access response from Friction."),
-  );
+  const report = yield* readResponse(Report, response);
   return describe(settings, command, report);
 });

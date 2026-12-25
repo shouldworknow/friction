@@ -83,3 +83,12 @@ export const developerRequest = Effect.fn(function* <E>(
   ).pipe(Effect.mapError(() => unavailable));
   return yield* Effect.fail(error);
 });
+
+export function readResponse<A>(schema: Schema.Decoder<A>, response: unknown) {
+  return Schema.decodeUnknownEffect(schema)(response).pipe(
+    Effect.mapError(
+      () =>
+        "Could not read the response from Friction. The server and this CLI may be different versions. Restart the server and retry.",
+    ),
+  );
+}
