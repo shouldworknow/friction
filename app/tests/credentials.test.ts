@@ -5,6 +5,7 @@ import {
   mkdtempDisposableSync,
   readdirSync,
   renameSync,
+  rmSync,
   statSync,
   symlinkSync,
   writeFileSync,
@@ -73,9 +74,12 @@ test.each(["640", "620", "610", "604", "602", "601"])(
   },
 );
 
-test("an exposed data directory is refused", async () => {
+test("an exposed data directory is refused, even before it has a token", async () => {
   using data = credentialDirectory();
   chmodSync(data.root, 0o750);
+  expect(await data.prepareError()).toContain("private data directory");
+
+  rmSync(data.tokenFile);
 
   expect(await data.prepareError()).toContain("private data directory");
 });

@@ -1,7 +1,9 @@
+import { once } from "node:events";
 import { mkdtempDisposableSync } from "node:fs";
+import { IncomingMessage, request } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { beforeAll, expect, test } from "vite-plus/test";
+import { assert, beforeAll, expect, test } from "vite-plus/test";
 import { openProbe } from "../testing/access.ts";
 import { connect, runtime } from "../testing/mcp.ts";
 
@@ -123,15 +125,19 @@ test("a client's credential can't manage access", async () => {
   expect(response.status).toBe(401);
 });
 
-test("a web page can't use a client's credential", async () => {
+test.for([
+  { sender: "a web page", header: { origin: "https://example.com" } },
+  { sender: "a request for another host", header: { host: "other.example" } },
+])("$sender can't use a client's credential", async ({ header }) => {
   const { credentials } = await server.createGrantedWorkspace();
+  const sent = request(server.url, { method: "POST", headers: { ...credentials, ...header } });
+  sent.end();
 
-  const response = await fetch(server.url, {
-    method: "POST",
-    headers: { ...credentials, origin: "https://example.com" },
-  });
+  const response: unknown = (await once(sent, "response"))[0];
 
-  expect(response.status).toBe(403);
+  assert(response instanceof IncomingMessage);
+  response.resume();
+  expect(response.statusCode).toBe(403);
 });
 
 test("the developer's credential can't read as a client", async () => {
