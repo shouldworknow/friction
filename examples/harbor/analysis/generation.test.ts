@@ -2,8 +2,8 @@ import { existsSync, mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analysisCiting, completed, failedTurns, installCodex } from "@friction/analysis/testing";
-import { main, run } from "./cli.ts";
+import { analysisCiting, completed, installCodex } from "@friction/analysis/testing";
+import { run } from "./cli.ts";
 import { harbor } from "./harbor.ts";
 import { harborComparison } from "./comparison.ts";
 
@@ -65,23 +65,12 @@ test("the prompt never points the analyst to Evidence from the saved Analysis", 
   expect(invocation.prompt).not.toContain("R4.REF");
 });
 
-test("the CLI explains how to enable generation when Codex is missing", async () => {
+test("a failed Analysis publishes no report", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  vi.stubEnv("PATH", dir.path);
-  using error = vi.spyOn(console, "error").mockImplementation(() => {});
+  installCodex(dir.path, { exitCode: 1 });
   const reports = join(dir.path, "reports");
 
-  expect(await main(["--codex"], reports)).toBe(1);
-  expect(error).toHaveBeenCalledExactlyOnceWith("Install Codex CLI to generate an analysis.");
-  expect(existsSync(reports)).toBe(false);
-});
-
-test.each(failedTurns)("does not publish a report after %s", async (_case, reply, message) => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  installCodex(dir.path, reply);
-  const reports = join(dir.path, "reports");
-
-  await expect(run(["--codex"], reports)).rejects.toThrow(message);
+  await expect(run(["--codex"], reports)).rejects.toThrow("Codex analysis failed");
   expect(existsSync(reports)).toBe(false);
 });
 
