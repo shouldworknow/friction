@@ -1,23 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Friction</title>
-  <!-- The tile runs from oklch(0.48 0.16 350) to oklch(0.33 0.12 328), a brighter mulberry. The sparks fade from the spark color, spark.dark, to a white-hot head. -->
   <defs>
-    <linearGradient id="icon-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b2b6a"/><stop offset="1" stop-color="#541754"/></linearGradient>
-    <linearGradient id="icon-spark0" gradientUnits="userSpaceOnUse" x1="17.4" y1="50.2" x2="48.1" y2="40.3"><stop offset="0" stop-color="#ff53a8" stop-opacity="0"/><stop offset="0.55" stop-color="#ff53a8" stop-opacity="0.9"/><stop offset="0.9" stop-color="#fffbed"/></linearGradient>
-    <linearGradient id="icon-spark1" gradientUnits="userSpaceOnUse" x1="17.6" y1="48.5" x2="49.3" y2="28.7"><stop offset="0" stop-color="#ff53a8" stop-opacity="0"/><stop offset="0.55" stop-color="#ff53a8" stop-opacity="0.9"/><stop offset="0.9" stop-color="#fffbed"/></linearGradient>
-    <linearGradient id="icon-spark2" gradientUnits="userSpaceOnUse" x1="16.2" y1="47.7" x2="39.8" y2="23.2"><stop offset="0" stop-color="#ff53a8" stop-opacity="0"/><stop offset="0.55" stop-color="#ff53a8" stop-opacity="0.9"/><stop offset="0.9" stop-color="#fffbed"/></linearGradient>
-    <linearGradient id="icon-spark3" gradientUnits="userSpaceOnUse" x1="14.3" y1="48.0" x2="27.5" y2="25.2"><stop offset="0" stop-color="#ff53a8" stop-opacity="0"/><stop offset="0.55" stop-color="#ff53a8" stop-opacity="0.9"/><stop offset="0.9" stop-color="#fffbed"/></linearGradient>
-    <linearGradient id="icon-spark4" gradientUnits="userSpaceOnUse" x1="12.9" y1="48.8" x2="18.1" y2="30.9"><stop offset="0" stop-color="#ff53a8" stop-opacity="0"/><stop offset="0.55" stop-color="#ff53a8" stop-opacity="0.9"/><stop offset="0.9" stop-color="#fffbed"/></linearGradient>
+    <linearGradient id="icon-tile" gradientUnits="userSpaceOnUse" x1="9" y1="0" x2="49" y2="64">
+      <stop offset="0" stop-color="#91245f"/>
+      <stop offset="0.54" stop-color="#681549"/>
+      <stop offset="1" stop-color="#410e3e"/>
+    </linearGradient>
   </defs>
   <rect width="64" height="64" rx="14" fill="url(#icon-tile)"/>
-  <path d="M17.4 50.2 L48.1 40.3" stroke="url(#icon-spark0)" stroke-width="2.2" stroke-linecap="round"/>
-  <circle cx="48.1" cy="40.3" r="1.36" fill="#fffbed"/>
-  <path d="M17.6 48.5 L49.3 28.7" stroke="url(#icon-spark1)" stroke-width="2.6" stroke-linecap="round"/>
-  <circle cx="49.3" cy="28.7" r="1.61" fill="#fffbed"/>
-  <path d="M16.2 47.7 L39.8 23.2" stroke="url(#icon-spark2)" stroke-width="2.4" stroke-linecap="round"/>
-  <circle cx="39.8" cy="23.2" r="1.49" fill="#fffbed"/>
-  <path d="M14.3 48.0 L27.5 25.2" stroke="url(#icon-spark3)" stroke-width="2.2" stroke-linecap="round"/>
-  <circle cx="27.5" cy="25.2" r="1.36" fill="#fffbed"/>
-  <path d="M12.9 48.8 L18.1 30.9" stroke="url(#icon-spark4)" stroke-width="2.0" stroke-linecap="round"/>
-  <circle cx="18.1" cy="30.9" r="1.24" fill="#fffbed"/>
+  <path fill="#fff8ed" d="M15 29 V24 A13 13 0 0 1 28 11 H52 V21.5 H29 V29 H25.5 V24 H18.5 V29 Z M15 53 V33.5 L22 27.5 L29 33.5 L32.5 28 H47 V39 H29 V53 Z"/>
+  <path id="icon-contact" fill="#ff53a8" d="M15 24 H18.5 V29 H15 Z M25.5 24 H29 V29 H25.5 Z M15 33.5 L22 27.5 L29 33.5 Z"/>
 </svg>

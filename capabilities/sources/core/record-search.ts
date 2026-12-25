@@ -3,32 +3,28 @@ import { jsonPassages, type Passage } from "./json-passages.ts";
 import { truncatedStart } from "./payload.ts";
 import { matchRecord, type RedactedRecord } from "./source.ts";
 
-type Interaction = { readonly server: string; readonly tool: string };
+type Call = { readonly server?: string; readonly tool?: string };
 type Hit = {
   readonly field: "content" | "server" | "tool";
   readonly excerpt: string;
   readonly contentOffset?: number;
 };
 
-export function searchRecord(needle: string, record: RedactedRecord, interaction?: Interaction) {
+export function searchRecord(needle: string, record: RedactedRecord, call: Call = {}) {
   if (!needle) return undefined;
   const hits: Hit[] = [];
-  for (const hit of findHits(needle, record, interaction)) {
+  for (const hit of findHits(needle, record, call)) {
     if (hits.length === 3) return { hits, moreHits: true };
     hits.push(hit);
   }
   return hits.length ? { hits, moreHits: false } : undefined;
 }
 
-function* findHits(
-  needle: string,
-  record: RedactedRecord,
-  interaction?: Interaction,
-): Generator<Hit> {
+function* findHits(needle: string, record: RedactedRecord, call: Call): Generator<Hit> {
   const literal = new RegExp(needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "giu");
   const excerptLength = 160;
 
-  const { server = "", tool = "" } = (record.kind === "action" ? record : interaction) ?? {};
+  const { server = "", tool = "" } = record.kind === "action" ? record : call;
   for (const match of server.matchAll(literal))
     yield { field: "server", excerpt: excerptAround(server, match, excerptLength) };
   for (const match of tool.matchAll(literal))

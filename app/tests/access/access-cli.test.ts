@@ -22,7 +22,7 @@ async function createCredentials(directory: string) {
 async function openApi() {
   await using setup = new AsyncDisposableStack();
   const local = setup.use(mkdtempDisposableSync(join(tmpdir(), "friction-access-")));
-  const directory = join(local.path, "postgres");
+  const directory = local.path;
   const credentials = await createCredentials(directory);
 
   const requests: unknown[] = [];
@@ -131,7 +131,7 @@ test("a Workspace without grants says so", async () => {
 
 test("an unknown Workspace points to the list of Workspaces", async () => {
   await using api = await openApi();
-  api.respond({ error: { kind: "WorkspaceUnknown", name: "Team" } }, 400);
+  api.respond({ failure: { _tag: "WorkspaceUnknown", name: "Team" } }, 400);
 
   await expect(api.run("access", "list", "--workspace", "Team")).rejects.toMatch(
     /Team.*workspace list/s,
@@ -140,7 +140,7 @@ test("an unknown Workspace points to the list of Workspaces", async () => {
 
 test("an unlinked project explains how to create or link a Workspace", async () => {
   await using api = await openApi();
-  api.respond({ error: { kind: "ProjectUnlinked" } }, 400);
+  api.respond({ failure: { _tag: "ProjectUnlinked" } }, 400);
 
   await expect(api.run("access", "list")).rejects.toMatch(/cli\.ts' init.*workspace link/s);
   await expect(api.run("access", "status", "codex")).rejects.toContain("cli.ts' init");
@@ -172,9 +172,7 @@ test("the helper returns only the authorization header", async () => {
 test("the helper returns empty JSON when the server is offline", async () => {
   using local = mkdtempDisposableSync(join(tmpdir(), "friction-offline-"));
 
-  const output = await Effect.runPromise(
-    executeCli(join(local.path, "postgres"), ["mcp", "headers"]),
-  );
+  const output = await Effect.runPromise(executeCli(local.path, ["mcp", "headers"]));
 
   expect(output).toBe("{}");
 });
@@ -186,7 +184,7 @@ test.for([
     body: { headers: { Authorization: `Bearer ${"b".repeat(64)}` } },
     status: 200,
   },
-  { reply: "an unlinked project", body: { error: { kind: "ProjectUnlinked" } }, status: 400 },
+  { reply: "an unlinked project", body: { failure: { _tag: "ProjectUnlinked" } }, status: 400 },
   { reply: "a rejected developer credential", body: {}, status: 401 },
 ])("the helper returns empty JSON for $reply", async ({ body, status }) => {
   await using api = await openApi();
@@ -217,7 +215,7 @@ test.for([
   { server: "development", dev: true, command: "dev.ts'" },
 ])("without the $server server, a command only says how to start it", async ({ dev, command }) => {
   using local = mkdtempDisposableSync(join(tmpdir(), "friction-offline-"));
-  const list = executeCli(join(local.path, "postgres"), ["access", "list"], local.path, 4784, dev);
+  const list = executeCli(local.path, ["access", "list"], local.path, 4784, dev);
 
   await expect(Effect.runPromise(list)).rejects.toContain(command);
 

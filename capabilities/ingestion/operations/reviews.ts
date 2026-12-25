@@ -1,9 +1,11 @@
 import { requireDeveloper, type DeveloperAuthorization } from "@friction/access";
+import { PermissionRefused } from "@friction/access/core";
 import { randomUUID } from "node:crypto";
 import { previewSource, confirmSource, type SourcePreview } from "@friction/sources/changes";
 import { fillPage, type RedactedRecord, type SourceImport } from "@friction/sources/core";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect, Match } from "effect";
+import { NoSuchAddition, PreviewUnavailable } from "../core/errors.ts";
 
 type ImportPermission = DeveloperAuthorization<"ingestion.importSession">;
 export type AuthorizeImport = (workspaceId: string) => ImportPermission;
@@ -69,12 +71,10 @@ function openReviews(timeoutMs: number) {
 function inspect({ additions, position }: Review, offset: number) {
   const [first, ...rest] = additions.slice(offset, offset + 10);
   if (!Number.isSafeInteger(offset) || offset < 0 || !first)
-    return Effect.fail("No additions at that position.");
+    return Effect.fail(new NoSuchAddition());
   const records = fillPage([first, ...rest], 64 * 1024);
   return Effect.succeed({ position: position + offset, records });
 }
-
-const unavailable = "This preview is unavailable or expired. Preview the import again.";
 
 export const authorizeReview = Effect.fn(function* (
   authorize: AuthorizeImport,
@@ -82,7 +82,7 @@ export const authorizeReview = Effect.fn(function* (
 ) {
   const permission = authorize(workspaceId);
   if ((yield* requireDeveloper(permission, "ingestion.importSession")) !== workspaceId)
-    return yield* Effect.fail("Developer authorization required for this Workspace.");
+    return yield* Effect.fail(new PermissionRefused());
   return permission;
 });
 
@@ -112,10 +112,10 @@ export const openImportReviews = Effect.fn(function* (timeoutMs: number = 10 * 6
 
   const handle = Effect.fn(function* (authorize: AuthorizeImport, request: ReviewRequest) {
     const review = reviews.find(request.previewId);
-    if (!review) return yield* Effect.fail(unavailable);
+    if (!review) return yield* Effect.fail(new PreviewUnavailable());
     const permission = yield* authorizeReview(authorize, review.preview.workspace.id);
     // Authorization can yield. Another request may have ended this review.
-    if (reviews.find(review.id) !== review) return yield* Effect.fail(unavailable);
+    if (reviews.find(review.id) !== review) return yield* Effect.fail(new PreviewUnavailable());
 
     return yield* Match.value(request).pipe(
       Match.discriminatorsExhaustive("action")({

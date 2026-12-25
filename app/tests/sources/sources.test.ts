@@ -338,7 +338,7 @@ test.for(operations)("an agent's MCP grant doesn't allow the $action operation",
 test.for([
   { action: "show", position: 1, through: 2 },
   { action: "remove", recordCount: 2 },
-])("the $action operation can't reach a Source in another Workspace", async (body) => {
+] as const)("the $action operation can't reach a Source in another Workspace", async (body) => {
   const { cli, importSession, workspace } = await createProject();
   const { workspace: other } = await createProject();
   const id = await importSession(transcript("First"));

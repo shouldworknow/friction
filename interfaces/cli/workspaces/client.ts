@@ -1,8 +1,19 @@
-import { Effect, Schema } from "effect";
+import type {
+  InvalidWorkspaceName,
+  WorkspaceNameTaken,
+  WorkspaceUnknown,
+} from "@friction/workspaces/core";
+import { Effect, Match, Schema } from "effect";
 import { cliCommand, parseOptions, type CliSettings } from "../commands.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import { lines, text } from "../output.ts";
-import { type Operation, path, Workspace, WorkspaceFailure, Workspaces } from "./contract.ts";
+import {
+  Workspace,
+  WorkspaceFailure,
+  Workspaces,
+  workspacesPath,
+  type WorkspacesRequest,
+} from "./contract.ts";
 import { identifyProject } from "./project.ts";
 
 const workspace = Schema.Literal("workspace");
@@ -37,7 +48,10 @@ function parse(args: readonly string[]) {
   return { command, override: name };
 }
 
-function operation(cwd: string, { command, override }: ReturnType<typeof parse>): Operation {
+function requestFor(
+  cwd: string,
+  { command, override }: ReturnType<typeof parse>,
+): WorkspacesRequest {
   const [, action, target] = command;
   if (action === "list") return { action };
   if (action === "create") return { action, name: target };
@@ -48,20 +62,26 @@ function operation(cwd: string, { command, override }: ReturnType<typeof parse>)
   return { action: "initialize", projectKey, name };
 }
 
-export function workspaceRecovery(error: typeof WorkspaceFailure.Type, settings: CliSettings) {
-  if (typeof error === "string") return error;
+/** Explains the failures that any request for a Workspace can have. */
+export function workspaceFailures(settings: CliSettings) {
   const cli = cliCommand(settings);
-  if (error.kind === "WorkspaceUnknown")
-    return lines([
-      text`Unknown Workspace "${error.name}". To see available Workspaces, run`,
-      text`  ${cli} workspace list`,
-    ]);
-  return lines([
-    text`No Workspace linked to this project. Create one here`,
-    text`  ${cli} init`,
-    text`or link an existing Workspace`,
-    text`  ${cli} workspace link <name>`,
-  ]);
+  return {
+    InvalidWorkspaceName: ({ maxLength }: InvalidWorkspaceName) =>
+      text`Use a Workspace name of 1–${maxLength} characters without control characters or a leading hyphen.`,
+    ProjectUnlinked: () =>
+      lines([
+        text`No Workspace linked to this project. Create one here`,
+        text`  ${cli} init`,
+        text`or link an existing Workspace`,
+        text`  ${cli} workspace link <name>`,
+      ]),
+    WorkspaceNameTaken: ({ name }: WorkspaceNameTaken) => text`Workspace "${name}" already exists.`,
+    WorkspaceUnknown: ({ name }: WorkspaceUnknown) =>
+      lines([
+        text`Unknown Workspace "${name}". To see available Workspaces, run`,
+        text`  ${cli} workspace list`,
+      ]),
+  };
 }
 
 function describe({ name, id }: typeof Workspace.Type) {
@@ -84,12 +104,13 @@ export const workspaceCommand = Effect.fn(function* (
 ) {
   const command = yield* Effect.try({ try: () => parse(args), catch: () => usage });
   const request = yield* Effect.try({
-    try: () => operation(cwd, command),
+    try: () => requestFor(cwd, command),
     catch: unknownProject,
   });
-  const response = yield* developerRequest(settings, path, request, WorkspaceFailure).pipe(
-    Effect.mapError((error) => workspaceRecovery(error, settings)),
-  );
+  const response = yield* developerRequest(settings, workspacesPath, request, {
+    failure: WorkspaceFailure,
+    explain: Match.valueTags(workspaceFailures(settings)),
+  });
   if (request.action === "list") return list(yield* readResponse(Workspaces, response), settings);
   return describe(yield* readResponse(Workspace, response));
 });

@@ -29,7 +29,7 @@ type RenderCitations = (recordIds: readonly string[]) => string;
 
 const styles = readFileSync(new URL("./report.css", import.meta.url), "utf8");
 
-export function renderHarborReport(analysis: AnalysisResult, input: HarborInput, source: string) {
+export function renderHarborReport(analysis: AnalysisResult, input: HarborInput, origin: string) {
   const { title, runs, context, linkedIds } = describeInvestigation(input);
   const renderCitations = citationsFor(input);
   const recordIds = new Set([...citedRecordIds(analysis), ...linkedIds]);
@@ -49,7 +49,7 @@ export function renderHarborReport(analysis: AnalysisResult, input: HarborInput,
   <style>${styles}</style>
 </head>
 <body>
-  <small>Friction · ${runs} · ${escape(source)}</small>
+  <small>Friction · ${runs} · ${escape(origin)}</small>
   <h1>${title}</h1>
   ${context}
   <details>
@@ -98,10 +98,10 @@ function renderClaim({ statement, evidence }: Claim, renderCitations: RenderCita
     <summary>Evidence · ${evidence.length}</summary>${renderCitations(evidence)}</details>`;
 }
 
-type Report = { analysis: AnalysisResult; source: string; trace?: unknown };
+type Report = { analysis: AnalysisResult; origin: string; trace?: unknown };
 
-export function saveReport(dir: string, input: HarborInput, { analysis, source, trace }: Report) {
-  const html = renderHarborReport(analysis, input, source);
+export function saveReport(dir: string, input: HarborInput, { analysis, origin, trace }: Report) {
+  const html = renderHarborReport(analysis, input, origin);
 
   saveJson(join(dir, "analysis.json"), analysis);
   if (input.kind === "live-comparison") saveJson(join(dir, "comparison.json"), input.manifest);

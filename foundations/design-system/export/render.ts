@@ -19,7 +19,8 @@ export async function heights(
     const measure = async () => {
       for (let next = waiting.pop(); next; next = waiting.pop()) {
         const [name, preview] = next;
-        measured.set(name, await show(browser, name, framed(preview(0), stylesheet), files));
+        const html = framed(preview.html(preview.height ?? 0), stylesheet);
+        measured.set(name, await show(browser, name, { ...preview, html }, files));
       }
     };
     await Promise.all(Array.from({ length: 6 }, measure));
@@ -40,10 +41,16 @@ function framed(html: string, stylesheet: string): string {
   );
 }
 
-async function show(browser: Browser, name: string, html: string, files: Files): Promise<number> {
-  const [, width = "860"] = / width=(\d+)/u.exec(html) ?? [];
+type Framed = Omit<Preview, "html"> & { html: string };
+
+async function show(
+  browser: Browser,
+  name: string,
+  { html, width = 860, height: given }: Framed,
+  files: Files,
+): Promise<number> {
   const tab = await browser.newPage({
-    viewport: { width: Number(width), height: 600 },
+    viewport: { width, height: 600 },
     reducedMotion: "reduce",
   });
   const errors: string[] = [];
@@ -75,10 +82,10 @@ async function show(browser: Browser, name: string, html: string, files: Files):
   });
   await tab.close();
   if (errors.length > 0) throw new Error(`${name}'s preview failed: ${errors[0]}`);
-  if (opened && / height=0 /u.test(html)) {
+  if (opened && given === undefined) {
     throw new Error(`${name} opens over the page. Give its preview a height in export/shown.ts`);
   }
-  return Math.ceil(height);
+  return given ?? Math.ceil(height);
 }
 
 function contentType(path: string): string {

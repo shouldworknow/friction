@@ -1,4 +1,5 @@
 import { hash } from "node:crypto";
+import { changeAssessmentRequest, type Claim } from "@friction/analysis";
 import { harbor } from "@friction/harbor/analysis";
 import { Schema } from "effect";
 import { checkRecordsExist } from "../records.ts";
@@ -8,22 +9,12 @@ import { summarizeRuns } from "./experiments.ts";
 import { rubric } from "./rubric.ts";
 
 const text = Schema.String.check(Schema.isPattern(/\S/));
-const Claim = Schema.Struct({ statement: text, evidence: Schema.NonEmptyArray(text) });
 const strict = { onExcessProperty: "error" } as const;
-const readComparison = Schema.decodeUnknownSync(
-  Schema.Struct({
-    assessment: Schema.NonEmptyArray(Claim),
-    recommendation: Schema.NullOr(Claim),
-    findings: Schema.Array(Schema.Struct({ title: text, claims: Schema.NonEmptyArray(Claim) })),
-  }),
-  strict,
-);
-
-type Comparison = ReturnType<typeof readComparison>;
+type Comparison = ReturnType<typeof validateComparison>;
 type ReviewPacket = ReturnType<typeof packet>;
 
 function indexClaims(candidate: Comparison) {
-  const claims = new Map<string, typeof Claim.Type>();
+  const claims = new Map<string, Claim>();
 
   candidate.assessment.forEach((claim, index) => claims.set(`A${index + 1}`, claim));
   if (candidate.recommendation) claims.set("R", candidate.recommendation);
@@ -35,26 +26,15 @@ function indexClaims(candidate: Comparison) {
   return claims;
 }
 
-function checkCandidate(
-  claims: ReturnType<typeof indexClaims>,
-  { before, after, records }: ReturnType<typeof loadCase>,
-) {
-  for (const [ref, { evidence }] of claims) {
-    checkRecordsExist(records, evidence, "Evidence reference");
-
-    if (!ref.startsWith("A")) continue;
-    const citesBaseline = evidence.some((id) => Object.hasOwn(before.records, id));
-    const citesAfter = evidence.some((id) => Object.hasOwn(after.records, id));
-    if (!citesBaseline || !citesAfter) throw new Error(`${ref} must cite both Investigations`);
-  }
+function validateComparison(value: unknown, { before, after }: ReturnType<typeof loadCase>) {
+  return changeAssessmentRequest(before.records, after.records).request.validate(value);
 }
 
 export function packet(name: Experiment, value: unknown) {
   const experiment = loadCase(name);
 
-  const candidate = readComparison(value);
+  const candidate = validateComparison(value, experiment);
   const claims = indexClaims(candidate);
-  checkCandidate(claims, experiment);
 
   const { change, intent, questions, before, after, records } = experiment;
   const body = JSON.stringify({

@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { ScannerError } from "../../integrations/kingfisher.ts";
 import { readDuringTurn, readRecords, readSession } from "../../testing/codex-records.ts";
 import {
   abort,
@@ -52,7 +53,7 @@ test("a possible credential is masked wherever a call repeats it", async () => {
 });
 
 test("a masked Record gives each reason once and nothing else about the value", async () => {
-  const session = await readSession(
+  const { disclosure: _, ...session } = await readSession(
     transcript(
       request("a", "password=private-one password=private-two for a@example.org"),
       finish("a", "Done"),
@@ -64,7 +65,7 @@ test("a masked Record gives each reason once and nothing else about the value", 
       type: "codex",
       externalId: sessionId,
       importerVersion: "2",
-      redactionVersion: "18",
+      redactionVersion: "19",
       records: [
         {
           kind: "request",
@@ -175,10 +176,17 @@ test("a scanner failure stops the import without quoting the error", async () =>
   const session = transcript(request("a", "Go"), finish("a", "Done"));
 
   const reading = readSession(session, async () => {
-    throw new Error("private-error");
+    throw new ScannerError("private-error");
   });
 
   await expect(reading).rejects.toThrow(
     /^Credential inspection failed\. Check the Kingfisher installation and retry\.$/,
   );
+});
+
+test("a bug during masking isn't blamed on the scanner", async () => {
+  const session = transcript(request("a", "Go"), finish("a", "Done"));
+  const invalidRange = { kind: "provider", confidence: "high", start: 0, end: 99 } as const;
+
+  await expect(readSession(session, async () => [invalidRange])).rejects.toThrow(RangeError);
 });

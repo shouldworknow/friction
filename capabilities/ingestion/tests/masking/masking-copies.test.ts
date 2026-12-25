@@ -172,8 +172,8 @@ test("a copy of a short credential isn't found in the syntax of a document that 
 });
 
 async function redactions(...inputs: Parameters<typeof redactSession>[0][number][]) {
-  const { records } = await redactSession(inputs, findNothing);
-  return records.map((record) => record.redactions);
+  const { fields } = await redactSession(inputs, findNothing);
+  return fields.map((field) => field.redactions);
 }
 
 const inContext = { category: "credential", reason: "Credential in context" };

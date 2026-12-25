@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { parseRecordRef, type SourceId } from "./core/source.ts";
 import { query } from "./persistence/query.ts";
 import { summaries } from "./persistence/catalog.ts";
-import { recordsIn, decodeRecord } from "./persistence/records.ts";
+import { savedRecords } from "./persistence/records.ts";
 
 export { previewSource, confirmSource } from "./operations/changes.ts";
 
@@ -12,17 +12,22 @@ export function listSources(workspaceId: string) {
   return inWorkspace(id, query(summaries(id).orderBy("id")));
 }
 
+type SavedRecord = Effect.Success<ReturnType<typeof savedRecords>>[number];
+const flatten = ({ record, ...saved }: SavedRecord) => ({ ...record, ...saved });
+
 // These look up what was saved. Test reading itself through `readRecords` or `readSourcePage`.
 export const readSource = Effect.fn(function* (workspace: string, id: SourceId) {
   const workspaceId = withoutPermission(workspace);
-  const rows = yield* inWorkspace(
+  return yield* inWorkspace(
     workspaceId,
-    query(recordsIn(workspaceId, id).orderBy("source_records.position")),
+    Effect.gen(function* () {
+      const [source] = yield* query(summaries(workspaceId).where("id", "=", id));
+      if (!source) return undefined;
+      const range = { from: 1, to: source.recordCount };
+      const records = yield* savedRecords(workspaceId, id, range);
+      return { ...source, records: records.map(flatten) };
+    }),
   );
-  const first = rows[0];
-  if (!first) return undefined;
-  const records = yield* Effect.forEach(rows, decodeRecord);
-  return { id, type: first.type, externalId: first.externalId, recordCount: rows.length, records };
 });
 
 export const readRecord = Effect.fn(function* (workspace: string, ref: string) {
@@ -30,10 +35,9 @@ export const readRecord = Effect.fn(function* (workspace: string, ref: string) {
   const target = parseRecordRef(ref);
   if (!target) return undefined;
   const { id, position } = target;
-  const [row] = yield* inWorkspace(
+  const [saved] = yield* inWorkspace(
     workspaceId,
-    query(recordsIn(workspaceId, id).where("position", "=", String(position))),
+    savedRecords(workspaceId, id, { from: position, to: position }),
   );
-  if (!row) return undefined;
-  return { sourceId: id, ...(yield* decodeRecord(row)) };
+  return saved && { sourceId: id, ...flatten(saved) };
 });

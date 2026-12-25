@@ -47,8 +47,13 @@ function useRail(sidebar: HTMLElement | null) {
   useLayoutEffect(() => {
     if (sidebar === null) return undefined;
     const isRail = () => getComputedStyle(sidebar).getPropertyValue("--shell-rail").trim() === "1";
-    setRail(isRail());
-    const observer = new ResizeObserver(() => flushSync(() => setRail(isRail())));
+    let current = isRail();
+    setRail(current);
+    const observer = new ResizeObserver(() => {
+      if (isRail() === current) return;
+      current = !current;
+      flushSync(() => setRail(current));
+    });
     observer.observe(sidebar);
     return () => observer.disconnect();
   }, [sidebar]);

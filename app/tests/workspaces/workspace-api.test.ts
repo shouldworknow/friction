@@ -3,19 +3,19 @@ import { IncomingMessage, request as httpRequest } from "node:http";
 import { Effect } from "effect";
 import { assert, beforeAll, expect, test } from "vite-plus/test";
 import { executeCli } from "../../entrypoints/cli.ts";
-import { developerAuthorization } from "../../runtime/local/credentials.ts";
+import { developerHeader } from "../../testing/developer.ts";
 import { sandbox, startInProcess } from "../../testing/sandbox.ts";
 
 async function openApi() {
   await using setup = new AsyncDisposableStack();
   const local = setup.use(sandbox());
-  const { port } = setup.use(await startInProcess(local.database));
+  const { port } = setup.use(await startInProcess(local.dataRoot));
   const opened = setup.move();
   return {
     url: `http://127.0.0.1:${port}/api/workspaces`,
-    authorization: developerAuthorization(local.database, port, false),
+    authorization: developerHeader(local.dataRoot, port, false),
     listWorkspaces: () =>
-      Effect.runPromise(executeCli(local.database, ["workspace", "list"], local.root, port)),
+      Effect.runPromise(executeCli(local.dataRoot, ["workspace", "list"], local.root, port)),
     [Symbol.asyncDispose]: () => opened.disposeAsync(),
   };
 }

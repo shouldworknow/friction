@@ -65,8 +65,8 @@ const browse = Effect.fn(function* (
   const sourceIds = criteria.sourceIds?.filter(Schema.is(SourceId));
   if (sourceIds?.length !== criteria.sourceIds?.length)
     return yield* Effect.fail(new SourcesUnavailable());
-  const available = indexRecords(yield* browsedHeaders(workspaceId, sourceIds), sourceIds);
-  if (!available) return yield* Effect.fail(new SourcesUnavailable());
+  const headers = yield* browsedHeaders(workspaceId, sourceIds);
+  const available = yield* Effect.fromResult(indexRecords(headers, sourceIds));
 
   const candidates = available.filter((item) => matches(item, criteria));
   const matching = search ? yield* searchContent(workspaceId, candidates, search) : candidates;
@@ -75,8 +75,8 @@ const browse = Effect.fn(function* (
 
 const openCitations = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, request: Citing) {
   const { citations, context, contentOffset } = request;
-  const available = indexRecords(yield* citedHeaders(workspaceId, citations, context));
-  if (!available) return yield* Effect.fail(new SourcesUnavailable());
+  const headers = yield* citedHeaders(workspaceId, citations, context);
+  const available = yield* Effect.fromResult(indexRecords(headers));
 
   const selection = inCitedOrder(available, citations, context);
   if (contentOffset) yield* checkContentOffset(workspaceId, selection, contentOffset);
@@ -97,7 +97,7 @@ const searchContent = Effect.fn(function* (
 
     for (const item of batch) {
       const record = yield* contentOf(item, contents);
-      if (searchRecord(search, record, item.interaction)) matching.push(item);
+      if (searchRecord(search, record, item)) matching.push(item);
     }
   }
   return matching;

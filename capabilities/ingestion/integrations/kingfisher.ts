@@ -1,6 +1,9 @@
 import type { DetectionScanner, Finding } from "kingfisher-secret-scanner";
 import type { Detection } from "../core/redaction/engine.ts";
 
+/** The scanner can't be used. Its own errors can quote the text, so none is kept. */
+export class ScannerError extends Error {}
+
 export async function openKingfisher({ maxInputBytes = 64 * 1024 * 1024 } = {}) {
   const { scanner, version } = await loadScanner(maxInputBytes);
 
@@ -11,8 +14,7 @@ export async function openKingfisher({ maxInputBytes = 64 * 1024 * 1024 } = {}) 
       const detections = await scan(scanner, text);
       return [...detections, ...(await scanBeforePunctuation(scanner, text))];
     } catch {
-      // The scanner's own errors can quote the text.
-      throw new Error("Credential scan failed");
+      throw new ScannerError("Credential scan failed");
     }
   }
 
@@ -40,7 +42,7 @@ async function loadScanner(maxInputBytes: number) {
     });
     return { scanner, version };
   } catch {
-    throw new Error("Cannot initialize the Kingfisher credential scanner");
+    throw new ScannerError("Cannot initialize the Kingfisher credential scanner");
   }
 }
 

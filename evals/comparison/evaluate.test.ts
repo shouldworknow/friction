@@ -33,7 +33,7 @@ test("every assessment Claim needs both Investigations, including later Claims",
   const second = { statement: "Identical counts.", evidence: ["C.R2.PLAN"] };
   const analysis = { ...candidate, assessment: [...candidate.assessment, second] };
 
-  expect(() => packet("project-count", analysis)).toThrow(/A2 must cite both/);
+  expect(() => packet("project-count", analysis)).toThrow(/Assessment Claim 2 must cite both/);
 
   second.evidence.push("B.R1.PLAN");
   const pair = packet("project-count", analysis);

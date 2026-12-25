@@ -1,22 +1,30 @@
-import { mcpAuthorization } from "@friction/access/core";
+import {
+  ClientName,
+  CredentialNotRemoved,
+  CredentialNotStored,
+  mcpAuthorization,
+} from "@friction/access/core";
 import { Schema } from "effect";
-import { Workspace, WorkspaceSelection as selection } from "../workspaces/contract.ts";
+import {
+  Workspace,
+  WorkspaceFailure,
+  WorkspaceSelection as selection,
+} from "../workspaces/contract.ts";
 
 export const accessPath = "/api/access";
-export const Client = Schema.String.check(Schema.isPattern(/^[a-zA-Z0-9][a-zA-Z0-9._-]{0,62}$/));
 
 export const AccessRequest = Schema.Union([
   Schema.Struct({ action: Schema.Literal("list"), selection }),
   Schema.Struct({
     action: Schema.Literals(["grant", "revoke", "status", "headers"]),
-    client: Client,
+    client: ClientName,
     selection,
   }),
 ]);
 export type AccessRequest = typeof AccessRequest.Encoded;
 
 export const Grant = Schema.Struct({
-  client: Client,
+  client: ClientName,
   grantedAt: Schema.String,
   lastUsedAt: Schema.NullOr(Schema.String),
   credential: Schema.Literals(["ready", "missing", "invalid"]),
@@ -32,3 +40,8 @@ export const Headers = Schema.Struct({
   }),
 });
 export const AccessResponse = Schema.Union([Report, Headers]);
+export const AccessFailure = Schema.Union([
+  ...WorkspaceFailure.members,
+  CredentialNotRemoved,
+  CredentialNotStored,
+]);

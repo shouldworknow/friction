@@ -1,6 +1,15 @@
-import { RedactedRecord, SourceType } from "@friction/sources/core";
+import { NoSuchAddition, PreviewUnavailable, SessionRefused } from "@friction/ingestion/core";
+import {
+  InvalidSource,
+  RecordTooLarge,
+  RedactedRecord,
+  SourceType,
+  StalePreview,
+  UncheckedDisclosure,
+  UnreadableRecord,
+} from "@friction/sources/core";
 import { Schema } from "effect";
-import { WorkspaceSelection } from "../workspaces/contract.ts";
+import { WorkspaceFailure, WorkspaceSelection } from "../workspaces/contract.ts";
 
 export const importPath = "/api/imports";
 const uuid = Schema.String.check(Schema.isUUID());
@@ -49,3 +58,14 @@ export const Saved = Schema.Struct({ sourceId: Schema.String, added: count });
 const Cancelled = Schema.Struct({ cancelled: Schema.Boolean });
 const Continued = Schema.Struct({ active: Schema.Boolean });
 export const ImportResponse = Schema.Union([Summary, Page, Saved, Cancelled, Continued]);
+export const ImportFailure = Schema.Union([
+  ...WorkspaceFailure.members,
+  InvalidSource,
+  NoSuchAddition,
+  PreviewUnavailable,
+  RecordTooLarge,
+  SessionRefused,
+  StalePreview,
+  UncheckedDisclosure,
+  UnreadableRecord,
+]);

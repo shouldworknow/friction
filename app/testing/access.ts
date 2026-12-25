@@ -3,7 +3,7 @@ import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Schema } from "effect";
-import { developerAuthorization } from "../runtime/local/credentials.ts";
+import { developerHeader } from "./developer.ts";
 import { connect, probeRuntime } from "./mcp.ts";
 
 const text = Schema.decodeUnknownSync(Schema.NonEmptyString);
@@ -52,11 +52,7 @@ export async function openProbe(root?: string) {
     run: server.run,
     headers: server.headers,
     developerHeaders: () => ({
-      Authorization: developerAuthorization(
-        join(directory, "postgres"),
-        Number(server.url.port),
-        false,
-      ),
+      Authorization: developerHeader(directory, Number(server.url.port), false),
     }),
     inWorkspace,
     createWorkspace,

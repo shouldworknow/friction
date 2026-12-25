@@ -3,7 +3,7 @@ import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
 import type { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
@@ -46,8 +46,8 @@ async function startServer(command: string[], cwd: string, env: NodeJS.ProcessEn
   };
 }
 
-export async function startInProcess(database: string) {
-  const { url, ...server } = await runtime(dirname(database));
+export async function startInProcess(dataRoot: string) {
+  const { url, ...server } = await runtime(dataRoot);
   return { ...server, port: Number(url.port) };
 }
 
@@ -62,7 +62,7 @@ export function sandbox() {
     FRICTION_DEV_PORT: "0",
     FRICTION_DEV_DATA_DIR: join(temp.path, "development"),
   };
-  const database = join(home, ".local/share/friction/postgres");
+  const dataRoot = join(home, ".local/share/friction");
   async function serve(dev = false) {
     const command = dev ? [devServer] : [cli, "serve"];
     const setting = dev ? "FRICTION_DEV_PORT" : "FRICTION_PORT";
@@ -93,7 +93,8 @@ export function sandbox() {
   return {
     root: temp.path,
     serve,
-    database,
+    dataRoot,
+    database: join(dataRoot, "postgres"),
     ok,
     run,
     git,

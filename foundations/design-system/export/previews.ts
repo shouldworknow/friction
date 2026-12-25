@@ -8,8 +8,14 @@ import { root } from "./files.ts";
 import { modules } from "./modules.ts";
 import { type Shown, shown } from "./shown.ts";
 
-/** A card's live preview: a page that shows its stories, given the height it takes. */
-export type Preview = (height: number) => string;
+/** A card's live preview: a page that shows its stories. */
+export interface Preview {
+  /** The page, given the height it takes. */
+  html: (height: number) => string;
+  /** Pixels, when its choices set them. */
+  width?: number | undefined;
+  height?: number | undefined;
+}
 
 /** Bundles every card's stories to run on the design system's own bundle. */
 export async function previews({
@@ -32,7 +38,11 @@ export async function preview(card: Card, exports: string[]): Promise<Preview> {
   const options = shown[card.name] ?? {};
   const code = await onThePage(card.name, entry(card, options), exports);
   const several = !exports.includes(card.name);
-  return (height) => page(card, code, { ...options, several, height: options.height ?? height });
+  return {
+    html: (height) => page(card, code, { ...options, several, height }),
+    width: options.width,
+    height: options.height,
+  };
 }
 
 /** Bundles a module to take React, the components and their icons from the page. */
@@ -122,8 +132,10 @@ function components(): Plugin {
   const index = readFileSync(join(root, "src/index.ts"), "utf8");
   const files = new Set([
     join(root, "src/index.ts"),
-    ...[...index.matchAll(/^export \{[^}]*\} from "(.+)";/gmu)].map(([, path = ""]) =>
-      join(root, "src", path),
+    ...parseSync("index.ts", index).module.staticExports.flatMap(({ entries }) =>
+      entries.flatMap(({ moduleRequest, isType }) =>
+        moduleRequest && !isType ? [join(root, "src", moduleRequest.value)] : [],
+      ),
     ),
   ]);
   return {

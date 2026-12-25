@@ -52,7 +52,7 @@ test("every guide's example renders", async () => {
   const page = (name = "") =>
     `<!doctype html><head></head><div id="root"></div><script>${code};show("${name}");</script>`;
   const shown = await heights(
-    new Map(names.map((name = "") => [name, () => page(name)])),
+    new Map(names.map((name = "") => [name, { html: () => page(name), height: 600 }])),
     files,
     "",
   );
@@ -85,13 +85,13 @@ test("records what each upload held, to find the ones that change", () => {
 });
 
 test("a preview that fails to render stops the export", async () => {
-  const broken = new Map([["Broken", () => "<head></head><script>missing()</script>"]]);
+  const broken = new Map([["Broken", { html: () => "<head></head><script>missing()</script>" }]]);
   await expect(heights(broken, files, "")).rejects.toThrow(/Broken's preview failed/u);
 });
 
 test("a preview of what opens over the page needs a height", async () => {
-  const module = "<!-- height=0 --><head></head><div id=root></div><div><p>Opened</p></div>";
-  await expect(heights(new Map([["Drawer", () => module]]), files, "")).rejects.toThrow(
+  const module = "<head></head><div id=root></div><div><p>Opened</p></div>";
+  await expect(heights(new Map([["Drawer", { html: () => module }]]), files, "")).rejects.toThrow(
     /Drawer opens over the page/u,
   );
 });

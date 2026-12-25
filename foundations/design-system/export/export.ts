@@ -34,7 +34,7 @@ export async function designSystem(): Promise<Files> {
     "utf8",
   );
   const measured = await heights(
-    new Map([...shown, ["Cover", () => cover]]),
+    new Map([...shown, ["Cover", { html: () => cover, height: 288 }]]),
     files,
     stylesheet(all),
   );
@@ -44,7 +44,7 @@ export async function designSystem(): Promise<Files> {
     ...guides(known, declarations),
     ...handbook(),
     ...[...shown].map(
-      ([name, html]) =>
+      ([name, { html }]) =>
         [`project/components/${name}/preview.html`, html(measured.get(name) ?? 0)] as const,
     ),
     [types, withoutGuidance(declarations)],

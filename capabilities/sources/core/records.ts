@@ -1,3 +1,5 @@
+import * as Result from "effect/Result";
+import { SourcesUnavailable, UnreadableRecord } from "./errors.ts";
 import type { Context, Criteria, Range } from "./read-request.ts";
 import {
   type CallStatus,
@@ -19,13 +21,14 @@ type Header = Identity & {
   readonly status: typeof CallStatus.Type | null;
   readonly actionPosition: number | null;
 };
-type Interaction = {
+/** What an Action and its Feedback have in common, and how each finds the other. */
+type Call = {
   readonly server: string;
   readonly tool: string;
   readonly status: typeof CallStatus.Type;
   readonly counterpartRef: string;
 };
-export type Located = Identity & { readonly ref: string; interaction?: Interaction };
+export type Located = Identity & { readonly ref: string } & Partial<Call>;
 
 // Exact reads can skip unrelated positions between an Action and its Feedback.
 function locate(rows: readonly Header[]) {
@@ -36,32 +39,33 @@ function locate(rows: readonly Header[]) {
     if (server && tool) actions.set(position, { item, server, tool });
     if (actionPosition && status) {
       const action = actions.get(actionPosition);
-      if (!action) return undefined;
-      const pair = { server: action.server, tool: action.tool, status };
-      action.item.interaction = { ...pair, counterpartRef: item.ref };
-      item.interaction = { ...pair, counterpartRef: action.item.ref };
+      if (!action) return Result.fail(new UnreadableRecord());
+      const call = { server: action.server, tool: action.tool, status };
+      Object.assign(action.item, { ...call, counterpartRef: item.ref } satisfies Call);
+      Object.assign(item, { ...call, counterpartRef: action.item.ref } satisfies Call);
       actions.delete(actionPosition);
     }
     located.push(item);
   }
-  return located;
+  return Result.succeed(located);
 }
 
+/** Pairs each Action with its Feedback, keeping the order in which Sources were requested. */
 export function indexRecords(
   rows: readonly Header[],
   sourceIds?: readonly SourceId[],
-): Located[] | undefined {
+): Result.Result<Located[], SourcesUnavailable | UnreadableRecord> {
   const sources = Map.groupBy(rows, (row) => row.sourceId);
   const ids = sourceIds ? new Set(sourceIds) : sources.keys();
   const result: Located[] = [];
   for (const id of ids) {
     const group = sources.get(id);
-    if (!group) return undefined;
+    if (!group) return Result.fail(new SourcesUnavailable());
     const items = locate(group);
-    if (!items) return undefined;
-    for (const item of items) result.push(item);
+    if (Result.isFailure(items)) return items;
+    for (const item of items.success) result.push(item);
   }
-  return result;
+  return Result.succeed(result);
 }
 
 function within(n: number, bounds: Range | undefined) {
@@ -70,7 +74,7 @@ function within(n: number, bounds: Range | undefined) {
 
 export function matches(item: Located, criteria: Criteria) {
   for (const field of ["server", "tool", "status"] as const) {
-    if (criteria[field] && item.interaction?.[field] !== criteria[field]) return false;
+    if (criteria[field] && item[field] !== criteria[field]) return false;
   }
   if (criteria.kinds && !criteria.kinds.includes(item.kind)) return false;
   return within(item.turn, criteria.turns) && within(item.position, criteria.positions);
@@ -89,8 +93,8 @@ export type Selection = {
 
 function groupKey(item: Located, context: Context) {
   if (context === "turn") return `${item.sourceId}.T${item.turn}`;
-  if (context === "interaction" && item.kind === "feedback" && item.interaction)
-    return item.interaction.counterpartRef;
+  if (context === "interaction" && item.kind === "feedback" && item.counterpartRef)
+    return item.counterpartRef;
   return item.ref;
 }
 

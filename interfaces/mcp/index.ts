@@ -1,7 +1,8 @@
-import { accessDenied, WorkspaceRead, type Access } from "@friction/access";
+import { WorkspaceRead, type Access } from "@friction/access";
+import { AccessDenied } from "@friction/access/core";
+import { logUnexpected } from "@friction/diagnostics";
 import { ByteSize, Effect, Layer } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
-import { SqlClient } from "effect/sql";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import {
   Headers,
@@ -24,7 +25,6 @@ interface Options {
   denied: string;
   acceptRequest: (request: HttpServerRequest.HttpServerRequest) => boolean;
   authorizedRead: Access["read"];
-  sql: SqlClient.SqlClient;
 }
 
 const maxSessions = 10_000;
@@ -88,20 +88,16 @@ function sessionGuard(acceptRequest: Options["acceptRequest"]) {
   ).layer;
 }
 
-export function mcpRoutes({
-  registrations,
-  name,
-  denied,
-  acceptRequest,
-  authorizedRead,
-  sql,
-}: Options) {
+export function mcpRoutes({ registrations, name, denied, acceptRequest, authorizedRead }: Options) {
   const access = McpServer.middleware<{ provides: WorkspaceRead }>()((effect, { headers }) =>
     Effect.provideService(effect, WorkspaceRead, (action, query) =>
       authorizedRead(headers["authorization"], action, query).pipe(
-        Effect.provideService(SqlClient.SqlClient, sql),
+        logUnexpected(
+          action,
+          (error) => error instanceof AccessDenied || typeof error === "string",
+        ),
         Effect.mapError((error) => {
-          if (error === accessDenied) return denied;
+          if (error instanceof AccessDenied) return denied;
           if (typeof error === "string") return error;
           return "Could not check access. Retry the request or check the local Friction server.";
         }),

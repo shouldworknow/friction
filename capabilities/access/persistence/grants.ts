@@ -60,11 +60,28 @@ export function listAccess(workspaceId: AuthorizedWorkspaceId, client?: string) 
   return grants(client === undefined ? all : all.where("client", "=", client));
 }
 
-export const findAccess = Effect.fn(function* (tokenHash: string) {
+const findAccess = Effect.fn(function* (tokenHash: string) {
   const [grant] = yield* grants(
     db.selectFrom("workspace_grants").select(grantColumns).where("token_hash", "=", tokenHash),
   );
   return grant;
+});
+
+/** The IDs of the grants whose saved credential has the given digest. */
+export const matchingGrants = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  credentials: readonly { readonly id: string; readonly digest: string }[],
+) {
+  const rows = yield* query(
+    db
+      .selectFrom("workspace_grants")
+      .select("id")
+      .where("workspace_id", "=", workspaceId)
+      .where((eb) =>
+        eb.or(credentials.map(({ id, digest }) => eb.and({ id, token_hash: digest }))),
+      ),
+  );
+  return new Set(rows.map(({ id }) => id));
 });
 
 // No Workspace has this ID.

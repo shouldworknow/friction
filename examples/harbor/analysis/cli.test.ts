@@ -17,12 +17,12 @@ async function replay(args: string[]) {
 }
 
 test.each([
-  { args: [], source: "Saved analysis", saved: sample },
-  { args: ["compare"], source: "Saved comparison", saved: comparison },
-])("$source is replayed as saved, without a trace", async ({ args, source, saved }) => {
+  { args: [], origin: "Saved analysis", saved: sample },
+  { args: ["compare"], origin: "Saved comparison", saved: comparison },
+])("$origin is replayed as saved, without a trace", async ({ args, origin, saved }) => {
   const { html, files, analysis } = await replay(args);
 
-  expect(html).toContain(source);
+  expect(html).toContain(origin);
   expect(analysis).toEqual(saved);
   expect(files.toSorted()).toEqual(["analysis.json", "report.html"]);
 });

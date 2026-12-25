@@ -7,6 +7,12 @@ import {
 import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
 import {
+  InvalidWorkspaceName,
+  ProjectUnlinked,
+  WorkspaceNameTaken,
+  WorkspaceUnknown,
+} from "../core/errors.ts";
+import {
   associate,
   findWorkspace,
   insertWorkspace,
@@ -36,9 +42,7 @@ export function workspaceName(input: string) {
     Array.from(name).length > maxNameLength ||
     /[\p{Cc}\p{Bidi_Control}\p{Zl}\p{Zp}\p{Cs}]/u.test(input)
   ) {
-    return Effect.fail(
-      `Use a Workspace name of 1–${maxNameLength} characters without control characters or a leading hyphen.`,
-    );
+    return Effect.fail(new InvalidWorkspaceName({ maxLength: maxNameLength }));
   }
   return Effect.succeed(name);
 }
@@ -50,7 +54,7 @@ export const createWorkspace = Effect.fn(function* (
   yield* requireInstallation(permission, "workspaces.create");
   const name = yield* workspaceName(input);
   const [workspace] = yield* insertWorkspace(name);
-  if (!workspace) return yield* Effect.fail(`Workspace "${name}" already exists.`);
+  if (!workspace) return yield* Effect.fail(new WorkspaceNameTaken({ name }));
   return workspace;
 });
 
@@ -65,14 +69,14 @@ export const resolveWorkspace = Effect.fn(function* (
 
 const lookupProject = Effect.fn(function* (projectKey: string) {
   const [workspace] = yield* linkedWorkspace(projectKey);
-  if (!workspace) return yield* Effect.fail({ kind: "ProjectUnlinked" } as const);
+  if (!workspace) return yield* Effect.fail(new ProjectUnlinked());
   return workspace;
 });
 
 const lookupName = Effect.fn(function* (input: string) {
   const name = yield* workspaceName(input);
   const [workspace] = yield* findWorkspace("name", name);
-  if (!workspace) return yield* Effect.fail({ kind: "WorkspaceUnknown", name } as const);
+  if (!workspace) return yield* Effect.fail(new WorkspaceUnknown({ name }));
   return workspace;
 });
 
@@ -120,7 +124,7 @@ export const linkWorkspace = Effect.fn(function* (
 ) {
   const id = yield* requireDeveloper(permission, "workspaces.link");
   const [workspace] = yield* findWorkspace("id", id);
-  if (!workspace) return yield* Effect.fail("Unknown Workspace.");
+  if (!workspace) throw new Error("Missing the authorized Workspace.");
   yield* associate(projectKey, workspace.id);
   return workspace;
 });

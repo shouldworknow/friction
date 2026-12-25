@@ -48,7 +48,8 @@ export async function openCli() {
     settings,
     createDirectory,
     createProject,
-    request: (body: object) => Effect.runPromise(requestSources(settings, body)),
+    request: (body: Parameters<typeof requestSources>[1]) =>
+      Effect.runPromise(requestSources(settings, body)),
     [Symbol.asyncDispose]: () => opened.disposeAsync(),
   };
 }

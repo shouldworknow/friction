@@ -12,10 +12,9 @@ import { Effect } from "effect";
 import { type ListFilter, parseListing } from "../core/list-request.ts";
 import { InvalidFilter, StaleRemoval } from "../core/errors.ts";
 import type { SourceId } from "../core/source.ts";
-import { query } from "../persistence/query.ts";
-import { discover, loadCatalog, summaries } from "../persistence/catalog.ts";
-import { decodeRecord, recordsIn } from "../persistence/records.ts";
-import { deleteSource } from "../persistence/history.ts";
+import { discover, loadCatalog } from "../persistence/catalog.ts";
+import { savedRecords } from "../persistence/records.ts";
+import { countRecords, deleteSource } from "../persistence/history.ts";
 import { endAbsence } from "./absence.ts";
 
 export const discoverSources = Effect.fn(function* (
@@ -46,17 +45,8 @@ export const readSourcePage = Effect.fn(function* (
   through: number,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.read");
-  const rows = yield* readingWorkspace(
-    workspaceId,
-    query(
-      recordsIn(workspaceId, id)
-        .where("source_records.position", ">=", String(position))
-        .where("source_records.position", "<=", String(through))
-        .orderBy("source_records.position")
-        .limit(10),
-    ),
-  );
-  return yield* Effect.forEach(rows, decodeRecord);
+  const range = { from: position, to: through, limit: 10 };
+  return yield* readingWorkspace(workspaceId, savedRecords(workspaceId, id, range));
 });
 
 export const removeSource = Effect.fn(function* (
@@ -71,10 +61,10 @@ export const removeSource = Effect.fn(function* (
       if (!(yield* lockSelection(workspaceId, expected.selection)))
         return yield* Effect.fail(new StaleRemoval());
       // A reimport gets a new ID. Only an append can change this Source in place.
-      const [current] = yield* query(summaries(workspaceId).where("id", "=", id));
-      if (current && current.recordCount !== expected.recordCount)
+      const recordCount = yield* countRecords(workspaceId, id);
+      if (recordCount !== undefined && recordCount !== expected.recordCount)
         return yield* Effect.fail(new StaleRemoval());
-      const [removed] = yield* deleteSource(workspaceId, id);
+      const removed = yield* deleteSource(workspaceId, id);
       if (!removed) return false;
       endAbsence(removed.workspaceId, removed);
       return true;

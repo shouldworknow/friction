@@ -24,7 +24,7 @@ export async function run(args: string[], output: string) {
 async function runAnalyze([mode, ...options]: string[], output: string) {
   if (mode === undefined) {
     const analysis = validateAnalysis(sample, harbor.records);
-    return saveReport(createReportDir(output), harbor, { analysis, source: "Saved analysis" });
+    return saveReport(createReportDir(output), harbor, { analysis, origin: "Saved analysis" });
   }
   const analyst = chosenAnalyst(mode, analyzeUsage);
 
@@ -43,7 +43,7 @@ async function runAnalyze([mode, ...options]: string[], output: string) {
 async function runCompare([mode, ...options]: string[], output: string) {
   if (mode === undefined) {
     const analysis = validateAnalysis(comparisonSample, harborComparison.records);
-    const report = { analysis, source: "Saved comparison" };
+    const report = { analysis, origin: "Saved comparison" };
     return saveReport(createReportDir(output), harborComparison, report);
   }
   const analyst = chosenAnalyst(mode, compareUsage);

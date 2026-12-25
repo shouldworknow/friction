@@ -1,8 +1,8 @@
 import type { Detection } from "../../core/redaction/engine.ts";
-import { documentSplitter, type DocumentRange } from "./document-ranges.ts";
+import { documentSplitter, type DocumentRange } from "../../core/redaction/document-ranges.ts";
 import { documents, nestingLimit } from "./embedded.ts";
 import type { KnownSecrets } from "./known-secrets.ts";
-import { shift } from "./spans.ts";
+import { shift } from "../../core/redaction/spans.ts";
 
 export async function findCopies(
   blocks: string[],
