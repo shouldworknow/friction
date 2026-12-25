@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { ReadFilter } from "../core/read-request.ts";
 import { RecordPage } from "../core/record-page.ts";
+import { parseTimestamp } from "../core/timestamp.ts";
 import { readRecords } from "../operations/records.ts";
 import { discoverSources } from "../operations/sources.ts";
 
@@ -35,33 +36,21 @@ const listFilter = Schema.Struct({
 });
 const sources = Schema.Struct({ ...page, sources: Schema.Array(summary) });
 
-// Compare the same UTC millisecond representation used by the importer.
-// Date.parse alone also accepts local dates and rolls February 30 into March.
-function instant(value: string) {
-  const format =
-    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
-  const time = Date.parse(value);
-  if (!format.test(value) || !Number.isFinite(time)) return undefined;
-  const day = value.slice(0, 10);
-  if (new Date(day).toISOString().slice(0, 10) !== day) return undefined;
-  const utc = new Date(time).toISOString();
-  // An offset can turn a four-digit year into a signed six-digit year.
-  return format.test(utc) ? utc : undefined;
-}
-
 const listSources = Effect.fn(function* (
   permission: ReadAuthorization<"sources.list">,
   filter: typeof listFilter.Type,
 ) {
   const { from, to, ...options } = filter;
-  const start = from === undefined ? undefined : instant(from);
-  const end = to === undefined ? undefined : instant(to);
+  const start = from && parseTimestamp(from);
+  const end = to && parseTimestamp(to);
+
   if ((from && !start) || (to && !end))
     return yield* Effect.fail(
       "Use ISO timestamps with seconds, up to three fractional digits and a time zone, such as 2026-01-01T00:00:00Z. Both from and to must have a four-digit year in UTC.",
     );
   if (start && end && start > end)
     return yield* Effect.fail("The start time (from) must be at or before the end time (to).");
+
   return yield* discoverSources(permission, { ...options, from: start, to: end }).pipe(
     Effect.mapError(() => "Could not list Sources. Check the local Friction server and retry."),
   );
