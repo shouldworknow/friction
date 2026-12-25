@@ -2,7 +2,7 @@ import { Result } from "effect";
 import { expect, test } from "vite-plus/test";
 import { SourcesUnavailable, UnreadableRecord } from "./errors.ts";
 import { parseRequest } from "./read-request.ts";
-import { indexRecords } from "./records.ts";
+import { indexRecords, knownNames } from "./records.ts";
 import { SourceId } from "./source.ts";
 
 const first = SourceId.make("src_00000000-0000-4000-8000-000000000001");
@@ -55,4 +55,46 @@ test("cited interactions keep their original positions when unrelated Records ar
     { ref: `${first}.R42`, counterpartRef: `${first}.R46`, status: "completed" },
     { ref: `${first}.R46`, counterpartRef: `${first}.R42`, tool: "plan" },
   ]);
+});
+
+const call = (position: number, server: string, tool: string) => [
+  { ...action, position, server, tool },
+  { ...feedback, position: position + 1, actionPosition: position },
+];
+const recorded = Result.getOrThrow(
+  indexRecords([
+    ...call(1, "harbor", "plan"),
+    ...call(3, "harbor", "find"),
+    ...call(5, "github", "issue"),
+    ...call(7, "harbor", "find"),
+  ]),
+);
+
+test("a server that no Record names comes with the servers that were recorded", () => {
+  expect(knownNames(recorded, { server: "Harbor" })).toEqual({
+    knownServers: ["github", "harbor"],
+  });
+});
+
+test("a tool that no Record names comes with the tools that were recorded", () => {
+  expect(knownNames(recorded, { tool: "plans" })).toEqual({
+    knownTools: ["find", "issue", "plan"],
+  });
+});
+
+test("a tool recorded only on another server comes with the tools of the chosen server", () => {
+  expect(knownNames(recorded, { server: "github", tool: "plan" })).toEqual({
+    knownTools: ["issue"],
+  });
+});
+
+test("an unrecorded server is named before its tool", () => {
+  expect(knownNames(recorded, { server: "gitlab", tool: "plans" })).toEqual({
+    knownServers: ["github", "harbor"],
+  });
+});
+
+test("names that were recorded need no list, whatever else the filter leaves out", () => {
+  expect(knownNames(recorded, { server: "github", tool: "issue", status: "failed" })).toEqual({});
+  expect(knownNames(recorded, { kinds: ["request"] })).toEqual({});
 });

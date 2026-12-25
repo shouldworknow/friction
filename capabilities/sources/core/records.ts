@@ -80,13 +80,36 @@ export function matches(item: Located, criteria: Criteria) {
   return within(item.turn, criteria.turns) && within(item.position, criteria.positions);
 }
 
+/** The names that were recorded, for a server or tool filter that names none of them. */
+export type KnownNames = {
+  readonly knownServers?: readonly string[];
+  readonly knownTools?: readonly string[];
+};
+
+const inCodeOrder = (a: string, b: string) => (a < b ? -1 : Number(a > b));
+
+// A filter that finds nothing reads as "no such calls". Show a likely misspelling for what it is.
+export function knownNames(items: readonly Located[], criteria: Criteria): KnownNames {
+  const calls = items.flatMap(({ server, tool }) => (server && tool ? [{ server, tool }] : []));
+
+  const servers = new Set(calls.map((call) => call.server));
+  if (criteria.server && !servers.has(criteria.server))
+    return { knownServers: [...servers].toSorted(inCodeOrder) };
+
+  const onServer = calls.filter((call) => !criteria.server || call.server === criteria.server);
+  const tools = new Set(onServer.map((call) => call.tool));
+  if (criteria.tool && !tools.has(criteria.tool))
+    return { knownTools: [...tools].toSorted(inCodeOrder) };
+  return {};
+}
+
 export type Found = {
   readonly type: "found";
   readonly item: Located;
   readonly matched: boolean;
 };
 type Unavailable = { readonly type: "unavailable"; readonly ref: string };
-export type Selection = {
+export type Selection = KnownNames & {
   readonly selected: readonly (Found | Unavailable)[];
   readonly matchCount: number;
 };

@@ -77,8 +77,17 @@ test("filtering by a server finds the Source that used it and still describes al
   });
 });
 
-test("a server filter needs the whole name", async () => {
-  expect(await shared.listSources({ server: "har" })).toEqual(nothing);
+test("a server filter needs the whole name, and lists the servers when no Source used it", async () => {
+  expect(await shared.listSources({ server: "har" })).toEqual({
+    ...nothing,
+    knownServers: ["github", "harbor"],
+  });
+});
+
+test("a server that was used outside the time range needs no list", async () => {
+  const afterItsLastActivity = { server: "harbor", from: "1970-01-01T00:00:00.081Z" };
+
+  expect(await shared.listSources(afterItsLastActivity)).toEqual(nothing);
 });
 
 test.for([
@@ -206,7 +215,10 @@ test("each Workspace's grant lists only that Workspace's Sources", async () => {
     total: 1,
     sources: [{ id: own, serverStats: [] }],
   });
-  expect(await listAs(server, "Harbor", { server: "harbor" })).toEqual(nothing);
+  expect(await listAs(server, "Harbor", { server: "harbor" })).toEqual({
+    ...nothing,
+    knownServers: [],
+  });
   expect(await listAs(server, "Other")).toMatchObject({
     total: 1,
     sources: [{ id: copy, recordCount: 10 }],

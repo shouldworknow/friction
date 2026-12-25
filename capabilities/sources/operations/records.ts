@@ -22,6 +22,7 @@ import {
 import {
   inCitedOrder,
   indexRecords,
+  knownNames,
   type Located,
   matches,
   type Selection,
@@ -67,7 +68,7 @@ export const findRecords = Effect.fn(function* (
 const readPage = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   request: Browsing | Citing,
-  { selected, matchCount }: Selection,
+  { selected, matchCount, ...known }: Selection,
 ) {
   const { offset } = request;
   const records = yield* presentPage(workspaceId, selected.slice(offset, offset + 20), request);
@@ -78,6 +79,7 @@ const readPage = Effect.fn(function* (
     total: selected.length,
     matchCount,
     nextOffset: next < selected.length ? next : null,
+    ...known,
   };
 });
 
@@ -103,7 +105,7 @@ const browse = Effect.fn(function* (
 
   const candidates = available.filter((item) => matches(item, criteria));
   const matching = search ? yield* searchContent(workspaceId, candidates, search) : candidates;
-  return withContext(available, matching, context);
+  return { ...withContext(available, matching, context), ...knownNames(available, criteria) };
 });
 
 const openCitations = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, request: Citing) {

@@ -47,6 +47,8 @@ export const RecordPage = Schema.Struct({
   records: Schema.Array(
     Schema.Union([entry, Schema.Struct({ ref: text, unavailable: Schema.Literal(true) })]),
   ),
+  knownServers: Schema.optionalKey(Schema.Array(text)),
+  knownTools: Schema.optionalKey(Schema.Array(text)),
 });
 
 function provenance(record: RedactedRecord) {
