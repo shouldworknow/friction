@@ -6,10 +6,10 @@ import { confirmedAnywhere, type KnownSecrets } from "./known-secrets.ts";
 // A possible prior disclosure warrants a warning even when the new preview
 // preserves a short substring. Discard this literal index before review.
 export class DisclosureCheck {
-  readonly #credentials: KnownSecrets = new Map();
+  readonly #credentials: KnownSecrets;
 
-  collect(known: KnownSecrets) {
-    for (const value of known.keys()) this.#credentials.set(value, confirmedAnywhere);
+  constructor(credentials: Iterable<string>) {
+    this.#credentials = new Map(Array.from(credentials, (value) => [value, confirmedAnywhere]));
   }
 
   readonly matches = async (text: string) => {

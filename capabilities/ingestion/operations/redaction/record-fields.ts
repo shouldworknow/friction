@@ -9,11 +9,11 @@ import {
   rootField,
   type FieldContext,
 } from "../../core/redaction/fields.ts";
-import { itemField } from "./rules/command-options.ts";
+import { itemField } from "../../core/redaction/rules/command-options.ts";
 
 declare const JSON: typeof globalThis.JSON & { isRawJSON(value: unknown): boolean };
 
-export type Input = { kind: "text" | "data" | "result"; input: string };
+export type FieldInput = { kind: "text" | "data" | "result"; input: string };
 
 export type OriginalField = {
   text: string;
@@ -27,7 +27,7 @@ export type Build = (render: Render, at: string) => unknown;
 
 // Keep each field in its original location. Only text blocks from the same
 // MCP result share a scope for matching across field boundaries.
-export function extractFields(input: Input, scopes: OriginalField[][]) {
+export function extractFields(input: FieldInput, scopes: OriginalField[][]) {
   const root = input.kind === "text" ? input.input : parse(input.input);
   const blocks = new Set<unknown>(input.kind === "result" ? textBlocks(root) : []);
   const blockFields: OriginalField[] = [];

@@ -1,17 +1,12 @@
-import type { Detection } from "../../../core/redaction/engine.ts";
-import {
-  childField,
-  credentialKind,
-  isCredential,
-  type FieldContext,
-} from "../../../core/redaction/fields.ts";
+import type { Detection } from "../engine.ts";
+import { childField, credentialKind, isCredential, type FieldContext } from "../fields.ts";
 import { matchAt } from "../spans.ts";
 import { valueAt, valueDetections } from "./values.ts";
 
 /** Finds values given as `--password value`. Assignments cover `--password=value`. */
 export function* commandOptions(text: string): Generator<Detection> {
-  for (const match of text.matchAll(/(?<![\w-])--([a-z][\w-]*)[ \t]+/gi)) {
-    const kind = credentialKind(match[1] ?? "");
+  for (const match of text.matchAll(/(?<![\w-])--[a-z][\w-]*[ \t]+/gi)) {
+    const kind = credentialKind(match[0].slice(2).trimEnd());
     const start = match.index + match[0].length;
     if (!kind || isReference(text, start) || isProse(text, start)) continue;
     const position = { text, remaining: text, start, wrapper: undefined };

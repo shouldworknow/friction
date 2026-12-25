@@ -1,5 +1,5 @@
-import { requiredCapture } from "../../../core/redaction/captures.ts";
-import { credentialKind } from "../../../core/redaction/fields.ts";
+import { requiredCapture } from "../captures.ts";
+import { credentialKind } from "../fields.ts";
 import { matchAt } from "../spans.ts";
 
 export function isAuthorization(label: string) {

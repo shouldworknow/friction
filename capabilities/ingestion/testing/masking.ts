@@ -12,13 +12,13 @@ export const blocks = (...texts: string[]) =>
 
 /** Masks the parts of one session without the scanner, so that only Friction's own rules apply. */
 export async function maskSession(...inputs: Input[]) {
-  const { records } = await redactSession(inputs, findNothing);
-  return records.map(({ preview }) => preview);
+  const { fields } = await redactSession(inputs, findNothing);
+  return fields.map(({ preview }) => preview);
 }
 
 export async function mask(message: string) {
-  const { records } = await redactSession([text(message)], findNothing);
-  return records.map(({ preview }) => preview).join("");
+  const { fields } = await redactSession([text(message)], findNothing);
+  return fields.map(({ preview }) => preview).join("");
 }
 
 /** Reads an example that marks what has to be masked, such as `password=«demo_tide»`. */

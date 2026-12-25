@@ -1,5 +1,5 @@
-import { requiredCapture } from "../../core/redaction/captures.ts";
-import type { Detection } from "../../core/redaction/engine.ts";
+import { requiredCapture } from "./captures.ts";
+import type { Detection } from "./engine.ts";
 
 export type Kind = Exclude<Detection["kind"], "provider">;
 

@@ -7,7 +7,7 @@ import {
   type FieldContext,
 } from "../../core/redaction/fields.ts";
 import { encodedSpans } from "./json-strings.ts";
-import { itemField } from "./rules/command-options.ts";
+import { itemField } from "../../core/redaction/rules/command-options.ts";
 
 export type Scan = {
   text: (value: string, field: FieldContext) => Promise<Detection[]>;

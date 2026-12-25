@@ -1,5 +1,5 @@
-import { requiredCapture } from "./captures.ts";
-import type { Detection } from "./engine.ts";
+import { requiredCapture } from "../captures.ts";
+import type { Detection } from "../engine.ts";
 
 export function cookieHeader(text: string, offset: number, response: boolean) {
   const body = /[^\r\n]+(?:\r?\n[ \t]+[\w-]+=[^\r\n]*)*/y;

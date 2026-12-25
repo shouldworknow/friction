@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { omitted } from "../../core/content.ts";
+import { nonTextOmitted } from "../../core/content.ts";
 import { actionContent, feedbackContent } from "../session/content.ts";
 import { moment, writtenTime, type Moment } from "../session/turn.ts";
 
@@ -118,7 +118,7 @@ function messageText(input: unknown) {
     const block = object(part);
     const isText = name(block["type"]).toLowerCase() === "text";
     if (parts.length && !(previousWasText && isText)) parts.push("\n");
-    parts.push(isText ? string(block["text"]) : omitted);
+    parts.push(isText ? string(block["text"]) : nonTextOmitted);
     previousWasText = isText;
   }
   return parts.join("");
