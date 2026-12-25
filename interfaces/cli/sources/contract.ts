@@ -1,4 +1,10 @@
-import { RedactedRecord, SourceId, SourceType } from "@friction/sources/core";
+import {
+  RedactedRecord,
+  SourceId,
+  SourceType,
+  StaleRemoval,
+  UnreadableRecord,
+} from "@friction/sources/core";
 import { Schema } from "effect";
 import { WorkspaceSelection, WorkspaceFailure } from "../workspaces/contract.ts";
 
@@ -41,7 +47,12 @@ export const SourcePage = Schema.NonEmptyArray(
 const Removed = Schema.Struct({ removed: SourceId });
 export const SourcesResponse = Schema.Union([Catalog, Details, SourcePage, Removed]);
 
+export class SourceMissing extends Schema.TaggedError<SourceMissing>()("SourceMissing", {
+  workspace: Schema.String,
+}) {}
 export const SourceFailure = Schema.Union([
-  WorkspaceFailure,
-  Schema.Struct({ kind: Schema.Literal("SourceMissing"), workspace: Schema.String }),
+  ...WorkspaceFailure.members,
+  SourceMissing,
+  StaleRemoval,
+  UnreadableRecord,
 ]);

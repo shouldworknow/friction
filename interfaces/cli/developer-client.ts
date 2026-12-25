@@ -70,11 +70,17 @@ export const developerRequest = Effect.fn(function* <E>(
   settings: CliSettings,
   path: `/api/${string}`,
   body: object,
-  failure: Schema.Decoder<E>,
   {
+    failure,
+    explain,
     timeoutMs = 10_000,
     unavailable = unreachable(settings),
-  }: { timeoutMs?: number; unavailable?: string | undefined } = {},
+  }: {
+    failure: Schema.Decoder<E>;
+    explain: (error: E) => string;
+    timeoutMs?: number;
+    unavailable?: string | undefined;
+  },
 ) {
   // Nothing was sent yet, so a problem here can't have changed anything.
   const authorization = yield* settings.authorization;
@@ -90,10 +96,14 @@ export const developerRequest = Effect.fn(function* <E>(
     return yield* Effect.fail(
       "Friction rejected the developer credential. Check the port and data directory.",
     );
-  const { error } = yield* Schema.decodeUnknownEffect(Schema.Struct({ error: failure }))(
-    reply.json,
-  ).pipe(Effect.mapError(() => unavailable));
-  return yield* Effect.fail(error);
+  const refusal = Schema.Union([
+    Schema.Struct({ failure }),
+    Schema.Struct({ error: Schema.String }),
+  ]);
+  const refused = yield* Schema.decodeUnknownEffect(refusal)(reply.json).pipe(
+    Effect.mapError(() => unavailable),
+  );
+  return yield* Effect.fail("failure" in refused ? explain(refused.failure) : refused.error);
 });
 
 export function readResponse<A>(schema: Schema.Decoder<A>, response: unknown) {

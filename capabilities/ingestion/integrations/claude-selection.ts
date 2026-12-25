@@ -3,12 +3,8 @@ import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
-import {
-  findTranscript,
-  readTranscriptFile,
-  SelectionError,
-  type TranscriptSelection,
-} from "./transcript-file.ts";
+import { SessionRefused } from "../core/errors.ts";
+import { findTranscript, readTranscriptFile, type TranscriptSelection } from "./transcript-file.ts";
 
 const agent = "Claude Code";
 
@@ -39,8 +35,8 @@ export async function readClaudeTranscript(selection: TranscriptSelection) {
   const path = await findTranscript(agent, sessionId, (id) => listSessions(agentHome, id));
   const transcript = await readTranscriptFile(agent, path);
   if (claudeSessionId(transcript) !== sessionId.toLowerCase())
-    throw new SelectionError(
-      "Claude Code transcript metadata does not match the selected session.",
-    );
+    throw new SessionRefused({
+      message: "Claude Code transcript metadata does not match the selected session.",
+    });
   return transcript;
 }

@@ -3,7 +3,7 @@ import { resolveWorkspace } from "@friction/workspaces";
 import { removeSource, sourceCatalog, readSourcePage } from "@friction/sources";
 import { fillPage } from "@friction/sources/core";
 import { Effect } from "effect";
-import type { SourcesRequest } from "./contract.ts";
+import { SourceMissing, type SourcesRequest } from "./contract.ts";
 
 export const manageSources = Effect.fn(function* (
   request: typeof SourcesRequest.Type,
@@ -13,7 +13,7 @@ export const manageSources = Effect.fn(function* (
     developer.installation("workspaces.resolve"),
     request.selection,
   );
-  const missing = { kind: "SourceMissing", workspace } as const;
+  const missing = new SourceMissing({ workspace });
   switch (request.action) {
     case "list":
       return {
@@ -36,10 +36,6 @@ export const manageSources = Effect.fn(function* (
           selection: request.selection,
           recordCount: request.recordCount,
         },
-      ).pipe(
-        Effect.catchTag("StaleRemoval", () =>
-          Effect.fail("The Workspace or Source changed. Review it again before removing it."),
-        ),
       );
       if (!removed) return yield* Effect.fail(missing);
       return { removed: request.id };
@@ -50,12 +46,6 @@ export const manageSources = Effect.fn(function* (
         request.id,
         request.position,
         request.through,
-      ).pipe(
-        Effect.catchTag("UnreadableRecord", () =>
-          Effect.fail(
-            "This version of Friction can't read a saved Record in this Source. Update Friction, or remove the Source and import the session again.",
-          ),
-        ),
       );
       const page = sourcePage(rows);
       if (!page) return yield* Effect.fail(missing);

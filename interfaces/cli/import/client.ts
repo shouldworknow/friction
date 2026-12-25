@@ -1,25 +1,38 @@
+import type { SessionRefused } from "@friction/ingestion/core";
 import { SourceType } from "@friction/sources/core";
 import { resolve } from "node:path";
-import { Effect, Schema } from "effect";
+import { Effect, Match, Schema } from "effect";
 import { agentHome, unresolvedHome } from "../agent-home.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
-import { importPath, Summary, Page, Saved, type ImportRequest } from "./contract.ts";
+import { ImportFailure, importPath, Summary, Page, Saved, type ImportRequest } from "./contract.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
 import { fields, inline, lines, type Output, sections, text } from "../output.ts";
 import { sessionLabels } from "../session-labels.ts";
 import { recordScreens } from "../record-display.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
-import { workspaceArgs, workspaceSelection, workspaceRecovery } from "../workspaces/client.ts";
-import { WorkspaceFailure } from "../workspaces/contract.ts";
+import { workspaceArgs, workspaceSelection, workspaceFailures } from "../workspaces/client.ts";
 
 export function sendImport(
   settings: CliSettings,
   body: object,
   options: { timeoutMs: number; unavailable?: string | undefined },
 ) {
-  return developerRequest(settings, importPath, body, WorkspaceFailure, options).pipe(
-    Effect.mapError((error) => workspaceRecovery(error, settings)),
-  );
+  return developerRequest(settings, importPath, body, {
+    ...options,
+    failure: ImportFailure,
+    explain: Match.valueTags({
+      ...workspaceFailures(settings),
+      InvalidSource: () => "Invalid redacted Source.",
+      NoSuchAddition: () => "No additions at that position.",
+      PreviewUnavailable: () => "This preview is unavailable or expired. Preview the import again.",
+      RecordTooLarge: () => "A Record is too large to read back safely.",
+      SessionRefused: ({ message }: SessionRefused) => text`${message}`,
+      StalePreview: () =>
+        "The Workspace, its access or the Source changed. Preview the import again.",
+      UncheckedDisclosure: () => "Cannot check saved Records for prior disclosure.",
+      UnreadableRecord: () => "Invalid saved Record.",
+    }),
+  });
 }
 
 function requestImport(settings: CliSettings, request: ImportRequest, unavailable?: string) {

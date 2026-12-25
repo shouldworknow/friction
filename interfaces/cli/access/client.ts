@@ -1,10 +1,16 @@
-import { Effect, Schema } from "effect";
+import { Effect, Match, Schema } from "effect";
 import { cliCommand, shellQuote, type CliSettings } from "../commands.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import { lines, type Output, text } from "../output.ts";
-import { workspaceArgs, workspaceRecovery, workspaceSelection } from "../workspaces/client.ts";
-import { WorkspaceFailure } from "../workspaces/contract.ts";
-import { accessPath, type AccessRequest, Client, type Grant, Report } from "./contract.ts";
+import { workspaceArgs, workspaceFailures, workspaceSelection } from "../workspaces/client.ts";
+import {
+  AccessFailure,
+  accessPath,
+  type AccessRequest,
+  Client,
+  type Grant,
+  Report,
+} from "./contract.ts";
 
 const access = Schema.Literal("access");
 const parseCommand = Schema.decodeUnknownSync(
@@ -21,9 +27,15 @@ function parse(args: readonly string[]) {
 }
 
 export function requestAccess(settings: CliSettings, request: AccessRequest) {
-  return developerRequest(settings, accessPath, request, WorkspaceFailure).pipe(
-    Effect.mapError((error) => workspaceRecovery(error, settings)),
-  );
+  return developerRequest(settings, accessPath, request, {
+    failure: AccessFailure,
+    explain: Match.valueTags({
+      ...workspaceFailures(settings),
+      CredentialNotRemoved: () => "Access revoked. Could not remove the obsolete credential file.",
+      CredentialNotStored: () =>
+        "Could not store a private credential. Check the Friction data directory.",
+    }),
+  });
 }
 
 function describeGrant(settings: CliSettings, workspace: string, grant: typeof Grant.Type) {

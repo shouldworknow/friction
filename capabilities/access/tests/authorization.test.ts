@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { assert, expect, test } from "vite-plus/test";
 import { requireDeveloper, requireInstallation, requireRead } from "../index.ts";
+import { PermissionRefused } from "../core/errors.ts";
 import { createAccess, type Developer } from "../operations/access.ts";
 import { authorizeRead, developer, withTestPermissions } from "../testing.ts";
 
@@ -32,8 +33,6 @@ const requireRemoval = (actor: Developer) =>
 const requireCreation = (actor: Developer) =>
   requireInstallation(actor.installation("workspaces.create"), "workspaces.create");
 
-const refused = /authorization/i;
-
 test("a developer permission names its Workspace", async () => {
   expect(await duringRequest(requireRemoval)).toBe("harbor");
 });
@@ -48,13 +47,13 @@ test.for([
   { kind: "a developer", check: requireRemoval },
   { kind: "an installation", check: requireCreation },
 ])("$kind permission ends with its request, even for work still running", async ({ check }) => {
-  await expect(outliveRequest(check)).rejects.toMatch(refused);
+  await expect(outliveRequest(check)).rejects.toBeInstanceOf(PermissionRefused);
 });
 
 test("a developer can't issue permissions after the request ends", async () => {
   const issuedLate = outliveRequest((actor) => Effect.suspend(() => requireRemoval(actor)));
 
-  await expect(issuedLate).rejects.toMatch(refused);
+  await expect(issuedLate).rejects.toBeInstanceOf(PermissionRefused);
 });
 
 test("a permission works only in its own request", async () => {
@@ -63,7 +62,7 @@ test("a permission works only in its own request", async () => {
     return Effect.all([Effect.flip(access.authenticateDeveloper("local", () => check)), check]);
   });
 
-  expect(elsewhere).toMatch(refused);
+  expect(elsewhere).toBeInstanceOf(PermissionRefused);
   expect(afterwards).toBe("harbor");
 });
 
@@ -98,5 +97,7 @@ test.for([
     check: requireInstallation(developing, "sources.read"),
   },
 ])("$problem is refused", async ({ check }) => {
-  await expect(Effect.runPromise(withTestPermissions(check))).rejects.toMatch(refused);
+  await expect(Effect.runPromise(withTestPermissions(check))).rejects.toBeInstanceOf(
+    PermissionRefused,
+  );
 });
