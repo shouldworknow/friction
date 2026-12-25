@@ -35,6 +35,8 @@ function readSecret(root: string, dev: boolean) {
   return Buffer.from(secret, "hex");
 }
 
+const unusable = (error: unknown) => (error instanceof UnusableToken ? error.message : notPrivate);
+
 export function prepareDirectory(database: string, dev: boolean) {
   return Effect.try({
     try: () => {
@@ -45,7 +47,7 @@ export function prepareDirectory(database: string, dev: boolean) {
       if (entryExists(database)) requirePrivateDirectory(database);
       return secret;
     },
-    catch: (error) => (error instanceof UnusableToken ? error.message : notPrivate),
+    catch: unusable,
   });
 }
 
@@ -65,11 +67,20 @@ function developerBearer(secret: Buffer, launch: string) {
   return `Bearer ${deriveForLaunch(secret, launch, "friction/developer")}`;
 }
 
-export function developerAuthorization(database: string, port: number, dev: boolean) {
+/** Succeeds with nothing when no server has published this port. */
+export const developerAuthorization = Effect.fn(function* (
+  database: string,
+  port: number,
+  dev: boolean,
+) {
   const root = dirname(database);
-  const secret = readSecret(root, dev);
-  return developerBearer(secret, findLaunch(root, port));
-}
+  if (!entryExists(tokenFile(root))) return undefined;
+  const secret = yield* Effect.try({ try: () => readSecret(root, dev), catch: unusable });
+  return yield* Effect.try({
+    try: () => developerBearer(secret, findLaunch(root, port)),
+    catch: () => undefined,
+  }).pipe(Effect.orElseSucceed(() => undefined));
+});
 
 export function serverCredentials(database: string, secret: Buffer) {
   const root = dirname(database);

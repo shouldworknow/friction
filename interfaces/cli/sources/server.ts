@@ -50,6 +50,12 @@ export const manageSources = Effect.fn(function* (
         request.id,
         request.position,
         request.through,
+      ).pipe(
+        Effect.catchTag("UnreadableRecord", () =>
+          Effect.fail(
+            "This version of Friction can't read a saved Record in this Source. Update Friction, or remove the Source and import the session again.",
+          ),
+        ),
       );
       const page = sourcePage(rows);
       if (!page) return yield* Effect.fail(missing);

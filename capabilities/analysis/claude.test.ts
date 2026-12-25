@@ -112,6 +112,16 @@ test("explains how to resolve a missing executable", async () => {
   );
 });
 
+test("a process that exits without reading its prompt reports its exit code", async () => {
+  using claude = installClaude({ events: [], exitCode: 3, ignoresPrompt: true });
+  const longPrompt = { ...input, brief: "x".repeat(4 * 1024 * 1024) };
+
+  await expect(analyze(longPrompt, analysts.claude)).rejects.toThrow(
+    /^Claude Code analysis failed \(exit 3\)$/,
+  );
+  expect(() => claude.invocation()).toThrow("ENOENT");
+});
+
 const unknown = {
   findings: [{ title: "Scope", claims: [{ statement: "Unverifiable.", evidence: ["unknown"] }] }],
 };

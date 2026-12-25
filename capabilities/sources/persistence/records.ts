@@ -4,6 +4,7 @@ import { sql } from "kysely";
 import { identity } from "./catalog.ts";
 import { db, query } from "./query.ts";
 import { type Citation, recordRef, RedactedRecord, type SourceId } from "../core/source.ts";
+import { UnreadableRecord } from "../core/errors.ts";
 import type { Context } from "../core/read-request.ts";
 import type { Located } from "../core/records.ts";
 
@@ -78,6 +79,11 @@ function headers(records: ReturnType<typeof workspaceRecords>) {
   );
 }
 
+const decode = (record: unknown) =>
+  Schema.decodeUnknownEffect(RedactedRecord)(record).pipe(
+    Effect.mapError(() => new UnreadableRecord()),
+  );
+
 export const load = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   items: readonly Located[],
@@ -96,7 +102,7 @@ export const load = Effect.fn(function* (
       ),
   );
   for (const row of rows) {
-    const record = yield* Schema.decodeUnknownEffect(RedactedRecord)(row.record);
+    const record = yield* decode(row.record);
     result.set(recordRef(row.source_id, row.position), record);
   }
   return result;
@@ -125,7 +131,7 @@ export function decodeRecord(row: {
   redactionVersion: string;
 }) {
   const { id, position, record, importerVersion, redactionVersion } = row;
-  return Schema.decodeUnknownEffect(RedactedRecord)(record).pipe(
+  return decode(record).pipe(
     Effect.map((value) => ({
       ...value,
       position: Number(position),
