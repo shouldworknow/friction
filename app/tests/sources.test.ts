@@ -108,7 +108,7 @@ test("showing a Source prints every Record in order, with its citation", async (
 
 test("showing a Source hides secrets and terminal control characters", async () => {
   const { directory, importSession } = await createProject();
-  const id = await importSession(transcript("password=private-secret\u001b[2J"));
+  const id = await importSession(transcript("First\u001b[2J password=private-secret"));
 
   const { stdout: shown } = await fromScript(directory, "sources", "show", id);
 

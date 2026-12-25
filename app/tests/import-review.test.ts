@@ -12,14 +12,7 @@ beforeAll(async () => {
   return () => server[Symbol.asyncDispose]();
 }, 90_000);
 
-const sixTurns = transcript(
-  "First\u001b[2J password=private-secret",
-  "Two",
-  "Three",
-  "Four",
-  "Five",
-  "Last",
-);
+const sixTurns = transcript("First", "Two", "Three", "Four", "Five", "Last");
 
 test("the review starts with the Workspace, the number of new Records and a warning", async () => {
   const project = await server.createProject();

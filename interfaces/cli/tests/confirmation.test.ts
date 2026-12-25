@@ -1,5 +1,6 @@
 import { once } from "node:events";
 import { createServer } from "node:http";
+import { json } from "node:stream/consumers";
 import { Effect, Result } from "effect";
 import { expect, test } from "vite-plus/test";
 import { execute, type CliSettings } from "../index.ts";
@@ -35,16 +36,13 @@ const details = {
   },
 };
 
-async function run(command: string[], replies: object[], ...answers: string[]) {
+async function openServer(replies: object[]) {
   const requests: unknown[] = [];
-  await using server = createServer((request, response) => {
-    let body = "";
-    request.setEncoding("utf8").on("data", (chunk: string) => {
-      body += chunk;
-    });
-    request.on("end", () => {
-      requests.push(JSON.parse(body));
-      const reply = replies.shift();
+  const remaining = [...replies];
+  const server = createServer((request, response) => {
+    void json(request).then((body) => {
+      requests.push(body);
+      const reply = remaining.shift();
       if (reply) response.end(JSON.stringify(reply));
       else response.destroy();
     });
@@ -52,9 +50,19 @@ async function run(command: string[], replies: object[], ...answers: string[]) {
   server.listen(0, "127.0.0.1");
   await once(server, "listening");
   const address = server.address();
-  if (!address || typeof address === "string") throw new Error();
-  const settings: CliSettings = {
+  if (!address || typeof address === "string") throw new Error("Missing test port.");
+  return {
     port: address.port,
+    requests,
+    [Symbol.asyncDispose]: () => server[Symbol.asyncDispose](),
+  };
+}
+
+/** Runs a command against a server that gives these replies, then drops the connection. */
+async function run(command: string[], replies: object[], ...answers: string[]) {
+  await using server = await openServer(replies);
+  const settings: CliSettings = {
+    port: server.port,
     dev: true,
     dataRoot: "/demo",
     cliPath: "/app/cli.ts",
@@ -64,59 +72,81 @@ async function run(command: string[], replies: object[], ...answers: string[]) {
     start: () => Effect.die("unexpected server startup"),
   };
   const prompts: string[] = [];
+  const remaining = [...answers];
   const result = await Effect.runPromise(
-    execute(settings, "/project", [...command, "--workspace", workspace], (question) => {
-      prompts.push(question);
-      return Effect.succeed(answers.shift() ?? "");
+    execute(settings, "/project", [...command, "--workspace", workspace], (prompt) => {
+      prompts.push(prompt);
+      return Effect.succeed(remaining.shift() ?? "");
     }).pipe(Effect.result),
   );
-  return { prompts, requests, result };
+  return {
+    prompts,
+    requests: server.requests,
+    output: () => Result.getOrThrow(result),
+    error: () => Result.getOrThrow(Result.flip(result)),
+  };
 }
 
-async function interrupted(command: string[], summary: object, answer: string) {
-  const { prompts, result } = await run(command, [summary], answer);
-  const [prompt] = prompts;
-  if (!prompt) throw new Error("Expected a confirmation prompt");
-  return { prompt, result: Result.getOrThrow(Result.flip(result)) };
+const footer = (prompt = "") => prompt.slice(-300);
+
+const importSession = ["import", "codex", sessionId];
+const removeSource = ["sources", "remove", id];
+
+test("the prompt to save ends with the Workspace and who can read it", async () => {
+  const { prompts } = await run(importSession, [preview], "save");
+
+  expect(footer(prompts[0])).toContain(workspace);
+  expect(footer(prompts[0])).toContain("reviewer");
+});
+
+test("the prompt to remove ends with the Source and its Workspace", async () => {
+  const { prompts } = await run(removeSource, [details], "remove");
+
+  expect(footer(prompts[0])).toContain(id);
+  expect(footer(prompts[0])).toContain(workspace);
+});
+
+test.for([
+  { change: "saving", command: importSession, reply: preview, answer: "save" },
+  { change: "removing", command: removeSource, reply: details, answer: "remove" },
+])(
+  "if the reply to $change is lost, the error says how to check the Workspace",
+  async ({ command, reply, answer }) => {
+    const { error } = await run(command, [reply], answer);
+
+    expect(error()).toMatch(/may have.*--dev sources list --workspace=.*team/s);
+  },
+);
+
+async function disclosureWarning(ref: string) {
+  const summary = { ...preview, outcome: "appended", sourceId: id, disclosureRefs: [ref] };
+  const { prompts } = await run(importSession, [summary]);
+  return prompts[0];
 }
 
-test("a lost save reply directs the developer back to the reviewed Workspace", async () => {
-  const { prompt, result } = await interrupted(["import", "codex", sessionId], preview, "save");
-  expect(prompt.slice(-500)).toContain("reviewer");
-  expect(prompt.slice(-500)).toContain(workspace);
-  expect(result).toMatch(/may have.*--dev sources list --workspace=.*team/s);
-});
+test("a disclosure warning gives the command that shows the cited Record", async () => {
+  const warning = await disclosureWarning(`${id}.R37`);
 
-test("removal keeps the target visible and explains how to check a lost reply", async () => {
-  const { prompt, result } = await interrupted(["sources", "remove", id], details, "remove");
-  expect(prompt.slice(-500)).toContain(workspace);
-  expect(prompt.slice(-500)).toContain(id);
-  expect(result).toMatch(/may have.*--dev sources list --workspace=.*team/s);
-});
-
-test("a disclosure warning guides inspection before considering replacement", async () => {
-  const ref = `${id}.R37`;
-  const { prompt } = await interrupted(
-    ["import", "codex", sessionId],
-    {
-      ...preview,
-      outcome: "appended",
-      sourceId: id,
-      disclosureRefs: [ref],
-    },
-    "save",
+  expect(warning).toContain("Inspect");
+  expect(warning).toContain(
+    `--dev sources show '${id}.R37' --workspace='The developer'\\''s team'`,
   );
-  expect(prompt).toContain("Inspect");
-  expect(prompt).toContain(`--dev sources show '${ref}' --workspace='The developer'\\''s team'`);
-  expect(prompt).toMatch(/reimport.*same/i);
-  expect(prompt).not.toContain("Consider removing");
 });
 
-test("show requests only the cited Record in the selected Workspace", async () => {
+test("a disclosure warning says that importing again may not help", async () => {
+  const warning = await disclosureWarning(`${id}.R37`);
+
+  expect(warning).toMatch(/reimport.*same/i);
+  expect(warning).not.toContain("Consider removing");
+});
+
+test("showing a cited Record requests only that Record", async () => {
   const ref = `${id}.R2`;
   const record = { kind: "agent", phase: "final", text: "Second", turn: 1, line: 3 };
   const page = [{ record, ref, importerVersion: "2", redactionVersion: "15" }];
-  const { requests, result } = await run(["sources", "show", ref], [details, page]);
+
+  const { requests, output } = await run(["sources", "show", ref], [details, page]);
+
   expect(requests[1]).toEqual({
     action: "show",
     selection: { name: workspace },
@@ -124,13 +154,17 @@ test("show requests only the cited Record in the selected Workspace", async () =
     position: 2,
     through: 2,
   });
-  expect(Result.getOrThrow(result)).toContain(ref);
-  const missing = await run(["sources", "show", `${id}.R3`], [details]);
-  expect(Result.getOrThrow(Result.flip(missing.result))).toContain("2 Records");
+  expect(output()).toContain(ref);
 });
 
-test("the save prompt reports visible additions even in the middle of a long Record", async () => {
-  const summary = { ...preview, outcome: "appended", sourceId: id, added: 10 };
+test("a citation past the last Record says how many Records there are", async () => {
+  const { error } = await run(["sources", "show", `${id}.R3`], [details]);
+
+  expect(error()).toContain("2 Records");
+});
+
+/** Adds ten Records from R37 on. The first is too long for one screen and the rest share another. */
+async function reviewLongRecord() {
   const messages = ["x".repeat(9000), ...Array.from({ length: 9 }, () => "Later")];
   const records = messages.map((text, index) => ({
     kind: "request",
@@ -138,10 +172,10 @@ test("the save prompt reports visible additions even in the middle of a long Rec
     line: index + 1,
     text,
   }));
-  const { prompts, result } = await run(
-    ["import", "codex", sessionId],
+  const { prompts, output } = await run(
+    importSession,
     [
-      summary,
+      { ...preview, outcome: "appended", sourceId: id, added: 10 },
       { position: 37, records },
       { active: true },
       { active: true },
@@ -152,19 +186,40 @@ test("the save prompt reports visible additions even in the middle of a long Rec
     "n",
     "save",
   );
-  expect(prompts[1]).toContain("Addition 1 of 10");
-  expect(prompts[2]).not.toContain("Later");
-  expect(prompts[2]).toContain("R37 continued");
-  expect(prompts[2]).toContain("9 more Records");
-  expect(prompts[3]).toContain("Later");
-  expect(prompts[3]).toContain("R46");
-  expect(prompts[3]).not.toContain("more Records");
-  for (const prompt of prompts.slice(1)) {
-    const footer = prompt.slice(-300);
-    expect(footer).toContain(id);
-    expect(footer).toContain(workspace);
-    expect(footer).toContain("reviewer");
-    expect(footer).toContain("save to add all 10 Records");
+  const [, start, middle, end] = prompts;
+  return { start, middle, end, output };
+}
+
+test("the review counts the Records being added", async () => {
+  const { start, middle, end } = await reviewLongRecord();
+
+  expect(start).toContain("Addition 1 of 10");
+  expect(middle).toContain("9 more Records");
+  expect(end).not.toContain("more Records");
+});
+
+test("a long Record is marked as continued and doesn't share its screens", async () => {
+  const { middle, end } = await reviewLongRecord();
+
+  expect(middle).toContain("R37 continued");
+  expect(middle).not.toContain("Later");
+  expect(end).toContain("Later");
+  expect(end).toContain("R46");
+});
+
+test("every screen of the review ends with where all the Records would go", async () => {
+  const { start, middle, end } = await reviewLongRecord();
+
+  for (const screen of [start, middle, end]) {
+    expect(footer(screen)).toContain(id);
+    expect(footer(screen)).toContain(workspace);
+    expect(footer(screen)).toContain("reviewer");
+    expect(footer(screen)).toContain("save to add all 10 Records");
   }
-  expect(Result.getOrThrow(result)).toContain("Saved 10");
+});
+
+test("saving from the end of the review reports how many Records were saved", async () => {
+  const { output } = await reviewLongRecord();
+
+  expect(output()).toContain("Saved 10");
 });
