@@ -121,6 +121,17 @@ test.for([
   expect(session.source.records.slice(2)).toMatchObject([{ turn: 2, kind: "agent", line: 4 }]);
 });
 
+test("work that Claude Code prompts isn't part of an unanswered request", async () => {
+  const session = await readSession(
+    ...first,
+    request("b", "private-request"),
+    injected("c", "<task-notification>private-report</task-notification>"),
+    answer("m2", "Noted"),
+  );
+
+  expect(session).toMatchObject({ completedTurns: 2, omittedTurns: [2] });
+});
+
 test("a request that quotes one of Claude Code's tags is still a request", async () => {
   const text = "<bash-input>ls</bash-input> What does this do?";
 
@@ -257,4 +268,87 @@ test("an unfinished turn at the end waits for a later import", async () => {
   expect(JSON.stringify(initial)).not.toContain("private-");
   expect(continued).toMatchObject({ completedTurns: 2, pendingTurns: [] });
   expect(continued.source.records.slice(0, 2)).toEqual(initial.source.records);
+});
+
+test("a waiting message sent after an interruption starts a new turn", async () => {
+  const session = await readSession(
+    ...first,
+    request("b", "private-request"),
+    interruption("b"),
+    sent("Three", { origin: { kind: "human" } }),
+    answer("m3", "Third"),
+  );
+
+  expect(session).toMatchObject({ completedTurns: 2, omittedTurns: [2] });
+  expect(session.source.records.slice(3)).toMatchObject([
+    { turn: 3, text: "Three" },
+    { turn: 3, text: "Third" },
+  ]);
+});
+
+test("the rest of an interrupted response adds no turn", async () => {
+  const session = await readSession(
+    ...first,
+    request("b", "private-request"),
+    say("m2", "private-progress"),
+    interruption("b"),
+    call("m2", "t1", "mcp__harbor__private-tool"),
+    request("c", "Three"),
+    answer("m3", "Third"),
+  );
+
+  expect(session).toMatchObject({ completedTurns: 2, omittedTurns: [2] });
+});
+
+test("an interruption after the answer keeps the turn", async () => {
+  expect(await readSession(...first, interruption("a"))).toMatchObject({
+    completedTurns: 1,
+    omittedTurns: [],
+  });
+});
+
+test("an interruption before any turn changes nothing", async () => {
+  expect(await readSession(interruption("z"), ...first)).toMatchObject({
+    completedTurns: 1,
+    omittedTurns: [],
+  });
+});
+
+test("a built-in tool after an answer starts a new turn too", async () => {
+  const session = await readSession(...first, call("m2", "t1", "Bash"));
+
+  expect(session).toMatchObject({ completedTurns: 1, pendingTurns: [2] });
+});
+
+test("text Claude Code adds during a turn doesn't end it", async () => {
+  const session = await readSession(
+    request("a", "One"),
+    say("m1", "Checking"),
+    injected("a", "<local-command-stdout>private-output</local-command-stdout>"),
+    answer("m2", "First"),
+  );
+
+  expect(session).toMatchObject({ completedTurns: 1, omittedTurns: [], pendingTurns: [] });
+});
+
+test("requests without a prompt ID start their own turns", async () => {
+  const session = await readSession(
+    { ...request("", "private-request"), promptId: undefined },
+    { ...request("", "Two"), promptId: undefined },
+    answer("m1", "Second"),
+  );
+
+  expect(session).toMatchObject({ completedTurns: 1, omittedTurns: [1] });
+});
+
+test("entries that name no session belong to the one in the file", async () => {
+  const session = await readSession({ type: "summary", sessionId: undefined }, ...first);
+
+  expect(session.completedTurns).toBe(1);
+});
+
+test("a blank reply adds no Record", async () => {
+  const records = await readRecords(request("a", "One"), say("m1", "\n\n"), answer("m2", "First"));
+
+  expect(records).toMatchObject([{ text: "One" }, { text: "First" }]);
 });

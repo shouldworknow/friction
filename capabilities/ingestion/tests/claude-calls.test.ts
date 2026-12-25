@@ -4,6 +4,7 @@ import {
   call,
   injected,
   readRecords,
+  readSession,
   request,
   result,
   say,
@@ -80,6 +81,18 @@ test("an error is failed Feedback", async () => {
   });
 });
 
+test("Feedback that says it isn't an error looks like any other", async () => {
+  const [, feedback] = await readDuringTurn(
+    call("m1", "t1", "mcp__harbor__save"),
+    result("a", "t1", "Saved", { is_error: false }),
+  );
+
+  expect(feedback).toMatchObject({
+    status: "completed",
+    payloadJson: '{"content":[{"type":"text","text":"Saved"}]}',
+  });
+});
+
 test("an image in Feedback leaves a note in its place", async () => {
   const image = { type: "image", source: { type: "base64", data: "private-image" } };
 
@@ -146,4 +159,32 @@ test("a reminder between two calls doesn't separate them from their turn", async
   );
 
   expect(records.map(({ turn }) => turn)).toEqual([1, 1]);
+});
+
+test("Feedback saved after the answer still belongs to its Action", async () => {
+  const records = await readRecords(
+    request("a", "Find it"),
+    call("m1", "t1", "mcp__harbor__find"),
+    answer("m2", "Done"),
+    result("a", "t1", "Found"),
+  );
+
+  expect(records.slice(1)).toMatchObject([
+    { kind: "action" },
+    { kind: "agent", phase: "final" },
+    { kind: "feedback", actionPosition: 2 },
+  ]);
+});
+
+test("a turn with a call that never returned is left out", async () => {
+  const session = await readSession(
+    request("a", "private-request"),
+    call("m1", "t1", "mcp__harbor__private-tool"),
+    answer("m2", "private-answer"),
+    request("b", "Two"),
+    answer("m3", "Second"),
+  );
+
+  expect(session).toMatchObject({ completedTurns: 1, omittedTurns: [1] });
+  expect(JSON.stringify(session)).not.toContain("private-");
 });

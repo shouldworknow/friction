@@ -86,9 +86,9 @@ function recordRequest(conversation: Conversation, event: EventOf<"requested">) 
   });
 }
 
-// An answer can have several blocks, which arrive as separate entries.
+// A response's blocks arrive as separate entries, some of them after the turn has ended.
 function continues(turn: Turn, response: string) {
-  return turn.state === "active" || (turn.state === "complete" && turn.response === response);
+  return turn.state === "active" || turn.response === response;
 }
 
 function respondingTurn(conversation: Conversation, { at, response }: EventOf<"worked">) {
