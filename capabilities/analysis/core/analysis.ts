@@ -4,6 +4,8 @@ export type AnalysisInput = {
   readonly brief: string;
   readonly goal: string;
   readonly recordGuide: string;
+  /** What the Records are grouped into. Runs, unless they came another way. */
+  readonly unit?: { readonly one: string; readonly every: string };
 } & (ReturnType<typeof findingsRequest> | ReturnType<typeof changeAssessmentRequest>);
 
 const nonBlankText = Schema.String.check(Schema.isPattern(/\S/));
@@ -16,7 +18,7 @@ const Claim = Schema.Struct({
 
 const Claims = Schema.Array(Claim).check(Schema.isMinLength(1));
 const Finding = Schema.Struct({ title: nonBlankText, claims: Claims });
-const Findings = Schema.Array(Finding);
+export const Findings = Schema.Array(Finding);
 
 const Analysis = Schema.Struct({ findings: Findings });
 const ChangeAssessment = Schema.Struct({

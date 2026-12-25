@@ -22,6 +22,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@friction/analysis": "workspace:*",
     "@friction/ingestion": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:",
     "@types/pg": "catalog:",

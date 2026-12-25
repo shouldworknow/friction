@@ -1,5 +1,6 @@
 export { analyze } from "./operations/analyze.ts";
 export { analysts } from "./operations/analysts.ts";
+export { analyzeSessions, planSessionsAnalysis } from "./operations/sessions.ts";
 export { isolatedSession, sandboxedShell } from "./core/claude-code.ts";
 export {
   assessesChange,

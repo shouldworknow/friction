@@ -21,6 +21,11 @@ export function terminal(prompt: Output) {
   });
 }
 
+/** Says what a command is about to do, without mixing it into the result a pipe receives. */
+export function notify(notice: Output) {
+  return Effect.sync(() => process.stderr.write(`${notice}\n`));
+}
+
 export type Ask = (prompt: Output) => Effect.Effect<string>;
 
 /** Shows a screen that has more after it. Says whether the developer asked for the next one. */
