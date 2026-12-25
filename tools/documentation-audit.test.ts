@@ -113,9 +113,9 @@ test("validates the committed routine edits, including nested READMEs and observ
   });
 });
 
-test("rejects a branch that future audit runs would not discover", () => {
+test.each(["docs/update", "docs/audit-2026"])("rejects a branch named %s", (branch) => {
   using repo = checkout();
-  repo.git("switch", "-qc", "docs/update");
+  repo.git("switch", "-qc", branch);
   repo.edit("README.md");
   repo.commit();
   expect(repo.validate).toThrow("docs/audit-YYYY-MM-DD");

@@ -36,7 +36,7 @@ test("isolates the browser on its own network, without privileges", () => {
 
   expect(args).toContain("--network=browser");
   expect(args).toEqual(
-    expect.arrayContaining(["--cap-drop=ALL", "--security-opt=no-new-privileges"]),
+    expect.arrayContaining(["--cap-drop=ALL", "--security-opt=no-new-privileges", "--user=pwuser"]),
   );
   // The secret's value comes from the environment, not the command line.
   expect(args).toContain("--env=FRICTION_REFERENCE_SECRET");
