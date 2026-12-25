@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Schema } from "effect";
 import { afterEach, assert, expect, test, vi } from "vite-plus/test";
-import { analysisCiting, installCodex } from "@friction/analysis/testing";
+import { analysisCiting, answered, installClaude, installCodex } from "@friction/analysis/testing";
 import { run as analyzeHarbor } from "../analysis/cli.ts";
 import { investigate } from "./cli.ts";
 import { loadCompleted } from "./records.ts";
@@ -64,15 +64,19 @@ test("the live command analyzes only this Run and links its Evidence in the repo
   expect(html).toContain("cycle-14");
 });
 
-test.each([[], ["--five"], ["--live", "--ten"], ["--live", "--five", "--five"]])(
-  "requires explicit live usage for %j",
-  async (...args: string[]) => {
-    using dir = mkdtempDisposableSync(join(tmpdir(), "usage-"));
-    const requests = actor();
-    await expect(investigate(args, dir.path)).rejects.toThrow("Usage");
-    expect(requests).toHaveLength(0);
-  },
-);
+test.each([
+  [],
+  ["--five"],
+  ["--claude"],
+  ["--live", "--ten"],
+  ["--live", "--five", "--five"],
+  ["--live", "--claude", "--claude"],
+])("requires explicit live usage for %j", async (...args: string[]) => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "usage-"));
+  const requests = actor();
+  await expect(investigate(args, dir.path)).rejects.toThrow("Usage");
+  expect(requests).toHaveLength(0);
+});
 
 test("checks saved work against the handoff even if the analyst only cites the handoff", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "workload-"));
@@ -149,6 +153,29 @@ test("retries a failed Analysis from the completed Investigation without repeati
   expect(existsSync(report)).toBe(true);
   expect(requests).toHaveLength(3);
   expect(original).toHaveProperty("records", saved(source));
+});
+
+test.each([
+  { args: ["--live", "--claude"], runs: "1 Run ·" },
+  { args: ["--live", "--claude", "--five"], runs: "5 Runs ·" },
+])("Claude Code can analyze the Runs of $args", async ({ args, runs }) => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "claude-"));
+  using log = vi.spyOn(console, "log").mockImplementation(() => {});
+  actor(...Array.from({ length: 5 }, () => [stop("Done"), stop("Fine")]).flat());
+  using claude = installClaude({
+    events: [answered(analysisCiting("R1.PLAN", "Nothing was saved."))],
+  });
+
+  const report = await investigate(args, dir.path);
+
+  expect(claude.invocation().records).toEqual(saved(dirname(report)));
+  const html = readFileSync(report, "utf8");
+  expect(html).toContain(runs);
+  expect(html).toContain("Claude Code");
+  expect(log).toHaveBeenCalledWith(
+    expect.stringContaining("vp run analyze --claude --investigation"),
+    expect.any(String),
+  );
 });
 
 test("rejects an interrupted Investigation before invoking the analyst", async () => {

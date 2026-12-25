@@ -53,6 +53,8 @@ test.each([
   ["--live"],
   ["--codex", "other.json"],
   ["--codex", "--codex"],
+  ["--codex", "--claude"],
+  ["--claude", "other.json"],
   ["--codex", "--investigation"],
   ["--codex", "--other", "directory"],
   ["--codex", "--investigation", "directory", "extra"],
@@ -61,7 +63,9 @@ test.each([
 });
 
 test("compare rejects an unsupported mode", async () => {
-  await expect(run(["compare", "--live"], ".")).rejects.toThrow("Usage: vp run compare [--codex]");
+  await expect(run(["compare", "--live"], ".")).rejects.toThrow(
+    "Usage: vp run compare [--codex|--claude]",
+  );
 });
 
 test("the command reports a usage error without writing a report", async () => {
@@ -70,7 +74,7 @@ test("the command reports a usage error without writing a report", async () => {
   using error = vi.spyOn(console, "error").mockImplementation(() => {});
   expect(await main(["--unknown"], out)).toBe(1);
   expect(error).toHaveBeenCalledExactlyOnceWith(
-    "Usage: vp run analyze [--codex [--investigation <directory>]]",
+    "Usage: vp run analyze [--codex|--claude [--investigation <directory>]]",
   );
   expect(existsSync(out)).toBe(false);
 });

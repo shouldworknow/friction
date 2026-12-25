@@ -17,24 +17,27 @@ Both reports use curated Codex results. The saved Analysis preserves the origina
 
 ## Run a live Investigation
 
-Sign in to the Codex CLI and set `FRICTION_ANTHROPIC_API_KEY`. If you use [fnox](../../docs/engineering/development.md#use-a-local-secret-across-worktrees), prefix the command with `fnox exec --`.
+Sign in to an [analyst](#generate-a-fresh-analysis) and set `FRICTION_ANTHROPIC_API_KEY`. If you use [fnox](../../docs/engineering/development.md#use-a-local-secret-across-worktrees), prefix the command with `fnox exec --`.
 
-Run `vp run investigate --live` for one Run. Add `--five` for five independent Runs and one Analysis. Both options use **paid Anthropic requests** and your Codex allowance. Use only the bundled synthetic Scenario.
+Run `vp run investigate --live` for one Run. Add `--five` for five independent Runs and one Analysis. Add `--claude` to analyze with Claude Code instead of Codex. Every live Investigation uses **paid Anthropic requests** and your analyst’s allowance. Use only the bundled synthetic Scenario.
 
 Friction prints the Investigation directory at startup. If the command stops, check which step failed.
 
 - **Run interrupted.** The directory retains partial Records. Starting another live Investigation incurs new charges.
-- **Analysis failed after all Runs finished.** Run `vp run analyze --codex --investigation <directory>` to retry Analysis without paying for the Runs again. Use your own trusted output with the original `records.json` and `harbor.json` together.
+- **Analysis failed after all Runs finished.** Run the printed `vp run analyze` command to retry Analysis without paying for the Runs again. Use your own trusted output with the original `records.json` and `harbor.json` together.
 
 ## Generate a fresh Analysis
 
-With a signed-in Codex CLI on your `PATH`, run `vp run analyze --codex` to analyze the Baseline again.
+Run `vp run analyze` with an analyst to analyze the Baseline again. The analyst must be on your `PATH` and signed in.
 
-Codex sends Records to the model and uses your account’s allowance. Use only trusted synthetic data and keep traces private. Read-only mode permits reads outside the temporary directory. If `codex` is a launcher, child processes can outlive the timeout.
+- **`--codex`** uses Codex CLI. Its read-only mode permits reads outside the temporary directory.
+- **`--claude`** uses Claude Code. Its shell runs in a sandbox that blocks the network, hides this repository and permits writes only to its own temporary files. It can still read other files on your computer. The sandbox is built into macOS. On Linux, install `bubblewrap` and `socat`, or the Analysis fails.
+
+Either analyst sends Records to its model and uses your account’s allowance. Use only trusted synthetic data and keep traces private. If the command is a launcher, child processes can outlive the timeout.
 
 ### Compare Experiences before and after the Change
 
-Run `vp run compare --codex` to compare both saved Investigations without rerunning Harbor.
+Run `vp run compare` with `--codex` or `--claude` to compare both saved Investigations without rerunning Harbor.
 
 To compare two completed live Investigations, use the directories printed by `vp run investigate --live` before and after your Change. Keep each directory’s original `records.json` and `harbor.json` together. Set `before` and `after` to those paths. For example, if you added draft totals to Harbor, run
 
@@ -45,7 +48,7 @@ vp run compare --codex --baseline "$before" --after "$after" \
   --finding "Agents added up the estimates by hand"
 ```
 
-Only the Change description is required alongside the directories. Supply the intended effect and motivating Finding in your own words if useful. Friction sends this context and both sets of Records to Codex for a single Analysis. It does not rerun actors or read earlier Analyses.
+Only the Change description is required alongside the directories. Supply the intended effect and motivating Finding in your own words if useful. Friction sends this context and both sets of Records to the analyst for a single Analysis. It does not rerun actors or read earlier Analyses.
 
 The report flags differences in Run counts, instructions, model, limits, starting state, advertised interface and initial request settings. Check whether they could explain the results. The assessment can be inconclusive. Each assessment Claim cites both Investigations. When warranted, a Recommendation follows it. Open **Baseline** or **After the Change** to inspect individual Runs. Citations use `B.` and `C.` respectively. Open a cited turn or reflection to inspect its recorded request settings when available.
 

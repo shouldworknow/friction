@@ -1,14 +1,14 @@
 import { analystPrompt } from "./analyst-prompt.ts";
-import { runCodex } from "./codex.ts";
+import { analysts, type Analyst } from "./analysts.ts";
 import type { AnalysisInput } from "./core/analysis.ts";
 
-export async function analyze(input: AnalysisInput, run: typeof runCodex = runCodex) {
+export async function analyze(input: AnalysisInput, analyst: Analyst = analysts.codex) {
   const prompt = analystPrompt(input);
   const started = performance.now();
 
-  const { candidate, events } = await run(prompt, input.records, input.request.schema);
+  const { candidate, events } = await analyst.run(prompt, input.records, input.request.schema);
   const analysis = input.request.validate(candidate);
 
   const elapsedMs = Math.round(performance.now() - started);
-  return { analysis, trace: { prompt, elapsedMs, events } };
+  return { analysis, source: analyst.product, trace: { prompt, elapsedMs, events } };
 }

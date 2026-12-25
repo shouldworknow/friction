@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
-import { analyze, validateAnalysis } from "@friction/analysis";
+import { analysts, analyze, validateAnalysis } from "@friction/analysis";
 import { loadCompleted } from "../execution/records.ts";
 import { liveInvestigation } from "./live.ts";
 import { liveComparison } from "./live-comparison.ts";
@@ -12,9 +12,9 @@ import sample from "./sample.json" with { type: "json" };
 import { harborComparison } from "./comparison.ts";
 import comparisonSample from "./comparison.sample.json" with { type: "json" };
 
-const analyzeUsage = "Usage: vp run analyze [--codex [--investigation <directory>]]";
+const analyzeUsage = "Usage: vp run analyze [--codex|--claude [--investigation <directory>]]";
 const compareUsage =
-  "Usage: vp run compare [--codex] or vp run compare --codex --baseline <directory> --after <directory> --change <text> [--intent <text>] [--finding <text>]";
+  "Usage: vp run compare [--codex|--claude] or vp run compare --codex|--claude --baseline <directory> --after <directory> --change <text> [--intent <text>] [--finding <text>]";
 
 export async function run(args: string[], output: string) {
   const [command, ...options] = args;
@@ -26,18 +26,18 @@ async function runAnalyze([mode, ...options]: string[], output: string) {
     const analysis = validateAnalysis(sample, harbor.records);
     return saveReport(createReportDir(output), harbor, { analysis, source: "Saved analysis" });
   }
-  if (mode !== "--codex") throw new Error(analyzeUsage);
+  const analyst = chosenAnalyst(mode, analyzeUsage);
 
   if (options.length === 0) {
-    const result = await analyze(harbor);
-    return saveReport(createReportDir(output), harbor, { ...result, source: "Codex CLI" });
+    const result = await analyze(harbor, analyst);
+    return saveReport(createReportDir(output), harbor, result);
   }
 
   const investigation = investigationDir(options);
   const input = liveInvestigation(loadCompleted(investigation));
-  const result = await analyze(input);
+  const result = await analyze(input, analyst);
   const dir = mkdtempSync(join(investigation, "analysis-"));
-  return saveReport(dir, input, { ...result, source: "Codex CLI" });
+  return saveReport(dir, input, result);
 }
 
 async function runCompare([mode, ...options]: string[], output: string) {
@@ -46,11 +46,17 @@ async function runCompare([mode, ...options]: string[], output: string) {
     const report = { analysis, source: "Saved comparison" };
     return saveReport(createReportDir(output), harborComparison, report);
   }
-  if (mode !== "--codex") throw new Error(compareUsage);
+  const analyst = chosenAnalyst(mode, compareUsage);
 
   const input = options.length === 0 ? harborComparison : loadComparison(options);
-  const result = await analyze(input);
-  return saveReport(createReportDir(output), input, { ...result, source: "Codex CLI" });
+  const result = await analyze(input, analyst);
+  return saveReport(createReportDir(output), input, result);
+}
+
+function chosenAnalyst(mode: string, usage: string) {
+  if (mode === "--codex") return analysts.codex;
+  if (mode === "--claude") return analysts.claude;
+  throw new Error(usage);
 }
 
 function createReportDir(output: string) {
