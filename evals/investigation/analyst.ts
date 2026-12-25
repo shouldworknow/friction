@@ -67,14 +67,15 @@ const stoppedByCommand = (body: unknown) => failureName(body) === "AnalystStoppe
 
 /**
  * Answers the question with the Findings of Friction's analyze command over the case's Sources.
- * The analyst is the investigator's product, signed in from the same profile. The limit covers
- * the whole Analysis, both of its sessions, and reaching it stops the analyst.
+ * The analyst is the investigator's product, signed in from the same profile. The limit aborts
+ * once the trial's time is up. It covers the whole Analysis, both of its sessions, and reaching
+ * it stops the analyst.
  */
 export async function analyzeSources(
   { command: analyst, profileVariable }: Investigator,
   question: string,
   workspace: Workspace,
-  limitMs: number,
+  limit: AbortSignal,
 ): Promise<SavedTrial> {
   const condition = "analyze";
   const sent = { analyst, question, sources: workspace.sourceIds };
@@ -88,7 +89,6 @@ export async function analyzeSources(
   };
 
   const started = Date.now();
-  const limit = AbortSignal.timeout(limitMs);
   const reply = await send(workspace, analysis, limit).catch(() => {
     if (limit.aborted) return undefined;
     throw new Error("The Analysis failed (no response).");

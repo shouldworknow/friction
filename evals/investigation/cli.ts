@@ -137,7 +137,7 @@ async function investigateEachWay(
   const results = await Promise.allSettled(
     conditions.map((condition) =>
       condition === "analyze"
-        ? analyzeSources(investigator, question, workspace, limitMs)
+        ? analyzeSources(investigator, question, workspace, AbortSignal.timeout(limitMs))
         : investigate(investigator, condition, question, workspace, limitMs),
     ),
   );
