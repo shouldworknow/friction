@@ -101,6 +101,7 @@ test("--workspace selects another Workspace for one command, before or after it"
 
   expect(await project.run("workspace", "current", "--workspace", "Review team")).toBe(other);
   expect(await project.run("--workspace=Review team", "workspace", "current")).toBe(other);
+  expect(await project.run("--workspace", "Review team", "workspace", "current")).toBe(other);
 
   expect(await project.run("workspace", "current")).toBe(linked);
 }, 20_000);
