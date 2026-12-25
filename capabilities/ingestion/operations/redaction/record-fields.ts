@@ -1,9 +1,9 @@
+import { textBlocks } from "@friction/sources/core";
 import { Predicate } from "effect";
 import { cleanText } from "../../core/content.ts";
 import { parseLosslessJson } from "../../core/json.ts";
 import type { Detection } from "../../core/redaction/engine.ts";
 import { childField, rootField, type FieldContext } from "../../core/redaction/fields.ts";
-import { resultBlocks } from "./blocks.ts";
 import { itemField } from "./rules/command-options.ts";
 
 declare const JSON: typeof globalThis.JSON & { isRawJSON(value: unknown): boolean };
@@ -24,9 +24,7 @@ export type Build = (render: Render, at: string) => unknown;
 // MCP result share a scope for matching across field boundaries.
 export function extractFields(input: Input, scopes: OriginalField[][]) {
   const root = input.kind === "text" ? input.input : parse(input.input);
-  const blocks = new Set(
-    input.kind === "result" ? resultBlocks(root).map(({ block }) => block) : [],
-  );
+  const blocks = new Set<unknown>(input.kind === "result" ? textBlocks(root) : []);
   const blockFields: OriginalField[] = [];
   if (blocks.size) scopes.push(blockFields);
 

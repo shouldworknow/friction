@@ -1,5 +1,6 @@
 import { excerptAround } from "./characters.ts";
-import { jsonPassages, jsonString, type Passage } from "./json-passages.ts";
+import { jsonPassages, type Passage } from "./json-passages.ts";
+import { truncatedStart } from "./payload.ts";
 import { matchRecord, type RedactedRecord } from "./source.ts";
 
 type Interaction = { readonly server: string; readonly tool: string };
@@ -55,18 +56,12 @@ function message({ text }: { text: string }): Passage[] {
 }
 
 function* payload(record: { payloadJson: string; truncated?: true }): Generator<Passage> {
-  const preview = record.truncated && truncatedPreview(record.payloadJson);
-  if (!preview) {
+  const start = truncatedStart(record);
+  if (!start) {
     yield* jsonPassages(record.payloadJson);
     return;
   }
 
-  for (const { text, originalPosition } of jsonPassages(preview.text))
-    yield { text, originalPosition: (index) => preview.originalPosition(originalPosition(index)) };
-}
-
-function truncatedPreview(payloadJson: string) {
-  const opening = '{"truncated":true,"preview":';
-  if (!payloadJson.startsWith(opening)) return undefined;
-  return jsonString(payloadJson.slice(opening.length, -1), opening.length);
+  for (const { text, originalPosition } of jsonPassages(start.text))
+    yield { text, originalPosition: (index) => start.originalPosition(originalPosition(index)) };
 }

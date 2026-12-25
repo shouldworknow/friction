@@ -1,6 +1,5 @@
-import type { RedactedRecord, SourceImport } from "@friction/sources/core";
+import { failedPayload, type RedactedRecord, type SourceImport } from "@friction/sources/core";
 import { Match, Struct } from "effect";
-import { parseLosslessJson } from "../../core/json.ts";
 import {
   redactionVersion,
   redactSession,
@@ -111,10 +110,7 @@ function storedMessage<Message extends { text: string; originalBytes: number }>(
 
 function feedbackPayload(resultJson?: string, errorJson?: string) {
   if (resultJson !== undefined && errorJson !== undefined)
-    return JSON.stringify({
-      result: parseLosslessJson(resultJson),
-      error: parseLosslessJson(errorJson),
-    });
+    return failedPayload(resultJson, errorJson);
 
   const payloadJson = resultJson ?? errorJson;
   if (payloadJson === undefined) throw new Error("Missing result or error in Codex Feedback");

@@ -1,4 +1,3 @@
-import { Predicate } from "effect";
 import type { Detection } from "../../core/redaction/engine.ts";
 
 export function projectBlocks(blocks: string[], detections: Detection[]) {
@@ -23,18 +22,4 @@ export function projectBlocks(blocks: string[], detections: Detection[]) {
     }
   }
   return ranges.map((block) => block.matches);
-}
-
-export function resultBlocks(payload: unknown) {
-  if (!Predicate.isObject(payload) || !Array.isArray(payload["content"])) return [];
-  return payload["content"].flatMap((item: unknown) => {
-    if (
-      !Predicate.isObject(item) ||
-      typeof item["text"] !== "string" ||
-      typeof item["type"] !== "string" ||
-      !/^text$/i.test(item["type"])
-    )
-      return [];
-    return [{ block: item, text: item["text"] }];
-  });
 }

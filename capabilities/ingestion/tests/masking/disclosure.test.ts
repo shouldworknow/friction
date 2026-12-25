@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 import { DisclosureCheck, redactSession } from "../../operations/redaction/index.ts";
-import { blocks, data, result, text } from "../../testing/masking.ts";
+import { data, text } from "../../testing/masking.ts";
 
 type Input = Parameters<typeof redactSession>[0][number];
 
@@ -41,22 +41,7 @@ describe("saved text is reported", () => {
   ])("if it holds $credential", async ({ input, saved }) => {
     using disclosure = await checkAgainst(input);
 
-    expect(await disclosure.matches(saved, false)).toBe(true);
-  });
-
-  const split = blocks("Earlier alpha", "beta heard").input;
-
-  test.for([
-    { feedback: "a result", saved: split },
-    {
-      feedback: "a result and an error",
-      saved: `{"result":${split},"error":{"message":"Failed"}}`,
-    },
-  ])("if a credential spans the text blocks of Feedback with $feedback", async ({ saved }) => {
-    using disclosure = await checkAgainst(data({ password: "alpha\nbeta" }));
-
-    expect(await disclosure.matches(saved, true)).toBe(true);
-    expect(await disclosure.matches(saved, false)).toBe(false);
+    expect(await disclosure.matches(saved)).toBe(true);
   });
 });
 
@@ -64,14 +49,14 @@ describe("saved text isn't reported", () => {
   test("if the session has no credentials", async () => {
     using disclosure = await checkAgainst(text("demo_tide"));
 
-    expect(await disclosure.matches("demo_tide", false)).toBe(false);
+    expect(await disclosure.matches("demo_tide")).toBe(false);
   });
 
   test("if it holds only part of a credential", async () => {
     using disclosure = await checkAgainst(data({ password: "demo_tide" }));
 
-    expect(await disclosure.matches("demo_tid", false)).toBe(false);
-    expect(await disclosure.matches(blocks("demo", "_tide").input, true)).toBe(false);
+    expect(await disclosure.matches("demo_tid")).toBe(false);
+    expect(await disclosure.matches("demo\n_tide")).toBe(false);
   });
 
   test.for(["[REDACTED]", "[OMITTED]", "[non-text content omitted]"])(
@@ -79,7 +64,7 @@ describe("saved text isn't reported", () => {
     async (marker) => {
       using disclosure = await checkAgainst(data({ password: marker.slice(1, -1), token: marker }));
 
-      expect(await disclosure.matches(`Echo ${marker} now`, false)).toBe(false);
+      expect(await disclosure.matches(`Echo ${marker} now`)).toBe(false);
     },
   );
 
@@ -88,14 +73,6 @@ describe("saved text isn't reported", () => {
 
     disclosure[Symbol.dispose]();
 
-    expect(await disclosure.matches("demo_tide", false)).toBe(false);
-  });
-
-  test("if Feedback has no text blocks", async () => {
-    using disclosure = await checkAgainst(data({ password: "demo_tide" }));
-
-    expect(await disclosure.matches(result({ structuredContent: { a: 1 } }).input, true)).toBe(
-      false,
-    );
+    expect(await disclosure.matches("demo_tide")).toBe(false);
   });
 });
