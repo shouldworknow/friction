@@ -320,9 +320,20 @@ export const semanticColors = defineSemanticTokens.colors({
       description: "The flag that marks the goal, in the accent.",
       value: { base: "{colors.mulberry.light.9}", _dark: "{colors.mulberry.dark.11}" },
     },
+    flagFold: {
+      description: "The fold in the flag's fabric.",
+      value: { base: "{colors.mulberry.light.3}", _dark: "{colors.mulberry.dark.7}" },
+    },
     fur: {
       description: "The mole's velvet fur.",
       value: { base: "{colors.illustration.light.fur}", _dark: "{colors.illustration.dark.fur}" },
+    },
+    furHighlight: {
+      description: "Light along the mole's back.",
+      value: {
+        base: "{colors.illustration.light.furHighlight}",
+        _dark: "{colors.illustration.dark.furHighlight}",
+      },
     },
     furTexture: {
       description: "The lie of the mole's fur.",
@@ -338,6 +349,13 @@ export const semanticColors = defineSemanticTokens.colors({
         _dark: "{colors.illustration.dark.muzzle}",
       },
     },
+    muzzleTint: {
+      description: "The pink tint where the muzzle meets the nose.",
+      value: {
+        base: "{colors.illustration.light.muzzleTint}",
+        _dark: "{colors.illustration.dark.muzzleTint}",
+      },
+    },
     whisker: {
       description: "The mole's whiskers.",
       value: {
@@ -345,19 +363,8 @@ export const semanticColors = defineSemanticTokens.colors({
         _dark: "{colors.illustration.dark.whisker}",
       },
     },
-    cheek: {
-      description: "The mole's cheek.",
-      value: {
-        base: "{colors.illustration.light.cheek}",
-        _dark: "{colors.illustration.dark.cheek}",
-      },
-    },
-    eye: {
-      description: "The mole's eye.",
-      value: { base: "{colors.illustration.light.eye}", _dark: "{colors.illustration.dark.eye}" },
-    },
     glint: {
-      description: "The glint in the mole's eye.",
+      description: "The glint on the mole's nose.",
       value: { base: "{colors.white}", _dark: "{colors.white}" },
     },
     shine: {
