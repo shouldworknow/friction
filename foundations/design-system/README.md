@@ -43,7 +43,7 @@ Token descriptions and component guidance cover the rest.
 
 - **Color.** Design dark scales independently instead of reversing light ones. Share a value between roles only when they mean the same. Give actors a categorical palette in a fixed order, and comparisons a diverging one.
 - **Type.** IBM Plex Sans for the interface and IBM Plex Mono for records and identifiers. A citation that follows text matches the text.
-- **Icons.** One icon per concept, wherever it appears. Lines are 1.2px, or 1px in dark mode, where light lines look heavier. Use `brand/favicon.svg` below 48px and `brand/icon.svg` above.
+- **Icons.** One icon per concept, wherever it appears. Lines are 1.2px, or 1px in dark mode, where light lines look heavier. Use `brand/favicon.svg` below 48px and `brand/icon.svg` at 48px and above.
 - **Size.** Use a 4px spacing scale and WCAG 2.2 minimum targets. Checkboxes, radio buttons and switches are no taller than 16px.
 - **Corners.** Round them more as things grow. Inside another corner, use the outer radius less the space between. Tables and the shell's lines stay square.
 - **Edges.** Anything a person types in or chooses has an edge with 3:1 contrast. Buttons that stand alone are raised. Actions inside something else are plain until hovered.

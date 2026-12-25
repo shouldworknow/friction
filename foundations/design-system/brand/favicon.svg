@@ -1,17 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <title>Friction</title>
-  <!-- The tile runs from oklch(0.48 0.16 350) to oklch(0.33 0.12 328), a brighter mulberry. The sparks fade from the spark color, spark.dark, to a white-hot head. -->
   <defs>
-    <linearGradient id="favicon-tile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9b2b6a"/><stop offset="1" stop-color="#541754"/></linearGradient>
-    <linearGradient id="favicon-spark0" gradientUnits="userSpaceOnUse" x1="13.9" y1="51.3" x2="49.1" y2="37.0"><stop offset="0" stop-color="#ff53a8" stop-opacity="0"/><stop offset="0.55" stop-color="#ff53a8" stop-opacity="0.9"/><stop offset="0.9" stop-color="#fffbed"/></linearGradient>
-    <linearGradient id="favicon-spark1" gradientUnits="userSpaceOnUse" x1="13.6" y1="50.4" x2="43.1" y2="20.9"><stop offset="0" stop-color="#ff53a8" stop-opacity="0"/><stop offset="0.55" stop-color="#ff53a8" stop-opacity="0.9"/><stop offset="0.9" stop-color="#fffbed"/></linearGradient>
-    <linearGradient id="favicon-spark2" gradientUnits="userSpaceOnUse" x1="12.6" y1="50.5" x2="24.0" y2="22.3"><stop offset="0" stop-color="#ff53a8" stop-opacity="0"/><stop offset="0.55" stop-color="#ff53a8" stop-opacity="0.9"/><stop offset="0.9" stop-color="#fffbed"/></linearGradient>
+    <linearGradient id="favicon-tile" gradientUnits="userSpaceOnUse" x1="9" y1="0" x2="49" y2="64">
+      <stop offset="0" stop-color="#91245f"/>
+      <stop offset="0.54" stop-color="#681549"/>
+      <stop offset="1" stop-color="#410e3e"/>
+    </linearGradient>
   </defs>
   <rect width="64" height="64" rx="14" fill="url(#favicon-tile)"/>
-  <path d="M13.9 51.3 L49.1 37.0" stroke="url(#favicon-spark0)" stroke-width="4.1" stroke-linecap="round"/>
-  <circle cx="49.1" cy="37.0" r="2.53" fill="#fffbed"/>
-  <path d="M13.6 50.4 L43.1 20.9" stroke="url(#favicon-spark1)" stroke-width="4.4" stroke-linecap="round"/>
-  <circle cx="43.1" cy="20.9" r="2.74" fill="#fffbed"/>
-  <path d="M12.6 50.5 L24.0 22.3" stroke="url(#favicon-spark2)" stroke-width="4.1" stroke-linecap="round"/>
-  <circle cx="24.0" cy="22.3" r="2.53" fill="#fffbed"/>
+  <path fill="#fff8ed" d="M16 30 V24 A12 12 0 0 1 28 12 H52 V22 H30 V30 H26 V24 H20 V30 Z M16 52 V35 L23 28 L30 35 L34 28 H48 V40 H30 V52 Z"/>
+  <path id="favicon-contact" fill="#ff53a8" d="M16 24 H20 V30 H16 Z M26 24 H30 V30 H26 Z M16 35 L23 28 L30 35 Z"/>
 </svg>
