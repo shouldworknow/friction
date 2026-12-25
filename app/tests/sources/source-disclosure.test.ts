@@ -1,4 +1,4 @@
-import { developer, revokeAccess } from "@friction/access/testing";
+import { developer, revokeAccess, withoutPermission } from "@friction/access/testing";
 import { previewSource } from "@friction/sources/testing";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -97,7 +97,10 @@ test("access can be revoked while a preview is being checked", async () => {
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
         yield* sql.withTransaction(
-          Effect.andThen(sql`SET LOCAL lock_timeout = '1s'`, revokeAccess(workspace.id, "codex")),
+          Effect.andThen(
+            sql`SET LOCAL lock_timeout = '1s'`,
+            revokeAccess(withoutPermission(workspace.id), "codex"),
+          ),
         );
       }),
     )
