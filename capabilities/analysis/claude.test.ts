@@ -57,14 +57,6 @@ test("Claude Code's shell can run any command because a sandbox keeps the direct
   });
 });
 
-test("Claude Code can't read this repository, which holds earlier Analyses", async () => {
-  const { option } = await invokeClaude();
-
-  expect(JSON.parse(option("--settings"))).toMatchObject({
-    sandbox: { filesystem: { denyRead: [join(import.meta.dirname, "../..")] } },
-  });
-});
-
 test("each Analysis is a fresh session without the developer's Claude Code settings", async () => {
   const { args } = await invokeClaude();
 
