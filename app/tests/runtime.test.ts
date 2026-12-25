@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, rmSync, symlinkSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, renameSync, rmSync, symlinkSync } from "node:fs";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -57,6 +57,16 @@ test("a symlinked credential is refused before creating its target or a database
 
   expect(existsSync(target)).toBe(false);
   expect(existsSync(data.database)).toBe(false);
+});
+
+test("a symlink to a valid credential is refused", async () => {
+  using data = dataDirectory();
+  const target = join(data.root, "other");
+  data.writeToken(`installed:${"a".repeat(64)}`);
+  renameSync(data.tokenFile, target);
+  symlinkSync(target, data.tokenFile);
+
+  expect(await data.startupError()).toContain("private data directory");
 });
 
 test.each([
