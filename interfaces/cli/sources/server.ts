@@ -36,6 +36,10 @@ export const manageSources = Effect.fn(function* (
           selection: request.selection,
           recordCount: request.recordCount,
         },
+      ).pipe(
+        Effect.catchTag("StaleRemoval", () =>
+          Effect.fail("The Workspace or Source changed. Review it again before removing it."),
+        ),
       );
       if (!removed) return yield* Effect.fail(missing);
       return { removed: request.id };

@@ -1,15 +1,15 @@
 import { Effect, Predicate } from "effect";
 import { parse } from "jsonc-parser";
+import { UncheckedDisclosure } from "../core/errors.ts";
 import { textBlocks, truncatedStart } from "../core/payload.ts";
 import { matchRecord, type RedactedRecord } from "../core/source.ts";
 
 export type MatchesCredential = (text: string) => Promise<boolean>;
-export const disclosureError = "Cannot check saved Records for prior disclosure.";
 
 export function exposesCredential(saved: RedactedRecord, matches: MatchesCredential) {
   return Effect.tryPromise({
     try: () => matchesAnyField(saved, matches),
-    catch: () => disclosureError,
+    catch: () => new UncheckedDisclosure(),
   });
 }
 

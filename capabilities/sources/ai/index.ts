@@ -1,5 +1,5 @@
 import { WorkspaceRead } from "@friction/access";
-import { Effect, Schema } from "effect";
+import { Effect, Match, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
 import { ListFilter } from "../core/list-request.ts";
 import { ReadFilter } from "../core/read-request.ts";
@@ -60,13 +60,36 @@ export const sourceTools = Toolkit.make(
     .annotate(Tool.Strict, true),
 );
 
+type Failure =
+  | Effect.Error<ReturnType<typeof discoverSources>>
+  | Effect.Error<ReturnType<typeof readRecords>>;
+
+function advise(failed: string) {
+  const retry = () => `${failed} Check the local Friction server and retry.`;
+  return Effect.mapError((error: Failure) => {
+    if (typeof error === "string") return error;
+    return Match.valueTags(error, {
+      InvalidFilter: ({ advice }) => advice,
+      SourcesUnavailable: () =>
+        "One or more Sources are unavailable. Use list_sources to check the selected Workspace.",
+      UnreadableRecord: retry,
+      SchemaError: retry,
+      SqlError: retry,
+    });
+  });
+}
+
 export const sourceHandlers = sourceTools.toLayer({
   list_sources: (filter) =>
     Effect.flatMap(WorkspaceRead, (read) =>
-      read("sources.list", (permission) => discoverSources(permission, filter)),
+      read("sources.list", (permission) =>
+        discoverSources(permission, filter).pipe(advise("Could not list Sources.")),
+      ),
     ),
   read_records: (filter) =>
     Effect.flatMap(WorkspaceRead, (read) =>
-      read("sources.read", (permission) => readRecords(permission, filter)),
+      read("sources.read", (permission) =>
+        readRecords(permission, filter).pipe(advise("Could not read Records.")),
+      ),
     ),
 });

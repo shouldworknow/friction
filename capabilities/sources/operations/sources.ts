@@ -8,6 +8,7 @@ import { lockSelection } from "@friction/workspaces/locks";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import { type ListFilter, parseListing } from "../core/list-request.ts";
+import { InvalidFilter, StaleRemoval } from "../core/errors.ts";
 import type { SourceId } from "../core/source.ts";
 import { SqlClient } from "effect/sql";
 import { query } from "../persistence/query.ts";
@@ -21,10 +22,10 @@ export const discoverSources = Effect.fn(function* (
   filter: ListFilter,
 ) {
   const workspaceId = yield* requireRead(permission, "sources.list");
-  const listing = yield* Effect.fromResult(parseListing(filter));
-  return yield* discover(workspaceId, listing).pipe(
-    Effect.mapError(() => "Could not list Sources. Check the local Friction server and retry."),
+  const listing = yield* Effect.fromResult(parseListing(filter)).pipe(
+    Effect.mapError((advice) => new InvalidFilter({ advice })),
   );
+  return yield* discover(workspaceId, listing);
 });
 
 export const sourceCatalog = Effect.fn(function* (
@@ -63,13 +64,12 @@ export const removeSource = Effect.fn(function* (
   return yield* client.withTransaction(
     Effect.gen(function* () {
       const workspaceId = yield* requireDeveloper(permission, "sources.remove");
-      const changed = "The Workspace or Source changed. Review it again before removing it.";
       if (!(yield* lockSelection(workspaceId, expected.selection)))
-        return yield* Effect.fail(changed);
+        return yield* Effect.fail(new StaleRemoval());
       // A reimport gets a new ID. Only an append can change this Source in place.
       const [current] = yield* query(summaries(workspaceId).where("id", "=", id));
       if (current && current.recordCount !== expected.recordCount)
-        return yield* Effect.fail(changed);
+        return yield* Effect.fail(new StaleRemoval());
       const [removed] = yield* deleteSource(workspaceId, id);
       if (!removed) return false;
       endAbsence(removed.workspaceId, removed);

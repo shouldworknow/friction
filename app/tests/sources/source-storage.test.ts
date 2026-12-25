@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { inspect } from "node:util";
 import { developer } from "@friction/access/testing";
 import { removeSource } from "@friction/sources";
 import type { RedactedRecord } from "@friction/sources/core";
@@ -33,7 +34,7 @@ beforeAll(async () => {
 
 const conversation = session(request, answer);
 const continued = session(request, answer, followUp);
-const outdated = expect.stringMatching(/Preview the import again/) as unknown;
+const outdated = expect.objectContaining({ _tag: "StalePreview" }) as unknown;
 
 test("a first import creates a Source that keeps the Records in order", async () => {
   const workspace = await database.createWorkspace();
@@ -242,7 +243,7 @@ test("a Record too large to read back undoes the whole import", async () => {
 
   await expect(
     workspace.importSession(session(request, answer, ...longContinuation, oversized)),
-  ).rejects.toBe("A Record is too large to read back safely.");
+  ).rejects.toMatchObject({ _tag: "RecordTooLarge" });
 
   expect(await workspace.readSource(source.id)).toEqual(saved);
 }, 20_000);
@@ -271,9 +272,11 @@ test.for<{ problem: string; records: [RedactedRecord, ...RedactedRecord[]] }>([
 ])("a session with $problem is refused without quoting it", async ({ records }) => {
   const workspace = await database.createWorkspace();
 
-  await expect(workspace.importSession(session(...records))).rejects.toBe(
-    "Invalid redacted Source.",
-  );
+  const failure: unknown = await workspace
+    .importSession(session(...records))
+    .catch((error: unknown) => error);
+  expect(failure).toMatchObject({ _tag: "InvalidSource" });
+  expect(inspect(failure)).not.toContain("private");
 
   expect(await workspace.listSources()).toEqual([]);
 });
@@ -314,9 +317,9 @@ test("a Source stays if its Workspace's name belongs to another Workspace since 
   const other = await database.createWorkspace();
   const { source } = await workspace.importSession(conversation);
 
-  await expect(workspace.remove(source, { type: "name", name: other.name })).rejects.toMatch(
-    /changed/,
-  );
+  await expect(workspace.remove(source, { type: "name", name: other.name })).rejects.toMatchObject({
+    _tag: "StaleRemoval",
+  });
 
   expect(await workspace.listSources()).toEqual([source]);
 });
@@ -330,9 +333,9 @@ test("a Source stays if its project was linked to another Workspace since the re
 
   await other.linkProject(projectKey);
 
-  await expect(workspace.remove(source, { type: "project", projectKey })).rejects.toMatch(
-    /changed/,
-  );
+  await expect(workspace.remove(source, { type: "project", projectKey })).rejects.toMatchObject({
+    _tag: "StaleRemoval",
+  });
   expect(await workspace.listSources()).toEqual([source]);
 });
 
