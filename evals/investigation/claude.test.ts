@@ -8,6 +8,7 @@ import { conditions, request } from "./investigator.ts";
 const workspace = {
   url: "http://127.0.0.1:5555/mcp",
   authorization: "Bearer private",
+  sourceIds: ["src_a"],
   skill: "Investigate carefully.",
   records: [
     { ref: "src_a.R1", kind: "request", position: 1, sourceId: "src_a", content: "Find it." },

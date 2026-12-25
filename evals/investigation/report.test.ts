@@ -35,7 +35,7 @@ const review = {
   })),
   preferences: [{ group: 1, labels: ["1A", "1B"], reason: "Equally clear." }],
 };
-const mapping = { id: blind.id, key };
+const mapping = { id: blind.id, key, timeouts: [] };
 test("connects an assessment to its answer, preserving ties and independent dimensions", () => {
   const results = assess(blind, mapping, review);
   expect(results.map((r) => r.preferred)).toEqual([true, true, false, false]);
@@ -135,8 +135,110 @@ test("every Record can be cited while the claim about a missed handoff remains u
       reason: "All answers overstate the evidence.",
     })),
   };
-  const rows = assess(saved.blind, { id: saved.blind.id, key: saved.key }, response);
+  const rows = assess(
+    saved.blind,
+    { id: saved.blind.id, key: saved.key, timeouts: saved.timeouts },
+    response,
+  );
   expect(rows).toHaveLength(12);
   for (const row of rows)
     expect(row).toMatchObject({ valid: 4, unknown: [], support: "partial", preferred: false });
+});
+
+test("the summary totals the checklist facts stated and Sources cited by each condition", () => {
+  const [counted, ...others] = conditions;
+  const trial = { calls: [], usage: { input_tokens: 1, output_tokens: 2 }, elapsedMs: 3 };
+  const group = [
+    { ...trial, condition: counted, answer: `26 sessions ${ref}` },
+    ...others.map((condition) => ({ ...trial, condition, answer: "Several sessions" })),
+  ];
+  const keyed = packet(
+    {
+      records: [{ ref }],
+      question: "How often?",
+      expectations: ["Count them."],
+      checklist: {
+        facts: [{ label: "slow sessions", anyOf: ["26"] }],
+        sources: [{ label: "exceptions", sourceIds: [ref.slice(0, ref.lastIndexOf("."))] }],
+      },
+    },
+    [group, group],
+  );
+  const response = {
+    id: keyed.blind.id,
+    judgments: keyed.key.map(({ label }) => ({
+      ...review.judgments[0],
+      label,
+      excerpt: "sessions",
+    })),
+    preferences: [1, 2].map((n) => ({ group: n, labels: [], reason: "Equally clear." })),
+  };
+  const { blind: body, ...answers } = keyed;
+
+  const summary = summarize(assess(body, { id: body.id, ...answers }, response));
+
+  expect(summary.map((row) => [row.factsStated, row.sourcesCited])).toEqual([
+    ["2/2", "2/2"],
+    ["0/2", "0/2"],
+    ["0/2", "0/2"],
+    ["0/2", "0/2"],
+  ]);
+  expect(summarize(assess(blind, mapping, review)).map((row) => row.factsStated)).toEqual([
+    "",
+    "",
+    "",
+    "",
+  ]);
+});
+
+const late = conditions[0];
+const partial = packet(
+  { records: [{ ref }], question: "What happened?", expectations: ["Check the receipt."] },
+  [
+    conditions.map((condition) =>
+      condition === late
+        ? { condition, elapsedMs: 120_000, timedOut: true as const }
+        : {
+            condition,
+            answer: `Result ${ref}`,
+            calls: [],
+            usage: { input_tokens: 1, output_tokens: 2 },
+            elapsedMs: 3,
+          },
+    ),
+  ],
+);
+const partialReview = {
+  id: partial.blind.id,
+  judgments: partial.key.map(({ label }) => ({ ...review.judgments[0], label })),
+  preferences: [{ group: 1, labels: [], reason: "Equally clear." }],
+};
+
+test("a timed-out trial counts against its condition without a judgment", () => {
+  const { blind: packetBody, ...keyed } = partial;
+  const rows = assess(packetBody, { id: packetBody.id, ...keyed }, partialReview);
+
+  const summary = summarize(rows, partial.timeouts);
+
+  expect(rows).toHaveLength(3);
+  expect(summary.map((row) => [row.condition, row.answers, row.timedOut])).toEqual(
+    conditions.map((condition) => [
+      condition,
+      Number(condition !== late),
+      Number(condition === late),
+    ]),
+  );
+});
+
+test("a trial can neither vanish from a group nor both answer and time out", () => {
+  const { blind: packetBody, key: answered, timeouts } = partial;
+  const id = packetBody.id;
+  const doubled = [{ group: 1, condition: answered[0]?.condition, elapsedMs: 1 }, ...timeouts];
+
+  expect(() => assess(packetBody, { id, key: answered, timeouts: [] }, partialReview)).toThrow(
+    /condition/,
+  );
+  expect(() => assess(packetBody, { id, key: answered, timeouts: doubled }, partialReview)).toThrow(
+    /condition/,
+  );
 });

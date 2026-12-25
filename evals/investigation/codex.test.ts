@@ -6,6 +6,7 @@ import type { Workspace } from "./workspace.ts";
 const workspace: Workspace = {
   url: "http://127.0.0.1:5555/mcp",
   authorization: "Bearer private",
+  sourceIds: ["example"],
   skill: "Only the skill condition gets these instructions.",
   records: [
     {

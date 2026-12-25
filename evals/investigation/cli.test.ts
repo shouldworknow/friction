@@ -10,7 +10,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 test("live spending needs an explicit bounded trial count and a valid selection", () => {
   expect(plan([]).repeats).toBe(0);
-  expect(plan(["--live", "3"]).selection).toHaveLength(8);
+  expect(plan(["--live", "3"]).selection).toHaveLength(11);
   expect(plan(["--live", "1", "--case", "later-correction"]).selection).toHaveLength(1);
   for (const args of [
     ["--live", "4"],
@@ -18,6 +18,9 @@ test("live spending needs an explicit bounded trial count and a valid selection"
     ["--live"],
     ["--live", "3", "extra"],
     ["--investigator", "unknown"],
+    ["--limit", "0"],
+    ["--limit", "1.5"],
+    ["--limit", "soon"],
   ]) {
     expect(() => plan(args)).toThrow(Error);
   }
@@ -26,6 +29,11 @@ test("live spending needs an explicit bounded trial count and a valid selection"
 test("Codex investigates unless Claude is selected", () => {
   expect(plan([]).investigator.command).toBe("codex");
   expect(plan(["--investigator", "claude"]).investigator.command).toBe("claude");
+});
+
+test("each trial has two minutes unless the run sets another limit", () => {
+  expect(plan([]).limitMs).toBe(120_000);
+  expect(plan(["--limit", "300"]).limitMs).toBe(300_000);
 });
 
 const fakes = {
@@ -104,3 +112,29 @@ ${fake.answer.map((line) => `echo '${line}'`).join("\n")}
   },
   90_000,
 );
+
+test("a trial that outlasts the limit is saved as a timeout and left out of the blind packet", async () => {
+  using root = mkdtempDisposableSync(join(tmpdir(), "evaluation-"));
+  writeFileSync(
+    join(root.path, "codex"),
+    `#!/bin/sh
+if [ "$1" = "--version" ]; then echo test; exit 0; fi
+if [ -n "$FRICTION_EVAL_TOKEN" ]; then exec /bin/sleep 30; fi
+/bin/cat >/dev/null
+${fakes.codex.answer.map((line) => `echo '${line}'`).join("\n")}
+`,
+    { mode: 0o700 },
+  );
+  vi.stubEnv("PATH", root.path);
+  const name = "nothing-interesting";
+
+  const dir = await run(["--case", name, "--live", "1", "--limit", "5"], root.path);
+  const key = prepare(dir, name);
+
+  expect(readFileSync(join(dir, "manifest.json"), "utf8")).toContain('"limitSeconds": 5');
+  expect(readFileSync(join(dir, `${name}-1-mcp.json`), "utf8")).toContain('"timedOut": true');
+  expect(key.map((entry) => entry.condition).toSorted()).toEqual(["files", "transcript"]);
+  expect(readFileSync(join(dir, `${name}-key.json`), "utf8")).toMatch(
+    /"timeouts": \[\s+\{\s+"group": 1,\s+"condition": "mcp"/,
+  );
+}, 90_000);

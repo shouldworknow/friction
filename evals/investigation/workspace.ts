@@ -15,6 +15,7 @@ const workspace = Schema.Struct({
       [Schema.Record(Schema.String, Schema.Json)],
     ),
   ),
+  sourceIds: Schema.NonEmptyArray(Schema.String),
   skill: Schema.String,
   url: Schema.String,
   authorization: Schema.String,

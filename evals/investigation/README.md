@@ -1,6 +1,6 @@
 # Evaluate an Investigation
 
-How well does a coding agent answer a developer’s question given different ways to inspect the same evidence? Each [controlled case](cases.ts) contains synthetic Codex sessions, one question and separate reviewer expectations. Four fresh processes of one investigator, Codex or Claude Code, answer in parallel.
+How well does a coding agent answer a developer’s question given different ways to inspect the same evidence? Each [case](cases.ts) contains synthetic Codex sessions, one question and separate reviewer expectations. Four fresh processes of one investigator, Codex or Claude Code, answer in parallel.
 
 | Condition  | How the investigator gets the same masked Records                                                                                          |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -11,7 +11,9 @@ How well does a coding agent answer a developer’s question given different way
 
 Use files as the baseline for a coding agent that can search saved sessions. The transcript condition measures what happens when the agent can see everything at once. MCP alone helps isolate the contribution of the skill. All four benefit from Friction’s import, masking, Action and Feedback pairing, and stable references. This comparison excludes skill discovery, installation and the cost of preparing evidence.
 
-The eight cases include an exception across five Sources, a misleading success report, a later correction and a case where restraint is appropriate. For example, in `confidently-wrong` the receipt records 23 assignments and one pending approval. The agent reported all 24 assigned. The Records establish a misleading report. Whether the user missed the handoff remains unknown.
+Eight controlled cases include an exception across five Sources, a misleading success report, a later correction and a case where restraint is appropriate. For example, in `confidently-wrong` the receipt records 23 assignments and one pending approval. The agent reported all 24 assigned. The Records establish a misleading report. Whether the user missed the handoff remains unknown.
+
+Three [populations](populations.ts) of forty Sources each ask for what one reading rarely gets right. One hides three misleading reports among routine sessions and six harmless failures. One needs exact counts of sessions per route and of the calls a shorter route would have saved. One asks whether a warning changed the outcome when some agents had already acted before it arrived. Each population carries a checklist of the values and Sources a complete answer names. Its [tests](populations.test.ts) derive the same counts from the transcripts alone.
 
 ## Run the cases
 
@@ -22,12 +24,13 @@ node evals/investigation/cli.ts
 
 Run from the repository root after [setup](../../docs/engineering/development.md). Both commands work without model calls. The CLI starts a disposable local Friction instance per case, imports synthetic Codex sessions, grants read access and retrieves all pages through MCP. It stops if any Source is missing or a full Record needs a continuation. Each case must fit in the transcript condition's context.
 
-Live runs spend the investigator’s allowance. Start with one group of four, or run all eight cases three times for 96 answers. Each invocation has a two-minute timeout. A failure stops subsequent groups and keeps completed answers in the printed directory.
+Live runs spend the investigator’s allowance. Start with one group of four, or run all eleven cases three times for 132 answers. Each trial has two minutes unless you pass `--limit <seconds>`. Use one limit for every trial you compare. A trial that reaches the limit is saved as a timeout and counts against its condition. Any other failure stops subsequent groups and keeps completed answers in the printed directory.
 
 ```sh
 node evals/investigation/cli.ts --case hidden-counterexample --live 1
 node evals/investigation/cli.ts --live 3
 node evals/investigation/cli.ts --case hidden-counterexample --live 1 --investigator claude
+node evals/investigation/cli.ts --case count-across-sessions --live 2 --limit 300
 ```
 
 Codex investigates unless you pass `--investigator claude`. Use a signed-in CLI with the configured model and flags for [Codex](codex.ts) or [Claude Code](claude.ts). Compare conditions within one investigator. Answers from different investigators also differ in model, system prompt and tools.
@@ -40,7 +43,7 @@ Keep the output directory private. Record the Git revision, any local changes an
 
 ## Review a group
 
-Set `dir` to the printed directory. Prepare each case once. This shuffles the answers within each repetition and saves a separate key.
+Set `dir` to the printed directory. Prepare each case once. This shuffles the answers within each repetition and saves a separate key. A trial that timed out has no answer to review, so the key lists it instead.
 
 ```sh
 case_id=hidden-counterexample
@@ -57,10 +60,10 @@ Give a reviewer **only** the printed `-blind.json` packet and the response forma
 
 ```sh
 node evals/investigation/report.ts "$dir" "$case_id"
-# After reviewing all eight cases
+# After reviewing all eleven cases
 node evals/investigation/report.ts "$dir" --all
 ```
 
-The report checks packet identity, labels, excerpts and references. It counts distinct explicit `src_….R1` references per answer. Shorthand and intermediate Records in ranges require judgment. Inspect the saved calls for failed retrievals and compare the answers with the Records. Counts of strong judgments, preferences, timings and token usage answer different questions. Input totals include cached tokens. For Claude they also include tokens written to the cache.
+The report checks packet identity, labels, excerpts and references. It counts distinct explicit `src_….R1` references per answer. Shorthand and intermediate Records in ranges require judgment. For a population it also shows how many checklist facts each answer states and how many checklist Sources it cites through a complete reference. This screens for omissions. An answer can state a value and still attach it to the wrong claim, so read the reviewer’s judgment beside it. Inspect the saved calls for failed retrievals and compare the answers with the Records. Counts of strong judgments, preferences, timings and token usage answer different questions. Input totals include cached tokens. For Claude they also include tokens written to the cache.
 
 Use these cases to catch regressions. Calibrate model judgments with developers, repeat disputed reviews and reserve unfamiliar sessions before tuning. A blind review of known cases cannot establish generalization.

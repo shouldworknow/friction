@@ -17,5 +17,5 @@ test("each attempt has its own Codex session and review criteria stay out of the
       }
     }
   }
-  expect(new Set(cases.map(({ id }) => id)).size).toBe(8);
+  expect(new Set(cases.map(({ id }) => id)).size).toBe(11);
 });

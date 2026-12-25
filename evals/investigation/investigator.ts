@@ -3,7 +3,7 @@ import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import type { Schema } from "effect";
+import { Schema } from "effect";
 import type { Workspace } from "./workspace.ts";
 
 export const conditions = ["transcript", "files", "mcp", "skill"] as const;
@@ -68,12 +68,18 @@ function exportSources(dir: string, records: Workspace["records"]) {
   }
 }
 
+// What execFile reports when it had to stop the process at the time limit.
+const stoppedAtLimit = Schema.is(
+  Schema.Struct({ killed: Schema.Literal(true), signal: Schema.Literal("SIGKILL") }),
+);
+
 const execute = promisify(execFile);
 export async function investigate(
   investigator: Investigator,
   condition: Condition,
   question: string,
   workspace: Workspace,
+  limitMs: number,
 ) {
   using dir = mkdtempDisposableSync(join(tmpdir(), "investigator-"));
   if (condition === "files") exportSources(dir.path, workspace.records);
@@ -91,18 +97,20 @@ export async function investigate(
         ? workspace.authorization.slice("Bearer ".length)
         : undefined,
     },
-    timeout: 120_000,
+    timeout: limitMs,
     killSignal: "SIGKILL",
     maxBuffer: 8 * 1024 * 1024,
     encoding: "utf8",
   });
   job.child.stdin?.on("error", () => job.child.kill()).end(prompt);
-  const { stdout } = await job.catch(() => {
-    throw new Error("The investigator failed or timed out.");
-  });
-  return {
-    condition,
-    elapsedMs: Date.now() - started,
-    ...investigator.readTrial(stdout, condition),
-  };
+  const stdout = await job.then(
+    (output) => output.stdout,
+    (error: unknown) => {
+      if (stoppedAtLimit(error)) return undefined;
+      throw new Error("The investigator failed.");
+    },
+  );
+  const elapsedMs = Date.now() - started;
+  if (stdout === undefined) return { condition, elapsedMs, timedOut: true as const };
+  return { condition, elapsedMs, ...investigator.readTrial(stdout, condition) };
 }

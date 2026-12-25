@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { cases, type InvestigationCase } from "./cases.ts";
+import { resolveChecklist, type InvestigationCase } from "./case.ts";
+import { cases } from "./cases.ts";
 import { claude } from "./claude.ts";
 import { codex } from "./codex.ts";
 import { conditions, investigate, type Investigator } from "./investigator.ts";
@@ -17,6 +18,7 @@ export function plan(args: string[]) {
       live: { type: "string" },
       case: { type: "string" },
       investigator: { type: "string", default: "codex" },
+      limit: { type: "string", default: "120" },
     },
   });
   const selection = cases.filter((c) => values.case === undefined || c.id === values.case);
@@ -24,19 +26,22 @@ export function plan(args: string[]) {
   if (
     !selection.length ||
     !investigator ||
-    (values.live !== undefined && !/^[123]$/.test(values.live))
+    (values.live !== undefined && !/^[123]$/.test(values.live)) ||
+    !/^[1-9]\d*$/.test(values.limit)
   ) {
     throw new Error(
-      "Usage: node evals/investigation/cli.ts [--case <id>] [--live 1|2|3] [--investigator codex|claude]",
+      "Usage: node evals/investigation/cli.ts [--case <id>] [--live 1|2|3] [--investigator codex|claude] [--limit <seconds>]",
     );
   }
-  return { selection, repeats: Number(values.live ?? 0), investigator };
+  const limitMs = Number(values.limit) * 1000;
+  return { selection, repeats: Number(values.live ?? 0), investigator, limitMs };
 }
 
 type Plan = ReturnType<typeof plan>;
 
-async function runCase(example: InvestigationCase, { repeats, investigator }: Plan, dir: string) {
-  const { id, question, transcripts, expectations } = example;
+async function runCase(example: InvestigationCase, planned: Plan, dir: string) {
+  const { repeats, investigator, limitMs } = planned;
+  const { id, question, transcripts, expectations, checklist } = example;
   await using workspace = await openWorkspace(transcripts);
   const { records, skill } = workspace;
   console.log(id, transcripts.length, "Sources,", records.length, "Records");
@@ -47,16 +52,21 @@ async function runCase(example: InvestigationCase, { repeats, investigator }: Pl
       throw new Error("Unexpected credential in output.");
     writeFileSync(join(dir, `${id}${suffix}.json`), `${json}\n`, { flag: "wx", mode: 0o600 });
   };
-  save("", { question, records, skill, expectations });
+  const resolved = checklist && resolveChecklist(checklist, workspace.sourceIds);
+  save("", { question, records, skill, expectations, ...(resolved && { checklist: resolved }) });
   for (let trial = 1; trial <= repeats; trial++) {
     const results = await Promise.allSettled(
-      conditions.map((condition) => investigate(investigator, condition, question, workspace)),
+      conditions.map((condition) =>
+        investigate(investigator, condition, question, workspace, limitMs),
+      ),
     );
     const failed = [];
     for (const [index, result] of results.entries()) {
       if (result.status === "fulfilled") {
-        save(`-${trial}-${conditions[index]}`, result.value);
-        console.log(id, trial, result.value.condition, result.value.calls.length, "tool calls");
+        const { value } = result;
+        save(`-${trial}-${value.condition}`, value);
+        const outcome = "timedOut" in value ? "timed out" : `${value.calls.length} tool calls`;
+        console.log(id, trial, value.condition, outcome);
       } else {
         failed.push(conditions[index]);
       }
@@ -68,7 +78,7 @@ async function runCase(example: InvestigationCase, { repeats, investigator }: Pl
   }
 }
 
-function output({ repeats, selection, investigator }: Plan, root: string) {
+function output({ repeats, selection, investigator, limitMs }: Plan, root: string) {
   mkdirSync(root, { recursive: true });
   const dir = mkdtempSync(join(root, "run-"));
   const version = execFileSync(investigator.command, ["--version"], { encoding: "utf8" }).trim();
@@ -78,6 +88,7 @@ function output({ repeats, selection, investigator }: Plan, root: string) {
     version,
     conditions,
     repeats,
+    limitSeconds: limitMs / 1000,
     cases: selection.map((c) => c.id),
     started: new Date(),
   };

@@ -47,6 +47,7 @@ async function serve() {
   if (process.connected)
     process.send?.({
       records,
+      sourceIds,
       skill,
       url: server.url.href,
       authorization: headers["Authorization"],
