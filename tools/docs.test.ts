@@ -27,8 +27,8 @@ test("accepts valid links, anchors, duplicate headings, reachability and observa
   const issues = check({
     "README.md": [
       "# Friction",
-      "See [start](docs/a.md#section-1), [external](https://example.com), [mail](mailto:test@example.com) and [dir](docs/).",
-      'Also [titled](docs/a.md "Guide"), [angle](<docs/a.md>), and `[code](missing.md)`.',
+      "See [start](docs/a.md#section-1), [external](https://example.com), [another host](//example.com/a), [mail](mailto:test@example.com) and [dir](docs/).",
+      'Also [titled](docs/a.md "Guide"), [angle](<docs/a.md>), [query](docs/a.md?plain=1) and `[code](missing.md)`.',
       "```md",
       "[ignored](does-not-exist.md)",
       "# Not a heading",
@@ -52,7 +52,7 @@ test("accepts valid links, anchors, duplicate headings, reachability and observa
 
 test("reports missing link targets and paths escaping the repository root", () => {
   const issues = check({
-    "README.md": "[missing](docs/missing.md)\n[escape](../outside.md)\n",
+    "README.md": "[missing](docs/missing.md)\n[escape](../outside.md)\n[parent](..)\n",
     "AGENTS.md": "# Agents\n",
   });
 
@@ -68,6 +68,12 @@ test("reports missing link targets and paths escaping the repository root", () =
       file: "README.md",
       line: 2,
       message: 'Link target "../outside.md" escapes the repository root.',
+    },
+    {
+      rule: "docs/broken-link",
+      file: "README.md",
+      line: 3,
+      message: 'Link target ".." escapes the repository root.',
     },
   ]);
 });
@@ -95,6 +101,17 @@ test("reports missing heading anchors in other files and in the same file", () =
   ]);
 });
 
+test("follows links from AGENTS.md through other documents", () => {
+  const issues = check({
+    "AGENTS.md": "[First](docs/first.md)",
+    "docs/first.md": "[Second](second.md)",
+    "docs/second.md": "[Third](third.md)",
+    "docs/third.md": "# Third",
+  });
+
+  expect(issues).toEqual([]);
+});
+
 test("reports a self-linked guide with no path from README.md or AGENTS.md", () => {
   const issues = check({
     "README.md": "See [linked](docs/linked.md).\n",
@@ -112,22 +129,21 @@ test("reports a self-linked guide with no path from README.md or AGENTS.md", () 
   ]);
 });
 
-test("reports observation files without a YYYY-MM-DD-topic.md name", () => {
-  const issues = check({
-    "README.md": "# Friction\n",
-    "AGENTS.md": "# Agents\n",
-    ".agents/observations/undated-note.md": "# Note\n",
-  });
+test.each(["undated-note.md", "2026-12-19.md", "2026-12-19-API_errors.md"])(
+  "reports an observation named %s instead of YYYY-MM-DD-topic.md",
+  (name) => {
+    const file = `.agents/observations/${name}`;
 
-  expect(issues).toEqual([
-    {
-      rule: "docs/observation-name",
-      file: ".agents/observations/undated-note.md",
-      message:
-        "Use YYYY-MM-DD-<topic>.md with lowercase words or digits separated by hyphens, e.g. 2026-12-19-api-errors.md.",
-    },
-  ]);
-});
+    expect(check({ [file]: "# Note" })).toEqual([
+      {
+        rule: "docs/observation-name",
+        file,
+        message:
+          "Use YYYY-MM-DD-<topic>.md with lowercase words or digits separated by hyphens, e.g. 2026-12-19-api-errors.md.",
+      },
+    ]);
+  },
+);
 
 test("accepts an AGENTS.md at the word limit and reports one above it", () => {
   expect(check({ "AGENTS.md": "word ".repeat(300) })).toEqual([]);
