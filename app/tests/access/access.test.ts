@@ -49,6 +49,14 @@ test("the Source tools don't offer a choice of Workspace", async () => {
     expect(inputSchema.properties).not.toHaveProperty("workspaceId");
 });
 
+test("every parameter of the Source tools says what it is for", async () => {
+  const { tools } = await sources.client.listTools();
+
+  for (const { name, inputSchema } of tools)
+    for (const [parameter, schema] of Object.entries({ ...inputSchema.properties }))
+      expect(schema, `${name} ${parameter}`).toHaveProperty("description");
+});
+
 test.for(["list_sources", "read_records"])(
   "without a grant, %s explains how to get access, but not where Friction keeps its files",
   async (name) => {

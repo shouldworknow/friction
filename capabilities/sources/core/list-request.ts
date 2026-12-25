@@ -4,11 +4,27 @@ import { parseTimestamp } from "./timestamp.ts";
 
 const text = Schema.Trimmed.check(Schema.isNonEmpty());
 
+const nextPage = "Where the page starts. Repeat with nextOffset until it is null.";
+
 export const ListFilter = Schema.Struct({
-  server: Schema.optionalKey(text),
-  offset: Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0))),
-  from: Schema.optionalKey(text),
-  to: Schema.optionalKey(text),
+  server: Schema.optionalKey(
+    text.annotate({ description: "Only Sources that called this MCP server. The exact name." }),
+  ),
+  offset: Schema.optionalKey(
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).annotate({ description: nextPage }),
+  ),
+  from: Schema.optionalKey(
+    text.annotate({
+      description:
+        "Only Sources active at or after this time. An ISO timestamp with a time zone, such as 2026-01-01T00:00:00Z. Leaves out Sources without times.",
+    }),
+  ),
+  to: Schema.optionalKey(
+    text.annotate({
+      description:
+        "Only Sources active at or before this time, written like from. Leaves out Sources without times.",
+    }),
+  ),
 });
 export type ListFilter = typeof ListFilter.Type;
 
