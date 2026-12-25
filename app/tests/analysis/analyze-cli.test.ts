@@ -306,10 +306,10 @@ test("the analyst can't read Friction's own data", async () => {
 
 test("a Codex CLI too old to keep away from other files is refused, with what to do", async () => {
   const { analyze } = await projectWithSessions();
-  using codex = installedCodex({ version: "codex-cli 0.179.9" });
+  using codex = installedCodex({ version: "codex-cli 0.132.0" });
 
   await expect(analyze("--codex")).rejects.toBe(
-    "Codex CLI is older than 0.180.0, the first version Friction can keep away from your other files. Update it, or choose the other analyst.",
+    "Codex CLI is older than 0.133.0, the first version Friction can keep away from your other files. Update it, or choose the other analyst.",
   );
   expect(codex.invocations()).toEqual([]);
 });

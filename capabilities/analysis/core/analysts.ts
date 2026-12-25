@@ -3,10 +3,10 @@ export const analystProducts = { codex: "Codex CLI", claude: "Claude Code" } as 
 export type AnalystName = keyof typeof analystProducts;
 
 /**
- * The first Codex CLI checked to hide files from a session. An older one can ignore the request
- * without saying so, and then reads the whole machine.
+ * The oldest Codex CLI that hid files from a session when tried. The ones before it that were
+ * tried refuse to start. Friction refuses them first, so the developer learns what to do.
  */
-export const oldestCodex = "0.180.0";
+export const oldestCodex = "0.133.0";
 
 /** An Analysis takes two sessions of the analyst, a draft and a check. Each is stopped after this long. */
 export const sessionMinutes = 6;

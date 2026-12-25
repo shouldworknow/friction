@@ -27,7 +27,7 @@ function invokeClaude(cwd: string, prompt: string, schema: object, control: Sess
     // --restricted keeps the file tools inside the directory. The shell needs paths hidden from it.
     "--tools",
     "Bash,Read,Grep,Glob",
-    ...sandboxedShell({ unreadable: unreadable(control), unwritable: cwd }),
+    ...sandboxedShell({ unreadable: unreadable(control, "claude"), unwritable: cwd }),
     "--json-schema",
     JSON.stringify(schema),
   ];

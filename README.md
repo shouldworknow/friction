@@ -41,7 +41,7 @@ vp run friction analyze --codex
 
 This sends the masked Records to that agent's provider under your account and can take several minutes. Each Claim cites the Records behind it, which `sources show` opens. Friction prints the Analysis and doesn't save it yet, so redirect the output to keep it.
 
-Records can hold text that others wrote, such as tool results. The analyst is told to treat them as data, and the commands it runs can't change files or reach the network. They also can't read Friction's data, this checkout, or where Codex and Claude Code keep their sessions and sign-ins. They can read other files on the machine, as your coding agent can. Hiding files needs Codex CLI 0.180.0 or newer, and on Linux Claude Code needs `bubblewrap` and `socat` for its sandbox. [Nobody has yet compared](evals/README.md) these Findings with what your own agent finds over MCP.
+Records can hold text that others wrote, such as tool results. The analyst is told to treat them as data, and the commands it runs can't change files or reach the network. They also can't read Friction's data, this checkout, or where Codex and Claude Code keep their sessions and sign-ins. They can read other files on the machine, as your coding agent can. Hiding files needs Codex CLI 0.133.0 or newer, and on Linux Claude Code needs `bubblewrap` and `socat` for its sandbox. [Nobody has yet compared](evals/README.md) these Findings with what your own agent finds over MCP.
 
 Run `vp run friction help` for the other commands, including how to use Friction from another project.
 

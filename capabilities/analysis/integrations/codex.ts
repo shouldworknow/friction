@@ -79,7 +79,7 @@ async function invokeCodex(cwd: string, prompt: string, control: SessionControl)
   if (!recentEnough(version))
     throw new SessionFailure(`Codex analysis needs Codex CLI ${oldestCodex} or newer`, "outdated");
 
-  const session = [...args.slice(0, -1), ...confined(unreadable(control)), "-"];
+  const session = [...args.slice(0, -1), ...confined(unreadable(control, "codex")), "-"];
   return runAnalystProcess(codex, { args: session, cwd, env, prompt, signal });
 }
 

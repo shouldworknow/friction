@@ -1,4 +1,4 @@
-import { mkdtempDisposableSync } from "node:fs";
+import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Schema } from "effect";
@@ -85,29 +85,56 @@ test("Codex can't read where either coding agent keeps sessions and sign-ins", a
   );
 });
 
+// Codex's installer puts the program in its home. Codex can't start its sandbox without reading it.
+test("Codex can read its own program, which its installer keeps beside the sessions", async () => {
+  using home = mkdtempDisposableSync(join(tmpdir(), "analyst-home-"));
+  const codexHome = join(home.path, ".codex");
+  const terminalHome = join(home.path, "terminal");
+  mkdirSync(join(codexHome, "packages/standalone"), { recursive: true });
+  mkdirSync(join(codexHome, "sessions"));
+  mkdirSync(join(terminalHome, "packages"), { recursive: true });
+  writeFileSync(join(codexHome, "auth.json"), "{}");
+  writeFileSync(join(terminalHome, "history.jsonl"), "");
+  vi.stubEnv("HOME", home.path);
+
+  const hidden = hiddenFromCodex((await invokeCodex({ signIn: { home: terminalHome } })).args);
+
+  expect(hidden).toEqual(
+    expect.arrayContaining([
+      join(codexHome, "sessions"),
+      join(codexHome, "auth.json"),
+      join(terminalHome, "history.jsonl"),
+    ]),
+  );
+  expect(hidden).not.toContain(codexHome);
+  expect(hidden).not.toContain(join(codexHome, "packages"));
+  expect(hidden).not.toContain(terminalHome);
+  expect(hidden).not.toContain(join(terminalHome, "packages"));
+});
+
 test("Codex can't read what the caller keeps private", async () => {
   const { args } = await invokeCodex({ hidden: ["/srv/friction-data"] });
 
   expect(hiddenFromCodex(args)).toContain("/srv/friction-data");
 });
 
-// An older Codex CLI can ignore the hidden paths without a word and read every file.
-test.for(["codex-cli 0.179.9", "codex-cli 0.0.0-dev", "not a version", "Node 26.15.1"])(
+// Friction can't tell what an untried Codex CLI does with the hidden paths.
+test.for(["codex-cli 0.132.0", "codex-cli 0.133.0-alpha.2", "not a version", "Node 26.15.1"])(
   "a Codex CLI that says it is %s never gets the Records",
   async (version) => {
     using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
     const codex = installCodex(dir.path, { version });
 
     await expect(analyze(input)).rejects.toThrow(
-      /^Codex analysis needs Codex CLI 0\.180\.0 or newer$/,
+      /^Codex analysis needs Codex CLI 0\.133\.0 or newer$/,
     );
     expect(codex.invocations()).toEqual([]);
   },
 );
 
-test("a newer Codex CLI analyzes", async () => {
+test("the oldest Codex CLI that hides files analyzes", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  const codex = installCodex(dir.path, { version: "codex-cli 1.2.0" });
+  const codex = installCodex(dir.path, { version: "codex-cli 0.133.0" });
 
   await analyze(input);
 

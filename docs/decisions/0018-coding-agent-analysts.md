@@ -16,5 +16,5 @@ Let the analyst in [`@friction/analysis`](../../capabilities/analysis/operations
 - Friction doesn't control the analyst's loop as it does for Runs.
 - A different model runs a different loop, so Findings can differ between the two. Each report names its analyst. Check changes to the prompt with both.
 - Claude Code reads the Records through a sandboxed shell, which needs `bubblewrap` and `socat` on Linux.
-- Each agent's own sandbox keeps the analyst from [files it has no reason to read](../../capabilities/analysis/integrations/unreadable.ts). Codex CLI hides files only from version 0.180.0, so Friction refuses an older one.
+- Each agent's own sandbox keeps the analyst from [files it has no reason to read](../../capabilities/analysis/integrations/unreadable.ts). Codex CLI hides files from version 0.133.0, so Friction refuses an older one.
 - Revisit this if keeping two analysts costs more than it helps, or when Friction owns the loop.
