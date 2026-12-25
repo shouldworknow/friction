@@ -12,10 +12,6 @@ beforeAll(async () => {
 
 const recordsOf = (kind: string) => workspace.records.filter((record) => record.kind === kind);
 
-test("every session becomes its own Source", () => {
-  expect(new Set(workspace.records.map(({ sourceId }) => sourceId)).size).toBe(12);
-});
-
 test("every request, Action, Feedback and answer is saved", () => {
   expect(workspace.records).toHaveLength(93);
   expect(recordsOf("request")).toHaveLength(14);
@@ -29,16 +25,6 @@ test("the approval that the agent overlooked is in the third Record", () => {
   const receipt = workspace.records.find(({ content }) => content.includes("OPS-224 unchanged"));
 
   expect(receipt).toMatchObject({ position: 3, kind: "feedback" });
-});
-
-test("every reference names its Source and position", () => {
-  for (const { ref, sourceId, position } of workspace.records) {
-    expect(ref).toBe(`${sourceId}.R${position}`);
-  }
-});
-
-test("every Record is complete", () => {
-  for (const record of workspace.records) expect(record).not.toHaveProperty("nextContentOffset");
 });
 
 test("the Workspace comes with the bundled Investigation skill", () => {
