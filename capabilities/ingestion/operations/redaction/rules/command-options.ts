@@ -1,5 +1,5 @@
 import type { Detection } from "../../../core/redaction/engine.ts";
-import { isCredential } from "../../../core/redaction/fields.ts";
+import { childField, isCredential, type FieldContext } from "../../../core/redaction/fields.ts";
 import { matchAt } from "../spans.ts";
 import { credentialKind } from "./labels.ts";
 import { valueAt, valueDetections } from "./values.ts";
@@ -14,6 +14,19 @@ export function* commandOptions(text: string): Generator<Detection> {
     const value = valueAt(position, /(?!-)[^\s"'`;|&<>()]*[^\s"'`;|&<>(),:]/y);
     if (value) yield* valueDetections(text, value, kind);
   }
+}
+
+/** Finds the field a list item belongs to, since `["--password", "value"]` names its value too. */
+export function itemField(parent: FieldContext, previous: unknown, item?: string): FieldContext {
+  const option = typeof previous === "string" && /^--([a-z][\w-]*)$/i.exec(previous)?.[1];
+  if (!option || item === undefined || isPlaceholder(item)) return parent;
+  return childField(parent, option);
+}
+
+// Unlike in a shell, a list keeps every other $ as part of the value.
+function isPlaceholder(item: string) {
+  if (/^(?:-.*|<.*>|\$\{\w+\}|\$[A-Z_][A-Z\d_]*)$/s.test(item)) return true;
+  return describesOption.test(item) || (/^[A-Z_]+$/.test(item) && isCredential(item));
 }
 
 // $TOKEN and TOKEN stand for a value that is given elsewhere.

@@ -2,6 +2,7 @@ import type { Node } from "jsonc-parser";
 import { classify, type Detection } from "../../core/redaction/engine.ts";
 import { childField, rootField, type FieldContext } from "../../core/redaction/fields.ts";
 import { encodedSpans } from "./json-strings.ts";
+import { itemField } from "./rules/command-options.ts";
 
 export type Scan = {
   text: (value: string, field: FieldContext) => Promise<Detection[]>;
@@ -23,7 +24,8 @@ export async function inspectFields(json: string, root: Node, scan: Scan, contex
           ? hiddenString(node)
           : encodedSpans(json, node.offset + 1, await scan.text(node.value, field)),
       );
-    for (const child of node.children ?? []) stack.push({ node: child, parent: field, hidden });
+    for (const [index, child] of (node.children ?? []).entries())
+      stack.push({ node: child, parent: childContext(node, index, field), hidden });
   }
   return found.flat();
 }
@@ -44,6 +46,13 @@ function numberDetections(json: string, { offset, length }: Node, scan: Scan, fi
 function hiddenString({ offset, length }: Node): Detection[] {
   if (length <= 2) return [];
   return [{ kind: "uninspectable", start: offset + 1, end: offset + length - 1 }];
+}
+
+function childContext({ type, children }: Node, index: number, field: FieldContext) {
+  if (type !== "array") return field;
+  const item: unknown = children?.[index]?.value;
+  const text = typeof item === "string" || typeof item === "number" ? String(item) : undefined;
+  return itemField(field, children?.[index - 1]?.value, text);
 }
 
 function fieldFor(node: Node, parent: FieldContext) {
