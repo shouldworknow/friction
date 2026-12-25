@@ -1,10 +1,11 @@
 import { request, type IncomingMessage } from "node:http";
 import { Effect, Schema } from "effect";
 import { serverCommand, type CliSettings } from "./commands.ts";
+import { lines, text } from "./output.ts";
 
 // Never send the developer bearer or Workspace data through an environment proxy.
 // node:http also leaves redirects to the caller. Only accept the local API response.
-function post(settings: CliSettings, path: string, body: object, timeoutMs: number) {
+function send(settings: CliSettings, path: string, body: object, timeoutMs: number) {
   const { port } = settings;
   return new Promise<IncomingMessage>((resolve, reject) => {
     const call = request(
@@ -40,6 +41,24 @@ async function readJson(response: IncomingMessage): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
+async function post(settings: CliSettings, path: string, body: object, timeoutMs: number) {
+  const response = await send(settings, path, body, timeoutMs);
+  const { statusCode: status } = response;
+  if (status === 200 || status === 400 || status === 500)
+    return { status, json: await readJson(response) };
+
+  response.destroy();
+  if (status === 401) return { status };
+  throw new Error("Unexpected local response.");
+}
+
+function unreachable(settings: CliSettings) {
+  return lines([
+    text`Cannot reach Friction. Check the port and private data directory. To start the server, run`,
+    text`  ${serverCommand(settings)}`,
+  ]);
+}
+
 export const developerRequest = Effect.fn(function* <E>(
   settings: CliSettings,
   path: `/api/${string}`,
@@ -47,35 +66,20 @@ export const developerRequest = Effect.fn(function* <E>(
   failure: Schema.Decoder<E>,
   {
     timeoutMs = 10_000,
-    unavailable,
+    unavailable = unreachable(settings),
   }: { timeoutMs?: number; unavailable?: string | undefined } = {},
 ) {
-  const result = yield* Effect.tryPromise({
-    try: async () => {
-      const response = await post(settings, path, body, timeoutMs);
-      if (response.statusCode === 401) {
-        response.destroy();
-        return {
-          error: "Friction rejected the developer credential. Check the port and data directory.",
-        };
-      }
-      if (
-        response.statusCode !== 200 &&
-        response.statusCode !== 400 &&
-        response.statusCode !== 500
-      ) {
-        response.destroy();
-        throw new Error("Unexpected local response.");
-      }
-      const json = await readJson(response);
-      return response.statusCode === 200
-        ? { json }
-        : Schema.decodeUnknownSync(Schema.Struct({ error: failure }))(json);
-    },
-    catch: () =>
-      unavailable ??
-      `Cannot reach Friction. Check the port and private data directory. To start the server, run\n  ${serverCommand(settings)}`,
+  const reply = yield* Effect.tryPromise({
+    try: () => post(settings, path, body, timeoutMs),
+    catch: () => unavailable,
   });
-  if ("error" in result) return yield* Effect.fail(result.error);
-  return result.json;
+  if (reply.status === 200) return reply.json;
+  if (reply.status === 401)
+    return yield* Effect.fail(
+      "Friction rejected the developer credential. Check the port and data directory.",
+    );
+  const { error } = yield* Schema.decodeUnknownEffect(Schema.Struct({ error: failure }))(
+    reply.json,
+  ).pipe(Effect.mapError(() => unavailable));
+  return yield* Effect.fail(error);
 });

@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { Schema } from "effect";
 import {
   readEvents,
@@ -13,7 +14,21 @@ const frictionPrefix = "mcp__friction__";
 const frictionTools = ["list_sources", "read_records"] as const;
 const searchTools = ["Read", "Grep", "Glob"];
 
-function claudeArguments(condition: Condition, workspace: Workspace) {
+// The repository holds the reviewer expectations, which an investigator must not read.
+const repository = join(import.meta.dirname, "../..");
+
+function shellSandbox(evidence: string) {
+  return {
+    sandbox: {
+      enabled: true,
+      failIfUnavailable: true,
+      allowUnsandboxedCommands: false,
+      filesystem: { denyRead: [repository], denyWrite: [evidence] },
+    },
+  };
+}
+
+function claudeArguments(condition: Condition, workspace: Workspace, directory: string) {
   const args = [
     "--print",
     "--model",
@@ -32,6 +47,10 @@ function claudeArguments(condition: Condition, workspace: Workspace) {
     "--tools",
     condition === "files" ? ["Bash", ...searchTools].join(",") : "",
   ];
+  if (condition === "files") {
+    // Every command may run because the sandbox confines it. Without one, Claude Code refuses to start.
+    args.push("--settings", JSON.stringify(shellSandbox(directory)), "--allowed-tools", "Bash");
+  }
   if (usesMcp(condition)) {
     // Claude Code expands the placeholder, which keeps the token out of the command line.
     const placeholder = `\${${tokenVariable}}`;

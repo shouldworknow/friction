@@ -19,7 +19,7 @@ const workspace: Workspace = {
 };
 test("the conditions expose only the selected evidence interface and instructions", () => {
   const calls = (["transcript", "files", "mcp", "skill"] as const).map((condition) =>
-    request(codex, condition, "How did it go?", workspace),
+    request(codex, condition, "How did it go?", workspace, "/tmp/evidence"),
   );
   expect(calls.map((c) => c.prompt.includes(workspace.skill))).toEqual([false, false, false, true]);
   expect(calls.map((c) => c.prompt.includes("Find my ticket."))).toEqual([

@@ -7,12 +7,14 @@ import { Confirmation } from "./Confirmation.tsx";
 
 interface DeleteInvestigationProps {
   fails?: boolean;
+  milliseconds?: number;
   starts?: "closed" | "open" | "pending" | "failed";
   onDeleted?: () => void;
 }
 
 export function DeleteInvestigation({
   fails = false,
+  milliseconds = 200,
   starts = "closed",
   onDeleted,
 }: DeleteInvestigationProps) {
@@ -30,7 +32,7 @@ export function DeleteInvestigation({
       }
       onDeleted?.();
       setOpen(false);
-    }, 200);
+    }, milliseconds);
   };
   return (
     <>

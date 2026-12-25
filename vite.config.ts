@@ -1,4 +1,5 @@
-import { defineConfig } from "vite-plus";
+import { defineConfig, type Plugin } from "vite-plus";
+import type { CliOptions } from "vite-plus/test/node";
 import { dependencyOptions, settings } from "./boundaries.config.ts";
 
 const vagueMatchers = Object.fromEntries(
@@ -13,7 +14,21 @@ const vagueMatchers = Object.fromEntries(
     ]),
 );
 
+// With --project, Vitest matches coverage patterns against each project's root rather than this one.
+// For any project but "unit" they match nothing, and an empty report passes every threshold.
+const completeCoverage: Plugin = {
+  name: "complete-coverage",
+  config({ test: { coverage, project = [] } = {} }: { test?: CliOptions }) {
+    const partial = [project].flat().filter((name) => name !== "unit");
+    if (!coverage?.enabled || partial.length === 0) return;
+    throw new Error(
+      `--project ${partial.join(", ")} would leave files out of the coverage report. Measure every project, or "unit" alone.`,
+    );
+  },
+};
+
 export default defineConfig({
+  plugins: [completeCoverage],
   fmt: {},
   staged: {
     "*": [

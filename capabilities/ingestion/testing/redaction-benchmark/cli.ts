@@ -1,3 +1,4 @@
+import { Struct } from "effect";
 import { parseArgs } from "node:util";
 import {
   contextualSuites,
@@ -9,21 +10,16 @@ import {
 import { scanSessions } from "./scan.ts";
 import { report } from "./report.ts";
 
-function selectSuites({
-  providers,
-  exercised,
-  holdout,
-}: {
-  providers?: boolean;
-  exercised?: boolean;
-  holdout?: boolean;
-}) {
-  if ([providers, exercised, holdout].filter(Boolean).length > 1)
-    throw new Error("Select only one suite");
-  if (providers) return providerSuites;
-  if (exercised) return exercisedSuites;
-  if (holdout) return holdoutSuites;
-  return contextualSuites;
+const optionalSuites = {
+  providers: providerSuites,
+  exercised: exercisedSuites,
+  holdout: holdoutSuites,
+};
+
+function selectSuites(options: { [Name in keyof typeof optionalSuites]?: boolean }) {
+  const [selected, another] = Struct.keys(optionalSuites).filter((name) => options[name]);
+  if (another) throw new Error("Select only one suite");
+  return selected ? optionalSuites[selected] : contextualSuites;
 }
 
 export async function run(args: string[]) {
@@ -36,15 +32,16 @@ export async function run(args: string[]) {
       check: { type: "boolean" },
     },
   });
-  const suites = selectSuites(values);
+
   const lines: string[] = [];
   let exitCode = 0;
-  for (const { name, cases } of suites) {
+  for (const { name, cases } of selectSuites(values)) {
     const { version, results } = await scanSessions(inputsFor(cases));
     const { status, lines: details } = report(cases, results);
     lines.push(`${name} / ${version}`, ...details, "");
     if (values.check && status !== "PASS") exitCode = 1;
   }
+
   return { output: lines.join("\n"), exitCode };
 }
 
@@ -59,4 +56,5 @@ async function main(args: string[]) {
     return 2;
   }
 }
+
 if (import.meta.main) process.exitCode = await main(process.argv.slice(2));

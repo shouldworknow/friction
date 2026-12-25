@@ -26,7 +26,7 @@ If review began early, check what changed or went unreviewed before handing the 
 - **Intent.** Does the change accomplish its purpose? Is anything missing or unnecessarily included?
 - **Correctness.** Does it handle relevant edge cases, failure modes and interactions with existing behavior?
 - **Design.** Does it reflect the domain model, respect architectural decisions and follow our engineering principles? Could it be simpler? Can a reader follow the main steps without opening the helpers? Is each rule written in one place?
-- **Verification.** Would the tests and evaluations detect meaningful regressions? Does each test check one rule, named for it, and show only what matters to it?
+- **Verification.** Would the tests and evaluations detect meaningful regressions? Does each test check one rule, named for it, and show only what matters to it? Is it [at the right level and worth keeping](../tdd/SKILL.md#choose-where-to-test), and does it run the real code?
 - **Experience.** What is it like to use? Where might someone encounter unnecessary friction?
 - **Documentation.** Who needs this information, and when? Is it accurate? Is it where readers would look for it? Does it repeat information maintained elsewhere? What could be removed without making the system harder to understand or use?
 - **Comments.** List every comment the change adds. Delete each one unless you can name the mistake someone would make without it, except the JSDoc Storybook displays. If it covers for an unclear name, improve the name.

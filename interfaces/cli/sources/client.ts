@@ -22,7 +22,10 @@ export function requestSources(settings: CliSettings, body: object, unavailable?
       if (typeof error === "string" || error.kind !== "SourceMissing")
         return workspaceRecovery(error, settings);
       const { workspace } = error;
-      return `Source not found in Workspace ${workspace}. Check the Source ID in the same Workspace.\n  ${cliCommand(settings)} sources list --workspace=${shellQuote(workspace)}`;
+      return lines([
+        text`Source not found in Workspace ${workspace}. Check the Source ID in the same Workspace.`,
+        text`  ${cliCommand(settings)} sources list --workspace=${shellQuote(workspace)}`,
+      ]);
     }),
   );
 }

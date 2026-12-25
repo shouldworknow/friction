@@ -1,87 +1,97 @@
-import { beforeAll, test, expect } from "vite-plus/test";
-import { basic, wrapped } from "./cases.ts";
-import { report } from "./report.ts";
-import { run } from "./cli.ts";
+import { beforeAll, expect, test } from "vite-plus/test";
 import { prepareScanner } from "../../testing.ts";
-
-beforeAll(prepareScanner, 90_000);
+import { basic, wrapped } from "./cases.ts";
+import { run } from "./cli.ts";
+import { report } from "./report.ts";
 
 const noDetections = { possible: [], metadata: [] };
+const unchanged = basic.units.map(({ input }) => ({ output: input, detection: noDetections }));
 
-test("reports each failure without disclosing output", () => {
+test("a report without failures passes", () => {
+  expect(report([basic], [unchanged]).status).toBe("PASS");
+});
+
+test("a failure names its case without quoting the output", () => {
   const leaked = wrapped.units.map(({ input }) => ({ output: input, detection: noDetections }));
-  const poor = report([wrapped], [leaked]);
-  expect(poor.status).toBe("FAIL");
-  expect(poor.lines.join("\n")).toContain("wrapped-bearer");
-  expect(poor.lines.join("\n")).not.toContain("DEMO_HEAD");
-  expect(() => report([basic], [])).toThrow("Missing");
+
+  const { status, lines } = report([wrapped], [leaked]);
+
+  expect(status).toBe("FAIL");
+  expect(lines).toContain("  wrapped-bearer / unit 1, check 1: credentials");
+  expect(lines.join("\n")).not.toContain("DEMO_HEAD");
 });
 
-test("requires detection and metadata for every unit, even when nothing was masked", () => {
-  const clean = basic.units.map(({ input }) => ({ output: input, detection: noDetections }));
-  expect(report([basic], [clean]).status).toBe("PASS");
-  const missingDetection = clean.map(({ output }) => ({ output }));
-  // @ts-expect-error The benchmark must reject scanner results missing detection at runtime.
-  expect(() => report([basic], [missingDetection])).toThrow(/^Incomplete detection$/);
-  const missingLocations = clean.map(({ output }) => ({ output, detection: { metadata: [] } }));
-  // @ts-expect-error Missing locations must not pass as an empty list.
-  expect(() => report([basic], [missingLocations])).toThrow(/^Incomplete detection$/);
-  const missingMetadata = clean.map(({ output }) => ({ output, detection: { possible: [] } }));
-  // @ts-expect-error Missing metadata must not pass as an empty list.
-  expect(() => report([basic], [missingMetadata])).toThrow(/^Incomplete detection$/);
-});
-
-test("checks the session redactor on just the contextual suites by default", async () => {
-  const result = await run(["--check"]);
-  expect(result.output).toContain("Curated");
-  expect(result.output).toContain("Generated");
-  expect(result.output).toContain("join-team possible credential locations: 2");
-  expect(result.output).not.toContain("Previously exercised");
-  expect(result.output).not.toContain("Holdout");
-  expect(result.output).not.toContain("Provider probes");
-  expect(result.output.match(/hard checks PASS/g)).toHaveLength(2);
-  expect(result.exitCode).toBe(0);
-  await expect(run(["--unknown"])).rejects.toThrow(/unknown/i);
-});
-
-test("a credential copied into a different case also fails hard checks", () => {
-  const hidden = wrapped.units.map(() => ({
-    output: "Request failed. Retry after 30s",
-    detection: noDetections,
-  }));
-  const copied = basic.units.map((u) => ({
-    output: u.input,
+test("a credential from one case can't appear in the metadata of another", () => {
+  const hidden = [{ output: "Request failed. Retry after 30s", detection: noDetections }];
+  const quoting = unchanged.map(({ output }) => ({
+    output,
     detection: { possible: [], metadata: ["DEMO_HEAD"] },
   }));
-  const result = report([wrapped, basic], [hidden, copied]);
-  expect(result.status).toBe("FAIL");
-  expect(result.lines.join("\n")).toContain("plan-basic / unit 1: metadata");
+
+  const { status, lines } = report([wrapped, basic], [hidden, quoting]);
+
+  expect(status).toBe("FAIL");
+  expect(lines).toContain("  plan-basic / unit 1: metadata");
 });
 
-test("provider probes can be evaluated separately without selecting the holdout", async () => {
-  const probes = await run(["--providers", "--check"]);
-  expect(probes.exitCode).toBe(0);
-  expect(probes.output.match(/hard checks PASS/g)).toHaveLength(2);
-  expect(probes.output).toContain("Provider probes");
-  expect(probes.output).toContain("Provider punctuation");
-  expect(probes.output).not.toContain("Curated");
-  expect(probes.output).not.toContain("Holdout");
-  await expect(run(["--providers", "--holdout"])).rejects.toThrow("one suite");
+test("every case needs results", () => {
+  expect(() => report([basic], [])).toThrow("Missing or extra cases");
 });
 
-test("rejects external scanner adapters", async () => {
+test.for([
+  { missing: "detection", detection: undefined },
+  { missing: "possible credentials", detection: { metadata: [] } },
+  { missing: "metadata", detection: { possible: [] } },
+])("results without $missing are refused, not counted as clean", ({ detection }) => {
+  const incomplete = unchanged.map(({ output }) => ({ output, detection }));
+
+  // @ts-expect-error A scanner can break its declared contract at runtime.
+  expect(() => report([basic], [incomplete])).toThrow(/^Incomplete detection$/);
+});
+
+test.for([
+  { args: ["--providers", "--holdout"] },
+  { args: ["--exercised", "--holdout"] },
+  { args: ["--exercised", "--providers"] },
+])("only one suite can be selected ($args)", async ({ args }) => {
+  await expect(run(args)).rejects.toThrow("Select only one suite");
+});
+
+test("an option for another scanner is refused", async () => {
   await expect(run(["--candidate", "unused"])).rejects.toThrow(/unknown/i);
 });
 
-test("the previously exercised benchmark can run without the reserved cases", async () => {
-  const result = await run(["--exercised", "--check"]);
-  expect(result.output).toContain("Previously exercised");
-  expect(result.output).toContain("7 cases, revision 4c4baba06b06, hard checks PASS");
-  expect(result.output).toContain("6 cases, revision 97fc108c018d, hard checks PASS");
-  expect(result.exitCode).toBe(0);
-  expect(result.output).not.toContain("Holdout");
-  expect(result.output).not.toContain("Curated");
-  expect(result.output).not.toContain("Provider probes");
-  await expect(run(["--exercised", "--holdout"])).rejects.toThrow("one suite");
-  await expect(run(["--exercised", "--providers"])).rejects.toThrow("one suite");
+const suiteNames = /^(.+) \/ Friction v/gm;
+
+async function runSuites(...args: string[]) {
+  const { output, exitCode } = await run([...args, "--check"]);
+  return { output, exitCode, suites: Array.from(output.matchAll(suiteNames), ([, name]) => name) };
+}
+
+beforeAll(prepareScanner, 90_000);
+
+test("the contextual suites run by default and pass", async () => {
+  const { output, suites, exitCode } = await runSuites();
+
+  expect(suites).toEqual(["Curated", "Generated (seed 702)"]);
+  expect(output.match(/hard checks PASS/g)).toHaveLength(2);
+  expect(output).toContain("join-team possible credential locations: 2");
+  expect(exitCode).toBe(0);
+});
+
+test("the provider suites run on their own and pass", async () => {
+  const { output, suites, exitCode } = await runSuites("--providers");
+
+  expect(suites).toEqual(["Provider probes", "Provider punctuation"]);
+  expect(output.match(/hard checks PASS/g)).toHaveLength(2);
+  expect(exitCode).toBe(0);
+});
+
+test("the previously exercised cases run on their own, unchanged, and pass", async () => {
+  const { output, suites, exitCode } = await runSuites("--exercised");
+
+  expect(suites).toEqual(["Previously exercised", "Previously exercised (extended)"]);
+  expect(output).toContain("7 cases, revision 4c4baba06b06, hard checks PASS");
+  expect(output).toContain("6 cases, revision 97fc108c018d, hard checks PASS");
+  expect(exitCode).toBe(0);
 });

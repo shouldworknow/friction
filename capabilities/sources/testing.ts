@@ -1,9 +1,6 @@
 import { withoutPermission } from "@friction/access/testing";
-import { lockWorkspace } from "@friction/workspaces/locks";
 import { Effect } from "effect";
-import { SqlClient } from "effect/sql";
-import { parseRecordRef, type SourceId, type SourceImport } from "./core/source.ts";
-import { decodeSession, compareSource, save } from "./operations/history.ts";
+import { parseRecordRef, type SourceId } from "./core/source.ts";
 import { query } from "./persistence/query.ts";
 import { summaries } from "./persistence/catalog.ts";
 import { recordsIn, decodeRecord } from "./persistence/records.ts";
@@ -14,20 +11,7 @@ export function listSources(workspaceId: string) {
   return query(summaries(withoutPermission(workspaceId)).orderBy("id"));
 }
 
-export const importSource = Effect.fn(function* (id: string, input: SourceImport) {
-  const workspaceId = withoutPermission(id);
-  const session = yield* decodeSession(input);
-  const client = yield* SqlClient.SqlClient;
-  return yield* client.withTransaction(
-    Effect.gen(function* () {
-      // A first import has no Source row to lock. Serialize writers within the Workspace.
-      yield* lockWorkspace(workspaceId);
-      const { change } = yield* compareSource(workspaceId, session);
-      return yield* save(workspaceId, session, change);
-    }),
-  );
-});
-
+// These look up what was saved. Test reading itself through `readRecords` or `readSourcePage`.
 export const readSource = Effect.fn(function* (workspaceId: string, id: SourceId) {
   const rows = yield* query(
     recordsIn(withoutPermission(workspaceId), id).orderBy("source_records.position"),
