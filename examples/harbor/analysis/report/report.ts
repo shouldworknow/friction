@@ -8,14 +8,14 @@ import {
   type Claim,
   type Finding,
 } from "@friction/analysis";
-import type { SavedComparison } from "./comparison.ts";
-import type { LiveComparison } from "./live-comparison.ts";
-import type { LiveInvestigation } from "./live.ts";
-import { renderEvidenceGroup } from "./report/evidence.ts";
-import { citation, escape } from "./report/html.ts";
-import { describeLiveComparison, describeLiveInvestigation } from "./report/live.ts";
-import { renderRecord } from "./report/record.ts";
-import { describeBaseline, describeSavedComparison } from "./report/saved.ts";
+import type { SavedComparison } from "../comparison.ts";
+import type { LiveComparison } from "../live-comparison.ts";
+import type { LiveInvestigation } from "../live.ts";
+import { renderEvidenceGroup } from "./evidence.ts";
+import { citation, escape } from "./html.ts";
+import { describeLiveComparison, describeLiveInvestigation } from "./live.ts";
+import { renderRecord } from "./record.ts";
+import { describeBaseline, describeSavedComparison } from "./saved.ts";
 
 type HarborInput = AnalysisInput &
   (

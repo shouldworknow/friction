@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { analyze } from "@friction/analysis";
-import { saveReport } from "../analysis/report.ts";
+import { saveReport } from "../analysis/report/report.ts";
 import { liveInvestigation } from "../analysis/live.ts";
 import { collect } from "./run.ts";
 

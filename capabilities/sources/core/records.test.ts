@@ -1,8 +1,8 @@
 import { Result } from "effect";
 import { expect, test } from "vite-plus/test";
-import { parseRequest } from "../core/read-request.ts";
-import { indexRecords } from "../core/records.ts";
-import { SourceId } from "../core/source.ts";
+import { parseRequest } from "./read-request.ts";
+import { indexRecords } from "./records.ts";
+import { SourceId } from "./source.ts";
 
 const first = SourceId.make("src_00000000-0000-4000-8000-000000000001");
 const second = SourceId.make("src_00000000-0000-4000-8000-000000000002");

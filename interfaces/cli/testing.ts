@@ -4,7 +4,7 @@ import { sendImport } from "./import/client.ts";
 export { identifyProject } from "./workspaces/project.ts";
 export { requestSources } from "./sources/client.ts";
 export { Saved, Summary } from "./import/contract.ts";
-export { installSkill } from "./access/install-skill.ts";
+export { installSkill } from "./setup/install-skill.ts";
 
 // Takes any body, so tests can send requests the server should refuse.
 export function requestImport(settings: CliSettings, body: object) {

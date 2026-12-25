@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { searchRecord } from "../core/record-search.ts";
+import { searchRecord } from "./record-search.ts";
 
 test("literal message hits use original UTF-16 offsets even after case-expanding characters", () => {
   const text = "İ🚦 [a.] then [A.]";

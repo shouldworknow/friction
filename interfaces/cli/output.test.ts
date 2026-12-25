@@ -9,7 +9,7 @@ import {
   sections,
   splitScreens,
   text,
-} from "../output.ts";
+} from "./output.ts";
 
 test("values can't move the cursor, reverse text or start a line", () => {
   const name = "a\u001b[2J\u202eb\nc\u2028d";
