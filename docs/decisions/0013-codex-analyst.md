@@ -1,6 +1,6 @@
 # 13. Run the prototype analyst in Codex CLI
 
-**Status:** Accepted, 2026-12-21
+**Status:** Superseded by [decision 18](0018-coding-agent-analysts.md), 2026-12-25. Accepted, 2026-12-21.
 
 ## Context
 

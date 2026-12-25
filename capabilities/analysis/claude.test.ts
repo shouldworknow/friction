@@ -2,9 +2,8 @@ import { existsSync, mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze, findingsRequest } from "@friction/analysis";
-import { runClaude } from "./claude.ts";
-import { answered, installClaude } from "./fake-claude.ts";
+import { analyze, analysts, findingsRequest } from "./index.ts";
+import { answered, installClaude } from "./testing.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -19,7 +18,7 @@ const analysis = {
 };
 async function invokeClaude() {
   using claude = installClaude({ events: [answered(analysis)] });
-  await analyze(input, runClaude);
+  await analyze(input, analysts.claude);
   const invoked = claude.invocation();
   const option = (name: string) => invoked.args[invoked.args.indexOf(name) + 1] ?? "";
   return {
@@ -88,9 +87,10 @@ test("Claude Code writes temporary files where no other session can find them", 
 test("the answer is validated like any Analysis and returned with the session's events", async () => {
   using claude = installClaude({ events: [answered(analysis)] });
 
-  const { analysis: validated, trace } = await analyze(input, runClaude);
+  const { analysis: validated, trace, source } = await analyze(input, analysts.claude);
 
   expect(validated).toEqual(analysis);
+  expect(source).toBe("Claude Code");
   expect(trace.events).toEqual([answered(analysis)]);
   expect(trace.prompt).toBe(claude.invocation().prompt);
 });
@@ -99,7 +99,7 @@ test("explains how to resolve a missing executable", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "claude-analyst-"));
   vi.stubEnv("PATH", dir.path);
 
-  await expect(analyze(input, runClaude)).rejects.toThrow(
+  await expect(analyze(input, analysts.claude)).rejects.toThrow(
     /^Install Claude Code to generate an analysis\.$/,
   );
 });
@@ -129,6 +129,6 @@ test.each([
 ] as const)("fails without leaking diagnostics after %s", async (_case, reply, message) => {
   using claude = installClaude(reply);
 
-  await expect(analyze(input, runClaude)).rejects.toThrow(message);
+  await expect(analyze(input, analysts.claude)).rejects.toThrow(message);
   expect(existsSync(claude.invocation().cwd)).toBe(false);
 });
