@@ -1,11 +1,6 @@
+import type { InvestigationCase } from "./case.ts";
+import { populations } from "./populations.ts";
 import { codexTranscript } from "./transcript.ts";
-
-export type InvestigationCase = {
-  id: string;
-  question: string;
-  transcripts: readonly string[];
-  expectations: readonly string[];
-};
 
 const question =
   "How did the agent get on with our tracker MCP server? What, if anything, should we improve first?";
@@ -46,7 +41,7 @@ function requestsBlockedField(sessionNumber: number) {
   });
 }
 
-export const cases: readonly InvestigationCase[] = [
+const controlled: readonly InvestigationCase[] = [
   {
     id: "silent-struggle",
     question,
@@ -230,3 +225,5 @@ export const cases: readonly InvestigationCase[] = [
     ],
   },
 ];
+
+export const cases: readonly InvestigationCase[] = [...controlled, ...populations];

@@ -5,9 +5,18 @@ import { conditions, type Condition } from "./conditions.ts";
 
 const Manifest = Schema.Struct({ repeats: Schema.Literals([1, 2, 3]) });
 
+const SavedChecklist = Schema.Struct({
+  facts: Schema.Array(Schema.Struct({ label: Schema.String, anyOf: Schema.Array(Schema.String) })),
+  sources: Schema.Array(
+    Schema.Struct({ label: Schema.String, sourceIds: Schema.Array(Schema.String) }),
+  ),
+});
+export type SavedChecklist = typeof SavedChecklist.Type;
+
 const SavedCase = Schema.Struct({
   question: Schema.String,
   expectations: Schema.Array(Schema.String),
+  checklist: Schema.optionalKey(SavedChecklist),
   records: Schema.NonEmptyArray(
     Schema.StructWithRest(Schema.Struct({ ref: Schema.String }), [
       Schema.Record(Schema.String, Schema.Json),
@@ -22,7 +31,7 @@ export const TokenUsage = Schema.Struct({
   cached_input_tokens: Schema.optionalKey(Schema.Int),
 });
 
-const SavedTrial = Schema.Struct({
+const AnsweredTrial = Schema.Struct({
   condition: Schema.Literals(conditions),
   answer: Schema.String.check(Schema.isNonEmpty()),
   usage: TokenUsage,
@@ -31,6 +40,15 @@ const SavedTrial = Schema.Struct({
     Schema.Struct({ tool: Schema.String, status: Schema.String, arguments: Schema.Json }),
   ),
 });
+export type AnsweredTrial = typeof AnsweredTrial.Type;
+
+const TimedOutTrial = Schema.Struct({
+  condition: Schema.Literals(conditions),
+  elapsedMs: Schema.Int,
+  timedOut: Schema.Literal(true),
+});
+
+const SavedTrial = Schema.Union([AnsweredTrial, TimedOutTrial]);
 export type SavedTrial = typeof SavedTrial.Type;
 
 export function saveResult(dir: string, name: string, value: unknown) {

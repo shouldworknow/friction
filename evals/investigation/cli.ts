@@ -2,18 +2,20 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { cases, type InvestigationCase } from "./cases.ts";
+import { resolveChecklist, type InvestigationCase } from "./case.ts";
+import { cases } from "./cases.ts";
 import { claude } from "./claude.ts";
 import { codex } from "./codex.ts";
 import { conditions } from "./conditions.ts";
 import { investigate, type Investigator } from "./investigator.ts";
-import { saveResult, trialName } from "./results.ts";
+import { saveResult, trialName, type SavedTrial } from "./results.ts";
 import { openWorkspace, type Workspace } from "./workspace.ts";
 
 type Plan = {
   selection: readonly InvestigationCase[];
   repeats: number;
   investigator: Investigator;
+  limitMs: number;
 };
 
 export function plan(args: string[]): Plan {
@@ -23,17 +25,24 @@ export function plan(args: string[]): Plan {
       live: { type: "string" },
       case: { type: "string" },
       investigator: { type: "string", default: "codex" },
+      limit: { type: "string", default: "120" },
     },
   });
   const selection = cases.filter(({ id }) => values.case === undefined || id === values.case);
   const investigator = [codex, claude].find(({ command }) => command === values.investigator);
   const hasValidRepeats = values.live === undefined || /^[123]$/.test(values.live);
-  if (!selection.length || !investigator || !hasValidRepeats) {
+  const hasValidLimit = /^[1-9]\d*$/.test(values.limit);
+  if (!selection.length || !investigator || !hasValidRepeats || !hasValidLimit) {
     throw new Error(
-      "Usage: node evals/investigation/cli.ts [--case <id>] [--live 1|2|3] [--investigator codex|claude]",
+      "Usage: node evals/investigation/cli.ts [--case <id>] [--live 1|2|3] [--investigator codex|claude] [--limit <seconds>]",
     );
   }
-  return { selection, repeats: Number(values.live ?? 0), investigator };
+  return {
+    selection,
+    repeats: Number(values.live ?? 0),
+    investigator,
+    limitMs: Number(values.limit) * 1000,
+  };
 }
 
 function printEvidence({ id, transcripts }: InvestigationCase, { records }: Workspace) {
@@ -57,7 +66,7 @@ export async function runLive(live: Plan, root: string) {
   return dir;
 }
 
-function startRun({ selection, repeats, investigator }: Plan, root: string) {
+function startRun({ selection, repeats, investigator, limitMs }: Plan, root: string) {
   const { command, model } = investigator;
   mkdirSync(root, { recursive: true });
   const dir = mkdtempSync(join(root, "run-"));
@@ -67,6 +76,7 @@ function startRun({ selection, repeats, investigator }: Plan, root: string) {
     version: execFileSync(command, ["--version"], { encoding: "utf8" }).trim(),
     conditions,
     repeats,
+    limitSeconds: limitMs / 1000,
     cases: selection.map(({ id }) => id),
     started: new Date(),
   });
@@ -75,12 +85,12 @@ function startRun({ selection, repeats, investigator }: Plan, root: string) {
 }
 
 async function runCase(
-  { id, question, expectations }: InvestigationCase,
+  { id, question, expectations, checklist }: InvestigationCase,
   workspace: Workspace,
-  { repeats, investigator }: Plan,
+  live: Plan,
   dir: string,
 ) {
-  const { records, skill, token } = workspace;
+  const { records, sourceIds, skill, token } = workspace;
   const save = (name: string, result: unknown) => {
     if (JSON.stringify(result).includes(token)) {
       throw new Error("Unexpected credential in output.");
@@ -88,12 +98,18 @@ async function runCase(
     saveResult(dir, name, result);
   };
 
-  save(id, { question, records, skill, expectations });
-  for (let repeat = 1; repeat <= repeats; repeat++) {
-    const { completed, failed } = await investigateEachWay(investigator, question, workspace);
+  save(id, {
+    question,
+    records,
+    skill,
+    expectations,
+    checklist: checklist && resolveChecklist(checklist, sourceIds),
+  });
+  for (let repeat = 1; repeat <= live.repeats; repeat++) {
+    const { completed, failed } = await investigateEachWay(live, question, workspace);
     for (const trial of completed) {
       save(trialName(id, repeat, trial.condition), trial);
-      console.log(id, repeat, trial.condition, trial.calls.length, "tool calls");
+      console.log(id, repeat, trial.condition, describeOutcome(trial));
     }
     if (failed.length) {
       throw new Error(
@@ -103,13 +119,19 @@ async function runCase(
   }
 }
 
+function describeOutcome(trial: SavedTrial) {
+  return "timedOut" in trial ? "timed out" : `${trial.calls.length} tool calls`;
+}
+
 async function investigateEachWay(
-  investigator: Investigator,
+  { investigator, limitMs }: Plan,
   question: string,
   workspace: Workspace,
 ) {
   const results = await Promise.allSettled(
-    conditions.map((condition) => investigate(investigator, condition, question, workspace)),
+    conditions.map((condition) =>
+      investigate(investigator, condition, question, workspace, limitMs),
+    ),
   );
   return {
     completed: results.filter((result) => result.status === "fulfilled").map(({ value }) => value),
