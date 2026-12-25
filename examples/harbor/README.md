@@ -30,8 +30,8 @@ Friction prints the Investigation directory at startup. If the command stops, ch
 
 Run `vp run analyze` with an analyst to analyze the Baseline again. The analyst must be on your `PATH` and signed in.
 
-- **`--codex`** uses Codex CLI. Its read-only mode permits reads outside the temporary directory.
-- **`--claude`** uses Claude Code. Its shell runs in a sandbox that blocks the network, hides this repository and permits writes only to its own temporary files. It can still read other files on your computer. The sandbox is built into macOS. On Linux, install `bubblewrap` and `socat`, or the Analysis fails.
+- **`--codex`** uses Codex CLI with GPT-6.2 Sol. Its read-only mode permits reads outside the temporary directory.
+- **`--claude`** uses Claude Code with Claude Sonnet 5.6. Its shell runs in a sandbox that blocks the network, hides this repository and permits writes only to its own temporary files. It can still read other files on your computer. The sandbox is built into macOS. On Linux, install `bubblewrap` and `socat`, or the Analysis fails.
 
 An Analysis takes two sessions. The analyst drafts it, then a second session checks each Claim against the Records and corrects or narrows what they don’t support. Only the checked Analysis must be valid, so the check can repair a draft that cites a Record that doesn’t exist. The trace keeps the draft.
 
