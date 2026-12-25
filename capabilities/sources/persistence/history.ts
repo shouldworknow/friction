@@ -1,6 +1,7 @@
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect } from "effect";
 import { sql } from "kysely";
+import { RecordTooLarge } from "../core/errors.ts";
 import type { RedactedRecord, SourceId, SourceImport } from "../core/source.ts";
 import { db, query } from "./query.ts";
 import { summaries } from "./catalog.ts";
@@ -89,8 +90,7 @@ export const append = Effect.fn(function* (id: SourceId, session: SourceImport, 
         )
         .returning(readable),
     );
-    if (inserted.some((row) => !row.readable))
-      return yield* Effect.fail("A Record is too large to read back safely.");
+    if (inserted.some((row) => !row.readable)) return yield* Effect.fail(new RecordTooLarge());
   }
   return undefined;
 });

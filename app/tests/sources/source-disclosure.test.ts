@@ -1,5 +1,6 @@
 import { developer, inWorkspace, revokeAccess, withoutPermission } from "@friction/access/testing";
 import { previewSource } from "@friction/sources/testing";
+import { inspect } from "node:util";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { beforeAll, expect, test } from "vite-plus/test";
@@ -21,7 +22,6 @@ beforeAll(async () => {
 }, 30_000);
 
 const conversation = session(request, lookup, lookupResult, answer);
-const cannotCheck = "Cannot check saved Records for prior disclosure.";
 
 const finds =
   (...credentials: string[]) =>
@@ -121,7 +121,9 @@ test("a preview fails without quoting saved text if the check fails", async () =
     },
   });
 
-  await expect(preview).rejects.toBe(cannotCheck);
+  const failure: unknown = await preview.catch((error: unknown) => error);
+  expect(failure).toMatchObject({ _tag: "UncheckedDisclosure" });
+  expect(inspect(failure)).not.toContain(request.text);
 });
 
 test("a preview can't skip the check", async () => {
@@ -131,5 +133,5 @@ test("a preview can't skip the check", async () => {
   // @ts-expect-error A preview must always supply the session credential check.
   const unchecked = previewSource(permission, { type: "name", name: workspace.name }, conversation);
 
-  await expect(database.run(unchecked)).rejects.toBe(cannotCheck);
+  await expect(database.run(unchecked)).rejects.toMatchObject({ _tag: "UncheckedDisclosure" });
 });

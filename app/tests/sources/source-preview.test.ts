@@ -24,7 +24,7 @@ beforeAll(async () => {
 
 const conversation = session(request, answer);
 const continued = session(request, answer, followUp);
-const outdated = /Preview the import again/;
+const outdated = { _tag: "StalePreview" };
 
 test("a preview sent as JSON leaves out the conversation and grant IDs", async () => {
   const workspace = await database.createWorkspace();
@@ -67,7 +67,7 @@ test("a preview is valid again once its project is linked back to the same Works
   });
 
   await other.linkProject(projectKey);
-  await expect(workspace.confirm(preview)).rejects.toMatch(outdated);
+  await expect(workspace.confirm(preview)).rejects.toMatchObject(outdated);
   await workspace.linkProject(projectKey);
 
   const { source } = await workspace.confirm(preview);
@@ -81,7 +81,7 @@ test("granting access invalidates a preview", async () => {
 
   await workspace.grantAccess("codex");
 
-  await expect(workspace.confirm(preview)).rejects.toMatch(outdated);
+  await expect(workspace.confirm(preview)).rejects.toMatchObject(outdated);
   expect(await workspace.listSources()).toEqual([]);
 });
 
@@ -93,7 +93,7 @@ test("replacing a grant invalidates a preview, even for the same client", async 
   await workspace.revokeAccess("codex");
   await workspace.grantAccess("codex");
 
-  await expect(workspace.confirm(preview)).rejects.toMatch(outdated);
+  await expect(workspace.confirm(preview)).rejects.toMatchObject(outdated);
   expect(await workspace.listSources()).toEqual([]);
 });
 
@@ -105,7 +105,7 @@ test("replacing a Source invalidates a preview that would add to it", async () =
   await workspace.remove(source);
   const { source: replacement } = await workspace.importSession(conversation);
 
-  await expect(workspace.confirm(preview)).rejects.toMatch(outdated);
+  await expect(workspace.confirm(preview)).rejects.toMatchObject(outdated);
   expect(await workspace.listSources()).toEqual([replacement]);
 });
 
@@ -116,7 +116,7 @@ test("removing a Source doesn't revive earlier previews, however the session ID 
 
   await workspace.remove(source);
 
-  await expect(workspace.confirm(early)).rejects.toMatch(outdated);
+  await expect(workspace.confirm(early)).rejects.toMatchObject(outdated);
   expect(await workspace.listSources()).toEqual([]);
 });
 
@@ -133,7 +133,7 @@ test("removal invalidates previews however the Workspace ID is written", async (
     }),
   );
 
-  await expect(workspace.confirm(preview)).rejects.toMatch(outdated);
+  await expect(workspace.confirm(preview)).rejects.toMatchObject(outdated);
 });
 
 test("removal leaves previews of other sessions and Workspaces valid", async () => {
@@ -171,8 +171,8 @@ test("permission to import into one Workspace doesn't reach another", async () =
 
   await expect(
     other.preview(conversation, { selection: { type: "name", name: workspace.name } }),
-  ).rejects.toMatch(outdated);
-  await expect(other.confirm(preview)).rejects.toMatch(outdated);
+  ).rejects.toMatchObject(outdated);
+  await expect(other.confirm(preview)).rejects.toMatchObject(outdated);
 
   expect(await workspace.listSources()).toEqual([]);
   expect(await other.listSources()).toEqual([]);

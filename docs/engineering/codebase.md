@@ -38,6 +38,12 @@ Some collaborators need narrower access. Only application assembly can choose cr
 
 See [working across module boundaries](development.md#work-across-module-boundaries) for the diagnostic commands and [the boundary policies](../../boundaries.config.ts) for exact import rules.
 
+## Expected failures
+
+Give each failure a caller might handle its own tagged error, as [Sources does](../../capabilities/sources/core/errors.ts). Then the compiler points out every interface that doesn't handle a new one. Interfaces choose the words, because a developer at the CLI and an agent using MCP need different advice.
+
+A cause can quote private Records. Leave it out of errors that reach an interface.
+
 ## Workspace data and access
 
 [Access](../../capabilities/access/operations/access.ts) authenticates the caller and issues permissions for the duration of a request. Check the permission for the operation before reading or writing data. Pass the Workspace ID returned by that check to [`inWorkspace` or `readingWorkspace`](../../capabilities/access/operations/isolation.ts), which open a transaction where PostgreSQL allows only that Workspace's data. Use the same ID to scope queries. Type a table's Workspace column as `AuthorizedWorkspaceId`, as [Sources does](../../capabilities/sources/persistence/query.ts), so that no other ID compiles.

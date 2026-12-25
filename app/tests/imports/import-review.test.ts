@@ -73,6 +73,16 @@ test("importing again reports the saved Source and the turn still in progress", 
   expect(output).toContain("pending 2");
 });
 
+test("access granted during the review asks for a new preview", async () => {
+  const project = await server.createProject();
+  const { confirm } = await project.review(sixTurns);
+
+  await project.cli("access", "grant", "codex");
+
+  await expect(confirm()).rejects.toMatch(/Preview the import again/);
+  expect(await project.cli("sources", "list")).toContain("No Sources");
+});
+
 test("a changed history is refused with a warning about citations", async () => {
   const project = await server.createProject();
   await project.save("First");
