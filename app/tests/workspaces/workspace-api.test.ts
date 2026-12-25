@@ -3,7 +3,7 @@ import { IncomingMessage, request as httpRequest } from "node:http";
 import { Effect } from "effect";
 import { assert, beforeAll, expect, test } from "vite-plus/test";
 import { executeCli } from "../../entrypoints/cli.ts";
-import { developerAuthorization } from "../../runtime/local/credentials.ts";
+import { developerHeader } from "../../testing/developer.ts";
 import { sandbox, startInProcess } from "../../testing/sandbox.ts";
 
 async function openApi() {
@@ -13,7 +13,7 @@ async function openApi() {
   const opened = setup.move();
   return {
     url: `http://127.0.0.1:${port}/api/workspaces`,
-    authorization: developerAuthorization(local.database, port, false),
+    authorization: developerHeader(local.database, port, false),
     listWorkspaces: () =>
       Effect.runPromise(executeCli(local.database, ["workspace", "list"], local.root, port)),
     [Symbol.asyncDispose]: () => opened.disposeAsync(),

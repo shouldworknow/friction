@@ -18,7 +18,7 @@ export function assembleCli(entrypoints: string) {
       skillBundle,
       cliPath: join(entrypoints, "cli.ts"),
       devPath: join(entrypoints, "dev.ts"),
-      authorization: () => developerAuthorization(directory, port, dev),
+      authorization: developerAuthorization(directory, port, dev),
       start: () =>
         Effect.promise(() => import("./server.ts")).pipe(
           Effect.flatMap(({ start }) => start(dataRoot, port, dev)),

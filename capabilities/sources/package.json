@@ -13,6 +13,7 @@
   "dependencies": {
     "@friction/access": "workspace:*",
     "@friction/database": "workspace:*",
+    "@friction/diagnostics": "workspace:*",
     "@friction/workspaces": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
