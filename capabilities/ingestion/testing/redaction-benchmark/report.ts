@@ -14,36 +14,47 @@ const labels = {
   unnecessary: "Unexpected possible credential locations",
 };
 
+const hardChecks = ["credentials", "relocated", "structure", "metadata"] as const;
+
 export function report(cases: Scenario[], batch: readonly (readonly Result[])[]) {
   if (batch.length !== cases.length) throw new Error("Missing or extra cases");
-  const failures: string[] = [];
-  const sessions: string[] = [];
   const sensitive = sensitiveTargets(cases);
-  const scores = cases.map((scenario, i) => {
-    const outputs = batch[i];
-    if (!outputs) throw new Error("Missing case");
-    const result = score(scenario, outputs, sensitive);
-    for (const failure of result.failures) failures.push(`  ${scenario.id} / ${failure}`);
-    if (scenario.level === "session")
-      sessions.push(`  ${scenario.id} possible credential locations: ${result.unnecessary.total}`);
-    return result;
+  const scored = cases.map((scenario, index) => {
+    const results = batch[index];
+    if (!results) throw new Error("Missing case");
+    return { ...scenario, score: score(scenario, results, sensitive) };
   });
+
   function total(metric: keyof typeof labels) {
-    const failed = scores.reduce((n, s) => n + s[metric].failed, 0);
-    const count = scores.reduce((n, s) => n + s[metric].total, 0);
-    return { failed, count };
+    const tallies = scored.map((scenario) => scenario.score[metric]);
+    return {
+      failed: tallies.reduce((sum, { failed }) => sum + failed, 0),
+      count: tallies.reduce((sum, tally) => sum + tally.total, 0),
+    };
   }
-  const violations =
-    total("credentials").failed +
-    total("relocated").failed +
-    total("structure").failed +
-    total("metadata").failed;
-  const status = violations ? "FAIL" : "PASS";
+
+  const status = hardChecks.some((metric) => total(metric).failed > 0) ? "FAIL" : "PASS";
   const revision = hash("sha256", JSON.stringify(cases)).slice(0, 12);
-  const lines = [`${cases.length} cases, revision ${revision}, hard checks ${status}`];
-  for (const metric of Struct.keys(labels)) {
+  const totals = Struct.keys(labels).map((metric) => {
     const { failed, count } = total(metric);
-    lines.push(`${labels[metric]}: ${failed}/${count}`);
-  }
-  return { status, lines: [...lines, ...sessions, ...failures] };
+    return `${labels[metric]}: ${failed}/${count}`;
+  });
+  const sessions = scored
+    .filter(({ level }) => level === "session")
+    .map(
+      ({ id, score: { unnecessary } }) =>
+        `  ${id} possible credential locations: ${unnecessary.total}`,
+    );
+  const failures = scored.flatMap(({ id, score: { failures: failed } }) =>
+    failed.map((failure) => `  ${id} / ${failure}`),
+  );
+  return {
+    status,
+    lines: [
+      `${cases.length} cases, revision ${revision}, hard checks ${status}`,
+      ...totals,
+      ...sessions,
+      ...failures,
+    ],
+  };
 }

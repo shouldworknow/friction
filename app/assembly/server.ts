@@ -20,6 +20,31 @@ function accessGuidance(dev: boolean) {
 
 const sourceRegistrations = McpServer.toolkit(sourceTools).pipe(Layer.provide(sourceHandlers));
 
+const listen = Effect.fn(function* <E, R>(
+  routes: Layer.Layer<never, E, R | HttpRouter.HttpRouter>,
+  port: number,
+) {
+  const http = NodeHttpServer.layer(() => createServer(), { host: "127.0.0.1", port });
+  const app = HttpRouter.serve(routes, { disableListenLog: true, disableLogger: true });
+  const running = yield* Layer.build(Layer.provideMerge(app, http)).pipe(
+    Effect.mapError(
+      () => `Cannot start Friction on 127.0.0.1:${port}. Check whether the port is in use.`,
+    ),
+  );
+  const { address } = Context.get(running, HttpServer.HttpServer);
+  return new URL("/api", HttpServer.formatAddress(address));
+});
+
+function publishAddress(credentials: ReturnType<typeof serverCredentials>, url: URL) {
+  return Effect.acquireRelease(
+    Effect.try({
+      try: () => credentials.publish(Number(url.port || 80)),
+      catch: () => "Cannot publish the server address. Check the Friction data directory.",
+    }),
+    (unpublish) => Effect.sync(unpublish),
+  );
+}
+
 export const start = Effect.fn("Friction.start")(function* (
   root: string,
   port: number,
@@ -31,7 +56,7 @@ export const start = Effect.fn("Friction.start")(function* (
   const credentials = serverCredentials(directory, secret);
   const sql = Context.get(database, SqlClient.SqlClient);
   const access = createAccess(credentials);
-  const api = Layer.merge(
+  const routes = Layer.merge(
     yield* cliRoutes({
       acceptRequest: localRequest,
       authenticate: access.authenticateDeveloper,
@@ -46,25 +71,8 @@ export const start = Effect.fn("Friction.start")(function* (
       registrations,
     }),
   );
-  const http = NodeHttpServer.layer(() => createServer(), { host: "127.0.0.1", port });
-  const app = HttpRouter.serve(api, {
-    disableListenLog: true,
-    disableLogger: true,
-  }).pipe(Layer.provideMerge(http));
-  const running = yield* Effect.provide(Layer.build(app), database).pipe(
-    Effect.mapError(
-      () => `Cannot start Friction on 127.0.0.1:${port}. Check whether the port is in use.`,
-    ),
-  );
-  const { address } = Context.get(running, HttpServer.HttpServer);
-  const url = new URL("/api", HttpServer.formatAddress(address));
-  yield* Effect.acquireRelease(
-    Effect.try({
-      try: () => credentials.publish(Number(url.port || 80)),
-      catch: () => "Cannot publish the server address. Check the Friction data directory.",
-    }),
-    (unpublish) => Effect.sync(unpublish),
-  );
+  const url = yield* Effect.provide(listen(routes, port), database);
+  yield* publishAddress(credentials, url);
   return {
     url,
     stopped: Effect.andThen(
