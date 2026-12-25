@@ -1,4 +1,10 @@
-import { mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdtempDisposableSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { expect, test, vi, afterEach } from "vite-plus/test";
@@ -137,4 +143,28 @@ ${fakes.codex.answer.map((line) => `echo '${line}'`).join("\n")}
   expect(readFileSync(join(dir, `${name}-key.json`), "utf8")).toMatch(
     /"timeouts": \[\s+\{\s+"group": 1,\s+"condition": "mcp"/,
   );
+}, 90_000);
+
+test("each trial writes temporary files where no other trial can find them", async () => {
+  using root = mkdtempDisposableSync(join(tmpdir(), "evaluation-"));
+  writeFileSync(
+    join(root.path, "codex"),
+    `#!/bin/sh
+if [ "$1" = "--version" ]; then echo test; exit 0; fi
+test -z "$(/bin/ls -A "$TMPDIR")" || exit 1
+echo "$TMPDIR" > "${root.path}/tmp-$$"
+/bin/cat >/dev/null
+${fakes.codex.answer.map((line) => `echo '${line}'`).join("\n")}
+`,
+    { mode: 0o700 },
+  );
+  vi.stubEnv("PATH", root.path);
+
+  await run(["--case", "nothing-interesting", "--live", "2"], root.path);
+
+  const directories = readdirSync(root.path)
+    .filter((name) => name.startsWith("tmp-"))
+    .map((name) => readFileSync(join(root.path, name), "utf8").trim());
+  expect(new Set(directories).size).toBe(8);
+  expect(directories.filter((directory) => existsSync(directory))).toEqual([]);
 }, 90_000);

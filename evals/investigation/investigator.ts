@@ -84,14 +84,16 @@ export async function investigate(
   using dir = mkdtempDisposableSync(join(tmpdir(), "investigator-"));
   if (condition === "files") exportSources(dir.path, workspace.records);
   const { args, prompt } = request(investigator, condition, question, workspace, dir.path);
-  const { HOME, PATH, TMPDIR } = process.env;
+  // A sandboxed shell can still write temporary files, which a later trial must not find.
+  using scratch = mkdtempDisposableSync(join(tmpdir(), "investigator-tmp-"));
+  const { HOME, PATH } = process.env;
   const started = Date.now();
   const job = execute(investigator.command, args, {
     cwd: dir.path,
     env: {
       HOME,
       PATH,
-      TMPDIR,
+      TMPDIR: scratch.path,
       [investigator.profileVariable]: process.env[investigator.profileVariable],
       [tokenVariable]: usesMcp(condition)
         ? workspace.authorization.slice("Bearer ".length)
