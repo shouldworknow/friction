@@ -1,4 +1,4 @@
-import type { Unit } from "./cases.ts";
+import type { Unit } from "./cases/cases.ts";
 
 // Compare original numeric tokens, even when two IDs round to the same JS number.
 class Numeric {

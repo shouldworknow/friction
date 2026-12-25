@@ -18,7 +18,7 @@
     "verify": "vp run check:static && vp test run --coverage && vp run check:complexity",
     "db:generate": "vp run --filter @friction/app generate-migration",
     "db:types": "vp run --filter @friction/app generate-types",
-    "db:check": "vp test run app/tests/database.test.ts"
+    "db:check": "vp test run app/database/database.test.ts"
   },
   "devDependencies": {
     "@boundaries/config": "catalog:",

@@ -4,7 +4,7 @@ The [regression tests](regression.test.ts) and benchmark run the [session redact
 
 ## Run the regression tests
 
-From the repository root, run `vp test run capabilities/ingestion/testing/redaction-benchmark/regression.test.ts`. These tests also run during `vp run verify`. They check every annotation in the curated cases, seeded variations, [provider probes](providers.ts) and punctuation variants. The [dataset tests](dataset.test.ts) validate annotations and family isolation without sending the holdout to the scanner.
+From the repository root, run `vp test run capabilities/ingestion/testing/redaction-benchmark/regression.test.ts`. These tests also run during `vp run verify`. They check every annotation in the curated cases, seeded variations, [provider probes](cases/providers.ts) and punctuation variants. The [dataset tests](cases/dataset.test.ts) validate annotations and family isolation without sending the holdout to the scanner.
 
 ## Inspect a report
 
@@ -23,19 +23,19 @@ The report gives the redaction and Kingfisher versions, dataset revision and gen
 - With `--check`, a failed hard check sets exit status 1. Without it, a completed report exits with 0.
 - Invalid arguments or scanner failures exit with 2. The scanner must return both possible credential locations and redaction metadata for every unit. Either list may be empty. A missing list is a scanner failure.
 
-These checks measure the annotated examples. Run the [import and persistence tests](../../../../app/tests/codex-import.test.ts) separately with `vp test run app/tests/codex-import.test.ts`.
+These checks measure the annotated examples. Run the [import and persistence tests](../../../../app/tests/imports/codex-import.test.ts) separately with `vp test run app/tests/imports/codex-import.test.ts`.
 
 ## Reserve the holdout
 
-The [previously exercised cases](exercised.ts) retain their original annotations for repeat comparisons. The original seven cases and six later cases are reported separately. The tunnel peering examples moved to the regression suite after a missed pre-shared key. Review missed locations even if hard checks pass.
+The [previously exercised cases](cases/exercised.ts) retain their original annotations for repeat comparisons. The original seven cases and six later cases are reported separately. The tunnel peering examples moved to the regression suite after a missed pre-shared key. Review missed locations even if hard checks pass.
 
 Only run `node capabilities/ingestion/testing/redaction-benchmark/cli.ts --holdout --check` when the implementation is ready for an independent check. Keep reserved inputs, expectations and reports out of tuning. Earlier runs informed fixes for signed URLs, cookie attributes, invitation codes and one-time passcodes.
 
-When a failure guides a fix, move its whole family into [curated cases](curated.ts) and reserve a fresh family. Keep generated variations with their original family.
+When a failure guides a fix, move its whole family into [curated cases](cases/curated.ts) and reserve a fresh family. Keep generated variations with their original family.
 
 ## Add a regression
 
-Reconstruct failures with fictional values. Pair sensitive examples with legitimate identifiers and useful diagnostics. Use [complete interactions](cases.ts) for most cases, snippets for isolated formatting rules and sessions for copies across Records. Use [seeded variations](generate.ts) to exercise differences in escaping, whitespace and MCP block boundaries.
+Reconstruct failures with fictional values. Pair sensitive examples with legitimate identifiers and useful diagnostics. Use [complete interactions](cases/cases.ts) for most cases, snippets for isolated formatting rules and sessions for copies across Records. Use [seeded variations](cases/generate.ts) to exercise differences in escaping, whitespace and MCP block boundaries.
 
 Follow the [redaction policy](../../README.md#masking-policy) when annotating each target.
 

@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vite-plus/test";
 import { plan, runLive } from "./cli.ts";
-import { prepare } from "./review.ts";
+import { prepare } from "./review/review.ts";
 import { readCase, readResult } from "./results.ts";
 
 test("a run makes no model calls unless asked to", () => {

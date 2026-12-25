@@ -1,0 +1,154 @@
+import { randomUUID } from "node:crypto";
+import { beforeAll, expect, test } from "vite-plus/test";
+import { openDatabase } from "../../testing/sources.ts";
+import {
+  createWorkspace,
+  initializeWorkspace,
+  linkWorkspace,
+  listWorkspaces,
+  resolveWorkspace,
+} from "../../testing/workspaces.ts";
+
+let database: Awaited<ReturnType<typeof openDatabase>>;
+
+beforeAll(async () => {
+  database = await openDatabase();
+
+  return () => database[Symbol.asyncDispose]();
+}, 30_000);
+
+const uniqueName = () => `Harbor ${randomUUID()}`;
+const findByName = (name: string) => database.run(resolveWorkspace({ type: "name", name }));
+const findByProject = (projectKey: string) =>
+  database.run(resolveWorkspace({ type: "project", projectKey }));
+
+test("Workspaces are listed by name", async () => {
+  const name = uniqueName();
+  const second = await database.run(createWorkspace(`${name} B`));
+  const first = await database.run(createWorkspace(`${name} A`));
+
+  const workspaces = await database.run(listWorkspaces());
+
+  expect(workspaces.filter((workspace) => workspace.name.startsWith(name))).toEqual([
+    first,
+    second,
+  ]);
+});
+
+test("a project keeps its Workspace, even if it asks for another name", async () => {
+  const project = randomUUID();
+  const original = await database.run(initializeWorkspace(project, uniqueName()));
+
+  expect(await database.run(initializeWorkspace(project, "renamed"))).toEqual(original);
+});
+
+test("two Workspaces can't have the same name", async () => {
+  const name = uniqueName();
+  await database.run(createWorkspace(name));
+
+  await expect(database.run(createWorkspace(name))).rejects.toMatch(/already exists/);
+});
+
+test("names that differ only in case belong to different Workspaces", async () => {
+  const name = uniqueName();
+  const original = await database.run(createWorkspace(name));
+  const lowercase = await database.run(createWorkspace(name.toLowerCase()));
+
+  expect(await findByName(name)).toEqual(original);
+  expect(await findByName(name.toLowerCase())).toEqual(lowercase);
+  await expect(findByName(name.toUpperCase())).rejects.toEqual({
+    kind: "WorkspaceUnknown",
+    name: name.toUpperCase(),
+  });
+});
+
+test("spaces around a name are ignored", async () => {
+  const name = uniqueName();
+
+  const workspace = await database.run(createWorkspace(` ${name} `));
+
+  expect(workspace.name).toBe(name);
+  expect(await findByName(` ${name}`)).toEqual(workspace);
+  await expect(findByName(" Missing ")).rejects.toEqual({
+    kind: "WorkspaceUnknown",
+    name: "Missing",
+  });
+});
+
+test.for([
+  { problem: "only spaces", name: "   " },
+  { problem: "a leading hyphen", name: " -foo" },
+  { problem: "a tab", name: "a\tb" },
+  { problem: "a trailing line break", name: "x\n" },
+  { problem: "an escape sequence", name: "\u001b[0m" },
+  { problem: "129 characters", name: "x".repeat(129) },
+])("a name with $problem is refused", async ({ name }) => {
+  await expect(database.run(createWorkspace(name))).rejects.toMatch(/Workspace name/);
+});
+
+test("an emoji counts as one of the 128 characters in a name", async () => {
+  const name = "🌊".repeat(128);
+
+  expect(await database.run(createWorkspace(name))).toMatchObject({ name });
+});
+
+test("simultaneous initializations of a project create one Workspace", async () => {
+  const project = randomUUID();
+  const name = uniqueName();
+
+  const initialized = await Promise.all(
+    Array.from({ length: 20 }, () => database.run(initializeWorkspace(project, name))),
+  );
+
+  const workspaces = await database.run(listWorkspaces());
+  const created = workspaces.filter((workspace) => workspace.name.startsWith(name));
+  expect(created).toEqual([{ id: created[0]?.id, name }]);
+  expect(new Set(initialized.map(({ id }) => id))).toEqual(new Set([created[0]?.id]));
+});
+
+test("projects that ask for the same name get separate Workspaces", async () => {
+  const name = uniqueName();
+
+  const first = await database.run(initializeWorkspace(randomUUID(), name));
+  const second = await database.run(initializeWorkspace(randomUUID(), name));
+
+  expect([first.name, second.name]).toEqual([name, `${name}-2`]);
+});
+
+test("a long name is shortened to make room for its number", async () => {
+  const name = "🚢".repeat(128);
+  await database.run(initializeWorkspace(randomUUID(), name));
+
+  const second = await database.run(initializeWorkspace(randomUUID(), name));
+
+  expect(second.name).toBe(`${"🚢".repeat(126)}-2`);
+});
+
+test("a project whose name can't be used gets a Workspace called workspace", async () => {
+  const hyphenated = await database.run(initializeWorkspace(randomUUID(), "-draft"));
+  const unnamed = await database.run(initializeWorkspace(randomUUID(), ""));
+
+  expect([hyphenated.name, unnamed.name]).toEqual(["workspace", "workspace-2"]);
+});
+
+test("projects can share a Workspace", async () => {
+  const project = randomUUID();
+  const shared = await database.run(initializeWorkspace(randomUUID(), uniqueName()));
+
+  expect(await database.run(linkWorkspace(project, shared.name))).toEqual(shared);
+
+  expect(await findByProject(project)).toEqual(shared);
+});
+
+test("linking a project to another Workspace leaves other projects where they are", async () => {
+  const project = randomUUID();
+  const teammate = randomUUID();
+  const shared = await database.run(initializeWorkspace(teammate, uniqueName()));
+  await database.run(linkWorkspace(project, shared.name));
+  const other = await database.run(createWorkspace(uniqueName()));
+
+  expect(await database.run(linkWorkspace(project, other.name))).toEqual(other);
+
+  expect(await findByProject(project)).toEqual(other);
+  expect(await findByProject(teammate)).toEqual(shared);
+});

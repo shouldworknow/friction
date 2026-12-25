@@ -6,7 +6,7 @@ import {
   exercisedSuites,
   holdoutSuites,
   inputsFor,
-} from "./suites.ts";
+} from "./cases/suites.ts";
 import { scanSessions } from "./scan.ts";
 import { report } from "./report.ts";
 
