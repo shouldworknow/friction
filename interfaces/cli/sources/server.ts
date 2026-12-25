@@ -50,14 +50,6 @@ export const manageSources = Effect.fn(function* (
 });
 
 // Ten large Records together could exceed the developer client's response limit.
-function sourcePage(rows: Effect.Success<ReturnType<typeof readSourcePage>>) {
-  const [first, ...rest] = rows.map(
-    ({ ref, importerVersion, redactionVersion, position: _position, ...record }) => ({
-      ref,
-      importerVersion,
-      redactionVersion,
-      record,
-    }),
-  );
+function sourcePage([first, ...rest]: Effect.Success<ReturnType<typeof readSourcePage>>) {
   return first && fillPage([first, ...rest], 64 * 1024);
 }

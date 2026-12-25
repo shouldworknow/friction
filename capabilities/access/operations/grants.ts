@@ -3,8 +3,7 @@ import { inWorkspace, readingWorkspace } from "./isolation.ts";
 import { Effect } from "effect";
 import type { AuthorizedWorkspaceId } from "../core/authorized-workspace.ts";
 import type { CredentialNotRemoved, CredentialNotStored } from "../core/errors.ts";
-import type { Grant } from "../core/grant.ts";
-import { findAccess, grantAccess, listAccess, revokeAccess } from "../persistence/grants.ts";
+import { grantAccess, listAccess, matchingGrants, revokeAccess } from "../persistence/grants.ts";
 
 export interface GrantCredentials {
   issue(): { digest: string; save(id: string): Effect.Effect<void, CredentialNotStored> };
@@ -14,12 +13,23 @@ export interface GrantCredentials {
   ): { state: "missing" | "invalid" } | { state: "ready"; digest: string; bearer: string };
 }
 
-const inspectCredential = Effect.fn(function* (credentials: GrantCredentials, grant: Grant) {
-  const credential = credentials.inspect(grant.id);
-  if (credential.state !== "ready") return credential;
-  const saved = yield* findAccess(credential.digest);
-  if (saved?.id !== grant.id) return { state: "invalid" } as const;
-  return credential;
+const inspected = Effect.fn(function* (
+  credentials: GrantCredentials,
+  workspaceId: AuthorizedWorkspaceId,
+  client?: string,
+) {
+  const grants = yield* listAccess(workspaceId, client);
+  const inspections = grants.map((grant) => ({ grant, credential: credentials.inspect(grant.id) }));
+
+  const ready = inspections.flatMap(({ grant, credential }) =>
+    credential.state === "ready" ? [{ id: grant.id, digest: credential.digest }] : [],
+  );
+  const valid = yield* matchingGrants(workspaceId, ready);
+  return inspections.map(({ grant, credential }) =>
+    credential.state === "ready" && !valid.has(grant.id)
+      ? { grant, credential: { state: "invalid" } as const }
+      : { grant, credential },
+  );
 });
 
 function savedGrants(
@@ -27,12 +37,7 @@ function savedGrants(
   workspaceId: AuthorizedWorkspaceId,
   client?: string,
 ) {
-  const inspect = (grant: Grant) =>
-    Effect.map(inspectCredential(credentials, grant), (credential) => ({ grant, credential }));
-  return readingWorkspace(
-    workspaceId,
-    Effect.flatMap(listAccess(workspaceId, client), Effect.forEach(inspect)),
-  );
+  return readingWorkspace(workspaceId, inspected(credentials, workspaceId, client));
 }
 
 export function developerOperations(credentials: GrantCredentials) {
