@@ -16,6 +16,7 @@
     "@friction/workspaces": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",
+    "jsonc-parser": "catalog:",
     "kysely": "catalog:"
   }
 }

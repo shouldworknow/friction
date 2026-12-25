@@ -93,7 +93,7 @@ export const openImportReviews = Effect.fn(function* (timeoutMs: number = 10 * 6
     permission: ImportPermission,
     selection: WorkspaceSelection,
     source: SourceImport,
-    matches: (text: string, feedback: boolean) => Promise<boolean>,
+    matches: (text: string) => Promise<boolean>,
   ) {
     const preview = yield* previewSource(permission, selection, source, matches);
     const { workspace, clients, outcome, added, sourceId, disclosureRefs } = preview;

@@ -1,3 +1,4 @@
+import { truncatedPayload } from "@friction/sources/core";
 import * as Schema from "effect/Schema";
 import { Predicate } from "effect";
 import { cleanText, omitted, redacted } from "../../core/content.ts";
@@ -50,7 +51,7 @@ export function limitedPayload(payloadJson: string, originalBytes: number) {
   const start = prefix(payloadJson);
   if (start === undefined) return { payloadJson };
   return {
-    payloadJson: JSON.stringify({ truncated: true, preview: start }),
+    payloadJson: truncatedPayload(start),
     originalBytes,
     truncated: true as const,
   };
