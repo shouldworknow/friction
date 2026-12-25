@@ -1,65 +1,71 @@
 import { createHash } from "node:crypto";
-import { keep, mask, text, type Scenario } from "./cases.ts";
+import { keep, mask, text, type Scenario, type Unit } from "./cases.ts";
 
-// Reproduce the scanner comparison without storing token literals. These
-// strings test offline pattern recognition only, never provider validation.
-function suffix(id: string, length: number) {
+type Format = { provider: string; prefix: string; length: number; lettersOnly?: boolean };
+
+const formats: Format[] = [
+  { provider: "github", prefix: "ghp_", length: 36 },
+  { provider: "gitlab", prefix: "glpat-", length: 20 },
+  { provider: "npm", prefix: "npm_", length: 36 },
+  { provider: "stripe", prefix: "sk_live_", length: 24 },
+  { provider: "google", prefix: "AIza", length: 35 },
+  { provider: "slack", prefix: "xoxb-123456789012-1234567890123-", length: 24 },
+  { provider: "sendgrid", prefix: "SG.", length: 43 },
+  { provider: "huggingface", prefix: "hf_", length: 34, lettersOnly: true },
+];
+
+type Sentence = { ending: string; variant: string };
+export const providers = probes({ ending: " today.", variant: "" });
+export const punctuation = probes({ ending: ". Retry later.", variant: "-period" });
+
+function probes(sentence: Sentence) {
+  const runs = [0, 1, 2, 3, 4];
+  return runs.flatMap((run) => formats.flatMap((format) => probe(run, format, sentence)));
+}
+
+/** Pairs a made-up credential with a reference that shares its characters but not its prefix. */
+function probe(run: number, format: Format, { ending, variant }: Sentence) {
+  const { provider } = format;
+  const id = `${provider}-${run}${variant}`;
+  const family = `provider-${provider}`;
+  const characters = fictionalCharacters(run, format);
+  const credential = `${prefixOf(run, format)}${characters}`;
+  const reference = `The service returned ref_${characters}${ending}`;
+  return [
+    snippet(
+      id,
+      family,
+      text(
+        `The service returned ${credential}${ending}`,
+        keep("The service returned "),
+        mask(credential),
+        keep(ending),
+      ),
+    ),
+    snippet(`${id}-control`, family, text(reference, keep(reference))),
+  ];
+}
+
+function snippet(id: string, family: string, unit: Unit): Scenario {
+  return { id, family, level: "snippet", units: [unit] };
+}
+
+// SendGrid's credentials have two random parts.
+function prefixOf(run: number, { provider, prefix }: Format) {
+  return provider === "sendgrid" ? `${prefix}${hashCharacters(`sg-prefix${run}`, 22)}.` : prefix;
+}
+
+function fictionalCharacters(run: number, { provider, length, lettersOnly }: Format) {
+  const characters = hashCharacters(`${provider}${run}`, length);
+  if (!lettersOnly) return characters;
+  return characters.replace(/\d/g, (digit) => "abcdefghij".charAt(Number(digit)));
+}
+
+// Deriving these from a hash keeps anything that looks like a real credential out of the repository.
+function hashCharacters(id: string, length: number) {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
   const bytes = createHash("sha512").update(`fictional-probe/${id}`).digest();
   return Array.from(bytes.subarray(0, length), (byte) =>
     alphabet.charAt(byte % alphabet.length),
   ).join("");
 }
-
-function probes(run: number, ending: string, variant: string): Scenario[] {
-  const formats = [
-    ["github", "ghp_", 36],
-    ["gitlab", "glpat-", 20],
-    ["npm", "npm_", 36],
-    ["stripe", "sk_live_", 24],
-    ["google", "AIza", 35],
-    ["slack", "xoxb-123456789012-1234567890123-", 24],
-    ["sendgrid", `SG.${suffix(`sg-prefix${run}`, 22)}.`, 43],
-    ["huggingface", "hf_", 34],
-  ] as const;
-  return formats.flatMap(([provider, prefix, length]) => {
-    const id = `${provider}-${run}`;
-    const raw = suffix(provider + run, length);
-    // Use the letter-only variant from the documented follow-up.
-    const body =
-      provider === "huggingface" ? raw.replace(/\d/g, (c) => "abcdefghij".charAt(Number(c))) : raw;
-    const value = prefix + body;
-    const control = `ref_${body}`;
-    const family = `provider-${provider}`;
-    return [
-      {
-        id: id + variant,
-        family,
-        level: "snippet",
-        units: [
-          text(
-            `The service returned ${value}${ending}`,
-            keep("The service returned "),
-            mask(value),
-            keep(ending),
-          ),
-        ],
-      },
-      {
-        id: `${id}${variant}-control`,
-        family,
-        level: "snippet",
-        units: [
-          text(
-            `The service returned ${control}${ending}`,
-            keep(`The service returned ${control}${ending}`),
-          ),
-        ],
-      },
-    ];
-  });
-}
-
-const runs = [0, 1, 2, 3, 4];
-export const providers = runs.flatMap((run) => probes(run, " today.", ""));
-export const punctuation = runs.flatMap((run) => probes(run, ". Retry later.", "-period"));

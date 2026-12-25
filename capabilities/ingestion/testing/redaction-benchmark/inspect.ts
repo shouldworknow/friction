@@ -20,7 +20,7 @@ function decodeEmbedded(unit: Unit, fields: Map<string, string>) {
   const field = fields.get(format.at ?? "");
   if (!field?.startsWith(format.prefix)) throw new Error("Missing document");
   let value: unknown = field.slice(format.prefix.length);
-  for (let i = 0; i < format.depth; i++) {
+  for (let level = 0; level < format.depth; level++) {
     if (typeof value !== "string") throw new Error("Missing encoded JSON");
     value = parse(value);
   }

@@ -50,48 +50,34 @@ test("each citation displays its own Record, including the response to a tool ca
   expect(html).not.toContain("<question>");
 });
 
-test("shows the result of a cited call and treats generated text as plain text", () => {
-  const analysis = validateAnalysis(
-    {
-      findings: [
-        {
-          title: "<script>alert(1)</script>",
-          claims: [{ statement: "a & b", evidence: ["R4.L12-13"] }],
-        },
-      ],
-    },
-    harbor.records,
+test("a cited call without its response is refused instead of shown as undefined", () => {
+  const records = { call: { tool: "lookup", result: "reply" } };
+  const claim = { statement: "A request was answered.", evidence: ["call"] };
+  const analysis = { findings: [{ title: "Answer", claims: [claim] }] };
+
+  expect(() => renderHarborReport(analysis, { ...harbor, records }, "Test")).toThrow(
+    "Missing Record: reply",
   );
+});
+
+test("the analyst's words are shown as plain text", () => {
+  const claim = { statement: "a & b", evidence: ["R4.PLAN"] };
+  const analysis = { findings: [{ title: "<script>alert(1)</script>", claims: [claim] }] };
+
   const html = renderHarborReport(analysis, harbor, "Test");
+
   expect(html).not.toContain("<script>");
   expect(html).toContain("a &amp; b");
-  expect(html).toContain("Prevent duplicate carrier webhook processing");
 });
 
 test("reports an empty analysis explicitly", () => {
   expect(renderHarborReport({ findings: [] }, harbor, "Test")).toContain("No Findings");
 });
 
-test("resolves citations against the input being reported", () => {
-  const input = {
-    ...harbor,
-    goal: "Review a revised plan",
-    records: { "R4.PLAN": "A revised proposal" },
-  };
-  const analysis = validateAnalysis(
-    {
-      findings: [{ title: "Revision", claims: [{ statement: "Revised", evidence: ["R4.PLAN"] }] }],
-    },
-    input.records,
-  );
-  const html = renderHarborReport(analysis, input, "Test");
-  expect(html).toContain("A revised proposal");
-  expect(html).toContain(input.goal);
-  expect(html).not.toContain("I used the full issue estimates");
-});
-
-test("labels the historical data even for a newly generated report", () => {
+test("a Baseline report states its Goal and labels the historical data, even when newly generated", () => {
   const html = renderHarborReport({ findings: [] }, harbor, "Codex CLI");
+
+  expect(html).toContain(`<p>${harbor.goal}</p>`);
   expect(html).toContain("before Harbor exposed remaining estimates");
 });
 

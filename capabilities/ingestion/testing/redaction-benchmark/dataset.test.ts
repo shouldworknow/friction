@@ -1,65 +1,95 @@
-import { test, expect } from "vite-plus/test";
-import { providers, punctuation } from "./providers.ts";
+import { describe, expect, test } from "vite-plus/test";
+import type { Scenario } from "./cases.ts";
 import { curated } from "./curated.ts";
-import { generate, seed } from "./generate.ts";
 import { exercised, extended } from "./exercised.ts";
+import { generate, seed } from "./generate.ts";
 import { holdout } from "./holdout.ts";
 import { validate } from "./inspect.ts";
+import { providers, punctuation } from "./providers.ts";
 
-test("cases have distinct IDs, isolated holdout families and unambiguous expectations", () => {
-  const visible = [...curated, ...generate(seed), ...providers, ...punctuation];
-  const families = new Set(visible.map((s) => s.family));
-  const previous = [...exercised, ...extended];
-  expect(previous.some((s) => families.has(s.family))).toBe(false);
-  for (const scenario of previous) families.add(scenario.family);
-  expect(holdout.length).toBeGreaterThan(0);
-  expect(holdout.some((s) => families.has(s.family))).toBe(false);
-  const all = [...visible, ...previous, ...holdout];
-  expect(new Set(all.map((s) => s.id)).size).toBe(all.length);
-  for (const scenario of all) {
-    expect(scenario.units.length).toBeGreaterThan(0);
-    for (const unit of scenario.units) validate(unit);
-  }
-  expect(
-    curated.filter((s) => ["interaction", "message"].includes(s.level)).length,
-  ).toBeGreaterThan(curated.length / 2);
+const generated = generate(seed);
+const regressions = [...curated, ...generated, ...providers, ...punctuation];
+const previous = [...exercised, ...extended];
+const all = [...regressions, ...previous, ...holdout];
+
+const targetsOf = ({ units }: Scenario) => units.flatMap(({ checks }) => checks);
+const isClean = (scenario: Scenario) =>
+  targetsOf(scenario).every(({ expect: expected }) => expected === "preserve");
+const isWhole = ({ level }: Scenario) => level === "interaction" || level === "message";
+
+function inFamiliesOf(others: Scenario[], cases: Scenario[]) {
+  const families = new Set(others.map(({ family }) => family));
+  return cases.filter(({ family }) => families.has(family));
+}
+
+test("every case has its own ID", () => {
+  expect(new Set(all.map(({ id }) => id)).size).toBe(all.length);
 });
 
-test("variations are reproducible and include clean examples", () => {
-  const scenarios = generate(seed);
-  expect(new Set(scenarios.map((s) => JSON.stringify(s.units.map((u) => u.input)))).size).toBe(
-    scenarios.length,
-  );
-  expect(scenarios).toEqual(generate(seed));
-  expect(scenarios).not.toEqual(generate(seed + 1));
-  expect(
-    scenarios.some((s) => s.units.every((u) => u.checks.every((t) => t.expect === "preserve"))),
-  ).toBe(true);
-  expect(
-    scenarios.some((s) => s.units.some((u) => u.checks.some((t) => t.expect === "redact"))),
-  ).toBe(true);
+test.for(all)("$id has units with unambiguous targets", ({ units }) => {
+  expect(units).not.toHaveLength(0);
+  for (const unit of units) expect(() => validate(unit)).not.toThrow();
 });
 
-test("provider probes pair each synthetic credential with a clean reference", () => {
-  const secrets = providers.filter((s) =>
-    s.units.some((u) => u.checks.some((c) => c.expect === "redact")),
-  );
-  expect(secrets).toHaveLength(40);
-  expect(providers).toHaveLength(80);
-  expect(new Set(secrets.map((s) => s.family)).size).toBe(8);
+test("previously exercised families stay out of the regression suites", () => {
+  expect(inFamiliesOf(regressions, previous)).toEqual([]);
 });
 
-test("each reserved family pairs sensitive and clean cases with required diagnostics", () => {
-  const families = Map.groupBy(holdout, (scenario) => scenario.family);
-  expect(families.size).toBeGreaterThan(1);
+test("reserved families stay out of every other suite", () => {
+  expect(inFamiliesOf([...regressions, ...previous], holdout)).toEqual([]);
+});
+
+test("most curated cases are whole messages or interactions", () => {
+  expect(curated.filter(isWhole).length).toBeGreaterThan(curated.length / 2);
+});
+
+describe("generated variations", () => {
+  test("the same seed gives the same cases", () => {
+    expect(generate(seed)).toEqual(generated);
+  });
+
+  test("another seed gives other cases", () => {
+    expect(generate(seed + 1)).not.toEqual(generated);
+  });
+
+  test("no two cases have the same input", () => {
+    const inputs = generated.map(({ units }) => JSON.stringify(units.map(({ input }) => input)));
+
+    expect(new Set(inputs).size).toBe(generated.length);
+  });
+
+  test("half of the cases have nothing to mask", () => {
+    expect(generated.filter(isClean)).toHaveLength(generated.length / 2);
+  });
+});
+
+test("each provider's credentials are paired with as many harmless references", () => {
+  const families = Map.groupBy(providers, ({ family }) => family);
+
+  expect(families.size).toBe(8);
   for (const cases of families.values()) {
-    const targets = cases.map((s) => s.units.flatMap((u) => u.checks));
-    expect(targets.some((checks) => checks.some((t) => t.expect !== "preserve"))).toBe(true);
-    expect(targets.some((checks) => checks.every((t) => t.expect === "preserve"))).toBe(true);
-    for (const checks of targets) {
-      const required = checks.filter((t) => t.required);
-      expect(required.length).toBeGreaterThan(0);
-      expect(required.every((t) => t.expect === "preserve")).toBe(true);
-    }
+    expect(cases).toHaveLength(10);
+    expect(cases.filter(isClean)).toHaveLength(5);
   }
+});
+
+const reserved = [...Map.groupBy(holdout, ({ family }) => family)].map(([family, cases]) => ({
+  family,
+  cases,
+}));
+
+test("more than one family is reserved", () => {
+  expect(reserved.length).toBeGreaterThan(1);
+});
+
+test.for(reserved)("the reserved family $family pairs sensitive and clean cases", ({ cases }) => {
+  expect(cases.some(isClean)).toBe(true);
+  expect(cases.every(isClean)).toBe(false);
+});
+
+test.for(holdout)("the reserved case $id requires a diagnostic to be preserved", (scenario) => {
+  const required = targetsOf(scenario).filter((target) => target.required);
+
+  expect(required).not.toHaveLength(0);
+  expect(required.every(({ expect: expected }) => expected === "preserve")).toBe(true);
 });

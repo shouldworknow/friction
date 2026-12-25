@@ -9,14 +9,21 @@ import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
 import { workspaceArgs, workspaceSelection, workspaceRecovery } from "../workspaces/client.ts";
 import { WorkspaceFailure } from "../workspaces/contract.ts";
 
-export function requestImport(settings: CliSettings, body: object, unavailable?: string) {
+export function sendImport(
+  settings: CliSettings,
+  body: object,
+  options: { timeoutMs: number; unavailable?: string | undefined },
+) {
+  return developerRequest(settings, importPath, body, WorkspaceFailure, options).pipe(
+    Effect.mapError((error) => workspaceRecovery(error, settings)),
+  );
+}
+
+function requestImport(settings: CliSettings, request: ImportRequest, unavailable?: string) {
   // Reading and scanning a large session can take longer than a local API query.
-  const timeoutMs =
-    "action" in body && (body.action === "preview" || body.action === "confirm") ? 120_000 : 10_000;
-  return developerRequest(settings, importPath, body, WorkspaceFailure, {
-    timeoutMs,
-    unavailable,
-  }).pipe(Effect.mapError((error) => workspaceRecovery(error, settings)));
+  const scansSession = request.action === "preview" || request.action === "confirm";
+  const timeoutMs = scansSession ? 120_000 : 10_000;
+  return sendImport(settings, request, { timeoutMs, unavailable });
 }
 
 function parse(args: readonly string[], cwd: string) {
