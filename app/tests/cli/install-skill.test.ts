@@ -46,7 +46,7 @@ function openHome() {
   vi.stubEnv("CODEX_HOME", home);
 
   const run = (args: string[], port?: number) =>
-    Effect.runPromise(executeCli(join(root, "postgres"), args, root, port));
+    Effect.runPromise(executeCli(root, args, root, port));
   const setup = (...args: string[]) => run(["setup", "codex", ...args]);
 
   function createOlderBundle() {

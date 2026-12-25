@@ -3,7 +3,6 @@ import { AccessDenied } from "@friction/access/core";
 import { logUnexpected } from "@friction/diagnostics";
 import { ByteSize, Effect, Layer } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
-import { SqlClient } from "effect/sql";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import {
   Headers,
@@ -26,7 +25,6 @@ interface Options {
   denied: string;
   acceptRequest: (request: HttpServerRequest.HttpServerRequest) => boolean;
   authorizedRead: Access["read"];
-  sql: SqlClient.SqlClient;
 }
 
 const maxSessions = 10_000;
@@ -90,18 +88,10 @@ function sessionGuard(acceptRequest: Options["acceptRequest"]) {
   ).layer;
 }
 
-export function mcpRoutes({
-  registrations,
-  name,
-  denied,
-  acceptRequest,
-  authorizedRead,
-  sql,
-}: Options) {
+export function mcpRoutes({ registrations, name, denied, acceptRequest, authorizedRead }: Options) {
   const access = McpServer.middleware<{ provides: WorkspaceRead }>()((effect, { headers }) =>
     Effect.provideService(effect, WorkspaceRead, (action, query) =>
       authorizedRead(headers["authorization"], action, query).pipe(
-        Effect.provideService(SqlClient.SqlClient, sql),
         logUnexpected(
           action,
           (error) => error instanceof AccessDenied || typeof error === "string",

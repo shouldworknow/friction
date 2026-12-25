@@ -7,35 +7,25 @@ import {
   listWorkspaces,
   resolveWorkspace,
 } from "@friction/workspaces";
-import { Effect } from "effect";
-import type { Operation } from "./contract.ts";
+import { Effect, Match } from "effect";
+import type { WorkspacesRequest } from "./contract.ts";
 
-export const manageWorkspaces = Effect.fn(function* (
-  input: Operation,
-  developer: DeveloperPermissions,
-) {
+export function manageWorkspaces(request: WorkspacesRequest, developer: DeveloperPermissions) {
   const resolve = (selection: WorkspaceSelection) =>
     resolveWorkspace(developer.installation("workspaces.resolve"), selection);
-  switch (input.action) {
-    case "list":
-      return yield* listWorkspaces(developer.installation("workspaces.list"));
-    case "create":
-      return yield* createWorkspace(developer.installation("workspaces.create"), input.name);
-    case "initialize":
-      return yield* initializeWorkspace(
-        developer.installation("workspaces.initialize"),
-        input.projectKey,
-        input.name,
-      );
-    case "link": {
-      const { id } = yield* resolve({ type: "name", name: input.name });
-      return yield* linkWorkspace(developer.authorize("workspaces.link", id), input.projectKey);
-    }
-    case "resolve":
-      return yield* resolve({ type: "project", projectKey: input.projectKey });
-    case "select":
-      return yield* resolve({ type: "name", name: input.name });
-    default:
-      throw new Error("Unknown Workspace operation.");
-  }
-});
+
+  return Match.value(request).pipe(
+    Match.discriminatorsExhaustive("action")({
+      list: () => listWorkspaces(developer.installation("workspaces.list")),
+      create: ({ name }) => createWorkspace(developer.installation("workspaces.create"), name),
+      initialize: ({ projectKey, name }) =>
+        initializeWorkspace(developer.installation("workspaces.initialize"), projectKey, name),
+      link: ({ projectKey, name }) =>
+        Effect.flatMap(resolve({ type: "name", name }), ({ id }) =>
+          linkWorkspace(developer.authorize("workspaces.link", id), projectKey),
+        ),
+      resolve: ({ projectKey }) => resolve({ type: "project", projectKey }),
+      select: ({ name }) => resolve({ type: "name", name }),
+    }),
+  );
+}

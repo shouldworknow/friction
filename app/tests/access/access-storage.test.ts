@@ -19,7 +19,7 @@ async function openAccess() {
   const database = setup.use(await openDatabase());
   const directory = setup.use(mkdtempDisposableSync(join(tmpdir(), "friction-access-"))).path;
   const credentials: Credentials = {
-    ...serverCredentials(join(directory, "postgres"), randomBytes(32)),
+    ...serverCredentials(directory, randomBytes(32)),
     verifyDeveloper: () => true,
   };
   const opened = setup.move();

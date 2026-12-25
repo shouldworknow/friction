@@ -38,10 +38,10 @@ function credentialDirectory() {
     database,
     tokenFile,
     outside: join(data.path, "outside"),
-    launch: () => serverCredentials(database, secret),
-    authorization: () => Effect.runSync(developerAuthorization(database, port, false)),
-    prepare: () => Effect.runPromise(prepareDirectory(database, false)),
-    prepareError: () => Effect.runPromise(Effect.flip(prepareDirectory(database, false))),
+    launch: () => serverCredentials(root, secret),
+    authorization: () => Effect.runSync(developerAuthorization(root, port, false)),
+    prepare: () => Effect.runPromise(prepareDirectory(root, false)),
+    prepareError: () => Effect.runPromise(Effect.flip(prepareDirectory(root, false))),
     publishedFiles: () => readdirSync(root).filter((file) => file.startsWith("runtime")),
     [Symbol.dispose]: () => data.remove(),
   };
@@ -158,7 +158,7 @@ test("a new token is readable only by its owner", async () => {
   using data = credentialDirectory();
   renameSync(data.tokenFile, data.outside);
 
-  await Effect.runPromise(createDeveloperCredential(data.database, false));
+  await Effect.runPromise(createDeveloperCredential(data.root, false));
 
   expect(statSync(data.tokenFile).mode & 0o777).toBe(0o600);
 });
@@ -166,7 +166,7 @@ test("a new token is readable only by its owner", async () => {
 test("creating a token never replaces an existing one", async () => {
   using data = credentialDirectory();
 
-  await Effect.runPromise(Effect.flip(createDeveloperCredential(data.database, false)));
+  await Effect.runPromise(Effect.flip(createDeveloperCredential(data.root, false)));
 
   expect(await data.prepare()).toEqual(secret);
 });

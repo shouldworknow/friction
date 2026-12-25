@@ -1,8 +1,8 @@
 import { SourceType } from "@friction/sources/core";
+import { ClientName } from "@friction/access/core";
 import { Effect, Schema } from "effect";
 import { cliCommand, parseOptions, serverCommand, type CliSettings } from "../commands.ts";
 import { lines, sections, text, trustedLines } from "../output.ts";
-import { Client } from "../access/contract.ts";
 import { customHome, unresolvedHome } from "../agent-home.ts";
 import { claude, codex, homePrefix, type CodingAgent } from "./agents.ts";
 import { installSkill } from "./install-skill.ts";
@@ -18,7 +18,7 @@ function parse(args: readonly string[]) {
   const [, name] = parseCommand(positionals);
   return {
     agent: agents[name],
-    client: Schema.decodeUnknownSync(Client)(values.client ?? name),
+    client: Schema.decodeUnknownSync(ClientName)(values.client ?? name),
     install: values["install-skill"],
   };
 }
@@ -81,7 +81,7 @@ export const setupCommand = Effect.fn(function* (
   });
   if (settings.port === 0)
     return yield* Effect.fail(
-      `Set ${settings.dev ? "FRICTION_DEV_PORT" : "FRICTION_PORT"} to the actual port printed by the server, then repeat setup.`,
+      `Set ${settings.variables.port} to the actual port printed by the server, then repeat setup.`,
     );
   const home = yield* Effect.try({
     try: () => customHome(agent.type),

@@ -1,12 +1,11 @@
 import { createAccess } from "@friction/access/assembly";
+import { openSessionImports } from "@friction/ingestion";
 import { sourceTools, sourceHandlers } from "@friction/sources/ai";
 import { McpServer } from "effect/ai";
 import { createServer } from "node:http";
-import { join } from "node:path";
 import { NodeHttpServer } from "@effect/platform-node";
 import { Context, Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
-import { SqlClient } from "effect/sql";
 import { serverCredentials } from "../runtime/local/credentials.ts";
 import { localRequest } from "../runtime/local/request.ts";
 import { openInstallation } from "../runtime/local/installation.ts";
@@ -46,28 +45,26 @@ function publishAddress(credentials: ReturnType<typeof serverCredentials>, url: 
 }
 
 export const start = Effect.fn("Friction.start")(function* (
-  root: string,
+  dataRoot: string,
   port: number,
   dev: boolean = false,
   registrations: Registrations = sourceRegistrations,
 ) {
-  const directory = join(root, "postgres");
-  const { database, secret, stopped } = yield* openInstallation(directory, dev);
-  const credentials = serverCredentials(directory, secret);
-  const sql = Context.get(database, SqlClient.SqlClient);
+  const { database, secret, stopped } = yield* openInstallation(dataRoot, dev);
+  const credentials = serverCredentials(dataRoot, secret);
   const access = createAccess(credentials);
+  const imports = yield* openSessionImports();
   const routes = Layer.merge(
-    yield* cliRoutes({
+    cliRoutes({
       acceptRequest: localRequest,
       authenticate: access.authenticateDeveloper,
-      sql,
+      imports,
     }),
     mcpRoutes({
       name: dev ? "friction_dev" : "friction",
       denied: accessGuidance(dev),
       acceptRequest: localRequest,
       authorizedRead: access.read,
-      sql,
       registrations,
     }),
   );

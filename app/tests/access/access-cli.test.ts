@@ -22,7 +22,7 @@ async function createCredentials(directory: string) {
 async function openApi() {
   await using setup = new AsyncDisposableStack();
   const local = setup.use(mkdtempDisposableSync(join(tmpdir(), "friction-access-")));
-  const directory = join(local.path, "postgres");
+  const directory = local.path;
   const credentials = await createCredentials(directory);
 
   const requests: unknown[] = [];
@@ -172,9 +172,7 @@ test("the helper returns only the authorization header", async () => {
 test("the helper returns empty JSON when the server is offline", async () => {
   using local = mkdtempDisposableSync(join(tmpdir(), "friction-offline-"));
 
-  const output = await Effect.runPromise(
-    executeCli(join(local.path, "postgres"), ["mcp", "headers"]),
-  );
+  const output = await Effect.runPromise(executeCli(local.path, ["mcp", "headers"]));
 
   expect(output).toBe("{}");
 });
@@ -217,7 +215,7 @@ test.for([
   { server: "development", dev: true, command: "dev.ts'" },
 ])("without the $server server, a command only says how to start it", async ({ dev, command }) => {
   using local = mkdtempDisposableSync(join(tmpdir(), "friction-offline-"));
-  const list = executeCli(join(local.path, "postgres"), ["access", "list"], local.path, 4784, dev);
+  const list = executeCli(local.path, ["access", "list"], local.path, 4784, dev);
 
   await expect(Effect.runPromise(list)).rejects.toContain(command);
 

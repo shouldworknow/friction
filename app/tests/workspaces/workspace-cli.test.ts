@@ -64,11 +64,11 @@ async function openProject() {
   const local = setup.use(sandbox());
   const directory = join(local.root, "web");
   mkdirSync(directory);
-  const server = setup.use(await startInProcess(local.database));
+  const server = setup.use(await startInProcess(local.dataRoot));
   const opened = setup.move();
   return {
     run: (...args: string[]) =>
-      Effect.runPromise(executeCli(local.database, args, directory, server.port)),
+      Effect.runPromise(executeCli(local.dataRoot, args, directory, server.port)),
     [Symbol.asyncDispose]: () => opened.disposeAsync(),
   };
 }
@@ -148,7 +148,7 @@ test.for([
   using local = sandbox();
   const args = command.split(" ");
 
-  await expect(Effect.runPromise(executeCli(local.database, args, local.root))).rejects.toContain(
+  await expect(Effect.runPromise(executeCli(local.dataRoot, args, local.root))).rejects.toContain(
     "Usage",
   );
 
@@ -160,9 +160,7 @@ test("a broken Git directory cannot silently become an unrelated directory assoc
   const nested = join(local.root, "web", "nested");
   mkdirSync(nested, { recursive: true });
   writeFileSync(join(local.root, "web", ".git"), "gitdir: ../missing\n");
-  const error = await Effect.runPromise(
-    Effect.flip(executeCli(join(local.home, "postgres"), ["init"], nested)),
-  );
+  const error = await Effect.runPromise(Effect.flip(executeCli(local.home, ["init"], nested)));
   expect(error).toContain("identify the current project");
 });
 
