@@ -32,9 +32,13 @@ test("browsing starts with the Source active most recently", async () => {
 });
 
 test("chosen Sources come in the order given, once each", async () => {
-  const page = await read({ sourceIds: [chat.id, calls.id, chat.id], kinds: ["agent"] });
+  const chatAnswers = [chat.first.answer, chat.second.answer];
 
-  expect(refs(page)).toEqual([chat.first.answer, chat.second.answer, calls.answer]);
+  const chatFirst = await read({ sourceIds: [chat.id, calls.id, chat.id], kinds: ["agent"] });
+  const callsFirst = await read({ sourceIds: [calls.id, chat.id], kinds: ["agent"] });
+
+  expect(refs(chatFirst)).toEqual([...chatAnswers, calls.answer]);
+  expect(refs(callsFirst)).toEqual([calls.answer, ...chatAnswers]);
 });
 
 test("a turn range leaves out other turns", async () => {
