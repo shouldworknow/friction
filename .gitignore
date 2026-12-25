@@ -44,3 +44,4 @@ debug-storybook.log
 
 # Local Investigation trials
 /evals/investigation/output/
+/evals/output/
