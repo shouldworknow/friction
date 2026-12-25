@@ -3,10 +3,17 @@ import { Effect, Schema } from "effect";
 import { serverCommand, type CliSettings } from "./commands.ts";
 import { lines, text } from "./output.ts";
 
+type Message = {
+  port: number;
+  path: string;
+  authorization: string;
+  body: object;
+  timeoutMs: number;
+};
+
 // Never send the developer bearer or Workspace data through an environment proxy.
 // node:http also leaves redirects to the caller. Only accept the local API response.
-function send(settings: CliSettings, path: string, body: object, timeoutMs: number) {
-  const { port } = settings;
+function send({ port, path, authorization, body, timeoutMs }: Message) {
   return new Promise<IncomingMessage>((resolve, reject) => {
     const call = request(
       {
@@ -17,7 +24,7 @@ function send(settings: CliSettings, path: string, body: object, timeoutMs: numb
         agent: false,
         headers: {
           host: `127.0.0.1:${port}`,
-          authorization: settings.authorization(),
+          authorization,
           "content-type": "application/json",
         },
         signal: AbortSignal.timeout(timeoutMs),
@@ -41,8 +48,8 @@ async function readJson(response: IncomingMessage): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-async function post(settings: CliSettings, path: string, body: object, timeoutMs: number) {
-  const response = await send(settings, path, body, timeoutMs);
+async function post(message: Message) {
+  const response = await send(message);
   const { statusCode: status } = response;
   if (status === 200 || status === 400 || status === 500)
     return { status, json: await readJson(response) };
@@ -69,8 +76,13 @@ export const developerRequest = Effect.fn(function* <E>(
     unavailable = unreachable(settings),
   }: { timeoutMs?: number; unavailable?: string | undefined } = {},
 ) {
+  // Nothing was sent yet, so a problem here can't have changed anything.
+  const authorization = yield* settings.authorization;
+  if (authorization === undefined) return yield* Effect.fail(unreachable(settings));
+
+  const { port } = settings;
   const reply = yield* Effect.tryPromise({
-    try: () => post(settings, path, body, timeoutMs),
+    try: () => post({ port, path, authorization, body, timeoutMs }),
     catch: () => unavailable,
   });
   if (reply.status === 200) return reply.json;

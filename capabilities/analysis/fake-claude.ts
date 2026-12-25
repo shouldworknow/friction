@@ -19,7 +19,12 @@ const invocation = Schema.Struct({
   temporaryFiles: Schema.Array(Schema.String),
 });
 
-type Reply = { events: readonly object[]; exitCode?: number; diagnostic?: string };
+type Reply = {
+  events: readonly object[];
+  ignoresPrompt?: boolean;
+  exitCode?: number;
+  diagnostic?: string;
+};
 
 // Exercise the real child process boundary while keeping model calls offline.
 export function installClaude(reply: Reply) {
@@ -34,6 +39,7 @@ export function installClaude(reply: Reply) {
     `#!/usr/bin/env node
 const fs = require("node:fs");
 const reply = JSON.parse(fs.readFileSync(__dirname + "/reply.json", "utf8"));
+if (reply.ignoresPrompt) process.exit(reply.exitCode);
 fs.writeFileSync(__dirname + "/invocation.json", JSON.stringify({
   cwd: process.cwd(),
   files: fs.readdirSync("."),

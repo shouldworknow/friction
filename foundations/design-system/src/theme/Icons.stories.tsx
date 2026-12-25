@@ -68,8 +68,8 @@ function Icons() {
       <section className={foundation.section}>
         <h2 className={foundation.heading}>Friction’s icon</h2>
         <p className={foundation.text}>
-          Sparks thrown from one point, on a mulberry tile. The favicon’s three bolder sparks stay
-          clear below 48px.
+          The two pieces form an F. Pink shows where the wedge catches in the square notch. Below
+          48px, use the favicon with its larger pink details.
         </p>
         <div className={styles.row}>
           {appIcons.map(({ svg, size }) => (

@@ -16,6 +16,7 @@ concurrency:
 
 env:
   # Unchanged components keep the coverage their stories gave them.
+  # Vitest ignores the exclusion unless --coverage comes before it.
   WITHOUT_STORIES: --project=unit --coverage.exclude=foundations/design-system/**
 
 jobs:
@@ -75,8 +76,8 @@ jobs:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
           SCOPE: ${{ steps.change.outputs.stories == 'false' && env.WITHOUT_STORIES || '' }}
         run: >-
-          vp test run --shard="$SHARD" $SCOPE
-          --coverage --no-coverage.thresholds --coverage.reporter=json
+          vp test run --shard="$SHARD" --coverage $SCOPE
+          --no-coverage.thresholds --coverage.reporter=json
           --reporter=default --reporter=github-actions --reporter=blob
 
       - name: Upload test report

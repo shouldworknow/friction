@@ -146,7 +146,7 @@ export const semanticColors = defineSemanticTokens.colors({
   },
   spark: {
     description:
-      "Marks a finding, and nothing else, such as the sparks of Friction's icon. Never an action, a status or text.",
+      "Marks a finding, as in the mismatch between the two pieces of Friction’s icon. Never an action, a status or text.",
     value: { base: "{colors.spark.light}", _dark: "{colors.spark.dark}" },
   },
   choice: {

@@ -1,4 +1,5 @@
 import { accessDenied, WorkspaceRead, type Access } from "@friction/access";
+import { logUnexpected } from "@friction/diagnostics";
 import { ByteSize, Effect, Layer } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import { SqlClient } from "effect/sql";
@@ -100,6 +101,7 @@ export function mcpRoutes({
     Effect.provideService(effect, WorkspaceRead, (action, query) =>
       authorizedRead(headers["authorization"], action, query).pipe(
         Effect.provideService(SqlClient.SqlClient, sql),
+        logUnexpected(action, (error) => error === accessDenied || typeof error === "string"),
         Effect.mapError((error) => {
           if (error === accessDenied) return denied;
           if (typeof error === "string") return error;

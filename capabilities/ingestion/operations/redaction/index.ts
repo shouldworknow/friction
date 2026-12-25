@@ -13,7 +13,8 @@ export function credentialScanner() {
     return (await active).detect(text);
   }
   async function close() {
-    const scanner = await active;
+    // A scanner that couldn't start has nothing to close, and `detect` reported it.
+    const scanner = await active?.catch(() => undefined);
     await scanner?.[Symbol.asyncDispose]();
   }
   return { detect, close };

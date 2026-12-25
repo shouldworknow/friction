@@ -24,10 +24,9 @@ export const openSessionImports = Effect.fn(function* () {
   ) {
     const workspace = yield* resolveWorkspace(resolution, selection);
     const permission = yield* authorizeReview(authorize, workspace.id);
-    const projected = yield* Effect.tryPromise({
-      try: () => prepareImport(formats[type], transcript, scanner.detect),
-      catch: () => "Cannot prepare this session.",
-    }).pipe(Effect.flatMap(Effect.fromResult));
+    const projected = yield* Effect.promise(() =>
+      prepareImport(formats[type], transcript, scanner.detect),
+    ).pipe(Effect.flatMap(Effect.fromResult));
     using disclosure = projected.disclosure;
     const review = yield* reviews.prepare(
       permission,

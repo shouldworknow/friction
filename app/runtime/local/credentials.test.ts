@@ -39,7 +39,7 @@ function credentialDirectory() {
     tokenFile,
     outside: join(data.path, "outside"),
     launch: () => serverCredentials(database, secret),
-    authorization: () => developerAuthorization(database, port, false),
+    authorization: () => Effect.runSync(developerAuthorization(database, port, false)),
     prepare: () => Effect.runPromise(prepareDirectory(database, false)),
     prepareError: () => Effect.runPromise(Effect.flip(prepareDirectory(database, false))),
     publishedFiles: () => readdirSync(root).filter((file) => file.startsWith("runtime")),
@@ -89,7 +89,7 @@ test("a command refuses to read the token from an exposed data directory", () =>
   data.launch().publish(port);
   chmodSync(data.root, 0o755);
 
-  expect(() => data.authorization()).toThrow("private Friction directory");
+  expect(() => data.authorization()).toThrow("private data directory");
 });
 
 test("an exposed database directory is refused", async () => {
@@ -200,7 +200,7 @@ test("a command refuses a server published on another port", () => {
   using data = credentialDirectory();
   data.launch().publish(port + 1);
 
-  expect(() => data.authorization()).toThrow("No matching runtime");
+  expect(data.authorization()).toBeUndefined();
 });
 
 test("a command refuses to choose between two published servers", () => {
@@ -208,7 +208,7 @@ test("a command refuses to choose between two published servers", () => {
   data.launch().publish(port);
   writeFileSync(join(data.root, `runtime.${"a".repeat(64)}`), String(port), { mode: 0o600 });
 
-  expect(() => data.authorization()).toThrow("No matching runtime");
+  expect(data.authorization()).toBeUndefined();
 });
 
 test("a command refuses an exposed runtime file", () => {
@@ -216,7 +216,7 @@ test("a command refuses an exposed runtime file", () => {
   data.launch().publish(port);
   for (const file of data.publishedFiles()) chmodSync(join(data.root, file), 0o644);
 
-  expect(() => data.authorization()).toThrow("private Friction file");
+  expect(data.authorization()).toBeUndefined();
 });
 
 test("publishing a server retires an earlier one that never closed", () => {

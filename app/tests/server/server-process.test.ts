@@ -5,7 +5,7 @@ import { dirname, join } from "node:path";
 import { Effect } from "effect";
 import { assert, expect, test } from "vite-plus/test";
 import { executeCli } from "../../entrypoints/cli.ts";
-import { developerAuthorization } from "../../runtime/local/credentials.ts";
+import { developerHeader } from "../../testing/developer.ts";
 import { sandbox } from "../../testing/sandbox.ts";
 
 const listStatus = async (port: number, authorization: string) => {
@@ -90,7 +90,7 @@ test("a restart keeps the Workspaces and the saved credential, but not what was 
     return {
       workspace: local.ok(local.root, "init"),
       saved: readFileSync(file, "utf8"),
-      sent: developerAuthorization(local.database, server.port, false),
+      sent: developerHeader(local.database, server.port, false),
     };
   }
   const { workspace, saved, sent } = await initBeforeRestart();
@@ -121,8 +121,8 @@ test("installed and development servers reject each other's credentials", async 
   await using dev = await local.serve(true);
   const development = join(local.root, "development", "postgres");
 
-  const fromInstalled = developerAuthorization(local.database, installed.port, false);
-  const fromDevelopment = developerAuthorization(development, dev.port, true);
+  const fromInstalled = developerHeader(local.database, installed.port, false);
+  const fromDevelopment = developerHeader(development, dev.port, true);
 
   expect(await listStatus(dev.port, fromInstalled)).toBe(401);
   expect(await listStatus(installed.port, fromDevelopment)).toBe(401);
