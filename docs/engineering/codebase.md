@@ -18,13 +18,7 @@ Keep repository tooling in `tools/` and infrastructure as code in `infrastructur
 
 Start with one package per capability, and let one capability own each domain concept. Split a package only when dependencies, runtime constraints or build performance justify it.
 
-## Organize a directory
-
-- Keep a test beside the file it tests. Use a package's `tests/` only for behavior that crosses files, such as a CLI command that saves to the database.
-- When a directory covers several subjects, group it by subject, not by kind of file. A change to Sources then finds its CLI, MCP and storage tests in `app/tests/sources/`.
-- Keep helpers that several subjects share in the package's `testing/`.
-
-Split a directory when it mixes subjects, not because it has many files.
+Group files by subject rather than by kind. Keep a test beside the file it tests, and use `tests/` for behavior that spans several files.
 
 ## Capability entry points
 
