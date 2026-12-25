@@ -174,7 +174,7 @@ test("formats issues with rule ids, locations and the verification command", () 
   expect(formatted).toContain(
     "[docs/unlinked-doc] docs/orphan.md: Document is not reachable from README.md or AGENTS.md.",
   );
-  expect(formatted).toContain("Run `vp test run tools/docs.test.ts` to verify fixes.");
+  expect(formatted).toContain("Run `vp test run tools/docs/docs.test.ts` to verify fixes.");
 });
 
 test("follows a reference link and reports the stale heading at its definition", () => {

@@ -40,14 +40,14 @@ export function verifyVitePlusPins(root: string) {
   const vitePlus = catalogPin(root, "vite-plus");
   if (installer !== vitePlus) {
     throw new Error(
-      `[toolchain/vite-plus-pin] setup pins Vite+ ${installer}, but pnpm-workspace.yaml pins vite-plus ${vitePlus}. Update both pins and the installer checksum in setup. Run \`vp exec node tools/verify-setup.ts\`.`,
+      `[toolchain/vite-plus-pin] setup pins Vite+ ${installer}, but pnpm-workspace.yaml pins vite-plus ${vitePlus}. Update both pins and the installer checksum in setup. Run \`vp exec node tools/setup/verify-setup.ts\`.`,
     );
   }
 
   const coverage = catalogPin(root, "@vitest/coverage-v8");
   if (coverage !== vitestVersion) {
     throw new Error(
-      `[toolchain/vitest-coverage-pin] pnpm-workspace.yaml pins @vitest/coverage-v8 ${coverage}, but Vite+ uses Vitest ${vitestVersion}. Update the coverage pin to match Vitest. Run \`vp exec node tools/verify-setup.ts\`.`,
+      `[toolchain/vitest-coverage-pin] pnpm-workspace.yaml pins @vitest/coverage-v8 ${coverage}, but Vite+ uses Vitest ${vitestVersion}. Update the coverage pin to match Vitest. Run \`vp exec node tools/setup/verify-setup.ts\`.`,
     );
   }
 }

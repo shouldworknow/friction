@@ -2,7 +2,7 @@ import { globSync, readFileSync } from "node:fs";
 import { matchesGlob } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { z } from "zod";
-import { restrictedExports, testHelperPatterns } from "../boundaries.config.ts";
+import { restrictedExports, testHelperPatterns } from "../../boundaries.config.ts";
 
 test.each(globSync("{app,capabilities/*,interfaces/*,foundations/*,examples/*}/package.json"))(
   "%s declares its public exports",

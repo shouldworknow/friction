@@ -25,7 +25,7 @@ test("reports the required and active package managers", () => {
 });
 
 test("the active tools satisfy the workspace pins", () => {
-  expect(() => execFileSync(process.execPath, ["tools/verify-setup.ts"])).not.toThrow();
+  expect(() => execFileSync(process.execPath, ["tools/setup/verify-setup.ts"])).not.toThrow();
 });
 
 function checkPins(setup: string, catalog: string) {

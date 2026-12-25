@@ -1,7 +1,7 @@
 #!/bin/sh
 # Exercise the committed revision without developer tools, settings or credentials.
 set -eu
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/../.."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 mkdir "$tmp/home" "$tmp/clean checkout"

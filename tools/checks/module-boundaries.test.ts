@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { assert, expect, test, vi } from "vite-plus/test";
-import project from "../package.json" with { type: "json" };
+import project from "../../package.json" with { type: "json" };
 import { runInWorkspace, verifyWorkspace } from "./testing.ts";
 
 // Let the subprocess report its own timeout first on cold CI workers.
@@ -25,7 +25,10 @@ test("lint rejects cycles through types as well as values", () => {
 
 test("verification rejects a dynamic import with a type-only path back", () => {
   const result = verifyWorkspace({
-    "tools/dynamic-imports.test.ts": readFileSync("tools/dynamic-imports.test.ts", "utf8"),
+    "tools/checks/dynamic-imports.test.ts": readFileSync(
+      "tools/checks/dynamic-imports.test.ts",
+      "utf8",
+    ),
     "capabilities/one/a.ts":
       'export type A = string;\nexport const load = () => import("./b.ts");\n',
     "capabilities/one/b.ts": 'import type { A } from "./a.ts";\nexport const b: A = "";\n',

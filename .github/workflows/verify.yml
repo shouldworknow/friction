@@ -55,7 +55,7 @@ jobs:
 
       - name: Start the browser screenshots come from
         run: |
-          endpoint=$(node tools/reference-browser.ts)
+          endpoint=$(node tools/reference-browser/reference-browser.ts)
           echo "FRICTION_REFERENCE_BROWSER=$endpoint" >> "$GITHUB_ENV"
 
       - name: Run tests

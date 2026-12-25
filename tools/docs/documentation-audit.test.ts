@@ -131,7 +131,7 @@ test("rejects protected paths across commits, including a rename into an allowed
     "AGENTS.md",
     "docs/AGENTS.md",
     "docs/script.ts",
-    "tools/docs.ts",
+    "tools/docs/docs.ts",
   ];
   for (const path of protectedPaths) repo.edit(path);
   repo.commit();
