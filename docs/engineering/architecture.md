@@ -50,3 +50,16 @@ When Friction blocks an Action, tell the agent and let it continue. Record the i
 - **Enforced [merge approval](../decisions/0012-merge-approval.md).** Today GitHub requires a pull request and passing checks, but no approval.
 
 When you build one of these, move it to [what exists today](#what-exists-today).
+
+## Built for today's needs
+
+These choices are enough for what exists today. Change each one when its condition is met, and then remove it from this table.
+
+| Today                                                                                       | Change it when                                              |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| A search across a Workspace reads its Records in the application, without a database index. | Searching a real Workspace takes over a second.             |
+| Analysis and execution don't use Sources' Records or the layers other capabilities have.    | Investigations run in the application.                      |
+| The CLI's server starts the import service.                                                 | Another interface needs to import, such as the web app.     |
+| Sources accepts only Codex sessions, and its import permission is named after them.         | A second type of Source is added.                           |
+| Import previews and the tracking of removed Sources live in the server's memory.            | More than one server shares a database.                     |
+| A malformed tool call from an actor ends the Run.                                           | An actor makes one, or uses a model from a second provider. |
