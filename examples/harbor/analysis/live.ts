@@ -61,7 +61,7 @@ function reviewRun(records: Schema.JsonObject, investigationPrefix: string, numb
 export const liveRecordGuide = [
   "TASK is the planning request. Rn identifies a Run.",
   "INTERFACE shows what Harbor advertised. Where present, REQUEST entries show the settings and tools sent to the model after adaptation.",
-  "TURN parts preserve the order of text and proposed Actions. Match calls to STEP entries by ID.",
+  "TURN parts preserve the order of text and proposed Actions. Match calls to STEP entries by ID. Actions proposed in the same TURN were chosen before any of their STEP results arrived.",
   "A blocked STEP records Friction’s intervention. A STEP with a response shows both Harbor’s reply and the Feedback returned to the actor.",
   "PLAN is the handoff. REF answers FOLLOWUP afterward.",
   "BEFORE and AFTER are independent snapshots hidden from the actor. STATUS describes execution. Check the draft separately for planning success.",
