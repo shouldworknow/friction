@@ -88,14 +88,14 @@ test("a moved file counts at both paths, and only its edited lines count", () =>
 });
 
 const glossary = [{ path: "docs/glossary.md", lines: 1 }];
-const source = [{ path: "app/main.ts", lines: 1 }];
+const source = [{ path: "app/main.ts", lines: 200 }];
 
 test.each([
   {
     name: "a missing decision fails and adds the label",
     changes: glossary,
     body: null,
-    labels: [],
+    labels: [{ name: "bug" }],
     sent: [
       "repo/issues/7/labels --method POST -f labels[]=decision",
       'repo/statuses/abc --method POST -f context=review -f state=failure -f description=Add "Your decision" (domain language)',
@@ -111,17 +111,19 @@ test.each([
     ],
   },
   {
-    name: "a change that no longer needs a decision loses the label",
+    name: "a reviewed change without a decision passes and loses the label",
     changes: source,
     body: "",
-    labels: [{ name: "decision" }],
+    labels: [{ name: "bug" }, { name: "decision" }],
     sent: [
       "repo/issues/7/labels/decision --method DELETE",
       "repo/statuses/abc --method POST -f context=review -f state=success -f description=Nothing is missing",
     ],
   },
 ])("$name", ({ changes, body, labels, sent }) => {
-  const answers = [{ body }, [{ body: null }], labels].map((answer) => JSON.stringify(answer));
+  const answers = [{ body }, [{ body: null }, { body: review }], labels].map((answer) =>
+    JSON.stringify(answer),
+  );
   const requests: string[] = [];
   const request = (...args: string[]) => {
     requests.push(args.join(" "));
