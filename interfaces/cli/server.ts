@@ -10,7 +10,7 @@ import {
   HttpServerResponse as Response,
   HttpIncomingMessage,
 } from "effect/http";
-import { SqlClient } from "effect/sql";
+import { SqlClient, type SqlError } from "effect/sql";
 import { Operation, path, WorkspaceFailure, WorkspacesResponse } from "./workspaces/contract.ts";
 import { manageWorkspaces } from "./workspaces/server.ts";
 import { accessPath, AccessRequest, AccessResponse } from "./access/contract.ts";
@@ -22,16 +22,19 @@ interface Options {
   sql: SqlClient.SqlClient;
 }
 
-interface Route<Input, Output> {
+/** Failures that no developer can act on. Any other failure needs words of its own. */
+type Unexpected = SqlError.SqlError | Schema.SchemaError;
+
+interface Route<Input, Output, Failure> {
   path: `/${string}`;
   request: Schema.ConstraintDecoder<Input>;
   /** What the CLI can read. The compiler holds `handle` to it, and nothing checks it at runtime. */
   response: { Encoded: Output };
-  failure: Schema.ConstraintDecoder<unknown>;
+  failure: Schema.ConstraintDecoder<Failure>;
   handle: (
     input: Input,
     developer: Developer,
-  ) => Effect.Effect<NoInfer<Output>, unknown, SqlClient.SqlClient>;
+  ) => Effect.Effect<NoInfer<Output>, NoInfer<Failure> | Unexpected, SqlClient.SqlClient>;
 }
 
 export const cliRoutes = Effect.fn(function* (options: Options) {
@@ -82,9 +85,9 @@ function readBody<Input>(schema: Schema.ConstraintDecoder<Input>) {
   );
 }
 
-function developerRoute<Input, Output>(
+function developerRoute<Input, Output, Failure>(
   { acceptRequest, authenticate, sql }: Options,
-  { path: endpoint, request: schema, failure, handle }: Route<Input, Output>,
+  { path: endpoint, request: schema, failure, handle }: Route<Input, Output, Failure>,
 ) {
   const isExpected = Schema.is(failure);
 

@@ -1,6 +1,7 @@
 import { readingWorkspace, requireRead, type ReadAuthorization } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect, Match, Schema } from "effect";
+import { InvalidFilter, SourcesUnavailable, UnreadableRecord } from "../core/errors.ts";
 import { fillPage } from "../core/page.ts";
 import { canContinueAt } from "../core/record-content.ts";
 import { present } from "../core/record-page.ts";
@@ -22,15 +23,11 @@ export const readRecords = Effect.fn(function* (
   filter: ReadFilter,
 ) {
   const workspaceId = yield* requireRead(permission, "sources.read");
-  const request = yield* Effect.fromResult(parseRequest(filter));
-
-  return yield* readingWorkspace(workspaceId, readPage(workspaceId, request)).pipe(
-    Effect.mapError((error) =>
-      typeof error === "string"
-        ? error
-        : "Could not read Records. Check the local Friction server and retry.",
-    ),
+  const request = yield* Effect.fromResult(parseRequest(filter)).pipe(
+    Effect.mapError((advice) => new InvalidFilter({ advice })),
   );
+
+  return yield* readingWorkspace(workspaceId, readPage(workspaceId, request));
 });
 
 const readPage = Effect.fn(function* (
@@ -67,9 +64,9 @@ const browse = Effect.fn(function* (
   // Text that could not be a Source ID names no Source.
   const sourceIds = criteria.sourceIds?.filter(Schema.is(SourceId));
   if (sourceIds?.length !== criteria.sourceIds?.length)
-    return yield* Effect.fail(unavailableSources);
+    return yield* Effect.fail(new SourcesUnavailable());
   const available = indexRecords(yield* browsedHeaders(workspaceId, sourceIds), sourceIds);
-  if (!available) return yield* Effect.fail(unavailableSources);
+  if (!available) return yield* Effect.fail(new SourcesUnavailable());
 
   const candidates = available.filter((item) => matches(item, criteria));
   const matching = search ? yield* searchContent(workspaceId, candidates, search) : candidates;
@@ -79,15 +76,12 @@ const browse = Effect.fn(function* (
 const openCitations = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, request: Citing) {
   const { citations, context, contentOffset } = request;
   const available = indexRecords(yield* citedHeaders(workspaceId, citations, context));
-  if (!available) return yield* Effect.fail(unavailableSources);
+  if (!available) return yield* Effect.fail(new SourcesUnavailable());
 
   const selection = inCitedOrder(available, citations, context);
   if (contentOffset) yield* checkContentOffset(workspaceId, selection, contentOffset);
   return selection;
 });
-
-const unavailableSources =
-  "One or more Sources are unavailable. Use list_sources to check the selected Workspace.";
 
 // Batches keep a search from holding all of a large Workspace's content at once.
 const searchContent = Effect.fn(function* (
@@ -121,7 +115,9 @@ const checkContentOffset = Effect.fn(function* (
   const record = yield* contentOf(cited.item, yield* load(workspaceId, [cited.item]));
   if (!canContinueAt(record, contentOffset))
     yield* Effect.fail(
-      "Use a contentOffset within the retained content at a Unicode character boundary.",
+      new InvalidFilter({
+        advice: "Use a contentOffset within the retained content at a Unicode character boundary.",
+      }),
     );
 });
 
@@ -154,5 +150,5 @@ const presentEntry = (
 
 function contentOf({ ref }: Located, contents: Map<string, RedactedRecord>) {
   const record = contents.get(ref);
-  return record ? Effect.succeed(record) : Effect.fail("Could not read the selected Record.");
+  return record ? Effect.succeed(record) : Effect.fail(new UnreadableRecord());
 }

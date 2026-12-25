@@ -2,6 +2,7 @@ import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { randomUUID } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { Effect, Schema, Struct } from "effect";
+import { InvalidSource, UnreadableRecord } from "../core/errors.ts";
 import { recordRef, RedactedRecord, SourceId, SourceImport } from "../core/source.ts";
 import { append, createSource, findSource, savedRecords } from "../persistence/history.ts";
 import { currentAbsence } from "./absence.ts";
@@ -10,7 +11,7 @@ import { exposesCredential, type MatchesCredential } from "./disclosure.ts";
 export function decodeSession(input: SourceImport) {
   return Schema.decodeUnknownEffect(SourceImport)(input, {
     onExcessProperty: "error",
-  }).pipe(Effect.mapError(() => "Invalid redacted Source."));
+  }).pipe(Effect.mapError(() => new InvalidSource()));
 }
 
 type SavedSource = Effect.Success<ReturnType<typeof findSource>>[number];
@@ -76,7 +77,7 @@ const loadRecords = Effect.fn(function* (id: SourceId, start: number, end: numbe
   return yield* Effect.forEach(rows, ({ position, record }) =>
     Schema.decodeUnknownEffect(RedactedRecord)(record).pipe(
       Effect.map((decoded) => ({ position: Number(position), record: decoded })),
-      Effect.mapError(() => "Invalid saved Record."),
+      Effect.mapError(() => new UnreadableRecord()),
     ),
   );
 });
