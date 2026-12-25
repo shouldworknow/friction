@@ -24,15 +24,21 @@ export function Frame({ label, description, error, name, disabled, children }: F
         <Field.Description className={styles.description}>{description}</Field.Description>
       )}
       {children}
-      {error && (
-        <Field.Error match className={styles.error}>
-          <span className={styles.errorIcon}>
-            <Icon icon={CircleAlert} />
-          </span>
-          {error}
-        </Field.Error>
-      )}
+      <FieldError error={error} />
     </Field.Root>
+  );
+}
+
+/** Why a field's value can't be used, within its `Field.Root`. */
+export function FieldError({ error }: { error: string | undefined }) {
+  if (!error) return null;
+  return (
+    <Field.Error match className={styles.error}>
+      <span className={styles.errorIcon}>
+        <Icon icon={CircleAlert} />
+      </span>
+      {error}
+    </Field.Error>
   );
 }
 

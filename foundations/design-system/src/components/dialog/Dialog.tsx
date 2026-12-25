@@ -133,8 +133,9 @@ export function DialogFrame({
   closeDisabled = false,
 }: DialogFrameProps) {
   const popup = useRef<HTMLDivElement>(null);
-  const focus =
-    initialFocus === "control" ? true : initialFocus === "dialog" ? popup : initialFocus;
+  // Base UI's own choice is the first control.
+  const named = { control: true, dialog: popup } as const;
+  const focus = typeof initialFocus === "string" ? named[initialFocus] : initialFocus;
   return (
     <BaseDialog.Portal>
       <BaseDialog.Backdrop className={styles.backdrop} />

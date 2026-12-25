@@ -72,7 +72,7 @@ interface MemberProps {
   node: JsonNode;
   name: string | null;
   depth: number;
-  label?: string;
+  label?: string | undefined;
 }
 
 function Member({ node, name, depth, label }: MemberProps) {
@@ -81,10 +81,21 @@ function Member({ node, name, depth, label }: MemberProps) {
   if (members === null || members.length === 0) {
     return <Leaf name={name}>{written(node)}</Leaf>;
   }
+  return <MembersBranch node={node} members={members} name={name} depth={depth} label={label} />;
+}
+
+interface MembersBranchProps extends MemberProps {
+  members: [string, JsonNode][];
+  tag?: string | undefined;
+}
+
+/** An object or array, which opens to its members. */
+function MembersBranch({ node, members, name, depth, label, tag }: MembersBranchProps) {
   return (
     <Branch
       name={name}
       label={label}
+      tag={tag}
       open={depth < openDepth && members.length <= openMemberLimit}
       preview={previewed(node)}
       count={counted(node.kind, members.length)}
@@ -103,15 +114,13 @@ function StringMember({
   if (embedded !== null) {
     const members = contents(embedded) ?? [];
     return (
-      <Branch
+      <MembersBranch
+        node={embedded}
+        members={members}
         name={name}
+        depth={depth}
         tag="JSON in a string"
-        open={depth < openDepth && members.length <= openMemberLimit}
-        preview={previewed(embedded)}
-        count={counted(embedded.kind, members.length)}
-      >
-        <Members members={members} depth={depth} />
-      </Branch>
+      />
     );
   }
   if (node.value.length <= longStringLength && !node.value.includes("\n")) {
@@ -141,7 +150,7 @@ function Leaf({ name, children }: { name: string | null; children: string }) {
 interface BranchProps {
   name: string | null;
   label?: string | undefined;
-  tag?: string;
+  tag?: string | undefined;
   open: boolean;
   preview: string;
   count: string;
