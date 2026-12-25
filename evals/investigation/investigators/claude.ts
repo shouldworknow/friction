@@ -1,10 +1,14 @@
 import { isolatedSession, sandboxedShell } from "@friction/analysis";
+import { join } from "node:path";
 import { Schema } from "effect";
 import { usesMcp, type Condition } from "../conditions.ts";
 import { readEvents, tokenVariable, type Investigator } from "./investigator.ts";
 import type { Workspace } from "../workspace.ts";
 
 const model = "claude-sonnet-5-6";
+
+// The repository holds reviewer expectations and saved reviews, which a model under test must not read.
+const repository = join(import.meta.dirname, "../../..");
 
 const sharedOptions = [...isolatedSession, "--model", model, "--effort", "low"];
 
@@ -30,7 +34,9 @@ function claudeArguments(condition: Condition, { url }: Workspace, evidenceDir: 
     ...sharedOptions,
     "--tools",
     builtInTools.join(","),
-    ...(condition === "files" ? sandboxedShell(evidenceDir) : []),
+    ...(condition === "files"
+      ? sandboxedShell({ unreadable: repository, unwritable: evidenceDir })
+      : []),
     ...(usesMcp(condition) ? frictionServer(url) : []),
   ];
 }

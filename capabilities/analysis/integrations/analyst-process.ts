@@ -1,4 +1,7 @@
 import { execFile } from "node:child_process";
+import { mkdtempDisposableSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { promisify } from "node:util";
 
 const execute = promisify(execFile);
@@ -22,9 +25,11 @@ function processFailure({ name, product }: Analyst, error: unknown) {
 type Invocation = { args: string[]; cwd: string; env: NodeJS.ProcessEnv; prompt: string };
 
 export async function runAnalystProcess(analyst: Analyst, { args, cwd, env, prompt }: Invocation) {
+  // A read-only session can still write temporary files, which a parallel Analysis must not find.
+  using scratch = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-tmp-"));
   const command = execute(analyst.command, args, {
     cwd,
-    env,
+    env: { ...env, TMPDIR: scratch.path },
     encoding: "utf8",
     timeout: 6 * 60_000,
     killSignal: "SIGKILL",

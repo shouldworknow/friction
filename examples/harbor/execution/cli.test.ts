@@ -145,7 +145,8 @@ test("retries a failed Analysis from the completed Investigation without repeati
 
   const report = await analyzeHarbor(args, dir.path);
 
-  expect(retry.invocation()).toEqual(original);
+  const temporary: unknown = expect.any(String);
+  expect(retry.invocation()).toEqual({ ...original, temporary });
   expect(readFileSync(report, "utf8")).toContain("cycle-14 · 0 issues");
   expect(dirname(dirname(report))).toBe(source);
 

@@ -2,8 +2,8 @@ import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze, findingsRequest } from "./index.ts";
-import { analysisCiting, completed, failedTurns, installCodex } from "./testing.ts";
+import { analyze, findingsRequest } from "../index.ts";
+import { analysisCiting, completed, failedTurns, installCodex } from "../testing.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -31,6 +31,13 @@ test("Codex works in a directory with only the Records and the schema", async ()
 
 test("the working directory is removed after the Analysis", async () => {
   expect(await invokeCodex()).toHaveProperty("workspaceExists", false);
+});
+
+test("Codex writes temporary files where no other session can find them", async () => {
+  const invocation = await invokeCodex();
+
+  expect(invocation).toHaveProperty("temporaryFiles", []);
+  expect(invocation).toHaveProperty("temporary", expect.stringContaining("friction-analysis-tmp-"));
 });
 
 test("Codex can only read files", async () => {
