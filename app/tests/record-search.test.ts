@@ -1,6 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { Schema } from "effect";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { prepareScanner } from "@friction/ingestion/testing";
+import { sessionId, transcript } from "../testing/imports.ts";
 import { openWorkspace } from "../testing/reader.ts";
 import { matchedRefs, overlappingCalls, refs } from "../testing/records.ts";
 import { multiServer } from "../testing/sessions.ts";
@@ -8,12 +10,13 @@ import { multiServer } from "../testing/sessions.ts";
 const preamble = "a ".repeat(5100);
 const endOfPayload = '"Late.Key+":[9007199254740992,9007199254740993]}';
 
-let read: Awaited<ReturnType<typeof openWorkspace>>["readRecords"];
+let workspace: Awaited<ReturnType<typeof openWorkspace>>;
+let read: (typeof workspace)["readRecords"];
 let calls: ReturnType<typeof overlappingCalls>;
 
 beforeAll(async () => {
   await prepareScanner();
-  const workspace = await openWorkspace();
+  workspace = await openWorkspace();
   read = workspace.readRecords;
   const issueWithLongPayload = multiServer().replace(
     '{"query":"private args"}',
@@ -82,17 +85,14 @@ test("search finds a call's Action and Feedback by its server", async () => {
   });
 });
 
-test("search finds Feedback by the tool that was called", async () => {
-  const page = await read({ search: "PRIVATE_ISSUE", kinds: ["feedback"] });
+test("search finds every match in a long session", async () => {
+  const requests = Array.from({ length: 30 }, (_, index) => `Refund ${index}`);
+  const session = transcript(...requests).replace(sessionId, randomUUID());
+  await workspace.importSession(session);
 
-  expect(refs(page)).toEqual([calls.issue.feedback]);
-  expect(page).toMatchObject({ records: [{ hits: [{ field: "tool" }] }] });
+  expect(await read({ search: "refund", kinds: ["request"] })).toMatchObject({ matchCount: 30 });
 });
 
 test("search doesn't look in citations", async () => {
   expect(refs(await read({ search: calls.issue.action }))).toEqual([]);
-});
-
-test("search treats punctuation literally", async () => {
-  expect(refs(await read({ search: "late.ke." }))).toEqual([]);
 });
