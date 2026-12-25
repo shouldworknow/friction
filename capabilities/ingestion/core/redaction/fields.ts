@@ -1,8 +1,15 @@
+export function credentialKind(label: string) {
+  if (isCredential(label)) return "credential";
+  if (/^authentication$/i.test(label)) return "possible-credential";
+  return undefined;
+}
+
 export function isCredential(key: string) {
   const name = key.toLowerCase().replaceAll(/[^a-z0-9]/g, "");
   return (
     /^(auth|jwt|cookies?|credentials?|pwd|bearer|sessionid)$/.test(name) ||
     (name.endsWith("token") && !/(page|continuation)token$/.test(name)) ||
+    /-cookie$/i.test(key) ||
     /(authorization|setcookie|password|passwd|passphrase|apikey|privatekey|presharedkey|secret|secretaccesskey|accesskeyid)$/.test(
       name,
     )
@@ -16,7 +23,7 @@ export type FieldContext = readonly string[];
 export const rootField: FieldContext = [];
 
 export function childField(parent: FieldContext, ...own: string[]): FieldContext {
-  const enclosing = parent.filter(isCredential);
+  const enclosing = parent.filter(credentialKind);
   return [...new Set([...enclosing, ...own.filter(Boolean)])];
 }
 

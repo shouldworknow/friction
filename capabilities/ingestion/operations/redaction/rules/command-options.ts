@@ -1,7 +1,11 @@
 import type { Detection } from "../../../core/redaction/engine.ts";
-import { childField, isCredential, type FieldContext } from "../../../core/redaction/fields.ts";
+import {
+  childField,
+  credentialKind,
+  isCredential,
+  type FieldContext,
+} from "../../../core/redaction/fields.ts";
 import { matchAt } from "../spans.ts";
-import { credentialKind } from "./labels.ts";
 import { valueAt, valueDetections } from "./values.ts";
 
 /** Finds values given as `--password value`. Assignments cover `--password=value`. */

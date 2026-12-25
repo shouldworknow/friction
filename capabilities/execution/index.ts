@@ -1,3 +1,3 @@
 export { RunInterrupted } from "./core/run.ts";
-export { execute, type Interface, type Recorder } from "./execute.ts";
-export { discover } from "./mcp.ts";
+export { execute, reflect, type Interface, type Recorder } from "./operations/execute.ts";
+export { discover } from "./operations/mcp.ts";

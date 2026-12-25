@@ -4,7 +4,7 @@ import { assert, vi } from "vite-plus/test";
 
 export const completed = { type: "turn.completed", usage: { output_tokens: 42 } };
 
-export { answered, installClaude } from "./fake-claude.ts";
+export { answered, installClaude } from "./testing/fake-claude.ts";
 
 type Reply = {
   result?: string;
@@ -43,7 +43,9 @@ fs.appendFileSync(__dirname + "/invocations.jsonl", JSON.stringify({
   records: read("records.json"),
   schema: read(args[args.indexOf("--output-schema") + 1]),
   sandbox: args[args.indexOf("--sandbox") + 1],
-  unrelated: process.env.UNRELATED_TEST_VARIABLE
+  unrelated: process.env.UNRELATED_TEST_VARIABLE,
+  temporary: process.env.TMPDIR,
+  temporaryFiles: fs.readdirSync(process.env.TMPDIR)
 }) + "\\n");
 
 fs.writeFileSync(args[args.indexOf("--output-last-message") + 1], reply.result);

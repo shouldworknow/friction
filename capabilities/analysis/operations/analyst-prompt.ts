@@ -1,4 +1,4 @@
-import type { AnalysisInput } from "./core/analysis.ts";
+import type { AnalysisInput } from "../core/analysis.ts";
 
 export function analystPrompt({ brief, goal, recordGuide, request }: AnalysisInput) {
   const output =
