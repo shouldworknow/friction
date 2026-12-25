@@ -4,6 +4,7 @@ import { expect, waitFor, within } from "storybook/test";
 import { computedStyle, focusedControlStyle, present, settled } from "../testing.ts";
 import { ManyMembers, Strings, ToolResponse } from "./JsonTree.stories.tsx";
 import { JsonTree, shownAtOnce } from "./JsonTree.tsx";
+import { parseJson } from "./parse.ts";
 
 const meta = {
   title: "Patterns/Record/JSON tree",
@@ -33,6 +34,13 @@ const members = (canvasElement: HTMLElement) =>
 export const LabelNamesTheTree: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getByRole("list", { name: "Response" })).toBeVisible();
+  },
+};
+
+export const LabelNamesJsonInAString: Story = {
+  args: { node: present(parseJson(JSON.stringify('{"team": "Platform"}'))) },
+  play: async ({ canvasElement }) => {
+    await expect(present(canvasElement.querySelector("summary"))).toHaveTextContent(/^Response/u);
   },
 };
 

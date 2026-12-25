@@ -1,6 +1,6 @@
 import { globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Plugin } from "vite-plus";
+import { parseSync, type Plugin } from "vite-plus";
 
 import { root } from "./files.ts";
 
@@ -14,13 +14,17 @@ export function modules(sources: { [name: string]: string }): Plugin {
   };
 }
 
-/** A module of every Lucide icon the source draws. */
+function importedIcons(file: string, source: string): string[] {
+  return parseSync(file, source)
+    .module.staticImports.filter(({ moduleRequest }) => moduleRequest.value === "lucide-react")
+    .flatMap(({ entries }) => entries)
+    .flatMap(({ importName, isType }) => (isType || !importName.name ? [] : [importName.name]));
+}
+
+/** A module of every Lucide icon the source draws, beside those only tests do. */
 export function iconModule(): string {
-  const names = globSync("src/**/*.{ts,tsx}", { cwd: root }).flatMap((file) =>
-    [...readFileSync(join(root, file), "utf8").matchAll(/import \{([^}]*)\} from "lucide-react"/gu)]
-      .flatMap(([, imported = ""]) => imported.split(","))
-      .map((name) => name.trim().split(" as ")[0] ?? "")
-      .filter((name) => name !== "" && !name.startsWith("type ")),
-  );
+  const names = globSync("src/**/*.{ts,tsx}", { cwd: root })
+    .filter((file) => !file.endsWith(".behavior.stories.tsx"))
+    .flatMap((file) => importedIcons(file, readFileSync(join(root, file), "utf8")));
   return `export { ${[...new Set(names)].toSorted().join(", ")} } from "lucide-react";`;
 }

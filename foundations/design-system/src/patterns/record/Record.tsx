@@ -94,7 +94,8 @@ export function Record({ label, origin, format = "text", children }: RecordProps
         </span>
         <CopyButton text={children} label={`Copy ${inSentence(label)}`} />
       </figcaption>
-      <div className={styles.content}>
+      {/* Other content starts closed again, as if it had just appeared. */}
+      <div key={children} className={styles.content}>
         {format === "json" ? <Json json={children} label={label} /> : <Text text={children} />}
       </div>
     </figure>

@@ -55,6 +55,8 @@ export const menu = defineStrictSlotRecipe({
       width: "4",
       color: "text.muted",
       "[data-highlighted] > &, [data-destructive] > &": { color: "inherit" },
+      // Labels start at the edge in a menu where nothing leads one.
+      "[data-menu]:not(:has([data-filled])) &": { display: "none" },
     },
     label: { flex: "1", minWidth: "0" },
     shortcut: { display: "flex", marginInlineStart: "4" },

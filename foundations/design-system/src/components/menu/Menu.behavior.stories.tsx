@@ -115,7 +115,6 @@ export const WithoutIconsLabelsStartAtTheEdge: StoryObj = {
   play: async ({ canvas, userEvent }) => {
     const menu = await openMenu({ canvas, userEvent });
 
-    await expect(menu.querySelector(part("menu", "glyph"))).toBeNull();
     await expectLinedUp(menu.querySelectorAll(`${part("menu", "label")}, [role=menuitem]`), 4);
   },
 };
@@ -157,6 +156,26 @@ export const InAFragment: StoryObj = {
     await expect((await item("Copy record")).querySelector("svg")).not.toBeNull();
     await expectLinedUp(menu.querySelectorAll(part("menu", "label")), 2);
   },
+};
+
+const CopyItems = () => (
+  <>
+    <Menu.Item icon={Copy}>Copy record</Menu.Item>
+    <Menu.Item>Copy link</Menu.Item>
+  </>
+);
+
+export const IconInAComponentLinesUpLabelsOutsideIt: StoryObj = {
+  render: () => (
+    <Menu.Root>
+      <Menu.Trigger icon={Ellipsis} label="More actions" />
+      <Menu.Popup>
+        <Menu.Item>Show in its run</Menu.Item>
+        <CopyItems />
+      </Menu.Popup>
+    </Menu.Root>
+  ),
+  play: threeLabelsLineUp,
 };
 
 export const TriggerSaysItOpensAMenu: StoryObj = {

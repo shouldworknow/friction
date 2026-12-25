@@ -1,14 +1,6 @@
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { Check, ChevronDown } from "lucide-react";
-import {
-  Children,
-  type ComponentProps,
-  createContext,
-  Fragment,
-  isValidElement,
-  type ReactNode,
-  use,
-} from "react";
+import type { ComponentProps, ReactNode } from "react";
 
 import { menu } from "../../../styled-system/recipes";
 import { Button, type TriggerProps } from "../button/Button.tsx";
@@ -153,8 +145,8 @@ function Popup({ children }: MenuPopupProps) {
       <BaseMenu.Positioner side="bottom" align="start" sideOffset={4} className={styles.positioner}>
         <BaseMenu.Popup className={styles.popup}>
           <ScrollArea list>
-            <div className={styles.content}>
-              <GlyphColumn value={hasGlyphs(children)}>{children}</GlyphColumn>
+            <div data-menu="" className={styles.content}>
+              {children}
             </div>
           </ScrollArea>
         </BaseMenu.Popup>
@@ -163,26 +155,23 @@ function Popup({ children }: MenuPopupProps) {
   );
 }
 
-const GlyphColumn = createContext(true);
+/** Marks what fills the column of glyphs, which the menu leaves out when nothing does. */
+const filled = { "data-filled": "" };
 
-// Can't see into components that render items, so labels there may not line up.
-function hasGlyphs(children: ReactNode): boolean {
-  return Children.toArray(children).some(
-    (child) =>
-      isValidElement<{ icon?: LucideIcon; children?: ReactNode }>(child) &&
-      (child.props.icon !== undefined ||
-        child.type === CheckboxItem ||
-        child.type === RadioGroup ||
-        ((child.type === Fragment || child.type === Group) && hasGlyphs(child.props.children))),
+function Glyph({ icon }: { icon?: LucideIcon | undefined }) {
+  return (
+    <span className={styles.glyph} {...(icon && filled)}>
+      {icon && <Icon icon={icon} />}
+    </span>
   );
 }
 
-function Glyph({ icon, check }: { icon?: LucideIcon | undefined; check?: ReactNode }) {
-  const columnKept = use(GlyphColumn);
+/** A check that shows once chosen, whose place is kept until then. */
+function CheckGlyph({ children }: { children: ReactNode }) {
   return (
-    (columnKept || icon !== undefined || check !== undefined) && (
-      <span className={styles.glyph}>{check ?? (icon && <Icon icon={icon} />)}</span>
-    )
+    <span className={styles.glyph} {...filled}>
+      {children}
+    </span>
   );
 }
 
@@ -221,11 +210,7 @@ function Group({ label, icon, children }: MenuGroupProps) {
   return (
     <BaseMenu.Group>
       <BaseMenu.GroupLabel className={styles.groupLabel}>
-        {icon && (
-          <span className={styles.glyph}>
-            <Icon icon={icon} />
-          </span>
-        )}
+        {icon && <Glyph icon={icon} />}
         {label}
       </BaseMenu.GroupLabel>
       {children}
@@ -249,13 +234,11 @@ function RadioGroup<Value extends string>({
           disabled={option.disabled}
           className={styles.item}
         >
-          <Glyph
-            check={
-              <BaseMenu.RadioItemIndicator>
-                <Icon icon={Check} />
-              </BaseMenu.RadioItemIndicator>
-            }
-          />
+          <CheckGlyph>
+            <BaseMenu.RadioItemIndicator>
+              <Icon icon={Check} />
+            </BaseMenu.RadioItemIndicator>
+          </CheckGlyph>
           <span className={styles.label}>{option.label}</span>
         </BaseMenu.RadioItem>
       ))}
@@ -271,13 +254,11 @@ function CheckboxItem({ checked, onCheckedChange, children, disabled }: MenuChec
       disabled={disabled}
       className={styles.item}
     >
-      <Glyph
-        check={
-          <BaseMenu.CheckboxItemIndicator>
-            <Icon icon={Check} />
-          </BaseMenu.CheckboxItemIndicator>
-        }
-      />
+      <CheckGlyph>
+        <BaseMenu.CheckboxItemIndicator>
+          <Icon icon={Check} />
+        </BaseMenu.CheckboxItemIndicator>
+      </CheckGlyph>
       <span className={styles.label}>{children}</span>
     </BaseMenu.CheckboxItem>
   );
