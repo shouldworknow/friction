@@ -1,27 +1,12 @@
-import { join } from "node:path";
 import { Schema } from "effect";
+import { isolatedSession, sandboxedShell } from "../claude-code.ts";
 import { usesMcp, type Condition } from "./conditions.ts";
 import { readEvents, tokenVariable, type Investigator } from "./investigator.ts";
 import type { Workspace } from "./workspace.ts";
 
 const model = "claude-sonnet-5-6";
 
-const sharedOptions = [
-  "--print",
-  "--model",
-  model,
-  "--effort",
-  "low",
-  "--restricted",
-  "--strict-mcp-config",
-  "--no-session-persistence",
-  "--disable-slash-commands",
-  "--permission-prompts",
-  "none",
-  "--output-format",
-  "stream-json",
-  "--verbose",
-];
+const sharedOptions = [...isolatedSession, "--model", model, "--effort", "low"];
 
 const searchTools = ["Read", "Grep", "Glob"];
 const frictionTools = ["list_sources", "read_records"] as const;
@@ -37,20 +22,6 @@ function frictionServer(url: string) {
     "--allowed-tools",
     frictionTools.map(mcpName).join(","),
   ];
-}
-
-// The repository holds the reviewer expectations, which an investigator must not read.
-const repository = join(import.meta.dirname, "../..");
-
-function sandboxedShell(evidenceDir: string) {
-  const sandbox = {
-    enabled: true,
-    failIfUnavailable: true,
-    allowUnsandboxedCommands: false,
-    filesystem: { denyRead: [repository], denyWrite: [evidenceDir] },
-  };
-  // Every command may run because the sandbox confines it. Without one, Claude Code refuses to start.
-  return ["--settings", JSON.stringify({ sandbox }), "--allowed-tools", "Bash"];
 }
 
 function claudeArguments(condition: Condition, { url }: Workspace, evidenceDir: string) {

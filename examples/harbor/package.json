@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     "./analysis": "./analysis/harbor.ts",
+    "./live-comparison": "./analysis/live-comparison.ts",
     "./records": "./execution/records.ts",
     "./sample.json": "./analysis/sample.json"
   },
