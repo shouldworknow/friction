@@ -18,7 +18,15 @@ function claimCoverage(groups: string[][], claim: Claim) {
       .join(" + ");
   }
 
+  // A Record belongs to the Run that its ID starts with, such as B.R1.
+  function runs(ids: string[]) {
+    const all = new Set(ids.flatMap((id) => /^\w\.R\d+(?=\.)/.exec(id) ?? []));
+    const reached = [...all].filter((run) => claim.evidence.some((id) => id.startsWith(`${run}.`)));
+    return `${reached.length}/${all.size}`;
+  }
+
   return {
+    runs: groups.map(runs).join(" + "),
     plans: coverage(/\.PLAN$/),
     drafts: coverage(/\.AFTER$/),
     steps: coverage(/\.STEP\d+$/),
