@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { Schema } from "effect";
 import { expect, test } from "vite-plus/test";
 import { claude } from "./claude.ts";
 import { conditions, request } from "./investigator.ts";
@@ -17,12 +20,14 @@ function option(args: string[], name: string) {
 }
 
 test("each condition gets only its own tools and no credential in the command", () => {
-  const calls = conditions.map((condition) => request(claude, condition, "How?", workspace));
+  const calls = conditions.map((condition) =>
+    request(claude, condition, "How?", workspace, "/tmp/evidence"),
+  );
 
   expect(calls.map((c) => option(c.args, "--tools"))).toEqual(["", "Bash,Read,Grep,Glob", "", ""]);
   expect(calls.map((c) => option(c.args, "--allowed-tools"))).toEqual([
     undefined,
-    undefined,
+    "Bash",
     "mcp__friction__list_sources,mcp__friction__read_records",
     "mcp__friction__list_sources,mcp__friction__read_records",
   ]);
@@ -37,6 +42,40 @@ test("each condition gets only its own tools and no credential in the command", 
     expect(option(args, "--permission-prompts")).toBe("none");
     expect(prompt + args.join(" ")).not.toContain("private");
   }
+});
+
+test("only the files condition gets a shell, sandboxed to read the evidence and nothing else", () => {
+  const settings = conditions.map((condition) =>
+    option(request(claude, condition, "How?", workspace, "/tmp/evidence").args, "--settings"),
+  );
+
+  expect(settings.map((value) => value !== undefined)).toEqual([false, true, false, false]);
+  const { sandbox } = Schema.decodeUnknownSync(
+    Schema.fromJsonString(
+      Schema.Struct({
+        sandbox: Schema.Struct({
+          enabled: Schema.Boolean,
+          failIfUnavailable: Schema.Boolean,
+          allowUnsandboxedCommands: Schema.Boolean,
+          filesystem: Schema.Struct({
+            denyRead: Schema.Tuple([Schema.String]),
+            denyWrite: Schema.Array(Schema.String),
+          }),
+        }),
+      }),
+    ),
+  )(settings[1]);
+  expect(sandbox).toMatchObject({
+    enabled: true,
+    failIfUnavailable: true,
+    allowUnsandboxedCommands: false,
+  });
+  expect(sandbox.filesystem.denyWrite).toEqual(["/tmp/evidence"]);
+  // The repository holds the reviewer expectations for every case.
+  expect(import.meta.dirname.startsWith(sandbox.filesystem.denyRead[0])).toBe(true);
+  expect(existsSync(join(sandbox.filesystem.denyRead[0], "evals/investigation/cases.ts"))).toBe(
+    true,
+  );
 });
 
 const use = (id: string, name: string, input: object) => ({
