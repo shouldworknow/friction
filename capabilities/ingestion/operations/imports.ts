@@ -1,12 +1,17 @@
 import type { InstallationAuthorization } from "@friction/access";
 import { resolveWorkspace, type WorkspaceSelection } from "@friction/workspaces";
+import type { SourceType } from "@friction/sources/core";
 import { Effect } from "effect";
-import type { CodexSelection } from "../integrations/codex-selection.ts";
-import { prepareCodexImport } from "./codex/index.ts";
+import type { TranscriptSelection } from "../integrations/transcript-file.ts";
+import { claude } from "./claude/index.ts";
+import { codex } from "./codex/index.ts";
 import { credentialScanner, DisclosureCheck } from "./redaction/index.ts";
 import { authorizeReview, openImportReviews, type AuthorizeImport } from "./reviews.ts";
+import { prepareImport, type SessionFormat } from "./session/index.ts";
 
-export const openCodexImports = Effect.fn(function* () {
+const formats: Record<SourceType, SessionFormat> = { codex, claude };
+
+export const openSessionImports = Effect.fn(function* () {
   const scanner = credentialScanner();
   yield* Effect.addFinalizer(() => Effect.promise(scanner.close));
   const reviews = yield* openImportReviews();
@@ -14,14 +19,15 @@ export const openCodexImports = Effect.fn(function* () {
     resolution: InstallationAuthorization<"workspaces.resolve">,
     authorize: AuthorizeImport,
     selection: WorkspaceSelection,
-    transcript: CodexSelection,
+    type: SourceType,
+    transcript: TranscriptSelection,
   ) {
     const workspace = yield* resolveWorkspace(resolution, selection);
     const permission = yield* authorizeReview(authorize, workspace.id);
     using disclosure = new DisclosureCheck();
     const projected = yield* Effect.tryPromise({
-      try: () => prepareCodexImport(transcript, scanner.detect, disclosure),
-      catch: () => "Cannot prepare this Codex session.",
+      try: () => prepareImport(formats[type], transcript, scanner.detect, disclosure),
+      catch: () => "Cannot prepare this session.",
     }).pipe(Effect.flatMap(Effect.fromResult));
     const review = yield* reviews.prepare(
       permission,
@@ -32,6 +38,7 @@ export const openCodexImports = Effect.fn(function* () {
     const { servers, completedTurns, omittedTurns, pendingTurns, source } = projected;
     return {
       ...review,
+      type: source.type,
       sessionId: source.externalId,
       servers,
       completedTurns,

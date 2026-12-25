@@ -1,9 +1,11 @@
+import { SourceType } from "@friction/sources/core";
 import { resolve } from "node:path";
 import { Effect, Schema } from "effect";
 import { developerRequest } from "../developer-client.ts";
 import { importPath, Summary, Page, Saved, type ImportRequest } from "./contract.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
 import { fields, inline, lines, type Output, sections, text } from "../output.ts";
+import { sessionLabels } from "../session-labels.ts";
 import { recordScreens } from "../record-display.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
 import { workspaceArgs, workspaceSelection, workspaceRecovery } from "../workspaces/client.ts";
@@ -29,12 +31,12 @@ function requestImport(settings: CliSettings, request: ImportRequest, unavailabl
 function parse(args: readonly string[], cwd: string) {
   const { positionals, name } = workspaceArgs(args);
   const [command, kind, target] = positionals;
-  if (command !== "import" || kind !== "codex" || !target || positionals.length !== 3)
-    throw new Error();
+  if (command !== "import" || !target || positionals.length !== 3) throw new Error();
+  const type = Schema.decodeUnknownSync(SourceType)(kind);
   const transcript = Schema.is(Schema.String.check(Schema.isUUID()))(target)
     ? { sessionId: target }
     : { path: resolve(cwd, target) };
-  return { name, transcript };
+  return { name, type, transcript };
 }
 
 type Preview = typeof Summary.Type;
@@ -42,11 +44,19 @@ type Preview = typeof Summary.Type;
 const listed = (values: readonly (string | number)[], none: string) => values.join(", ") || none;
 
 function describe(summary: Preview, settings: CliSettings) {
-  const { workspace, clients, sessionId, servers, completedTurns, omittedTurns, pendingTurns } =
-    summary;
+  const {
+    workspace,
+    clients,
+    type,
+    sessionId,
+    servers,
+    completedTurns,
+    omittedTurns,
+    pendingTurns,
+  } = summary;
   return lines([
     fields({
-      "Codex session": sessionId,
+      [sessionLabels[type]]: sessionId,
       "MCP servers": listed(servers, "None"),
       Turns: `${completedTurns} completed · omitted ${listed(omittedTurns, "none")} · pending ${listed(pendingTurns, "none")}`,
     }),
@@ -196,7 +206,7 @@ export const importCommand = Effect.fn(function* (
   usage: string,
   ask?: Ask,
 ) {
-  const { name, transcript } = yield* Effect.try({
+  const { name, type, transcript } = yield* Effect.try({
     try: () => parse(args, cwd),
     catch: () => usage,
   });
@@ -205,7 +215,7 @@ export const importCommand = Effect.fn(function* (
       "Import requires an interactive terminal. Repeat the original command there with the same Workspace selection, without pipes or redirection.",
     );
   const selection = yield* workspaceSelection(cwd, name);
-  const request: ImportRequest = { action: "preview", selection, transcript };
+  const request: ImportRequest = { action: "preview", type, selection, transcript };
   const data = yield* requestImport(settings, request);
   const summary = yield* Schema.decodeUnknownEffect(Summary)(data);
   const { previewId, sourceId, workspace } = summary;

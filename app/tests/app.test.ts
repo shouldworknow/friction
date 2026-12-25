@@ -79,7 +79,7 @@ test("the development server denies the installed helper and names its own comma
   const guidance = JSON.stringify(result.content);
   expect(guidance).toContain("app/entrypoints/cli.ts");
   expect(guidance).toContain("--dev workspace current");
-  expect(guidance).toContain("--dev access status codex");
+  expect(guidance).toContain("--dev access status <client>");
 });
 
 test.each([

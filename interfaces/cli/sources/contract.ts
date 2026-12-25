@@ -1,4 +1,4 @@
-import { RedactedRecord, SourceId } from "@friction/sources/core";
+import { RedactedRecord, SourceId, SourceType } from "@friction/sources/core";
 import { Schema } from "effect";
 import { WorkspaceSelection, WorkspaceFailure } from "../workspaces/contract.ts";
 
@@ -21,7 +21,7 @@ export type SourcesRequest = typeof SourcesRequest.Encoded;
 
 const source = Schema.Struct({
   id: SourceId,
-  type: Schema.Literal("codex"),
+  type: SourceType,
   externalId: Schema.String.check(Schema.isUUID()),
   startedAt: Schema.NullOr(Schema.String),
   endedAt: Schema.NullOr(Schema.String),

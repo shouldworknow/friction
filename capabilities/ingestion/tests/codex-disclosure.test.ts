@@ -5,8 +5,9 @@ import { join } from "node:path";
 import * as Result from "effect/Result";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { openKingfisher } from "../integrations/kingfisher.ts";
-import { prepareCodexImport } from "../operations/codex/index.ts";
+import { codex } from "../operations/codex/index.ts";
 import { DisclosureCheck } from "../operations/redaction/index.ts";
+import { prepareImport } from "../operations/session/index.ts";
 import { readSession } from "../testing/codex-records.ts";
 import { finish, request, transcript } from "../testing/codex-session.ts";
 
@@ -24,7 +25,7 @@ async function importSession(events: unknown[], disclosure: DisclosureCheck) {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
   const path = join(data.path, "export.jsonl");
   writeFileSync(path, transcript(...events));
-  const prepared = await prepareCodexImport({ type: "file", path }, scanner.detect, disclosure);
+  const prepared = await prepareImport(codex, { type: "file", path }, scanner.detect, disclosure);
   return Result.getOrThrow(prepared).source.records;
 }
 

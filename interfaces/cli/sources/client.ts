@@ -13,6 +13,7 @@ import {
   SourceFailure,
   type SourcesRequest,
 } from "./contract.ts";
+import { sessionLabels } from "../session-labels.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
 import { workspaceArgs, workspaceSelection, workspaceRecovery } from "../workspaces/client.ts";
 
@@ -49,13 +50,13 @@ function parse(args: readonly string[]) {
 }
 
 function describe(source: (typeof Details.Type)["source"]) {
-  const { id, externalId, recordCount, startedAt, endedAt, servers } = source;
+  const { id, type, externalId, recordCount, startedAt, endedAt, servers } = source;
   const times = [...new Set([startedAt, endedAt])].filter((time) => time !== null);
   return lines([
     text`Source ${id} · ${recordCount} ${recordCount === 1 ? "Record" : "Records"}`,
     indent(
       lines([
-        fields({ "Codex session": externalId }),
+        fields({ [sessionLabels[type]]: externalId }),
         times.length > 0 && text`${times.join(" – ")}`,
         servers.length > 0 && fields({ "MCP servers": servers.join(", ") }),
       ]),

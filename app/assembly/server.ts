@@ -15,7 +15,7 @@ import { cliRoutes } from "@friction/cli/server";
 
 function accessGuidance(dev: boolean) {
   const cli = dev ? 'node "$friction_cli" --dev' : 'node "$friction_cli"';
-  return `No authorized Friction Workspace. Ask the developer to set friction_cli to the absolute path of app/entrypoints/cli.ts in the Friction checkout and run ${cli} workspace current and ${cli} access status codex in the project directory. Replace codex with the helper’s --client value if configured. Match the helper’s port, data directory and any --workspace override. Keep helper output private. Reconnect after access changes. Never grant yourself access.`;
+  return `No authorized Friction Workspace. Ask the developer to set friction_cli to the absolute path of app/entrypoints/cli.ts in the Friction checkout and run ${cli} workspace current and ${cli} access status <client> in the project directory, with the helper’s --client value as the client. Match the helper’s port, data directory and any --workspace override. Keep helper output private. Reconnect after access changes. Never grant yourself access.`;
 }
 
 const sourceRegistrations = McpServer.toolkit(sourceTools).pipe(Layer.provide(sourceHandlers));

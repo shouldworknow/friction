@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdtempDisposableSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,12 +8,13 @@ import { executeCli } from "../entrypoints/cli.ts";
 
 beforeEach(() => {
   vi.stubEnv("CODEX_HOME", undefined);
+  vi.stubEnv("CLAUDE_CONFIG_DIR", undefined);
 });
 afterEach(() => vi.unstubAllEnvs());
 
-async function setup({ args = [] as string[], port = 5219, dev = false } = {}) {
+async function setup({ agent = "codex", args = [] as string[], port = 5219, dev = false } = {}) {
   using local = mkdtempDisposableSync(join(tmpdir(), "friction-setup-"));
-  const command = ["setup", "codex", ...args];
+  const command = ["setup", agent, ...args];
   const output = await Effect.runPromise(
     executeCli(join(local.path, "postgres"), command, local.path, port, dev),
   );
@@ -87,4 +89,71 @@ test.for([
   { server: "development", dev: true, setting: "FRICTION_DEV_PORT" },
 ])("setup needs the actual port of the $server server", async ({ dev, setting }) => {
   await expect(setup({ port: 0, dev })).rejects.toContain(`Set ${setting} to the actual port`);
+});
+
+const matching = (pattern: RegExp): unknown => expect.stringMatching(pattern);
+
+/** Runs a printed command with a stand-in for `claude`, and returns the arguments it received. */
+function claudeArguments(output: string) {
+  const command = output.split("\n").find((line) => line.startsWith("  claude ")) ?? "";
+  const script = `claude() { printf '%s\\0' "$@"; }\n${command}`;
+  return execFileSync("sh", ["-c", script], { encoding: "utf8" }).split("\0").slice(0, -1);
+}
+
+test("setup for Claude Code works offline and changes no files", async () => {
+  expect((await setup({ agent: "claude" })).files).toEqual([]);
+  expect((await setup({ agent: "claude", dev: true })).files).toEqual([]);
+});
+
+test("Claude Code gets a server for one project, where the helper can find its Workspace", async () => {
+  const { output } = await setup({ agent: "claude", args: ["--client", "review"] });
+
+  const [entry = "", ...command] = claudeArguments(output).toReversed();
+
+  expect(command.toReversed()).toEqual(["mcp", "add-json", "--scope", "local", "friction"]);
+  expect(JSON.parse(entry)).toEqual({
+    type: "http",
+    url: "http://127.0.0.1:5219/mcp",
+    headersHelper: matching(/^FRICTION_PORT=5219 .* mcp headers --client review$/),
+  });
+  expect(output).toContain("each project");
+  expect(output).toContain("claude mcp remove --scope local friction");
+  expect(output).toMatch(/trust/i);
+});
+
+test("setup for Claude Code continues like it does for Codex, with its own client", async () => {
+  const { output } = await setup({ agent: "claude" });
+
+  expect(output).toMatch(/Restart Claude Code.*\/mcp\b.*workspace current.*access grant claude/s);
+  expect(output).toContain("setup claude --install-skill --client claude");
+  expect(output).not.toMatch(/codex/i);
+});
+
+test("the development server joins a Claude Code session without being saved", async () => {
+  const { output } = await setup({ agent: "claude", port: 5910, dev: true });
+
+  const [option, config = "", ...rest] = claudeArguments(output);
+
+  expect(option).toBe("--mcp-config");
+  expect(rest).toEqual([]);
+  expect(JSON.parse(config)).toEqual({
+    mcpServers: {
+      friction_dev: {
+        type: "http",
+        url: "http://127.0.0.1:5910/mcp",
+        headersHelper: matching(/--dev mcp headers --client claude$/),
+      },
+    },
+  });
+  expect(output).not.toContain("add-json");
+});
+
+test("commands for Claude Code keep a custom configuration directory", async () => {
+  vi.stubEnv("CLAUDE_CONFIG_DIR", "/home/dev/it's here");
+
+  const { output } = await setup({ agent: "claude" });
+
+  const directory = "CLAUDE_CONFIG_DIR='/home/dev/it'\\''s here'";
+  expect(output).toContain(`${directory} claude mcp add-json`);
+  expect(output).toMatch(/CLAUDE_CONFIG_DIR=.* setup claude --install-skill/);
 });

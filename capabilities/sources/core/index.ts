@@ -5,4 +5,5 @@ export {
   RedactedRecord,
   SourceId,
   type SourceImport,
+  SourceType,
 } from "./source.ts";

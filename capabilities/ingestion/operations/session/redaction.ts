@@ -1,12 +1,7 @@
-import type { RedactedRecord, SourceImport } from "@friction/sources/core";
+import type { RedactedRecord } from "@friction/sources/core";
 import { Match, Struct } from "effect";
 import { parseLosslessJson } from "../../core/json.ts";
-import {
-  redactionVersion,
-  redactSession,
-  type Detect,
-  type DisclosureCheck,
-} from "../redaction/index.ts";
+import { redactSession, type Detect, type DisclosureCheck } from "../redaction/index.ts";
 import type { Input } from "../redaction/record-fields.ts";
 import { limitedPayload, message, type CapturedRecord } from "./content.ts";
 
@@ -26,24 +21,7 @@ const fieldKinds = {
 } satisfies Record<Exclude<TextField<CapturedRecord>, "timestamp">, Input["kind"]>;
 type CapturedTexts = { kind: string } & { [Name in keyof typeof fieldKinds]?: string | undefined };
 
-export async function redactCodexRecords(
-  externalId: string,
-  captured: CapturedRecord[],
-  detect: Detect,
-  disclosure?: DisclosureCheck,
-): Promise<SourceImport> {
-  const [first, ...rest] = await maskRecords(captured, detect, disclosure);
-  if (!first) throw new Error("Missing Codex Records");
-  return {
-    type: "codex",
-    externalId,
-    importerVersion: "2",
-    redactionVersion,
-    records: [first, ...rest],
-  };
-}
-
-async function maskRecords(
+export async function maskRecords(
   captured: CapturedRecord[],
   detect: Detect,
   disclosure?: DisclosureCheck,
@@ -52,7 +30,7 @@ async function maskRecords(
   const session = await redactSession(fields, detect, { disclosure });
   const masked = fields.map((field, index) => {
     const result = session.records[index];
-    if (!result) throw new Error("Missing masked field for Codex Record");
+    if (!result) throw new Error("Missing masked field for a Record");
     return { ...field, ...result };
   });
 
@@ -117,6 +95,6 @@ function feedbackPayload(resultJson?: string, errorJson?: string) {
     });
 
   const payloadJson = resultJson ?? errorJson;
-  if (payloadJson === undefined) throw new Error("Missing result or error in Codex Feedback");
+  if (payloadJson === undefined) throw new Error("Missing result or error in Feedback");
   return payloadJson;
 }

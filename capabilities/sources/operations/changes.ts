@@ -12,12 +12,12 @@ import { disclosureError, type MatchesCredential } from "./disclosure.ts";
 const confirmation = Symbol("confirmation");
 const stale = "The Workspace, its access or the Source changed. Preview the import again.";
 
-type ImportPermission = DeveloperAuthorization<"ingestion.importCodex">;
+type ImportPermission = DeveloperAuthorization<"ingestion.importSession">;
 const lockDestination = Effect.fn(function* (
   permission: ImportPermission,
   selection: WorkspaceSelection,
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "ingestion.importCodex");
+  const workspaceId = yield* requireDeveloper(permission, "ingestion.importSession");
   const destination = yield* lockSelectedWorkspace(workspaceId, selection);
   if (!destination) return yield* Effect.fail(stale);
   // The lock confirmed that this is the selected Workspace's own ID.

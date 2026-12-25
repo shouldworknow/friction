@@ -1,11 +1,14 @@
 import * as Schema from "effect/Schema";
-import { actionContent, feedbackContent, messageText } from "./content.ts";
+import { omitted } from "../../core/content.ts";
+import { actionContent, feedbackContent } from "../session/content.ts";
+import { moment, writtenTime, type Moment } from "../session/turn.ts";
 
 const string = Schema.decodeUnknownSync(Schema.String);
 const integer = Schema.decodeUnknownSync(Schema.Int);
 const object = Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown));
 const Name = Schema.Trimmed.check(Schema.isNonEmpty());
 const name = Schema.decodeUnknownSync(Name);
+const blocks = Schema.decodeUnknownSync(Schema.Array(Schema.Unknown));
 type Fields = Record<string, unknown>;
 
 const envelope = Schema.decodeUnknownSync(
@@ -32,8 +35,6 @@ export function openEnvelope(payload: unknown) {
   const { turn_id: turnId, thread_id: threadId } = envelope(fields);
   return { turnId, threadId: threadId?.toLowerCase(), fields };
 }
-
-export type Moment = { line: number; timestamp?: string };
 
 export type TurnEvent =
   | { type: "requested"; at: Moment; text: string }
@@ -109,14 +110,20 @@ function replyPhase(phase: unknown) {
   return phase === "final_answer" ? "final" : "intermediate";
 }
 
-export function moment(line: number, timestamp: string | undefined): Moment {
-  return timestamp === undefined ? { line } : { line, timestamp };
+function messageText(input: unknown) {
+  // Codex text parts are contiguous, including inside words and credentials.
+  const parts: string[] = [];
+  let previousWasText = false;
+  for (const part of blocks(input)) {
+    const block = object(part);
+    const isText = name(block["type"]).toLowerCase() === "text";
+    if (parts.length && !(previousWasText && isText)) parts.push("\n");
+    parts.push(isText ? string(block["text"]) : omitted);
+    previousWasText = isText;
+  }
+  return parts.join("");
 }
 
 function isoTime(milliseconds: unknown) {
   return milliseconds == null ? undefined : new Date(integer(milliseconds)).toISOString();
-}
-
-function writtenTime(timestamp: unknown) {
-  return timestamp == null ? undefined : new Date(string(timestamp)).toISOString();
 }

@@ -21,6 +21,7 @@ export async function openImports() {
     const write = (contents: string) => writeFileSync(path, contents);
     const previewRequest = {
       action: "preview",
+      type: "codex",
       selection: { name: workspace },
       transcript: { path },
     };
@@ -46,7 +47,7 @@ export async function openImports() {
       return confirm();
     }
 
-    async function importInTerminal(answers: string[], ...args: string[]) {
+    async function importFrom(agent: "codex" | "claude", answers: string[], ...args: string[]) {
       const screens: string[] = [];
       const remaining = [...answers];
       const answer = (screen: string) => {
@@ -55,11 +56,20 @@ export async function openImports() {
         if (next === undefined) throw new Error(`Unexpected prompt:\n${screen}`);
         return next;
       };
-      const output = await answering(answer, "import", "codex", path, ...args);
+      const output = await answering(answer, "import", agent, path, ...args);
       return { output, screens };
     }
 
-    return { ...project, write, previewRequest, preview, review, save, importInTerminal };
+    return {
+      ...project,
+      write,
+      previewRequest,
+      preview,
+      review,
+      save,
+      importFrom,
+      importInTerminal: importFrom.bind(undefined, "codex"),
+    };
   }
 
   return { settings, send, createProject, [Symbol.asyncDispose]: () => opened.disposeAsync() };

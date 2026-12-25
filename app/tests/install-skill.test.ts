@@ -15,7 +15,7 @@ import realFs, {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { installSkill } from "@friction/cli/testing";
+import { codex as codexAgent, installSkill } from "@friction/cli/testing";
 import { Effect } from "effect";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { skillBundle as bundle } from "../assembly/cli.ts";
@@ -67,7 +67,7 @@ function openHome() {
     setup,
     install: () => setup("--install-skill"),
     createOlderBundle,
-    installOlder: () => Effect.runPromise(installSkill(createOlderBundle())),
+    installOlder: () => Effect.runPromise(installSkill(codexAgent, createOlderBundle())),
     read: (file: string) => readFileSync(join(installed, file), "utf8"),
     [Symbol.dispose]: () => local[Symbol.dispose](),
   };
@@ -117,8 +117,24 @@ test("installing still prints the instructions for the chosen client", async () 
 });
 
 test("the skill refers to the instructions from setup instead of assuming a client", () => {
-  expect(bundled("SKILL.md")).toContain("setup codex");
-  expect(bundled("SKILL.md")).not.toContain("access status codex");
+  expect(bundled("SKILL.md")).toContain("printed by Friction’s `setup` command");
+  expect(bundled("SKILL.md")).not.toMatch(/codex|claude/i);
+});
+
+test.for([
+  { directory: "custom claude", setting: (root: string) => join(root, "custom claude") },
+  { directory: ".claude", setting: () => undefined },
+])("the skill can be installed for Claude Code, in $directory", async ({ directory, setting }) => {
+  using home = openHome();
+  vi.stubEnv("CLAUDE_CONFIG_DIR", setting(home.root));
+
+  const output = await home.run(["setup", "claude", "--install-skill"]);
+
+  const installed = join(home.root, directory, "skills", name);
+  expect(output).toContain(`Installed the Investigation skill at ${installed}`);
+  expect(output).toContain("/friction-investigate");
+  expect(readFileSync(join(installed, "SKILL.md"), "utf8")).toBe(bundled("SKILL.md"));
+  expect(existsSync(home.home)).toBe(false);
 });
 
 function linkCodexHome({ root, home }: ReturnType<typeof openHome>) {
@@ -305,10 +321,12 @@ test("an update still counts as done if its temporary files can't be removed", a
 test("an incomplete bundle can't damage the installed skill", async () => {
   using codex = openHome();
   const incomplete = codex.createOlderBundle();
-  await Effect.runPromise(installSkill(incomplete));
+  await Effect.runPromise(installSkill(codexAgent, incomplete));
   unlinkSync(join(incomplete, "agents/openai.yaml"));
 
-  await expect(Effect.runPromise(installSkill(incomplete))).rejects.toContain("Could not install");
+  await expect(Effect.runPromise(installSkill(codexAgent, incomplete))).rejects.toContain(
+    "Could not install",
+  );
 
   expect(codex.read("SKILL.md")).toBe("Earlier instructions");
   expect(readdirSync(codex.skills)).toEqual([name]);

@@ -38,7 +38,12 @@ export function importRuntime(root: string, dev = false) {
     const send = (request: object) => requestImport(settings, request);
     const path = join(root, "session.jsonl");
     const preview = () =>
-      send({ action: "preview", selection: { name: "Harbor" }, transcript: { path } });
+      send({
+        action: "preview",
+        type: "codex",
+        selection: { name: "Harbor" },
+        transcript: { path },
+      });
     return { cli, send, preview, path };
   });
 }

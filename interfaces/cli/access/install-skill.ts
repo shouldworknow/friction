@@ -4,15 +4,14 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
-  realpathSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
-import { join, resolve, sep } from "node:path";
+import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Effect } from "effect";
+import { agentHome, type CodingAgent } from "./agents.ts";
 
 const name = "friction-investigate";
 const manifest = ".friction-install.json";
@@ -95,14 +94,14 @@ function publish(bundle: string, target: string, next: string, previous: string)
   return `Updated the Investigation skill at ${target}`;
 }
 
-function install(bundle: string, root: string) {
+function install(agent: CodingAgent, bundle: string, root: string) {
   const target = join(root, name);
   const work = join(root, `.${name}.install`);
   const next = join(work, "next");
   const previous = join(work, "previous");
   if (stat(root)?.isSymbolicLink())
     throw new InstallError(
-      `Cannot install through a symbolic link at ${root}. Choose a Codex home with a regular skills directory.`,
+      `Cannot install through a symbolic link at ${root}. Choose a ${agent.name} home with a regular skills directory.`,
     );
   mkdirSync(root, { recursive: true, mode: 0o700 });
   if (stat(work))
@@ -130,21 +129,10 @@ function install(bundle: string, root: string) {
   return result;
 }
 
-export function codexHome() {
-  const home = process.env["CODEX_HOME"];
-  if (!home) return undefined;
-  // Resolve symlinks before ".." as Codex does, even if the final directory is new.
-  const parts = home.split(sep);
-  const parent = parts.lastIndexOf("..");
-  if (parent < 0) return resolve(home);
-  const existing = realpathSync.native(parts.slice(0, parent + 1).join(sep));
-  return join(existing, ...parts.slice(parent + 1));
-}
-
-export function installSkill(bundle: string, home = codexHome()) {
-  const root = join(home ?? join(homedir(), ".codex"), "skills");
+export function installSkill(agent: CodingAgent, bundle: string, home = agent.home()) {
+  const root = join(home ?? agentHome(agent), "skills");
   return Effect.try({
-    try: () => `${install(bundle, root)}. Restart Codex to use $friction-investigate.`,
+    try: () => `${install(agent, bundle, root)}. ${agent.useSkill}`,
     catch: (error) =>
       error instanceof InstallError
         ? error.message

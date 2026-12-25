@@ -66,7 +66,7 @@ export const importSession = Effect.fn(function* (
   workspace: { id: string; name: string },
   input: SourceImport,
 ) {
-  const permission = developer.authorize("ingestion.importCodex", workspace.id);
+  const permission = developer.authorize("ingestion.importSession", workspace.id);
   const selection = { type: "name", name: workspace.name } as const;
   const preview = yield* previewSource(permission, selection, input, nothingExposed);
   return yield* confirmSource(permission, preview);
@@ -85,7 +85,7 @@ export async function openDatabase() {
 
   async function createWorkspace() {
     const { id, name } = await run(workspaces.createWorkspace(randomUUID()));
-    const authorizeImport = () => developer.authorize("ingestion.importCodex", id);
+    const authorizeImport = () => developer.authorize("ingestion.importSession", id);
 
     return {
       id,

@@ -4,7 +4,6 @@ import { cleanText, omitted } from "../../core/content.ts";
 import { UnreadableLine } from "./unreadable.ts";
 
 const object = Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown));
-const blocks = Schema.decodeUnknownSync(Schema.Array(Schema.Unknown));
 const string = Schema.decodeUnknownSync(Schema.String);
 const status = Schema.decodeUnknownSync(Schema.Literals(["completed", "failed"]));
 const name = Schema.decodeUnknownSync(
@@ -30,20 +29,6 @@ export function message(text: string, originalBytes: number) {
 export function messageContent(input: unknown) {
   const text = string(input);
   return { text: cleanText(text), originalBytes: Buffer.byteLength(text) };
-}
-
-export function messageText(input: unknown) {
-  // Codex text parts are contiguous, including inside words and credentials.
-  const parts: string[] = [];
-  let previousWasText = false;
-  for (const part of blocks(input)) {
-    const block = object(part);
-    const isText = name(block["type"]).toLowerCase() === "text";
-    if (parts.length && !(previousWasText && isText)) parts.push("\n");
-    parts.push(isText ? string(block["text"]) : omitted);
-    previousWasText = isText;
-  }
-  return parts.join("");
 }
 
 export function limitedPayload(payloadJson: string, originalBytes: number) {

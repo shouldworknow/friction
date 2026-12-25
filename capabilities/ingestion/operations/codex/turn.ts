@@ -1,19 +1,17 @@
 import { Match } from "effect";
-import { messageContent, type CapturedRecord } from "./content.ts";
-import { moment, type Moment, type TurnEvent } from "./events.ts";
-import { UnreadableLine } from "./unreadable.ts";
+import { messageContent } from "../session/content.ts";
+import {
+  moment,
+  type Action,
+  type Feedback,
+  type Moment,
+  type SessionTurn,
+  type TurnRecord,
+} from "../session/turn.ts";
+import { UnreadableLine } from "../session/unreadable.ts";
+import type { TurnEvent } from "./events.ts";
 
-export type Action = Extract<CapturedRecord, { kind: "action" }>;
-type Feedback = Omit<Extract<CapturedRecord, { kind: "feedback" }>, "actionPosition"> & {
-  action: Action;
-};
-type TurnRecord = Exclude<CapturedRecord, { kind: "feedback" | "omission" }> | Feedback;
-
-export type Turn = {
-  number: number;
-  line: number;
-  state: "active" | "interrupted" | "complete";
-  records: TurnRecord[];
+export type Turn = SessionTurn & {
   openCalls: Map<string, Moment>;
   compacted: boolean;
   unstatedReply?: { record: TurnRecord; text: string };

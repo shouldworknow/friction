@@ -2,11 +2,8 @@ import { mkdirSync, mkdtempDisposableSync, symlinkSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { expect, test, vi } from "vite-plus/test";
-import {
-  CodexSelectionError,
-  readCodexTranscript,
-  type CodexSelection,
-} from "../integrations/codex-selection.ts";
+import { readCodexTranscript } from "../integrations/codex-selection.ts";
+import { SelectionError, type TranscriptSelection } from "../integrations/transcript-file.ts";
 
 const sessionId = "019ae9bb-c725-73fc-9d79-eab51264b182";
 const rolloutId = "019ae9bb-c725-73fc-9d79-eab51264b183";
@@ -27,7 +24,7 @@ function openCodexHome(files: Record<string, string | Buffer> = {}) {
   return {
     path: directory.path,
     pathTo,
-    read: (selection: CodexSelection) => readCodexTranscript(selection, directory.path),
+    read: (selection: TranscriptSelection) => readCodexTranscript(selection, directory.path),
     readFile: (name: string) =>
       readCodexTranscript({ type: "file", path: pathTo(name) }, directory.path),
     [Symbol.dispose]: () => directory.remove(),
@@ -114,7 +111,7 @@ test.for([
   using home = openCodexHome({ [rollout]: transcript, [name]: transcript });
 
   await expect(home.read(bySession)).rejects.toThrow(
-    new CodexSelectionError("Multiple matching Codex sessions found. Provide a transcript path."),
+    new SelectionError("Multiple matching Codex sessions found. Provide a transcript path."),
   );
 });
 
@@ -151,7 +148,7 @@ test("a missing session is reported without naming the directory", async () => {
   using home = openCodexHome();
 
   await expect(home.read(bySession)).rejects.toThrow(
-    new CodexSelectionError("No matching Codex session found. Provide a transcript path."),
+    new SelectionError("No matching Codex session found. Provide a transcript path."),
   );
 });
 
@@ -159,7 +156,7 @@ test("a sessions directory that can't be searched is reported without naming it"
   using home = openCodexHome({ sessions: "a file instead of a directory" });
 
   await expect(home.read(bySession)).rejects.toThrow(
-    new CodexSelectionError("Cannot search Codex sessions. Provide a transcript path."),
+    new SelectionError("Cannot search Codex sessions. Provide a transcript path."),
   );
 });
 

@@ -1,4 +1,4 @@
-import { RedactedRecord } from "@friction/sources/core";
+import { RedactedRecord, SourceType } from "@friction/sources/core";
 import { Schema } from "effect";
 import { WorkspaceSelection } from "../workspaces/contract.ts";
 
@@ -8,6 +8,7 @@ const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 export const ImportRequest = Schema.Union([
   Schema.Struct({
     action: Schema.Literal("preview"),
+    type: SourceType,
     selection: WorkspaceSelection,
     transcript: Schema.Union([
       Schema.Struct({ type: Schema.tagDefaultOmit("session"), sessionId: uuid }),
@@ -24,6 +25,7 @@ export type ImportRequest = typeof ImportRequest.Encoded;
 export const Summary = Schema.Struct({
   workspace: Schema.String,
   clients: Schema.Array(Schema.String),
+  type: SourceType,
   sessionId: uuid,
   servers: Schema.Array(Schema.String),
   completedTurns: count,
