@@ -46,7 +46,10 @@ export function requestSources(settings: CliSettings, body: SourcesRequest, unav
 
 export const sourcesUsage: Usage = [
   ["sources list [--workspace <name>]", "List imported Sources"],
-  ["sources show <source-id|record-ref> [--workspace <name>]", "Inspect a Source or one Record"],
+  [
+    "sources show <source-id|record-ref> [R<position>...] [--workspace <name>]",
+    "Inspect a Source or cited Records",
+  ],
   ["sources remove <source-id> [--workspace <name>]", "Remove a Source and its Records"],
 ];
 
@@ -66,6 +69,26 @@ function sourceOrRecord(given: string) {
   );
 }
 
+// analyze cites the Records of one Source on a line: a whole ref, then the other positions.
+function samePosition(given: string) {
+  const position = Number(/^R([1-9]\d*)$/.exec(given)?.[1]);
+  if (Number.isSafeInteger(position)) return position;
+  throw new UsageError(
+    `Invalid position "${given}". After a Record ref, add R<position> for another Record of the same Source.`,
+  );
+}
+
+function sourceOrRecords(command: string, given: string, more: readonly string[]) {
+  const { id, position } = sourceOrRecord(given);
+  if (position !== undefined)
+    return { id, positions: [...new Set([position, ...more.map(samePosition)])] };
+  if (more[0] !== undefined)
+    throw new UsageError(
+      `Unexpected argument "${more[0]}" for ${command}. Name the first Record whole, as <source-id>.R<position>.`,
+    );
+  return { id, positions: undefined };
+}
+
 function parse(args: readonly string[]) {
   const { name, positionals } = workspaceArgs(args);
   const [, given, id, ...extra] = positionals;
@@ -75,11 +98,12 @@ function parse(args: readonly string[]) {
     noMore(command, positionals.slice(2));
     return { name, action } as const;
   }
+  if (action === "show") {
+    const first = required(command, id, "a Source ID or Record ref");
+    return { name, action, ...sourceOrRecords(command, first, extra) } as const;
+  }
   noMore(command, extra);
-  if (action === "remove")
-    return { name, action, id: sourceId(required(command, id, "a Source ID")) } as const;
-  const target = sourceOrRecord(required(command, id, "a Source ID or Record ref"));
-  return { name, action, ...target } as const;
+  return { name, action, id: sourceId(required(command, id, "a Source ID")) } as const;
 }
 
 function describe(source: (typeof Details.Type)["source"]) {
@@ -192,6 +216,34 @@ const remove = Effect.fn(function* (
   return text`Removed ${id} and ${recordCount} Records from Workspace ${details.workspace}.`;
 });
 
+const show = Effect.fn(function* (
+  settings: CliSettings,
+  target: Parameters<typeof readPage>[1],
+  cited: readonly number[] | undefined,
+  details: typeof Details.Type,
+  prompt: Ask | undefined,
+) {
+  const { recordCount } = details.source;
+  const absent = cited?.find((position) => position > recordCount);
+  if (absent !== undefined)
+    return yield* Effect.fail(lines([text`Record R${absent} not found.`, heading(details)]));
+
+  const readRange: ReadPage = (next) => readPage(settings, target, next);
+  // Cited Records can lie anywhere in the Source. Read as a page, they share screens like the rest.
+  const readCited = (positions: readonly number[]): ReadPage =>
+    Effect.fn(function* ({ position: first }) {
+      const page = positions.slice(first - 1, first - 1 + 10);
+      const records = yield* Effect.forEach(page, (position) =>
+        readRange({ position, through: position }),
+      );
+      return records.flat();
+    });
+  const read = cited ? readCited(cited) : readRange;
+  const range = { position: 1, through: cited?.length ?? recordCount };
+  if (!prompt) return yield* printRecords(read, details, range);
+  return yield* browseRecords(read, details, range, prompt);
+});
+
 export const sourcesCommand = Effect.fn(function* (
   settings: CliSettings,
   cwd: string,
@@ -212,15 +264,6 @@ export const sourcesCommand = Effect.fn(function* (
   const details = yield* readResponse(Details, result);
   const prompt = ask ?? (interactiveTerminal() ? terminal : undefined);
   if (command.action === "remove") return yield* remove(settings, selection, details, prompt);
-  const { position } = command;
-  if (position !== undefined && position > details.source.recordCount)
-    return yield* Effect.fail(lines([text`Record R${position} not found.`, heading(details)]));
-
-  const range =
-    position === undefined
-      ? { position: 1, through: details.source.recordCount }
-      : { position, through: position };
-  const read: ReadPage = (next) => readPage(settings, { selection, id: command.id }, next);
-  if (!prompt) return yield* printRecords(read, details, range);
-  return yield* browseRecords(read, details, range, prompt);
+  const target = { selection, id: command.id };
+  return yield* show(settings, target, command.positions, details, prompt);
 });

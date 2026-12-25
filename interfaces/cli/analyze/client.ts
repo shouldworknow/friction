@@ -124,8 +124,8 @@ function display(settings: CliSettings, analysis: Analysis) {
     heading,
     ...findings.map(finding),
     lines([
-      text`Open a cited Record with`,
-      text`  ${cliCommand(settings)} sources show <source-id>.R<position> --workspace=${shellQuote(workspace)}`,
+      text`Open the Records that a line cites with`,
+      text`  ${cliCommand(settings)} sources show <source-id>.R<position> [R<position>...] --workspace=${shellQuote(workspace)}`,
     ]),
   ]);
 }

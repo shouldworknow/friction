@@ -113,11 +113,23 @@ test("analyze shows each Finding with its Claims and the Records they cite", asy
     "   The agent answered without a tool.",
     `     ${plain}.R2`,
     "",
-    "Open a cited Record with",
+    "Open the Records that a line cites with",
   ]);
   expect(shown.at(-1)).toMatch(
-    /cli\.ts' --dev sources show <source-id>\.R<position> --workspace='[\w-]+'$/,
+    /cli\.ts' --dev sources show <source-id>\.R<position> \[R<position>\.\.\.\] --workspace='[\w-]+'$/,
   );
+});
+
+test("a line of citations opens its Records as it is printed", async () => {
+  const { analyze, cli, calls } = await projectWithSessions();
+  const claim = { statement: "It failed.", evidence: [`${calls}.R10`, `${calls}.R4`] };
+  using _ = codexAnswering(finding("A failed plan", claim));
+  const cited = `${calls}.R4 R10`;
+  expect(await analyze("--codex")).toContain(`\n     ${cited}\n`);
+
+  const opened = await cli("sources", "show", ...cited.split(" "));
+
+  expect(opened.match(/^src_\S+\.R\d+/gm)).toEqual([`${calls}.R4`, `${calls}.R10`]);
 });
 
 test("the analyst gets every Record of the Workspace under the ref that cites it", async () => {

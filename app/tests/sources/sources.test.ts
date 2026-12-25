@@ -148,6 +148,52 @@ test("showing a citation prints only that Record", async () => {
   expect(shown).not.toMatch(/Look up tickets|private args|\.R[46]/);
 });
 
+// analyze prints the Records a Claim cites as one line per Source: a whole ref, then positions.
+test("positions after a citation show those Records of the same Source too", async () => {
+  const { cli, importSession } = await createProject();
+  const id = await importSession(sessionWithTools());
+
+  const shown = await cli("sources", "show", `${id}.R5`, "R1", "R8", "R5");
+
+  expect(shown.match(/^src_\S+\.R\d+/gm)).toEqual([`${id}.R5`, `${id}.R1`, `${id}.R8`]);
+  expect(shown).toContain("User  Look up tickets");
+  expect(shown).toContain("Feedback for R2");
+});
+
+test("a position past the end of the Source is named, and no Record is shown", async () => {
+  const { cli, importSession } = await createProject();
+  const id = await importSession(transcript("First"));
+
+  const shown = cli("sources", "show", `${id}.R1`, "R3");
+
+  await expect(shown).rejects.toMatch(/^Record R3 not found\./);
+  await expect(shown).rejects.not.toContain("User  First");
+});
+
+test("cited Records share screens in a terminal, like the Records of a whole Source", async () => {
+  const { answering, importSession } = await createProject();
+  const long = "x".repeat(3000);
+  const id = await importSession(transcript("One", long, long));
+  const offered: string[] = [];
+
+  const lastScreen = await answering(
+    (prompt) => {
+      offered.push(prompt);
+      return "n";
+    },
+    "sources",
+    "show",
+    `${id}.R1`,
+    "R3",
+    "R5",
+  );
+
+  expect(offered).toHaveLength(1);
+  expect(offered[0]).toMatch(/\.R1 .*\.R3 /s);
+  expect(lastScreen).toContain(`${id}.R5`);
+  expect(`${offered[0]}${lastScreen}`).not.toMatch(/\.R[246]/);
+});
+
 test("a large Record gets a page of its own, and the rest still follow", async () => {
   const { cli, importSession, workspace } = await createProject();
   const id = await importSession(transcript("x".repeat(70 * 1024), "Last"));
@@ -361,6 +407,10 @@ test.for([
   `sources show ${sourceId}.R9007199254740993`,
   `sources show ${sourceId}.R2suffix`,
   "sources show src_123",
+  `sources show ${sourceId} R2`,
+  `sources show ${sourceId}.R1 2`,
+  `sources show ${sourceId}.R1 R0`,
+  `sources show ${sourceId}.R1 ${sourceId}.R2`,
   `sources remove ${sourceId}.R1`,
   `sources remove ${sessionId}`,
   `sources remove codex-${sessionId}`,
