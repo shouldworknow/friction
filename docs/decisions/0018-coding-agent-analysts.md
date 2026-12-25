@@ -8,7 +8,7 @@
 
 ## Decision
 
-Let the analyst in [`@friction/analysis`](../../capabilities/analysis/analysts.ts) delegate its loop to Codex CLI or Claude Code. Codex stays the default. Friction prepares the same inputs, limits execution, validates the result and renders the report for both. Nothing else may do this.
+Let the analyst in [`@friction/analysis`](../../capabilities/analysis/operations/analysts.ts) delegate its loop to Codex CLI or Claude Code. Codex stays the default. Friction prepares the same inputs, limits execution, validates the result and renders the report for both. Nothing else may do this.
 
 ## Consequences
 

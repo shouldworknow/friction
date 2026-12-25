@@ -2,8 +2,8 @@ import { existsSync, mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze, analysts, findingsRequest } from "./index.ts";
-import { answered, installClaude } from "./testing.ts";
+import { analyze, analysts, findingsRequest } from "../index.ts";
+import { answered, installClaude } from "../testing.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -61,7 +61,7 @@ test("Claude Code can't read this repository, which holds earlier Analyses", asy
   const { option } = await invokeClaude();
 
   expect(JSON.parse(option("--settings"))).toMatchObject({
-    sandbox: { filesystem: { denyRead: [join(import.meta.dirname, "../..")] } },
+    sandbox: { filesystem: { denyRead: [join(import.meta.dirname, "../../..")] } },
   });
 });
 

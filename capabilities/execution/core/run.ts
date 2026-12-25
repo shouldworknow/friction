@@ -1,18 +1,24 @@
+import * as Result from "effect/Result";
+
 export type Action = { readonly id: string; readonly name: string; readonly params: unknown };
 
-export type ActionResult =
-  | {
-      readonly state: "responded";
-      readonly response: unknown;
-      readonly feedback: string;
-      readonly isError: boolean;
-    }
-  | {
-      readonly state: "blocked";
-      readonly reason: "unknown-tool" | "permission";
-      readonly intervention: string;
-      readonly isError: true;
-    };
+/** What the system returned to the Actor. */
+export type Response = {
+  readonly state: "responded";
+  readonly response: unknown;
+  readonly feedback: string;
+  readonly isError: boolean;
+};
+
+/** An Action that Friction stopped before it reached the system. */
+export type Blocked = {
+  readonly state: "blocked";
+  readonly reason: "unknown-tool" | "permission" | "invalid-arguments";
+  readonly intervention: string;
+  readonly isError: true;
+};
+
+export type ActionResult = Response | Blocked;
 
 export type Step = Action & ({ readonly state: "attempted" } | ActionResult);
 
@@ -32,7 +38,6 @@ type Usage = { readonly input: number | undefined; readonly output: number | und
 
 export type Scenario = {
   readonly task: string;
-  readonly followup: string;
   readonly limits: Tokens & { readonly turns: number };
 };
 
@@ -42,15 +47,18 @@ type TurnOutcome =
   | { readonly kind: "handoff"; readonly text: string }
   | { readonly kind: "incomplete" };
 
-export function remainingTokens(budget: Tokens, usage: Usage): Tokens | RunInterrupted {
+export function remainingTokens(
+  budget: Tokens,
+  usage: Usage,
+): Result.Result<Tokens, RunInterrupted> {
   if (usage.input === undefined || usage.output === undefined) {
-    return new RunInterrupted("usage-unavailable");
+    return Result.fail(new RunInterrupted("usage-unavailable"));
   }
 
   const input = budget.input - usage.input;
   const output = budget.output - usage.output;
-  if (input <= 0 || output <= 0) return new RunInterrupted("token-limit");
-  return { input, output };
+  if (input <= 0 || output <= 0) return Result.fail(new RunInterrupted("token-limit"));
+  return Result.succeed({ input, output });
 }
 
 export function interpretTurn(turn: Turn): TurnOutcome {

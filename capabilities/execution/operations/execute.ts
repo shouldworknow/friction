@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 import { LanguageModel, Prompt, Tool, Toolkit, type Response } from "effect/ai";
 import {
   RunInterrupted,
@@ -6,13 +6,15 @@ import {
   remainingTokens,
   type Action,
   type ActionResult,
+  type Blocked,
   type MessagePart,
   type Reflection,
+  type Response as SystemResponse,
   type Scenario,
   type Step,
   type Tokens,
   type Turn,
-} from "./core/run.ts";
+} from "../core/run.ts";
 
 export type Interface = {
   instructions: string;
@@ -21,7 +23,10 @@ export type Interface = {
     description?: string | undefined;
     inputSchema: Record<string, unknown>;
   }[];
-  perform: (action: Action) => Effect.Effect<ActionResult, RunInterrupted>;
+  perform: (
+    tool: string,
+    params: Schema.JsonObject,
+  ) => Effect.Effect<SystemResponse, RunInterrupted>;
 };
 
 export type Recorder = {
@@ -49,8 +54,31 @@ function tokens(usage: Response.Usage) {
   return { input: usage.inputTokens.total, output: usage.outputTokens.total };
 }
 
+function block(reason: Blocked["reason"], intervention: string): Effect.Effect<Blocked> {
+  return Effect.succeed({ state: "blocked", reason, intervention, isError: true });
+}
+
+type Permit = (tool: string) => boolean;
+
+function perform(
+  system: Interface,
+  permits: Permit,
+  { name, params }: Action,
+): Effect.Effect<ActionResult, RunInterrupted> {
+  if (!system.tools.some((tool) => tool.name === name))
+    return block("unknown-tool", "Friction blocked this action.");
+  if (!permits(name)) return block("permission", "Friction blocked this action.");
+  if (!Schema.is(Schema.JsonObject)(params))
+    return block(
+      "invalid-arguments",
+      "Friction blocked this action. Its arguments must be a JSON object.",
+    );
+  return system.perform(name, params);
+}
+
 function performActions(
   system: Interface,
+  permits: Permit,
   actions: readonly Action[],
   previous: number,
   record: Recorder,
@@ -60,7 +88,7 @@ function performActions(
     for (const action of actions) {
       const number = previous + results.length + 1;
       record.step(number, { ...action, state: "attempted" });
-      const result = yield* system.perform(action);
+      const result = yield* perform(system, permits, action);
       record.step(number, { ...action, ...result });
 
       results.push(
@@ -77,22 +105,25 @@ function performActions(
   });
 }
 
-function reflect(history: Prompt.Prompt, followup: string, budget: Tokens, record: Recorder) {
+type HandedOff = { readonly history: Prompt.Prompt; readonly budget: Tokens };
+
+/** Asks the Actor a question about the Run that it has just handed off. */
+export function reflect({ history, budget }: HandedOff, question: string, record: Recorder) {
   return Effect.gen(function* () {
-    const prompt = Prompt.concat(history, Prompt.make(followup));
+    const prompt = Prompt.concat(history, Prompt.make(question));
     const reply = yield* LanguageModel.generateText({ prompt });
     const usage = tokens(reply.usage);
     record.reflection({ text: reply.text, finish: reply.finishReason, usage });
 
-    const remaining = remainingTokens(budget, usage);
-    if (remaining instanceof RunInterrupted) return yield* Effect.fail(remaining);
+    yield* Effect.fromResult(remainingTokens(budget, usage));
     if (reply.finishReason !== "stop" || !reply.text.trim())
       return yield* Effect.fail(new RunInterrupted("incomplete-reflection"));
     return reply.text;
   });
 }
 
-export function execute(scenario: Scenario, system: Interface, record: Recorder) {
+/** Lets the Actor work on the task until it hands off, within the limits. */
+export function execute(scenario: Scenario, system: Interface, record: Recorder, permits: Permit) {
   return Effect.gen(function* () {
     const tools = system.tools.map(({ name, description, inputSchema }) =>
       Tool.dynamic(name, { description, parameters: inputSchema }),
@@ -119,9 +150,7 @@ export function execute(scenario: Scenario, system: Interface, record: Recorder)
       };
       record.turn(number, turn);
 
-      const remaining = remainingTokens(budget, turn.usage);
-      if (remaining instanceof RunInterrupted) return yield* Effect.fail(remaining);
-      budget = remaining;
+      budget = yield* Effect.fromResult(remainingTokens(budget, turn.usage));
 
       prompt = Prompt.concat(prompt, Prompt.fromResponseParts(reply.content));
       const next = interpretTurn(turn);
@@ -129,10 +158,10 @@ export function execute(scenario: Scenario, system: Interface, record: Recorder)
         return yield* Effect.fail(new RunInterrupted("incomplete-turn"));
       if (next.kind === "handoff") {
         record.handoff(next.text);
-        return yield* reflect(prompt, scenario.followup, budget, record);
+        return { history: prompt, budget };
       }
 
-      const results = yield* performActions(system, next.actions, steps, record);
+      const results = yield* performActions(system, permits, next.actions, steps, record);
       steps += results.length;
       prompt = Prompt.concat(prompt, Prompt.make([{ role: "tool", content: results }]));
     }

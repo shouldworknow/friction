@@ -2,7 +2,7 @@ import { cookieHeader } from "../../../core/redaction/cookies.ts";
 import type { Detection } from "../../../core/redaction/engine.ts";
 import { matchAt, type Kind } from "../spans.ts";
 import { authorization } from "./authorization.ts";
-import { credentialLabels, isAuthorization, isCookie, isResponseCookie } from "./labels.ts";
+import { credentialLabels, isAuthorization, isCookieHeader, isResponseCookie } from "./labels.ts";
 import { valueAt, valueDetections, type Value, type ValuePosition } from "./values.ts";
 
 export function* assignments(text: string, remaining: string): Generator<Detection> {
@@ -14,7 +14,7 @@ export function* assignments(text: string, remaining: string): Generator<Detecti
     if (isAuthorization(label)) yield* authorization(position);
     if (isHeader && isAuthorization(label)) continue;
 
-    if (isHeader && isCookie(label))
+    if (isHeader && isCookieHeader(label))
       yield* cookieHeader(position.text, start, isResponseCookie(label));
 
     const value = assignedValue(position);

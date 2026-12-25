@@ -54,7 +54,8 @@ function cookieValues(field: string, response: boolean, offset: number) {
   const pairs = /(^|[;,])\s*[\w!#$%&'*+.^|~-]+[ \t]*=[ \t]*(?:"([^"\r\n;]*)"|([^\s,;"']+))/dg;
   for (const pair of field.matchAll(pairs)) {
     const isResponseAttribute = response && pair[1] === ";";
-    if (isResponseAttribute) continue;
+    // A list of cookies can come from a response too.
+    if (isResponseAttribute || isAttribute(pair[0].replace(/^[;,]/, "").trim())) continue;
 
     const indices = requiredCapture(pair.indices);
     const [start, end] = requiredCapture(indices[2] ?? indices[3]);

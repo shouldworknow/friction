@@ -1,6 +1,6 @@
 import { analystPrompt } from "./analyst-prompt.ts";
 import { analysts, type Analyst } from "./analysts.ts";
-import type { AnalysisInput } from "./core/analysis.ts";
+import type { AnalysisInput } from "../core/analysis.ts";
 
 export async function analyze(input: AnalysisInput, analyst: Analyst = analysts.codex) {
   const prompt = analystPrompt(input);
