@@ -47,8 +47,9 @@ export const manageSources = Effect.fn(function* (
         request.position,
         request.through,
       );
-      if (!rows.length) return yield* Effect.fail(missing);
-      return sourcePage(rows);
+      const page = sourcePage(rows);
+      if (!page) return yield* Effect.fail(missing);
+      return page;
     }
     default:
       throw new Error("Unknown Source operation.");
@@ -57,7 +58,7 @@ export const manageSources = Effect.fn(function* (
 
 // Ten large Records together could exceed the developer client's response limit.
 function sourcePage(rows: Effect.Success<ReturnType<typeof readSourcePage>>) {
-  const items = rows.map(
+  const [first, ...rest] = rows.map(
     ({ ref, importerVersion, redactionVersion, position: _position, ...record }) => ({
       ref,
       importerVersion,
@@ -65,5 +66,5 @@ function sourcePage(rows: Effect.Success<ReturnType<typeof readSourcePage>>) {
       record,
     }),
   );
-  return fillPage(items, 64 * 1024);
+  return first && fillPage([first, ...rest], 64 * 1024);
 }

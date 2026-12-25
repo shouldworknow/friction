@@ -67,9 +67,10 @@ function openReviews(timeoutMs: number) {
 }
 
 function inspect({ additions, position }: Review, offset: number) {
-  if (!Number.isSafeInteger(offset) || offset < 0 || offset >= additions.length)
+  const [first, ...rest] = additions.slice(offset, offset + 10);
+  if (!Number.isSafeInteger(offset) || offset < 0 || !first)
     return Effect.fail("No additions at that position.");
-  const records = fillPage(additions.slice(offset, offset + 10), 64 * 1024);
+  const records = fillPage([first, ...rest], 64 * 1024);
   return Effect.succeed({ position: position + offset, records });
 }
 

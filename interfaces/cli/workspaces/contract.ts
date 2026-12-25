@@ -22,6 +22,7 @@ export const Workspace = Schema.Struct({
   name,
 });
 export const Workspaces = Schema.Array(Workspace);
+export const WorkspacesResponse = Schema.Union([Workspace, Workspaces]);
 export const WorkspaceFailure = Schema.Union([
   Schema.String,
   Schema.Struct({ kind: Schema.Literal("ProjectUnlinked") }),
