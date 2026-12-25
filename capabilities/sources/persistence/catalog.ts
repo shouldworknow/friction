@@ -1,6 +1,6 @@
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect } from "effect";
-import { sql } from "kysely";
+import { type Expression, sql } from "kysely";
 import { jsonArrayFrom } from "kysely/helpers/postgres";
 import type { Listing } from "../core/list-request.ts";
 import type { SourceId } from "../core/source.ts";
@@ -37,23 +37,40 @@ export function loadCatalog(workspaceId: AuthorizedWorkspaceId, id?: SourceId) {
 
 // Feedback can arrive out of order. Resolve its Action by Source and
 // position before counting failures, even when two servers share tool names.
-const calls = db
-  .selectFrom("source_records as feedback")
-  .innerJoin("source_records as action", (join) =>
-    join
-      .onRef("action.source_id", "=", "feedback.source_id")
-      .on("action.position", "=", sql<string>`(feedback.record->>'actionPosition')::bigint`),
-  )
-  .where(sql<boolean>`feedback.record->>'kind' = 'feedback'`)
-  .select([
-    sql<string>`action.record->>'server'`.as("server"),
-    sql<number>`count(*)::int`.as("callCount"),
-    sql<number>`count(*) filter (where feedback.record->>'status' = 'failed')::int`.as(
-      "failedCallCount",
-    ),
-    sql<number>`count(distinct action.record->>'tool')::int`.as("toolCount"),
-  ])
-  .groupBy("server");
+function callsByServer(sourceId: Expression<SourceId>) {
+  return (
+    db
+      // Row-level security keeps a JSON expression out of an index lookup, which would compare every
+      // Feedback with every Action. Extract the position before joining.
+      .with(
+        (cte) => cte("feedback").materialized(),
+        () =>
+          db
+            .selectFrom("source_records")
+            .where("source_id", "=", sourceId)
+            .where(sql<boolean>`record->>'kind' = 'feedback'`)
+            .select([
+              "source_id",
+              sql<string>`(record->>'actionPosition')::bigint`.as("actionPosition"),
+              sql<string>`record->>'status'`.as("status"),
+            ]),
+      )
+      .selectFrom("feedback")
+      .innerJoin("source_records as action", (join) =>
+        join
+          .onRef("action.source_id", "=", "feedback.source_id")
+          .onRef("action.position", "=", "feedback.actionPosition"),
+      )
+      .select([
+        sql<string>`action.record->>'server'`.as("server"),
+        sql<number>`count(*)::int`.as("callCount"),
+        sql<number>`count(*) filter (where status = 'failed')::int`.as("failedCallCount"),
+        sql<number>`count(distinct action.record->>'tool')::int`.as("toolCount"),
+      ])
+      .groupBy("server")
+      .orderBy("server")
+  );
+}
 
 function matchingSources(workspaceId: AuthorizedWorkspaceId, filter: Listing) {
   let catalog = catalogQuery(workspaceId).select([
@@ -91,9 +108,7 @@ export const discover = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId,
               "recordKinds",
               "recordCount",
               "turnCount",
-              jsonArrayFrom(
-                calls.where("feedback.source_id", "=", eb.ref("matches.id")).orderBy("server"),
-              ).as("serverStats"),
+              jsonArrayFrom(callsByServer(eb.ref("matches.id"))).as("serverStats"),
             ])
             .orderBy("endedAt", (order) => order.desc().nullsLast())
             .orderBy("id")

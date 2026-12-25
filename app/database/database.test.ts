@@ -7,14 +7,16 @@ import * as schema from "./schema.ts";
 import { tableOwners } from "./types.ts";
 import { PgClient } from "@effect/sql-pg";
 import { migrate } from "@friction/database/migrations";
-import { findAccess, grantAccess, withoutPermission } from "@friction/access/testing";
-import { initializeWorkspace, resolveWorkspace } from "../testing/workspaces.ts";
+import { authenticate, grantAccess, withoutPermission } from "@friction/access/testing";
+import { readSource } from "@friction/sources/testing";
+import { answer, importSession, request, session } from "../testing/sources.ts";
+import { createWorkspace, initializeWorkspace, resolveWorkspace } from "../testing/workspaces.ts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 import { history, migrateDatabase } from "./migrate.ts";
 import { postgres } from "../runtime/local/postgres.ts";
-import { run } from "../testing/database.ts";
+import { run, runAsOwner } from "../testing/database.ts";
 
 test("every application table has exactly one owner for type generation", () => {
   const tables = Object.values(schema).map((table) => getTableName(table));
@@ -43,7 +45,7 @@ describe("upgrading an installation from before Sources", () => {
 
   beforeAll(async () => {
     data = mkdtempDisposableSync(join(tmpdir(), "friction-upgrade-"));
-    await run(
+    await runAsOwner(
       data.path,
       Effect.gen(function* () {
         workspace = yield* initializeWorkspace("project", "harbor");
@@ -66,17 +68,34 @@ describe("upgrading an installation from before Sources", () => {
   }, 20_000);
 
   test("keeps its grants", async () => {
-    expect(await run(data.path, findAccess("token-hash"))).toEqual(grant);
+    expect(await run(data.path, authenticate("token-hash"))).toEqual(grant);
   }, 20_000);
 
   test("keeps the recorded IDs and hashes of the original migrations", async () => {
-    expect((await run(data.path, ledger)).slice(0, 3)).toEqual([
+    expect((await runAsOwner(data.path, ledger)).slice(0, 3)).toEqual([
       { migration_id: 1, name: "b4e9a7f90e618ca6f98d92e574657a0341c4e816e2caaa73c272ea6e8a2ef313" },
       { migration_id: 2, name: "8b9753cb08fea10a158eb0fe85d061c6aa08ba358e4306fb035aeed33de495a3" },
       { migration_id: 3, name: "6490b8b54bd6340a51082dc5f6d5a8142ba91fe790db14f00166e33e50b822e8" },
     ]);
   }, 20_000);
 });
+
+test("Sources saved before row-level security stay readable", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-isolation-"));
+  const before = await runAsOwner(
+    data.path,
+    Effect.gen(function* () {
+      const harbor = yield* createWorkspace("harbor");
+      const imported = yield* importSession(harbor, session(request, answer));
+      return { workspaceId: harbor.id, sourceId: imported.source.id };
+    }),
+    migrate(history, 3),
+  );
+
+  const saved = await run(data.path, readSource(before.workspaceId, before.sourceId));
+
+  expect(saved).toMatchObject({ records: [request, answer] });
+}, 20_000);
 
 test.each([
   { problem: "changed", change: "update workspace_migrations set name = 'different'" },
@@ -85,7 +104,7 @@ test.each([
   "an upgrade stops at a $problem migration before applying new ones",
   async ({ change }) => {
     using data = mkdtempDisposableSync(join(tmpdir(), "friction-history-"));
-    const { error, sources } = await run(
+    const { error, sources } = await runAsOwner(
       data.path,
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
@@ -105,7 +124,7 @@ test.each([
 test("an older Friction refuses a database from a newer one", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-newer-"));
 
-  const error = await run(data.path, Effect.flip(migrate(history, 1)), beforeSources);
+  const error = await runAsOwner(data.path, Effect.flip(migrate(history, 1)), beforeSources);
 
   expect(error).toMatchObject({ kind: "BadState" });
   expect(error.message).toContain("migration 2");

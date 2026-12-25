@@ -1,4 +1,4 @@
-import { developer, revokeAccess, withoutPermission } from "@friction/access/testing";
+import { developer, inWorkspace, revokeAccess, withoutPermission } from "@friction/access/testing";
 import { previewSource } from "@friction/sources/testing";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -92,17 +92,17 @@ test("access can be revoked while a preview is being checked", async () => {
   });
 
   await checking.promise;
+  const workspaceId = withoutPermission(workspace.id);
   await database
     .run(
-      Effect.gen(function* () {
-        const sql = yield* SqlClient.SqlClient;
-        yield* sql.withTransaction(
-          Effect.andThen(
-            sql`SET LOCAL lock_timeout = '1s'`,
-            revokeAccess(withoutPermission(workspace.id), "codex"),
-          ),
-        );
-      }),
+      inWorkspace(
+        workspaceId,
+        Effect.gen(function* () {
+          const sql = yield* SqlClient.SqlClient;
+          yield* sql`SET LOCAL lock_timeout = '1s'`;
+          yield* revokeAccess(workspaceId, "codex");
+        }),
+      ),
     )
     .finally(() => revoked.resolve());
   const preview = await previewing;
@@ -126,7 +126,7 @@ test("a preview fails without quoting saved text if the check fails", async () =
 
 test("a preview can't skip the check", async () => {
   const workspace = await database.createWorkspace();
-  const permission = developer.authorize("ingestion.importCodex", workspace.id);
+  const permission = developer.authorize("ingestion.importSession", workspace.id);
 
   // @ts-expect-error A preview must always supply the session credential check.
   const unchecked = previewSource(permission, { type: "name", name: workspace.name }, conversation);

@@ -4,7 +4,7 @@ How Friction is built today, and the design agreed for what comes next. The [glo
 
 ## What exists today
 
-One local Node.js process serves the CLI's API and an MCP server. It starts and stops its own PostgreSQL. A developer imports Codex and Claude Code sessions as Sources, and coding agents read their Records over MCP with the developer's permission.
+One local Node.js process serves the CLI's API and an MCP server. It starts and stops its own PostgreSQL. A developer imports Codex and Claude Code sessions as Sources, and coding agents read their Records over MCP with the developer's permission. PostgreSQL keeps Workspaces apart with [row-level security](../decisions/0014-workspace-isolation.md).
 
 Agent execution and analysis work only in the [Harbor example](../../examples/harbor/README.md). It saves its Records to files, separately from the application's database. The analyst runs in [Codex CLI or Claude Code](../decisions/0018-coding-agent-analysts.md).
 
@@ -38,7 +38,6 @@ When Friction blocks an Action, tell the agent and let it continue. Record the i
 
 - **Durable Investigations** on [Temporal](../decisions/0006-temporal.md), with workers in a separate process and Records saved as a Run progresses.
 - **Permission policies** for each environment, [checked before every Action](../decisions/0007-action-permissions.md).
-- **Workspace isolation in PostgreSQL**, with [row-level security](../decisions/0014-workspace-isolation.md). Today it depends on each query.
 - **Managed environments**, provisioned and cleaned up independently of the agent loop. Limit concurrency in each, because one Run can change what another encounters.
 - **Scenarios in the repository or in Friction**, snapshotted when an Investigation starts.
 - **The web application**, with [TanStack and Redact](../decisions/0008-web-application.md), and investigating other web applications with Playwright.

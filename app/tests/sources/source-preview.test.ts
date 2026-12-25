@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { developer, recordAccess } from "@friction/access/testing";
+import { developer } from "@friction/access/testing";
 import { removeSource } from "@friction/sources";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -52,7 +52,7 @@ test("a preview stays valid while an agent uses its access", async () => {
   const { grant } = await workspace.grantAccess("codex");
   const preview = await workspace.preview(conversation);
 
-  await database.run(recordAccess(grant.id));
+  await workspace.recordAccess(grant.id);
 
   expect(await workspace.confirm(preview)).toMatchObject({ outcome: "created", added: 2 });
 });
