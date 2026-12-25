@@ -24,4 +24,6 @@ Keep changes focused. When you write documentation, follow [these rules](docs/en
 
 Before opening or updating a pull request, follow [Submit a change](docs/engineering/development.md#submit-a-change).
 
+Once it's open, have a fresh agent write its [brief](.agents/skills/pull-request-brief/SKILL.md).
+
 [Reflect](.agents/skills/reflection/SKILL.md) after substantial tasks and record worthwhile [observations](.agents/observations/).
