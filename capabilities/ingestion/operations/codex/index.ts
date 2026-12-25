@@ -1,11 +1,14 @@
+import * as Result from "effect/Result";
 import type { Detect, DisclosureCheck } from "../redaction/index.ts";
-import { readCodexTranscript, type CodexSelection } from "../../integrations/codex-selection.ts";
+import {
+  CodexSelectionError,
+  readCodexTranscript,
+  type CodexSelection,
+} from "../../integrations/codex-selection.ts";
 import type { CapturedRecord } from "./content.ts";
 import { redactCodexRecords } from "./redaction.ts";
 import { CodexSourceError, readTranscript } from "./transcript.ts";
 import { inEventOrder, type Action, type Turn } from "./turn.ts";
-
-export { CodexSourceError } from "./transcript.ts";
 
 export async function projectCodexSource(
   jsonl: string,
@@ -73,13 +76,7 @@ async function redact(
   }
 }
 
-// Selection and preparation never open a database. Keep consent and the
-// Workspace transaction separate from reading a live, growing transcript.
-export async function prepareCodexImport(
-  selection: CodexSelection,
-  detect: Detect,
-  disclosure: DisclosureCheck,
-) {
+async function prepare(selection: CodexSelection, detect: Detect, disclosure: DisclosureCheck) {
   const projected = await projectCodexSource(
     await readCodexTranscript(selection),
     detect,
@@ -90,4 +87,23 @@ export async function prepareCodexImport(
     if (record.kind === "action") servers.add(record.server);
   }
   return { ...projected, servers: [...servers] };
+}
+
+type Prepared = Awaited<ReturnType<typeof prepare>>;
+
+// Selection and preparation never open a database. Keep consent and the
+// Workspace transaction separate from reading a live, growing transcript.
+/** Fails with the reason, in words for the developer, when the session can't be imported. */
+export async function prepareCodexImport(
+  selection: CodexSelection,
+  detect: Detect,
+  disclosure: DisclosureCheck,
+): Promise<Result.Result<Prepared, string>> {
+  try {
+    return Result.succeed(await prepare(selection, detect, disclosure));
+  } catch (error) {
+    if (error instanceof CodexSelectionError || error instanceof CodexSourceError)
+      return Result.fail(error.message);
+    throw error;
+  }
 }

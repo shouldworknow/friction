@@ -1,4 +1,5 @@
 import type { Detection } from "../core/redaction/engine.ts";
+import * as Result from "effect/Result";
 import { beforeAll, describe, expect, test } from "vite-plus/test";
 import { hash } from "node:crypto";
 import { mkdtempDisposableSync, writeFileSync } from "node:fs";
@@ -10,6 +11,8 @@ import { prepareCodexImport, projectCodexSource } from "../operations/codex/inde
 import { abort, call, finish, item, request, transcript } from "../testing/codex-session.ts";
 
 const readSession = (jsonl: string) => projectCodexSource(jsonl, async () => []);
+const prepare = async (...selection: Parameters<typeof prepareCodexImport>) =>
+  Result.getOrThrow(await prepareCodexImport(...selection));
 
 test("a credential named in a call's arguments is masked", async () => {
   const login = { ...call("login", { content: [] }), arguments: { token: "private-token" } };
@@ -259,13 +262,13 @@ describe("session isolation with Kingfisher", () => {
       const first = [request("one", echo), finish("one", "OK")];
       using initial = new DisclosureCheck();
       writeFileSync(path, transcript(...first));
-      const original = await prepareCodexImport({ type: "file", path }, scanner.detect, initial);
+      const original = await prepare({ type: "file", path }, scanner.detect, initial);
       expect(original.source.records[0]).toMatchObject({ text: echo });
       expect(await initial.matches(echo, false)).toBe(false);
 
       using resumed = new DisclosureCheck();
       writeFileSync(path, transcript(...first, ...events, finish("two", "Done")));
-      const next = await prepareCodexImport({ type: "file", path }, scanner.detect, resumed);
+      const next = await prepare({ type: "file", path }, scanner.detect, resumed);
       expect(next.source.records).toMatchObject([
         { text: "Retry [REDACTED] after 30s" },
         { text: "OK" },
