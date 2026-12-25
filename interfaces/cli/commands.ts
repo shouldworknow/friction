@@ -9,7 +9,8 @@ export interface CliSettings {
   cliPath: string;
   devPath: string;
   skillBundle: string;
-  authorization: () => string;
+  /** Reads the developer credential for each request. Nothing when no server runs. */
+  authorization: Effect.Effect<string | undefined, string>;
   start: () => Effect.Effect<
     { url: URL; stopped: Effect.Effect<never, string> },
     unknown,

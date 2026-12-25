@@ -6,14 +6,16 @@ const execute = promisify(execFile);
 type Analyst = { command: string; name: string; product: string };
 
 // execFile embeds stderr in the message, which can include Record contents.
-function processFailure({ name, product }: Analyst, error: unknown, killed: boolean) {
+function processFailure({ name, product }: Analyst, error: unknown) {
   const code = error instanceof Error && "code" in error ? error.code : undefined;
   if (code === "ENOENT") return new Error(`Install ${product} to generate an analysis.`);
   if (code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") {
     return new Error(`${name} analysis exceeded the output limit.`);
   }
 
-  const reason = killed ? "timed out or interrupted" : `exit ${String(code)}`;
+  // A process that was stopped has no exit code, even if it had already refused the prompt.
+  const ended = typeof code === "number" || typeof code === "string";
+  const reason = ended ? `exit ${code}` : "timed out or interrupted";
   return new Error(`${name} analysis failed (${reason})`);
 }
 
@@ -35,6 +37,6 @@ export async function runAnalystProcess(analyst: Analyst, { args, cwd, env, prom
     const { stdout } = await command;
     return stdout;
   } catch (error) {
-    throw processFailure(analyst, error, command.child.killed);
+    throw processFailure(analyst, error);
   }
 }

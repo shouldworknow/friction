@@ -42,13 +42,11 @@
         fill: var(--illustration-nest);
         rx: var(--radii-xl);
       }
-      .ray {
-        fill: var(--spark);
-        rx: var(--radii-sm);
-      }
-      .hot {
+      .pieces {
         fill: var(--accent-on-solid);
-        rx: var(--radii-sm);
+      }
+      .contact {
+        fill: var(--spark);
       }
       .words {
         position: absolute;
@@ -75,185 +73,16 @@
   <body>
     <div class="cover">
       <svg class="art" viewBox="0 0 480 288" aria-hidden="true">
-        <!--
-  blocks       accent-hover 304x256 bled off the top (mulberry, the accent, largest), illustration-fur 160x176 bled off the right, illustration-nest 160x64 beneath it; about a third of 960x288
-  arrangement  one tall mulberry slab, two satellites stepped down the right, spacing-4 gutters, as evidence sits beside a finding
-  pattern      sparks: dashes thrown from one point at the icon's five angles, "sparks thrown from one point, fading to a white-hot head"; spark, with the last dash of each ray in accent-on-solid
-  scales       sides in spacing-4 multiples, dashes spacing-2 tall with spacing-2 gaps, corners radii-xl, dash ends radii-sm
--->
         <rect class="mulberry" x="16" y="-16" width="304" height="256" rx="12" />
         <rect class="fur" x="336" y="-16" width="160" height="176" rx="12" />
         <rect class="straw" x="336" y="176" width="160" height="64" rx="12" />
-        <rect
-          class="ray"
-          x="64"
-          y="212"
-          width="16"
-          height="8"
-          rx="4"
-          transform="rotate(-18 40 216)"
+        <path
+          class="pieces"
+          d="M56 112 V32 H280 V112 H224 V72 H112 V112 Z M56 200 V184 L168 88 L280 184 V200 Z"
         />
-        <rect
-          class="ray"
-          x="88"
-          y="212"
-          width="24"
-          height="8"
-          rx="4"
-          transform="rotate(-18 40 216)"
-        />
-        <rect
-          class="ray"
-          x="120"
-          y="212"
-          width="40"
-          height="8"
-          rx="4"
-          transform="rotate(-18 40 216)"
-        />
-        <rect
-          class="ray"
-          x="168"
-          y="212"
-          width="56"
-          height="8"
-          rx="4"
-          transform="rotate(-18 40 216)"
-        />
-        <rect
-          class="hot"
-          x="232"
-          y="212"
-          width="72"
-          height="8"
-          rx="4"
-          transform="rotate(-18 40 216)"
-        />
-        <rect
-          class="ray"
-          x="72"
-          y="212"
-          width="24"
-          height="8"
-          rx="4"
-          transform="rotate(-32 40 216)"
-        />
-        <rect
-          class="ray"
-          x="104"
-          y="212"
-          width="40"
-          height="8"
-          rx="4"
-          transform="rotate(-32 40 216)"
-        />
-        <rect
-          class="ray"
-          x="152"
-          y="212"
-          width="64"
-          height="8"
-          rx="4"
-          transform="rotate(-32 40 216)"
-        />
-        <rect
-          class="hot"
-          x="224"
-          y="212"
-          width="112"
-          height="8"
-          rx="4"
-          transform="rotate(-32 40 216)"
-        />
-        <rect
-          class="ray"
-          x="64"
-          y="212"
-          width="16"
-          height="8"
-          rx="4"
-          transform="rotate(-46 40 216)"
-        />
-        <rect
-          class="ray"
-          x="88"
-          y="212"
-          width="32"
-          height="8"
-          rx="4"
-          transform="rotate(-46 40 216)"
-        />
-        <rect
-          class="ray"
-          x="128"
-          y="212"
-          width="48"
-          height="8"
-          rx="4"
-          transform="rotate(-46 40 216)"
-        />
-        <rect
-          class="hot"
-          x="184"
-          y="212"
-          width="72"
-          height="8"
-          rx="4"
-          transform="rotate(-46 40 216)"
-        />
-        <rect
-          class="ray"
-          x="80"
-          y="212"
-          width="24"
-          height="8"
-          rx="4"
-          transform="rotate(-60 40 216)"
-        />
-        <rect
-          class="ray"
-          x="112"
-          y="212"
-          width="40"
-          height="8"
-          rx="4"
-          transform="rotate(-60 40 216)"
-        />
-        <rect
-          class="hot"
-          x="160"
-          y="212"
-          width="64"
-          height="8"
-          rx="4"
-          transform="rotate(-60 40 216)"
-        />
-        <rect
-          class="ray"
-          x="72"
-          y="212"
-          width="16"
-          height="8"
-          rx="4"
-          transform="rotate(-74 40 216)"
-        />
-        <rect
-          class="ray"
-          x="96"
-          y="212"
-          width="32"
-          height="8"
-          rx="4"
-          transform="rotate(-74 40 216)"
-        />
-        <rect
-          class="hot"
-          x="136"
-          y="212"
-          width="56"
-          height="8"
-          rx="4"
-          transform="rotate(-74 40 216)"
+        <path
+          class="contact"
+          d="M56 72 H112 V112 H56 Z M224 72 H280 V112 H224 Z M56 184 L168 88 L280 184 Z"
         />
       </svg>
       <div class="words">

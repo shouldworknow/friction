@@ -1,5 +1,6 @@
 import type { SourceImport, SourceType } from "@friction/sources/core";
 import * as Result from "effect/Result";
+import { ScannerError } from "../../integrations/kingfisher.ts";
 import { SelectionError, type TranscriptSelection } from "../../integrations/transcript-file.ts";
 import { redactionVersion, type Detect, type DisclosureCheck } from "../redaction/index.ts";
 import type { CapturedRecord } from "./content.ts";
@@ -78,7 +79,8 @@ function appendTurn(records: CapturedRecord[], turn: SessionTurn) {
 async function mask(records: CapturedRecord[], detect: Detect, disclosure?: DisclosureCheck) {
   try {
     return await maskRecords(records, detect, disclosure);
-  } catch {
+  } catch (error) {
+    if (!(error instanceof ScannerError)) throw error;
     throw new SessionError(
       "Credential inspection failed. Check the Kingfisher installation and retry.",
     );

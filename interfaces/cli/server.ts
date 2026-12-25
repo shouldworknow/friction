@@ -3,6 +3,7 @@ import { manageSources } from "./sources/server.ts";
 import { ImportRequest, ImportResponse, importPath } from "./import/contract.ts";
 import { importService } from "./import/server.ts";
 import type { Access, Developer } from "@friction/access";
+import { logUnexpected } from "@friction/diagnostics";
 import { ByteSize, Effect, Layer, Option, Schema } from "effect";
 import {
   HttpRouter,
@@ -25,7 +26,7 @@ interface Options {
 /** Failures that no developer can act on. Any other failure needs words of its own. */
 type Unexpected = SqlError.SqlError | Schema.SchemaError;
 
-interface Route<Input, Output, Failure> {
+interface Route<Input extends { action: string }, Output, Failure> {
   path: `/${string}`;
   request: Schema.ConstraintDecoder<Input>;
   /** What the CLI can read. The compiler holds `handle` to it, and nothing checks it at runtime. */
@@ -75,6 +76,9 @@ function refuse(status: number, error: unknown) {
   return Response.jsonUnsafe({ error }, { status });
 }
 
+const unexpected =
+  "Friction failed unexpectedly. Look for the error in the terminal that runs the server.";
+
 const unreadable =
   "Could not read the request. Friction and the CLI may be different versions. Restart the server and retry.";
 
@@ -85,7 +89,7 @@ function readBody<Input>(schema: Schema.ConstraintDecoder<Input>) {
   );
 }
 
-function developerRoute<Input, Output, Failure>(
+function developerRoute<Input extends { action: string }, Output, Failure>(
   { acceptRequest, authenticate, sql }: Options,
   { path: endpoint, request: schema, failure, handle }: Route<Input, Output, Failure>,
 ) {
@@ -99,16 +103,16 @@ function developerRoute<Input, Output, Failure>(
     const input = yield* readBody(schema);
     if (Option.isNone(input)) return refuse(400, unreadable);
 
+    const operation = `${endpoint.replace("/api/", "")}.${input.value.action}`;
     return yield* handle(input.value, developer).pipe(
+      logUnexpected(operation, isExpected),
       Effect.provideService(SqlClient.SqlClient, sql),
       Effect.match({
         onSuccess: (result) =>
           Response.jsonUnsafe(result, { headers: { "cache-control": "no-store" } }),
-        onFailure: (error) =>
-          isExpected(error)
-            ? refuse(400, error)
-            : refuse(500, "Could not access the Workspace database."),
+        onFailure: (error) => (isExpected(error) ? refuse(400, error) : refuse(500, unexpected)),
       }),
+      Effect.catchDefect(() => Effect.succeed(refuse(500, unexpected))),
     );
   });
 

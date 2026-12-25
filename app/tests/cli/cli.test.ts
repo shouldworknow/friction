@@ -160,6 +160,7 @@ async function openServer(answer: RequestListener) {
 
   return {
     port,
+    directory,
     run: (...args: string[]) => Effect.runPromise(executeCli(database, args, directory, port)),
     runProcess: (args: string[], env: NodeJS.ProcessEnv = {}) =>
       promisify(execFile)(process.execPath, [cli, ...args], {
@@ -170,6 +171,13 @@ async function openServer(answer: RequestListener) {
     [Symbol.asyncDispose]: () => opened.disposeAsync(),
   };
 }
+
+test("a malformed credential is named instead of reported as an unreachable server", async () => {
+  await using server = await openServer((_request, response) => response.end());
+  writeFileSync(join(server.directory, "developer.token"), "installed:synthetic");
+
+  await expect(server.run("workspace", "list")).rejects.toContain("credential is malformed");
+});
 
 test("a long error is printed in full before the CLI exits", async () => {
   const error = `Possible prior disclosure in ${"src_test.R1, ".repeat(38_000)}Rotate credentials.`;
