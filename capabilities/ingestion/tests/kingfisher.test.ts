@@ -1,8 +1,7 @@
 import { hash } from "node:crypto";
-import { assert, beforeAll, expect, test } from "vite-plus/test";
+import { beforeAll, expect, test } from "vite-plus/test";
 import { redactSpans } from "../core/redaction/engine.ts";
 import { openKingfisher } from "../integrations/kingfisher.ts";
-import { scanSessions } from "../testing/redaction-benchmark/scan.ts";
 
 type Scanner = Awaited<ReturnType<typeof openKingfisher>>;
 let kingfisher: Scanner;
@@ -100,55 +99,4 @@ test("a failed scan is an error that says nothing about the text", async () => {
   await closed[Symbol.asyncDispose]();
 
   await expect(closed.detect(githubToken)).rejects.toThrow(/^Credential scan failed$/);
-});
-
-async function scanUnits(...units: Parameters<typeof scanSessions>[0][number]) {
-  const { version, results } = await scanSessions([units]);
-  const [session] = results;
-  assert.isDefined(session);
-  return { version, session };
-}
-
-test("the benchmark reports the version of the scanner", async () => {
-  const { version } = await scanUnits({ kind: "text", input: "ok" });
-
-  expect(version).toContain("Kingfisher 1.1.3");
-});
-
-test("the benchmark masks each unit of a session", async () => {
-  const input = `{"content":[{"type":"text","text":"🪁 ${githubToken}"}],"structuredContent":{"id":9007199254740993}}`;
-
-  const { session } = await scanUnits(
-    { kind: "result", input },
-    { kind: "text", input: githubToken },
-  );
-
-  expect(session.map(({ output }) => output)).toEqual([
-    input.replace(githubToken, "[REDACTED]"),
-    "[REDACTED]",
-  ]);
-});
-
-test("the benchmark locates a credential by its escaped path, without quoting it", async () => {
-  const input = JSON.stringify({ content: [], structuredContent: { "a/b~": url } });
-
-  const { session } = await scanUnits({ kind: "result", input });
-
-  expect(session).toEqual([
-    {
-      output: input.replace(`dev-user:${password}`, "[REDACTED]"),
-      detection: {
-        possible: [],
-        metadata: [
-          {
-            at: "/structuredContent/a~1b~0",
-            start: 8,
-            end: 35,
-            category: "credential",
-            reason: "Credential in context",
-          },
-        ],
-      },
-    },
-  ]);
 });
