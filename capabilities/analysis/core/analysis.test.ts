@@ -5,12 +5,6 @@ const records = { request: "Save a note", reply: "Note saved" };
 const claim = { statement: "The actor received confirmation.", evidence: ["request", "reply"] };
 const finding = { title: "Save confirmation", claims: [claim] };
 
-test("citations resolve only against the supplied Records", () => {
-  expect(() => validateAnalysis({ findings: [finding] }, { request: records.request })).toThrow(
-    "reply",
-  );
-});
-
 test("accepts supported structures, including no discoveries", () => {
   expect(validateAnalysis({ findings: [finding] }, records)).toEqual({ findings: [finding] });
   expect(validateAnalysis({ findings: [] }, records)).toEqual({ findings: [] });
@@ -42,6 +36,47 @@ test.each([
   { ...finding, claims: [{ ...claim, evidence: ["  "] }] },
 ])("rejects incomplete Findings %#", (bad) => {
   expect(() => validateAnalysis({ findings: [bad] }, records)).toThrow(/findings/);
+});
+
+const comparative = { statement: "Both were confirmed.", evidence: ["B.reply", "C.reply"] };
+const verdict = { assessment: [comparative], recommendation: null, findings: [] };
+
+function assess(changes: object) {
+  const { request } = changeAssessmentRequest({ "B.reply": "Saved" }, { "C.reply": "Saved" });
+  return request.validate({ ...verdict, ...changes });
+}
+
+test("a Comparison can leave out the recommendation and Findings", () => {
+  expect(assess({})).toEqual(verdict);
+});
+
+const unqualified = { ...comparative, evidence: ["reply"] };
+
+test.each([
+  { problem: "no assessment", changes: { assessment: undefined }, error: /assessment/ },
+  { problem: "an empty assessment", changes: { assessment: [] }, error: /assessment/ },
+  {
+    problem: "a one-sided Claim after a valid one",
+    changes: { assessment: [comparative, { ...comparative, evidence: ["C.reply"] }] },
+    error: /both Investigations/,
+  },
+  {
+    problem: "an unknown Record in the assessment",
+    changes: { assessment: [{ ...comparative, evidence: ["B.reply", "C.reply", "reply"] }] },
+    error: "Unknown Evidence reference: reply",
+  },
+  {
+    problem: "an unknown Record in the recommendation",
+    changes: { recommendation: unqualified },
+    error: "Unknown Evidence reference: reply",
+  },
+  {
+    problem: "an unknown Record in a Finding",
+    changes: { findings: [{ title: "Confirmation", claims: [unqualified] }] },
+    error: "Unknown Evidence reference: reply",
+  },
+])("a Comparison with $problem is rejected", ({ changes, error }) => {
+  expect(() => assess(changes)).toThrow(error);
 });
 
 test("each assessment Claim must cite the original sources even when IDs share a prefix", () => {

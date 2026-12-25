@@ -9,7 +9,7 @@ import type { Readable } from "node:stream";
 import { text } from "node:stream/consumers";
 import { runtime } from "./mcp.ts";
 
-export const cli = join(import.meta.dirname, "../entrypoints/cli.ts");
+const cli = join(import.meta.dirname, "../entrypoints/cli.ts");
 const devServer = join(import.meta.dirname, "../entrypoints/dev.ts");
 
 async function reportedPort(output: Readable) {

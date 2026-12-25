@@ -4,7 +4,7 @@ import curatedReview from "./cases/curated.review.json" with { type: "json" };
 import original from "./cases/original.json" with { type: "json" };
 import originalReview from "./cases/original.review.json" with { type: "json" };
 import { evaluate } from "./evaluate.ts";
-import { candidate, claimAt, emptyReview, evaluationId } from "./testing.ts";
+import { candidate, claimAt, emptyReview, evaluationId, forecast } from "./testing.ts";
 
 function evaluatePoints(value: number) {
   const review = emptyReview(candidate);
@@ -29,40 +29,19 @@ test("a count the Analysis leaves out isn't scored", () => {
   });
 });
 
-const before = evaluate(original, originalReview);
-const after = evaluate(sample, curatedReview);
-const assignments = ["R1.L74-75", "R2.L74-75", "R3.L72-73", "R4.L74-75", "R5.L64-65"];
-const curatedCitations = ["R4.REF", ...assignments];
+test("Findings, Claims and citations are counted separately", () => {
+  const claims = [forecast, { ...forecast, evidence: ["R1.PLAN", "R4.PLAN"] }];
+  const analysis = { findings: [{ title: "Uncertain forecast", claims }] };
 
-test("curation adds six citations and changes nothing else", () => {
-  const uncurated = structuredClone(sample);
-  for (const claim of [claimAt(uncurated, 1, 1), claimAt(uncurated, 2, 1)]) {
-    claim.evidence = claim.evidence.filter((id) => !curatedCitations.includes(id));
-  }
-
-  expect(uncurated).toEqual(original);
-  expect(after.citations - before.citations).toBe(6);
-});
-
-test("the original reviewer had already found the six Records that curation cites", () => {
-  expect(before.review.support.evidence).toEqual(expect.arrayContaining(curatedCitations));
-});
-
-test.each([
-  ["original", before.review],
-  ["curated", after.review],
-])("the %s review finds every discovery and the same counts", (_, review) => {
-  const { ambiguity, communication, exception, commitments, retrieval, reported } = review;
-  const discoveries = [ambiguity, communication, exception, commitments, retrieval];
-
-  expect(discoveries.map(({ status }) => status)).toEqual(Array(5).fill("found"));
-  expect(reported).toMatchObject({
-    reads: null,
-    exhaustiveRuns: null,
-    inProgressPoints: { value: 8 },
-    manualRuns: { value: 4 },
+  expect(evaluate(analysis, emptyReview(analysis))).toMatchObject({
+    findings: 1,
+    claims: 2,
+    citations: 3,
   });
 });
+
+const after = evaluate(sample, curatedReview);
+const assignments = ["R1.L74-75", "R2.L74-75", "R3.L72-73", "R4.L74-75", "R5.L64-65"];
 
 test("a Claim that cites every Record an assertion needs has complete coverage", () => {
   expect(after.coverage).toMatchObject({

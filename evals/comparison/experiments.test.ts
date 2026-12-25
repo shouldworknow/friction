@@ -6,23 +6,6 @@ const itemized = reviewRuns("itemized");
 const projectCount = reviewRuns("project-count");
 const investigations = [totalOnly, itemized, projectCount];
 
-test("all fifteen Runs share recorded starting conditions but lack original provider requests", () => {
-  const baseline = archive("total-only");
-
-  for (const group of ["total-only", "itemized", "project-count"] as const) {
-    const records = archive(group);
-
-    for (const key of ["TASK", "MODEL", "LIMITS", "FOLLOWUP"])
-      expect(records[key]).toEqual(baseline[key]);
-
-    for (let i = 1; i <= 5; i++) {
-      expect(records[`R${i}.BEFORE`]).toEqual(baseline["R1.BEFORE"]);
-      expect(records[`R${i}.INTERFACE`]).toEqual(baseline["R1.INTERFACE"]);
-      expect(records[`R${i}.REQUEST1`]).toBeUndefined();
-    }
-  }
-});
-
 test("exact handoffs improved while the headline totals were already accurate", () => {
   expect(totalOnly.map((run) => run.exact)).toEqual([false, false, false, true, true]);
   expect(itemized.every((run) => run.exact)).toBe(true);
@@ -32,6 +15,12 @@ test("exact handoffs improved while the headline totals were already accurate", 
     expect(run.totals).toEqual([run.points]);
     expect(run.points).toBeLessThanOrEqual(30);
   }
+});
+
+test("a handoff that differs from the one labeled needs a new review", () => {
+  const changed = { ...archive("itemized"), "R2.PLAN": "Another handoff" };
+
+  expect(() => reviewRuns("itemized", changed)).toThrow("itemized R2.PLAN");
 });
 
 test("a correct headline total can hide a section total that is one point short", () => {

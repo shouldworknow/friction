@@ -1,46 +1,41 @@
 import { Schema } from "effect";
 import { isolatedSession, sandboxedShell } from "../claude-code.ts";
-import {
-  readEvents,
-  tokenVariable,
-  usesMcp,
-  type Condition,
-  type Investigator,
-} from "./investigator.ts";
+import { usesMcp, type Condition } from "./conditions.ts";
+import { readEvents, tokenVariable, type Investigator } from "./investigator.ts";
 import type { Workspace } from "./workspace.ts";
 
 const model = "claude-sonnet-5-6";
-const frictionPrefix = "mcp__friction__";
-const frictionTools = ["list_sources", "read_records"] as const;
-const searchTools = ["Read", "Grep", "Glob"];
 
-function claudeArguments(condition: Condition, workspace: Workspace, directory: string) {
-  const args = [
-    ...isolatedSession,
-    "--model",
-    model,
-    "--effort",
-    "low",
-    "--tools",
-    condition === "files" ? ["Bash", ...searchTools].join(",") : "",
+const sharedOptions = [...isolatedSession, "--model", model, "--effort", "low"];
+
+const searchTools = ["Read", "Grep", "Glob"];
+const frictionTools = ["list_sources", "read_records"] as const;
+const mcpName = (tool: string) => `mcp__friction__${tool}`;
+
+function frictionServer(url: string) {
+  // Claude Code expands the placeholder, which keeps the token out of the command line.
+  const headers = { Authorization: `Bearer \${${tokenVariable}}` };
+  const mcpServers = { friction: { type: "http", url, headers } };
+  return [
+    "--mcp-config",
+    JSON.stringify({ mcpServers }),
+    "--allowed-tools",
+    frictionTools.map(mcpName).join(","),
   ];
-  if (condition === "files") args.push(...sandboxedShell(directory));
-  if (usesMcp(condition)) {
-    // Claude Code expands the placeholder, which keeps the token out of the command line.
-    const placeholder = `\${${tokenVariable}}`;
-    const headers = { Authorization: `Bearer ${placeholder}` };
-    const friction = { type: "http", url: workspace.url, headers };
-    args.push(
-      "--mcp-config",
-      JSON.stringify({ mcpServers: { friction } }),
-      "--allowed-tools",
-      frictionTools.map((tool) => `${frictionPrefix}${tool}`).join(","),
-    );
-  }
-  return args;
 }
 
-const completion = Schema.Struct({
+function claudeArguments(condition: Condition, { url }: Workspace, evidenceDir: string) {
+  const builtInTools = condition === "files" ? ["Bash", ...searchTools] : [];
+  return [
+    ...sharedOptions,
+    "--tools",
+    builtInTools.join(","),
+    ...(condition === "files" ? sandboxedShell(evidenceDir) : []),
+    ...(usesMcp(condition) ? frictionServer(url) : []),
+  ];
+}
+
+const Completed = Schema.Struct({
   type: Schema.Literal("result"),
   subtype: Schema.Literal("success"),
   is_error: Schema.Literal(false),
@@ -52,7 +47,8 @@ const completion = Schema.Struct({
     output_tokens: Schema.Int,
   }),
 });
-const message = Schema.Struct({
+
+const Message = Schema.Struct({
   type: Schema.Literals(["assistant", "user"]),
   message: Schema.Struct({
     content: Schema.Array(
@@ -62,58 +58,66 @@ const message = Schema.Struct({
     ),
   }),
 });
-const toolUse = Schema.Struct({
+
+const ToolUse = Schema.Struct({
   type: Schema.Literal("tool_use"),
   id: Schema.String,
   name: Schema.String,
   input: Schema.Json,
 });
-const toolResult = Schema.Struct({
+
+const ToolResult = Schema.Struct({
   type: Schema.Literal("tool_result"),
   tool_use_id: Schema.String,
   is_error: Schema.optionalKey(Schema.Boolean),
 });
-const command = Schema.Struct({ command: Schema.String });
 
-function toolCall(condition: Condition, { name, input }: typeof toolUse.Type) {
-  if (condition === "files" && name === "Bash" && Schema.is(command)(input)) {
+const ShellInput = Schema.Struct({ command: Schema.String });
+
+function readTrial(stdout: string, condition: Condition) {
+  const events = readEvents(stdout);
+  const { result, usage } = Schema.decodeUnknownSync(Completed)(events.at(-1));
+  const blocks = events.filter(Schema.is(Message)).flatMap(({ message }) => message.content);
+  return {
+    answer: result,
+    usage: tokenUsage(usage),
+    calls: completedCalls(blocks, condition),
+  };
+}
+
+function tokenUsage(usage: (typeof Completed.Type)["usage"]) {
+  const { input_tokens, cache_creation_input_tokens, cache_read_input_tokens, output_tokens } =
+    usage;
+  return {
+    input_tokens: input_tokens + cache_creation_input_tokens + cache_read_input_tokens,
+    cached_input_tokens: cache_read_input_tokens,
+    output_tokens,
+  };
+}
+
+function completedCalls(blocks: readonly unknown[], condition: Condition) {
+  const results = new Map(
+    blocks.filter(Schema.is(ToolResult)).map((result) => [result.tool_use_id, result]),
+  );
+  const calls = [];
+  for (const use of blocks.filter(Schema.is(ToolUse))) {
+    const call = allowedCall(use, condition);
+    const result = results.get(use.id);
+    if (result) calls.push({ ...call, status: result.is_error ? "failed" : "completed" });
+  }
+  return calls;
+}
+
+function allowedCall({ name, input }: typeof ToolUse.Type, condition: Condition) {
+  if (condition === "files" && name === "Bash" && Schema.is(ShellInput)(input)) {
     return { tool: "shell", arguments: { command: input.command } };
   }
   if (condition === "files" && searchTools.includes(name)) {
     return { tool: name.toLowerCase(), arguments: input };
   }
-  const tool = frictionTools.find((candidate) => name === `${frictionPrefix}${candidate}`);
-  if (usesMcp(condition) && tool) return { tool, arguments: input };
+  const frictionTool = frictionTools.find((tool) => name === mcpName(tool));
+  if (usesMcp(condition) && frictionTool) return { tool: frictionTool, arguments: input };
   throw new Error("Unexpected Claude tool.");
-}
-
-function readTrial(stdout: string, condition: Condition) {
-  const events = readEvents(stdout);
-  const { result, usage } = Schema.decodeUnknownSync(completion)(events.at(-1));
-  const blocks = events.filter(Schema.is(message)).flatMap((event) => event.message.content);
-
-  const failed = new Map<string, boolean>();
-  for (const block of blocks) {
-    if (Schema.is(toolResult)(block)) failed.set(block.tool_use_id, block.is_error === true);
-  }
-  const calls = [];
-  for (const block of blocks) {
-    if (!Schema.is(toolUse)(block)) continue;
-    const call = toolCall(condition, block);
-    const outcome = failed.get(block.id);
-    if (outcome !== undefined) calls.push({ ...call, status: outcome ? "failed" : "completed" });
-  }
-
-  const cached = usage.cache_read_input_tokens;
-  return {
-    answer: result,
-    usage: {
-      input_tokens: usage.input_tokens + usage.cache_creation_input_tokens + cached,
-      cached_input_tokens: cached,
-      output_tokens: usage.output_tokens,
-    },
-    calls,
-  };
 }
 
 export const claude: Investigator = {

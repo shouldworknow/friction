@@ -53,6 +53,7 @@ test("Codex doesn't inherit unrelated environment variables", async () => {
 test("the prompt explains the Analysis and leaves the Records in their file", async () => {
   const { prompt } = await invokeCodex();
 
+  expect(prompt).toContain(input.brief);
   expect(prompt).toContain(input.goal);
   expect(prompt).toContain(input.recordGuide);
   expect(prompt).toContain("records.json");

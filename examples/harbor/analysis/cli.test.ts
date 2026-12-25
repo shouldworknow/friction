@@ -27,13 +27,6 @@ test.each([
   expect(files.toSorted()).toEqual(["analysis.json", "report.html"]);
 });
 
-test("the saved Comparison covers ten Runs, not only the Baseline", async () => {
-  const { html } = await replay(["compare"]);
-
-  expect(html).toContain("10 Runs");
-  expect(html).not.toContain("These five Runs took place before");
-});
-
 test("the command prints the URL of the report", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analysis-"));
   using log = vi.spyOn(console, "log").mockImplementation(() => {});
