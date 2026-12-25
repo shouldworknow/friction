@@ -9,8 +9,7 @@ Writing the statement against the table directly made the test fail
 without the column's type and pass with it.
 
 `@ts-expect-error` accepts any error on the line, so it cannot say which
-rule it relies on. This is the same trap as the
-[layout checks that could not fail](2026-12-21-layout-checks-that-could-not-fail.md).
+rule it relies on.
 
 When a test expects a type error, remove the type it protects once and
 see the check fail.
