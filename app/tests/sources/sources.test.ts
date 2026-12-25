@@ -58,6 +58,16 @@ test("the list describes each Source without showing its conversation", async ()
   expect(listed).not.toContain("private conversation");
 });
 
+// An Analysis takes a limited number of characters, so the list shows what each Source would use.
+test("the list shows how many characters of Records each Source holds", async () => {
+  const { cli, importSession } = await createProject();
+  const id = await importSession(transcript("x".repeat(5000)));
+
+  const listed = await cli("sources", "list");
+
+  expect(listed).toMatch(new RegExp(`^Source ${id} · 2 Records · 5,\\d{3} characters$`, "m"));
+});
+
 test("--workspace lists another Workspace for that command only", async () => {
   const { cli, importSession } = await createProject();
   const other = await createProject();

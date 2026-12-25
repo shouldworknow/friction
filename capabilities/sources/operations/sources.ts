@@ -38,8 +38,14 @@ export const sourceCatalog = Effect.fn(function* (
   id?: SourceId,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.list");
-  return yield* readingWorkspace(workspaceId, loadCatalog(workspaceId, id));
+  const sources = yield* readingWorkspace(workspaceId, loadCatalog(workspaceId, id));
+  return sources.map(measured);
 });
+
+/** A Source with its size as a number: the text of its Records, counted in characters. */
+function measured<Source extends { characters: string }>(source: Source) {
+  return { ...source, characters: Number(source.characters) };
+}
 
 // Positions are immutable. Bound a read by the last position seen when the
 // developer opened the Source so a concurrent append cannot extend the review.
@@ -68,11 +74,16 @@ export const readWholeSources = Effect.fn(function* (
     workspaceId,
     Effect.gen(function* () {
       const wanted = ids && [...new Set(ids)];
-      const chosen = yield* volumes(workspaceId, wanted);
+      const chosen = (yield* volumes(workspaceId, wanted)).map(measured);
       if (wanted && chosen.length !== wanted.length)
         return yield* Effect.fail(new SourcesUnavailable());
-      const characters = chosen.reduce((sum, source) => sum + Number(source.characters), 0);
-      if (characters > maxCharacters) return yield* Effect.fail(new SourcesTooLarge());
+      const total = chosen.reduce((sum, source) => sum + source.characters, 0);
+      if (total > maxCharacters)
+        return yield* Effect.fail(
+          new SourcesTooLarge({
+            sources: chosen.map(({ id, characters }) => ({ id, characters })),
+          }),
+        );
 
       const everything = { from: 1, to: Number.MAX_SAFE_INTEGER };
       return yield* Effect.forEach(chosen, ({ id }) =>

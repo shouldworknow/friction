@@ -54,7 +54,9 @@ test("a Claude Code session is reviewed, masked and saved as a Source", async ()
   expect(screens[1]).toContain("password=[REDACTED]");
   expect(output).toContain("Saved 4 Records");
   const sources = await project.cli("sources", "list");
-  expect(sources).toMatch(new RegExp(`4 Records\n +Claude session +${sessionId}`));
+  expect(sources).toMatch(
+    new RegExp(`4 Records · [\\d,]+ characters\n +Claude session +${sessionId}`),
+  );
   expect([...screens, output, sources].join("")).not.toContain("private-secret");
 });
 

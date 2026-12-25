@@ -1,3 +1,4 @@
+import { SourceSize } from "@friction/sources/core";
 import * as Schema from "effect/Schema";
 
 // Interfaces choose the words for each failure. None of these keeps its cause,
@@ -9,11 +10,16 @@ export class NothingToAnalyze extends Schema.TaggedError<NothingToAnalyze>()(
   {},
 ) {}
 
-/** The chosen Sources hold more than one analyst session can examine. */
-export class TooMuchToAnalyze extends Schema.TaggedError<TooMuchToAnalyze>()(
-  "TooMuchToAnalyze",
-  {},
-) {}
+/**
+ * The chosen Sources hold more than one analyst session can examine. Sizes are in characters of
+ * Records. `largest` leads with the biggest Sources, and leaves out the smallest of many.
+ */
+export class TooMuchToAnalyze extends Schema.TaggedError<TooMuchToAnalyze>()("TooMuchToAnalyze", {
+  characters: Schema.Int,
+  limit: Schema.Int,
+  sources: Schema.Int,
+  largest: Schema.Array(SourceSize),
+}) {}
 
 /** The analyst's coding agent isn't installed where the Analysis runs. */
 export class AnalystUnavailable extends Schema.TaggedError<AnalystUnavailable>()(

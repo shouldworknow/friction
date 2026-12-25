@@ -16,11 +16,12 @@ export function summaries(workspaceId: AuthorizedWorkspaceId) {
     .groupBy("id");
 }
 
+// A sum is a bigint, which arrives as text.
+const characters = sql<string>`sum(length(record::text))`.as("characters");
+
 /** How much each of these Sources holds, or every Source, measured as the text of its Records. */
 export function volumes(workspaceId: AuthorizedWorkspaceId, ids?: readonly SourceId[]) {
-  const sizes = summaries(workspaceId)
-    .select(sql<string>`sum(length(record::text))`.as("characters"))
-    .orderBy("id");
+  const sizes = summaries(workspaceId).select(characters).orderBy("id");
   return query(ids ? sizes.where("id", "in", ids) : sizes);
 }
 
@@ -36,7 +37,7 @@ function catalogQuery(workspaceId: AuthorizedWorkspaceId) {
 }
 
 export function loadCatalog(workspaceId: AuthorizedWorkspaceId, id?: SourceId) {
-  const catalog = catalogQuery(workspaceId);
+  const catalog = catalogQuery(workspaceId).select(characters);
   if (id !== undefined) return query(catalog.where("id", "=", id));
   return query(catalog.orderBy(sql`max(record->>'timestamp') desc nulls last`).orderBy("id"));
 }

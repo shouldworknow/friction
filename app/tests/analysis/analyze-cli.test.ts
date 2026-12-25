@@ -270,22 +270,65 @@ test("a Workspace without Sources has nothing to analyze, and no analyst starts"
   expect(notices).toEqual([]);
 });
 
+const otherSession = (index: number, ...requests: string[]) =>
+  transcript(...requests).replaceAll(
+    sessionId,
+    `5d0a7f0e-1c1b-4f6e-8a44-${String(index).padStart(12, "0")}`,
+  );
+
+const longSession = () =>
+  otherSession(0, ...Array.from({ length: 12 }, () => "plan the cycle ".repeat(6000)));
+
+/** The characters that sources list shows for a Source, as it prints them. */
+async function listedSize(cli: (...args: string[]) => Promise<string>, id: string) {
+  const listed = await cli("sources", "list");
+  return new RegExp(`^Source ${id} · \\d+ Records · ([\\d,]+) characters$`, "m").exec(listed)?.[1];
+}
+
 test("more Records than one Analysis can examine are refused before any analyst starts", async () => {
   const { analyze, importSession, plain } = await projectWithSessions();
-  const requests = Array.from({ length: 12 }, () => "plan the cycle ".repeat(6000));
-  const long = await importSession(
-    transcript(...requests).replaceAll(sessionId, "5d0a7f0e-1c1b-4f6e-8a44-0d7f3c2b9e10"),
-  );
+  const long = await importSession(longSession());
   using codex = codexAnswering();
 
   await expect(analyze("--codex")).rejects.toMatch(
-    /^These Sources hold more than one Analysis can examine\. Name fewer of them\n .* analyze --codex <source-id>\.\.\.$/,
+    /^These Sources hold [\d,]+ characters of Records, and one Analysis can examine 1,000,000\.\n/,
   );
-  await expect(analyze("--codex", long)).rejects.toBe(
-    "This Source holds more than one Analysis can examine, and Friction can't analyze part of a Source yet.",
+  await expect(analyze("--codex", long)).rejects.toMatch(
+    /^This Source holds 1,\d{3},\d{3} characters of Records\. One Analysis can examine 1,000,000, and Friction can't analyze part of a Source yet\.$/,
   );
   expect(codex.invocations()).toEqual([]);
   expect(await analyze("--codex", plain)).toContain("1 Source · 2 Records");
+});
+
+test("a refusal lists the Sources by size, as sources list shows them, so that fewer can be named", async () => {
+  const { analyze, cli, importSession, plain, calls } = await projectWithSessions();
+  const long = await importSession(longSession());
+  const sizes = await Promise.all([long, calls, plain].map((id) => listedSize(cli, id)));
+  using _ = codexAnswering();
+
+  const refused = (await analyze("--codex", plain, calls, long).catch(String)).split("\n");
+
+  expect(sizes.map((size) => size?.length)).toEqual([9, 5, 3]);
+  expect(refused.slice(1, -1)).toEqual([
+    `  ${long}  ${sizes[0]} characters`,
+    `  ${calls}      ${sizes[1]} characters`,
+    `  ${plain}        ${sizes[2]} characters`,
+    "Name fewer of them",
+  ]);
+  expect(refused.at(-1)).toMatch(/cli\.ts' --dev analyze --codex <source-id>\.\.\.$/);
+});
+
+test("a refusal lists only the largest Sources of many", async () => {
+  const { analyze, importSession } = await projectWithSessions();
+  const long = await importSession(longSession());
+  for (let index = 1; index <= 9; index++) await importSession(otherSession(index, "Hello"));
+  using _ = codexAnswering();
+
+  const refused = (await analyze("--codex").catch(String)).split("\n");
+
+  expect(refused[1]).toContain(long);
+  expect(refused.filter((line) => line.startsWith("  src_"))).toHaveLength(10);
+  expect(refused.slice(11, 13)).toEqual(["  and 2 smaller Sources", "Name fewer of them"]);
 });
 
 test("a Source from another Workspace is missing, and no analyst starts", async () => {

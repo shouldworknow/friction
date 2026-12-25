@@ -9,7 +9,7 @@ import { Effect, Match } from "effect";
 import { customHome, unresolvedHome } from "../agent-home.ts";
 import { cliCommand, parseOptions, shellQuote, type CliSettings } from "../commands.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
-import { lines, sections, text } from "../output.ts";
+import { grouped, lines, sections, text } from "../output.ts";
 import { sourceFailures, sourceId } from "../sources/client.ts";
 import { notify } from "../terminal.ts";
 import { readArguments, UsageError, type Usage } from "../usage.ts";
@@ -22,6 +22,7 @@ import {
   longestQuestion,
   mostSources,
   type NoSources,
+  type TooMuchToAnalyze,
   Planned,
 } from "./contract.ts";
 
@@ -130,6 +131,16 @@ function display(settings: CliSettings, analysis: Analysis) {
   ]);
 }
 
+function sizes({ sources, largest }: TooMuchToAnalyze) {
+  const shown = largest.map(({ id, characters }) => [id, grouped(characters)] as const);
+  const width = Math.max(...shown.map(([, size]) => size.length));
+  const smaller = sources - largest.length;
+  return [
+    ...shown.map(([id, size]) => text`  ${id}  ${size.padStart(width)} characters`),
+    smaller > 0 && text`  and ${counted(smaller, "smaller Source")}`,
+  ];
+}
+
 // Only the server sees why the analyst failed, and it keeps that to itself: it can quote Records.
 const howToCheck = {
   codex: "Run codex on its own to check that it works and is signed in",
@@ -148,11 +159,13 @@ function failures(settings: CliSettings, analyst: AnalystName, sourcesNamed: num
         text`No Sources in Workspace ${workspace}. Import a session first`,
         text`  ${cliCommand(settings)} import <codex|claude> --workspace=${shellQuote(workspace)}`,
       ]),
-    TooMuchToAnalyze: () =>
+    TooMuchToAnalyze: (refusal: TooMuchToAnalyze) =>
       sourcesNamed === 1
-        ? "This Source holds more than one Analysis can examine, and Friction can't analyze part of a Source yet."
+        ? text`This Source holds ${grouped(refusal.characters)} characters of Records. One Analysis can examine ${grouped(refusal.limit)}, and Friction can't analyze part of a Source yet.`
         : lines([
-            text`These Sources hold more than one Analysis can examine. Name fewer of them`,
+            text`These Sources hold ${grouped(refusal.characters)} characters of Records, and one Analysis can examine ${grouped(refusal.limit)}.`,
+            ...sizes(refusal),
+            text`Name fewer of them`,
             text`  ${cliCommand(settings)} analyze --${analyst} <source-id>...`,
           ]),
     AnalystUnavailable: () =>

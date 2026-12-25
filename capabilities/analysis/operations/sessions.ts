@@ -1,6 +1,6 @@
 import type { DeveloperAuthorization } from "@friction/access";
 import { readWholeSources } from "@friction/sources";
-import type { SourceId } from "@friction/sources/core";
+import type { SourceId, SourcesTooLarge } from "@friction/sources/core";
 import { Effect } from "effect";
 import type { AnalystName } from "../core/analysts.ts";
 import {
@@ -23,9 +23,21 @@ type Chosen = readonly SourceId[] | undefined;
 // sessions has a time limit, so more than it can search would only fail later.
 const mostCharacters = 1_000_000;
 
+// A Workspace can hold thousands of Sources. The largest few decide which ones to leave out.
+const sizesShown = 10;
+
+function tooMuch({ sources }: SourcesTooLarge) {
+  return new TooMuchToAnalyze({
+    characters: sources.reduce((sum, source) => sum + source.characters, 0),
+    limit: mostCharacters,
+    sources: sources.length,
+    largest: sources.toSorted((a, b) => b.characters - a.characters).slice(0, sizesShown),
+  });
+}
+
 const chosenSessions = Effect.fn(function* (permission: Permission, sources: Chosen) {
   const sessions = yield* readWholeSources(permission, sources, mostCharacters).pipe(
-    Effect.catchTag("SourcesTooLarge", () => Effect.fail(new TooMuchToAnalyze())),
+    Effect.catchTag("SourcesTooLarge", (refusal) => Effect.fail(tooMuch(refusal))),
   );
   if (sessions.length === 0) return yield* Effect.fail(new NothingToAnalyze());
   return sessions;

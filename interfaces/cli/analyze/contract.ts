@@ -53,6 +53,8 @@ export class NoSources extends Schema.TaggedError<NoSources>()("NoSources", {
   workspace: Schema.String,
 }) {}
 
+export type { TooMuchToAnalyze };
+
 export const AnalysesFailure = Schema.Union([
   ...WorkspaceFailure.members,
   SourceMissing,

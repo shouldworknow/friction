@@ -1,6 +1,8 @@
 export {
   InvalidSource,
   RecordTooLarge,
+  SourceSize,
+  SourcesTooLarge,
   StalePreview,
   StaleRemoval,
   UncheckedDisclosure,

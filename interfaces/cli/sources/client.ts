@@ -2,7 +2,7 @@ import { parseRecordRef } from "@friction/sources/core";
 import { Effect, Match, Schema } from "effect";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
-import { fields, indent, lines, type Output, sections, text } from "../output.ts";
+import { fields, grouped, indent, lines, type Output, sections, text } from "../output.ts";
 import { displayRecords, recordScreens } from "../record-display.ts";
 import {
   sourcesPath,
@@ -107,10 +107,10 @@ function parse(args: readonly string[]) {
 }
 
 function describe(source: (typeof Details.Type)["source"]) {
-  const { id, type, externalId, recordCount, startedAt, endedAt, servers } = source;
+  const { id, type, externalId, recordCount, characters, startedAt, endedAt, servers } = source;
   const times = [...new Set([startedAt, endedAt])].filter((time) => time !== null);
   return lines([
-    text`Source ${id} · ${recordCount} ${recordCount === 1 ? "Record" : "Records"}`,
+    text`Source ${id} · ${recordCount} ${recordCount === 1 ? "Record" : "Records"} · ${grouped(characters)} characters`,
     indent(
       lines([
         fields({ [sessionLabels[type]]: externalId }),
