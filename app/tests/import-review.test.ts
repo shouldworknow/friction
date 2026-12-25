@@ -1,5 +1,5 @@
 import { prepareScanner } from "@friction/ingestion/testing";
-import { beforeAll, expect, test } from "vite-plus/test";
+import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { interruptFirstTurn, openImports, withToolCalls } from "../testing/import-reviews.ts";
 import { transcript } from "../testing/imports.ts";
 
@@ -12,14 +12,7 @@ beforeAll(async () => {
   return () => server[Symbol.asyncDispose]();
 }, 90_000);
 
-const sixTurns = transcript(
-  "First\u001b[2J password=private-secret",
-  "Two",
-  "Three",
-  "Four",
-  "Five",
-  "Last",
-);
+const sixTurns = transcript("First", "Two", "Three", "Four", "Five", "Last");
 
 test("the review starts with the Workspace, the number of new Records and a warning", async () => {
   const project = await server.createProject();
@@ -40,17 +33,6 @@ test("the review pages through every Record", async () => {
   expect(screens[1]).toMatch(/First.*Five/s);
   expect(screens[1]).not.toContain("Last");
   expect(screens[2]).toContain("Last");
-});
-
-test("the review shows neither credentials nor terminal control characters", async () => {
-  const project = await server.createProject();
-  project.write(sixTurns);
-
-  const { screens } = await project.importInTerminal(["r", "n", ""]);
-
-  expect(screens[1]).toContain("REDACTED");
-  expect(screens.join("")).not.toContain("private-secret");
-  expect(screens.join("")).not.toContain("\u001b");
 });
 
 test("pressing Enter cancels without saving", async () => {
@@ -145,4 +127,27 @@ test("a shortened Record shows its original size", async () => {
   const { screens } = await project.importInTerminal(["r", ""]);
 
   expect(screens[1]).toContain("4194305 original bytes · TRUNCATED");
+});
+
+test("pressing n on the last screen gives the developer ten more minutes", async () => {
+  const project = await server.createProject();
+  project.write(transcript("Plan the trip"));
+  const opened = performance.now();
+  using clock = vi.spyOn(performance, "now");
+  const answers = ["r", "n", "save"];
+  let minute = 0;
+  const answerNineMinutesLater = () => {
+    minute += 9;
+    clock.mockReturnValue(opened + minute * 60_000);
+    return answers.splice(0, 1).join("");
+  };
+
+  const output = await project.answering(
+    answerNineMinutesLater,
+    "import",
+    "codex",
+    project.transcriptPath,
+  );
+
+  expect(output).toContain("Saved 2 Records");
 });

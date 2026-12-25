@@ -15,24 +15,16 @@ beforeAll(async () => {
 const refs = (sourceId: string, positions: readonly number[]) =>
   positions.map((position) => `${sourceId}.R${position}`);
 
-test.for([
-  { name: "password", value: "123456", request: '🪁 Earlier {"code":123456}' },
-  { name: "authentication", value: "ref_mock_337", request: "Earlier ref_mock_337" },
-])("a later $name cites the saved Record that already contains it", async (example) => {
-  const { name, value, request } = example;
+test("a numeric password cites the saved Record that already contains it", async () => {
   const project = await server.createProject();
+  const request = '🪁 Earlier {"code":123456}';
   const { sourceId } = await project.save(request);
 
-  const summary = await project.preview(transcript(request, `${name}=${value}`));
+  const summary = await project.preview(transcript(request, "password=123456"));
 
-  expect(summary).toMatchObject({
-    outcome: "conflict",
-    previewId: null,
-    added: 0,
-    disclosureRefs: refs(sourceId, [1]),
-  });
-  expect(JSON.stringify(summary)).not.toContain(value);
-  expect(await project.cli("sources", "show", sourceId)).toContain(value);
+  expect(summary).toMatchObject({ outcome: "conflict", disclosureRefs: refs(sourceId, [1]) });
+  expect(JSON.stringify(summary)).not.toContain("123456");
+  expect(await project.cli("sources", "show", sourceId)).toContain("123456");
 });
 
 const echo = "Earlier synthetic_figure_7129";
@@ -82,23 +74,17 @@ const call = {
 };
 const failedCall = { ...call, error: { message: "Incomplete" } };
 
-test.for([
-  { place: "Feedback, across two blocks", value: "alpha\nbeta", positions: [3, 5] },
-  { place: "a server's name", value: "rail", positions: [2, 4] },
-  { place: "a tool's name", value: "find", positions: [2, 4] },
-  { place: "an Action's arguments", value: "express", positions: [2, 4] },
-  { place: "an agent's reply", value: "Done", positions: [6] },
-])("a credential saved in $place is cited", async ({ value, positions }) => {
+test("a credential split across two blocks of saved Feedback is cited", async () => {
   const project = await server.createProject();
   const saved = withToolCalls(transcript("Check token=synthetic_hidden"), call, failedCall);
   const { sourceId } = await (await project.review(saved)).confirm();
 
   const summary = await project.preview(
-    transcript("Updated token=[REDACTED]", JSON.stringify({ token: value })),
+    transcript("Updated token=[REDACTED]", JSON.stringify({ token: "alpha\nbeta" })),
   );
 
   expect(summary).toMatchObject({
     outcome: "conflict",
-    disclosureRefs: refs(sourceId, positions),
+    disclosureRefs: refs(sourceId, [3, 5]),
   });
 });

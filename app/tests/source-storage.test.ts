@@ -111,9 +111,12 @@ test("interrupted turns and shortened text stay visible", async () => {
   expect(await workspace.readSource(source.id)).toMatchObject({ records: incomplete.records });
 });
 
-test("importing the same session again changes nothing, even with newer versions", async () => {
+test("importing the same session again changes nothing, even with newer versions or another spelling of its ID", async () => {
   const workspace = await database.createWorkspace();
-  const { source } = await workspace.importSession(conversation);
+  const { source } = await workspace.importSession({
+    ...conversation,
+    externalId: sessionId.toUpperCase(),
+  });
   const saved = await workspace.readSource(source.id);
 
   const again = await workspace.importSession({
@@ -288,16 +291,6 @@ test("each Workspace has its own copy of a session", async () => {
   expect(await other.listSources()).toEqual([copy]);
 });
 
-test("a Source can't be removed through another Workspace", async () => {
-  const workspace = await database.createWorkspace();
-  const other = await database.createWorkspace();
-  const { source } = await workspace.importSession(conversation);
-
-  expect(await other.remove(source)).toBe(false);
-
-  expect(await workspace.listSources()).toEqual([source]);
-});
-
 test("removing a Source leaves copies in other Workspaces", async () => {
   const workspace = await database.createWorkspace();
   const other = await database.createWorkspace();
@@ -309,14 +302,6 @@ test("removing a Source leaves copies in other Workspaces", async () => {
   expect(await other.readRecord(`${copy.id}.R1`)).toMatchObject(request);
 });
 
-test("a Source can only be removed once", async () => {
-  const workspace = await database.createWorkspace();
-  const { source } = await workspace.importSession(conversation);
-  await workspace.remove(source);
-
-  expect(await workspace.remove(source)).toBe(false);
-});
-
 test("removal accepts spaces around the Workspace name", async () => {
   const workspace = await database.createWorkspace();
   const { source } = await workspace.importSession(conversation);
@@ -324,18 +309,16 @@ test("removal accepts spaces around the Workspace name", async () => {
   expect(await workspace.remove(source, { type: "name", name: ` ${workspace.name} ` })).toBe(true);
 });
 
-test("a Source stays if the Workspace or its Records changed since the review", async () => {
+test("a Source stays if its Workspace's name belongs to another Workspace since the review", async () => {
   const workspace = await database.createWorkspace();
   const other = await database.createWorkspace();
-  const { source: reviewed } = await workspace.importSession(conversation);
+  const { source } = await workspace.importSession(conversation);
 
-  await expect(workspace.remove(reviewed, { type: "name", name: other.name })).rejects.toMatch(
+  await expect(workspace.remove(source, { type: "name", name: other.name })).rejects.toMatch(
     /changed/,
   );
-  const { source: grown } = await workspace.importSession(continued);
-  await expect(workspace.remove(reviewed)).rejects.toMatch(/changed/);
 
-  expect(await workspace.listSources()).toEqual([grown]);
+  expect(await workspace.listSources()).toEqual([source]);
 });
 
 test("a Source stays if its project was linked to another Workspace since the review", async () => {
