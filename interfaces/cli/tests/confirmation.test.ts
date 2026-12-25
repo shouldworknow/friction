@@ -11,6 +11,7 @@ const id = `src_${sessionId}`;
 const servers = ["x".repeat(4096)];
 const preview = {
   workspace,
+  type: "codex",
   sessionId,
   servers,
   clients: ["reviewer"],

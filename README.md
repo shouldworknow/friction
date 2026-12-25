@@ -22,13 +22,15 @@ Start the server and leave it running.
 vp run friction serve
 ```
 
-In a second terminal, create a Workspace, import a Codex session and print the configuration that lets Codex read it.
+In a second terminal, create a Workspace, import a Codex or Claude Code session and print how to let that agent read it.
 
 ```sh
 vp run friction init
 vp run friction import codex <session-id|path>
 vp run friction setup codex
 ```
+
+For Claude Code, use `import claude` and `setup claude`.
 
 Run `vp run friction help` for the other commands, including how to use Friction from another project.
 

@@ -9,7 +9,7 @@ Answer the developer’s question using Records in the authorized Friction Works
 
 Use Friction’s read-only MCP tools. When both servers are available, use `friction` unless the developer selects `friction_dev`. Stay on the selected server and Workspace. If the tools are unavailable or no Sources match, explain the gap. Never switch servers to bypass it or fall back to local transcripts.
 
-If access is denied, ask the developer to run the Workspace and access status checks printed by `setup codex` for the configured instance and client. Have them run both checks from the project directory with any `--workspace` override from the Codex helper. Keep helper output private. Never grant yourself access. Reconnect after access changes.
+If access is denied, ask the developer to run the Workspace and access status checks printed by Friction’s `setup` command for the configured instance and client. Have them run both checks from the project directory with any `--workspace` override from the MCP helper. Keep helper output private. Never grant yourself access. Reconnect after access changes.
 
 ## Find relevant cases
 

@@ -9,7 +9,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
-import { CodexSelectionError, readCodexTranscript } from "./codex-selection.ts";
+import { readCodexTranscript } from "./codex-selection.ts";
+import { SelectionError } from "./transcript-file.ts";
 
 const sessionId = "019ae9bb-c725-73fc-9d79-eab51264b182";
 const rolloutId = "019ae9bb-c725-73fc-9d79-eab51264b183";
@@ -30,7 +31,7 @@ function openCodexHome(files: Record<string, string | Buffer> = {}) {
     path: directory.path,
     pathTo,
     readSession: (id = sessionId) =>
-      readCodexTranscript({ type: "session", sessionId: id, codexHome: directory.path }),
+      readCodexTranscript({ type: "session", sessionId: id, agentHome: directory.path }),
     readFile: (name: string) => readCodexTranscript({ type: "file", path: pathTo(name) }),
     [Symbol.dispose]: () => directory.remove(),
   };
@@ -110,7 +111,7 @@ test.for([
   using home = openCodexHome({ [rollout]: transcript, [name]: transcript });
 
   await expect(home.readSession()).rejects.toThrow(
-    new CodexSelectionError("Multiple matching Codex sessions found. Provide a transcript path."),
+    new SelectionError("Multiple matching Codex sessions found. Provide a transcript path."),
   );
 });
 
@@ -147,7 +148,7 @@ test("a missing session is reported without naming the directory", async () => {
   using home = openCodexHome();
 
   await expect(home.readSession()).rejects.toThrow(
-    new CodexSelectionError("No matching Codex session found. Provide a transcript path."),
+    new SelectionError("No matching Codex session found. Provide a transcript path."),
   );
 });
 
@@ -155,7 +156,7 @@ test("a sessions directory that can't be searched is reported without naming it"
   using home = openCodexHome({ sessions: "a file instead of a directory" });
 
   await expect(home.readSession()).rejects.toThrow(
-    new CodexSelectionError("Cannot search Codex sessions. Provide a transcript path."),
+    new SelectionError("Cannot search Codex sessions. Provide a transcript path."),
   );
 });
 

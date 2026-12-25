@@ -12,7 +12,7 @@ import type { MatchesCredential } from "./disclosure.ts";
 // Keep the redacted snapshot and grant IDs out of the preview's JSON representation.
 const confirmation = Symbol("confirmation");
 
-type ImportPermission = DeveloperAuthorization<"ingestion.importCodex">;
+type ImportPermission = DeveloperAuthorization<"ingestion.importSession">;
 const lockDestination = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   selection: WorkspaceSelection,
@@ -30,7 +30,7 @@ export const previewSource = Effect.fn(function* (
 ) {
   if (typeof matches !== "function") return yield* Effect.fail(new UncheckedDisclosure());
   const session = yield* decodeSession(input);
-  const workspaceId = yield* requireDeveloper(permission, "ingestion.importCodex");
+  const workspaceId = yield* requireDeveloper(permission, "ingestion.importSession");
   return yield* inWorkspace(
     workspaceId,
     Effect.gen(function* () {
@@ -57,7 +57,7 @@ export const confirmSource = Effect.fn(function* (
   preview: SourcePreview,
 ) {
   const { session, selection, destination, change } = preview[confirmation];
-  const workspaceId = yield* requireDeveloper(permission, "ingestion.importCodex");
+  const workspaceId = yield* requireDeveloper(permission, "ingestion.importSession");
   return yield* inWorkspace(
     workspaceId,
     Effect.gen(function* () {

@@ -24,13 +24,13 @@ From another project, use
   workspace link <name>                   Set this project's default Workspace
 
 Sources
-  import codex <session-id|path> [--workspace <name>]  Review and save masked Records
+  import <codex|claude> <session-id|path> [--workspace <name>]  Review and save masked Records
   sources list [--workspace <name>]                    List imported Sources
   sources show <source-id|record-ref> [--workspace <name>]  Inspect a Source or one Record
   sources remove <source-id> [--workspace <name>]      Remove a Source and its Records
 
 MCP access and setup
-  setup codex [--client <name>] [--install-skill]  Print Codex configuration and optionally install the Investigation skill
+  setup <codex|claude> [--client <name>] [--install-skill]  Explain how to connect Codex or Claude Code and optionally install the Investigation skill
   access grant <client> [--workspace <name>]     Allow reads of all current and future Sources
   access revoke <client> [--workspace <name>]    End access for this client
   access list [--workspace <name>]               Show grants and last use

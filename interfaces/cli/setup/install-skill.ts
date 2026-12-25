@@ -11,7 +11,8 @@ import {
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Effect } from "effect";
-import { codexHome } from "../codex-home.ts";
+import { agentHome } from "../agent-home.ts";
+import type { CodingAgent } from "./agents.ts";
 
 const name = "friction-investigate";
 const manifest = ".friction-install.json";
@@ -94,14 +95,14 @@ function publish(bundle: string, target: string, next: string, previous: string)
   return `Updated the Investigation skill at ${target}`;
 }
 
-function install(bundle: string, root: string) {
+function install(agent: CodingAgent, bundle: string, root: string) {
   const target = join(root, name);
   const work = join(root, `.${name}.install`);
   const next = join(work, "next");
   const previous = join(work, "previous");
   if (stat(root)?.isSymbolicLink())
     throw new InstallError(
-      `Cannot install through a symbolic link at ${root}. Choose a Codex home with a regular skills directory.`,
+      `Cannot install through a symbolic link at ${root}. Choose a ${agent.name} home with a regular skills directory.`,
     );
   mkdirSync(root, { recursive: true, mode: 0o700 });
   if (stat(work))
@@ -129,10 +130,10 @@ function install(bundle: string, root: string) {
   return result;
 }
 
-export function installSkill(bundle: string, home = codexHome()) {
+export function installSkill(agent: CodingAgent, bundle: string, home = agentHome(agent.type)) {
   const root = join(home, "skills");
   return Effect.try({
-    try: () => `${install(bundle, root)}. Restart Codex to use $friction-investigate.`,
+    try: () => `${install(agent, bundle, root)}. ${agent.useSkill}`,
     catch: (error) =>
       error instanceof InstallError
         ? error.message

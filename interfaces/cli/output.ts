@@ -14,7 +14,7 @@ export function text(literals: TemplateStringsArray, ...values: (string | number
 }
 
 export function fields(values: { [label: string]: string | number | undefined }) {
-  const labelWidth = "Codex session".length;
+  const labelWidth = "Claude session".length;
   return lines(
     Object.entries(values).map(
       ([label, value]) => value !== undefined && text`${label.padEnd(labelWidth)} ${value}`,

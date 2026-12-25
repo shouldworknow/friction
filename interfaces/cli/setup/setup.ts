@@ -1,62 +1,36 @@
-import { join } from "node:path";
+import { SourceType } from "@friction/sources/core";
 import { Effect, Schema } from "effect";
-import {
-  cliCommand,
-  parseOptions,
-  serverCommand,
-  shellQuote,
-  type CliSettings,
-} from "../commands.ts";
+import { cliCommand, parseOptions, serverCommand, type CliSettings } from "../commands.ts";
 import { lines, sections, text, trustedLines } from "../output.ts";
 import { Client } from "../access/contract.ts";
-import { customCodexHome, unresolvedCodexHome } from "../codex-home.ts";
+import { customHome, unresolvedHome } from "../agent-home.ts";
+import { claude, codex, homePrefix, type CodingAgent } from "./agents.ts";
 import { installSkill } from "./install-skill.ts";
 
-const parseCommand = Schema.decodeUnknownSync(
-  Schema.Tuple([Schema.Literal("setup"), Schema.Literal("codex")]),
-);
+const parseCommand = Schema.decodeUnknownSync(Schema.Tuple([Schema.Literal("setup"), SourceType]));
+const agents = { codex, claude };
 
 function parse(args: readonly string[]) {
   const { positionals, values } = parseOptions(args, {
-    client: { type: "string", default: "codex" },
+    client: { type: "string" },
     "install-skill": { type: "boolean", default: false },
   });
-  parseCommand(positionals);
+  const [, name] = parseCommand(positionals);
   return {
-    client: Schema.decodeUnknownSync(Client)(values.client),
+    agent: agents[name],
+    client: Schema.decodeUnknownSync(Client)(values.client ?? name),
     install: values["install-skill"],
   };
 }
 
-function configureCodex(settings: CliSettings, client: string, home = "~/.codex") {
-  const { port, dev } = settings;
-  const entry = dev ? "[mcp_servers.friction_dev]" : "[mcp_servers.friction]";
-  const helper = `${cliCommand(settings)} mcp headers --client ${client}`;
-  return sections([
-    lines([
-      text`Add or update this entry in ${join(home, "config.toml")}. This grants no access.`,
-      text`Use only one ${entry} block. Changing --client replaces the client for all projects using this entry.`,
-    ]),
-    lines([
-      text`${entry}`,
-      dev && text`enabled = false`,
-      text`url = "http://127.0.0.1:${port}/mcp"`,
-      text`http_headers_helper = ${JSON.stringify(helper)}`,
-    ]),
-  ]);
-}
-
-function connect(settings: CliSettings) {
-  const start = settings.dev
-    ? "Start Codex with codex -c mcp_servers.friction_dev.enabled=true"
-    : "Restart Codex";
+function connect(agent: CodingAgent, settings: CliSettings) {
   return sections([
     lines([
       text`Start the server in a separate terminal if needed.`,
       text`  ${serverCommand(settings)}`,
     ]),
     lines([
-      text`${start} in the project and check /mcp.`,
+      text`${agent.start(settings)} and check /mcp.`,
       text`You can discover list_sources and read_records without a grant. Reading Workspace data requires a grant.`,
     ]),
   ]);
@@ -72,7 +46,7 @@ function chooseWorkspace(settings: CliSettings) {
   ]);
 }
 
-function grantAccess(settings: CliSettings, client: string) {
+function grantAccess(agent: CodingAgent, settings: CliSettings, client: string) {
   const cli = cliCommand(settings);
   return lines([
     text`Optional access for ${client}`,
@@ -80,15 +54,19 @@ function grantAccess(settings: CliSettings, client: string) {
     text`across all projects linked to this Workspace.`,
     text`  ${cli} access grant ${client}`,
     text`  ${cli} access status ${client}`,
-    text`Reconnect Codex after granting access.`,
+    text`Reconnect ${agent.name} after granting access.`,
   ]);
 }
 
-function offerSkill(settings: CliSettings, client: string, home: string | undefined) {
-  const environment = home ? `CODEX_HOME=${shellQuote(home)} ` : "";
+function offerSkill(
+  agent: CodingAgent,
+  settings: CliSettings,
+  client: string,
+  home: string | undefined,
+) {
   return lines([
     text`Optional — install or update the Investigation skill for all projects.`,
-    text`  ${environment}${cliCommand(settings)} setup codex --install-skill --client ${client}`,
+    text`  ${homePrefix(agent, home)}${cliCommand(settings)} setup ${agent.type} --install-skill --client ${client}`,
   ]);
 }
 
@@ -97,23 +75,26 @@ export const setupCommand = Effect.fn(function* (
   args: readonly string[],
   usage: string,
 ) {
-  const { client, install } = yield* Effect.try({ try: () => parse(args), catch: () => usage });
+  const { agent, client, install } = yield* Effect.try({
+    try: () => parse(args),
+    catch: () => usage,
+  });
   if (settings.port === 0)
     return yield* Effect.fail(
       `Set ${settings.dev ? "FRICTION_DEV_PORT" : "FRICTION_PORT"} to the actual port printed by the server, then repeat setup.`,
     );
   const home = yield* Effect.try({
-    try: customCodexHome,
-    catch: () => unresolvedCodexHome,
+    try: () => customHome(agent.type),
+    catch: () => unresolvedHome(agent.type),
   });
   const skill = install
-    ? trustedLines(yield* installSkill(settings.skillBundle, home))
-    : offerSkill(settings, client, home);
+    ? trustedLines(yield* installSkill(agent, settings.skillBundle, home))
+    : offerSkill(agent, settings, client, home);
   return sections([
-    configureCodex(settings, client, home),
-    connect(settings),
+    agent.configure(settings, client, home),
+    connect(agent, settings),
     chooseWorkspace(settings),
-    grantAccess(settings, client),
+    grantAccess(agent, settings, client),
     skill,
   ]);
 });

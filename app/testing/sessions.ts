@@ -8,7 +8,12 @@ type Server = Awaited<ReturnType<typeof runtime>>;
 export async function preview(server: Server, path: string, contents: string, name = "Harbor") {
   writeFileSync(path, contents);
   const send = (request: object) => Effect.runPromise(requestImport(server.settings, request));
-  const summary = await send({ action: "preview", selection: { name }, transcript: { path } });
+  const summary = await send({
+    action: "preview",
+    type: "codex",
+    selection: { name },
+    transcript: { path },
+  });
   const { previewId } = Schema.decodeUnknownSync(Summary)(summary);
   return {
     summary,

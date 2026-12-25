@@ -88,7 +88,7 @@ test("the list identifies a session by its times and MCP servers, without tool c
   const listed = await cli("sources", "list");
 
   expect(listed).toContain("1970-01-01T00:00:00.030Z – 1970-01-01T00:00:00.090Z");
-  expect(listed).toMatch(/MCP servers {3}booking, trains$/m);
+  expect(listed).toMatch(/MCP servers +booking, trains$/m);
   expect(listed).not.toMatch(/Look up|private/);
 });
 

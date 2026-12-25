@@ -82,7 +82,7 @@ A collection of **Sources** and their **Records** with a shared access boundary.
 
 **Source**
 
-An identifiable origin of one or more **Records**, such as a Codex session, a user interview or a **Run**. Within a **Workspace**, resuming a session and importing more Records extends its existing Source. Importing the same session into another Workspace creates an independent Source.
+An identifiable origin of one or more **Records**, such as a coding agent’s session, a user interview or a **Run**. Within a **Workspace**, resuming a session and importing more Records extends its existing Source. Importing the same session into another Workspace creates an independent Source.
 
 **Record**
 

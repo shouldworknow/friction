@@ -5,7 +5,7 @@ import { fillPage, type RedactedRecord, type SourceImport } from "@friction/sour
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect, Match } from "effect";
 
-type ImportPermission = DeveloperAuthorization<"ingestion.importCodex">;
+type ImportPermission = DeveloperAuthorization<"ingestion.importSession">;
 export type AuthorizeImport = (workspaceId: string) => ImportPermission;
 
 type ReviewRequest = { previewId: string } & (
@@ -81,7 +81,7 @@ export const authorizeReview = Effect.fn(function* (
   workspaceId: string,
 ) {
   const permission = authorize(workspaceId);
-  if ((yield* requireDeveloper(permission, "ingestion.importCodex")) !== workspaceId)
+  if ((yield* requireDeveloper(permission, "ingestion.importSession")) !== workspaceId)
     return yield* Effect.fail("Developer authorization required for this Workspace.");
   return permission;
 });

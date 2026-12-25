@@ -7,4 +7,5 @@ export {
   type RedactionCategory,
   SourceId,
   type SourceImport,
+  SourceType,
 } from "./source.ts";

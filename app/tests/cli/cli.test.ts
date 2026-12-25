@@ -87,7 +87,7 @@ test("help lists the commands, even with invalid settings", async () => {
   const help = await run();
 
   expect(help).toContain("workspace current");
-  expect(help).toContain("import codex");
+  expect(help).toContain("import <codex|claude>");
   expect(help).toContain("sources remove");
   expect(help).toContain("--install-skill");
 });

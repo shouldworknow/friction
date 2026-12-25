@@ -1,10 +1,12 @@
+import { SourceType } from "@friction/sources/core";
 import { resolve } from "node:path";
 import { Effect, Schema } from "effect";
-import { codexHome, unresolvedCodexHome } from "../codex-home.ts";
+import { agentHome, unresolvedHome } from "../agent-home.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import { importPath, Summary, Page, Saved, type ImportRequest } from "./contract.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
 import { fields, inline, lines, type Output, sections, text } from "../output.ts";
+import { sessionLabels } from "../session-labels.ts";
 import { recordScreens } from "../record-display.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
 import { workspaceArgs, workspaceSelection, workspaceRecovery } from "../workspaces/client.ts";
@@ -30,18 +32,17 @@ function requestImport(settings: CliSettings, request: ImportRequest, unavailabl
 function parse(args: readonly string[]) {
   const { positionals, name } = workspaceArgs(args);
   const [command, kind, target] = positionals;
-  if (command !== "import" || kind !== "codex" || !target || positionals.length !== 3)
-    throw new Error();
-  return { name, target };
+  if (command !== "import" || !target || positionals.length !== 3) throw new Error();
+  return { name, type: Schema.decodeUnknownSync(SourceType)(kind), target };
 }
 
-// The server may have started with a different CODEX_HOME, so send this terminal's.
-function selectTranscript(cwd: string, target: string) {
+// The server may have started with a different agent home, so send this terminal's.
+function selectTranscript(type: SourceType, cwd: string, target: string) {
   const isSession = Schema.is(Schema.String.check(Schema.isUUID()))(target);
   if (!isSession) return Effect.succeed({ path: resolve(cwd, target) });
   return Effect.try({
-    try: () => ({ sessionId: target, codexHome: codexHome() }),
-    catch: () => unresolvedCodexHome,
+    try: () => ({ sessionId: target, agentHome: agentHome(type) }),
+    catch: () => unresolvedHome(type),
   });
 }
 
@@ -50,11 +51,19 @@ type Preview = typeof Summary.Type;
 const listed = (values: readonly (string | number)[], none: string) => values.join(", ") || none;
 
 function describe(summary: Preview, settings: CliSettings) {
-  const { workspace, clients, sessionId, servers, completedTurns, omittedTurns, pendingTurns } =
-    summary;
+  const {
+    workspace,
+    clients,
+    type,
+    sessionId,
+    servers,
+    completedTurns,
+    omittedTurns,
+    pendingTurns,
+  } = summary;
   return lines([
     fields({
-      "Codex session": sessionId,
+      [sessionLabels[type]]: sessionId,
       "MCP servers": listed(servers, "None"),
       Turns: `${completedTurns} completed · omitted ${listed(omittedTurns, "none")} · pending ${listed(pendingTurns, "none")}`,
     }),
@@ -204,7 +213,7 @@ export const importCommand = Effect.fn(function* (
   usage: string,
   ask?: Ask,
 ) {
-  const { name, target } = yield* Effect.try({
+  const { name, type, target } = yield* Effect.try({
     try: () => parse(args),
     catch: () => usage,
   });
@@ -213,8 +222,8 @@ export const importCommand = Effect.fn(function* (
       "Import requires an interactive terminal. Repeat the original command there with the same Workspace selection, without pipes or redirection.",
     );
   const selection = yield* workspaceSelection(cwd, name);
-  const transcript = yield* selectTranscript(cwd, target);
-  const request: ImportRequest = { action: "preview", selection, transcript };
+  const transcript = yield* selectTranscript(type, cwd, target);
+  const request: ImportRequest = { action: "preview", type, selection, transcript };
   const data = yield* requestImport(settings, request);
   const summary = yield* readResponse(Summary, data);
   const { previewId, sourceId, workspace } = summary;

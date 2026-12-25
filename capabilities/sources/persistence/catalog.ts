@@ -18,7 +18,7 @@ export function summaries(workspaceId: AuthorizedWorkspaceId) {
     .groupBy("id");
 }
 
-// Codex timestamps are normalized to UTC ISO strings on import. Aggregate only
+// Session timestamps are normalized to UTC ISO strings on import. Aggregate only
 // the discovery metadata here, keeping conversation bodies out of the catalog.
 function catalogQuery(workspaceId: AuthorizedWorkspaceId) {
   return summaries(workspaceId).select([

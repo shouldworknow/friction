@@ -114,8 +114,12 @@ function validTurns(records: readonly RedactedRecord[]) {
   );
 }
 
+/** The coding agent whose session a Source holds. */
+export const SourceType = Schema.Literals(["codex", "claude"]);
+export type SourceType = typeof SourceType.Type;
+
 export const SourceImport = Schema.Struct({
-  type: Schema.Literal("codex"),
+  type: SourceType,
   externalId: Schema.String.check(Schema.isUUID()),
   importerVersion: nonempty,
   redactionVersion: nonempty,

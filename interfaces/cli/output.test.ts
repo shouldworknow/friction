@@ -15,7 +15,7 @@ test("values can't move the cursor, reverse text or start a line", () => {
   const name = "a\u001b[2J\u202eb\nc\u2028d";
   const spelledOut = String.raw`a\u001b[2J\u202eb\u000ac\u2028d`;
   expect(text`Workspace ${name}`).toBe(`Workspace ${spelledOut}`);
-  expect(fields({ Workspace: name })).toBe(`Workspace     ${spelledOut}`);
+  expect(fields({ Workspace: name })).toBe(`Workspace      ${spelledOut}`);
 });
 
 test("trusted text keeps its lines and spells out other control codes", () => {
@@ -30,7 +30,7 @@ test("cleaned text stays the same when it's used again", () => {
 
 test("fields line up and leave out missing values", () => {
   expect(fields({ "Codex session": "one", Turns: 0, Workspace: undefined })).toBe(
-    "Codex session one\nTurns         0",
+    "Codex session  one\nTurns          0",
   );
 });
 

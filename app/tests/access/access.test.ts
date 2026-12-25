@@ -61,7 +61,7 @@ test.for(["list_sources", "read_records"])(
       "friction_cli",
       "app/entrypoints/cli.ts",
       "workspace current",
-      "access status codex",
+      "access status <client>",
       "--client",
     ])
       expect(guidance).toContain(step);

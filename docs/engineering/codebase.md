@@ -48,7 +48,7 @@ A cause can quote private Records. Leave it out of errors that reach an interfac
 
 [Access](../../capabilities/access/operations/access.ts) authenticates the caller and issues permissions for the duration of a request. Check the permission for the operation before reading or writing data. Pass the Workspace ID returned by that check to [`inWorkspace` or `readingWorkspace`](../../capabilities/access/operations/isolation.ts), which open a transaction where PostgreSQL allows only that Workspace's data. Use the same ID to scope queries. Type a table's Workspace column as `AuthorizedWorkspaceId`, as [Sources does](../../capabilities/sources/persistence/query.ts), so that no other ID compiles.
 
-[Ingestion](../../capabilities/ingestion/README.md) reads one selected Codex session after checking developer access. It prepares masked Records for review and keeps the preview in memory until confirmation, cancellation or expiry.
+[Ingestion](../../capabilities/ingestion/README.md) reads one selected Codex or Claude Code session after checking developer access. It prepares masked Records for review and keeps the preview in memory until confirmation, cancellation or expiry.
 
 [Sources](../../capabilities/sources/operations/changes.ts) previews an import against the selected Workspace, its active grants and the saved history. Confirmation rechecks all three under lock. If any differ, ask for a new preview. An import can append Records to a matching history. It cannot replace earlier evidence.
 

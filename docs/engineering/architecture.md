@@ -4,7 +4,7 @@ How Friction is built today, and the design agreed for what comes next. The [glo
 
 ## What exists today
 
-One local Node.js process serves the CLI's API and an MCP server. It starts and stops its own PostgreSQL. A developer imports Codex sessions as Sources, and coding agents read their Records over MCP with the developer's permission. PostgreSQL keeps Workspaces apart with [row-level security](../decisions/0014-workspace-isolation.md).
+One local Node.js process serves the CLI's API and an MCP server. It starts and stops its own PostgreSQL. A developer imports Codex and Claude Code sessions as Sources, and coding agents read their Records over MCP with the developer's permission. PostgreSQL keeps Workspaces apart with [row-level security](../decisions/0014-workspace-isolation.md).
 
 Agent execution and analysis work only in the [Harbor example](../../examples/harbor/README.md). It saves its Records to files, separately from the application's database. The analyst runs in [Codex CLI or Claude Code](../decisions/0018-coding-agent-analysts.md).
 

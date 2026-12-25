@@ -1,12 +1,31 @@
-# Codex session ingestion
+# Session ingestion
 
-Use [`openCodexImports`](index.ts) within a runtime scope. The [integration tests](../../app/tests/imports/codex-import.test.ts) show how to preview a selected session and confirm a masked snapshot. For terminal usage, see [Try the local app](../../README.md#try-the-local-app).
+Use [`openSessionImports`](index.ts) within a runtime scope. The integration tests show how to [preview a selected session and confirm a masked snapshot](../../app/tests/imports/codex-import.test.ts). For terminal usage, see [Try the local app](../../README.md#try-the-local-app).
 
-A developer selects one regular file by absolute path or a full session UUID. For a UUID, Ingestion looks for one matching rollout under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`), using the terminal's setting rather than the server's, and checks the session header before projecting Records. A revert can leave several files for the same conversation. If more than one matches, select the intended file by path. No background collection runs.
+A developer selects one regular file by absolute path or a full session UUID. Ingestion looks for a UUID in the terminal’s agent directory, even if the server uses another. No background collection runs. If several files match a UUID, select the intended one by path. Files must be uncompressed UTF-8 JSONL.
 
-Use an uncompressed UTF-8 JSONL rollout with a `session_meta` header and Codex’s paginated history format (`item_completed` events). Legacy message streams and compressed `.jsonl.zst` files are unsupported. Compressed files still count when checking for ambiguous selections.
+The importer reads completed turns. It keeps user requests, visible agent messages and MCP Actions with their Feedback. It excludes private reasoning and separate shell and file operations. Visible messages may still describe those operations. An interrupted turn between completed turns leaves an omission Record. An unfinished tail waits for a later import. Turn numbers refer to the original session.
 
-The importer reads completed turns from Codex event messages. It keeps user requests, visible agent messages and MCP Actions with their Feedback. It excludes private reasoning and separate shell and file operation streams. Visible messages may still describe those operations. An interrupted turn between completed turns leaves an omission Record. An unfinished tail waits for a later import. Standalone context compaction contributes no conversation Records. Turn numbers still refer to the original session. If Codex replaced oversized MCP arguments with `null`, the Action retains `null` and stays linked to its Feedback.
+To support another coding agent, add a [`SessionFormat`](operations/session/index.ts). It finds and reads the agent’s files. Masking, omissions and review are shared.
+
+## Codex
+
+For a UUID, Ingestion looks for one matching rollout under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`) and checks the session header before projecting Records. A revert can leave several files for the same conversation.
+
+The file needs a `session_meta` header and Codex’s paginated history format (`item_completed` events). Legacy message streams and compressed `.jsonl.zst` files are unsupported. Compressed files still count when checking for ambiguous selections.
+
+Standalone context compaction contributes no conversation Records. If Codex replaced oversized MCP arguments with `null`, the Action retains `null` and stays linked to its Feedback.
+
+## Claude Code
+
+For a UUID, Ingestion looks for `projects/*/<session-id>.jsonl` under `$CLAUDE_CONFIG_DIR` (by default `~/.claude`). Claude Code [doesn’t keep this format stable](https://code.claude.com/docs/en/sessions). The importer was checked against sessions from version 2.1.358.
+
+- **Turns.** The file doesn’t mark where turns end. A turn is complete once the agent answers and every MCP call has a result. Work that continues after an answer, such as after a hook, counts as a new turn.
+- **Rewinds.** Claude Code keeps rewound turns in the same file, and so does the importer. Their Actions did happen, but the agent no longer remembered them.
+- **Order.** Claude Code can save a result while the agent is still choosing other calls in the same response. Feedback comes after all of those Actions, because the agent hadn’t seen it yet.
+- **Requests.** Messages sent while the agent works, goals and skills run by the developer are requests. When a skill runs in the background, its request is an omission and its answer is a later turn without a request. Shell output, notifications and other text that Claude Code writes as the user are left out.
+- **Refused calls.** A refused call looks like failed Feedback, and its text says who refused it. If the refusal also stopped the agent, the turn is an interrupted one.
+- **Subagents.** Their conversations are left out, including any MCP calls they made.
 
 ## Masking policy
 
@@ -24,4 +43,4 @@ Masking is best effort. Review the additions and the Workspace's active grants b
 
 Inspection returns only masked additions. An active preview expires after ten minutes of inactivity. Confirmation consumes it and asks [Sources](../../docs/engineering/codebase.md#workspace-data-and-access) to recheck the destination and saved history. Changes to the transcript after preview require another import.
 
-Run `vp test run capabilities/ingestion app/tests/imports/codex-import.test.ts` to exercise masking and persistence. Use the [redaction benchmark](testing/redaction-benchmark/README.md) to inspect detection and Evidence preservation separately.
+Run `vp test run capabilities/ingestion app/tests/imports/codex-import.test.ts app/tests/imports/claude-import.test.ts` to exercise masking and persistence. Use the [redaction benchmark](testing/redaction-benchmark/README.md) to inspect detection and Evidence preservation separately.

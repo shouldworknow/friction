@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { authorizeRead, developer } from "@friction/access/testing";
-import { openCodexImports } from "@friction/ingestion";
+import { openSessionImports } from "@friction/ingestion";
 import { prepareScanner } from "@friction/ingestion/testing";
 import { RedactedRecord, SourceId } from "@friction/sources/core";
 import { Effect, Exit, Schema, Scope } from "effect";
@@ -64,7 +64,7 @@ const Page = Schema.Struct({ position: Schema.Int, records: Schema.NonEmptyArray
 const Saved = Schema.Struct({ sourceId: SourceId, added: Schema.Int });
 const requirePreviewId = Schema.decodeUnknownSync(Schema.NonEmptyString);
 const authorizeImport = (workspaceId: string) =>
-  developer.authorize("ingestion.importCodex", workspaceId);
+  developer.authorize("ingestion.importSession", workspaceId);
 
 async function openImports() {
   await using setup = new AsyncDisposableStack();
@@ -72,11 +72,11 @@ async function openImports() {
   const database = setup.use(await openDatabase());
   const scope = Effect.runSync(Scope.make());
   setup.defer(() => Effect.runPromise(Scope.close(scope, Exit.void)));
-  const imports = await database.run(Scope.provide(openCodexImports(), scope));
+  const imports = await database.run(Scope.provide(openSessionImports(), scope));
   const opened = setup.move();
 
   type Authorize = Parameters<typeof imports.preview>[1];
-  type Transcript = Parameters<typeof imports.preview>[3];
+  type Transcript = Parameters<typeof imports.preview>[4];
   type Step = Parameters<typeof imports.review>[1];
   const path = join(data.path, "selected.jsonl");
 
@@ -93,6 +93,7 @@ async function openImports() {
           developer.installation("workspaces.resolve"),
           authorize,
           { type: "name", name },
+          "codex",
           transcript,
         ),
       );
@@ -160,7 +161,7 @@ test("a session is found by its ID in the developer's Codex home, not the server
   );
   const workspace = await imports.createWorkspace();
 
-  const transcript = { type: "session", sessionId, codexHome: home.path } as const;
+  const transcript = { type: "session", sessionId, agentHome: home.path } as const;
   expect(await workspace.preview(transcript)).toMatchObject({
     outcome: "created",
     sessionId,
