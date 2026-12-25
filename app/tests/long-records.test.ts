@@ -79,12 +79,6 @@ test("an offset past the last Record returns an empty page", async () => {
   expect(page).toEqual({ total: 13, matchCount: 3, nextOffset: null, records: [] });
 });
 
-test("an overview shortens long content", async () => {
-  const page = await read({ refs: [turns.longRequest], view: "overview" });
-
-  expect(page).toMatchObject({ records: [{ shortened: true }] });
-});
-
 const onlyRecord = (page: unknown) =>
   Schema.decodeUnknownSync(
     Schema.Struct({

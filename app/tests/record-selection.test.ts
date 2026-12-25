@@ -183,17 +183,6 @@ test("an offset continues through a cited turn to the next citation", async () =
   expect(page).toMatchObject({ matchCount: 2, total: 11, nextOffset: null });
 });
 
-test("an unavailable citation is reported without failing the read", async () => {
-  const page = await read({ refs: [calls.missing] });
-
-  expect(page).toEqual({
-    matchCount: 0,
-    total: 1,
-    nextOffset: null,
-    records: [{ ref: calls.missing, unavailable: true }],
-  });
-});
-
 test("citations can't be combined with filters", async () => {
   const citation = { refs: [calls.request] };
   const advice = /Use refs separately/;

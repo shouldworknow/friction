@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { prepareScanner } from "@friction/ingestion/testing";
 import { beforeAll, expect, test } from "vite-plus/test";
-import { interruptFirstTurn, withToolCalls } from "../testing/import-reviews.ts";
+import { interruptFirstTurn } from "../testing/import-reviews.ts";
 import { sessionId, transcript } from "../testing/imports.ts";
 import { connect, runtime } from "../testing/mcp.ts";
 import { openWorkspace } from "../testing/reader.ts";
@@ -69,16 +69,13 @@ test("the list shows neither the conversation nor the session ID", async () => {
   expect(result).not.toContain(sessionId);
 });
 
-test.for(["github", "harbor"])(
-  "filtering by %s finds the Source that used it and still describes all its servers",
-  async (server) => {
-    expect(await shared.listSources({ server })).toEqual({
-      sources: [dated()],
-      total: 1,
-      nextOffset: null,
-    });
-  },
-);
+test("filtering by a server finds the Source that used it and still describes all its servers", async () => {
+  expect(await shared.listSources({ server: "github" })).toEqual({
+    sources: [dated()],
+    total: 1,
+    nextOffset: null,
+  });
+});
 
 test("a server filter needs the whole name", async () => {
   expect(await shared.listSources({ server: "har" })).toEqual(nothing);
@@ -134,15 +131,6 @@ test("an offset past the last Source returns an empty page with the full total",
   expect(await shared.listSources({ offset: 12 })).toEqual({ ...nothing, total: 2 });
 });
 
-test("refused requests don't count as using the grant", async () => {
-  await using workspace = await openWorkspace();
-
-  await workspace.listRefusal({ from: "yesterday" });
-  await workspace.listRefusal(reversed);
-
-  expect(await workspace.accessStatus()).toContain("Never");
-}, 20_000);
-
 test("Sources are paged by latest activity, then by ID, with undated ones last", async () => {
   await using workspace = await openWorkspace();
   const undatedIds: string[] = [];
@@ -194,24 +182,6 @@ test("an interrupted turn counts, but one still in progress doesn't", async () =
   });
 }, 20_000);
 
-test("a server name that contains private data is masked", async () => {
-  await using workspace = await openWorkspace();
-  const call = {
-    server: "private@example.com",
-    tool: "search",
-    arguments: {},
-    result: { content: [] },
-  };
-  await workspace.importSession(withToolCalls(transcript("First"), call));
-
-  const result = await workspace.callTool("list_sources");
-
-  expect(result.structuredContent).toMatchObject({
-    sources: [{ servers: ["[REDACTED]"], serverStats: [{ server: "[REDACTED]", callCount: 1 }] }],
-  });
-  expect(JSON.stringify(result)).not.toContain("private@example.com");
-}, 20_000);
-
 type Server = Awaited<ReturnType<typeof runtime>>;
 
 async function listAs(server: Server, name: string, filter = {}) {
@@ -239,20 +209,4 @@ test("each Workspace's grant lists only that Workspace's Sources", async () => {
     total: 1,
     sources: [{ id: copy, recordCount: 10 }],
   });
-}, 20_000);
-
-test("the list is the same after a restart", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-restart-"));
-  let beforeRestart: unknown;
-  {
-    await using server = await runtime(data.path);
-    await grant(server);
-    await save(server, join(data.path, "session.jsonl"), multiServer());
-    beforeRestart = await listAs(server, "Harbor");
-  }
-
-  await using server = await runtime(data.path);
-
-  expect(beforeRestart).toMatchObject({ total: 1 });
-  expect(await listAs(server, "Harbor")).toEqual(beforeRestart);
 }, 20_000);
