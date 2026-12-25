@@ -1,13 +1,18 @@
-import { SourceType } from "@friction/sources/core";
-import { ClientName } from "@friction/access/core";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
+import { clientName } from "../access/client.ts";
 import { cliCommand, parseOptions, serverCommand, type CliSettings } from "../commands.ts";
 import { lines, sections, text, trustedLines } from "../output.ts";
-import { customHome, unresolvedHome } from "../agent-home.ts";
+import { chooseAgent, customHome, unresolvedHome } from "../agent-home.ts";
+import { noMore, readArguments, type Usage } from "../usage.ts";
 import { claude, codex, homePrefix, type CodingAgent } from "./agents.ts";
 import { installSkill } from "./install-skill.ts";
 
-const parseCommand = Schema.decodeUnknownSync(Schema.Tuple([Schema.Literal("setup"), SourceType]));
+export const setupUsage: Usage = [
+  [
+    "setup <codex|claude> [--client <name>] [--install-skill]",
+    "Explain how to connect Codex or Claude Code and optionally install the Investigation skill",
+  ],
+];
 const agents = { codex, claude };
 
 function parse(args: readonly string[]) {
@@ -15,10 +20,12 @@ function parse(args: readonly string[]) {
     client: { type: "string" },
     "install-skill": { type: "boolean", default: false },
   });
-  const [, name] = parseCommand(positionals);
+  const [, given, ...extra] = positionals;
+  const name = chooseAgent("setup", given);
+  noMore("setup", extra);
   return {
     agent: agents[name],
-    client: Schema.decodeUnknownSync(ClientName)(values.client ?? name),
+    client: clientName(values.client ?? name),
     install: values["install-skill"],
   };
 }
@@ -70,15 +77,8 @@ function offerSkill(
   ]);
 }
 
-export const setupCommand = Effect.fn(function* (
-  settings: CliSettings,
-  args: readonly string[],
-  usage: string,
-) {
-  const { agent, client, install } = yield* Effect.try({
-    try: () => parse(args),
-    catch: () => usage,
-  });
+export const setupCommand = Effect.fn(function* (settings: CliSettings, args: readonly string[]) {
+  const { agent, client, install } = yield* readArguments(setupUsage, () => parse(args));
   if (settings.port === 0)
     return yield* Effect.fail(
       `Set ${settings.variables.port} to the actual port printed by the server, then repeat setup.`,

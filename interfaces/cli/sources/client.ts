@@ -16,6 +16,7 @@ import {
 } from "./contract.ts";
 import { sessionLabels } from "../session-labels.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
+import { chooseAction, noMore, readArguments, required, UsageError, type Usage } from "../usage.ts";
 import { workspaceArgs, workspaceSelection, workspaceFailures } from "../workspaces/client.ts";
 
 export function requestSources(settings: CliSettings, body: SourcesRequest, unavailable?: string) {
@@ -36,22 +37,42 @@ export function requestSources(settings: CliSettings, body: SourcesRequest, unav
   });
 }
 
+export const sourcesUsage: Usage = [
+  ["sources list [--workspace <name>]", "List imported Sources"],
+  ["sources show <source-id|record-ref> [--workspace <name>]", "Inspect a Source or one Record"],
+  ["sources remove <source-id> [--workspace <name>]", "Remove a Source and its Records"],
+];
+
+const whereToFindIds = "Use an ID from sources list, such as src_<uuid>";
+
+function sourceId(given: string) {
+  if (Schema.is(SourceId)(given)) return given;
+  throw new UsageError(`Invalid Source ID "${given}". ${whereToFindIds}.`);
+}
+
+function sourceOrRecord(given: string) {
+  const record = parseRecordRef(given);
+  if (record) return record;
+  if (Schema.is(SourceId)(given)) return { id: given, position: undefined };
+  throw new UsageError(
+    `Invalid Source ID or Record ref "${given}". ${whereToFindIds}, or add .R<position> for one Record.`,
+  );
+}
+
 function parse(args: readonly string[]) {
   const { name, positionals } = workspaceArgs(args);
-  const [command, action, id] = positionals;
-  if (command !== "sources") throw new Error();
-  if (action === "list" && positionals.length === 2) return { name, action } as const;
-  if (!id || positionals.length !== 3) throw new Error();
-  if (action === "show") {
-    const target = parseRecordRef(id) ?? {
-      id: Schema.decodeUnknownSync(SourceId)(id),
-      position: undefined,
-    };
-    return { name, action, ...target } as const;
+  const [, given, id, ...extra] = positionals;
+  const action = chooseAction("sources", given, ["list", "show", "remove"]);
+  const command = `sources ${action}`;
+  if (action === "list") {
+    noMore(command, positionals.slice(2));
+    return { name, action } as const;
   }
+  noMore(command, extra);
   if (action === "remove")
-    return { name, action, id: Schema.decodeUnknownSync(SourceId)(id) } as const;
-  throw new Error();
+    return { name, action, id: sourceId(required(command, id, "a Source ID")) } as const;
+  const target = sourceOrRecord(required(command, id, "a Source ID or Record ref"));
+  return { name, action, ...target } as const;
 }
 
 function describe(source: (typeof Details.Type)["source"]) {
@@ -173,10 +194,9 @@ export const sourcesCommand = Effect.fn(function* (
   settings: CliSettings,
   cwd: string,
   args: readonly string[],
-  usage: string,
   ask?: Ask,
 ) {
-  const command = yield* Effect.try({ try: () => parse(args), catch: () => usage });
+  const command = yield* readArguments(sourcesUsage, () => parse(args));
   const selection = yield* workspaceSelection(cwd, command.name);
   if (command.action === "list") {
     const result = yield* requestSources(settings, { action: "list", selection });

@@ -1,22 +1,27 @@
-import { ClientName } from "@friction/access/core";
 import { Effect, Schema } from "effect";
 import { parseOptions, type CliSettings } from "../commands.ts";
 import { text } from "../output.ts";
 import { workspaceSelection } from "../workspaces/client.ts";
-import { requestAccess } from "./client.ts";
+import { chooseAction, noMore, readArguments, type Usage } from "../usage.ts";
+import { clientName, requestAccess } from "./client.ts";
 import { Headers } from "./contract.ts";
 
-const parseCommand = Schema.decodeUnknownSync(
-  Schema.Tuple([Schema.Literal("mcp"), Schema.Literal("headers")]),
-);
+export const headersUsage: Usage = [
+  [
+    "mcp headers [--client <name>] [--workspace <name>]",
+    "Supply private headers to MCP (default codex)",
+  ],
+];
 
 function parse(args: readonly string[]) {
   const { positionals, values } = parseOptions(args, {
     client: { type: "string", default: "codex" },
     workspace: { type: "string" },
   });
-  parseCommand(positionals);
-  return { client: Schema.decodeUnknownSync(ClientName)(values.client), name: values.workspace };
+  const [, given, ...extra] = positionals;
+  chooseAction("mcp", given, ["headers"]);
+  noMore("mcp headers", extra);
+  return { client: clientName(values.client), name: values.workspace };
 }
 
 const requestHeaders = Effect.fn(function* (
@@ -34,8 +39,7 @@ export const headersCommand = Effect.fn(function* (
   settings: CliSettings,
   cwd: string,
   args: readonly string[],
-  usage: string,
 ) {
-  const options = yield* Effect.try({ try: () => parse(args), catch: () => usage });
+  const options = yield* readArguments(headersUsage, () => parse(args));
   return yield* requestHeaders(settings, cwd, options).pipe(Effect.orElseSucceed(() => text`{}`));
 });
