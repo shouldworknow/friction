@@ -15,7 +15,8 @@ type Decision = {
   readonly reason: string;
   readonly possible?: true;
 };
-type Redaction = Span & Decision;
+export type Redaction = Span & Decision;
+type RedactedText = { readonly preview: string; readonly redactions: readonly Redaction[] };
 
 function provider(confidence: "high" | "medium" | "low"): Decision | undefined {
   switch (confidence) {
@@ -106,7 +107,7 @@ function replacement(matches: readonly Match[]) {
   return quoted;
 }
 
-export function redactSpans(text: string, detections: readonly Detection[]) {
+export function redactSpans(text: string, detections: readonly Detection[]): RedactedText {
   const redactions: Redaction[] = [];
   const preview: string[] = [];
   let cursor = 0;

@@ -47,7 +47,10 @@ function locate(rows: readonly Header[]) {
   return located;
 }
 
-export function indexRecords(rows: readonly Header[], sourceIds?: readonly SourceId[]) {
+export function indexRecords(
+  rows: readonly Header[],
+  sourceIds?: readonly SourceId[],
+): Located[] | undefined {
   const sources = Map.groupBy(rows, (row) => row.sourceId);
   const ids = sourceIds ? new Set(sourceIds) : sources.keys();
   const result: Located[] = [];
