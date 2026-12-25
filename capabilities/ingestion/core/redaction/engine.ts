@@ -1,3 +1,6 @@
+import type { RedactionCategory } from "@friction/sources/core";
+import { redacted, uninspected } from "../content.ts";
+
 /** A range of UTF-16 code units in a field, from `start` up to but not including `end`. */
 type Span = { readonly start: number; readonly end: number };
 type Confidence = "high" | "medium" | "low";
@@ -9,9 +12,8 @@ export type Detection = Span & {
     | { readonly kind: keyof typeof decisions }
   );
 
-type Category = "credential" | "email" | "home" | "omission";
 type Decision = {
-  readonly category: Category;
+  readonly category: RedactionCategory;
   readonly reason: string;
   readonly possible?: true;
 };
@@ -110,12 +112,10 @@ function byPosition(a: Match, b: Match) {
   return a.start - b.start || a.end - b.end || a.decision.reason.localeCompare(b.decision.reason);
 }
 
-const marker = "[REDACTED]";
-
 function replacement(matches: readonly Match[]) {
-  if (matches.some(({ decision }) => decision.category === "omission")) return "[OMITTED]";
+  if (matches.some(({ decision }) => decision.category === "omission")) return uninspected;
   const number = matches.find((match) => match.jsonNumber);
-  return number ? quoteInJson(marker, number.jsonDepth ?? 0) : marker;
+  return number ? quoteInJson(redacted, number.jsonDepth ?? 0) : redacted;
 }
 
 /** Quotes text that replaces a bare JSON number, escaped for JSON encoded `depth` times over. */

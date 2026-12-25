@@ -26,6 +26,7 @@ const positive = Schema.Int.check(Schema.isGreaterThan(0));
 export const RecordKind = Schema.Literals(["agent", "request", "action", "feedback", "omission"]);
 export const CallStatus = Schema.Literals(["completed", "failed"]);
 export const RedactionCategory = Schema.Literals(["credential", "email", "home", "omission"]);
+export type RedactionCategory = typeof RedactionCategory.Type;
 const provenance = {
   turn: positive,
   line: positive,

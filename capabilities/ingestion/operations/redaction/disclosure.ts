@@ -1,4 +1,5 @@
 import { Predicate } from "effect";
+import { markers } from "../../core/content.ts";
 import type { Detection } from "../../core/redaction/engine.ts";
 import { resultBlocks } from "./blocks.ts";
 import { findCopies } from "./copies.ts";
@@ -41,7 +42,7 @@ export class DisclosureCheck {
 function masked(text: string, span: Detection) {
   const start = text.lastIndexOf("[", span.start);
   if (start < 0) return false;
-  return ["[REDACTED]", "[OMITTED]", "[non-text content omitted]"].some(
+  return markers.some(
     (marker) => span.end <= start + marker.length && text.startsWith(marker, start),
   );
 }

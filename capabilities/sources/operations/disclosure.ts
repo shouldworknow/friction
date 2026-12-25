@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import type { RedactedRecord } from "../core/source.ts";
+import { matchRecord, type RedactedRecord } from "../core/source.ts";
 
 export type MatchesCredential = (text: string, feedback: boolean) => Promise<boolean>;
 export const disclosureError = "Cannot check saved Records for prior disclosure.";
@@ -11,21 +11,14 @@ export function exposesCredential(saved: RedactedRecord, matches: MatchesCredent
   });
 }
 
-async function matchesAnyField(saved: RedactedRecord, matches: MatchesCredential) {
-  switch (saved.kind) {
-    case "request":
-    case "agent":
-      return matches(saved.text, false);
-    case "action":
-      return (
-        (await matches(saved.server, false)) ||
-        (await matches(saved.tool, false)) ||
-        matches(saved.payloadJson, false)
-      );
-    case "feedback":
-      return matches(saved.payloadJson, true);
-    case "omission":
-      return false;
-  }
-  throw new Error("Unsupported Record");
+function matchesAnyField(saved: RedactedRecord, matches: MatchesCredential) {
+  const message = ({ text }: { text: string }) => matches(text, false);
+  return matchRecord(saved, {
+    request: message,
+    agent: message,
+    action: async ({ server, tool, payloadJson }) =>
+      (await matches(server, false)) || (await matches(tool, false)) || matches(payloadJson, false),
+    feedback: ({ payloadJson }) => matches(payloadJson, true),
+    omission: () => Promise.resolve(false),
+  });
 }

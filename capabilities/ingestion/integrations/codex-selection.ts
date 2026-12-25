@@ -1,3 +1,4 @@
+import { constants as limits } from "node:buffer";
 import { constants, open, readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
@@ -18,9 +19,14 @@ async function readTranscriptFile(path: string) {
       path,
       constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
     );
-    if (!(await file.stat()).isFile()) throw new Error();
+    const details = await file.stat();
+    if (!details.isFile()) throw new Error();
+    // Node can't hold a longer transcript as one string.
+    if (details.size > limits.MAX_STRING_LENGTH)
+      throw new CodexSelectionError("This Codex transcript is too large to import.");
     return await file.readFile();
-  } catch {
+  } catch (error) {
+    if (error instanceof CodexSelectionError) throw error;
     throw new CodexSelectionError(
       "Provide an absolute path to a readable, regular Codex transcript file.",
     );
