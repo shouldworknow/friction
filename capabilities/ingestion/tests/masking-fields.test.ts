@@ -1,0 +1,196 @@
+import { describe, expect, test } from "vite-plus/test";
+import { blocks, data, mask, maskSession, result, text } from "../testing/masking.ts";
+
+describe("a field's name", () => {
+  test.for([
+    "auth",
+    "jwt",
+    "cookies",
+    "credential",
+    "credentials",
+    "pwd",
+    "bearer",
+    "sessionId",
+    "session_id",
+    "accessToken",
+    "GITHUB_TOKEN",
+    "Proxy-Authorization",
+    "authentication",
+    "password",
+    "passwd",
+    "passphrase",
+    "X-API-Key",
+    "privateKey",
+    "preSharedKey",
+    "client_secret",
+    "aws_secret_access_key",
+    "accessKeyId",
+  ])("%s marks its value as a credential", async (name) => {
+    expect(await maskSession(data({ [name]: "demo_tide", id: "public" }))).toEqual([
+      JSON.stringify({ [name]: "[REDACTED]", id: "public" }),
+    ]);
+  });
+
+  test.for([
+    "nextPageToken",
+    "continuationToken",
+    "max_tokens",
+    "passwordHint",
+    "secretary",
+    "author",
+    "cookiePolicy",
+    "authenticationMethod",
+    "signature",
+    "publicCode",
+  ])("%s only resembles a credential", async (name) => {
+    const field = data({ [name]: "public" });
+
+    expect(await maskSession(field)).toEqual([field.input]);
+  });
+
+  test.for(["name", "key"])("can be given next to the value, as %s", async (label) => {
+    const headers = [
+      { [label]: "X-API-Key", value: "demo_tide" },
+      { value: "demo_sail", [label]: "X-API-Key" },
+      { [label]: "Accept", value: "application/json" },
+    ];
+    const masked = JSON.stringify(headers).replaceAll(/demo_\w+/g, "[REDACTED]");
+
+    expect(await maskSession(data(headers))).toEqual([masked]);
+    expect(await mask(JSON.stringify(headers))).toBe(masked);
+  });
+});
+
+test("everything inside a credential field is masked", async () => {
+  const input = data({
+    credentials: { user: ["demo_tide", { other: "demo_sail" }] },
+    id: "public",
+  });
+
+  expect(await maskSession(input)).toEqual([
+    '{"credentials":{"user":["[REDACTED]",{"other":"[REDACTED]"}]},"id":"public"}',
+  ]);
+});
+
+test("a header inside a credential field still protects its own value", async () => {
+  const credentials = {
+    Authorization: "Bearer demo_tide",
+    headers: [{ name: "cookie", value: "sid=demo_sail" }],
+    "Set-Cookie": { value: "sid=demo_wave; Path=/private; Secure" },
+  };
+
+  const previews = await maskSession(
+    data({ credentials }),
+    text(JSON.stringify({ credentials })),
+    text("demo_tide demo_sail demo_wave"),
+  );
+
+  const masked = JSON.stringify({
+    credentials: {
+      Authorization: "[REDACTED]",
+      headers: [{ name: "[REDACTED]", value: "[REDACTED]" }],
+      "Set-Cookie": { value: "[REDACTED]" },
+    },
+  });
+  expect(previews).toEqual([masked, masked, "[REDACTED] [REDACTED] [REDACTED]"]);
+});
+
+test.for(["Basic", "bearer"])(
+  "the scheme isn't part of an authorization's %s value",
+  async (scheme) => {
+    const previews = await maskSession(
+      data({ Authorization: { value: `${scheme} demo_tide` } }),
+      text(`demo_tide, not ${scheme}`),
+    );
+
+    expect(previews).toEqual([
+      '{"Authorization":{"value":"[REDACTED]"}}',
+      `[REDACTED], not ${scheme}`,
+    ]);
+  },
+);
+
+describe("a number", () => {
+  test("is masked in a credential field, and nearby numbers keep every digit", async () => {
+    const input = '{"password":123456,"id":9007199254740993}';
+
+    expect(await maskSession({ kind: "data", input })).toEqual([
+      '{"password":"[REDACTED]","id":9007199254740993}',
+    ]);
+  });
+
+  test("that might be a credential is replaced in a message without breaking its JSON", async () => {
+    const document = '{"authentication":758294,"id":9007199254740993}';
+    const masked = document.replace("758294", '"[REDACTED]"');
+
+    expect(await mask(`response ${document}`)).toBe(`response ${masked}`);
+    expect(await mask(`request ${JSON.stringify(document)}`)).toBe(
+      `request ${JSON.stringify(masked)}`,
+    );
+  });
+
+  test("that is a credential omits the whole document in a message", async () => {
+    expect(await mask('Error: {"password":123456} after retry')).toBe(
+      "Error: [OMITTED] after retry",
+    );
+  });
+
+  test("still protects the copies of everything in a document that was omitted", async () => {
+    const previews = await maskSession(
+      text('{"password":123456,"token":"demo_tide"}'),
+      text("123456 demo_tide"),
+    );
+
+    expect(previews).toEqual(["[OMITTED]", "[REDACTED] [REDACTED]"]);
+  });
+});
+
+describe("what a session keeps", () => {
+  test("empty, true and missing values stay, even in a credential field", async () => {
+    const input = data({ password: "", token: null, secret: true, list: [], object: {} });
+
+    expect(await maskSession(input)).toEqual([input.input]);
+  });
+
+  test("names that look the same once masked keep their values apart", async () => {
+    const previews = await maskSession(
+      data({ "a@example.org": 1, "b@example.org": 2, "[REDACTED]": 3 }),
+    );
+
+    expect(previews).toEqual(['{"[REDACTED]":1,"[REDACTED] 2":2,"[REDACTED] 3":3}']);
+  });
+});
+
+test("structured data that can't be read is refused without quoting it", async () => {
+  const reading = maskSession({ kind: "data", input: '{"example":demo_tide}' });
+
+  await expect(reading).rejects.toThrow(/^Invalid structured Record$/);
+});
+
+test("only text blocks are read together", async () => {
+  const content = [
+    { type: "text", text: "same" },
+    { type: "Text", text: "Authorization: Bearer" },
+    null,
+    { type: "image" },
+    { text: "ignored" },
+    { type: "resource", text: "ignored" },
+    { type: "text", text: "demo_tide" },
+  ];
+
+  const [masked] = await maskSession(result({ content }));
+
+  expect(masked).toBe(result({ content }).input.replace("demo_tide", "[REDACTED]"));
+});
+
+test("a credential in the block after its label is masked, but not the blocks that follow", async () => {
+  const previews = await maskSession(
+    blocks("token=", "demo_tide", "Payment plan Basic"),
+    blocks('{"name":"Authorization",', '"value":"demo_sail"}', "Warning: quota exceeded"),
+  );
+
+  expect(previews).toEqual([
+    blocks("token=", "[REDACTED]", "Payment plan Basic").input,
+    blocks('{"name":"Authorization",', '"value":"[REDACTED]"}', "Warning: quota exceeded").input,
+  ]);
+});

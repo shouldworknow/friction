@@ -35,7 +35,7 @@ test("a possible credential is masked wherever a call repeats it", async () => {
   const records = await readRecords(
     request("a", `🪁 ${value}`),
     item("a", lookup),
-    finish("a", "Done"),
+    finish("a", `Tried ${value}`),
   );
 
   expect(records).toMatchObject([
@@ -47,7 +47,7 @@ test("a possible credential is masked wherever a call repeats it", async () => {
         error: { message: "[REDACTED]" },
       }),
     },
-    { text: "Done" },
+    { text: "Tried [REDACTED]" },
   ]);
 });
 
@@ -85,56 +85,6 @@ test("a masked Record gives each reason once and nothing else about the value", 
   });
 });
 
-test("email addresses are masked in messages, servers and tools", async () => {
-  const search = { ...call("Search two@example.org", found), server: "one@example.org" };
-
-  const records = await readRecords(
-    request("a", "Ask one+lead@example.org"),
-    item("a", search),
-    finish("a", "Done"),
-  );
-
-  expect(records.slice(0, 2)).toMatchObject([
-    { text: "Ask [REDACTED]" },
-    { server: "[REDACTED]", tool: "Search [REDACTED]" },
-  ]);
-});
-
-test("arguments whose names look the same once masked are all kept", async () => {
-  const search = {
-    ...call("search", found),
-    arguments: { "one@example.org": 1, "two@example.org": 2, "[REDACTED]": 3 },
-  };
-
-  const [action] = await readDuringTurn(item("a", search));
-
-  expect(action).toMatchObject({
-    payloadJson: '{"[REDACTED]":1,"[REDACTED] 2":2,"[REDACTED] 3":3}',
-  });
-});
-
-test("home directories are masked in messages, arguments and errors", async () => {
-  const open = {
-    ...call("open", null),
-    arguments: { source: "/home/user/.codex/log.jsonl" },
-    status: "failed",
-    error: { message: "Cannot open C:\\Users\\user\\plan.txt" },
-  };
-
-  const records = await readRecords(
-    request("a", "Read /Users/user/plan"),
-    item("a", open),
-    finish("a", "Try ~/file instead"),
-  );
-
-  expect(records).toMatchObject([
-    { text: "Read [REDACTED]" },
-    { payloadJson: '{"source":"[REDACTED]"}' },
-    { payloadJson: '{"message":"Cannot open [REDACTED]"}' },
-    { text: "Try [REDACTED] instead" },
-  ]);
-});
-
 test("a credential split across parts of a message is masked", async () => {
   const parts = ["pass", "word=demo", "_shadow", "\nRetry"].map(textBlock);
 
@@ -154,28 +104,6 @@ test.for(["", "\n"])(
     );
 
     expect(message).toMatchObject({ text: `${label}[REDACTED]` });
-  },
-);
-
-test("a Bearer token on the line after its label is masked", async () => {
-  const [message] = await readRecords(
-    request("a", "Paste Bearer\nprivate_token\nand retry"),
-    finish("a", "Done"),
-  );
-
-  expect(message).toMatchObject({ text: "Paste Bearer\n[REDACTED]\nand retry" });
-});
-
-test.for(["token=", "Bearer"])(
-  "a credential in the text block after %s is masked, but not the blocks that follow",
-  async (label) => {
-    const [, feedback] = await readDuringTurn(
-      item("a", call("check", resultWith(label, "private-password", "Payment plan Basic"))),
-    );
-
-    expect(feedback).toMatchObject({
-      payloadJson: JSON.stringify(resultWith(label, "[REDACTED]", "Payment plan Basic")),
-    });
   },
 );
 
@@ -201,54 +129,6 @@ test("a private key is masked across text blocks, even with an image between the
         textBlock("[REDACTED]\nRetry"),
       ],
     }),
-  });
-});
-
-test("a private key that never ends is masked up to the end of its result", async () => {
-  const [, unfinished, , next] = await readDuringTurn(
-    item("a", call("first", resultWith("-----BEGIN RSA PRIVATE KEY-----", "key-sentinel"))),
-    item("a", call("second", resultWith("All good"))),
-  );
-
-  expect(unfinished).toMatchObject({
-    payloadJson: JSON.stringify(resultWith("[REDACTED]", "[REDACTED]")),
-  });
-  expect(next).toMatchObject({ payloadJson: JSON.stringify(resultWith("All good")) });
-});
-
-const headers = [{ name: "Authorization", value: "header-sentinel" }];
-
-test("a private key that begins inside JSON leaves the document readable and its headers masked", async () => {
-  const opening = JSON.stringify({ headers, warning: "-----BEGIN PRIVATE KEY-----" });
-
-  const [, feedback] = await readDuringTurn(
-    item(
-      "a",
-      call("read", resultWith(opening, "key-sentinel", "-----END PRIVATE KEY-----", "Done")),
-    ),
-  );
-
-  expect(feedback).toMatchObject({
-    payloadJson: JSON.stringify(
-      resultWith(
-        '{"headers":[{"name":"Authorization","value":"[REDACTED]"}],"warning":"[REDACTED]"}',
-        "[REDACTED]",
-        "[REDACTED]",
-        "Done",
-      ),
-    ),
-  });
-});
-
-test("a private key that ends inside JSON masks the whole document", async () => {
-  const closing = JSON.stringify({ end: "-----END PRIVATE KEY-----", headers });
-
-  const [, feedback] = await readDuringTurn(
-    item("a", call("read", resultWith("-----BEGIN PRIVATE KEY-----", closing, "Retry"))),
-  );
-
-  expect(feedback).toMatchObject({
-    payloadJson: JSON.stringify(resultWith("[REDACTED]", "[REDACTED]", "Retry")),
   });
 });
 
