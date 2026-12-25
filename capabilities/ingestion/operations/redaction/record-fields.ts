@@ -3,7 +3,12 @@ import { Predicate } from "effect";
 import { cleanText } from "../../core/content.ts";
 import { parseLosslessJson } from "../../core/json.ts";
 import type { Detection } from "../../core/redaction/engine.ts";
-import { childField, rootField, type FieldContext } from "../../core/redaction/fields.ts";
+import {
+  childField,
+  memberLabels,
+  rootField,
+  type FieldContext,
+} from "../../core/redaction/fields.ts";
 import { itemField } from "./rules/command-options.ts";
 
 declare const JSON: typeof globalThis.JSON & { isRawJSON(value: unknown): boolean };
@@ -77,8 +82,7 @@ function itemText(item: unknown) {
 }
 
 function memberField(object: Record<string, unknown>, key: string, parent: FieldContext) {
-  const alias = object["name"] ?? object["key"];
-  return childField(parent, key === "value" && typeof alias === "string" ? alias : key);
+  return childField(parent, ...memberLabels(key, Object.entries(object)));
 }
 
 type Member = {
