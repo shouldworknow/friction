@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { analyze, findingsRequest } from "@friction/analysis";
 import { runClaude } from "./claude.ts";
-import { answered, installClaude } from "./testing.ts";
+import { answered, installClaude } from "./fake-claude.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 

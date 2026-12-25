@@ -1,10 +1,10 @@
 import { readFileSync } from "node:fs";
-import { assert, expect, test, vi } from "vite-plus/test";
+import { assert, beforeAll, describe, expect, test, vi } from "vite-plus/test";
 import { z } from "zod";
 import { runInWorkspace, verifyWorkspace } from "./testing.ts";
 
 // Let each subprocess report its own 15-second timeout first on cold CI workers. Tests run up to two.
-vi.setConfig({ testTimeout: 35_000 });
+vi.setConfig({ testTimeout: 35_000, hookTimeout: 35_000 });
 
 const sign = "export const sign = (n: number) => (n < 0 ? -1 : 1);\n";
 const covered = {
@@ -115,10 +115,13 @@ export function label(state: "running" | "finished") {
   assert.strictEqual(result.status, 0, result.output);
 });
 
-test("verification rejects unchecked data, incomplete switches, lost promises and browser globals", () => {
-  const result = verifyWorkspace({
-    ...covered,
-    "capabilities/analysis/record.ts": `export const first = (records: string[]): string => records[0];
+// Verification takes seconds, so these rules share one run.
+describe("verification rejects", () => {
+  let output = "";
+  beforeAll(() => {
+    const result = verifyWorkspace({
+      ...covered,
+      "capabilities/analysis/record.ts": `export const first = (records: string[]): string => records[0];
 export const record = JSON.parse("{}");
 export const title = () => document.title;
 
@@ -130,27 +133,34 @@ export function label(state: "running" | "finished") {
   return "Unknown";
 }
 `,
-    "examples/harbor/save.ts": `Promise.resolve(1);
+      "examples/harbor/save.ts": `Promise.resolve(1);
 [1].forEach(async () => await Promise.resolve());
 `,
-    "tools/browser.ts": "export const browser = typeof window;\n",
+      "tools/browser.ts": "export const browser = typeof window;\n",
+    });
+    assert.strictEqual(result.status, 1, result.output);
+    ({ output } = result);
   });
 
-  assert.strictEqual(result.status, 1, result.output);
-  expect(result.output).toContain("typescript(TS2322)");
-  expect(result.output).toContain("typescript(no-unsafe-assignment)");
-  expect(result.output).toContain("typescript(switch-exhaustiveness-check)");
-  expect(result.output).toContain("typescript(no-floating-promises)");
-  expect(result.output).toContain("typescript(no-misused-promises)");
-  for (const name of ["document", "window"]) {
-    expect(result.output).toContain(`eslint(no-restricted-globals): Unexpected use of '${name}'`);
-  }
-  expect(result.output).toContain("typescript(TS2304)");
+  test.each([
+    ["an array item that may be missing", "typescript(TS2322)"],
+    ["parsed JSON with an unchecked type", "typescript(no-unsafe-assignment)"],
+    ["a switch without every case", "typescript(switch-exhaustiveness-check)"],
+    ["a promise nobody awaits", "typescript(no-floating-promises)"],
+    ["an async callback where nothing awaits it", "typescript(no-misused-promises)"],
+    ["document", "eslint(no-restricted-globals): Unexpected use of 'document'"],
+    ["window", "eslint(no-restricted-globals): Unexpected use of 'window'"],
+    ["browser types", "typescript(TS2304)"],
+  ])("%s", (_, diagnostic) => {
+    expect(output).toContain(diagnostic);
+  });
 });
 
-test("verification reports test lint violations even when formatting fails", () => {
-  const result = verifyWorkspace({
-    "tools/example.test.ts": `import { expect, test } from "vite-plus/test";
+describe("verification of a badly formatted test file still rejects", () => {
+  let output = "";
+  beforeAll(() => {
+    const result = verifyWorkspace({
+      "tools/example.test.ts": `import { expect, test } from "vite-plus/test";
 
 const value: any=1;
 
@@ -160,14 +170,20 @@ test("conditional", () => {
   if (Date.now()) expect(1).toBe(1);
 });
 `,
+    });
+    assert.strictEqual(result.status, 1, result.output);
+    ({ output } = result);
   });
 
-  assert.strictEqual(result.status, 1, result.output);
-  expect(result.output).toContain("Formatting issues found");
-  expect(result.output).toContain("typescript(no-explicit-any)");
-  expect(result.output).toContain("vitest(no-focused-tests)");
-  expect(result.output).toContain("vitest(no-disabled-tests)");
-  expect(result.output).toContain("vitest(no-conditional-in-test)");
+  test.each([
+    ["the formatting", "Formatting issues found"],
+    ["any", "typescript(no-explicit-any)"],
+    ["a focused test", "vitest(no-focused-tests)"],
+    ["a skipped test", "vitest(no-disabled-tests)"],
+    ["a condition in a test", "vitest(no-conditional-in-test)"],
+  ])("%s", (_, diagnostic) => {
+    expect(output).toContain(diagnostic);
+  });
 });
 
 test("Vitest rejects test.only even when run without lint", () => {
@@ -199,6 +215,30 @@ ${"  n++;\n".repeat(56 + extra)}  return n;
 }`,
   };
 }
+
+const packageWithTests = {
+  ...covered,
+  "foundations/sign/sign.ts": sign,
+  "foundations/sign/sign.test.ts": covered["tools/sign.test.ts"],
+  "foundations/sign/vite.config.ts": `import { defineConfig } from "vite-plus";
+
+export default defineConfig({ test: { name: "sign" } });
+`,
+};
+
+test("coverage of a package's project alone fails rather than measuring nothing", () => {
+  const args = ["test", "run", "--project", "sign", "--coverage"];
+  const result = runInWorkspace(args, packageWithTests);
+  assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toContain("--project sign would leave files out of the coverage report");
+});
+
+test("the unit project can be measured alone", () => {
+  const args = ["test", "run", "--project", "unit", "--coverage"];
+  const result = runInWorkspace(args, covered);
+  assert.strictEqual(result.status, 0, result.output);
+  expect(result.output).toMatch(/sign\.ts +\| +100/u);
+});
 
 test("lint accepts functions at the complexity, nesting and line limits", () => {
   const result = runInWorkspace(["lint"], functionsAtLimit(0));

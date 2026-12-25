@@ -2,8 +2,8 @@ import { existsSync, mkdtempDisposableSync, readFileSync, readdirSync } from "no
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { evaluationPrompt } from "./analysis/evaluate.ts";
-import { answered, installClaude } from "./analysis/testing.ts";
+import { evaluationPrompt } from "./analysis/review.ts";
+import { answered, installClaude } from "./analysis/fake-claude.ts";
 import { generate } from "./candidates.ts";
 import { run as compare } from "./comparison/cli.ts";
 

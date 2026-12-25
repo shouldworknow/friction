@@ -1,4 +1,6 @@
+import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
 import type { Effect, Scope } from "effect";
+import { lines, text } from "./output.ts";
 
 export interface CliSettings {
   port: number;
@@ -13,6 +15,27 @@ export interface CliSettings {
     unknown,
     Scope.Scope
   >;
+}
+
+// On its own, parseArgs keeps the last value of a repeated option.
+export function parseOptions<const Options extends ParseArgsOptionsConfig>(
+  args: readonly string[],
+  options: Options,
+) {
+  const { positionals, values, tokens } = parseArgs({
+    args: [...args],
+    options,
+    allowPositionals: true,
+    tokens: true,
+  });
+  const given = new Set<string>();
+  for (const token of tokens) {
+    if (token.kind !== "option") continue;
+    if (given.has(token.name)) throw new Error(`Repeated option --${token.name}.`);
+    if (token.value === "") throw new Error(`Missing value for --${token.name}.`);
+    given.add(token.name);
+  }
+  return { positionals, values };
 }
 
 export function shellQuote(value: string) {
@@ -40,5 +63,8 @@ export function serverCommand(settings: CliSettings) {
 }
 
 export function uncertainChange(settings: CliSettings, workspace: string) {
-  return `The change may have completed. Check the Workspace before retrying.\n  ${cliCommand(settings)} sources list --workspace=${shellQuote(workspace)}`;
+  return lines([
+    text`The change may have completed. Check the Workspace before retrying.`,
+    text`  ${cliCommand(settings)} sources list --workspace=${shellQuote(workspace)}`,
+  ]);
 }

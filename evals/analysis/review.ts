@@ -1,8 +1,11 @@
 import { Schema } from "effect";
 import { createHash } from "node:crypto";
-import { findRecord, validateAnalysis, type AnalysisResult } from "@friction/analysis";
+import { isDeepStrictEqual } from "node:util";
+import { validateAnalysis } from "@friction/analysis";
 import { harbor } from "@friction/harbor/analysis";
+import { checkRecordsExist } from "../records.ts";
 import { assignments, reflections, rubric } from "./criteria.ts";
+import { checkQuotedCount, findSource, quotedSource, sourcesOf, type Sources } from "./sources.ts";
 
 function packet(candidate: unknown) {
   const analysis = validateAnalysis(candidate, harbor.records);
@@ -28,6 +31,7 @@ const text = Schema.String.check(Schema.isPattern(/\S/));
 const assessment = { reason: text, evidence: Schema.NonEmptyArray(text) };
 const Assessment = Schema.Struct(assessment);
 const sourceFields = { ref: text, quote: text };
+
 const Discovery = Schema.Union([
   Schema.Struct({
     ...assessment,
@@ -36,6 +40,7 @@ const Discovery = Schema.Union([
   }),
   Schema.Struct({ ...assessment, status: Schema.Literal("missed"), source: Schema.Null }),
 ]);
+
 const ReportedCount = Schema.NullOr(
   Schema.Struct({
     ...sourceFields,
@@ -43,6 +48,7 @@ const ReportedCount = Schema.NullOr(
   }),
 );
 export type Count = typeof ReportedCount.Type;
+
 const Assertion = Schema.NullOr(
   Schema.Struct({
     ...sourceFields,
@@ -50,6 +56,7 @@ const Assertion = Schema.NullOr(
     missing: Schema.Array(text),
   }),
 );
+
 const Review = Schema.Struct({
   id: Schema.String,
   ambiguity: Discovery,
@@ -68,116 +75,69 @@ const Review = Schema.Struct({
   support: Schema.Struct({ ...assessment, arithmetic: Assertion, commitments: Assertion }),
 });
 
-function resolveSource(analysis: AnalysisResult, ref: string) {
-  const match = /^F([1-9]\d*)(?:\.C([1-9]\d*))?$/.exec(ref);
-  const finding = analysis.findings[Number(match?.[1]) - 1];
-  const number = match?.[2];
-  const source = number
-    ? finding?.claims[Number(number) - 1]
-    : finding && { statement: finding.title, evidence: null };
-  if (!source) throw new Error(`Unknown candidate reference: ${ref}`);
-  return source;
+const readReview = Schema.decodeUnknownSync(Review, { onExcessProperty: "error" });
+
+type Reason = { reason: string; evidence: readonly string[] };
+
+function checkReferences(sources: Sources, { reason, evidence }: Reason) {
+  const mentionedSources = reason.match(/\bF\d+(?:\.C\d+)?\b/g) ?? [];
+  for (const ref of mentionedSources) findSource(sources, ref);
+
+  const mentionedRecords = reason.match(/\b(?:D\d+|R\d+\.[A-Z]+(?:\d+-\d+)?)\b/g) ?? [];
+  checkRecordsExist(harbor.records, [...evidence, ...mentionedRecords], "evaluator reference");
 }
 
-const words = [
-  "zero",
-  "one",
-  "two",
-  "three",
-  "four",
-  "five",
-  "six",
-  "seven",
-  "eight",
-  "nine",
-  "ten",
-];
-
-function checkSource(
-  analysis: AnalysisResult,
-  { ref, quote, value }: { ref: string; quote: string; value?: number },
-) {
-  const source = resolveSource(analysis, ref);
-  const { statement } = source;
-  let start = statement.indexOf(quote);
-  if (start === -1) throw new Error(`Quote does not occur in ${ref}`);
-  if (value === undefined) return source;
-
-  // Match whole tokens in the original text so a quote can't trim "13" to "3".
-  const tokens = statement.matchAll(/(?<![\w-]|\d[.,])(?:\d+|[a-z]+)(?!\w|[.,]\d)/gi);
-  const matches = [...tokens].filter(
-    ([token]) => token === String(value) || token.toLowerCase() === words[value],
-  );
-  while (start !== -1) {
-    const end = start + quote.length;
-    if (matches.some((token) => token.index >= start && token.index + token[0].length <= end))
-      return source;
-    start = statement.indexOf(quote, start + 1);
+function checkCounts(sources: Sources, { reported, support }: typeof Review.Type) {
+  for (const count of Object.values(reported)) {
+    if (count) checkQuotedCount(sources, count);
   }
-  throw new Error(`Count ${value} does not occur in the quote from ${ref}`);
-}
 
-function checkReferences(
-  analysis: AnalysisResult,
-  { reason, evidence }: { reason: string; evidence: readonly string[] },
-) {
-  for (const [ref] of reason.matchAll(/\bF\d+(?:\.C\d+)?\b/g)) resolveSource(analysis, ref);
-  const records = reason.match(/\b(?:D\d+|R\d+\.[A-Z]+(?:\d+-\d+)?)\b/g) ?? [];
-  for (const ref of [...evidence, ...records]) {
-    if (findRecord(harbor.records, ref) === undefined)
-      throw new Error(`Unknown evaluator reference: ${ref}`);
+  const { manualRuns } = reported;
+  const statedInClaim = manualRuns && findSource(sources, manualRuns.ref).evidence;
+  if (statedInClaim && support.arithmetic?.ref !== manualRuns.ref) {
+    throw new Error(`Expected arithmetic assessment for ${manualRuns.ref}`);
   }
 }
 
-function coverage(analysis: AnalysisResult, assertion: typeof Assertion.Type, records: string[]) {
+function coverage(sources: Sources, assertion: typeof Assertion.Type, required: string[]) {
   if (!assertion) return null;
-  const { ref, quote, reason, missing } = assertion;
-  const { evidence: citations } = checkSource(analysis, assertion);
-  checkReferences(analysis, { reason, evidence: missing });
+  const { ref, quote, reason, missing: reportedMissing } = assertion;
+  const { evidence } = quotedSource(sources, assertion);
+  checkReferences(sources, { reason, evidence: reportedMissing });
+  if (!evidence) throw new Error(`Expected a Claim reference: ${ref}`);
 
-  if (!citations) throw new Error(`Expected a Claim reference: ${ref}`);
-  const cited = records.filter((id) => citations.includes(id));
-  const absent = records.filter((id) => !citations.includes(id));
-  if (missing.length !== absent.length || absent.some((id) => !missing.includes(id))) {
+  const cited = required.filter((id) => evidence.includes(id));
+  const missing = required.filter((id) => !evidence.includes(id));
+  if (!isDeepStrictEqual(reportedMissing.toSorted(), missing.toSorted())) {
     throw new Error(`Missing Records disagree with the citations on ${ref}`);
   }
-  return { ref, quote, reason, cited, missing: absent };
-}
-
-function checkCounts(
-  analysis: AnalysisResult,
-  reported: typeof Review.Type.reported,
-  arithmetic: typeof Assertion.Type,
-) {
-  for (const count of Object.values(reported)) {
-    if (count) checkSource(analysis, count);
-  }
-
-  const manual = reported.manualRuns;
-  if (manual?.ref.includes(".C") && arithmetic?.ref !== manual.ref) {
-    throw new Error(`Expected arithmetic assessment for ${manual.ref}`);
-  }
+  return { ref, quote, reason, cited, missing };
 }
 
 export function validateReview(candidate: unknown, judgment: unknown) {
   const { id, analysis } = packet(candidate);
-  const review = Schema.decodeUnknownSync(Review)(judgment, { onExcessProperty: "error" });
-  const { id: reviewId, reported, ...assessments } = review;
-  if (reviewId !== id)
+  const review = readReview(judgment);
+  if (review.id !== id) {
     throw new Error("Review belongs to a different input. Request a fresh review.");
-
-  for (const item of Object.values(assessments)) {
-    checkReferences(analysis, item);
-    if ("source" in item && item.source) checkSource(analysis, item.source);
   }
-  checkCounts(analysis, reported, review.support.arithmetic);
+
+  const sources = sourcesOf(analysis);
+  const { ambiguity, communication, exception, commitments, retrieval } = review;
+  for (const discovery of [ambiguity, communication, exception, commitments, retrieval]) {
+    checkReferences(sources, discovery);
+    if (discovery.source) quotedSource(sources, discovery.source);
+  }
+
+  const { accuracy, significance, support } = review;
+  for (const assessed of [accuracy, significance, support]) checkReferences(sources, assessed);
+  checkCounts(sources, review);
 
   return {
     analysis,
     review,
     coverage: {
-      arithmetic: coverage(analysis, review.support.arithmetic, reflections),
-      commitments: coverage(analysis, review.support.commitments, assignments),
+      arithmetic: coverage(sources, support.arithmetic, reflections),
+      commitments: coverage(sources, support.commitments, assignments),
     },
   };
 }
