@@ -152,9 +152,9 @@ export function generateSecret(characters: string, seed: string) {
 /** Masks a session that repeats a secret before and after revealing it, and lists what still shows it. */
 export async function findVisible(secret: string, identified: Input) {
   const inputs = [...repeat(secret), identified, ...repeat(secret)];
-  const { records } = await redactSession(inputs, findNothing);
-  if (records.length !== inputs.length) throw new Error("Missing masked text");
-  return records.flatMap(({ preview, redactions }, index) => {
+  const { fields } = await redactSession(inputs, findNothing);
+  if (fields.length !== inputs.length) throw new Error("Missing masked text");
+  return fields.flatMap(({ preview, redactions }, index) => {
     const kind = inputs[index]?.kind ?? "text";
     const shown = [...readings({ kind, input: preview }), JSON.stringify(redactions)];
     return shown.some((reading) => reading.includes(secret)) ? [{ secret, preview }] : [];

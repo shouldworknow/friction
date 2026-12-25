@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { omitted } from "../../core/content.ts";
+import { nonTextOmitted } from "../../core/content.ts";
 import { actionContent, feedbackContent } from "../session/content.ts";
 import { moment, writtenTime, type Moment } from "../session/turn.ts";
 import type { Entry } from "../session/unreadable.ts";
@@ -150,6 +150,6 @@ function parseAttachment(attachment: unknown, at: Moment): SessionEvent[] {
 function messageText(content: typeof Content.Type) {
   if (typeof content === "string") return content;
   return content
-    .map((block) => (block.type === "text" ? string(block["text"]) : omitted))
+    .map((block) => (block.type === "text" ? string(block["text"]) : nonTextOmitted))
     .join("\n");
 }

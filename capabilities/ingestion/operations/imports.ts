@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import type { TranscriptSelection } from "../integrations/transcript-file.ts";
 import { claude } from "./claude/index.ts";
 import { codex } from "./codex/index.ts";
-import { credentialScanner, DisclosureCheck } from "./redaction/index.ts";
+import { credentialScanner } from "./redaction/index.ts";
 import { authorizeReview, openImportReviews, type AuthorizeImport } from "./reviews.ts";
 import { prepareImport, type SessionFormat } from "./session/index.ts";
 
@@ -24,11 +24,11 @@ export const openSessionImports = Effect.fn(function* () {
   ) {
     const workspace = yield* resolveWorkspace(resolution, selection);
     const permission = yield* authorizeReview(authorize, workspace.id);
-    using disclosure = new DisclosureCheck();
     const projected = yield* Effect.tryPromise({
-      try: () => prepareImport(formats[type], transcript, scanner.detect, disclosure),
+      try: () => prepareImport(formats[type], transcript, scanner.detect),
       catch: () => "Cannot prepare this session.",
     }).pipe(Effect.flatMap(Effect.fromResult));
+    using disclosure = projected.disclosure;
     const review = yield* reviews.prepare(
       permission,
       selection,

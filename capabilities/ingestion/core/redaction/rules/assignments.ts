@@ -1,5 +1,5 @@
-import { cookieHeader } from "../../../core/redaction/cookies.ts";
-import type { Detection } from "../../../core/redaction/engine.ts";
+import { cookieHeader } from "./cookies.ts";
+import type { Detection } from "../engine.ts";
 import { matchAt, type Kind } from "../spans.ts";
 import { authorization } from "./authorization.ts";
 import { credentialLabels, isAuthorization, isCookieHeader, isResponseCookie } from "./labels.ts";

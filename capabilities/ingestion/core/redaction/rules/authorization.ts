@@ -1,4 +1,4 @@
-import type { Detection } from "../../../core/redaction/engine.ts";
+import type { Detection } from "../engine.ts";
 import { captures, matchAt } from "../spans.ts";
 import {
   valueAt,

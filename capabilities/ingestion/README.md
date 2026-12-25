@@ -29,7 +29,7 @@ For a UUID, Ingestion looks for `projects/*/<session-id>.jsonl` under `$CLAUDE_C
 
 ## Masking policy
 
-[Kingfisher](integrations/kingfisher.ts) scans locally without contacting providers. Friction combines high and medium confidence matches with contextual detections in prose, structured fields and embedded JSON. It also masks recognized email addresses and home directory paths. If the scanner fails, import stops. Uninspectable fields can be omitted.
+[Kingfisher](integrations/kingfisher.ts) scans locally without contacting providers. Friction combines high and medium confidence matches with [its own rules](core/redaction/rules) for prose, structured fields and embedded JSON. It also masks recognized email addresses and home directory paths. If the scanner fails, import stops. Uninspectable fields can be omitted.
 
 The [session redactor](operations/redaction/session.ts) looks for copies before and after each detected credential, before truncating large Records. A password in a later Action can therefore mask an earlier echo in Feedback. Every credential uses the same `[REDACTED]` marker. Matching markers tell you nothing about whether two values were equal.
 

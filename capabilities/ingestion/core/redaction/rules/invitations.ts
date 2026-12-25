@@ -1,5 +1,5 @@
-import { requiredCapture } from "../../../core/redaction/captures.ts";
-import type { Detection } from "../../../core/redaction/engine.ts";
+import { requiredCapture } from "../captures.ts";
+import type { Detection } from "../engine.ts";
 
 // An invitation may grant access or just identify a team. Require a
 // label and a plausible code so ordinary discussion remains readable.

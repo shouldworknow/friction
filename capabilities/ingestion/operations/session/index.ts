@@ -1,7 +1,7 @@
 import type { SourceImport, SourceType } from "@friction/sources/core";
 import * as Result from "effect/Result";
 import { SelectionError, type TranscriptSelection } from "../../integrations/transcript-file.ts";
-import { redactionVersion, type Detect, type DisclosureCheck } from "../redaction/index.ts";
+import { redactionVersion, type Detect } from "../redaction/index.ts";
 import type { CapturedRecord } from "./content.ts";
 import { maskRecords } from "./redaction.ts";
 import type { Action, SessionTurn } from "./turn.ts";
@@ -15,17 +15,13 @@ export type SessionFormat = {
   read: (jsonl: string) => { session: string; turns: SessionTurn[] };
 };
 
-export async function projectSource(
-  format: SessionFormat,
-  jsonl: string,
-  detect: Detect,
-  disclosure?: DisclosureCheck,
-) {
+export async function projectSource(format: SessionFormat, jsonl: string, detect: Detect) {
   const { session, turns } = format.read(jsonl);
   const { settled, pending } = splitAfterLastComplete(turns);
   if (!settled.length) throw new SessionError("No completed conversation turns to import.");
 
-  const [first, ...rest] = await mask(captureRecords(settled), detect, disclosure);
+  const { records, disclosure } = await mask(captureRecords(settled), detect);
+  const [first, ...rest] = records;
   if (!first) throw new Error("Missing Records for a completed turn.");
   const source: SourceImport = {
     type: format.type,
@@ -37,6 +33,7 @@ export async function projectSource(
   const omitted = settled.filter((turn) => turn.state !== "complete");
   return {
     source,
+    disclosure,
     completedTurns: settled.length - omitted.length,
     omittedTurns: omitted.map((turn) => turn.number),
     pendingTurns: pending.map((turn) => turn.number),
@@ -75,9 +72,9 @@ function appendTurn(records: CapturedRecord[], turn: SessionTurn) {
   }
 }
 
-async function mask(records: CapturedRecord[], detect: Detect, disclosure?: DisclosureCheck) {
+async function mask(records: CapturedRecord[], detect: Detect) {
   try {
-    return await maskRecords(records, detect, disclosure);
+    return await maskRecords(records, detect);
   } catch {
     throw new SessionError(
       "Credential inspection failed. Check the Kingfisher installation and retry.",
@@ -87,13 +84,8 @@ async function mask(records: CapturedRecord[], detect: Detect, disclosure?: Disc
 
 // Selection and preparation never open a database. Keep consent and the
 // Workspace transaction separate from reading a live, growing transcript.
-async function prepare(
-  format: SessionFormat,
-  selection: TranscriptSelection,
-  detect: Detect,
-  disclosure: DisclosureCheck,
-) {
-  const projected = await projectSource(format, await format.select(selection), detect, disclosure);
+async function prepare(format: SessionFormat, selection: TranscriptSelection, detect: Detect) {
+  const projected = await projectSource(format, await format.select(selection), detect);
   const servers = new Set<string>();
   for (const record of projected.source.records) {
     if (record.kind === "action") servers.add(record.server);

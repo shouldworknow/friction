@@ -221,9 +221,9 @@ const failOnToken: Detect = async (value) => {
 test("what the scanner finds in decoded text is masked where it was written", async () => {
   const document = String.raw`{"value":"demo\u005ftide"}`;
 
-  const { records } = await redactSession([text(`body ${document}`)], findToken);
+  const { fields } = await redactSession([text(`body ${document}`)], findToken);
 
-  expect(records[0]?.preview).toBe('body {"value":"[REDACTED]"}');
+  expect(fields[0]?.preview).toBe('body {"value":"[REDACTED]"}');
 });
 
 test("a scanner that fails on decoded text stops the import", async () => {

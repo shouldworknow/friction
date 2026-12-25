@@ -1,7 +1,7 @@
 import { failedPayload, type RedactedRecord } from "@friction/sources/core";
 import { Match, Struct } from "effect";
-import { redactSession, type Detect, type DisclosureCheck } from "../redaction/index.ts";
-import type { Input } from "../redaction/record-fields.ts";
+import { redactSession, type Detect } from "../redaction/index.ts";
+import type { FieldInput } from "../redaction/record-fields.ts";
 import { limitedPayload, message, type CapturedRecord } from "./content.ts";
 
 type Redaction = NonNullable<RedactedRecord["redactions"]>[number];
@@ -17,24 +17,23 @@ const fieldKinds = {
   argumentsJson: "data",
   resultJson: "result",
   errorJson: "data",
-} satisfies Record<Exclude<TextField<CapturedRecord>, "timestamp">, Input["kind"]>;
+} satisfies Record<Exclude<TextField<CapturedRecord>, "timestamp">, FieldInput["kind"]>;
 type CapturedTexts = { kind: string } & { [Name in keyof typeof fieldKinds]?: string | undefined };
 
-export async function maskRecords(
-  captured: CapturedRecord[],
-  detect: Detect,
-  disclosure?: DisclosureCheck,
-) {
+export async function maskRecords(captured: CapturedRecord[], detect: Detect) {
   const fields = captured.flatMap(textFields);
-  const session = await redactSession(fields, detect, { disclosure });
+  const session = await redactSession(fields, detect);
   const masked = fields.map((field, index) => {
-    const result = session.records[index];
+    const result = session.fields[index];
     if (!result) throw new Error("Missing masked field for a Record");
     return { ...field, ...result };
   });
 
   const byRecord = Map.groupBy(masked, ({ record }) => record);
-  return captured.map((record) => maskedRecord(record, byRecord.get(record) ?? []));
+  return {
+    records: captured.map((record) => maskedRecord(record, byRecord.get(record) ?? [])),
+    disclosure: session.disclosure,
+  };
 }
 
 function textFields(record: CapturedRecord) {

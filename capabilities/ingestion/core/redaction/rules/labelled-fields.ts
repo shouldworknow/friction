@@ -1,6 +1,6 @@
-import { cookieField } from "../../../core/redaction/cookies.ts";
-import type { Detection } from "../../../core/redaction/engine.ts";
-import { credentialKind, type FieldContext } from "../../../core/redaction/fields.ts";
+import { cookieField } from "./cookies.ts";
+import type { Detection } from "../engine.ts";
+import { credentialKind, type FieldContext } from "../fields.ts";
 import { captures } from "../spans.ts";
 import { invitationField } from "./invitations.ts";
 import { isAuthorization, isRequestCookie, isResponseCookie } from "./labels.ts";

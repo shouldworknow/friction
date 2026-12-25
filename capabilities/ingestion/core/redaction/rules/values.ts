@@ -1,5 +1,5 @@
-import { requiredCapture } from "../../../core/redaction/captures.ts";
-import type { Detection } from "../../../core/redaction/engine.ts";
+import { requiredCapture } from "../captures.ts";
+import type { Detection } from "../engine.ts";
 import { matchAt, type Kind } from "../spans.ts";
 
 export type Value = { start: number; end: number; after: number };

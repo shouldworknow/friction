@@ -52,7 +52,7 @@ test("a possible credential is masked wherever a call repeats it", async () => {
 });
 
 test("a masked Record gives each reason once and nothing else about the value", async () => {
-  const session = await readSession(
+  const { disclosure: _, ...session } = await readSession(
     transcript(
       request("a", "password=private-one password=private-two for a@example.org"),
       finish("a", "Done"),

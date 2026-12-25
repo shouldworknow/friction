@@ -1,10 +1,5 @@
-import type { Detection } from "../../../core/redaction/engine.ts";
-import {
-  childField,
-  credentialKind,
-  isCredential,
-  type FieldContext,
-} from "../../../core/redaction/fields.ts";
+import type { Detection } from "../engine.ts";
+import { childField, credentialKind, isCredential, type FieldContext } from "../fields.ts";
 import { matchAt } from "../spans.ts";
 import { valueAt, valueDetections } from "./values.ts";
 

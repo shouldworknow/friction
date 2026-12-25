@@ -6,7 +6,6 @@ import * as Result from "effect/Result";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { openKingfisher } from "../../integrations/kingfisher.ts";
 import { codex } from "../../operations/codex/index.ts";
-import { DisclosureCheck } from "../../operations/redaction/index.ts";
 import { prepareImport } from "../../operations/session/index.ts";
 import { readSession } from "../../testing/codex-records.ts";
 import { finish, request, transcript } from "../../testing/codex-session.ts";
@@ -21,31 +20,32 @@ beforeAll(async () => {
 const echo = "Retry demo_tide after 30s";
 const firstTurn = [request("one", echo), finish("one", "OK")];
 
-async function importSession(events: unknown[], disclosure: DisclosureCheck) {
+async function importSession(events: unknown[]) {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
   const path = join(data.path, "export.jsonl");
   writeFileSync(path, transcript(...events));
-  const prepared = await prepareImport(codex, { type: "file", path }, scanner.detect, disclosure);
-  return Result.getOrThrow(prepared).source.records;
+  const prepared = await prepareImport(codex, { type: "file", path }, scanner.detect);
+  const { source, disclosure } = Result.getOrThrow(prepared);
+  return { records: source.records, disclosure };
 }
 
 test("a value that nothing identifies as a credential is saved without a warning", async () => {
-  using disclosure = new DisclosureCheck();
+  const { records, ...session } = await importSession(firstTurn);
+  using disclosure = session.disclosure;
 
-  const [message] = await importSession(firstTurn, disclosure);
-
-  expect(message).toMatchObject({ text: echo });
+  expect(records[0]).toMatchObject({ text: echo });
   expect(await disclosure.matches(echo)).toBe(false);
 });
 
 test("a credential that a later turn reveals is masked in earlier Records and reported as disclosed", async () => {
-  using disclosure = new DisclosureCheck();
   const reveal = 'curl -H "X-API-Key: demo_tide" https://example.invalid';
 
-  const records = await importSession(
-    [...firstTurn, request("two", reveal), finish("two", "Done")],
-    disclosure,
-  );
+  const { records, ...session } = await importSession([
+    ...firstTurn,
+    request("two", reveal),
+    finish("two", "Done"),
+  ]);
+  using disclosure = session.disclosure;
 
   expect(records).toMatchObject([
     { text: "Retry [REDACTED] after 30s" },

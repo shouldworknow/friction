@@ -1,28 +1,28 @@
 import { redactSpans, type Detection, type Redaction } from "../../core/redaction/engine.ts";
 import { detectBlocks, detectContext } from "./context.ts";
-import type { DisclosureCheck } from "./disclosure.ts";
+import { DisclosureCheck } from "./disclosure.ts";
 import { propagate } from "./propagation.ts";
-import { extractFields, type Build, type Input, type OriginalField } from "./record-fields.ts";
-import { fieldDetections } from "./rules/fields.ts";
+import { extractFields, type Build, type FieldInput, type OriginalField } from "./record-fields.ts";
+import { fieldDetections } from "../../core/redaction/rules/labelled-fields.ts";
 
 export const redactionVersion = "19";
 
 export type Detect = (text: string) => Promise<Detection[]>;
 type Located<T> = T & { at: string; keyIndex?: number };
 
-export async function redactSession(
-  inputs: readonly Input[],
-  detect: Detect,
-  { disclosure }: { disclosure?: DisclosureCheck | undefined } = {},
-) {
+/** Masks the fields of a session together, so that a secret in one is masked in all of them. */
+export async function redactSession(inputs: readonly FieldInput[], detect: Detect) {
   const scopes: OriginalField[][] = [];
   const builders = inputs.map((input) => ({
     build: extractFields(input, scopes),
     kind: input.kind,
   }));
   for (const fields of scopes) await identify(fields, detect);
-  await propagate(scopes, disclosure);
-  return { records: builders.map(({ build, kind }) => renderRecord(build, kind)) };
+  const known = await propagate(scopes);
+  return {
+    fields: builders.map(({ build, kind }) => renderField(build, kind)),
+    disclosure: new DisclosureCheck(known.keys()),
+  };
 }
 
 async function identify(fields: OriginalField[], detect: Detect) {
@@ -45,7 +45,7 @@ async function identify(fields: OriginalField[], detect: Detect) {
   }
 }
 
-function renderRecord(build: Build, kind: Input["kind"]) {
+function renderField(build: Build, kind: FieldInput["kind"]) {
   const redactions: Located<Redaction>[] = [];
   const result = build(({ text, detections }, at, keyIndex) => {
     const path = keyIndex === undefined ? { at } : { at, keyIndex };

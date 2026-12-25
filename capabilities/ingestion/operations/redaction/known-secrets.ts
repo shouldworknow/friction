@@ -1,8 +1,8 @@
 import { classify, type Detection } from "../../core/redaction/engine.ts";
 import { decodeNested } from "./json-strings.ts";
 import type { OriginalField } from "./record-fields.ts";
-import { signatureCopies } from "./rules/links.ts";
-import { passcodeCopies } from "./rules/passcodes.ts";
+import { signatureCopies } from "../../core/redaction/rules/links.ts";
+import { passcodeCopies } from "../../core/redaction/rules/passcodes.ts";
 
 type CopyKind = "credential-copy" | "possible-copy";
 type Secret = { kind: CopyKind; matches: "anywhere" | "whole-word" | "whole-field" };
@@ -60,5 +60,6 @@ function matchesFor(value: string): Secret["matches"] {
 }
 
 function outranks(secret: Secret, existing: Secret | undefined) {
-  return existing?.kind !== "credential-copy" || secret === confirmedAnywhere;
+  if (existing?.kind !== "credential-copy") return true;
+  return secret.kind === "credential-copy" && secret.matches === "anywhere";
 }

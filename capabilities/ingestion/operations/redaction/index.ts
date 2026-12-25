@@ -1,5 +1,4 @@
 import { openKingfisher } from "../../integrations/kingfisher.ts";
-export { DisclosureCheck } from "./disclosure.ts";
 export { redactionVersion, redactSession, type Detect } from "./session.ts";
 
 // The native scanner is only needed for imports. Share its compiled rules,

@@ -1,4 +1,4 @@
-import type { Detection } from "../../../core/redaction/engine.ts";
+import type { Detection } from "../engine.ts";
 import { containingDocument, type DocumentRange } from "../document-ranges.ts";
 import { captures } from "../spans.ts";
 
