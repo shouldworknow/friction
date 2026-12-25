@@ -4,15 +4,14 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
-  realpathSync,
   renameSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { homedir } from "node:os";
-import { join, resolve, sep } from "node:path";
+import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Effect } from "effect";
+import { codexHome } from "../codex-home.ts";
 
 const name = "friction-investigate";
 const manifest = ".friction-install.json";
@@ -130,19 +129,8 @@ function install(bundle: string, root: string) {
   return result;
 }
 
-export function codexHome() {
-  const home = process.env["CODEX_HOME"];
-  if (!home) return undefined;
-  // Resolve symlinks before ".." as Codex does, even if the final directory is new.
-  const parts = home.split(sep);
-  const parent = parts.lastIndexOf("..");
-  if (parent < 0) return resolve(home);
-  const existing = realpathSync.native(parts.slice(0, parent + 1).join(sep));
-  return join(existing, ...parts.slice(parent + 1));
-}
-
 export function installSkill(bundle: string, home = codexHome()) {
-  const root = join(home ?? join(homedir(), ".codex"), "skills");
+  const root = join(home, "skills");
   return Effect.try({
     try: () => `${install(bundle, root)}. Restart Codex to use $friction-investigate.`,
     catch: (error) =>

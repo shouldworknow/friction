@@ -7,22 +7,25 @@ import {
 import { lockSelection } from "@friction/workspaces/locks";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
+import { type ListFilter, parseListing } from "../core/list-request.ts";
 import type { SourceId } from "../core/source.ts";
 import { SqlClient } from "effect/sql";
 import { query } from "../persistence/query.ts";
-import { discover, loadCatalog, summaries, type DiscoveryFilter } from "../persistence/catalog.ts";
+import { discover, loadCatalog, summaries } from "../persistence/catalog.ts";
 import { decodeRecord, recordsIn } from "../persistence/records.ts";
 import { deleteSource } from "../persistence/history.ts";
 import { endAbsence } from "./absence.ts";
 
-export function discoverSources(
+export const discoverSources = Effect.fn(function* (
   permission: ReadAuthorization<"sources.list">,
-  filter: DiscoveryFilter,
+  filter: ListFilter,
 ) {
-  return Effect.flatMap(requireRead(permission, "sources.list"), (workspaceId) =>
-    discover(workspaceId, filter),
+  const workspaceId = yield* requireRead(permission, "sources.list");
+  const listing = yield* Effect.fromResult(parseListing(filter));
+  return yield* discover(workspaceId, listing).pipe(
+    Effect.mapError(() => "Could not list Sources. Check the local Friction server and retry."),
   );
-}
+});
 
 export const sourceCatalog = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.list">,

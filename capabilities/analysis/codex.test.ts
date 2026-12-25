@@ -97,17 +97,9 @@ test.each(failedTurns)(
   },
 );
 
-test("an Analysis from another analyst's loop is validated against the same Records", async () => {
-  const cited = analysisCiting("reply", "The system confirmed the save.");
-  const unknown = analysisCiting("unknown", "Unverifiable claim.");
+test("Codex analyzes unless another analyst is chosen", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  installCodex(dir.path);
 
-  const { analysis, trace } = await analyze(input, () =>
-    Promise.resolve({ candidate: cited, events: [completed] }),
-  );
-
-  expect(analysis).toEqual(cited);
-  expect(trace.events).toEqual([completed]);
-  await expect(
-    analyze(input, () => Promise.resolve({ candidate: unknown, events: [] })),
-  ).rejects.toThrow(/^Unknown Evidence reference: unknown$/);
+  expect(await analyze(input)).toHaveProperty("source", "Codex CLI");
 });

@@ -1,5 +1,6 @@
 import { resolve } from "node:path";
 import { Effect, Schema } from "effect";
+import { codexHome, unresolvedCodexHome } from "../codex-home.ts";
 import { developerRequest } from "../developer-client.ts";
 import { importPath, Summary, Page, Saved, type ImportRequest } from "./contract.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
@@ -26,15 +27,22 @@ function requestImport(settings: CliSettings, request: ImportRequest, unavailabl
   return sendImport(settings, request, { timeoutMs, unavailable });
 }
 
-function parse(args: readonly string[], cwd: string) {
+function parse(args: readonly string[]) {
   const { positionals, name } = workspaceArgs(args);
   const [command, kind, target] = positionals;
   if (command !== "import" || kind !== "codex" || !target || positionals.length !== 3)
     throw new Error();
-  const transcript = Schema.is(Schema.String.check(Schema.isUUID()))(target)
-    ? { sessionId: target }
-    : { path: resolve(cwd, target) };
-  return { name, transcript };
+  return { name, target };
+}
+
+// The server may have started with a different CODEX_HOME, so send this terminal's.
+function selectTranscript(cwd: string, target: string) {
+  const isSession = Schema.is(Schema.String.check(Schema.isUUID()))(target);
+  if (!isSession) return Effect.succeed({ path: resolve(cwd, target) });
+  return Effect.try({
+    try: () => ({ sessionId: target, codexHome: codexHome() }),
+    catch: () => unresolvedCodexHome,
+  });
 }
 
 type Preview = typeof Summary.Type;
@@ -196,8 +204,8 @@ export const importCommand = Effect.fn(function* (
   usage: string,
   ask?: Ask,
 ) {
-  const { name, transcript } = yield* Effect.try({
-    try: () => parse(args, cwd),
+  const { name, target } = yield* Effect.try({
+    try: () => parse(args),
     catch: () => usage,
   });
   if (!ask && !interactiveTerminal())
@@ -205,6 +213,7 @@ export const importCommand = Effect.fn(function* (
       "Import requires an interactive terminal. Repeat the original command there with the same Workspace selection, without pipes or redirection.",
     );
   const selection = yield* workspaceSelection(cwd, name);
+  const transcript = yield* selectTranscript(cwd, target);
   const request: ImportRequest = { action: "preview", selection, transcript };
   const data = yield* requestImport(settings, request);
   const summary = yield* Schema.decodeUnknownEffect(Summary)(data);

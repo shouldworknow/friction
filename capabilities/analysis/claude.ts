@@ -1,9 +1,9 @@
 import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runAnalystProcess } from "@friction/analysis";
 import { Schema } from "effect";
-import { isolatedSession, sandboxedShell } from "../claude-code.ts";
+import { runAnalystProcess } from "./analyst-process.ts";
+import { isolatedSession, sandboxedShell } from "./claude-code.ts";
 
 const claude = { command: "claude", name: "Claude Code", product: "Claude Code" };
 const model = "claude-sonnet-5-6";
@@ -49,7 +49,6 @@ function readOutput(stdout: string) {
   }
 }
 
-// Stands in for the Codex analyst where Codex is unavailable. It gets the same prompt and Records.
 export async function runClaude(prompt: string, records: Schema.JsonObject, schema: object) {
   using workspace = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-"));
   writeFileSync(join(workspace.path, "records.json"), JSON.stringify(records, null, 2));

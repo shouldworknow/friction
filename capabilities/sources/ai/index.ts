@@ -1,15 +1,14 @@
-import { WorkspaceRead, type ReadAuthorization } from "@friction/access";
+import { WorkspaceRead } from "@friction/access";
 import { Effect, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
+import { ListFilter } from "../core/list-request.ts";
 import { ReadFilter } from "../core/read-request.ts";
 import { RecordPage } from "../core/record-page.ts";
-import { parseTimestamp } from "../core/timestamp.ts";
 import { readRecords } from "../operations/records.ts";
 import { discoverSources } from "../operations/sources.ts";
 
 const text = Schema.Trimmed.check(Schema.isNonEmpty());
 const page = { total: Schema.Int, nextOffset: Schema.NullOr(Schema.Int) };
-const offset = Schema.optionalKey(Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)));
 const summary = Schema.Struct({
   id: text,
   type: text,
@@ -28,39 +27,13 @@ const summary = Schema.Struct({
   startedAt: Schema.NullOr(text),
   endedAt: Schema.NullOr(text),
 });
-const listFilter = Schema.Struct({
-  server: Schema.optionalKey(text),
-  offset,
-  from: Schema.optionalKey(text),
-  to: Schema.optionalKey(text),
-});
 const sources = Schema.Struct({ ...page, sources: Schema.Array(summary) });
-
-const listSources = Effect.fn(function* (
-  permission: ReadAuthorization<"sources.list">,
-  filter: typeof listFilter.Type,
-) {
-  const { from, to, ...options } = filter;
-  const start = from && parseTimestamp(from);
-  const end = to && parseTimestamp(to);
-
-  if ((from && !start) || (to && !end))
-    return yield* Effect.fail(
-      "Use ISO timestamps with seconds, up to three fractional digits and a time zone, such as 2026-01-01T00:00:00Z. Both from and to must have a four-digit year in UTC.",
-    );
-  if (start && end && start > end)
-    return yield* Effect.fail("The start time (from) must be at or before the end time (to).");
-
-  return yield* discoverSources(permission, { ...options, from: start, to: end }).pipe(
-    Effect.mapError(() => "Could not list Sources. Check the local Friction server and retry."),
-  );
-});
 
 export const sourceTools = Toolkit.make(
   Tool.make("list_sources", {
     description:
       "List Sources in the authorized Workspace, latest activity first. Filter by exact server name or an overlapping time range (inclusive ISO timestamps with time zone in from and to). Time filters exclude undated Sources. Counts cover each whole Source across all servers. Use returned IDs as sourceIds in read_records. No conversation bodies are included. Repeat with offset set to nextOffset until null.",
-    parameters: listFilter,
+    parameters: ListFilter,
     success: sources,
     failure: Schema.String,
     dependencies: [WorkspaceRead],
@@ -90,7 +63,7 @@ export const sourceTools = Toolkit.make(
 export const sourceHandlers = sourceTools.toLayer({
   list_sources: (filter) =>
     Effect.flatMap(WorkspaceRead, (read) =>
-      read("sources.list", (permission) => listSources(permission, filter)),
+      read("sources.list", (permission) => discoverSources(permission, filter)),
     ),
   read_records: (filter) =>
     Effect.flatMap(WorkspaceRead, (read) =>

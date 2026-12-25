@@ -1,9 +1,8 @@
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { analyze } from "@friction/analysis";
+import { analysts, analyze } from "@friction/analysis";
 import { harbor } from "@friction/harbor/analysis";
 import { liveComparison } from "@friction/harbor/live-comparison";
-import { runClaude } from "./claude.ts";
 import { cases, type Experiment } from "../comparison/cases.ts";
 import { directory } from "../comparison/experiments.ts";
 
@@ -29,7 +28,7 @@ async function candidate(input: ReturnType<typeof plan>["input"], dir: string) {
   const save = (file: string, value: unknown) =>
     writeFileSync(join(dir, file), `${JSON.stringify(value, null, 2)}\n`);
   try {
-    const { analysis, trace } = await analyze(input, runClaude);
+    const { analysis, trace } = await analyze(input, analysts.claude);
     save("analysis.json", analysis);
     save("trace.json", trace);
     if (input.kind === "live-comparison") save("comparison.json", input.manifest);

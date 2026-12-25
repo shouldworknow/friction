@@ -145,9 +145,11 @@ test.for([
   ).rejects.toMatch(/developer/i);
 });
 
-test("a session can be selected by its ID", async ({ onTestFinished }) => {
+test("a session is found by its ID in the developer's Codex home, not the server's", async ({
+  onTestFinished,
+}) => {
   using home = mkdtempDisposableSync(join(tmpdir(), "friction-home-"));
-  vi.stubEnv("CODEX_HOME", home.path);
+  vi.stubEnv("CODEX_HOME", join(home.path, "server"));
   onTestFinished(() => {
     vi.unstubAllEnvs();
   });
@@ -158,7 +160,8 @@ test("a session can be selected by its ID", async ({ onTestFinished }) => {
   );
   const workspace = await imports.createWorkspace();
 
-  expect(await workspace.preview({ type: "session", sessionId })).toMatchObject({
+  const transcript = { type: "session", sessionId, codexHome: home.path } as const;
+  expect(await workspace.preview(transcript)).toMatchObject({
     outcome: "created",
     sessionId,
     servers: ["rail"],
