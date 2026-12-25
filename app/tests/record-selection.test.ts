@@ -225,6 +225,10 @@ test("an unavailable Source refuses the whole read", async () => {
   expect(await refusal({ sourceIds: [calls.id, unavailable] })).toMatch(/Sources are unavailable/);
 });
 
+test("text that could not be a Source ID is an unavailable Source", async () => {
+  expect(await refusal({ sourceIds: [calls.id, "elsewhere"] })).toMatch(/Sources are unavailable/);
+});
+
 test("continuing within content needs one citation in full view", async () => {
   const citation = { refs: [calls.request] };
   const advice = /a single ref in full view/;

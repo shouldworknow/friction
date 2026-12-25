@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { Schema } from "effect";
 import { usesMcp, type Condition } from "./conditions.ts";
 import { readEvents, tokenVariable, type Investigator } from "./investigator.ts";
@@ -38,12 +39,27 @@ function frictionServer(url: string) {
   ];
 }
 
-function claudeArguments(condition: Condition, { url }: Workspace) {
+// The repository holds the reviewer expectations, which an investigator must not read.
+const repository = join(import.meta.dirname, "../..");
+
+function sandboxedShell(evidenceDir: string) {
+  const sandbox = {
+    enabled: true,
+    failIfUnavailable: true,
+    allowUnsandboxedCommands: false,
+    filesystem: { denyRead: [repository], denyWrite: [evidenceDir] },
+  };
+  // Every command may run because the sandbox confines it. Without one, Claude Code refuses to start.
+  return ["--settings", JSON.stringify({ sandbox }), "--allowed-tools", "Bash"];
+}
+
+function claudeArguments(condition: Condition, { url }: Workspace, evidenceDir: string) {
   const builtInTools = condition === "files" ? ["Bash", ...searchTools] : [];
   return [
     ...sharedOptions,
     "--tools",
     builtInTools.join(","),
+    ...(condition === "files" ? sandboxedShell(evidenceDir) : []),
     ...(usesMcp(condition) ? frictionServer(url) : []),
   ];
 }

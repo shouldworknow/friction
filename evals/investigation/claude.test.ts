@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
+import { Schema } from "effect";
 import { expect, test } from "vite-plus/test";
 import { claude } from "./claude.ts";
 import { conditions, type Condition } from "./conditions.ts";
@@ -11,8 +14,10 @@ const workspace = {
   ],
 } as const;
 
+const evidenceDir = "/tmp/evidence";
+
 function option(condition: Condition, name: string) {
-  const args = claude.arguments(condition, workspace);
+  const args = claude.arguments(condition, workspace, evidenceDir);
   const index = args.indexOf(name);
   return index === -1 ? undefined : args[index + 1];
 }
@@ -39,8 +44,55 @@ test.each(["mcp", "skill"] as const)(
 test.each(["transcript", "files"] as const)(
   "the %s condition has no connection to Friction",
   (condition) => {
+    expect(claude.arguments(condition, workspace, evidenceDir).join(" ")).not.toContain("mcp__");
     expect(option(condition, "--mcp-config")).toBeUndefined();
-    expect(option(condition, "--allowed-tools")).toBeUndefined();
+  },
+);
+
+test("the transcript condition has no allowed tools", () => {
+  expect(option("transcript", "--allowed-tools")).toBeUndefined();
+});
+
+const Settings = Schema.fromJsonString(
+  Schema.Struct({
+    sandbox: Schema.Struct({
+      enabled: Schema.Boolean,
+      failIfUnavailable: Schema.Boolean,
+      allowUnsandboxedCommands: Schema.Boolean,
+      filesystem: Schema.Struct({
+        denyRead: Schema.Tuple([Schema.String]),
+        denyWrite: Schema.Array(Schema.String),
+      }),
+    }),
+  }),
+);
+const filesSandbox = () =>
+  Schema.decodeUnknownSync(Settings)(option("files", "--settings")).sandbox;
+
+test("the files condition runs any command, but only inside a working sandbox", () => {
+  expect(option("files", "--allowed-tools")).toBe("Bash");
+  expect(filesSandbox()).toMatchObject({
+    enabled: true,
+    failIfUnavailable: true,
+    allowUnsandboxedCommands: false,
+  });
+});
+
+test("the shell can't change the evidence", () => {
+  expect(filesSandbox().filesystem.denyWrite).toEqual([evidenceDir]);
+});
+
+test("the shell can't read the repository, which holds the reviewer expectations", () => {
+  const [hidden] = filesSandbox().filesystem.denyRead;
+
+  expect(import.meta.dirname.startsWith(hidden)).toBe(true);
+  expect(existsSync(join(hidden, "evals/investigation/cases.ts"))).toBe(true);
+});
+
+test.each(["transcript", "mcp", "skill"] as const)(
+  "the %s condition needs no sandbox",
+  (condition) => {
+    expect(option(condition, "--settings")).toBeUndefined();
   },
 );
 
@@ -49,11 +101,13 @@ test("Claude Code reads the credential from its environment", () => {
 });
 
 test.each(conditions)("the %s condition keeps the credential out of the command", (condition) => {
-  expect(claude.arguments(condition, workspace).join(" ")).not.toContain(workspace.token);
+  expect(claude.arguments(condition, workspace, evidenceDir).join(" ")).not.toContain(
+    workspace.token,
+  );
 });
 
 test.each(conditions)("the %s condition ignores the developer's own setup", (condition) => {
-  expect(claude.arguments(condition, workspace)).toEqual(
+  expect(claude.arguments(condition, workspace, evidenceDir)).toEqual(
     expect.arrayContaining(["--restricted", "--strict-mcp-config", "--disable-slash-commands"]),
   );
 });

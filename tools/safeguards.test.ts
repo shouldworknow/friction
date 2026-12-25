@@ -200,6 +200,30 @@ ${"  n++;\n".repeat(56 + extra)}  return n;
   };
 }
 
+const packageWithTests = {
+  ...covered,
+  "foundations/sign/sign.ts": sign,
+  "foundations/sign/sign.test.ts": covered["tools/sign.test.ts"],
+  "foundations/sign/vite.config.ts": `import { defineConfig } from "vite-plus";
+
+export default defineConfig({ test: { name: "sign" } });
+`,
+};
+
+test("coverage of a package's project alone fails rather than measuring nothing", () => {
+  const args = ["test", "run", "--project", "sign", "--coverage"];
+  const result = runInWorkspace(args, packageWithTests);
+  assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toContain("--project sign would leave files out of the coverage report");
+});
+
+test("the unit project can be measured alone", () => {
+  const args = ["test", "run", "--project", "unit", "--coverage"];
+  const result = runInWorkspace(args, covered);
+  assert.strictEqual(result.status, 0, result.output);
+  expect(result.output).toMatch(/sign\.ts +\| +100/u);
+});
+
 test("lint accepts functions at the complexity, nesting and line limits", () => {
   const result = runInWorkspace(["lint"], functionsAtLimit(0));
   assert.strictEqual(result.status, 0, result.output);

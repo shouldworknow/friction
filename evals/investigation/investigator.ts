@@ -11,7 +11,7 @@ export type Investigator = {
   command: "codex" | "claude";
   model: string;
   profileVariable: "CODEX_HOME" | "CLAUDE_CONFIG_DIR";
-  arguments: (condition: Condition, workspace: Workspace) => string[];
+  arguments: (condition: Condition, workspace: Workspace, evidenceDir: string) => string[];
   readTrial: (
     stdout: string,
     condition: Condition,
@@ -55,7 +55,7 @@ export async function investigate(
   using dir = mkdtempDisposableSync(join(tmpdir(), "investigator-"));
   if (condition === "files") writeSourceFiles(dir.path, workspace.records);
   const prompt = investigationPrompt(condition, question, workspace);
-  const args = investigator.arguments(condition, workspace);
+  const args = investigator.arguments(condition, workspace, dir.path);
   const token = usesMcp(condition) ? workspace.token : undefined;
 
   const started = Date.now();

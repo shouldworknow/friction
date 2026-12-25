@@ -4,79 +4,115 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { Schema } from "effect";
-import { assert, expect, test } from "vite-plus/test";
+import { assert, beforeAll, expect, test } from "vite-plus/test";
 import { connect, probeRuntime } from "../testing/mcp.ts";
 
-async function configuredHeaders(server: Awaited<ReturnType<typeof probeRuntime>>, cwd: string) {
+const Headers = Schema.fromJsonString(Schema.Record(Schema.String, Schema.String));
+
+async function openEnvironment(root: string, dev: boolean) {
+  const server = await probeRuntime(root, dev);
+  const workspace = await server.run("init");
+  await server.run("access", "grant", "codex");
+  return { root, server, workspaceId: workspace.split("\t")[1] };
+}
+
+type Environment = Awaited<ReturnType<typeof openEnvironment>>;
+
+let installed: Environment;
+let development: Environment;
+
+beforeAll(async () => {
+  const data = mkdtempDisposableSync(join(tmpdir(), "friction-both-"));
+  installed = await openEnvironment(join(data.path, "installed"), false);
+  development = await openEnvironment(join(data.path, "dev's data"), true);
+
+  return async () => {
+    await development.server[Symbol.asyncDispose]();
+    await installed.server[Symbol.asyncDispose]();
+    data.remove();
+  };
+}, 30_000);
+
+async function runShell(command: string, cwd: string, env?: NodeJS.ProcessEnv) {
+  const { stdout } = await promisify(execFile)("/bin/sh", ["-c", command], {
+    cwd,
+    env,
+    timeout: 10_000,
+  });
+  return stdout.trim();
+}
+
+async function helperHeaders({ root, server }: Environment) {
   const setup = await server.run("setup", "codex");
   const encoded = /^http_headers_helper = (.+)$/m.exec(setup)?.[1];
   const helper = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.String))(encoded);
-  const { stdout } = await promisify(execFile)("/bin/sh", ["-c", helper], { cwd, timeout: 10000 });
-  return Schema.decodeUnknownSync(
-    Schema.fromJsonString(Schema.Record(Schema.String, Schema.String)),
-  )(stdout);
+  return Schema.decodeUnknownSync(Headers)(await runShell(helper, root));
 }
 
-test("Codex helpers keep installed and development grants separate", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-both-"));
-  const devRoot = join(data.path, "dev's data");
-  const root = join(data.path, "installed");
-  await using installed = await probeRuntime(root);
-  await using dev = await probeRuntime(devRoot, true);
-  const init = async (server: typeof installed) => {
-    const workspace = await server.run("init");
-    await server.run("access", "grant", "codex");
-    return workspace.split("\t")[1];
-  };
-  const mainId = await init(installed);
-  const devId = await init(dev);
-  expect(mainId).not.toBe(devId);
-  const installedHeaders = await configuredHeaders(installed, root);
-  const devHeaders = await configuredHeaders(dev, devRoot);
-  await using wrong = await connect(dev.url, installedHeaders);
-  const read = { name: "probe", arguments: {} };
-  const denied = await wrong.client.callTool(read);
-  expect(denied.isError).toBe(true);
-  const guidance = JSON.stringify(denied.content);
+async function readWith(headers: Record<string, string>, { server }: Environment) {
+  await using session = await connect(server.url, headers);
+  return await session.client.callTool({ name: "probe", arguments: {} });
+}
+
+test("the installed helper reads the installed Workspace", async () => {
+  const result = await readWith(await helperHeaders(installed), installed);
+
+  expect(result.structuredContent).toEqual({ id: installed.workspaceId });
+});
+
+test("the development helper reads the development Workspace", async () => {
+  const result = await readWith(await helperHeaders(development), development);
+
+  expect(result.structuredContent).toEqual({ id: development.workspaceId });
+});
+
+test("the installed server denies the development helper", async () => {
+  const result = await readWith(await helperHeaders(development), installed);
+
+  expect(result.isError).toBe(true);
+});
+
+test("the development server denies the installed helper and names its own commands", async () => {
+  const result = await readWith(await helperHeaders(installed), development);
+
+  expect(result.isError).toBe(true);
+  const guidance = JSON.stringify(result.content);
   expect(guidance).toContain("app/entrypoints/cli.ts");
   expect(guidance).toContain("--dev workspace current");
   expect(guidance).toContain("--dev access status codex");
-  expect(guidance).not.toContain(join(import.meta.dirname, "../.."));
-  expect(guidance).not.toContain(devRoot);
-  await using session = await connect(dev.url, devHeaders);
-  expect((await session.client.callTool(read)).structuredContent).toEqual({ id: devId });
-  await using other = await connect(installed.url, installedHeaders);
-  expect((await other.client.callTool(read)).structuredContent).toEqual({ id: mainId });
-  await using reverse = await connect(installed.url, devHeaders);
-  expect((await reverse.client.callTool(read)).isError).toBe(true);
-}, 20_000);
+});
 
-test.each([false, true])(
-  "setup commands work from another project without a global CLI (dev %s)",
-  async (dev) => {
+test("a denied client does not learn where Friction or its data is", async () => {
+  const { content } = await readWith({}, development);
+
+  const guidance = JSON.stringify(content);
+  expect(guidance).toContain("No authorized Friction Workspace");
+  expect(guidance).not.toContain(join(import.meta.dirname, "../.."));
+  expect(guidance).not.toContain(development.root);
+});
+
+test.each([
+  { environment: "installed", dev: false },
+  { environment: "development", dev: true },
+])(
+  "the $environment setup commands grant access from another project without a global CLI",
+  async ({ dev }) => {
     using data = mkdtempDisposableSync(join(tmpdir(), "friction-setup-"));
     const project = join(data.path, "Separate");
     mkdirSync(project);
     await using server = await probeRuntime(join(data.path, "Friction's data $dir"), dev);
     const setup = await server.run("setup", "codex", "--client", "review");
-    const run = async (suffix: string) => {
-      const line = setup.split("\n").find((text) => text.endsWith(` ${suffix}`));
-      assert.isDefined(line, `Missing command for ${suffix}`);
-      const { stdout } = await promisify(execFile)("/bin/sh", ["-c", line.trim()], {
-        cwd: project,
-        env: { PATH: "/usr/bin:/bin", HOME: data.path },
-        timeout: 10000,
-      });
-      return stdout.trim();
+    const runPrinted = async (suffix: string) => {
+      const command = setup.split("\n").find((line) => line.endsWith(` ${suffix}`));
+      assert.isDefined(command, `Missing command for ${suffix}`);
+      return runShell(command.trim(), project, { PATH: "/usr/bin:/bin", HOME: data.path });
     };
-    const created = await run("init");
-    expect(created).toMatch(/^Separate\s/);
-    expect(await run("workspace current")).toBe(created);
-    expect(await run("access grant review")).toContain("Workspace Separate");
-    expect(await run("access status review")).toContain("Credential ready");
-    expect(await server.run("access", "status", "review", "--workspace", "Separate")).toContain(
-      "Credential ready",
-    );
+
+    const workspace = await runPrinted("init");
+    expect(workspace).toMatch(/^Separate\s/);
+    expect(await runPrinted("workspace current")).toBe(workspace);
+    expect(await runPrinted("access grant review")).toContain("Workspace Separate");
+    expect(await runPrinted("access status review")).toContain("Credential ready");
   },
   30_000,
 );

@@ -1,7 +1,8 @@
-import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { accessDenied, requireRead, type ReadAuthorization } from "@friction/access";
 import {
   createAccess,
   findAccess,
@@ -10,204 +11,256 @@ import {
   recordAccess,
   revokeAccess,
 } from "@friction/access/testing";
-import { accessDenied, requireRead } from "@friction/access";
-import { createWorkspace } from "../testing/workspaces.ts";
 import { Effect } from "effect";
-import { expect, test } from "vite-plus/test";
+import type { SqlClient } from "effect/sql";
+import { beforeAll, expect, test } from "vite-plus/test";
 import { run } from "../testing/database.ts";
+import { openDatabase } from "../testing/sources.ts";
+import { createWorkspace } from "../testing/workspaces.ts";
 
-const first = "a".repeat(64);
-const second = "b".repeat(64);
+let database: Awaited<ReturnType<typeof openDatabase>>;
 
-test("a grant survives restart and exposes only its metadata in its Workspace", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-access-"));
-  const before = await run(
-    data.path,
-    Effect.gen(function* () {
-      const workspace = yield* createWorkspace("harbor");
-      const other = yield* createWorkspace("other");
-      const { grant, created } = yield* grantAccess(workspace.id, "codex", first);
-      expect(created).toBe(true);
-      expect(grant.id).toMatch(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/);
-      expect(grant).toEqual({
-        id: grant.id,
-        workspaceId: workspace.id,
-        client: "codex",
-        grantedAt: new Date(grant.grantedAt).toISOString(),
-        lastUsedAt: null,
-      });
-      return { grant, workspace, other };
-    }),
-  );
-  await run(
-    data.path,
-    Effect.gen(function* () {
-      const { grant, workspace, other } = before;
-      expect(yield* findAccess(first)).toEqual(grant);
-      expect(yield* findAccess(second)).toBeUndefined();
-      expect(yield* listAccess(workspace.id)).toEqual([grant]);
-      expect(yield* listAccess(other.id)).toEqual([]);
-    }),
-  );
-}, 20_000);
+beforeAll(async () => {
+  database = await openDatabase();
 
-test("concurrent grants for a client keep the winning identity and hash", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-access-"));
-  await run(
-    data.path,
-    Effect.gen(function* () {
-      const { id } = yield* createWorkspace("harbor");
-      const [a, b] = yield* Effect.all(
-        [grantAccess(id, "codex", first), grantAccess(id, "codex", second)],
-        { concurrency: 2 },
-      );
-      expect(a.created).toBe(!b.created);
-      expect(a.grant).toEqual(b.grant);
-      const [byFirst, bySecond] = yield* Effect.all([findAccess(first), findAccess(second)]);
-      expect(byFirst !== undefined).toBe(a.created);
-      expect(bySecond !== undefined).toBe(b.created);
-      expect([byFirst, bySecond]).toContainEqual(a.grant);
-    }),
-  );
-}, 20_000);
+  return () => database[Symbol.asyncDispose]();
+}, 30_000);
 
-test("revocation invalidates the grant even after regrant and leaves other clients and Workspaces alone", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-access-"));
-  await run(
-    data.path,
-    Effect.gen(function* () {
-      const { id } = yield* createWorkspace("harbor");
-      const other = yield* createWorkspace("other");
-      const { grant } = yield* grantAccess(id, "codex", first);
-      const teammate = yield* grantAccess(id, "another", second);
-      const separate = yield* grantAccess(other.id, "codex", "c".repeat(64));
-      expect(yield* listAccess(id)).toEqual([teammate.grant, grant]);
+async function openWorkspace() {
+  const { id } = await database.createWorkspace();
 
-      expect(yield* recordAccess(grant.id)).toBe(true);
-      const used = yield* findAccess(first);
-      expect(used?.lastUsedAt).toMatch(/^\d{4}-.*Z$/);
-      expect(used).toEqual({ ...grant, lastUsedAt: used?.lastUsedAt });
-      expect(yield* revokeAccess(id, "codex")).toEqual(used);
-      expect(yield* revokeAccess(id, "codex")).toBeUndefined();
-
-      const replacement = yield* grantAccess(id, "codex", "d".repeat(64));
-      expect(replacement.created).toBe(true);
-      expect(replacement.grant.id).not.toBe(grant.id);
-      expect(yield* recordAccess(grant.id)).toBe(false);
-      expect(yield* findAccess(first)).toBeUndefined();
-      expect(yield* listAccess(id)).toEqual([teammate.grant, replacement.grant]);
-      expect(yield* listAccess(other.id)).toEqual([separate.grant]);
-    }),
-  );
-}, 20_000);
-
-test("credential write failure rolls back a grant, but cleanup failure leaves it revoked", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-credentials-"));
-  const access = createAccess({
-    verifyDeveloper: (value) => value === "developer",
-    verify: () => undefined,
-    inspect: () => ({ state: "missing" }),
-    issue: () => ({ digest: first, save: () => Effect.fail("write failed") }),
-    remove: () => Effect.fail("cleanup failed"),
-  });
-  await run(
-    data.path,
-    Effect.gen(function* () {
-      const { id } = yield* createWorkspace("Demo");
-      const result = yield* access.authenticateDeveloper("developer", (developer) =>
-        Effect.gen(function* () {
-          expect(
-            yield* Effect.flip(developer.grant(developer.authorize("access.grant", id), "codex")),
-          ).toBe("write failed");
-          expect(yield* listAccess(id)).toEqual([]);
-
-          yield* grantAccess(id, "codex", first);
-          expect(
-            yield* Effect.flip(developer.revoke(developer.authorize("access.revoke", id), "codex")),
-          ).toBe("cleanup failed");
-          expect(yield* findAccess(first)).toBeUndefined();
-          return true;
-        }),
-      );
-      assert.ok(result);
-    }),
-  );
-}, 20_000);
-
-function reader(grant: { id: string }) {
-  return createAccess({
-    verifyDeveloper: () => false,
-    verify: () => ({ id: grant.id, digest: first }),
-    inspect: () => ({ state: "missing" }),
-    issue: () => {
-      throw new Error("Unexpected grant");
+  return {
+    id,
+    grant: async (client: string) => {
+      const digest = randomUUID();
+      const { grant } = await database.run(grantAccess(id, client, digest));
+      return { grant, digest };
     },
-    remove: () => Effect.void,
-  });
+    revoke: (client: string) => database.run(revokeAccess(id, client)),
+    list: () => database.run(listAccess(id)),
+  };
 }
 
-test("revoking a grant during a read withholds both results and errors", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-revoke-"));
-  await run(
+const find = (digest: string) => database.run(findAccess(digest));
+const recordUse = (grant: { id: string }) => database.run(recordAccess(grant.id));
+
+test("a grant describes its client and dates, but not its credential", async () => {
+  const workspace = await openWorkspace();
+
+  const { grant } = await workspace.grant("codex");
+
+  expect(grant.id).toMatch(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/);
+  expect(grant).toEqual({
+    id: grant.id,
+    workspaceId: workspace.id,
+    client: "codex",
+    grantedAt: new Date(grant.grantedAt).toISOString(),
+    lastUsedAt: null,
+  });
+});
+
+test("a grant survives a restart", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-restart-"));
+  const digest = randomUUID();
+  const { grant } = await run(
     data.path,
-    Effect.gen(function* () {
-      const { id } = yield* createWorkspace("Demo");
-      for (const outcome of [Effect.succeed("private result"), Effect.fail("private error")]) {
-        const { grant } = yield* grantAccess(id, "codex", first);
-        const access = reader(grant);
-        const read = access.read("credential", "sources.read", (permission) =>
-          Effect.gen(function* () {
-            yield* requireRead(permission, "sources.read");
-            yield* revokeAccess(id, "codex");
-            yield* grantAccess(id, "codex", second);
-            return yield* outcome;
-          }),
-        );
-        expect(yield* Effect.flip(read)).toBe(accessDenied);
-        yield* revokeAccess(id, "codex");
-      }
-    }),
+    Effect.flatMap(createWorkspace("harbor"), ({ id }) => grantAccess(id, "codex", digest)),
   );
+
+  expect(await run(data.path, findAccess(digest))).toEqual(grant);
 }, 20_000);
 
-test("a read permission expires as soon as the granted operation ends", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-granted-"));
-  await run(
-    data.path,
-    Effect.gen(function* () {
-      const { id } = yield* createWorkspace("Demo");
-      const { grant } = yield* grantAccess(id, "codex", first);
-      const access = reader(grant);
-      expect(
-        yield* Effect.flip(
-          access.read("credential", "sources.read", () => Effect.fail("read failed")),
-        ),
-      ).toBe("read failed");
-      const permission = yield* access.read("credential", "sources.read", (read) =>
-        Effect.succeed(read),
-      );
-      expect(yield* Effect.flip(requireRead(permission, "sources.read"))).toMatch(/authorization/i);
-    }),
-  );
-}, 20000);
+test("a credential finds only its own grant", async () => {
+  const workspace = await openWorkspace();
+  const codex = await workspace.grant("codex");
+  const another = await workspace.grant("another");
 
-test("failed reads preserve the last successful use of the original grant", async () => {
-  using data = mkdtempDisposableSync(join(tmpdir(), "friction-usage-"));
-  await run(
-    data.path,
-    Effect.gen(function* () {
-      const { id } = yield* createWorkspace("Demo");
-      const { grant } = yield* grantAccess(id, "codex", first);
-      const access = reader(grant);
-      const fail = () =>
-        Effect.flip(access.read("credential", "sources.read", () => Effect.fail("failed")));
-      expect(yield* fail()).toBe("failed");
-      expect((yield* findAccess(first))?.lastUsedAt).toBeNull();
-      yield* access.read("credential", "sources.read", () => Effect.succeed("ok"));
-      const used = yield* findAccess(first);
-      expect(used?.lastUsedAt).toMatch(/^\d{4}-/);
-      expect(yield* fail()).toBe("failed");
-      expect((yield* findAccess(first))?.lastUsedAt).toBe(used?.lastUsedAt);
-    }),
+  expect(await find(codex.digest)).toEqual(codex.grant);
+  expect(await find(another.digest)).toEqual(another.grant);
+  expect(await find(randomUUID())).toBeUndefined();
+});
+
+test("a Workspace lists its own grants by client", async () => {
+  const workspace = await openWorkspace();
+  const other = await openWorkspace();
+  const codex = await workspace.grant("codex");
+  const another = await workspace.grant("another");
+  await other.grant("codex");
+
+  expect(await workspace.list()).toEqual([another.grant, codex.grant]);
+});
+
+test("simultaneous grants to a client save one grant, for one of the credentials", async () => {
+  const workspace = await openWorkspace();
+  const digests = [randomUUID(), randomUUID()];
+
+  const attempts = await Promise.all(
+    digests.map((digest) => database.run(grantAccess(workspace.id, "codex", digest))),
   );
-}, 20_000);
+
+  const [saved] = await workspace.list();
+  expect(attempts.map(({ grant }) => grant)).toEqual([saved, saved]);
+  const created = attempts.map((attempt) => attempt.created);
+  expect(created.filter(Boolean)).toHaveLength(1);
+  const found = await Promise.all(digests.map(find));
+  expect(found.map((grant) => grant?.id === saved?.id)).toEqual(created);
+});
+
+test("recording use changes only when the grant was last used", async () => {
+  const workspace = await openWorkspace();
+  const { grant, digest } = await workspace.grant("codex");
+
+  expect(await recordUse(grant)).toBe(true);
+
+  const used = await find(digest);
+  expect(used?.lastUsedAt).toMatch(/^\d{4}-.*Z$/);
+  expect({ ...used, lastUsedAt: null }).toEqual(grant);
+});
+
+test("revoking a grant returns it as it was last saved", async () => {
+  const workspace = await openWorkspace();
+  const { grant, digest } = await workspace.grant("codex");
+  await recordUse(grant);
+  const used = await find(digest);
+
+  expect(await workspace.revoke("codex")).toEqual(used);
+});
+
+test("a grant can only be revoked once", async () => {
+  const workspace = await openWorkspace();
+  await workspace.grant("codex");
+  await workspace.revoke("codex");
+
+  expect(await workspace.revoke("codex")).toBeUndefined();
+});
+
+test("revoking a grant leaves other clients and Workspaces alone", async () => {
+  const workspace = await openWorkspace();
+  const other = await openWorkspace();
+  await workspace.grant("codex");
+  const another = await workspace.grant("another");
+  const separate = await other.grant("codex");
+
+  await workspace.revoke("codex");
+
+  expect(await workspace.list()).toEqual([another.grant]);
+  expect(await other.list()).toEqual([separate.grant]);
+});
+
+test("granting access again doesn't revive the revoked grant", async () => {
+  const workspace = await openWorkspace();
+  const revoked = await workspace.grant("codex");
+  await workspace.revoke("codex");
+
+  const replacement = await workspace.grant("codex");
+
+  expect(replacement.grant.id).not.toBe(revoked.grant.id);
+  expect(await find(revoked.digest)).toBeUndefined();
+  expect(await recordUse(revoked.grant)).toBe(false);
+  expect(await workspace.list()).toEqual([replacement.grant]);
+});
+
+const credentials: Parameters<typeof createAccess>[0] = {
+  verifyDeveloper: () => false,
+  verify: () => undefined,
+  inspect: () => ({ state: "missing" }),
+  issue: () => {
+    throw new Error("Unexpected grant");
+  },
+  remove: () => Effect.void,
+};
+
+test("a grant is undone if its credential can't be saved", async () => {
+  const workspace = await openWorkspace();
+  const access = createAccess({
+    ...credentials,
+    verifyDeveloper: () => true,
+    issue: () => ({ digest: randomUUID(), save: () => Effect.fail("write failed") }),
+  });
+
+  const grant = access.authenticateDeveloper("developer", (developer) =>
+    developer.grant(developer.authorize("access.grant", workspace.id), "codex"),
+  );
+
+  await expect(database.run(grant)).rejects.toBe("write failed");
+  expect(await workspace.list()).toEqual([]);
+});
+
+test("a grant stays revoked if its credential can't be deleted", async () => {
+  const workspace = await openWorkspace();
+  await workspace.grant("codex");
+  const access = createAccess({
+    ...credentials,
+    verifyDeveloper: () => true,
+    remove: () => Effect.fail("cleanup failed"),
+  });
+
+  const revoke = access.authenticateDeveloper("developer", (developer) =>
+    developer.revoke(developer.authorize("access.revoke", workspace.id), "codex"),
+  );
+
+  await expect(database.run(revoke)).rejects.toBe("cleanup failed");
+  expect(await workspace.list()).toEqual([]);
+});
+
+async function openReader() {
+  const workspace = await openWorkspace();
+  const { grant, digest } = await workspace.grant("codex");
+  const access = createAccess({ ...credentials, verify: () => ({ id: grant.id, digest }) });
+
+  return {
+    workspaceId: workspace.id,
+    read: <A, E>(
+      operation: (
+        permission: ReadAuthorization<"sources.read">,
+      ) => Effect.Effect<A, E, SqlClient.SqlClient>,
+    ) => database.run(access.read("credential", "sources.read", operation)),
+    lastUsedAt: async () => (await find(digest))?.lastUsedAt,
+  };
+}
+
+test.for([
+  { outcome: "result", finish: Effect.succeed("private result") },
+  { outcome: "error", finish: Effect.fail("private error") },
+])("a read withholds its $outcome if its grant is replaced meanwhile", async ({ finish }) => {
+  const { workspaceId, read } = await openReader();
+  const replaceGrant = Effect.andThen(
+    revokeAccess(workspaceId, "codex"),
+    grantAccess(workspaceId, "codex", randomUUID()),
+  );
+
+  await expect(read(() => Effect.andThen(replaceGrant, finish))).rejects.toBe(accessDenied);
+});
+
+test("a client reads the Workspace it was granted", async () => {
+  const { workspaceId, read } = await openReader();
+
+  const allowed = await read((permission) => requireRead(permission, "sources.read"));
+
+  expect(allowed).toBe(workspaceId);
+});
+
+test("permission to read ends with the read", async () => {
+  const { read } = await openReader();
+
+  const permission = await read(Effect.succeed);
+
+  await expect(database.run(requireRead(permission, "sources.read"))).rejects.toMatch(
+    /authorization/i,
+  );
+});
+
+test("only a successful read counts as use", async () => {
+  const { read, lastUsedAt } = await openReader();
+  const failedRead = () => read(() => Effect.fail("read failed"));
+
+  await expect(failedRead()).rejects.toBe("read failed");
+  expect(await lastUsedAt()).toBeNull();
+
+  await read(() => Effect.succeed("Sources"));
+  const used = await lastUsedAt();
+  expect(used).toMatch(/^\d{4}-/);
+
+  await expect(failedRead()).rejects.toBe("read failed");
+  expect(await lastUsedAt()).toBe(used);
+});

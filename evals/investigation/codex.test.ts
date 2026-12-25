@@ -11,7 +11,8 @@ const workspace = {
   ],
 } as const;
 
-const options = (condition: Condition) => codex.arguments(condition, workspace).join(" ");
+const options = (condition: Condition) =>
+  codex.arguments(condition, workspace, "/tmp/evidence").join(" ");
 const conditionsWith = (option: string) =>
   conditions.filter((condition) => options(condition).includes(option));
 
@@ -24,7 +25,7 @@ test("only the mcp and skill conditions connect to Friction", () => {
 });
 
 test("Codex must connect to Friction and reads the credential from its environment", () => {
-  expect(codex.arguments("mcp", workspace)).toEqual(
+  expect(codex.arguments("mcp", workspace, "/tmp/evidence")).toEqual(
     expect.arrayContaining([
       `mcp_servers.friction.url="${workspace.url}"`,
       'mcp_servers.friction.bearer_token_env_var="FRICTION_EVAL_TOKEN"',

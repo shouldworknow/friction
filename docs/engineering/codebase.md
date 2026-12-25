@@ -38,7 +38,7 @@ Use `tests/` for behavior tests. See [working across module boundaries](developm
 
 ## Workspace data and access
 
-[Access](../../capabilities/access/operations/access.ts) authenticates the caller and issues permissions for the duration of a request. Check the permission for the operation before reading or writing data. Use the Workspace ID returned by that check to scope queries.
+[Access](../../capabilities/access/operations/access.ts) authenticates the caller and issues permissions for the duration of a request. Check the permission for the operation before reading or writing data. Use the Workspace ID returned by that check to scope queries. Type a table's Workspace column as `AuthorizedWorkspaceId`, as [Sources does](../../capabilities/sources/persistence/query.ts), so that no other ID compiles.
 
 [Ingestion](../../capabilities/ingestion/README.md) reads one selected Codex session after checking developer access. It prepares masked Records for review and keeps the preview in memory until confirmation, cancellation or expiry.
 
