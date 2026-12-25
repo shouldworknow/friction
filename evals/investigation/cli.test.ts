@@ -1,4 +1,5 @@
 import {
+  existsSync,
   mkdirSync,
   mkdtempDisposableSync,
   readdirSync,
@@ -16,8 +17,8 @@ test("a run makes no model calls unless asked to", () => {
   expect(plan([]).repeats).toBe(0);
 });
 
-test("a run covers all eight cases by default", () => {
-  expect(plan(["--live", "3"])).toMatchObject({ repeats: 3, selection: { length: 8 } });
+test("a run covers all eleven cases by default", () => {
+  expect(plan(["--live", "3"])).toMatchObject({ repeats: 3, selection: { length: 11 } });
 });
 
 test("a run can cover a single case", () => {
@@ -31,6 +32,11 @@ test("Codex investigates unless Claude is selected", () => {
   expect(plan(["--investigator", "claude"]).investigator.command).toBe("claude");
 });
 
+test("each trial has two minutes unless the run sets another limit", () => {
+  expect(plan([]).limitMs).toBe(120_000);
+  expect(plan(["--limit", "300"]).limitMs).toBe(300_000);
+});
+
 test.each([
   { problem: "more than three repetitions", args: ["--live", "4"] },
   { problem: "a number that only starts with a valid digit", args: ["--live", "12"] },
@@ -38,6 +44,9 @@ test.each([
   { problem: "an unknown case", args: ["--live", "1", "--case", "unknown"] },
   { problem: "no number of repetitions", args: ["--live"] },
   { problem: "an unknown investigator", args: ["--investigator", "unknown"] },
+  { problem: "no time to answer", args: ["--limit", "0"] },
+  { problem: "a fraction of a second", args: ["--limit", "1.5"] },
+  { problem: "a limit that isn't a number", args: ["--limit", "soon"] },
   { problem: "an extra argument", args: ["--live", "3", "extra"] },
 ])("a run with $problem is rejected", ({ args }) => {
   expect(() => plan(args)).toThrow(Error);
@@ -193,6 +202,66 @@ describe.each(["codex", "claude"] as const)("a live %s run", (command) => {
     expect(() => prepare(run.dir, caseId)).toThrow(/EEXIST/);
   });
 });
+
+describe("a live run with a trial that reaches the limit", () => {
+  const caseId = "nothing-interesting";
+  const root = mkdtempDisposableSync(join(tmpdir(), "evaluation-"));
+  let dir: string;
+
+  beforeAll(async () => {
+    installFake(root.path, "codex", { whenFiles: "exec /bin/sleep 30" });
+    dir = await runLive(plan(["--case", caseId, "--live", "1", "--limit", "5"]), root.path);
+    vi.unstubAllEnvs();
+    prepare(dir, caseId);
+
+    return () => root.remove();
+  }, 90_000);
+
+  test("records the limit", () => {
+    expect(readResult(dir, "manifest")).toMatchObject({ limitSeconds: 5 });
+  });
+
+  test("saves the timeout as that trial's result", () => {
+    expect(readResult(dir, `${caseId}-1-files`)).toMatchObject({
+      condition: "files",
+      timedOut: true,
+    });
+  });
+
+  test("lists the timeout for the report", () => {
+    expect(readResult(dir, `${caseId}-key`)).toMatchObject({
+      key: { length: 3 },
+      timeouts: [{ group: 1, condition: "files" }],
+    });
+  });
+});
+
+test("a live run saves a population's checklist for the review", async () => {
+  using root = mkdtempDisposableSync(join(tmpdir(), "evaluation-"));
+  installFake(root.path, "codex");
+
+  const dir = await runLive(plan(["--case", "count-across-sessions", "--live", "1"]), root.path);
+  vi.unstubAllEnvs();
+
+  expect(readCase(dir, "count-across-sessions")).toMatchObject({
+    checklist: { sources: [{ label: "one-call route", sourceIds: { length: 11 } }] },
+  });
+}, 90_000);
+
+test("each trial has its own temporary directory, which is removed afterwards", async () => {
+  using root = mkdtempDisposableSync(join(tmpdir(), "evaluation-"));
+  const recordDirectory = `echo "$TMPDIR" > "${root.path}/tmp-$$"`;
+  installFake(root.path, "codex", { answer: `${recordDirectory}\n${echo(outputs.codex.answer)}` });
+
+  await runLive(plan(["--case", "nothing-interesting", "--live", "2"]), root.path);
+  vi.unstubAllEnvs();
+
+  const directories = readdirSync(root.path)
+    .filter((name) => name.startsWith("tmp-"))
+    .map((name) => readFileSync(join(root.path, name), "utf8").trim());
+  expect(new Set(directories).size).toBe(8);
+  expect(directories.filter((directory) => existsSync(directory))).toEqual([]);
+}, 90_000);
 
 describe("a live run that goes wrong", () => {
   const live = plan(["--case", "nothing-interesting", "--live", "2"]);

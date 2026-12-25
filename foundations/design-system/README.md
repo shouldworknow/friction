@@ -80,7 +80,7 @@ Run `vp run storybook` from the repository root. Each component's page is genera
 To compare locally, start Docker and run this from the repository root.
 
 ```sh
-node tools/reference-browser.ts
+node tools/reference-browser/reference-browser.ts
 ```
 
 Set `FRICTION_REFERENCE_BROWSER` to the endpoint it prints, which contains a secret. Add `stop` to the command to stop it. It runs for amd64, and we haven't confirmed that Apple silicon renders the same.

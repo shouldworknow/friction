@@ -6,7 +6,7 @@ import { playwright } from "vite-plus/test/browser-playwright";
 import type { ToMatchScreenshotOptions } from "vite-plus/test/node";
 
 // Text renders differently on each machine, so screenshots are compared only in the browser that
-// tools/reference-browser.ts starts. CI sets this to an empty string if that prints nothing.
+// tools/reference-browser/reference-browser.ts starts. CI sets this to an empty string if that prints nothing.
 const { FRICTION_REFERENCE_BROWSER: given } = process.env;
 const referenceBrowser = given === "" ? undefined : given;
 

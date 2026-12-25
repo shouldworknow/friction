@@ -1,4 +1,4 @@
-import { expect, test } from "vite-plus/test";
+import { describe, expect, test } from "vite-plus/test";
 import { assess } from "./assessment.ts";
 import { conditions } from "./conditions.ts";
 import { packet } from "./packet.ts";
@@ -120,7 +120,7 @@ test("a short position is ambiguous when the Records come from several Sources",
   );
   const { id } = twoSources;
 
-  expect(() => assess(twoSources, { id, key: entries }, { ...review, id })).toThrow(
+  expect(() => assess(twoSources, { id, key: entries, timeouts: [] }, { ...review, id })).toThrow(
     "Check excerpt and evidence for 1A",
   );
 });
@@ -172,3 +172,32 @@ test.each([{ valid: 2 }, { unknown: ["src_a.R1"] }])(
     );
   },
 );
+
+describe("a group with a timeout", () => {
+  const slow = reviewedPacket({ timedOut: "mcp" });
+  const assessTimeouts = (timeouts: object[]) =>
+    assess(slow.blind, { ...slow.key, timeouts }, slow.review);
+
+  test("is judged on its remaining answers", () => {
+    const { rows, timeouts } = assess(slow.blind, slow.key, slow.review);
+
+    expect(rows.map(({ condition }) => condition).toSorted()).toEqual([
+      "files",
+      "skill",
+      "transcript",
+    ]);
+    expect(timeouts).toEqual([{ group: 1, condition: "mcp", elapsedMs: 120_000 }]);
+  });
+
+  test("can't lose the trial that timed out", () => {
+    expect(() => assessTimeouts([])).toThrow("Missing or repeated condition.");
+  });
+
+  test("can't count a condition as both answered and timed out", () => {
+    const answered = { group: 1, condition: "skill", elapsedMs: 120_000 };
+
+    expect(() => assessTimeouts([...slow.key.timeouts, answered])).toThrow(
+      "Missing or repeated condition.",
+    );
+  });
+});

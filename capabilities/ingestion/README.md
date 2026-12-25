@@ -35,6 +35,8 @@ The [session redactor](operations/redaction/session.ts) looks for copies before 
 
 For ordinary text copies, four or more Unicode code points match even within identifiers. Shorter copies need identifier boundaries. Short punctuation or whitespace values must fill a field. Numeric JSON values match exactly. Signed URLs and one-time passcodes have additional handling. These rules limit accidental masking of useful Evidence and can leave some copies visible.
 
+A credential after a command option is masked, as in `--password value`. A plain lowercase word in the middle of a sentence or command stays visible, because prose names options too. Inside a quoted command argument, a value ends where the next assignment begins.
+
 Masking is best effort. Review the additions and the Workspace's active grants before confirming. Reimport can flag possible earlier disclosures by Record reference. It never silently edits a saved Record.
 
 ## Review and storage

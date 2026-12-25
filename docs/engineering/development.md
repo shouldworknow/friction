@@ -76,9 +76,9 @@ To investigate a failure, run its check alone.
 | ------------------------------------------------------------------ | ---------------------------------------------------- |
 | `vp lint`                                                          | Forbidden imports and static cycles between files    |
 | `vp exec fallow architecture --only-rules cycles --fail-on-issues` | Runtime cycles and cycles between packages           |
-| `vp test run tools/dynamic-imports.test.ts`                        | Cycles through dynamic imports                       |
-| `vp test run tools/package-exports.test.ts`                        | Invalid entry points and test helper exports         |
-| `vp test run tools/dead-code.test.ts`                              | Unused files, exports, dependencies and suppressions |
+| `vp test run tools/checks/dynamic-imports.test.ts`                 | Cycles through dynamic imports                       |
+| `vp test run tools/checks/package-exports.test.ts`                 | Invalid entry points and test helper exports         |
+| `vp test run tools/checks/dead-code.test.ts`                       | Unused files, exports, dependencies and suppressions |
 
 Before removing a file reported as unused, check for callers that launch it by path. Declare those in [Fallow's entry points](../../.fallowrc.jsonc).
 
@@ -132,7 +132,7 @@ Don't run agents or CI on outside contributions without a maintainer's approval.
 
 ## Change the tooling
 
-- **Setup and hooks:** commit your changes, then run `./tools/test-setup.sh`. It needs network access.
-- **Lint and Effect rules:** add code the rule should reject and accept to `tools/lint.test.ts` or `tools/effect.test.ts`.
-- **Documentation:** `vp test run tools/docs.test.ts` checks links, anchors, observation names and the length of `AGENTS.md`. Every page in `docs/` must be reachable from `README.md` or `AGENTS.md`.
+- **Setup and hooks:** commit your changes, then run `./tools/setup/test-setup.sh`. It needs network access.
+- **Lint and Effect rules:** add code the rule should reject and accept to `tools/checks/lint.test.ts` or `tools/checks/effect.test.ts`.
+- **Documentation:** `vp test run tools/docs/docs.test.ts` checks links, anchors, observation names and the length of `AGENTS.md`. Every page in `docs/` must be reachable from `README.md` or `AGENTS.md`.
 - **Vite+:** update `vite-plus`, then match `@vitest/coverage-v8` and `@vitest/browser-playwright` in the [catalog](../../pnpm-workspace.yaml) to the Vitest version from `vp --version`. Update `VP_VERSION` and `checksum` in [`setup`](../../setup).

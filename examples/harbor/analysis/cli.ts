@@ -7,7 +7,7 @@ import { loadCompleted } from "../execution/records.ts";
 import { liveInvestigation } from "./live.ts";
 import { liveComparison } from "./live-comparison.ts";
 import { harbor } from "./harbor.ts";
-import { saveReport } from "./report.ts";
+import { saveReport } from "./report/report.ts";
 import sample from "./sample.json" with { type: "json" };
 import { harborComparison } from "./comparison.ts";
 import comparisonSample from "./comparison.sample.json" with { type: "json" };

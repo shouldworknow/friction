@@ -129,6 +129,12 @@ test("the prompt gives the Change and says that Runs are not paired", async () =
   expect(prompt).toContain("not paired");
 });
 
+test("the analyst learns that Actions in one turn precede all of their results", async () => {
+  const { prompt } = await compare(await collectInvestigations(), result);
+
+  expect(prompt).toContain("chosen before any of their STEP results arrived");
+});
+
 test("the analyst learns when no starting condition differs", async () => {
   const { prompt } = await compare(await collectInvestigations(), result);
 
