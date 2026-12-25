@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { projectCodexSource } from "../operations/codex/index.ts";
+import { readRecords, readSession } from "../testing/codex-records.ts";
 import {
   abort,
   event,
@@ -12,12 +12,8 @@ import {
   transcript,
 } from "../testing/codex-session.ts";
 
-const read = (jsonl: string) => projectCodexSource(jsonl, async () => []);
-const readRecords = async (...events: unknown[]) =>
-  (await read(transcript(...events))).source.records;
-
 test("Records keep the turn and line they came from", async () => {
-  const { source, completedTurns } = await read(
+  const { source, completedTurns } = await readSession(
     transcript(
       event("a", "task_started"),
       request("a", "Plan a cycle"),
@@ -50,7 +46,7 @@ test("reasoning, shell commands and session settings are left out", async () => 
     finish("a", "Done"),
   ).split("\n");
 
-  const session = await read(
+  const session = await readSession(
     [JSON.stringify({ ...header, payload: settings }), ...events].join("\n"),
   );
 
@@ -123,7 +119,7 @@ test("a turn can end without an answer", async () => {
 const first = [request("a", "One"), finish("a", "First")];
 
 test("an interrupted turn leaves one omission between completed turns", async () => {
-  const session = await read(
+  const session = await readSession(
     transcript(
       ...first,
       request("b", "private-aborted"),
@@ -147,8 +143,8 @@ test("an interrupted turn leaves one omission between completed turns", async ()
 test("an unfinished turn at the end waits for a later import", async () => {
   const events = [...first, request("b", "private-unfinished")];
 
-  const initial = await read(transcript(...events));
-  const continued = await read(transcript(...events, finish("b", "Second")));
+  const initial = await readSession(transcript(...events));
+  const continued = await readSession(transcript(...events, finish("b", "Second")));
 
   expect(initial).toMatchObject({ completedTurns: 1, omittedTurns: [], pendingTurns: [2] });
   expect(JSON.stringify(initial)).not.toContain("private-");
@@ -157,7 +153,7 @@ test("an unfinished turn at the end waits for a later import", async () => {
 });
 
 test("an interrupted turn stays unfinished even if Codex later writes an answer", async () => {
-  const session = await read(
+  const session = await readSession(
     transcript(...first, request("b", "Two"), abort("b"), finish("b", "Second")),
   );
 
@@ -167,7 +163,7 @@ test("an interrupted turn stays unfinished even if Codex later writes an answer"
 test("a call that never completed leaves its whole turn unfinished", async () => {
   const started = event("b", "item_started", { item: { type: "McpToolCall", id: "find" } });
 
-  const session = await read(
+  const session = await readSession(
     transcript(...first, request("b", "Two"), started, finish("b", "Second")),
   );
 
@@ -178,7 +174,7 @@ test("a call that never completed leaves its whole turn unfinished", async () =>
 const compaction = { type: "ContextCompaction", id: "compact" };
 
 test("compaction on its own adds no Records, but later turns keep their numbers", async () => {
-  const session = await read(
+  const session = await readSession(
     transcript(
       ...first,
       item("b", compaction),
@@ -203,7 +199,7 @@ test("compaction during a turn keeps the conversation around it", async () => {
 });
 
 test("compaction after an interrupted turn doesn't settle that turn", async () => {
-  const session = await read(
+  const session = await readSession(
     transcript(...first, abort("b"), item("c", compaction), finish("c", null)),
   );
 
@@ -211,7 +207,7 @@ test("compaction after an interrupted turn doesn't settle that turn", async () =
 });
 
 test("a session without a completed turn can't be imported", async () => {
-  await expect(read(transcript(request("a", "One")))).rejects.toThrow(
+  await expect(readSession(transcript(request("a", "One")))).rejects.toThrow(
     "No completed conversation turns to import.",
   );
 });

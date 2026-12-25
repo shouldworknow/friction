@@ -12,6 +12,14 @@ export interface GrantCredentials {
   ): { state: "missing" | "invalid" } | { state: "ready"; digest: string; bearer: string };
 }
 
+const inspectCredential = Effect.fn(function* (credentials: GrantCredentials, grant: Grant) {
+  const credential = credentials.inspect(grant.id);
+  if (credential.state !== "ready") return credential;
+  const saved = yield* findAccess(credential.digest);
+  if (saved?.id !== grant.id) return { state: "invalid" } as const;
+  return credential;
+});
+
 export function developerOperations(credentials: GrantCredentials) {
   const createGrant = Effect.fn(function* (
     permission: DeveloperAuthorization<"access.grant">,
@@ -39,23 +47,15 @@ export function developerOperations(credentials: GrantCredentials) {
     return !!removed;
   });
 
-  const inspect = Effect.fn(function* (grant: Grant) {
-    const value = credentials.inspect(grant.id);
-    if (value.state !== "ready") return value;
-    const saved = yield* findAccess(value.digest);
-    if (saved?.id !== grant.id) return { state: "invalid" } as const;
-    return value;
-  });
-
   const bearer = Effect.fn(function* (
     permission: DeveloperAuthorization<"access.bearer">,
     client: string,
   ) {
     const workspaceId = yield* requireDeveloper(permission, "access.bearer");
-    const grants = yield* listAccess(workspaceId, client);
-    if (!grants[0]) return undefined;
-    const value = yield* inspect(grants[0]);
-    return value.state === "ready" ? value.bearer : undefined;
+    const [grant] = yield* listAccess(workspaceId, client);
+    if (!grant) return undefined;
+    const credential = yield* inspectCredential(credentials, grant);
+    return credential.state === "ready" ? credential.bearer : undefined;
   });
 
   const list = Effect.fn(function* (
@@ -65,7 +65,7 @@ export function developerOperations(credentials: GrantCredentials) {
     const workspaceId = yield* requireDeveloper(permission, "access.list");
     const grants = yield* listAccess(workspaceId, client);
     return yield* Effect.forEach(grants, (grant) =>
-      Effect.map(inspect(grant), ({ state }) => ({
+      Effect.map(inspectCredential(credentials, grant), ({ state }) => ({
         client: grant.client,
         grantedAt: grant.grantedAt,
         lastUsedAt: grant.lastUsedAt,
@@ -73,5 +73,6 @@ export function developerOperations(credentials: GrantCredentials) {
       })),
     );
   });
+
   return { grant: createGrant, revoke, list, bearer };
 }
