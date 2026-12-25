@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtempDisposableSync } from "node:fs";
+import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -20,6 +20,14 @@ function processFailure({ name, product }: Analyst, error: unknown) {
   const ended = typeof code === "number" || typeof code === "string";
   const reason = ended ? `exit ${code}` : "timed out or interrupted";
   return new Error(`${name} analysis failed (${reason})`);
+}
+
+/** The JSON files a session may read, by name. */
+export type Files = Readonly<Record<string, unknown>>;
+
+export function writeFiles(directory: string, files: Files) {
+  for (const [name, contents] of Object.entries(files))
+    writeFileSync(join(directory, name), JSON.stringify(contents, null, 2));
 }
 
 type Invocation = { args: string[]; cwd: string; env: NodeJS.ProcessEnv; prompt: string };

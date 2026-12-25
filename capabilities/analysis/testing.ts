@@ -8,11 +8,26 @@ export { answered, installClaude } from "./testing/fake-claude.ts";
 
 type Reply = {
   result?: string;
+  // What the session that checks a draft answers. It repeats the draft unless given.
+  verified?: string;
   events?: string;
   exitCode?: number;
   diagnostic?: string;
   diagnosticBytes?: number;
 };
+
+// An Analysis takes two sessions: one drafts it and one checks the draft.
+function lastSession(invocations: unknown[], verifying: boolean) {
+  const found = invocations.findLast(
+    (invocation): invocation is { prompt: string } =>
+      typeof invocation === "object" &&
+      invocation !== null &&
+      "prompt" in invocation &&
+      "draft" in invocation === verifying,
+  );
+  assert.isDefined(found);
+  return found;
+}
 
 // Exercise the real child process boundary while keeping model calls offline.
 export function installCodex(dir: string, reply: Reply = {}) {
@@ -34,6 +49,7 @@ const fs = require("node:fs");
 const args = process.argv.slice(2);
 const read = name => JSON.parse(fs.readFileSync(name, "utf8"));
 const reply = read(__dirname + "/reply.json");
+const verifying = fs.existsSync("draft.json");
 
 fs.writeFileSync(__dirname + "/cwd", process.cwd());
 fs.appendFileSync(__dirname + "/invocations.jsonl", JSON.stringify({
@@ -41,6 +57,7 @@ fs.appendFileSync(__dirname + "/invocations.jsonl", JSON.stringify({
   args,
   prompt: fs.readFileSync(0, "utf8"),
   records: read("records.json"),
+  draft: verifying ? read("draft.json") : undefined,
   schema: read(args[args.indexOf("--output-schema") + 1]),
   sandbox: args[args.indexOf("--sandbox") + 1],
   unrelated: process.env.UNRELATED_TEST_VARIABLE,
@@ -48,7 +65,10 @@ fs.appendFileSync(__dirname + "/invocations.jsonl", JSON.stringify({
   temporaryFiles: fs.readdirSync(process.env.TMPDIR)
 }) + "\\n");
 
-fs.writeFileSync(args[args.indexOf("--output-last-message") + 1], reply.result);
+fs.writeFileSync(
+  args[args.indexOf("--output-last-message") + 1],
+  verifying && reply.verified ? reply.verified : reply.result,
+);
 console.log(reply.events);
 if (reply.diagnostic) process.stderr.write(reply.diagnostic);
 if (reply.diagnosticBytes) process.stderr.write('x'.repeat(reply.diagnosticBytes));
@@ -69,11 +89,8 @@ process.exitCode = reply.exitCode;
 
   return {
     invocations,
-    invocation() {
-      const invocation = invocations().at(-1);
-      assert(typeof invocation === "object" && invocation !== null && "prompt" in invocation);
-      return invocation;
-    },
+    invocation: () => lastSession(invocations(), false),
+    verification: () => lastSession(invocations(), true),
     workspaceExists: () => existsSync(readFileSync(join(dir, "cwd"), "utf8")),
   };
 }

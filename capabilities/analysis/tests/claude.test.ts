@@ -20,10 +20,12 @@ async function invokeClaude() {
   using claude = installClaude({ events: [answered(analysis)] });
   await analyze(input, analysts.claude);
   const invoked = claude.invocation();
+  const verification = claude.verification();
   const option = (name: string) => invoked.args[invoked.args.indexOf(name) + 1] ?? "";
   return {
     ...invoked,
     option,
+    verification,
     workspaceExists: existsSync(invoked.cwd),
     temporaryExists: existsSync(invoked.temporary),
   };
@@ -35,6 +37,14 @@ test("Claude Code works in a directory that holds only the Records", async () =>
   expect(files).toEqual(["records.json"]);
   expect(records).toEqual(input.records);
   expect(prompt).toContain(input.goal);
+});
+
+test("the session that checks the draft reads it beside the Records", async () => {
+  const { verification } = await invokeClaude();
+
+  expect(verification.files).toEqual(["draft.json", "records.json"]);
+  expect(verification.draft).toEqual(analysis);
+  expect(verification.records).toEqual(input.records);
 });
 
 test("Claude Code must answer in the form the Analysis requires", async () => {
@@ -99,8 +109,8 @@ test("the answer is validated like any Analysis and returned with the session's 
 
   expect(validated).toEqual(analysis);
   expect(origin).toBe("Claude Code");
-  expect(trace.events).toEqual([answered(analysis)]);
-  expect(trace.prompt).toBe(claude.invocation().prompt);
+  expect(trace.draft.events).toEqual([answered(analysis)]);
+  expect(trace.draft.prompt).toBe(claude.invocation().prompt);
 });
 
 test("explains how to resolve a missing executable", async () => {

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { analyze, findingsRequest } from "../index.ts";
-import { analysisCiting, completed, failedTurns, installCodex } from "../testing.ts";
+import { failedTurns, installCodex } from "../testing.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -73,17 +73,12 @@ test("a Claim about every Run needs a citation from each of them", async () => {
   expect(prompt).toContain("cite a Record from each Run that establishes it, not an example");
 });
 
-test("analyze validates citations against the supplied Records and returns the session trace", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  const expected = analysisCiting("reply", "The system confirmed the save.");
-  const codex = installCodex(dir.path, { result: JSON.stringify(expected) });
+test("the analyst compares what each actor reported with what the Records show", async () => {
+  const { prompt } = await invokeCodex();
 
-  const { analysis, trace } = await analyze(input);
-
-  expect(analysis).toEqual(expected);
-  expect(trace.prompt).toEqual(codex.invocation().prompt);
-  expect(trace.events).toEqual([completed]);
-  expect(trace.elapsedMs).toBeGreaterThanOrEqual(0);
+  expect(prompt).toContain(
+    "For each Run, compare what the actor told the person it worked for with what the Records show",
+  );
 });
 
 test("explains how to resolve a missing executable", async () => {
