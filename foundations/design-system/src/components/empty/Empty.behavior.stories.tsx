@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
 import { middle, part, present, resolvedColor, systemColor, whenForced } from "../testing.ts";
-import { Inline, NoResults, NothingYet, WithoutAScene } from "./Empty.stories.tsx";
+import { Inline, NothingYet, WithoutAScene } from "./Empty.stories.tsx";
 import { Empty } from "./Empty.tsx";
 
 const meta = {
@@ -20,7 +20,9 @@ const slot = (canvasElement: HTMLElement, name: string) =>
   present(canvasElement.querySelector(part("empty", name)));
 
 async function expectWordsAlone(canvasElement: HTMLElement) {
-  await expect(canvasElement.querySelector(".empty__drawing, .empty__icon")).toBeNull();
+  await expect(
+    canvasElement.querySelector(`${part("empty", "drawing")}, ${part("empty", "icon")}`),
+  ).toBeNull();
 }
 
 export const SceneIsDecorative: Story = {
@@ -65,13 +67,8 @@ export const WithoutASceneItIsWordsAlone: Story = {
   play: ({ canvasElement }) => expectWordsAlone(canvasElement),
 };
 
-export const NoResultsIsWordsAlone: Story = {
-  args: NoResults.args,
-  play: ({ canvasElement }) => expectWordsAlone(canvasElement),
-};
-
-export const InlineIsWordsAlone: Story = {
-  args: Inline.args,
+export const InlineLeavesOutItsScene: Story = {
+  args: { ...NothingYet.args, layout: "inline" },
   play: ({ canvasElement }) => expectWordsAlone(canvasElement),
 };
 

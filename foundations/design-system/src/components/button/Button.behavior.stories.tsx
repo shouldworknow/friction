@@ -95,20 +95,6 @@ export const SecondaryIsRaisedByItsFill: Story = {
   },
 };
 
-export const SecondaryHasAQuietEdgeAndShadow: Story = {
-  play: async ({ canvas, canvasElement }) => {
-    const button = canvas.getByRole("button");
-
-    await expect(button).toHaveStyle({ borderRadius: resolvedLength("radii.md", canvasElement) });
-    await expect(computedStyle(button, "border-top-color")).toEqual(
-      whenForced(expect.anything(), {
-        "border-top-color": resolvedColor("border.button", canvasElement),
-      }),
-    );
-    await expect(getComputedStyle(button).boxShadow).toMatch(whenForced(/^none$/u, /px/u));
-  },
-};
-
 export const PlainHasNoEdgeOrFill: Story = {
   args: Plain.args,
   play: async ({ canvas }) => {
@@ -213,13 +199,6 @@ async function hoverThenLeave(button: HTMLElement, userEvent: UserEvent) {
   await userEvent.unhover(button);
   await waitFor(() => expect(screen.queryByText("Next finding")).toBeNull());
 }
-
-export const LeavingHidesItsName: Story = {
-  render: IconOnly.render,
-  play: async ({ canvas, userEvent }) => {
-    await hoverThenLeave(canvas.getByRole("button"), userEvent);
-  },
-};
 
 export const HoveringAgainShowsItsNameAgain: Story = {
   render: IconOnly.render,

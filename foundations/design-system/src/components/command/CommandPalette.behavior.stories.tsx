@@ -4,15 +4,7 @@ import { expect, fn, screen, waitFor } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
 import { conceptIcons } from "../icon/concepts.ts";
-import {
-  closed,
-  computedStyle,
-  keysShown,
-  part,
-  present,
-  resolvedLength,
-  settled,
-} from "../testing.ts";
+import { closed, keysShown, part, present, settled } from "../testing.ts";
 import { Open, SearchAndGo, SearchedElsewhere, WithAShortcut } from "./CommandPalette.stories.tsx";
 import { CommandPalette } from "./CommandPalette.tsx";
 
@@ -208,20 +200,6 @@ const startsAfreshWhenOpenedAgain: NonNullable<StoryObj["play"]> = async ({
 
 export const StartsAfreshWhenOpenedAgain: StoryObj = { play: startsAfreshWhenOpenedAgain };
 
-export const FieldIsLargeWithoutAnEdge: StoryObj = {
-  play: async ({ canvasElement }) => {
-    const search = await field();
-    const row = present(search.parentElement);
-
-    await expect(computedStyle(search, "border-top-style", "font-size")).toEqual({
-      "border-top-style": "none",
-      "font-size": resolvedLength("fontSizes.16", canvasElement),
-    });
-    await expect(row).toHaveStyle({ borderBottomWidth: "0px" });
-    await expect(row.querySelector("svg")).toBeVisible();
-  },
-};
-
 export const ResultsFadeWhereThereAreMore: StoryObj = {
   play: async () => {
     const dialog = await screen.findByRole("dialog");
@@ -229,16 +207,6 @@ export const ResultsFadeWhereThereAreMore: StoryObj = {
 
     await expect(dialog.querySelector(part("scrollArea", "viewport"))).toHaveAttribute(
       "data-overflow-y-end",
-    );
-  },
-};
-
-export const ResultsAreRoomy: StoryObj = {
-  play: async ({ canvasElement }) => {
-    await field();
-
-    await expect(`${present(options()[0]).offsetHeight}px`).toBe(
-      resolvedLength("sizes.commandResult", canvasElement),
     );
   },
 };

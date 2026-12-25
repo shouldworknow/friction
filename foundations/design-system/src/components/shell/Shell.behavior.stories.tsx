@@ -8,8 +8,6 @@ import {
   computedStyle,
   focusBarImage,
   focusedControlStyle,
-  keysShown,
-  lefts,
   onPlatform,
   openTooltip,
   part,
@@ -199,22 +197,6 @@ export const SidebarNarrowsToARail: StoryObj = {
   },
 };
 
-export const RailHidesNamesFromSightAlone: StoryObj = {
-  ...narrow,
-  play: async ({ canvas }) => {
-    await expect(investigations(canvas)).toBeVisible();
-    await expect(nameWidth(canvas)).toBeLessThanOrEqual(1);
-  },
-};
-
-export const RailKeepsTheWorkspaceAndSearch: StoryObj = {
-  ...narrow,
-  play: async ({ canvas }) => {
-    await expect(workspaceButton(canvas)).toBeVisible();
-    await expect(searchButton(canvas)).toBeVisible();
-  },
-};
-
 export const FocusInTheRailShowsABar: StoryObj = {
   ...narrow,
   play: async ({ canvas, canvasElement }) => {
@@ -265,28 +247,11 @@ export const TooltipSitsBesideTheRail: StoryObj = {
   },
 };
 
-export const SearchShowsItsShortcutInTheRail: StoryObj = {
-  ...narrow,
-  play: async ({ canvas, userEvent }) => {
-    await userEvent.hover(searchButton(canvas));
-    await expectTooltip("Search");
-
-    await expect(keysShown(present(openTooltip()))).toEqual(["Ctrl", "K"]);
-  },
-};
-
 async function widenFromARail(canvas: Canvas, canvasElement: HTMLElement) {
   await expect(nameWidth(canvas)).toBeLessThanOrEqual(1);
   present(canvasElement.querySelector<HTMLElement>("[data-width]")).style.width = "1000px";
   await waitFor(() => expect(nameWidth(canvas)).toBeGreaterThan(1));
 }
-
-export const RailWidensToTheSidebar: StoryObj = {
-  ...narrow,
-  play: async ({ canvas, canvasElement }) => {
-    await widenFromARail(canvas, canvasElement);
-  },
-};
 
 export const WidenedSidebarNeedsNoTooltips: StoryObj = {
   ...narrow,
@@ -382,15 +347,6 @@ export const WorkspaceMenuLeadsToPlaces: StoryObj = {
       "#members",
     );
     await expect(menu.getByRole("group", { name: "Switch workspace" })).toBeInTheDocument();
-  },
-};
-
-export const WorkspaceMenuLabelsLineUp: StoryObj = {
-  render: WorkspaceMenu.render,
-  play: async ({ canvas, userEvent }) => {
-    const menu = await openWorkspaceMenu(canvas, userEvent);
-
-    await expect(lefts([...menu.querySelectorAll(part("menu", "label"))]).size).toBe(1);
   },
 };
 

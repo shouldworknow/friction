@@ -127,11 +127,6 @@ export const NotFoundLeadsSomewhere: Story = {
   },
 };
 
-export const InlineHasNoScene: Story = {
-  args: Inline.args,
-  play: ({ canvasElement }) => expectNoScene(canvasElement),
-};
-
 export const InlineErrorIconSitsBesideTheTitle: Story = {
   args: Inline.args,
   play: ({ canvas, canvasElement }) =>

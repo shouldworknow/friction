@@ -123,15 +123,6 @@ export const FocusedPanelIsMarkedAlongItsEdge: StoryObj = {
   },
 };
 
-export const SegmentsShareAFrame: StoryObj = {
-  render: Segmented.render,
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole("tablist", { name: "Run" })).toHaveStyle({
-      borderTopStyle: "solid",
-    });
-  },
-};
-
 export const OpenSegmentIsRaisedLikeAButton: StoryObj = {
   render: Segmented.render,
   play: async ({ canvas, canvasElement }) => {

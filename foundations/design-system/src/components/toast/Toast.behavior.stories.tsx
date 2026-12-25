@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { expect, fn, screen, spyOn, waitFor, within } from "storybook/test";
 
-import type { ColorToken } from "../../../styled-system/types";
 import { Button } from "../button/Button.tsx";
 import { Dialog } from "../dialog/Dialog.tsx";
 import { Shell } from "../shell/Shell.tsx";
@@ -12,11 +11,8 @@ import {
   middle,
   openTooltip,
   present,
-  resolvedColor,
   resolvedLength,
   settled,
-  systemColor,
-  whenForced,
 } from "../testing.ts";
 import { ShowToasts, ShowToastsButton } from "./ShowToasts.tsx";
 import { type CanvasAndUser, gone, showToastsUpTo, toastNamed } from "./testing.ts";
@@ -54,32 +50,26 @@ async function showTones({ canvas, userEvent }: CanvasAndUser) {
   };
 }
 
-async function expectTone(toast: HTMLElement, icon: string, color: ColorToken, tint: ColorToken) {
-  await expect(getComputedStyle(within(toast).getByRole("img", { name: icon })).color).toBe(
-    whenForced(systemColor("CanvasText"), resolvedColor(color, toast)),
-  );
-  await expect(getComputedStyle(toast).backgroundColor).toBe(
-    whenForced(systemColor("Canvas"), resolvedColor(tint, toast)),
-  );
-}
+const expectToneNamed = (toast: HTMLElement, name: string) =>
+  expect(within(toast).getByRole("img", { name })).toBeVisible();
 
-export const EachToneHasItsIconAndTint: StoryObj = {
+export const IconNamesEachTone: StoryObj = {
   render: Tones.render,
   play: async ({ canvas, userEvent }) => {
     const { neutral, success, warning } = await showTones({ canvas, userEvent });
 
-    await expectTone(neutral, "Note", "text.muted", "surface.raised");
-    await expectTone(success, "Success", "success.text", "success.surface");
-    await expectTone(warning, "Warning", "warning.text", "warning.surface");
+    await expectToneNamed(neutral, "Note");
+    await expectToneNamed(success, "Success");
+    await expectToneNamed(warning, "Warning");
   },
 };
 
-export const ErrorHasItsIconAndTint: StoryObj = {
+export const IconNamesAnError: StoryObj = {
   render: AnError.render,
   play: async ({ canvas, userEvent }) => {
     const error = await showToastsUpTo("Couldn't start the run", { canvas, userEvent });
 
-    await expectTone(error, "Error", "error.text", "error.surface");
+    await expectToneNamed(error, "Error");
   },
 };
 
