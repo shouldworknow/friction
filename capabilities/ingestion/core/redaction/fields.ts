@@ -15,8 +15,16 @@ export function isCredential(key: string) {
 export type FieldContext = readonly string[];
 export const rootField: FieldContext = [];
 
-export function childField(parent: FieldContext, label: string): FieldContext {
-  const labels = parent.filter(isCredential);
-  if (label && !labels.includes(label)) labels.push(label);
-  return labels;
+export function childField(parent: FieldContext, ...own: string[]): FieldContext {
+  const enclosing = parent.filter(isCredential);
+  return [...new Set([...enclosing, ...own.filter(Boolean)])];
+}
+
+/** In `{"name": "password", "value": "…"}`, the name or key describes the value. */
+export function memberLabels(member: string, siblings: readonly (readonly [string, unknown])[]) {
+  if (member !== "value") return [member];
+  const labels = siblings.flatMap(([key, label]) =>
+    (key === "name" || key === "key") && typeof label === "string" ? [label] : [],
+  );
+  return labels.length ? labels : [member];
 }

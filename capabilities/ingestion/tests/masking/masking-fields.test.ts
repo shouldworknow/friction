@@ -47,8 +47,10 @@ describe("a field's name", () => {
 
     expect(await maskSession(field)).toEqual([field.input]);
   });
+});
 
-  test.for(["name", "key"])("can be given next to the value, as %s", async (label) => {
+describe("a label next to a value", () => {
+  test.for(["name", "key"])("can be its %s", async (label) => {
     const headers = [
       { [label]: "X-API-Key", value: "demo_tide" },
       { value: "demo_sail", [label]: "X-API-Key" },
@@ -58,6 +60,54 @@ describe("a field's name", () => {
 
     expect(await maskSession(data(headers))).toEqual([masked]);
     expect(await mask(JSON.stringify(headers))).toBe(masked);
+  });
+
+  test.for([
+    '{"name":"password","key":"Database","value":"«demo_tide»"}',
+    '{"name":"Database","key":"password","value":"«demo_tide»"}',
+    '{"key":"password","name":"Database","value":"«demo_tide»"}',
+    '{"key":"Database","name":"otp","value":"«048261»"}',
+    '{"key":"otp","name":"Database","value":"«048261»"}',
+  ])("masks it if any of them names a secret: %s", async (marked) => {
+    const { input, masked } = example(marked);
+
+    expect(await maskSession({ kind: "data", input })).toEqual([masked]);
+    expect(await mask(input)).toBe(masked);
+  });
+});
+
+describe("a list item after a command option", () => {
+  test.for([
+    '["mysql","--password","«demo_tide»","--user","public"]',
+    '["--API-Key","«demo tide»"]',
+    '["--token","«tide»","public"]',
+    '["--token","«$demo!»"]',
+    '["--authorization","«Bearer demo_tide»"]',
+    '["--otp","«048261»","--retries","048262"]',
+  ])("is masked if the option names a secret: %s", async (marked) => {
+    const { input, masked } = example(marked);
+
+    expect(await maskSession({ kind: "data", input })).toEqual([masked]);
+    expect(await mask(`Failed ${input} now`)).toBe(`Failed ${masked} now`);
+  });
+
+  test.for([
+    '["--password","--token","-u","public"]',
+    '["--token","$TOKEN","--token","${token}","--token","<token>","--token","YOUR_TOKEN"]',
+    '["--token","string","--password","password"]',
+    '["password","public","--max-tokens","4096","see --password","public"]',
+    '["--password",["public"],"--token",{"id":"public"},"--token",true]',
+  ])("isn't confused with other lists: %s", async (input) => {
+    expect(await maskSession({ kind: "data", input }, text(input))).toEqual([input, input]);
+  });
+
+  test.for(["428156", "9007199254740993"])("can be the number %s", async (number) => {
+    const input = `["--password",${number}]`;
+
+    const previews = await maskSession({ kind: "data", input }, text(`Saw ${number}`));
+
+    expect(previews).toEqual(['["--password","[REDACTED]"]', "Saw [REDACTED]"]);
+    expect(await mask(`Failed ${input}`)).toBe("Failed [OMITTED]");
   });
 });
 

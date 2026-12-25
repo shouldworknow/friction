@@ -1,6 +1,11 @@
 import type { Node } from "jsonc-parser";
 import { classify, type Detection } from "../../core/redaction/engine.ts";
-import { childField, rootField, type FieldContext } from "../../core/redaction/fields.ts";
+import {
+  childField,
+  memberLabels,
+  rootField,
+  type FieldContext,
+} from "../../core/redaction/fields.ts";
 import { encodedSpans } from "./json-strings.ts";
 import { itemField } from "./rules/command-options.ts";
 
@@ -58,13 +63,14 @@ function childContext({ type, children }: Node, index: number, field: FieldConte
 function fieldFor(node: Node, parent: FieldContext) {
   if (node.parent?.type !== "property") return parent;
   if (node.parent.children?.[0] === node) return rootField;
-  return childField(parent, memberLabel(node));
+  return childField(parent, ...labelsOf(node));
 }
 
 function isMedia(node: Node) {
-  const label = memberLabel(node);
-  if (label === "_meta" || /^(blob|binary|base64|image_url|input_audio)$/i.test(label)) return true;
-  if (label !== "data") return false;
+  const labels = labelsOf(node);
+  const media = /^(blob|binary|base64|image_url|input_audio)$/i;
+  if (labels.some((label) => label === "_meta" || media.test(label))) return true;
+  if (!labels.includes("data")) return false;
   const siblings = node.parent?.parent?.children ?? [];
   return siblings.some(
     ({ children }) =>
@@ -72,19 +78,14 @@ function isMedia(node: Node) {
   );
 }
 
-function memberLabel(node: Node) {
+function labelsOf(node: Node) {
   const property = node.parent;
-  if (property?.type !== "property" || property.children?.[1] !== node) return "";
-  const name: unknown = property.children[0]?.value;
-  if (name === "value") return aliasOf(property) ?? name;
-  return typeof name === "string" ? name : "";
+  if (property?.type !== "property" || property.children?.[1] !== node) return [];
+  const siblings = property.parent?.children ?? [];
+  return memberLabels(
+    memberName(property),
+    siblings.map((sibling) => [memberName(sibling), sibling.children?.[1]?.value]),
+  );
 }
 
-function aliasOf(property: Node) {
-  const sibling = property.parent?.children?.find((child) =>
-    /^(name|key)$/.test(String(child.children?.[0]?.value)),
-  );
-  const alias: unknown = sibling?.children?.[1]?.value;
-  if (typeof alias === "string") return alias;
-  return undefined;
-}
+const memberName = (property: Node) => String(property.children?.[0]?.value);
