@@ -8,6 +8,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Schema } from "effect";
 import { afterEach, beforeAll, describe, expect, test, vi } from "vite-plus/test";
 import { plan, runLive } from "./cli.ts";
 import { prepare } from "./review/review.ts";
@@ -103,6 +104,15 @@ const outputs: Record<Command, Output> = {
   },
 };
 
+// The analyst of the analyze condition runs in the local server, with the Records in a file. It
+// cites the first Record it was given.
+const citing = `"$(/bin/grep -o -m 1 'src_[A-Za-z0-9_-]*\\.R1' records.json)"`;
+const finding = `{"findings":[{"title":"One Finding","claims":[{"statement":"One Claim.","evidence":["%s"]}]}]}`;
+const analysts: Record<Command, string> = {
+  codex: `printf '${finding}' ${citing} > analysis.json\n  echo '{"type":"turn.completed"}'`,
+  claude: `printf '{"type":"result","subtype":"success","is_error":false,"structured_output":${finding}}\\n' ${citing}`,
+};
+
 const echo = (events: object[]) =>
   events.map((event) => `echo '${JSON.stringify(event)}'`).join("\n");
 
@@ -110,6 +120,11 @@ function installFake(root: string, command: Command, { whenFiles = ":", answer =
   const { lookup, search, answer: finalAnswer } = outputs[command];
   const script = `#!/bin/sh
 if [ "$1" = "--version" ]; then echo test; exit 0; fi
+if [ -e records.json ]; then
+  /bin/cat > "${root}/analyst-prompt"
+  ${analysts[command]}
+  exit 0
+fi
 /bin/cat >/dev/null
 if [ -n "$FRICTION_EVAL_TOKEN" ]; then
   test -z "$(/bin/ls -A)" || exit 1
@@ -132,8 +147,13 @@ async function reviewLiveRun(command: Command, caseId: string) {
   const live = plan(["--case", caseId, "--live", "1", "--investigator", command]);
   const dir = await runLive(live, root.path);
   vi.unstubAllEnvs();
-  return { dir, sourceFiles, key: prepare(dir, caseId), remove: () => root.remove() };
+  const key = prepare(dir, caseId);
+  return { root: root.path, dir, sourceFiles, key, remove: () => root.remove() };
 }
+
+const BlindPacket = Schema.Struct({ answers: Schema.Record(Schema.String, Schema.String) });
+const blindAnswers = (dir: string, caseId: string) =>
+  Schema.decodeUnknownSync(BlindPacket)(readResult(dir, `${caseId}-blind`)).answers;
 
 describe.each(["codex", "claude"] as const)("a live %s run", (command) => {
   const caseId = "hidden-counterexample";
@@ -179,15 +199,22 @@ describe.each(["codex", "claude"] as const)("a live %s run", (command) => {
     expect(measured("output_tokens")).toEqual({ transcript: 5, files: 5, mcp: 5, skill: 5 });
   });
 
-  test("puts the answers in the blind packet", () => {
-    expect(readResult(run.dir, `${caseId}-blind`)).toMatchObject({
-      answers: {
-        "1A": "One lookup.",
-        "1B": "One lookup.",
-        "1C": "One lookup.",
-        "1D": "One lookup.",
-      },
+  test("asks for an Analysis of the case, with the investigator's product as the analyst", () => {
+    const { question, records } = readCase(run.dir, caseId);
+
+    expect(readFileSync(join(run.root, "analyst-prompt"), "utf8")).toContain(question);
+    expect(readResult(run.dir, `${caseId}-1-analyze`)).toMatchObject({
+      sent: { analyst: command, question },
+      examined: { sources: 5, records: records.length },
     });
+  });
+
+  test("puts the answers in the blind packet", () => {
+    const [analysis, ...lookups] = Object.values(blindAnswers(run.dir, caseId)).toSorted();
+
+    expect(Object.keys(blindAnswers(run.dir, caseId))).toEqual(["1A", "1B", "1C", "1D", "1E"]);
+    expect(analysis).toMatch(/^1\. One Finding\nOne Claim\.\nRecords: src_[\w-]+\.R1$/);
+    expect(lookups).toEqual(["One lookup.", "One lookup.", "One lookup.", "One lookup."]);
   });
 
   test("saves the key for the report", () => {
@@ -230,7 +257,7 @@ describe("a live run with a trial that reaches the limit", () => {
 
   test("lists the timeout for the report", () => {
     expect(readResult(dir, `${caseId}-key`)).toMatchObject({
-      key: { length: 3 },
+      key: { length: 4 },
       timeouts: [{ group: 1, condition: "files" }],
     });
   });
@@ -277,6 +304,7 @@ describe("a live run that goes wrong", () => {
     );
     expect(savedResults(root.path)).toEqual([
       "manifest.json",
+      "nothing-interesting-1-analyze.json",
       "nothing-interesting-1-mcp.json",
       "nothing-interesting-1-skill.json",
       "nothing-interesting-1-transcript.json",

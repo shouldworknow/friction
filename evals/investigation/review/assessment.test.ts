@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vite-plus/test";
 import { assess } from "./assessment.ts";
-import { conditions } from "../conditions.ts";
+import { conditions, type Condition } from "../conditions.ts";
 import { packet } from "./packet.ts";
-import { reviewedPacket } from "./testing.ts";
+import { answeredTrial, reviewedPacket } from "./testing.ts";
 
 const { blind, key, review } = reviewedPacket();
 const [firstJudgment, ...otherJudgments] = review.judgments;
@@ -47,6 +47,7 @@ test("every answer in a tie is preferred", () => {
   expect(assessReview(prefer("1A", "1B")).map((row) => row.preferred)).toEqual([
     true,
     true,
+    false,
     false,
     false,
   ]);
@@ -107,13 +108,7 @@ test("evidence can use the complete reference", () => {
 });
 
 test("a short position is ambiguous when the Records come from several Sources", () => {
-  const group = conditions.map((condition) => ({
-    condition,
-    answer: "Result",
-    calls: [],
-    usage: { input_tokens: 1, output_tokens: 2 },
-    elapsedMs: 3,
-  }));
+  const group = conditions.map((condition) => answeredTrial(condition, "Result"));
   const { blind: twoSources, key: entries } = packet(
     { records: [{ ref: "src_a.R1" }, { ref: "src_b.R1" }], question: "", expectations: [] },
     [group],
@@ -136,7 +131,7 @@ test("a preference for a group that doesn't exist is rejected", () => {
 });
 
 test.each([
-  { problem: "an unknown answer", labels: ["1E"] },
+  { problem: "an unknown answer", labels: ["1F"] },
   { problem: "an answer twice", labels: ["1A", "1A"] },
 ])("a preference can't name $problem", ({ labels }) => {
   expect(() => assessReview(prefer(...labels))).toThrow("Invalid preference.");
@@ -154,12 +149,36 @@ test("a preference can't name an answer from another group", () => {
   );
 });
 
+const unchanged = { transcript: "transcript", files: "files", mcp: "mcp", skill: "skill" } as const;
+const relabeled = (labels: Record<Condition, string>) =>
+  key.key.map((entry) => ({ ...entry, condition: labels[entry.condition] }));
+
 test("a key can't count a condition twice", () => {
-  const entries = key.key.map((entry) => ({ ...entry, condition: "skill" }));
+  const entries = relabeled({ ...unchanged, mcp: "skill", analyze: "analyze" });
 
   expect(() => assess(blind, { ...key, key: entries }, review)).toThrow(
     "Missing or repeated condition.",
   );
+});
+
+test("a key can't pass an investigator's answer off as an Analysis", () => {
+  const entries = relabeled({ ...unchanged, mcp: "analyze", analyze: "analyze" });
+
+  expect(() => assess(blind, { ...key, key: entries }, review)).toThrow(
+    "Missing or repeated condition.",
+  );
+});
+
+test("an investigator's answer needs its usage and tool calls in the key", () => {
+  const entries = key.key.map(({ label, condition, elapsedMs, valid, unknown }) => ({
+    label,
+    condition,
+    elapsedMs,
+    valid,
+    unknown,
+  }));
+
+  expect(() => assess(blind, { ...key, key: entries }, review)).toThrow(/tools/);
 });
 
 test.each([{ valid: 2 }, { unknown: ["src_a.R1"] }])(
@@ -182,6 +201,7 @@ describe("a group with a timeout", () => {
     const { rows, timeouts } = assess(slow.blind, slow.key, slow.review);
 
     expect(rows.map(({ condition }) => condition).toSorted()).toEqual([
+      "analyze",
       "files",
       "skill",
       "transcript",

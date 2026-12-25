@@ -2,6 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
+import { analyzeSources, planAnalysis } from "./analyst.ts";
 import { resolveChecklist, type InvestigationCase } from "./cases/case.ts";
 import { cases } from "./cases/cases.ts";
 import { claude } from "./investigators/claude.ts";
@@ -52,6 +53,7 @@ function printEvidence({ id, transcripts }: InvestigationCase, { records }: Work
 async function checkCases(selection: readonly InvestigationCase[]) {
   for (const example of selection) {
     await using workspace = await openWorkspace(example.transcripts);
+    await planAnalysis(workspace);
     printEvidence(example, workspace);
   }
 }
@@ -90,9 +92,10 @@ async function runCase(
   live: Plan,
   dir: string,
 ) {
-  const { records, sourceIds, skill, token } = workspace;
+  const { records, sourceIds, skill, token, analyses } = workspace;
   const save = (name: string, result: unknown) => {
-    if (JSON.stringify(result).includes(token)) {
+    const saved = JSON.stringify(result);
+    if (saved.includes(token) || saved.includes(analyses.authorization)) {
       throw new Error("Unexpected credential in output.");
     }
     saveResult(dir, name, result);
@@ -120,7 +123,10 @@ async function runCase(
 }
 
 function describeOutcome(trial: SavedTrial) {
-  return "timedOut" in trial ? "timed out" : `${trial.calls.length} tool calls`;
+  if ("timedOut" in trial) return "timed out";
+  return "calls" in trial
+    ? `${trial.calls.length} tool calls`
+    : `${trial.findings.length} Findings`;
 }
 
 async function investigateEachWay(
@@ -130,7 +136,9 @@ async function investigateEachWay(
 ) {
   const results = await Promise.allSettled(
     conditions.map((condition) =>
-      investigate(investigator, condition, question, workspace, limitMs),
+      condition === "analyze"
+        ? analyzeSources(investigator, question, workspace, limitMs)
+        : investigate(investigator, condition, question, workspace, limitMs),
     ),
   );
   return {

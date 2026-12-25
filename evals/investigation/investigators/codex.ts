@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { usesMcp, type Condition } from "../conditions.ts";
+import { usesMcp, type Inspection } from "../conditions.ts";
 import { readEvents, tokenVariable, type Investigator } from "./investigator.ts";
 import { TokenUsage } from "../results.ts";
 import type { Workspace } from "../workspace.ts";
@@ -35,7 +35,7 @@ const frictionServer = (url: string) => [
   ...setting("mcp_servers.friction.required", true),
 ];
 
-function codexArguments(condition: Condition, { url }: Workspace) {
+function codexArguments(condition: Inspection, { url }: Workspace) {
   return [
     "exec",
     ...sharedOptions,
@@ -79,7 +79,7 @@ const FailedResult = Schema.Union([
   Schema.Struct({ is_error: Schema.Literal(true) }),
 ]);
 
-function readTrial(stdout: string, condition: Condition) {
+function readTrial(stdout: string, condition: Inspection) {
   const events = readEvents(stdout);
   const { usage } = Schema.decodeUnknownSync(TurnCompleted)(events.at(-1));
   const items = events.filter(Schema.is(ItemEvent));
@@ -96,7 +96,7 @@ function finalAnswer(lastItem: unknown) {
 
 const itemsWithoutTools = ["agent_message", "error", "reasoning", "todo_list"];
 
-function completedCalls(items: readonly (typeof ItemEvent.Type)[], condition: Condition) {
+function completedCalls(items: readonly (typeof ItemEvent.Type)[], condition: Inspection) {
   const calls = [];
   for (const { type, item } of items) {
     if (itemsWithoutTools.includes(item.type)) continue;
@@ -106,7 +106,7 @@ function completedCalls(items: readonly (typeof ItemEvent.Type)[], condition: Co
   return calls;
 }
 
-function allowedCall(item: Item, condition: Condition) {
+function allowedCall(item: Item, condition: Inspection) {
   if (condition === "files" && Schema.is(ShellCall)(item)) {
     return { tool: "shell", arguments: { command: item.command }, status: item.status };
   }

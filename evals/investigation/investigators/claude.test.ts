@@ -3,13 +3,14 @@ import { join } from "node:path";
 import { Schema } from "effect";
 import { expect, test } from "vite-plus/test";
 import { claude } from "./claude.ts";
-import { conditions, type Condition } from "../conditions.ts";
+import { inspections, type Inspection } from "../conditions.ts";
 
 const workspace = {
   url: "http://127.0.0.1:5555/mcp",
   token: "private",
   sourceIds: ["src_a"],
   skill: "Investigate carefully.",
+  analyses: { url: "http://127.0.0.1:5555/api/analyses", authorization: "secret", workspace: "W" },
   records: [
     { ref: "src_a.R1", kind: "request", position: 1, sourceId: "src_a", content: "Find it." },
   ],
@@ -17,14 +18,14 @@ const workspace = {
 
 const evidenceDir = "/tmp/evidence";
 
-function option(condition: Condition, name: string) {
+function option(condition: Inspection, name: string) {
   const args = claude.arguments(condition, workspace, evidenceDir);
   const index = args.indexOf(name);
   return index === -1 ? undefined : args[index + 1];
 }
 
 test("only the files condition gets built-in tools", () => {
-  expect(conditions.map((condition) => option(condition, "--tools"))).toEqual([
+  expect(inspections.map((condition) => option(condition, "--tools"))).toEqual([
     "",
     "Bash,Read,Grep,Glob",
     "",
@@ -101,19 +102,19 @@ test("Claude Code reads the credential from its environment", () => {
   expect(option("mcp", "--mcp-config")).toContain("Bearer ${FRICTION_EVAL_TOKEN}");
 });
 
-test.each(conditions)("the %s condition keeps the credential out of the command", (condition) => {
+test.each(inspections)("the %s condition keeps the credential out of the command", (condition) => {
   expect(claude.arguments(condition, workspace, evidenceDir).join(" ")).not.toContain(
     workspace.token,
   );
 });
 
-test.each(conditions)("the %s condition ignores the developer's own setup", (condition) => {
+test.each(inspections)("the %s condition ignores the developer's own setup", (condition) => {
   expect(claude.arguments(condition, workspace, evidenceDir)).toEqual(
     expect.arrayContaining(["--restricted", "--strict-mcp-config", "--disable-slash-commands"]),
   );
 });
 
-test.each(conditions)("the %s condition denies what would need permission", (condition) => {
+test.each(inspections)("the %s condition denies what would need permission", (condition) => {
   expect(option(condition, "--permission-prompts")).toBe("none");
 });
 

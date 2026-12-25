@@ -14,3 +14,12 @@ Save the cost, duration and turn count that a session reports beside
 its output from the first run. Claude Code prints all three in its
 final `result` event. The candidate generator keeps the trace, so the
 figures are there to read, but nothing sums them yet.
+
+The same gap now limits the investigation evaluation. Its analyze
+condition calls what `friction analyze` calls, and `analyzeSessions`
+returns the Findings without the analyst's trace. The evaluation can
+save how long an Analysis took but not its tokens or commands, so the
+report cannot say what the two analyst sessions cost beside one
+investigator session. `analyze` in `operations/analyze.ts` already
+returns the trace. Passing it through to a caller that asks would close
+the gap.
