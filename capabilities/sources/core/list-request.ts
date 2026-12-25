@@ -4,14 +4,14 @@ import { parseTimestamp } from "./timestamp.ts";
 
 const text = Schema.Trimmed.check(Schema.isNonEmpty());
 
-const nextPage = "Where the page starts. Repeat with nextOffset until it is null.";
-
 export const ListFilter = Schema.Struct({
   server: Schema.optionalKey(
     text.annotate({ description: "Only Sources that called this MCP server. The exact name." }),
   ),
   offset: Schema.optionalKey(
-    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).annotate({ description: nextPage }),
+    Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).annotate({
+      description: "Where the page starts. Repeat with nextOffset until it is null.",
+    }),
   ),
   from: Schema.optionalKey(
     text.annotate({

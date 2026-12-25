@@ -81,7 +81,7 @@ export function matches(item: Located, criteria: Criteria) {
 }
 
 /** The names that were recorded, for a server or tool filter that names none of them. */
-export type KnownNames = {
+type KnownNames = {
   readonly knownServers?: readonly string[];
   readonly knownTools?: readonly string[];
 };
