@@ -64,11 +64,12 @@ describe("a field's name", () => {
 test("everything inside a credential field is masked", async () => {
   const input = data({
     credentials: { user: ["demo_tide", { other: "demo_sail" }] },
+    password: { password: "demo_wave" },
     id: "public",
   });
 
   expect(await maskSession(input)).toEqual([
-    '{"credentials":{"user":["[REDACTED]",{"other":"[REDACTED]"}]},"id":"public"}',
+    '{"credentials":{"user":["[REDACTED]",{"other":"[REDACTED]"}]},"password":{"password":"[REDACTED]"},"id":"public"}',
   ]);
 });
 

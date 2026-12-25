@@ -28,8 +28,9 @@ test("every repeated form of a secret could be read if it weren't masked", () =>
     expect(readings(copy).filter((reading) => reading.includes(secret))).not.toEqual([]);
 });
 
-// Generated secrets found these. They stay visible until the masking rules change.
+// Known leaks. These stay visible until the masking rules change.
 test.fails.each([
+  ["a command option before it", "mysql --password demo_tide -u demo", "demo_tide"],
   ["a user and password as the whole header", "Authorization: demo:tide", "demo:tide"],
   ["a comma in a quoted header", 'curl -H "X-API-Key: demo,tide" localhost', "tide"],
   ["a space in a quoted assignment", 'curl -d "password=demo tide" localhost', "tide"],
