@@ -2,12 +2,20 @@ import { randomUUID } from "node:crypto";
 import { createDatabase, query } from "@friction/database";
 import { Effect } from "effect";
 import type { Compilable, Selectable } from "kysely";
+import type { AuthorizedWorkspaceId } from "../core/authorized-workspace.ts";
 import type { Grant } from "../core/grant.ts";
 import type { DB } from "./database.d.ts";
 
-const db = createDatabase<DB>();
+// A statement that names a Workspace only compiles with the ID a permission check returned.
+type Tables = {
+  workspace_grants: Omit<DB["workspace_grants"], "workspace_id"> & {
+    workspace_id: AuthorizedWorkspaceId;
+  };
+};
+
+const db = createDatabase<Tables>();
 const grantColumns = ["id", "workspace_id", "client", "granted_at", "last_used_at"] as const;
-type GrantRow = Omit<Selectable<DB["workspace_grants"]>, "token_hash">;
+type GrantRow = Omit<Selectable<Tables["workspace_grants"]>, "token_hash">;
 
 function grants(builder: Compilable<GrantRow>) {
   return Effect.map(query(builder), (rows) =>
@@ -22,7 +30,7 @@ function grants(builder: Compilable<GrantRow>) {
 }
 
 export const grantAccess = Effect.fn(function* (
-  workspaceId: string,
+  workspaceId: AuthorizedWorkspaceId,
   client: string,
   tokenHash: string,
 ) {
@@ -41,7 +49,7 @@ export const grantAccess = Effect.fn(function* (
   return { grant, created: grant.id === id };
 });
 
-export function listAccess(workspaceId: string, client?: string) {
+export function listAccess(workspaceId: AuthorizedWorkspaceId, client?: string) {
   const all = db
     .selectFrom("workspace_grants")
     .select(grantColumns)
@@ -57,7 +65,10 @@ export const findAccess = Effect.fn(function* (tokenHash: string) {
   return grant;
 });
 
-export const revokeAccess = Effect.fn(function* (workspaceId: string, client: string) {
+export const revokeAccess = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  client: string,
+) {
   const [grant] = yield* grants(
     db
       .deleteFrom("workspace_grants")
@@ -80,7 +91,7 @@ export const recordAccess = Effect.fn(function* (grantId: string) {
 });
 
 // Lock against revocation without blocking last-use updates.
-export function lockGrantKeys(workspaceId: string) {
+export function lockGrantKeys(workspaceId: AuthorizedWorkspaceId) {
   return query(
     db
       .selectFrom("workspace_grants")

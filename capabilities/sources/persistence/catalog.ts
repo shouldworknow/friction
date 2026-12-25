@@ -2,6 +2,7 @@ import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect } from "effect";
 import { sql } from "kysely";
 import { jsonArrayFrom } from "kysely/helpers/postgres";
+import type { Listing } from "../core/list-request.ts";
 import type { SourceId } from "../core/source.ts";
 import { db, query } from "./query.ts";
 
@@ -54,14 +55,7 @@ const calls = db
   ])
   .groupBy("server");
 
-export type DiscoveryFilter = {
-  server?: string;
-  from: string | undefined;
-  to: string | undefined;
-  offset?: number;
-};
-
-function matchingSources(workspaceId: AuthorizedWorkspaceId, filter: DiscoveryFilter) {
+function matchingSources(workspaceId: AuthorizedWorkspaceId, filter: Listing) {
   let catalog = catalogQuery(workspaceId).select([
     sql<number>`count(distinct record->>'turn')::int`.as("turnCount"),
     sql<string[]>`jsonb_agg(distinct record->>'kind' order by record->>'kind')`.as("recordKinds"),
@@ -77,10 +71,7 @@ function matchingSources(workspaceId: AuthorizedWorkspaceId, filter: DiscoveryFi
 
 // Count and page the same snapshot, including when the offset is past the end.
 // Only compute call statistics for the returned page.
-export const discover = Effect.fn(function* (
-  workspaceId: AuthorizedWorkspaceId,
-  filter: DiscoveryFilter,
-) {
+export const discover = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, filter: Listing) {
   const offset = filter.offset ?? 0;
   const [result] = yield* query(
     db

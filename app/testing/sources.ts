@@ -7,6 +7,7 @@ import {
   developer,
   grantAccess,
   revokeAccess,
+  withoutPermission,
   withTestPermissions,
 } from "@friction/access/testing";
 import { removeSource } from "@friction/sources";
@@ -113,8 +114,9 @@ export async function openDatabase() {
       listSources: () => run(listSources(id)),
       readSource: (sourceId: SourceId) => run(readSource(id, sourceId)),
       readRecord: (ref: string) => run(readRecord(id, ref)),
-      grantAccess: (client: string) => run(grantAccess(id, client, randomUUID())),
-      revokeAccess: (client: string) => run(revokeAccess(id, client)),
+      grantAccess: (client: string) =>
+        run(grantAccess(withoutPermission(id), client, randomUUID())),
+      revokeAccess: (client: string) => run(revokeAccess(withoutPermission(id), client)),
       linkProject: (projectKey: string) => run(workspaces.linkWorkspace(projectKey, name)),
     };
   }
