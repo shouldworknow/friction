@@ -4,6 +4,8 @@ import { assert, vi } from "vite-plus/test";
 
 export const completed = { type: "turn.completed", usage: { output_tokens: 42 } };
 
+export { answered, installClaude } from "./fake-claude.ts";
+
 type Reply = {
   result?: string;
   events?: string;
