@@ -3,14 +3,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Schema } from "effect";
 import { runAnalystProcess } from "./analyst-process.ts";
-import { isolatedSession, sandboxedShell } from "./claude-code.ts";
+import { isolatedSession, sandboxedShell } from "../core/claude-code.ts";
 
 const claude = { command: "claude", name: "Claude Code", product: "Claude Code" };
 const model = "claude-sonnet-5-6";
 
-async function invokeClaude(cwd: string, prompt: string, schema: object) {
-  // A sandboxed shell can still write temporary files, which a parallel Analysis must not find.
-  using scratch = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-tmp-"));
+// The repository holds reviewer expectations and saved reviews, which a model under test must not read.
+const repository = join(import.meta.dirname, "../../..");
+
+function invokeClaude(cwd: string, prompt: string, schema: object) {
   const { HOME, PATH, CLAUDE_CONFIG_DIR } = process.env;
   const args = [
     ...isolatedSession,
@@ -20,12 +21,12 @@ async function invokeClaude(cwd: string, prompt: string, schema: object) {
     "medium",
     "--tools",
     "Bash,Read,Grep,Glob",
-    ...sandboxedShell(cwd),
+    ...sandboxedShell({ unreadable: repository, unwritable: cwd }),
     "--json-schema",
     JSON.stringify(schema),
   ];
-  const env = { HOME, PATH, TMPDIR: scratch.path, CLAUDE_CONFIG_DIR };
-  return await runAnalystProcess(claude, { args, cwd, env, prompt });
+  const env = { HOME, PATH, CLAUDE_CONFIG_DIR };
+  return runAnalystProcess(claude, { args, cwd, env, prompt });
 }
 
 const answer = Schema.Struct({

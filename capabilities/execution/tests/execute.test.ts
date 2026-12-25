@@ -1,22 +1,22 @@
 import { Effect, Stream } from "effect";
 import { LanguageModel, type Response } from "effect/ai";
 import { expect, test, vi } from "vite-plus/test";
-import { execute, type Interface, type Recorder } from "./index.ts";
+import { execute, reflect, type Interface, type Recorder } from "../index.ts";
 
 const action = { id: "change", name: "edit", params: { title: "Revised" } };
 const response = { saved: true, revision: 3 };
 const scenario = {
   task: "Edit the title",
-  followup: "How did that go?",
   limits: { turns: 2, input: 20, output: 10 },
 };
 
 function requestEdit(
   input: number | undefined,
   output: number | undefined,
+  change: Partial<typeof action> | { params: unknown } = {},
 ): Response.PartEncoded[] {
   return [
-    { type: "tool-call", ...action },
+    { type: "tool-call", ...action, ...change },
     {
       type: "finish",
       reason: "tool-calls",
@@ -26,6 +26,10 @@ function requestEdit(
 }
 
 function runWith(...turns: Response.PartEncoded[][]) {
+  return runPermitting(() => true, ...turns);
+}
+
+function runPermitting(permits: (tool: string) => boolean, ...turns: Response.PartEncoded[][]) {
   const generateText = vi.fn<() => Effect.Effect<Response.PartEncoded[]>>(() =>
     Effect.succeed(turns.shift() ?? []),
   );
@@ -44,7 +48,8 @@ function runWith(...turns: Response.PartEncoded[][]) {
     handoff: vi.fn<Recorder["handoff"]>(),
     reflection: vi.fn<Recorder["reflection"]>(),
   };
-  const result = execute(scenario, system, record).pipe(
+  const result = execute(scenario, system, record, permits).pipe(
+    Effect.flatMap((handedOff) => reflect(handedOff, "How did that go?", record)),
     Effect.provideServiceEffect(LanguageModel.LanguageModel, model),
     Effect.runPromise,
   );
@@ -131,4 +136,54 @@ test("a handoff on the final allowed turn still permits one reflection", async (
   await expect(result).resolves.toEqual("Easy");
   expect(record.handoff).toHaveBeenCalledWith("Updated");
   expect(record.reflection).toHaveBeenCalledWith(expect.objectContaining({ text: "Easy" }));
+});
+
+const interrupted = { state: "blocked", isError: true };
+
+test("an Action without permission is blocked, and the Actor can still finish", async () => {
+  const { result, perform, record } = runPermitting(
+    () => false,
+    requestEdit(3, 2),
+    answer("Tried"),
+    answer("Hard"),
+  );
+
+  await expect(result).resolves.toBe("Hard");
+
+  expect(perform).not.toHaveBeenCalled();
+  expect(record.step).toHaveBeenLastCalledWith(1, {
+    ...action,
+    ...interrupted,
+    reason: "permission",
+    intervention: "Friction blocked this action.",
+  });
+});
+
+test("permission is checked again for each Action", async () => {
+  const allowed = new Set(["edit"]);
+  const { result, perform } = runPermitting(
+    (tool) => allowed.delete(tool),
+    requestEdit(3, 2),
+    requestEdit(3, 2),
+  );
+
+  await expect(result).rejects.toThrow("Turn limit reached");
+
+  expect(perform).toHaveBeenCalledTimes(1);
+});
+
+test("the Actor can correct arguments that aren't an object", async () => {
+  const { result, perform, record } = runWith(
+    requestEdit(3, 2, { params: "Revised" }),
+    answer("Tried"),
+    answer("Hard"),
+  );
+
+  await expect(result).resolves.toBe("Hard");
+
+  expect(perform).not.toHaveBeenCalled();
+  expect(record.step).toHaveBeenLastCalledWith(
+    1,
+    expect.objectContaining({ ...interrupted, reason: "invalid-arguments" }),
+  );
 });

@@ -8,7 +8,7 @@
 
 ## Decision
 
-Let the analyst in [`@friction/analysis`](../../capabilities/analysis/analyze.ts) delegate its loop to Codex CLI. Friction prepares the inputs, limits execution, validates the result and renders the report. Nothing else may do this.
+Let the analyst in [`@friction/analysis`](../../capabilities/analysis/operations/analyze.ts) delegate its loop to Codex CLI. Friction prepares the inputs, limits execution, validates the result and renders the report. Nothing else may do this.
 
 ## Consequences
 

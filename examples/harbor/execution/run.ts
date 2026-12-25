@@ -3,7 +3,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Cause, Effect, type Schema } from "effect";
 import { AiError } from "effect/ai";
-import { discover, execute, RunInterrupted } from "@friction/execution";
+import { discover, execute, reflect, RunInterrupted } from "@friction/execution";
 import { createHarbor } from "../server/src/server.ts";
 import { followup } from "../scenarios/cycle-planning.ts";
 import { actorLayer, model, limits } from "./actor.ts";
@@ -44,10 +44,11 @@ async function run(
   try {
     await server.connect(environment);
     await client.connect(planner);
-    const system = await discover(client, () => true);
+    const system = await discover(client);
     records.discovered(system);
 
-    const program = execute({ task, followup, limits }, system, records.actor).pipe(
+    const program = execute({ task, limits }, system, records.actor, () => true).pipe(
+      Effect.flatMap((handedOff) => reflect(handedOff, followup, records.actor)),
       Effect.provide(actorLayer(key, records.request)),
       Effect.timeout(limits.timeoutMs),
     );
