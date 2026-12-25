@@ -2,12 +2,13 @@ import { requireDeveloper, type DeveloperAuthorization } from "./authorization.t
 import { inWorkspace, readingWorkspace } from "./isolation.ts";
 import { Effect } from "effect";
 import type { AuthorizedWorkspaceId } from "../core/authorized-workspace.ts";
+import type { CredentialNotRemoved, CredentialNotStored } from "../core/errors.ts";
 import type { Grant } from "../core/grant.ts";
 import { findAccess, grantAccess, listAccess, revokeAccess } from "../persistence/grants.ts";
 
 export interface GrantCredentials {
-  issue(): { digest: string; save(id: string): Effect.Effect<void, string> };
-  remove(id: string): Effect.Effect<void, string>;
+  issue(): { digest: string; save(id: string): Effect.Effect<void, CredentialNotStored> };
+  remove(id: string): Effect.Effect<void, CredentialNotRemoved>;
   inspect(
     id: string,
   ): { state: "missing" | "invalid" } | { state: "ready"; digest: string; bearer: string };

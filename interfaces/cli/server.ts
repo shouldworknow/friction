@@ -1,8 +1,9 @@
 import { SourcesRequest, SourcesResponse, sourcesPath, SourceFailure } from "./sources/contract.ts";
 import { manageSources } from "./sources/server.ts";
-import { ImportRequest, ImportResponse, importPath } from "./import/contract.ts";
+import { ImportFailure, ImportRequest, ImportResponse, importPath } from "./import/contract.ts";
 import { importService } from "./import/server.ts";
 import type { Access, Developer } from "@friction/access";
+import type { PermissionRefused } from "@friction/access/core";
 import { logUnexpected } from "@friction/diagnostics";
 import { ByteSize, Effect, Layer, Option, Schema } from "effect";
 import {
@@ -14,7 +15,7 @@ import {
 import { SqlClient, type SqlError } from "effect/sql";
 import { Operation, path, WorkspaceFailure, WorkspacesResponse } from "./workspaces/contract.ts";
 import { manageWorkspaces } from "./workspaces/server.ts";
-import { accessPath, AccessRequest, AccessResponse } from "./access/contract.ts";
+import { AccessFailure, accessPath, AccessRequest, AccessResponse } from "./access/contract.ts";
 import { manageAccess } from "./access/server.ts";
 
 interface Options {
@@ -23,15 +24,16 @@ interface Options {
   sql: SqlClient.SqlClient;
 }
 
-/** Failures that no developer can act on. Any other failure needs words of its own. */
-type Unexpected = SqlError.SqlError | Schema.SchemaError;
+/** Failures that no developer can act on. The CLI needs words for any other failure. */
+type Unexpected = PermissionRefused | SqlError.SqlError | Schema.SchemaError;
 
 interface Route<Input extends { action: string }, Output, Failure> {
   path: `/${string}`;
   request: Schema.ConstraintDecoder<Input>;
   /** What the CLI can read. The compiler holds `handle` to it, and nothing checks it at runtime. */
   response: { Encoded: Output };
-  failure: Schema.ConstraintDecoder<Failure>;
+  /** What the CLI can explain. */
+  failure: Schema.ConstraintCodec<Failure>;
   handle: (
     input: Input,
     developer: Developer,
@@ -59,20 +61,21 @@ export const cliRoutes = Effect.fn(function* (options: Options) {
       path: importPath,
       request: ImportRequest,
       response: ImportResponse,
-      failure: WorkspaceFailure,
+      failure: ImportFailure,
       handle: imports,
     }),
     developerRoute(options, {
       path: accessPath,
       request: AccessRequest,
       response: AccessResponse,
-      failure: WorkspaceFailure,
+      failure: AccessFailure,
       handle: manageAccess,
     }),
   );
 });
 
-function refuse(status: number, error: unknown) {
+/** Refuses with an explanation. A failure that the CLI explains is sent as `failure` instead. */
+function refuse(status: number, error: string) {
   return Response.jsonUnsafe({ error }, { status });
 }
 
@@ -94,6 +97,7 @@ function developerRoute<Input extends { action: string }, Output, Failure>(
   { path: endpoint, request: schema, failure, handle }: Route<Input, Output, Failure>,
 ) {
   const isExpected = Schema.is(failure);
+  const encodeFailure = Schema.encodeSync(failure);
 
   const answer = Effect.fn(function* (
     { headers }: HttpServerRequest.HttpServerRequest,
@@ -110,7 +114,10 @@ function developerRoute<Input extends { action: string }, Output, Failure>(
       Effect.match({
         onSuccess: (result) =>
           Response.jsonUnsafe(result, { headers: { "cache-control": "no-store" } }),
-        onFailure: (error) => (isExpected(error) ? refuse(400, error) : refuse(500, unexpected)),
+        onFailure: (error) =>
+          isExpected(error)
+            ? Response.jsonUnsafe({ failure: encodeFailure(error) }, { status: 400 })
+            : refuse(500, unexpected),
       }),
       Effect.catchDefect(() => Effect.succeed(refuse(500, unexpected))),
     );

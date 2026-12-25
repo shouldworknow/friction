@@ -1,8 +1,3 @@
-import { join } from "node:path";
-
-// The repository holds reviewer expectations and saved reviews, which a model under test must not read.
-const repository = join(import.meta.dirname, "../..");
-
 // A fresh session that ignores the developer's settings, skills and other MCP servers.
 export const isolatedSession = [
   "--print",
@@ -17,13 +12,15 @@ export const isolatedSession = [
   "--verbose",
 ];
 
+type Confinement = { readonly unreadable: string; readonly unwritable: string };
+
 // Every command may run because the sandbox confines it. Without one, Claude Code refuses to start.
-export function sandboxedShell(directory: string) {
+export function sandboxedShell({ unreadable, unwritable }: Confinement) {
   const sandbox = {
     enabled: true,
     failIfUnavailable: true,
     allowUnsandboxedCommands: false,
-    filesystem: { denyRead: [repository], denyWrite: [directory] },
+    filesystem: { denyRead: [unreadable], denyWrite: [unwritable] },
   };
   return ["--settings", JSON.stringify({ sandbox }), "--allowed-tools", "Bash"];
 }

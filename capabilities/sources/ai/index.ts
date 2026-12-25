@@ -67,23 +67,20 @@ type Failure =
   | Effect.Error<ReturnType<typeof readRecords>>;
 
 const agentCanAct = (error: Failure) =>
-  typeof error === "string" ||
-  error instanceof InvalidFilter ||
-  error instanceof SourcesUnavailable;
+  error instanceof InvalidFilter || error instanceof SourcesUnavailable;
 
 function advise(operation: string, failed: string) {
   const retry = () => `${failed} Check the local Friction server and retry.`;
-  const advice = (error: Failure) => {
-    if (typeof error === "string") return error;
-    return Match.valueTags(error, {
+  const advice = (error: Failure) =>
+    Match.valueTags(error, {
       InvalidFilter: (invalid) => invalid.advice,
       SourcesUnavailable: () =>
         "One or more Sources are unavailable. Use list_sources to check the selected Workspace.",
       UnreadableRecord: () =>
         "This version of Friction can't read a saved Record. Ask the developer to update Friction, or narrow the filter to other Records.",
+      PermissionRefused: retry,
       SqlError: retry,
     });
-  };
   return <A, R>(read: Effect.Effect<A, Failure, R>) =>
     read.pipe(
       logUnexpected(operation, agentCanAct),

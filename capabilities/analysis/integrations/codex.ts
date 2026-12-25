@@ -25,8 +25,8 @@ const args = [
 const codex = { command: "codex", name: "Codex", product: "Codex CLI" };
 
 function invokeCodex(cwd: string, prompt: string) {
-  const { HOME, PATH, TMPDIR, CODEX_HOME } = process.env;
-  return runAnalystProcess(codex, { args, cwd, env: { HOME, PATH, TMPDIR, CODEX_HOME }, prompt });
+  const { HOME, PATH, CODEX_HOME } = process.env;
+  return runAnalystProcess(codex, { args, cwd, env: { HOME, PATH, CODEX_HOME }, prompt });
 }
 
 const completed = Schema.is(Schema.Struct({ type: Schema.Literal("turn.completed") }));

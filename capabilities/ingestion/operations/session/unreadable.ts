@@ -1,8 +1,6 @@
 import * as Schema from "effect/Schema";
+import { SessionRefused } from "../../core/errors.ts";
 import { parseLosslessJson } from "../../core/json.ts";
-
-/** Explains why a session can't be imported, in words for the developer. */
-export class SessionError extends Error {}
 
 const explanations = {
   noHeader: () =>
@@ -34,9 +32,9 @@ export function atLine<T>(agent: string, line: number, read: () => T) {
   } catch (error) {
     // Decoder failures may contain raw transcript fragments.
     const problem = error instanceof UnreadableLine ? error.problem : "unsupported";
-    throw new SessionError(
-      `Can't read line ${line} of this ${agent} session. ${explanations[problem](agent)}`,
-    );
+    throw new SessionRefused({
+      message: `Can't read line ${line} of this ${agent} session. ${explanations[problem](agent)}`,
+    });
   }
 }
 

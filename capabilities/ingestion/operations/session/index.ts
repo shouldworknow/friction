@@ -1,12 +1,12 @@
 import type { SourceImport, SourceType } from "@friction/sources/core";
 import * as Result from "effect/Result";
+import { SessionRefused } from "../../core/errors.ts";
 import { ScannerError } from "../../integrations/kingfisher.ts";
-import { SelectionError, type TranscriptSelection } from "../../integrations/transcript-file.ts";
+import type { TranscriptSelection } from "../../integrations/transcript-file.ts";
 import { redactionVersion, type Detect } from "../redaction/index.ts";
 import type { CapturedRecord } from "./content.ts";
 import { maskRecords } from "./redaction.ts";
 import type { Action, SessionTurn } from "./turn.ts";
-import { SessionError } from "./unreadable.ts";
 
 /** How one coding agent stores its sessions. */
 export type SessionFormat = {
@@ -19,7 +19,8 @@ export type SessionFormat = {
 export async function projectSource(format: SessionFormat, jsonl: string, detect: Detect) {
   const { session, turns } = format.read(jsonl);
   const { settled, pending } = splitAfterLastComplete(turns);
-  if (!settled.length) throw new SessionError("No completed conversation turns to import.");
+  if (!settled.length)
+    throw new SessionRefused({ message: "No completed conversation turns to import." });
 
   const { records, disclosure } = await mask(captureRecords(settled), detect);
   const [first, ...rest] = records;
@@ -78,9 +79,9 @@ async function mask(records: CapturedRecord[], detect: Detect) {
     return await maskRecords(records, detect);
   } catch (error) {
     if (!(error instanceof ScannerError)) throw error;
-    throw new SessionError(
-      "Credential inspection failed. Check the Kingfisher installation and retry.",
-    );
+    throw new SessionRefused({
+      message: "Credential inspection failed. Check the Kingfisher installation and retry.",
+    });
   }
 }
 
@@ -97,15 +98,13 @@ async function prepare(format: SessionFormat, selection: TranscriptSelection, de
 
 type Prepared = Awaited<ReturnType<typeof prepare>>;
 
-/** Fails with the reason, in words for the developer, when the session can't be imported. */
 export async function prepareImport(
   ...request: Parameters<typeof prepare>
-): Promise<Result.Result<Prepared, string>> {
+): Promise<Result.Result<Prepared, SessionRefused>> {
   try {
     return Result.succeed(await prepare(...request));
   } catch (error) {
-    if (error instanceof SelectionError || error instanceof SessionError)
-      return Result.fail(error.message);
+    if (error instanceof SessionRefused) return Result.fail(error);
     throw error;
   }
 }
