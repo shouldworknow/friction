@@ -1,6 +1,6 @@
 # Session ingestion
 
-Use [`openSessionImports`](index.ts) within a runtime scope. The integration tests show how to [preview a selected session and confirm a masked snapshot](../../app/tests/codex-import.test.ts). For terminal usage, see [Try the local app](../../README.md#try-the-local-app).
+Use [`openSessionImports`](index.ts) within a runtime scope. The integration tests show how to [preview a selected session and confirm a masked snapshot](../../app/tests/imports/codex-import.test.ts). For terminal usage, see [Try the local app](../../README.md#try-the-local-app).
 
 A developer selects one regular file by absolute path or a full session UUID. No background collection runs. If several files match a UUID, select the intended one by path. Files must be uncompressed UTF-8 JSONL.
 
@@ -43,4 +43,4 @@ Masking is best effort. Review the additions and the Workspace's active grants b
 
 Inspection returns only masked additions. An active preview expires after ten minutes of inactivity. Confirmation consumes it and asks [Sources](../../docs/engineering/codebase.md#workspace-data-and-access) to recheck the destination and saved history. Changes to the transcript after preview require another import.
 
-Run `vp test run capabilities/ingestion app/tests/codex-import.test.ts app/tests/claude-import.test.ts` to exercise masking and persistence. Use the [redaction benchmark](testing/redaction-benchmark/README.md) to inspect detection and Evidence preservation separately.
+Run `vp test run capabilities/ingestion app/tests/imports/codex-import.test.ts app/tests/imports/claude-import.test.ts` to exercise masking and persistence. Use the [redaction benchmark](testing/redaction-benchmark/README.md) to inspect detection and Evidence preservation separately.

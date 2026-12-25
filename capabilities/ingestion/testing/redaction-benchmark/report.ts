@@ -1,6 +1,6 @@
 import { Struct } from "effect";
 import { hash } from "node:crypto";
-import type { Scenario } from "./cases.ts";
+import type { Scenario } from "./cases/cases.ts";
 import { score, sensitiveTargets, type Result } from "./evaluate.ts";
 
 const labels = {

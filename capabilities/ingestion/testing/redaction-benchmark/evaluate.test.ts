@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { basic, data, keep, mask, quoted, text, wrapped, type Scenario } from "./cases.ts";
+import { basic, data, keep, mask, quoted, text, wrapped, type Scenario } from "./cases/cases.ts";
 import { score, type Result } from "./evaluate.ts";
 
 function undetected(output: string): Result {

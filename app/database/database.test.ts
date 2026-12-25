@@ -1,0 +1,130 @@
+import { execFileSync } from "node:child_process";
+import { mkdtempDisposableSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { getTableName } from "drizzle-orm";
+import * as schema from "./schema.ts";
+import { tableOwners } from "./types.ts";
+import { PgClient } from "@effect/sql-pg";
+import { migrate } from "@friction/database/migrations";
+import { findAccess, grantAccess } from "@friction/access/testing";
+import { initializeWorkspace, resolveWorkspace } from "../testing/workspaces.ts";
+import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { beforeAll, describe, expect, test } from "vite-plus/test";
+import { history, migrateDatabase } from "./migrate.ts";
+import { postgres } from "../runtime/local/postgres.ts";
+import { run } from "../testing/database.ts";
+
+test("every application table has exactly one owner for type generation", () => {
+  const tables = Object.values(schema).map((table) => getTableName(table));
+  const owned = Object.values(tableOwners)
+    .flat()
+    .map((table) => getTableName(table));
+  expect(owned.toSorted()).toEqual([...new Set(tables)].toSorted());
+});
+
+const beforeSources = migrate(history, 2);
+
+const ledger = Effect.flatMap(
+  SqlClient.SqlClient,
+  (sql) => sql`select migration_id, name from workspace_migrations order by migration_id`,
+);
+
+const sourcesTable = Effect.flatMap(
+  SqlClient.SqlClient,
+  (sql) => sql`select to_regclass('public.workspace_sources') as name`,
+);
+
+describe("upgrading an installation from before Sources", () => {
+  let data: ReturnType<typeof mkdtempDisposableSync>;
+  let workspace: Effect.Success<ReturnType<typeof initializeWorkspace>>;
+  let grant: Effect.Success<ReturnType<typeof grantAccess>>["grant"];
+
+  beforeAll(async () => {
+    data = mkdtempDisposableSync(join(tmpdir(), "friction-upgrade-"));
+    await run(
+      data.path,
+      Effect.gen(function* () {
+        workspace = yield* initializeWorkspace("project", "harbor");
+        ({ grant } = yield* grantAccess(workspace.id, "codex", "token-hash"));
+      }),
+      beforeSources,
+    );
+    await run(data.path, Effect.void);
+
+    return () => data.remove();
+  }, 20_000);
+
+  test("keeps the project's Workspace", async () => {
+    const resolved = await run(
+      data.path,
+      resolveWorkspace({ type: "project", projectKey: "project" }),
+    );
+
+    expect(resolved).toEqual(workspace);
+  }, 20_000);
+
+  test("keeps its grants", async () => {
+    expect(await run(data.path, findAccess("token-hash"))).toEqual(grant);
+  }, 20_000);
+
+  test("keeps the recorded IDs and hashes of the original migrations", async () => {
+    expect((await run(data.path, ledger)).slice(0, 3)).toEqual([
+      { migration_id: 1, name: "b4e9a7f90e618ca6f98d92e574657a0341c4e816e2caaa73c272ea6e8a2ef313" },
+      { migration_id: 2, name: "8b9753cb08fea10a158eb0fe85d061c6aa08ba358e4306fb035aeed33de495a3" },
+      { migration_id: 3, name: "6490b8b54bd6340a51082dc5f6d5a8142ba91fe790db14f00166e33e50b822e8" },
+    ]);
+  }, 20_000);
+});
+
+test.each([
+  { problem: "changed", change: "update workspace_migrations set name = 'different'" },
+  { problem: "missing", change: "delete from workspace_migrations" },
+])(
+  "an upgrade stops at a $problem migration before applying new ones",
+  async ({ change }) => {
+    using data = mkdtempDisposableSync(join(tmpdir(), "friction-history-"));
+    const { error, sources } = await run(
+      data.path,
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient;
+        yield* sql.unsafe(`${change} where migration_id = 1`);
+        return { error: yield* Effect.flip(migrateDatabase), sources: yield* sourcesTable };
+      }),
+      beforeSources,
+    );
+
+    expect(error).toMatchObject({ kind: "BadState" });
+    expect(error.message).toContain("migration 1");
+    expect(sources).toEqual([{ name: null }]);
+  },
+  20_000,
+);
+
+test("an older Friction refuses a database from a newer one", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-newer-"));
+
+  const error = await run(data.path, Effect.flip(migrate(history, 1)), beforeSources);
+
+  expect(error).toMatchObject({ kind: "BadState" });
+  expect(error.message).toContain("migration 2");
+}, 20_000);
+
+test("the migrated Workspace tables agree with the declared schema and committed types", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-schema-"));
+  const inspect = Effect.gen(function* () {
+    const config = yield* postgres(data.path);
+    yield* Effect.provide(migrateDatabase, PgClient.layer(config));
+    const url = new URL(
+      `postgres://${config.username}@localhost:${config.port}/${config.database}`,
+    );
+    url.searchParams.set("host", config.host);
+    expect(() =>
+      execFileSync("vp", ["run", "--filter", "@friction/app", "check-migrations"], {
+        env: { ...process.env, FRICTION_TEST_DATABASE_URL: url.href },
+      }),
+    ).not.toThrow();
+  });
+  await Effect.runPromise(Effect.scoped(inspect));
+}, 20_000);

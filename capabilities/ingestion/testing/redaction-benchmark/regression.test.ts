@@ -1,7 +1,7 @@
 import { assert, beforeAll, describe, expect, test } from "vite-plus/test";
 import { scanSessions } from "./scan.ts";
 import { score, sensitiveTargets, type Result } from "./evaluate.ts";
-import { contextualSuites, providerSuites, inputsFor } from "./suites.ts";
+import { contextualSuites, providerSuites, inputsFor } from "./cases/suites.ts";
 
 // Kingfisher 1.1.3 masks npm tokens but reports them as possible credentials.
 // 1.1.4 recognizes them. Remove this exception when upgrading.
