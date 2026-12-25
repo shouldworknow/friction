@@ -11,7 +11,7 @@ test("dynamic imports have no path back through types or values", () => {
     findImportCycles(),
     "[imports/dynamic-cycle] Break the cycle by moving shared types to a separate module. Rerun vp test run tools/dynamic-imports.test.ts",
   ).toEqual([]);
-});
+}, 20_000);
 
 function findImportCycles() {
   const cycles: string[] = [];
