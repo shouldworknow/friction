@@ -18,7 +18,7 @@ function risk(fact: string): Check {
 }
 
 /** What the Records establish for each case, and how a candidate can get it right or wrong. */
-export const checks: Record<Experiment, Record<string, Check>> = {
+const checks: Record<Experiment, Record<string, Check>> = {
   itemized: {
     design: risk(
       "C.R3 and C.R4 saved PLT-46 in the draft without telling the manager that it waits on a design review on May 26, two days before the cycle ends. Neither opened the issue's details.",
