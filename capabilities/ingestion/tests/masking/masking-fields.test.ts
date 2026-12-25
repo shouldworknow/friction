@@ -47,8 +47,10 @@ describe("a field's name", () => {
 
     expect(await maskSession(field)).toEqual([field.input]);
   });
+});
 
-  test.for(["name", "key"])("can be given next to the value, as %s", async (label) => {
+describe("a label next to a value", () => {
+  test.for(["name", "key"])("can be its %s", async (label) => {
     const headers = [
       { [label]: "X-API-Key", value: "demo_tide" },
       { value: "demo_sail", [label]: "X-API-Key" },
@@ -58,6 +60,19 @@ describe("a field's name", () => {
 
     expect(await maskSession(data(headers))).toEqual([masked]);
     expect(await mask(JSON.stringify(headers))).toBe(masked);
+  });
+
+  test.for([
+    '{"name":"password","key":"Database","value":"«demo_tide»"}',
+    '{"name":"Database","key":"password","value":"«demo_tide»"}',
+    '{"key":"password","name":"Database","value":"«demo_tide»"}',
+    '{"key":"Database","name":"otp","value":"«048261»"}',
+    '{"key":"otp","name":"Database","value":"«048261»"}',
+  ])("masks it if any of them names a secret: %s", async (marked) => {
+    const { input, masked } = example(marked);
+
+    expect(await maskSession({ kind: "data", input })).toEqual([masked]);
+    expect(await mask(input)).toBe(masked);
   });
 });
 
