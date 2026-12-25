@@ -24,11 +24,6 @@ export async function openProbe(root?: string) {
       revoke: () => access("revoke"),
       status: () => access("status"),
       headers,
-      credentialFile: async () => {
-        const { Authorization } = await headers();
-        const [, grantId] = /^Bearer ([^.]+)\./.exec(text(Authorization)) ?? [];
-        return join(directory, `grant-${text(grantId)}.token`);
-      },
     };
   }
 
@@ -54,6 +49,8 @@ export async function openProbe(root?: string) {
 
   return {
     url: server.url,
+    run: server.run,
+    headers: server.headers,
     developerHeaders: () => ({
       Authorization: developerAuthorization(
         join(directory, "postgres"),

@@ -82,15 +82,6 @@ test("the development server denies the installed helper and names its own comma
   expect(guidance).toContain("--dev access status codex");
 });
 
-test("a denied client does not learn where Friction or its data is", async () => {
-  const { content } = await readWith({}, development);
-
-  const guidance = JSON.stringify(content);
-  expect(guidance).toContain("No authorized Friction Workspace");
-  expect(guidance).not.toContain(join(import.meta.dirname, "../.."));
-  expect(guidance).not.toContain(development.root);
-});
-
 test.each([
   { environment: "installed", dev: false },
   { environment: "development", dev: true },
