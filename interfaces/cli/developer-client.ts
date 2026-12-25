@@ -8,12 +8,12 @@ type Message = {
   path: string;
   authorization: string;
   body: object;
-  timeoutMs: number;
+  deadline: AbortSignal;
 };
 
 // Never send the developer bearer or Workspace data through an environment proxy.
 // node:http also leaves redirects to the caller. Only accept the local API response.
-function send({ port, path, authorization, body, timeoutMs }: Message) {
+function send({ port, path, authorization, body, deadline }: Message) {
   return new Promise<IncomingMessage>((resolve, reject) => {
     const call = request(
       {
@@ -27,7 +27,7 @@ function send({ port, path, authorization, body, timeoutMs }: Message) {
           authorization,
           "content-type": "application/json",
         },
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: deadline,
       },
       resolve,
     );
@@ -75,11 +75,14 @@ export const developerRequest = Effect.fn(function* <E>(
     explain,
     timeoutMs = 10_000,
     unavailable = unreachable(settings),
+    overdue = unavailable,
   }: {
     failure: Schema.Decoder<E>;
     explain: (error: E) => string;
     timeoutMs?: number;
     unavailable?: string | undefined;
+    /** What to say when no answer came in time, if that doesn't mean the server is out of reach. */
+    overdue?: string;
   },
 ) {
   // Nothing was sent yet, so a problem here can't have changed anything.
@@ -87,9 +90,10 @@ export const developerRequest = Effect.fn(function* <E>(
   if (authorization === undefined) return yield* Effect.fail(unreachable(settings));
 
   const { port } = settings;
+  const deadline = AbortSignal.timeout(timeoutMs);
   const reply = yield* Effect.tryPromise({
-    try: () => post({ port, path, authorization, body, timeoutMs }),
-    catch: () => unavailable,
+    try: () => post({ port, path, authorization, body, deadline }),
+    catch: () => (deadline.aborted ? overdue : unavailable),
   });
   if (reply.status === 200) return reply.json;
   if (reply.status === 401)

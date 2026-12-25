@@ -180,7 +180,10 @@ function failures(settings: CliSettings, analyst: AnalystName, sourcesNamed: num
 }
 
 // Both sessions at their limit, and a minute to read the Records and to stop.
-const longestAnalysis = (2 * sessionMinutes + 1) * 60_000;
+const longestMinutes = 2 * sessionMinutes + 1;
+
+// The server answered when it planned the Analysis, and it ends an Analysis that nobody waits for.
+const tookTooLong = `The Analysis didn't finish within ${longestMinutes} minutes, so the CLI stopped waiting and Friction ended it. Run it again with fewer Sources or a narrower question.`;
 
 export const analyzeCommand = Effect.fn(function* (
   settings: CliSettings,
@@ -194,11 +197,11 @@ export const analyzeCommand = Effect.fn(function* (
     catch: () => unresolvedHome(analyst),
   });
   const explained = failures(settings, analyst, chosen.sources?.length ?? 0);
-  const send = (request: AnalysesRequest, timeoutMs?: number) =>
+  const send = (request: AnalysesRequest, patience?: { timeoutMs: number; overdue: string }) =>
     developerRequest(settings, analysesPath, request, {
       failure: AnalysesFailure,
       explain: Match.valueTags(explained),
-      ...(timeoutMs !== undefined && { timeoutMs }),
+      ...patience,
     });
 
   const plan = yield* readResponse(Planned, yield* send({ action: "plan", selection, ...chosen }));
@@ -214,6 +217,9 @@ export const analyzeCommand = Effect.fn(function* (
     ...(question !== undefined && { question }),
     ...(home !== undefined && { agentHome: home }),
   };
-  const response = yield* send(request, longestAnalysis);
+  const response = yield* send(request, {
+    timeoutMs: longestMinutes * 60_000,
+    overdue: tookTooLong,
+  });
   return display(settings, yield* readResponse(Analyzed, response));
 });
