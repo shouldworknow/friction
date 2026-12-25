@@ -1,0 +1,24 @@
+import * as Schema from "effect/Schema";
+
+// Interfaces choose the words for each failure.
+
+/** No active grant matches the credential. */
+export class AccessDenied extends Schema.TaggedError<AccessDenied>()("AccessDenied", {}) {}
+
+/** An operation got a permission that this request didn't issue for it. Only a bug causes this. */
+export class PermissionRefused extends Schema.TaggedError<PermissionRefused>()(
+  "PermissionRefused",
+  {},
+) {}
+
+/** The credential for a new grant couldn't be stored, so there's no grant either. */
+export class CredentialNotStored extends Schema.TaggedError<CredentialNotStored>()(
+  "CredentialNotStored",
+  {},
+) {}
+
+/** The grant is revoked, but its credential is still stored. */
+export class CredentialNotRemoved extends Schema.TaggedError<CredentialNotRemoved>()(
+  "CredentialNotRemoved",
+  {},
+) {}

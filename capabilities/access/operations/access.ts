@@ -1,11 +1,11 @@
 import { Effect, Result } from "effect";
 import {
-  accessDenied,
   authorized,
   withRequest,
   type authorizationRequest,
   type ReadAuthorization,
 } from "./authorization.ts";
+import { AccessDenied } from "../core/errors.ts";
 import { inWorkspace } from "./isolation.ts";
 import { authenticate, recordAccess } from "../persistence/grants.ts";
 import { developerOperations, type GrantCredentials } from "./grants.ts";
@@ -33,9 +33,9 @@ export function createAccess(credentials: Credentials) {
     operation: (permission: ReadAuthorization<Action>) => Effect.Effect<A, E, R>,
   ) {
     const credential = credentials.verify(authorization);
-    if (!credential) return yield* Effect.fail(accessDenied);
+    if (!credential) return yield* Effect.fail(new AccessDenied());
     const grant = yield* authenticate(credential.digest);
-    if (!grant || grant.id !== credential.id) return yield* Effect.fail(accessDenied);
+    if (!grant || grant.id !== credential.id) return yield* Effect.fail(new AccessDenied());
     const result = yield* Effect.result(
       withRequest((request) => operation(request.read(grant.workspaceId, action))),
     );
@@ -43,7 +43,7 @@ export function createAccess(credentials: Credentials) {
     const active = Result.isSuccess(result)
       ? yield* inWorkspace(authorized(grant.workspaceId), recordAccess(grant.id))
       : (yield* authenticate(credential.digest))?.id === grant.id;
-    if (!active) return yield* Effect.fail(accessDenied);
+    if (!active) return yield* Effect.fail(new AccessDenied());
     return yield* Effect.fromResult(result);
   });
 

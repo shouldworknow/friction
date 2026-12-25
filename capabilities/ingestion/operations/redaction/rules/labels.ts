@@ -1,27 +1,22 @@
 import { requiredCapture } from "../../../core/redaction/captures.ts";
-import { isCredential } from "../../../core/redaction/fields.ts";
+import { credentialKind } from "../../../core/redaction/fields.ts";
 import { matchAt } from "../spans.ts";
-
-export function credentialKind(label: string) {
-  if (isCredential(label)) return "credential";
-  if (/^authentication$/i.test(label)) return "possible-credential";
-  return undefined;
-}
 
 export function isAuthorization(label: string) {
   return /authorization$/i.test(label);
 }
 
 export function isRequestCookie(label: string) {
-  return /^cookie$/i.test(label);
+  return !isResponseCookie(label) && /(?:^|-)cookies?$/i.test(label);
 }
 
 export function isResponseCookie(label: string) {
-  return /^set-cookie$/i.test(label);
+  return /set[-_]?cookie$/i.test(label);
 }
 
-export function isCookie(label: string) {
-  return isRequestCookie(label) || isResponseCookie(label);
+/** Whether a header holds cookies. In prose, "cookies:" can introduce an ordinary sentence. */
+export function isCookieHeader(name: string) {
+  return /^(?:set[-_])?cookie$/i.test(name);
 }
 
 const delimiterPattern = "(?<delimiter>(?<!`)`+|\\*{1,3}|_{1,3})";
@@ -48,7 +43,7 @@ export function* credentialLabels(text: string) {
     const opening = parts["delimiter"] ?? openingQuote(text, match.index, parts["labelQuote"]);
     const wrapper = closesBeforeValue ? undefined : opening;
     const value = valueStart(text, match.index + match[0].length, wrapper);
-    const isArgument = !isCookie(label) && opensArgument(text, match.index);
+    const isArgument = !isCookieHeader(label) && opensArgument(text, match.index);
     yield { label, kind, separator: parts["separator"], isArgument, ...value } as const;
   }
 }
@@ -59,7 +54,7 @@ function opensArgument(text: string, start: number) {
 }
 
 function withoutCookiePrefix(name: string) {
-  return /\b(?:set-)?cookie$/i.exec(name)?.[0] ?? name;
+  return /\b(?:set[-_])?cookie$/i.exec(name)?.[0] ?? name;
 }
 
 // A quote around the label alone ("password": "value") does not wrap the assignment.

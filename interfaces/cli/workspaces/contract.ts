@@ -1,3 +1,9 @@
+import {
+  InvalidWorkspaceName,
+  ProjectUnlinked,
+  WorkspaceNameTaken,
+  WorkspaceUnknown,
+} from "@friction/workspaces/core";
 import { Schema } from "effect";
 
 const projectKey = Schema.String.check(Schema.isPattern(/^[a-f0-9]{64}$/));
@@ -24,8 +30,9 @@ export const Workspace = Schema.Struct({
 export const Workspaces = Schema.Array(Workspace);
 export const WorkspacesResponse = Schema.Union([Workspace, Workspaces]);
 export const WorkspaceFailure = Schema.Union([
-  Schema.String,
-  Schema.Struct({ kind: Schema.Literal("ProjectUnlinked") }),
-  Schema.Struct({ kind: Schema.Literal("WorkspaceUnknown"), name }),
+  InvalidWorkspaceName,
+  ProjectUnlinked,
+  WorkspaceNameTaken,
+  WorkspaceUnknown,
 ]);
 export const path = "/api/workspaces";

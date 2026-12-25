@@ -27,7 +27,7 @@ const registrations = McpServer.toolkit(probe).pipe(
         Effect.flatMap(WorkspaceRead, (read) =>
           read("test.read", (permission) =>
             Effect.gen(function* () {
-              const id = yield* requireRead(permission, "test.read");
+              const id = yield* Effect.orDie(requireRead(permission, "test.read"));
               if (fail) return yield* Effect.fail("Read failed");
               return { id };
             }),

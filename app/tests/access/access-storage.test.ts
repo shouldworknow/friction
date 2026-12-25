@@ -2,12 +2,8 @@ import { copyFileSync, mkdtempDisposableSync, rmSync, writeFileSync } from "node
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import {
-  accessDenied,
-  requireRead,
-  type Developer,
-  type ReadAuthorization,
-} from "@friction/access";
+import { requireRead, type Developer, type ReadAuthorization } from "@friction/access";
+import { AccessDenied, CredentialNotRemoved, CredentialNotStored } from "@friction/access/core";
 import { createAccess } from "@friction/access/testing";
 import { Effect } from "effect";
 import type { SqlClient } from "effect/sql";
@@ -102,7 +98,7 @@ test("a client without a grant has no credential to read with", async () => {
   const { credential, read } = await openGrantedWorkspace("codex");
 
   expect(await credential("another")).toBeUndefined();
-  await expect(read(undefined, workspaceId)).rejects.toBe(accessDenied);
+  await expect(read(undefined, workspaceId)).rejects.toBeInstanceOf(AccessDenied);
 });
 
 test("a grant is listed with its client, its dates and the state of its credential", async () => {
@@ -160,7 +156,7 @@ test("a grant can be revoked once, which ends its access", async () => {
   expect(await revoke("codex")).toBe(true);
 
   expect(await list()).toEqual([]);
-  await expect(read(granted, workspaceId)).rejects.toBe(accessDenied);
+  await expect(read(granted, workspaceId)).rejects.toBeInstanceOf(AccessDenied);
   expect(await revoke("codex")).toBe(false);
 });
 
@@ -182,7 +178,7 @@ test("granting access again doesn't revive the revoked grant or its last use", a
 
   expect(await grant("codex")).toBe(true);
 
-  await expect(read(granted, workspaceId)).rejects.toBe(accessDenied);
+  await expect(read(granted, workspaceId)).rejects.toBeInstanceOf(AccessDenied);
   expect(await list()).toMatchObject([{ client: "codex", lastUsedAt: null }]);
 });
 
@@ -193,24 +189,24 @@ test.for([
   const { granted, read, replaceGrant } = await openGrantedWorkspace();
   const replacing = () => Effect.andThen(replaceGrant("codex"), finish);
 
-  await expect(read(granted, replacing)).rejects.toBe(accessDenied);
+  await expect(read(granted, replacing)).rejects.toBeInstanceOf(AccessDenied);
 });
 
 test("a grant is undone if its credential can't be saved", async () => {
   const workspace = await openWorkspace({
-    issue: () => ({ digest: "unsaved", save: () => Effect.fail("write failed") }),
+    issue: () => ({ digest: "unsaved", save: () => Effect.fail(new CredentialNotStored()) }),
   });
 
-  await expect(workspace.grant("codex")).rejects.toBe("write failed");
+  await expect(workspace.grant("codex")).rejects.toBeInstanceOf(CredentialNotStored);
 
   expect(await workspace.list()).toEqual([]);
 });
 
 test("a grant stays revoked if its credential can't be deleted", async () => {
-  const workspace = await openWorkspace({ remove: () => Effect.fail("cleanup failed") });
+  const workspace = await openWorkspace({ remove: () => Effect.fail(new CredentialNotRemoved()) });
   await workspace.grant("codex");
 
-  await expect(workspace.revoke("codex")).rejects.toBe("cleanup failed");
+  await expect(workspace.revoke("codex")).rejects.toBeInstanceOf(CredentialNotRemoved);
 
   expect(await workspace.list()).toEqual([]);
 });
@@ -234,7 +230,7 @@ test("a changed credential is invalid", async () => {
 
   expect(await workspace.list()).toMatchObject([{ credential: "invalid" }]);
   expect(await workspace.credential("codex")).toBeUndefined();
-  await expect(workspace.read(workspace.granted, workspaceId)).rejects.toBe(accessDenied);
+  await expect(workspace.read(workspace.granted, workspaceId)).rejects.toBeInstanceOf(AccessDenied);
 });
 
 function savedCredential(credential: string | undefined) {
@@ -250,5 +246,5 @@ test("a credential copied from another grant is invalid", async () => {
   const copied = savedCredential(workspace.granted);
 
   expect(await workspace.list()).toMatchObject([{ credential: "invalid" }]);
-  await expect(workspace.read(copied, workspaceId)).rejects.toBe(accessDenied);
+  await expect(workspace.read(copied, workspaceId)).rejects.toBeInstanceOf(AccessDenied);
 });

@@ -49,6 +49,18 @@ describe("a field's name", () => {
   });
 });
 
+test("authentication marks every value inside it as a possible credential", async () => {
+  const previews = await maskSession(
+    data({ authentication: { value: "demo_tide", nested: ["demo_sail"] }, id: "public" }),
+    text("Then demo_tide"),
+  );
+
+  expect(previews).toEqual([
+    '{"authentication":{"value":"[REDACTED]","nested":["[REDACTED]"]},"id":"public"}',
+    "Then [REDACTED]",
+  ]);
+});
+
 describe("a label next to a value", () => {
   test.for(["name", "key"])("can be its %s", async (label) => {
     const headers = [

@@ -5,7 +5,8 @@ const serverModules: Array<(file: string) => boolean> = [
   (file) => file.startsWith("foundations/database/"),
   (file) => file.startsWith("interfaces/cli/") && file.endsWith("/server.ts"),
   (file) => file.startsWith("interfaces/mcp/"),
-  (file) => file.startsWith("capabilities/ingestion/"),
+  // Like every other core/, Ingestion's only holds types and rules that the CLI can share.
+  (file) => /^capabilities\/ingestion\/(?!core\/)/.test(file),
   (file) => file.startsWith("capabilities/") && file.includes("/persistence/"),
 ];
 
