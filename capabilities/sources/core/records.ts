@@ -8,27 +8,27 @@ import {
 } from "./source.ts";
 
 type Identity = {
-  sourceId: SourceId;
-  position: number;
-  turn: number;
-  kind: RedactedRecord["kind"];
+  readonly sourceId: SourceId;
+  readonly position: number;
+  readonly turn: number;
+  readonly kind: RedactedRecord["kind"];
 };
 type Header = Identity & {
-  server: string | null;
-  tool: string | null;
-  status: typeof CallStatus.Type | null;
-  actionPosition: number | null;
+  readonly server: string | null;
+  readonly tool: string | null;
+  readonly status: typeof CallStatus.Type | null;
+  readonly actionPosition: number | null;
 };
 type Interaction = {
-  server: string;
-  tool: string;
-  status: typeof CallStatus.Type;
-  counterpartRef: string;
+  readonly server: string;
+  readonly tool: string;
+  readonly status: typeof CallStatus.Type;
+  readonly counterpartRef: string;
 };
-export type Located = Identity & { ref: string; interaction?: Interaction };
+export type Located = Identity & { readonly ref: string; interaction?: Interaction };
 
 // Exact reads can skip unrelated positions between an Action and its Feedback.
-function locate(rows: Header[]) {
+function locate(rows: readonly Header[]) {
   const located: Located[] = [];
   const actions = new Map<number, { item: Located; server: string; tool: string }>();
   for (const { sourceId, position, kind, turn, actionPosition, status, server, tool } of rows) {
@@ -73,9 +73,16 @@ export function matches(item: Located, criteria: Criteria) {
   return within(item.turn, criteria.turns) && within(item.position, criteria.positions);
 }
 
-export type Found = { type: "found"; item: Located; matched: boolean };
-type Unavailable = { type: "unavailable"; ref: string };
-export type Selection = { selected: (Found | Unavailable)[]; matchCount: number };
+export type Found = {
+  readonly type: "found";
+  readonly item: Located;
+  readonly matched: boolean;
+};
+type Unavailable = { readonly type: "unavailable"; readonly ref: string };
+export type Selection = {
+  readonly selected: readonly (Found | Unavailable)[];
+  readonly matchCount: number;
+};
 
 function groupKey(item: Located, context: Context) {
   if (context === "turn") return `${item.sourceId}.T${item.turn}`;
@@ -84,7 +91,11 @@ function groupKey(item: Located, context: Context) {
   return item.ref;
 }
 
-export function withContext(items: Located[], matching: Located[], context: Context): Selection {
+export function withContext(
+  items: readonly Located[],
+  matching: readonly Located[],
+  context: Context,
+): Selection {
   const matched = new Set(matching);
   const groups = new Set(matching.map((item) => groupKey(item, context)));
 
@@ -94,7 +105,11 @@ export function withContext(items: Located[], matching: Located[], context: Cont
   return { selected, matchCount: matching.length };
 }
 
-export function inCitedOrder(items: Located[], citations: Citation[], context: Context): Selection {
+export function inCitedOrder(
+  items: readonly Located[],
+  citations: readonly Citation[],
+  context: Context,
+): Selection {
   const cited = new Set(citations.map(({ id, position }) => recordRef(id, position)));
   const available = new Map(items.map((item) => [item.ref, item]));
   const groups = Map.groupBy(items, (item) => groupKey(item, context));

@@ -1,29 +1,46 @@
-export type Action = { id: string; name: string; params: unknown };
+export type Action = { readonly id: string; readonly name: string; readonly params: unknown };
 
 export type ActionResult =
-  | { state: "responded"; response: unknown; feedback: string; isError: boolean }
   | {
-      state: "blocked";
-      reason: "unknown-tool" | "permission";
-      intervention: string;
-      isError: true;
+      readonly state: "responded";
+      readonly response: unknown;
+      readonly feedback: string;
+      readonly isError: boolean;
+    }
+  | {
+      readonly state: "blocked";
+      readonly reason: "unknown-tool" | "permission";
+      readonly intervention: string;
+      readonly isError: true;
     };
 
-export type Step = Action & ({ state: "attempted" } | ActionResult);
+export type Step = Action & ({ readonly state: "attempted" } | ActionResult);
 
-export type MessagePart = { type: "text"; text: string } | ({ type: "tool-call" } & Action);
+export type MessagePart =
+  | { readonly type: "text"; readonly text: string }
+  | ({ readonly type: "tool-call" } & Action);
 
-export type Turn = { parts: MessagePart[]; finish: string; usage: Usage };
-export type Reflection = { text: string; finish: string; usage: Usage };
+export type Turn = {
+  readonly parts: readonly MessagePart[];
+  readonly finish: string;
+  readonly usage: Usage;
+};
+export type Reflection = { readonly text: string; readonly finish: string; readonly usage: Usage };
 
-export type Tokens = { input: number; output: number };
-type Usage = { input: number | undefined; output: number | undefined };
+export type Tokens = { readonly input: number; readonly output: number };
+type Usage = { readonly input: number | undefined; readonly output: number | undefined };
 
 export type Scenario = {
-  task: string;
-  followup: string;
-  limits: Tokens & { turns: number };
+  readonly task: string;
+  readonly followup: string;
+  readonly limits: Tokens & { readonly turns: number };
 };
+
+/** What the Actor's turn asks the Run to do next. */
+type TurnOutcome =
+  | { readonly kind: "actions"; readonly actions: readonly Action[] }
+  | { readonly kind: "handoff"; readonly text: string }
+  | { readonly kind: "incomplete" };
 
 export function remainingTokens(budget: Tokens, usage: Usage): Tokens | RunInterrupted {
   if (usage.input === undefined || usage.output === undefined) {
@@ -36,20 +53,20 @@ export function remainingTokens(budget: Tokens, usage: Usage): Tokens | RunInter
   return { input, output };
 }
 
-export function interpretTurn(turn: Turn) {
+export function interpretTurn(turn: Turn): TurnOutcome {
   const calls = turn.parts.filter((part) => part.type === "tool-call");
   if (turn.finish === "tool-calls" && calls.length > 0) {
     const actions = calls.map(({ id, name, params }) => ({ id, name, params }));
-    return { kind: "actions", actions } as const;
+    return { kind: "actions", actions };
   }
   if (turn.finish === "stop" && calls.length === 0) {
     const text = turn.parts
       .filter((part) => part.type === "text")
       .map((part) => part.text)
       .join("");
-    if (text.trim()) return { kind: "handoff", text } as const;
+    if (text.trim()) return { kind: "handoff", text };
   }
-  return { kind: "incomplete" } as const;
+  return { kind: "incomplete" };
 }
 
 const interruptions = {

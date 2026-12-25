@@ -1,7 +1,7 @@
 export type Grant = {
   readonly id: string;
-  workspaceId: string;
-  client: string;
-  grantedAt: string;
-  lastUsedAt: string | null;
+  readonly workspaceId: string;
+  readonly client: string;
+  readonly grantedAt: string;
+  readonly lastUsedAt: string | null;
 };

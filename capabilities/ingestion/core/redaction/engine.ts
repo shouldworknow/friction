@@ -5,12 +5,16 @@ export type Detection = Span & {
   readonly jsonDepth?: number;
   readonly jsonNumber?: true;
 } & (
-    | { kind: "provider"; confidence: "high" | "medium" | "low" }
-    | { kind: keyof typeof decisions }
+    | { readonly kind: "provider"; readonly confidence: "high" | "medium" | "low" }
+    | { readonly kind: keyof typeof decisions }
   );
 
 type Category = "credential" | "email" | "home" | "omission";
-type Decision = { category: Category; reason: string; possible?: true };
+type Decision = {
+  readonly category: Category;
+  readonly reason: string;
+  readonly possible?: true;
+};
 type Redaction = Span & Decision;
 
 function provider(confidence: "high" | "medium" | "low"): Decision | undefined {
@@ -59,7 +63,7 @@ function boundary(text: string, offset: number) {
   return previous !== undefined && previous <= 0xffff;
 }
 
-type Match = Detection & { decision: Decision };
+type Match = Detection & { readonly decision: Decision };
 type Group = { start: number; end: number; matches: Match[] };
 
 // A connected group has one replacement, even if a later match overlaps
@@ -93,7 +97,7 @@ function plan(text: string, detections: readonly Detection[]) {
 const marker = "[REDACTED]";
 
 // A bare JSON number needs a quoted marker at the same encoding depth.
-function replacement(matches: Match[]) {
+function replacement(matches: readonly Match[]) {
   if (matches.some((m) => m.decision.category === "omission")) return "[OMITTED]";
   const numeric = matches.find((m) => m.jsonNumber);
   if (!numeric) return marker;
