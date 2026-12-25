@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
-import { readSession } from "../testing/codex-records.ts";
-import { call, event, finish, header, item, request } from "../testing/codex-session.ts";
+import { readSession } from "../../testing/codex-records.ts";
+import { call, event, finish, header, item, request } from "../../testing/codex-session.ts";
 
 const otherSession = "0ea2a176-c725-43fc-9d79-eab51264b183";
 const said = request("a", "private-request");

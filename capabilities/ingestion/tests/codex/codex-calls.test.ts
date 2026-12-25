@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { readDuringTurn, readSession } from "../testing/codex-records.ts";
+import { readDuringTurn, readSession } from "../../testing/codex-records.ts";
 import {
   call,
   event,
@@ -9,7 +9,7 @@ import {
   message,
   request,
   transcript,
-} from "../testing/codex-session.ts";
+} from "../../testing/codex-session.ts";
 
 const at = (milliseconds: number) => new Date(milliseconds).toISOString();
 

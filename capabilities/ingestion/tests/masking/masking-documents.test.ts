@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
-import { redactSession, type Detect } from "../operations/redaction/index.ts";
-import { blocks, data, mask, maskSession, text } from "../testing/masking.ts";
+import { redactSession, type Detect } from "../../operations/redaction/index.ts";
+import { blocks, data, mask, maskSession, text } from "../../testing/masking.ts";
 
 const encode = (json: string, depth: number) => {
   let encoded = json;

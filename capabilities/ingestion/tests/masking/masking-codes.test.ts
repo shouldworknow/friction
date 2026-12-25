@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { blocks, data, example, mask, maskSession, result, text } from "../testing/masking.ts";
+import { blocks, data, example, mask, maskSession, result, text } from "../../testing/masking.ts";
 
 describe("an invitation code in a message", () => {
   test.for([

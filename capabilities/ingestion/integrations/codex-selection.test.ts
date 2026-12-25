@@ -6,7 +6,7 @@ import {
   CodexSelectionError,
   readCodexTranscript,
   type CodexSelection,
-} from "../integrations/codex-selection.ts";
+} from "./codex-selection.ts";
 
 const sessionId = "019ae9bb-c725-73fc-9d79-eab51264b182";
 const rolloutId = "019ae9bb-c725-73fc-9d79-eab51264b183";

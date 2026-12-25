@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vite-plus/test";
-import { data, example, mask, maskSession, text } from "../testing/masking.ts";
+import { data, example, mask, maskSession, text } from "../../testing/masking.ts";
 
 const attributes =
   "Domain=.example.test; Path=/admin/a.b-c%20~d; Max-Age=-1; Expires=Wed, 21 Oct 2037 07:28:00 GMT; SameSite=None; Priority=High; Secure; HttpOnly; Partitioned";

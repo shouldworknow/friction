@@ -4,7 +4,7 @@ import { curated } from "./curated.ts";
 import { exercised, extended } from "./exercised.ts";
 import { generate, seed } from "./generate.ts";
 import { holdout } from "./holdout.ts";
-import { validate } from "./inspect.ts";
+import { validate } from "../inspect.ts";
 import { providers, punctuation } from "./providers.ts";
 
 const generated = generate(seed);

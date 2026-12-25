@@ -1,7 +1,7 @@
 import { hash } from "node:crypto";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { redactSpans } from "../core/redaction/engine.ts";
-import { openKingfisher } from "../integrations/kingfisher.ts";
+import { openKingfisher } from "./kingfisher.ts";
 
 type Scanner = Awaited<ReturnType<typeof openKingfisher>>;
 let kingfisher: Scanner;

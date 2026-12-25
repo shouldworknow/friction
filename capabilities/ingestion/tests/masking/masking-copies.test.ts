@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
-import { redactSession } from "../operations/redaction/index.ts";
-import { blocks, data, findNothing, maskSession, result, text } from "../testing/masking.ts";
+import { redactSession } from "../../operations/redaction/index.ts";
+import { blocks, data, findNothing, maskSession, result, text } from "../../testing/masking.ts";
 
 const encoded = (value: string) => JSON.stringify(JSON.stringify({ note: value }));
 

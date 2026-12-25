@@ -1,6 +1,6 @@
 import { beforeAll, expect, test } from "vite-plus/test";
 import { prepareScanner } from "../../testing.ts";
-import { basic, wrapped } from "./cases.ts";
+import { basic, wrapped } from "./cases/cases.ts";
 import { run } from "./cli.ts";
 import { report } from "./report.ts";
 

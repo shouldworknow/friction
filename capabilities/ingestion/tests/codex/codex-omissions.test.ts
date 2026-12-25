@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
-import { readDuringTurn, readRecords } from "../testing/codex-records.ts";
-import { call, finish, found, item, request } from "../testing/codex-session.ts";
+import { readDuringTurn, readRecords } from "../../testing/codex-records.ts";
+import { call, finish, found, item, request } from "../../testing/codex-session.ts";
 
 const omitted = "[non-text content omitted]";
 const textBlock = (text: string) => ({ type: "text", text });

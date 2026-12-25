@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { readRecords, readSession } from "../testing/codex-records.ts";
+import { readRecords, readSession } from "../../testing/codex-records.ts";
 import {
   abort,
   event,
@@ -10,7 +10,7 @@ import {
   request,
   sessionId,
   transcript,
-} from "../testing/codex-session.ts";
+} from "../../testing/codex-session.ts";
 
 test("Records keep the turn and line they came from", async () => {
   const { source, completedTurns } = await readSession(

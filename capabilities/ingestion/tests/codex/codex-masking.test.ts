@@ -1,5 +1,5 @@
 import { expect, test } from "vite-plus/test";
-import { readDuringTurn, readRecords, readSession } from "../testing/codex-records.ts";
+import { readDuringTurn, readRecords, readSession } from "../../testing/codex-records.ts";
 import {
   abort,
   call,
@@ -9,7 +9,7 @@ import {
   request,
   sessionId,
   transcript,
-} from "../testing/codex-session.ts";
+} from "../../testing/codex-session.ts";
 
 const textBlock = (text: string) => ({ type: "text", text });
 const resultWith = (...texts: string[]) => ({ content: texts.map(textBlock) });
