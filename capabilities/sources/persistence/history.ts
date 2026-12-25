@@ -6,25 +6,22 @@ import type { RedactedRecord, SourceId, SourceImport } from "../core/source.ts";
 import { db, query } from "./query.ts";
 import { summaries } from "./catalog.ts";
 
-export function findSource(workspaceId: AuthorizedWorkspaceId, session: SourceImport) {
-  return query(
+export const findSource = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  session: SourceImport,
+) {
+  const [source] = yield* query(
     summaries(workspaceId)
       .where("type", "=", session.type)
       .where("external_id", "=", session.externalId.toLowerCase()),
   );
-}
+  return source;
+});
 
-export function savedRecords(id: SourceId, start: number, end: number) {
-  return query(
-    db
-      .selectFrom("source_records")
-      .select(["position", "record"])
-      .where("source_id", "=", id)
-      .where("position", ">=", String(start))
-      .where("position", "<=", String(end))
-      .orderBy("position"),
-  );
-}
+export const countRecords = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, id: SourceId) {
+  const [source] = yield* query(summaries(workspaceId).where("id", "=", id));
+  return source?.recordCount;
+});
 
 export function createSource(
   workspaceId: AuthorizedWorkspaceId,
@@ -37,15 +34,16 @@ export function createSource(
   );
 }
 
-export function deleteSource(workspaceId: AuthorizedWorkspaceId, id: SourceId) {
-  return query(
+export const deleteSource = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, id: SourceId) {
+  const [deleted] = yield* query(
     db
       .deleteFrom("workspace_sources")
       .where("workspace_id", "=", workspaceId)
       .where("id", "=", id)
       .returning(["workspace_id as workspaceId", "type", "external_id as externalId"]),
   );
-}
+  return deleted;
+});
 
 type EncodedRecord = { position: number; record: string };
 

@@ -66,16 +66,14 @@ export function present(
   record: RedactedRecord,
   request: Browsing | Citing,
 ) {
-  const { interaction, ...identity } = item;
   const search = matched && request.type === "browse" ? request.criteria.search : undefined;
   const contentOffset = matched && request.type === "cite" ? request.contentOffset : 0;
 
   return {
-    ...identity,
+    ...item,
     matched,
-    ...interaction,
     ...provenance(record),
-    ...(search && searchRecord(search, record, interaction)),
+    ...(search && searchRecord(search, record, item)),
     ...presentContent(record, request.view, contentOffset),
   };
 }
