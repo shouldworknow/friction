@@ -1,6 +1,5 @@
 import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
@@ -12,12 +11,6 @@ import {
 } from "./transcript-file.ts";
 
 const agent = "Claude Code";
-
-function defaultClaudeHome() {
-  const home = process.env["CLAUDE_CONFIG_DIR"];
-  if (home) return home;
-  return join(homedir(), ".claude");
-}
 
 // Claude Code keeps a directory per project. Subagents have their own files deeper inside it.
 async function listSessions(home: string, id: string) {
@@ -39,14 +32,11 @@ export function claudeSessionId(jsonl: string) {
   return undefined;
 }
 
-export async function readClaudeTranscript(
-  selection: TranscriptSelection,
-  home = defaultClaudeHome(),
-) {
+export async function readClaudeTranscript(selection: TranscriptSelection) {
   if (selection.type === "file") return readTranscriptFile(agent, selection.path);
 
-  const { sessionId } = selection;
-  const path = await findTranscript(agent, sessionId, (id) => listSessions(home, id));
+  const { sessionId, agentHome } = selection;
+  const path = await findTranscript(agent, sessionId, (id) => listSessions(agentHome, id));
   const transcript = await readTranscriptFile(agent, path);
   if (claudeSessionId(transcript) !== sessionId.toLowerCase())
     throw new SelectionError(

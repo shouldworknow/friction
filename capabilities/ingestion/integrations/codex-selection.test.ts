@@ -1,13 +1,12 @@
 import { mkdirSync, mkdtempDisposableSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { readCodexTranscript } from "./codex-selection.ts";
-import { SelectionError, type TranscriptSelection } from "./transcript-file.ts";
+import { SelectionError } from "./transcript-file.ts";
 
 const sessionId = "019ae9bb-c725-73fc-9d79-eab51264b182";
 const rolloutId = "019ae9bb-c725-73fc-9d79-eab51264b183";
-const bySession = { type: "session", sessionId } as const;
 const transcript = `${JSON.stringify({ type: "session_meta", payload: { id: sessionId } })}\r\n`;
 
 const rollout = `sessions/2026/12/21/rollout-2026-12-21T08-00-00-${sessionId}.jsonl`;
@@ -24,9 +23,9 @@ function openCodexHome(files: Record<string, string | Buffer> = {}) {
   return {
     path: directory.path,
     pathTo,
-    read: (selection: TranscriptSelection) => readCodexTranscript(selection, directory.path),
-    readFile: (name: string) =>
-      readCodexTranscript({ type: "file", path: pathTo(name) }, directory.path),
+    readSession: (id = sessionId) =>
+      readCodexTranscript({ type: "session", sessionId: id, agentHome: directory.path }),
+    readFile: (name: string) => readCodexTranscript({ type: "file", path: pathTo(name) }),
     [Symbol.dispose]: () => directory.remove(),
   };
 }
@@ -43,7 +42,7 @@ test("a relative path is refused", async () => {
   using home = openCodexHome({ "export.jsonl": transcript });
   const path = relative(process.cwd(), home.pathTo("export.jsonl"));
 
-  await expect(home.read({ type: "file", path })).rejects.toThrow(unreadablePath);
+  await expect(readCodexTranscript({ type: "file", path })).rejects.toThrow(unreadablePath);
 });
 
 test.for(["", "missing.jsonl", "linked.jsonl"])(
@@ -62,21 +61,10 @@ test("a transcript that isn't UTF-8 is refused", async () => {
   await expect(home.readFile("export.jsonl")).rejects.toThrow("Expected a UTF-8 Codex transcript.");
 });
 
-test("an empty CODEX_HOME still uses the default directory", async ({ onTestFinished }) => {
-  using home = openCodexHome({ [`.codex/${rollout}`]: transcript });
-  vi.stubEnv("HOME", home.path);
-  vi.stubEnv("CODEX_HOME", "");
-  onTestFinished(() => {
-    vi.unstubAllEnvs();
-  });
-
-  expect(await readCodexTranscript(bySession)).toBe(transcript);
-});
-
 test.for([sessionId, sessionId.toUpperCase()])("a session is found by its ID, %s", async (id) => {
   using home = openCodexHome({ [rollout]: transcript });
 
-  expect(await home.read({ type: "session", sessionId: id })).toBe(transcript);
+  expect(await home.readSession(id)).toBe(transcript);
 });
 
 test("files that only resemble the session's are ignored", async () => {
@@ -86,21 +74,19 @@ test("files that only resemble the session's are ignored", async () => {
     [secondRollout.replace(sessionId, `${sessionId}a`)]: "unrelated",
   });
 
-  expect(await home.read(bySession)).toBe(transcript);
+  expect(await home.readSession()).toBe(transcript);
 });
 
 test("a reverted session is found by its conversation ID", async () => {
   using home = openCodexHome({ [reverted]: transcript });
 
-  expect(await home.read(bySession)).toBe(transcript);
+  expect(await home.readSession()).toBe(transcript);
 });
 
 test("a reverted session isn't found by its rollout ID", async () => {
   using home = openCodexHome({ [reverted]: transcript });
 
-  await expect(home.read({ type: "session", sessionId: rolloutId })).rejects.toThrow(
-    "No matching Codex session found.",
-  );
+  await expect(home.readSession(rolloutId)).rejects.toThrow("No matching Codex session found.");
 });
 
 test.for([
@@ -110,7 +96,7 @@ test.for([
 ])("a second file $other makes the session ambiguous", async ({ name }) => {
   using home = openCodexHome({ [rollout]: transcript, [name]: transcript });
 
-  await expect(home.read(bySession)).rejects.toThrow(
+  await expect(home.readSession()).rejects.toThrow(
     new SelectionError("Multiple matching Codex sessions found. Provide a transcript path."),
   );
 });
@@ -133,13 +119,13 @@ test("a compressed transcript selected by path is refused", async () => {
 test("a compressed transcript selected by session ID is refused", async () => {
   using home = openCodexHome(compressed);
 
-  await expect(home.read(bySession)).rejects.toThrow(uncompressFirst);
+  await expect(home.readSession()).rejects.toThrow(uncompressFirst);
 });
 
 test("part of a session ID is refused", async () => {
   using home = openCodexHome({ [rollout]: transcript });
 
-  await expect(home.read({ type: "session", sessionId: sessionId.slice(-12) })).rejects.toThrow(
+  await expect(home.readSession(sessionId.slice(-12))).rejects.toThrow(
     "Provide the full Codex session UUID.",
   );
 });
@@ -147,7 +133,7 @@ test("part of a session ID is refused", async () => {
 test("a missing session is reported without naming the directory", async () => {
   using home = openCodexHome();
 
-  await expect(home.read(bySession)).rejects.toThrow(
+  await expect(home.readSession()).rejects.toThrow(
     new SelectionError("No matching Codex session found. Provide a transcript path."),
   );
 });
@@ -155,7 +141,7 @@ test("a missing session is reported without naming the directory", async () => {
 test("a sessions directory that can't be searched is reported without naming it", async () => {
   using home = openCodexHome({ sessions: "a file instead of a directory" });
 
-  await expect(home.read(bySession)).rejects.toThrow(
+  await expect(home.readSession()).rejects.toThrow(
     new SelectionError("Cannot search Codex sessions. Provide a transcript path."),
   );
 });
@@ -167,7 +153,7 @@ test.for([
 ])("a file with a header $header is refused without quoting it", async ({ contents }) => {
   using home = openCodexHome({ [rollout]: contents });
 
-  await expect(home.read(bySession)).rejects.toThrow(
+  await expect(home.readSession()).rejects.toThrow(
     /^Codex transcript metadata does not match the selected session\.$/,
   );
 });

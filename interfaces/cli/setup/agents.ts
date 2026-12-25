@@ -1,7 +1,6 @@
-import { realpathSync } from "node:fs";
-import { homedir } from "node:os";
-import { join, resolve, sep } from "node:path";
+import { join } from "node:path";
 import type { SourceType } from "@friction/sources/core";
+import { homeVariable } from "../agent-home.ts";
 import { cliCommand, shellQuote, type CliSettings } from "../commands.ts";
 import { lines, sections, text, type Output } from "../output.ts";
 
@@ -9,22 +8,14 @@ import { lines, sections, text, type Output } from "../output.ts";
 export type CodingAgent = {
   type: SourceType;
   name: string;
-  directory: string;
-  homeVariable: string;
-  /** Where the developer moved the agent's configuration, if they did. */
-  home: () => string | undefined;
   configure: (settings: CliSettings, client: string, home: string | undefined) => Output;
   start: (settings: CliSettings) => string;
   useSkill: string;
 };
 
-export function agentHome({ directory }: CodingAgent) {
-  return join(homedir(), directory);
-}
-
 /** Repeats a custom configuration directory, so that a command works in any terminal. */
-export function homePrefix({ homeVariable }: CodingAgent, home: string | undefined) {
-  return home ? `${homeVariable}=${shellQuote(home)} ` : "";
+export function homePrefix({ type }: CodingAgent, home: string | undefined) {
+  return home ? `${homeVariable(type)}=${shellQuote(home)} ` : "";
 }
 
 const helper = (settings: CliSettings, client: string) =>
@@ -34,9 +25,6 @@ const mcpUrl = ({ port }: CliSettings) => `http://127.0.0.1:${port}/mcp`;
 export const codex: CodingAgent = {
   type: "codex",
   name: "Codex",
-  directory: ".codex",
-  homeVariable: "CODEX_HOME",
-  home: codexHome,
   configure: configureCodex,
   start: ({ dev }) =>
     dev
@@ -44,17 +32,6 @@ export const codex: CodingAgent = {
       : "Restart Codex in the project",
   useSkill: "Restart Codex to use $friction-investigate.",
 };
-
-function codexHome() {
-  const home = process.env["CODEX_HOME"];
-  if (!home) return undefined;
-  // Resolve symlinks before ".." as Codex does, even if the final directory is new.
-  const parts = home.split(sep);
-  const parent = parts.lastIndexOf("..");
-  if (parent < 0) return resolve(home);
-  const existing = realpathSync.native(parts.slice(0, parent + 1).join(sep));
-  return join(existing, ...parts.slice(parent + 1));
-}
 
 function configureCodex(settings: CliSettings, client: string, home = "~/.codex") {
   const entry = settings.dev ? "[mcp_servers.friction_dev]" : "[mcp_servers.friction]";
@@ -75,12 +52,6 @@ function configureCodex(settings: CliSettings, client: string, home = "~/.codex"
 export const claude: CodingAgent = {
   type: "claude",
   name: "Claude Code",
-  directory: ".claude",
-  homeVariable: "CLAUDE_CONFIG_DIR",
-  home: () => {
-    const home = process.env["CLAUDE_CONFIG_DIR"];
-    return home ? resolve(home) : undefined;
-  },
   configure: configureClaude,
   start: ({ dev }) =>
     dev

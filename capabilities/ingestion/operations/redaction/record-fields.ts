@@ -4,6 +4,7 @@ import { parseLosslessJson } from "../../core/json.ts";
 import type { Detection } from "../../core/redaction/engine.ts";
 import { childField, rootField, type FieldContext } from "../../core/redaction/fields.ts";
 import { resultBlocks } from "./blocks.ts";
+import { itemField } from "./rules/command-options.ts";
 
 declare const JSON: typeof globalThis.JSON & { isRawJSON(value: unknown): boolean };
 
@@ -40,7 +41,9 @@ export function extractFields(input: Input, scopes: OriginalField[][]) {
     if (typeof value === "string") return leaf(value, context, block ? "block" : "text");
     if (value === null || typeof value === "boolean") return () => value;
     if (Array.isArray(value)) {
-      const items = value.map((item) => visit(item, context));
+      const items = value.map((item, i) =>
+        visit(item, itemField(context, value[i - 1], itemText(item))),
+      );
       return (render, at) => items.map((build, i) => build(render, `${at}/${i}`));
     }
     if (!Predicate.isObject(value) || JSON.isRawJSON(value)) {
@@ -68,6 +71,11 @@ export function extractFields(input: Input, scopes: OriginalField[][]) {
     return objectBuilder(members);
   }
   return visit(root);
+}
+
+function itemText(item: unknown) {
+  if (typeof item === "string") return item;
+  return typeof item === "number" || JSON.isRawJSON(item) ? JSON.stringify(item) : undefined;
 }
 
 function memberField(object: Record<string, unknown>, key: string, parent: FieldContext) {

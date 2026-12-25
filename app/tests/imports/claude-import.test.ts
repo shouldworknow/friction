@@ -1,5 +1,7 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { prepareScanner } from "@friction/ingestion/testing";
-import { beforeAll, expect, test } from "vite-plus/test";
+import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import { openImports } from "../../testing/import-reviews.ts";
 
 let server: Awaited<ReturnType<typeof openImports>>;
@@ -10,6 +12,8 @@ beforeAll(async () => {
 
   return () => server[Symbol.asyncDispose]();
 }, 90_000);
+
+afterEach(() => vi.unstubAllEnvs());
 
 const sessionId = "5c1d9a52-8f0e-4b7a-9a3c-2f6f1f0f7b11";
 
@@ -38,9 +42,11 @@ const entries = [
   },
 ];
 
+const transcript = entries.map((entry) => JSON.stringify({ sessionId, ...entry })).join("\n");
+
 test("a Claude Code session is reviewed, masked and saved as a Source", async () => {
   const project = await server.createProject();
-  project.write(entries.map((entry) => JSON.stringify({ sessionId, ...entry })).join("\n"));
+  project.write(transcript);
 
   const { screens, output } = await project.importFrom("claude", ["r", "save"]);
 
@@ -50,4 +56,20 @@ test("a Claude Code session is reviewed, masked and saved as a Source", async ()
   const sources = await project.cli("sources", "list");
   expect(sources).toMatch(new RegExp(`4 Records\n +Claude session +${sessionId}`));
   expect([...screens, output, sources].join("")).not.toContain("private-secret");
+});
+
+test.for([
+  { setting: "names a directory", name: "custom", config: (home: string) => home },
+  { setting: "is empty", name: ".claude", config: () => "" },
+])("when CLAUDE_CONFIG_DIR $setting, a session ID is looked up there", async (example) => {
+  const { directory, answering } = await server.createProject();
+  const home = join(directory, example.name);
+  mkdirSync(join(home, "projects/harbor"), { recursive: true });
+  writeFileSync(join(home, `projects/harbor/${sessionId}.jsonl`), transcript);
+  vi.stubEnv("HOME", directory);
+  vi.stubEnv("CLAUDE_CONFIG_DIR", example.config(home));
+
+  const output = await answering(() => "save", "import", "claude", sessionId);
+
+  expect(output).toContain("Saved 4 Records");
 });

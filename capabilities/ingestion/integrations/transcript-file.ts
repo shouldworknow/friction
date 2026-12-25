@@ -2,8 +2,9 @@ import { constants, open } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import * as Schema from "effect/Schema";
 
+/** `agentHome` is the directory where the coding agent keeps its sessions. */
 export type TranscriptSelection =
-  | { type: "session"; sessionId: string }
+  | { type: "session"; sessionId: string; agentHome: string }
   | { type: "file"; path: string };
 
 export class SelectionError extends Error {}

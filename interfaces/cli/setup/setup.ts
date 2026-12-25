@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect";
 import { cliCommand, parseOptions, serverCommand, type CliSettings } from "../commands.ts";
 import { lines, sections, text, trustedLines } from "../output.ts";
 import { Client } from "../access/contract.ts";
+import { customHome, unresolvedHome } from "../agent-home.ts";
 import { claude, codex, homePrefix, type CodingAgent } from "./agents.ts";
 import { installSkill } from "./install-skill.ts";
 
@@ -83,8 +84,8 @@ export const setupCommand = Effect.fn(function* (
       `Set ${settings.dev ? "FRICTION_DEV_PORT" : "FRICTION_PORT"} to the actual port printed by the server, then repeat setup.`,
     );
   const home = yield* Effect.try({
-    try: agent.home,
-    catch: () => `Cannot resolve ${agent.homeVariable}. Check the directory and permissions.`,
+    try: () => customHome(agent.type),
+    catch: () => unresolvedHome(agent.type),
   });
   const skill = install
     ? trustedLines(yield* installSkill(agent, settings.skillBundle, home))

@@ -1,12 +1,11 @@
 import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { expect, test, vi } from "vite-plus/test";
+import { expect, test } from "vite-plus/test";
 import { readClaudeTranscript } from "./claude-selection.ts";
 import { SelectionError } from "./transcript-file.ts";
 
 const sessionId = "019ae9bb-c725-73fc-9d79-eab51264b182";
-const bySession = { type: "session", sessionId } as const;
 const transcript = `{"type":"mode"}\n${JSON.stringify({ type: "user", sessionId })}\n`;
 const saved = `projects/-home-dev-harbor/${sessionId}.jsonl`;
 
@@ -18,10 +17,9 @@ function openClaudeHome(files: Record<string, string> = {}) {
     writeFileSync(pathTo(name), contents);
   }
   return {
-    path: directory.path,
     pathTo,
     read: (id = sessionId) =>
-      readClaudeTranscript({ type: "session", sessionId: id }, directory.path),
+      readClaudeTranscript({ type: "session", sessionId: id, agentHome: directory.path }),
     [Symbol.dispose]: () => directory.remove(),
   };
 }
@@ -38,24 +36,6 @@ test("a transcript can be selected by path", async () => {
   const path = home.pathTo("export.jsonl");
 
   expect(await readClaudeTranscript({ type: "file", path })).toBe(transcript);
-});
-
-test.for([
-  {
-    setting: "names a directory",
-    directory: "custom",
-    config: (home: string) => join(home, "custom"),
-  },
-  { setting: "is empty", directory: ".claude", config: () => "" },
-])("when CLAUDE_CONFIG_DIR $setting, sessions are found there", async (example, context) => {
-  using home = openClaudeHome({ [`${example.directory}/${saved}`]: transcript });
-  vi.stubEnv("HOME", home.path);
-  vi.stubEnv("CLAUDE_CONFIG_DIR", example.config(home.path));
-  context.onTestFinished(() => {
-    vi.unstubAllEnvs();
-  });
-
-  expect(await readClaudeTranscript(bySession)).toBe(transcript);
 });
 
 test("a subagent's transcript isn't the session's", async () => {

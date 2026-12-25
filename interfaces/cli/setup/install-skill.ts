@@ -11,7 +11,8 @@ import {
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Effect } from "effect";
-import { agentHome, type CodingAgent } from "./agents.ts";
+import { agentHome } from "../agent-home.ts";
+import type { CodingAgent } from "./agents.ts";
 
 const name = "friction-investigate";
 const manifest = ".friction-install.json";
@@ -129,8 +130,8 @@ function install(agent: CodingAgent, bundle: string, root: string) {
   return result;
 }
 
-export function installSkill(agent: CodingAgent, bundle: string, home = agent.home()) {
-  const root = join(home ?? agentHome(agent), "skills");
+export function installSkill(agent: CodingAgent, bundle: string, home = agentHome(agent.type)) {
+  const root = join(home, "skills");
   return Effect.try({
     try: () => `${install(agent, bundle, root)}. ${agent.useSkill}`,
     catch: (error) =>

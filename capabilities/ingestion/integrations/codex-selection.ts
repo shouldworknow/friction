@@ -1,5 +1,4 @@
 import { readdir } from "node:fs/promises";
-import { homedir } from "node:os";
 import { join } from "node:path";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
@@ -35,12 +34,6 @@ const decodeHeader = Schema.decodeUnknownOption(
   ),
 );
 
-function defaultCodexHome() {
-  const home = process.env["CODEX_HOME"];
-  if (home) return home;
-  return join(homedir(), ".codex");
-}
-
 async function readTranscript(path: string) {
   if (path.toLowerCase().endsWith(".jsonl.zst"))
     throw new SelectionError("Compressed Codex session. Provide an uncompressed JSONL transcript.");
@@ -56,13 +49,10 @@ async function readSession(sessionId: string, codexHome: string) {
   return transcript;
 }
 
-export function readCodexTranscript(
-  selection: TranscriptSelection,
-  codexHome = defaultCodexHome(),
-): Promise<string> {
+export function readCodexTranscript(selection: TranscriptSelection): Promise<string> {
   return Match.value(selection).pipe(
     Match.discriminatorsExhaustive("type")({
-      session: ({ sessionId }) => readSession(sessionId, codexHome),
+      session: ({ sessionId, agentHome }) => readSession(sessionId, agentHome),
       file: ({ path }) => readTranscript(path),
     }),
   );
