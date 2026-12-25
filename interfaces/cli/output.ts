@@ -53,6 +53,39 @@ export function fitTogether(first: Output, second: Output) {
   return screen.length <= screenSize && screen.split("\n").length <= screenLines;
 }
 
+type Screen = {
+  text: Output;
+  /** The first and last of the blocks on this screen, counted from 0. */
+  first: number;
+  last: number;
+  continued: boolean;
+  continues: boolean;
+};
+
+// Pack short blocks together. Only split a block when it cannot fit on a screen of its own.
+export function packScreens(blocks: readonly Output[]) {
+  const screens: Screen[] = [];
+  for (const [index, block] of blocks.entries()) {
+    const previous = screens.at(-1);
+    if (previous && fitTogether(previous.text, block)) {
+      previous.text = sections([previous.text, block]);
+      previous.last = index;
+      continue;
+    }
+    const parts = splitScreens(block);
+    for (const [part, shown] of parts.entries()) {
+      screens.push({
+        text: shown,
+        first: index,
+        last: index,
+        continued: part > 0,
+        continues: part + 1 < parts.length,
+      });
+    }
+  }
+  return screens;
+}
+
 export function splitScreens(block: Output) {
   const screens: Output[] = [];
   let start = 0;

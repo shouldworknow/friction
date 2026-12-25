@@ -7,7 +7,8 @@ const nonNegative = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const text = Schema.Trimmed.check(Schema.isNonEmpty());
 const range = Schema.Struct({ from: positive, to: positive });
 
-const Criteria = Schema.Struct({
+export const longestSearch = 4096;
+export const Criteria = Schema.Struct({
   sourceIds: Schema.optionalKey(Schema.NonEmptyArray(text)),
   turns: Schema.optionalKey(range),
   positions: Schema.optionalKey(range),
@@ -15,7 +16,9 @@ const Criteria = Schema.Struct({
   tool: Schema.optionalKey(text),
   status: Schema.optionalKey(CallStatus),
   kinds: Schema.optionalKey(Schema.NonEmptyArray(RecordKind)),
-  search: Schema.optionalKey(Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(4096))),
+  search: Schema.optionalKey(
+    Schema.String.check(Schema.isNonEmpty(), Schema.isMaxLength(longestSearch)),
+  ),
 });
 
 export const ReadFilter = Schema.Struct({

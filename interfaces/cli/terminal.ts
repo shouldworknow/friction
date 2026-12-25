@@ -1,6 +1,6 @@
 import { createInterface } from "node:readline";
 import { Effect } from "effect";
-import type { Output } from "./output.ts";
+import { type Output, sections, text } from "./output.ts";
 
 export function interactiveTerminal() {
   return process.stdin.isTTY && process.stdout.isTTY;
@@ -22,3 +22,10 @@ export function terminal(prompt: Output) {
 }
 
 export type Ask = (prompt: Output) => Effect.Effect<string>;
+
+/** Shows a screen that has more after it. Says whether the developer asked for the next one. */
+export function offerNext(ask: Ask, screen: Output) {
+  return Effect.map(ask(sections([screen, text`[n]ext · [Enter] close\n`])), (answer) =>
+    ["n", "next"].includes(answer.trim().toLowerCase()),
+  );
+}

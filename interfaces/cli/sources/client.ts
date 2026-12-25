@@ -15,21 +15,28 @@ import {
   type SourcesRequest,
 } from "./contract.ts";
 import { sessionLabels } from "../session-labels.ts";
-import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
+import { interactiveTerminal, terminal, type Ask, offerNext } from "../terminal.ts";
 import { chooseAction, noMore, readArguments, required, UsageError, type Usage } from "../usage.ts";
 import { workspaceArgs, workspaceSelection, workspaceFailures } from "../workspaces/client.ts";
+
+/** Explains the failures of a request that names a Workspace and may name a Source. */
+export function sourceFailures(settings: CliSettings) {
+  return {
+    ...workspaceFailures(settings),
+    SourceMissing: ({ workspace }: SourceMissing) =>
+      lines([
+        text`Source not found in Workspace ${workspace}. Check the Source ID in the same Workspace.`,
+        text`  ${cliCommand(settings)} sources list --workspace=${shellQuote(workspace)}`,
+      ]),
+  };
+}
 
 export function requestSources(settings: CliSettings, body: SourcesRequest, unavailable?: string) {
   return developerRequest(settings, sourcesPath, body, {
     unavailable,
     failure: SourceFailure,
     explain: Match.valueTags({
-      ...workspaceFailures(settings),
-      SourceMissing: ({ workspace }: SourceMissing) =>
-        lines([
-          text`Source not found in Workspace ${workspace}. Check the Source ID in the same Workspace.`,
-          text`  ${cliCommand(settings)} sources list --workspace=${shellQuote(workspace)}`,
-        ]),
+      ...sourceFailures(settings),
       StaleRemoval: () => "The Workspace or Source changed. Review it again before removing it.",
       UnreadableRecord: () =>
         "This version of Friction can't read a saved Record in this Source. Update Friction, or remove the Source and import the session again.",
@@ -45,7 +52,7 @@ export const sourcesUsage: Usage = [
 
 const whereToFindIds = "Use an ID from sources list, such as src_<uuid>";
 
-function sourceId(given: string) {
+export function sourceId(given: string) {
   if (Schema.is(SourceId)(given)) return given;
   throw new UsageError(`Invalid Source ID "${given}". ${whereToFindIds}.`);
 }
@@ -146,15 +153,10 @@ const browseRecords = Effect.fn(function* (
       const lastScreen = position > through && index === screens.length - 1;
       if (lastScreen) return screen;
 
-      const answer = yield* ask(sections([screen, text`[n]ext · [Enter] close\n`]));
-      if (!wantsNext(answer)) return text`Closed Source ${details.source.id}.`;
+      if (!(yield* offerNext(ask, screen))) return text`Closed Source ${details.source.id}.`;
     }
   }
 });
-
-function wantsNext(answer: string) {
-  return ["n", "next"].includes(answer.trim().toLowerCase());
-}
 
 const remove = Effect.fn(function* (
   settings: CliSettings,

@@ -1,5 +1,5 @@
 import { matchRecord, type RedactedRecord } from "@friction/sources/core";
-import { fitTogether, inline, lines, type Output, sections, splitScreens, text } from "./output.ts";
+import { inline, lines, packScreens, sections, text } from "./output.ts";
 
 type DisplayRecord = RedactedRecord & {
   ref?: string;
@@ -34,7 +34,7 @@ const recordBody = (record: RedactedRecord) =>
   });
 
 // Escape backslashes too, so a recorded "\u001b" differs from a control code spelled out.
-function message(speaker: string, said: string) {
+export function message(speaker: string, said: string) {
   const [first = "", ...rest] = said.replaceAll("\\", "\\\\").split("\n");
   return lines([text`  ${speaker}  ${first}`, ...rest.map((line) => text`    | ${line}`)]);
 }
@@ -50,36 +50,11 @@ export function displayRecords(position: number, records: readonly DisplayRecord
   return sections(records.map((record, index) => display(position + index, record)));
 }
 
-type Screen = {
-  text: Output;
-  first: number;
-  last: number;
-  continued: boolean;
-  continues: boolean;
-};
-
-// Pack short Records together. Only split a Record when it cannot fit on a screen of its own.
 export function recordScreens(position: number, records: readonly DisplayRecord[]) {
-  const screens: Screen[] = [];
-  for (const [index, record] of records.entries()) {
-    const current = position + index;
-    const rendered = display(current, record);
-    const previous = screens.at(-1);
-    if (previous && fitTogether(previous.text, rendered)) {
-      previous.text = sections([previous.text, rendered]);
-      previous.last = current;
-      continue;
-    }
-    const parts = splitScreens(rendered);
-    for (const [part, output] of parts.entries()) {
-      screens.push({
-        text: output,
-        first: current,
-        last: current,
-        continued: part > 0,
-        continues: part + 1 < parts.length,
-      });
-    }
-  }
-  return screens;
+  const blocks = records.map((record, index) => display(position + index, record));
+  return packScreens(blocks).map((screen) => ({
+    ...screen,
+    first: position + screen.first,
+    last: position + screen.last,
+  }));
 }
