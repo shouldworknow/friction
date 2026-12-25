@@ -3,8 +3,8 @@ import { cliCommand, shellQuote, type CliSettings } from "../commands.ts";
 import { developerRequest } from "../developer-client.ts";
 import { lines, type Output, text } from "../output.ts";
 import { workspaceArgs, workspaceRecovery, workspaceSelection } from "../workspaces/client.ts";
-import { Workspace, WorkspaceFailure } from "../workspaces/contract.ts";
-import { accessPath, type AccessRequest, Client } from "./contract.ts";
+import { WorkspaceFailure } from "../workspaces/contract.ts";
+import { accessPath, type AccessRequest, Client, type Grant, Report } from "./contract.ts";
 
 const access = Schema.Literal("access");
 const parseCommand = Schema.decodeUnknownSync(
@@ -25,18 +25,6 @@ export function requestAccess(settings: CliSettings, request: AccessRequest) {
     Effect.mapError((error) => workspaceRecovery(error, settings)),
   );
 }
-
-const Grant = Schema.Struct({
-  client: Client,
-  grantedAt: Schema.String,
-  lastUsedAt: Schema.NullOr(Schema.String),
-  credential: Schema.Literals(["ready", "missing", "invalid"]),
-});
-const Report = Schema.Struct({
-  workspace: Workspace,
-  grants: Schema.Array(Grant),
-  changed: Schema.Boolean,
-});
 
 function describeGrant(settings: CliSettings, workspace: string, grant: typeof Grant.Type) {
   const { client, grantedAt, credential, lastUsedAt } = grant;

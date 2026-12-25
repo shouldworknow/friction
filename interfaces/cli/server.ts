@@ -1,6 +1,6 @@
-import { SourcesRequest, sourcesPath, SourceFailure } from "./sources/contract.ts";
+import { SourcesRequest, SourcesResponse, sourcesPath, SourceFailure } from "./sources/contract.ts";
 import { manageSources } from "./sources/server.ts";
-import { ImportRequest, importPath } from "./import/contract.ts";
+import { ImportRequest, ImportResponse, importPath } from "./import/contract.ts";
 import { importService } from "./import/server.ts";
 import type { Access, Developer } from "@friction/access";
 import { ByteSize, Effect, Layer, Option, Schema } from "effect";
@@ -11,9 +11,9 @@ import {
   HttpIncomingMessage,
 } from "effect/http";
 import { SqlClient } from "effect/sql";
-import { Operation, path, WorkspaceFailure } from "./workspaces/contract.ts";
+import { Operation, path, WorkspaceFailure, WorkspacesResponse } from "./workspaces/contract.ts";
 import { manageWorkspaces } from "./workspaces/server.ts";
-import { accessPath, AccessRequest } from "./access/contract.ts";
+import { accessPath, AccessRequest, AccessResponse } from "./access/contract.ts";
 import { manageAccess } from "./access/server.ts";
 
 interface Options {
@@ -22,14 +22,16 @@ interface Options {
   sql: SqlClient.SqlClient;
 }
 
-interface Route<Input> {
+interface Route<Input, Output> {
   path: `/${string}`;
   request: Schema.ConstraintDecoder<Input>;
+  /** What the CLI can read. The compiler holds `handle` to it, and nothing checks it at runtime. */
+  response: { Encoded: Output };
   failure: Schema.ConstraintDecoder<unknown>;
   handle: (
     input: Input,
     developer: Developer,
-  ) => Effect.Effect<unknown, unknown, SqlClient.SqlClient>;
+  ) => Effect.Effect<NoInfer<Output>, unknown, SqlClient.SqlClient>;
 }
 
 export const cliRoutes = Effect.fn(function* (options: Options) {
@@ -38,24 +40,28 @@ export const cliRoutes = Effect.fn(function* (options: Options) {
     developerRoute(options, {
       path,
       request: Operation,
+      response: WorkspacesResponse,
       failure: WorkspaceFailure,
       handle: manageWorkspaces,
     }),
     developerRoute(options, {
       path: sourcesPath,
       request: SourcesRequest,
+      response: SourcesResponse,
       failure: SourceFailure,
       handle: manageSources,
     }),
     developerRoute(options, {
       path: importPath,
       request: ImportRequest,
+      response: ImportResponse,
       failure: WorkspaceFailure,
       handle: imports,
     }),
     developerRoute(options, {
       path: accessPath,
       request: AccessRequest,
+      response: AccessResponse,
       failure: WorkspaceFailure,
       handle: manageAccess,
     }),
@@ -73,9 +79,9 @@ function readBody<Input>(schema: Schema.ConstraintDecoder<Input>) {
   );
 }
 
-function developerRoute<Input>(
+function developerRoute<Input, Output>(
   { acceptRequest, authenticate, sql }: Options,
-  { path: endpoint, request: schema, failure, handle }: Route<Input>,
+  { path: endpoint, request: schema, failure, handle }: Route<Input, Output>,
 ) {
   const isExpected = Schema.is(failure);
 

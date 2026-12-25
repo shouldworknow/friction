@@ -1,10 +1,9 @@
-import { mcpAuthorization } from "@friction/access/core";
 import { Effect, Schema } from "effect";
 import { parseOptions, type CliSettings } from "../commands.ts";
 import { text } from "../output.ts";
 import { workspaceSelection } from "../workspaces/client.ts";
 import { requestAccess } from "./client.ts";
-import { Client } from "./contract.ts";
+import { Client, Headers } from "./contract.ts";
 
 const parseCommand = Schema.decodeUnknownSync(
   Schema.Tuple([Schema.Literal("mcp"), Schema.Literal("headers")]),
@@ -19,12 +18,6 @@ function parse(args: readonly string[]) {
   return { client: Schema.decodeUnknownSync(Client)(values.client), name: values.workspace };
 }
 
-const HeadersResponse = Schema.Struct({
-  headers: Schema.Struct({
-    Authorization: Schema.optionalKey(Schema.String.check(Schema.isPattern(mcpAuthorization))),
-  }),
-});
-
 const requestHeaders = Effect.fn(function* (
   settings: CliSettings,
   cwd: string,
@@ -32,7 +25,7 @@ const requestHeaders = Effect.fn(function* (
 ) {
   const selection = yield* workspaceSelection(cwd, name);
   const response = yield* requestAccess(settings, { action: "headers", client, selection });
-  const { headers } = yield* Schema.decodeUnknownEffect(HeadersResponse)(response);
+  const { headers } = yield* Schema.decodeUnknownEffect(Headers)(response);
   return text`${JSON.stringify(headers)}`;
 });
 
