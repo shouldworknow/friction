@@ -6,6 +6,7 @@ import type { AnalystName } from "../core/analysts.ts";
 import {
   AnalysisRejected,
   AnalystFailed,
+  AnalystOutdated,
   AnalystStopped,
   AnalystUnavailable,
   NothingToAnalyze,
@@ -43,6 +44,7 @@ export const planSessionsAnalysis = Effect.fn(function* (permission: Permission,
 
 const sessionFailures = {
   missing: () => new AnalystUnavailable(),
+  outdated: () => new AnalystOutdated(),
   stopped: () => new AnalystStopped(),
   failed: (message: string) => new AnalystFailed({ message }),
 };
@@ -62,6 +64,8 @@ type Request = {
   readonly analyst: AnalystName;
   /** Where the developer's coding agent keeps its sign-in, unless that is its default home. */
   readonly agentHome: string | undefined;
+  /** Files of the caller's own that the analyst must not read. */
+  readonly hidden: readonly string[];
 };
 
 /**
@@ -73,7 +77,12 @@ export const analyzeSessions = Effect.fn(function* (permission: Permission, requ
   const input = sessionsAnalysis(sessions, request.question);
   const analyst = analysts[request.analyst];
   const { analysis } = yield* Effect.tryPromise({
-    try: (signal) => analyze(input, analyst, { signIn: { home: request.agentHome }, signal }),
+    try: (signal) =>
+      analyze(input, analyst, {
+        signIn: { home: request.agentHome },
+        hidden: request.hidden,
+        signal,
+      }),
     catch: (error) => (error instanceof Error ? error : new Error("The analyst failed.")),
   }).pipe(Effect.catch(refused));
   return { ...extent(sessions), analyst: analyst.product, findings: analysis.findings };

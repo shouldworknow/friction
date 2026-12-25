@@ -59,6 +59,7 @@ export const start = Effect.fn("Friction.start")(function* (
       acceptRequest: localRequest,
       authenticate: access.authenticateDeveloper,
       imports,
+      dataRoot,
     }),
     mcpRoutes({
       name: dev ? "friction_dev" : "friction",

@@ -1,9 +1,10 @@
 import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Schema } from "effect";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze, findingsRequest } from "../index.ts";
-import { failedTurns, installCodex } from "../testing.ts";
+import { analyze, analysts, findingsRequest } from "../index.ts";
+import { failedTurns, hiddenFromCodex, installCodex } from "../testing.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -14,12 +15,18 @@ const input = {
   ...findingsRequest({ request: "Save a note", reply: "Note saved" }),
 };
 
-async function invokeCodex() {
+type Control = Parameters<typeof analyze>[2];
+
+async function invokeCodex(control?: Control) {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
   const codex = installCodex(dir.path);
-  await analyze(input);
-  return { ...codex.invocation(), workspaceExists: codex.workspaceExists() };
+  await analyze(input, analysts.codex, control);
+  const invoked = codex.invocation();
+  const args = Schema.decodeUnknownSync(Invoked)(invoked).args;
+  return { ...invoked, args, workspaceExists: codex.workspaceExists() };
 }
+
+const Invoked = Schema.Struct({ args: Schema.Array(Schema.String) });
 
 test("Codex works in a directory with only the Records and the schema", async () => {
   expect(await invokeCodex()).toMatchObject({
@@ -41,7 +48,70 @@ test("Codex writes temporary files where no other session can find them", async 
 });
 
 test("Codex can only read files", async () => {
-  expect(await invokeCodex()).toHaveProperty("sandbox", "read-only");
+  const { args } = await invokeCodex();
+
+  expect(args).toEqual(expect.arrayContaining(["-c", 'default_permissions="friction_analyst"']));
+  expect(args).toContainEqual(expect.stringContaining('friction_analyst={extends=":read-only"'));
+});
+
+// Codex lets its sandbox flag win without a word, and the session could then read every file.
+test("Codex gets no sandbox flag, which would replace the hidden paths", async () => {
+  expect((await invokeCodex()).args).not.toContain("--sandbox");
+});
+
+test("Codex can't read this repository, which holds earlier Analyses", async () => {
+  const { args } = await invokeCodex();
+
+  expect(hiddenFromCodex(args)).toContain(join(import.meta.dirname, "../../.."));
+});
+
+// Records are masked on import. The transcripts they came from are not.
+test("Codex can't read where either coding agent keeps sessions and sign-ins", async () => {
+  vi.stubEnv("HOME", "/home/dev");
+  vi.stubEnv("CODEX_HOME", "/elsewhere/codex");
+  vi.stubEnv("CLAUDE_CONFIG_DIR", "/elsewhere/claude");
+
+  const { args } = await invokeCodex({ signIn: { home: "/home/of/the/terminal" } });
+
+  expect(hiddenFromCodex(args)).toEqual(
+    expect.arrayContaining([
+      "/home/dev/.codex",
+      "/home/dev/.claude",
+      "/home/dev/.claude.json",
+      "/elsewhere/codex",
+      "/elsewhere/claude",
+      "/home/of/the/terminal",
+    ]),
+  );
+});
+
+test("Codex can't read what the caller keeps private", async () => {
+  const { args } = await invokeCodex({ hidden: ["/srv/friction-data"] });
+
+  expect(hiddenFromCodex(args)).toContain("/srv/friction-data");
+});
+
+// An older Codex CLI can ignore the hidden paths without a word and read every file.
+test.for(["codex-cli 0.179.9", "codex-cli 0.0.0-dev", "not a version", "Node 26.15.1"])(
+  "a Codex CLI that says it is %s never gets the Records",
+  async (version) => {
+    using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+    const codex = installCodex(dir.path, { version });
+
+    await expect(analyze(input)).rejects.toThrow(
+      /^Codex analysis needs Codex CLI 0\.180\.0 or newer$/,
+    );
+    expect(codex.invocations()).toEqual([]);
+  },
+);
+
+test("a newer Codex CLI analyzes", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  const codex = installCodex(dir.path, { version: "codex-cli 1.2.0" });
+
+  await analyze(input);
+
+  expect(codex.invocations()).toHaveLength(2);
 });
 
 test("each Analysis is a fresh session without the developer's Codex settings", async () => {

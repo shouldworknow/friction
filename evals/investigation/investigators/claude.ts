@@ -35,7 +35,7 @@ function claudeArguments(condition: Condition, { url }: Workspace, evidenceDir: 
     "--tools",
     builtInTools.join(","),
     ...(condition === "files"
-      ? sandboxedShell({ unreadable: repository, unwritable: evidenceDir })
+      ? sandboxedShell({ unreadable: [repository], unwritable: evidenceDir })
       : []),
     ...(usesMcp(condition) ? frictionServer(url) : []),
   ];
