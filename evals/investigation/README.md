@@ -36,7 +36,7 @@ Use a clean profile for controlled comparisons. Only the files condition enables
 
 Both investigators run the files condition’s shell in a read-only sandbox, so it can count and filter with any command. Claude Code’s also blocks the network and hides this repository, which holds the reviewer expectations. It is built into macOS and needs `bubblewrap` and `socat` on Linux. Without a working sandbox, the Claude files trial fails instead of running unconfined. Use an isolated environment without unrelated files, project guidance or private data. Keep answer keys, previous results and rubrics outside the investigator’s context. Use only the bundled synthetic cases.
 
-Keep the output directory private. Record the Git revision, any local changes and the reviewer settings. The runner saves the masked Records, skill, settings, answers, commands or MCP arguments and usage. It discards raw command outputs and Codex event logs. Check for unexpected commands, failed lookups and missing evidence before interpreting a trial. One shell command can examine all sessions. The number of tool calls alone is a poor measure of effort.
+Keep the output directory private. Record the Git revision, any local changes and the reviewer settings. The runner saves the run manifest (investigator, model, version, conditions, repeats, cases and start time), masked Records, skill, expectations, answers, commands or MCP arguments and usage. It discards raw command outputs and raw event logs. Check for unexpected commands, failed lookups and missing evidence before interpreting a trial. One shell command can examine all sessions. The number of tool calls alone is a poor measure of effort.
 
 ## Review a group
 
