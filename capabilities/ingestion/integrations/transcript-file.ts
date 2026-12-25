@@ -1,3 +1,4 @@
+import { constants as limits } from "node:buffer";
 import { constants, open } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 import * as Schema from "effect/Schema";
@@ -16,9 +17,14 @@ async function readRegularFile(agent: string, path: string) {
       path,
       constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
     );
-    if (!(await file.stat()).isFile()) throw new Error();
+    const details = await file.stat();
+    if (!details.isFile()) throw new Error();
+    // Node can't hold a longer transcript as one string.
+    if (details.size > limits.MAX_STRING_LENGTH)
+      throw new SelectionError(`This ${agent} transcript is too large to import.`);
     return await file.readFile();
-  } catch {
+  } catch (error) {
+    if (error instanceof SelectionError) throw error;
     throw new SelectionError(
       `Provide an absolute path to a readable, regular ${agent} transcript file.`,
     );

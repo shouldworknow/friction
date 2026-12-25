@@ -38,6 +38,8 @@ export const SourcePage = Schema.NonEmptyArray(
     redactionVersion: Schema.String,
   }),
 );
+const Removed = Schema.Struct({ removed: SourceId });
+export const SourcesResponse = Schema.Union([Catalog, Details, SourcePage, Removed]);
 
 export const SourceFailure = Schema.Union([
   WorkspaceFailure,

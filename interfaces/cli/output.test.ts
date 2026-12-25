@@ -63,8 +63,8 @@ test("splitting many lines keeps each screen short", () => {
 const block = (count: number) => lines(Array.from({ length: count }, () => text`a`));
 
 test("two blocks share a screen of 40 lines or 4,096 characters", () => {
-  expect(fitTogether(block(20), block(20))).toBe(true);
-  expect(fitTogether(block(20), block(21))).toBe(false);
+  expect(fitTogether(block(20), block(19))).toBe(true);
+  expect(fitTogether(block(20), block(20))).toBe(false);
   expect(fitTogether(text`${"a".repeat(4000)}`, text`${"a".repeat(94)}`)).toBe(true);
   expect(fitTogether(text`${"a".repeat(4000)}`, text`${"a".repeat(95)}`)).toBe(false);
 });

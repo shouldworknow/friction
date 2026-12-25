@@ -1,4 +1,11 @@
-import { mkdirSync, mkdtempDisposableSync, symlinkSync, writeFileSync } from "node:fs";
+import { constants } from "node:buffer";
+import {
+  mkdirSync,
+  mkdtempDisposableSync,
+  symlinkSync,
+  truncateSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
@@ -59,6 +66,13 @@ test("a transcript that isn't UTF-8 is refused", async () => {
   using home = openCodexHome({ "export.jsonl": Buffer.from([0xc3]) });
 
   await expect(home.readFile("export.jsonl")).rejects.toThrow("Expected a UTF-8 Codex transcript.");
+});
+
+test("a transcript too long to hold as text is reported as too large", async () => {
+  using home = openCodexHome({ "export.jsonl": transcript });
+  truncateSync(home.pathTo("export.jsonl"), constants.MAX_STRING_LENGTH + 1);
+
+  await expect(home.readFile("export.jsonl")).rejects.toThrow("too large to import");
 });
 
 test.for([sessionId, sessionId.toUpperCase()])("a session is found by its ID, %s", async (id) => {

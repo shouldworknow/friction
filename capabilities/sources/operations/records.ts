@@ -140,8 +140,10 @@ const presentPage = Effect.fn(function* (
   const found = entries.filter((entry) => entry.type === "found").map(({ item }) => item);
   const contents = yield* load(workspaceId, found);
 
-  const records = yield* Effect.forEach(entries, (entry) => presentEntry(entry, contents, request));
-  return fillPage(records, 16_000);
+  const [first, ...rest] = yield* Effect.forEach(entries, (entry) =>
+    presentEntry(entry, contents, request),
+  );
+  return first ? fillPage([first, ...rest], 16_000) : [];
 });
 
 const presentEntry = (

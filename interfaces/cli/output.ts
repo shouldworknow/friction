@@ -49,10 +49,8 @@ const screenSize = 4096;
 const screenLines = 40;
 
 export function fitTogether(first: Output, second: Output) {
-  return (
-    sections([first, second]).length <= screenSize &&
-    lines([first, second]).split("\n").length <= screenLines
-  );
+  const screen = sections([first, second]);
+  return screen.length <= screenSize && screen.split("\n").length <= screenLines;
 }
 
 export function splitScreens(block: Output) {
