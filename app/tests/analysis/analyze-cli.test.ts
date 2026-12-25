@@ -79,12 +79,16 @@ const Session = Schema.Struct({
 });
 const session = Schema.decodeUnknownSync(Session);
 
+// A Claim about every turn cites dozens of Records, so each Source gets one line.
 test("analyze shows each Finding with its Claims and the Records they cite", async () => {
   const { analyze, workspace, calls, plain } = await projectWithSessions();
   using _ = codexAnswering(
     finding(
       "A failed plan gives no reason",
-      { statement: "The plan call failed once.", evidence: [`${calls}.R4`, `${calls}.R5`] },
+      {
+        statement: "The plan call failed once.",
+        evidence: [`${calls}.R4`, `${plain}.R1`, `${calls}.R10`, `${calls}.R5`, `${calls}.R4`],
+      },
       { statement: "The agent retried it unchanged.", evidence: [`${calls}.R6`] },
     ),
     finding("Summaries need no calls", {
@@ -100,8 +104,8 @@ test("analyze shows each Finding with its Claims and the Records they cite", asy
     "",
     "1. A failed plan gives no reason",
     "   The plan call failed once.",
-    `     ${calls}.R4`,
-    `     ${calls}.R5`,
+    `     ${calls}.R4 R5 R10`,
+    `     ${plain}.R1`,
     "   The agent retried it unchanged.",
     `     ${calls}.R6`,
     "",
@@ -111,7 +115,9 @@ test("analyze shows each Finding with its Claims and the Records they cite", asy
     "",
     "Open a cited Record with",
   ]);
-  expect(shown.at(-1)).toMatch(/cli\.ts' --dev sources show <record-ref> --workspace='[\w-]+'$/);
+  expect(shown.at(-1)).toMatch(
+    /cli\.ts' --dev sources show <source-id>\.R<position> --workspace='[\w-]+'$/,
+  );
 });
 
 test("the analyst gets every Record of the Workspace under the ref that cites it", async () => {

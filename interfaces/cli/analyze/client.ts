@@ -4,6 +4,7 @@ import {
   type AnalystFailed,
   type AnalystName,
 } from "@friction/analysis/core";
+import { parseRecordRef } from "@friction/sources/core";
 import { Effect, Match } from "effect";
 import { customHome, unresolvedHome } from "../agent-home.ts";
 import { cliCommand, parseOptions, shellQuote, type CliSettings } from "../commands.ts";
@@ -86,12 +87,30 @@ type Analysis = typeof Analyzed.Type;
 const prose = (indent: string, said: string) =>
   lines(said.split("\n").map((line) => text`${indent}${line}`));
 
+// A Claim about every turn cites dozens of Records. One line per Source keeps the Claims in view.
+function citations(evidence: readonly string[]) {
+  const positions = new Map<string, Set<number>>();
+  const others = new Set<string>();
+  for (const ref of evidence) {
+    const cited = parseRecordRef(ref);
+    if (!cited) others.add(ref);
+    else positions.set(cited.id, (positions.get(cited.id) ?? new Set()).add(cited.position));
+  }
+  return [
+    ...[...positions].map(([id, cited]) => {
+      const [first, ...rest] = [...cited].toSorted((a, b) => a - b);
+      return text`     ${id}.R${first ?? ""}${rest.map((position) => ` R${position}`).join("")}`;
+    }),
+    ...[...others].map((ref) => text`     ${ref}`),
+  ];
+}
+
 function finding({ title, claims }: Analysis["findings"][number], index: number) {
   return lines([
     text`${index + 1}. ${title.replaceAll("\n", " ")}`,
     ...claims.flatMap(({ statement, evidence }) => [
       prose("   ", statement),
-      ...evidence.map((ref) => text`     ${ref}`),
+      ...citations(evidence),
     ]),
   ]);
 }
@@ -106,7 +125,7 @@ function display(settings: CliSettings, analysis: Analysis) {
     ...findings.map(finding),
     lines([
       text`Open a cited Record with`,
-      text`  ${cliCommand(settings)} sources show <record-ref> --workspace=${shellQuote(workspace)}`,
+      text`  ${cliCommand(settings)} sources show <source-id>.R<position> --workspace=${shellQuote(workspace)}`,
     ]),
   ]);
 }
