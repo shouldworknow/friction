@@ -3,66 +3,108 @@ import { data, interaction, reply, keep, mask, type Scenario } from "./cases.ts"
 
 export const seed = 702;
 
-function format(index: number) {
-  const eol = index & 1 ? "\r\n" : "\n";
-  const whitespace = index & 2 ? "\t" : " ";
-  const label = index & 4 ? "AUTHORIZATION" : "Authorization";
-  const prefix = index & 8 ? `Upstream responded.${eol}` : "";
-  const split = !!(index & 16);
-  const plan = index & 4 ? "Payment plan BASIC" : "Payment plan Basic";
-  return { eol, whitespace, label, prefix, split, plan };
-}
-function header(index: number, value: string, sensitive: boolean) {
-  const { eol, whitespace, label, prefix, split, plan } = format(index);
-  const title = prefix + (sensitive ? `${label}:${whitespace}Bearer` : plan);
-  const head = `HEAD_${value}`;
-  const tail = `TAIL_${value}`;
-  const diagnostic = "Warning: quota exceeded";
-  const next = sensitive ? tail : diagnostic;
-  const first = sensitive ? title + whitespace + head : title;
-  const blocks = split ? [first + eol, whitespace + next] : [first + eol + whitespace + next];
-  const path = split ? "/content/1/text" : "/content/0/text";
-  const checks = sensitive
-    ? [mask(head, "/content/0/text"), mask(tail, path)]
-    : [keep(plan, "/content/0/text"), { ...keep(diagnostic, path), required: true }];
-  const family = sensitive ? "authorization" : "plan-name";
-  return interaction(
-    `${family}-${index}`,
-    family,
-    data({ route: "/billing" }, keep("/billing", "/route")),
-    reply(blocks, ...checks),
-  );
-}
-
-function body(index: number, value: string, sensitive: boolean) {
-  const depth = 1 + (index % 3);
-  const prefix = index & 1 ? "Request payload: " : "";
-  const key = sensitive ? "password" : "pageToken";
-  const note = index & 2 ? 'Use "demo" \\ retry' : "retry later";
-  let doc = JSON.stringify({ account: { [key]: value, note } });
-  for (let n = 1; n < depth; n++) doc = JSON.stringify(doc);
-  const family = sensitive ? "encoded-body" : "pagination";
-  return interaction(
-    `${family}-${index}`,
-    family,
-    data({ method: "POST" }, keep("POST", "/method")),
-    {
-      ...reply(
-        [prefix + doc],
-        sensitive ? mask(value, "#/account/password") : keep(value, "#/account/pageToken"),
-        keep(note, "#/account/note"),
-      ),
-      embedded: { at: "/content/0/text", prefix, depth },
-    },
-  );
-}
-
 export function generate(seedValue: number): Scenario[] {
-  const scenarios: Scenario[] = [];
-  for (let i = 0; i < 32; i++) {
-    const value = `demo_${hash("sha256", `${seedValue}/${i}`).slice(0, 12)}`;
-    scenarios.push(header(i, value, true), header(i, value, false));
-    if (i < 12) scenarios.push(body(i, `pw_${value}`, true), body(i, `page_${value}`, false));
-  }
-  return scenarios;
+  const placeholder = (index: number) =>
+    `demo_${hash("sha256", `${seedValue}/${index}`).slice(0, 12)}`;
+
+  const headers = headerFormats.flatMap((format, index) => [
+    authorizationHeader(index, format, placeholder(index)),
+    planName(index, format),
+  ]);
+  const bodies = bodyFormats.flatMap((format, index) => [
+    encodedPassword(index, format, `pw_${placeholder(index)}`),
+    encodedPageToken(index, format, `page_${placeholder(index)}`),
+  ]);
+  return [...headers, ...bodies];
+}
+
+/** Pairs every option of one list with every option of the other. */
+function combine<First, Second>(first: First[], second: Second[]) {
+  return first.flatMap((one) => second.map((other) => ({ ...one, ...other })));
+}
+
+const layouts = combine(
+  [{ separateBlocks: false }, { separateBlocks: true }],
+  combine([{ eol: "\n" }, { eol: "\r\n" }], [{ indent: " " }, { indent: "\t" }]),
+);
+const wordings = combine(
+  [{ introduction: "" }, { introduction: "Upstream responded." }],
+  [
+    { label: "Authorization", plan: "Payment plan Basic" },
+    { label: "AUTHORIZATION", plan: "Payment plan BASIC" },
+  ],
+);
+const headerFormats = combine(layouts, wordings);
+type HeaderFormat = (typeof headerFormats)[number];
+
+function authorizationHeader(index: number, format: HeaderFormat, value: string) {
+  const { label, indent } = format;
+  const [head, tail] = [`HEAD_${value}`, `TAIL_${value}`];
+  const { blocks, lastBlock } = twoLines(format, `${label}:${indent}Bearer${indent}${head}`, tail);
+  return interaction(
+    `authorization-${index}`,
+    "authorization",
+    openBilling,
+    reply(blocks, mask(head, "/content/0/text"), mask(tail, lastBlock)),
+  );
+}
+
+function planName(index: number, format: HeaderFormat) {
+  const warning = "Warning: quota exceeded";
+  const { blocks, lastBlock } = twoLines(format, format.plan, warning);
+  return interaction(
+    `plan-name-${index}`,
+    "plan-name",
+    openBilling,
+    reply(blocks, keep(format.plan, "/content/0/text"), {
+      ...keep(warning, lastBlock),
+      required: true,
+    }),
+  );
+}
+
+const openBilling = data({ route: "/billing" }, keep("/billing", "/route"));
+
+function twoLines(format: HeaderFormat, first: string, second: string) {
+  const { separateBlocks, eol, indent, introduction } = format;
+  const opening = introduction ? `${introduction}${eol}` : "";
+  const start = `${opening}${first}${eol}`;
+  const end = `${indent}${second}`;
+  return separateBlocks
+    ? { blocks: [start, end], lastBlock: "/content/1/text" }
+    : { blocks: [`${start}${end}`], lastBlock: "/content/0/text" };
+}
+
+const bodyFormats = combine(
+  [{ depth: 1 }, { depth: 2 }, { depth: 3 }],
+  combine(
+    [{ prefix: "" }, { prefix: "Request payload: " }],
+    [{ note: "retry later" }, { note: 'Use "demo" \\ retry' }],
+  ),
+);
+type BodyFormat = (typeof bodyFormats)[number];
+
+function encodedPassword(index: number, format: BodyFormat, password: string) {
+  return interaction(`encoded-body-${index}`, "encoded-body", post, {
+    ...encodedReply(format, { password, note: format.note }),
+    checks: [mask(password, "#/account/password"), keep(format.note, "#/account/note")],
+  });
+}
+
+function encodedPageToken(index: number, format: BodyFormat, pageToken: string) {
+  return interaction(`pagination-${index}`, "pagination", post, {
+    ...encodedReply(format, { pageToken, note: format.note }),
+    checks: [keep(pageToken, "#/account/pageToken"), keep(format.note, "#/account/note")],
+  });
+}
+
+const post = data({ method: "POST" }, keep("POST", "/method"));
+
+function encodedReply({ prefix, depth }: BodyFormat, account: object) {
+  let document = JSON.stringify({ account });
+  for (let level = 1; level < depth; level++) document = JSON.stringify(document);
+  return {
+    ...reply([`${prefix}${document}`]),
+    embedded: { at: "/content/0/text", prefix, depth },
+  };
 }
