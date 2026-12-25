@@ -16,7 +16,10 @@ declare module "vite-plus/test" {
 }
 
 beforeAll(async () => {
-  if (forcedColors()) await commands.restoreForcedColors();
+  if (!forcedColors()) return;
+  await commands.restoreForcedColors();
+  // Playwright hides the caret with a color, which forced colors override, so it would blink.
+  document.documentElement.style.setProperty("caret-animation", "manual");
 });
 
 // Stories tagged "!dev" only test behavior, unless "screenshot" says their layout matters too.
@@ -38,6 +41,7 @@ afterEach(async ({ expect, task, story }) => {
   const canvas = document.body.querySelector(":scope > div:not(.sb-wrapper, [data-announcer])");
   if (canvas === null) throw new Error("The story's canvas is missing.");
   await document.fonts.ready;
+  await repaint();
   if (!popupOpen(canvas)) {
     // The browser paints nothing beyond the frame, so a taller story needs a taller one. Rounded up,
     // since capturing even part of a pixel beyond it drops forced colors from then on.
@@ -64,6 +68,22 @@ afterEach(async ({ expect, task, story }) => {
     whole.remove();
   }
 });
+
+// Chromium repaints only what changes, which draws some edges slightly differently depending on when
+// each change landed. Moving the page to its own layer and back paints all of it afresh.
+async function repaint(): Promise<void> {
+  const { style } = document.documentElement;
+  style.willChange = "transform";
+  await painted();
+  style.willChange = "";
+  await painted();
+}
+
+async function painted(): Promise<void> {
+  // A frame's callbacks run before it paints.
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+}
 
 function popupOpen(canvas: Element): boolean {
   return [...document.body.children].some(
