@@ -2,7 +2,7 @@
 
 Use [`openCodexImports`](index.ts) within a runtime scope. The [integration tests](../../app/tests/imports/codex-import.test.ts) show how to preview a selected session and confirm a masked snapshot. For terminal usage, see [Try the local app](../../README.md#try-the-local-app).
 
-A developer selects one regular file by absolute path or a full session UUID. For a UUID, Ingestion looks for one matching rollout under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`) and checks the session header before projecting Records. A revert can leave several files for the same conversation. If more than one matches, select the intended file by path. No background collection runs.
+A developer selects one regular file by absolute path or a full session UUID. For a UUID, Ingestion looks for one matching rollout under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`), using the terminal's setting rather than the server's, and checks the session header before projecting Records. A revert can leave several files for the same conversation. If more than one matches, select the intended file by path. No background collection runs.
 
 Use an uncompressed UTF-8 JSONL rollout with a `session_meta` header and Codex’s paginated history format (`item_completed` events). Legacy message streams and compressed `.jsonl.zst` files are unsupported. Compressed files still count when checking for ambiguous selections.
 

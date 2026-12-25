@@ -1,12 +1,11 @@
 import { constants, open, readdir } from "node:fs/promises";
-import { homedir } from "node:os";
 import { isAbsolute, join } from "node:path";
 import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 
 export type CodexSelection =
-  | { type: "session"; sessionId: string }
+  | { type: "session"; sessionId: string; codexHome: string }
   | { type: "file"; path: string };
 
 export class CodexSelectionError extends Error {}
@@ -66,12 +65,6 @@ const decodeHeader = Schema.decodeUnknownOption(
   ),
 );
 
-function defaultCodexHome() {
-  const home = process.env["CODEX_HOME"];
-  if (home) return home;
-  return join(homedir(), ".codex");
-}
-
 async function readTranscript(path: string) {
   if (path.toLowerCase().endsWith(".jsonl.zst"))
     throw new CodexSelectionError(
@@ -93,13 +86,10 @@ async function readSession(sessionId: string, codexHome: string) {
   return transcript;
 }
 
-export function readCodexTranscript(
-  selection: CodexSelection,
-  codexHome = defaultCodexHome(),
-): Promise<string> {
+export function readCodexTranscript(selection: CodexSelection): Promise<string> {
   return Match.value(selection).pipe(
     Match.discriminatorsExhaustive("type")({
-      session: ({ sessionId }) => readSession(sessionId, codexHome),
+      session: ({ sessionId, codexHome }) => readSession(sessionId, codexHome),
       file: ({ path }) => readTranscript(path),
     }),
   );
