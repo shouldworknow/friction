@@ -85,10 +85,7 @@ export async function mask(records: CapturedRecord[], detect: Detect) {
   try {
     return await maskRecords(records, detect);
   } catch (error) {
-    if (!(error instanceof ScannerError)) throw error;
-    throw new SessionRefused({
-      message: "Credential inspection failed. Check the Kingfisher installation and retry.",
-    });
+    throw refusal(error) ?? error;
   }
 }
 
@@ -104,13 +101,23 @@ async function prepare(format: SessionFormat, selection: TranscriptSelection, de
 }
 
 /** Reads sessions, or tells why they can't be read. Any other failure is a defect. */
+/** What a developer can do about a failure, if anything. */
+function refusal(error: unknown) {
+  if (error instanceof SessionRefused) return error;
+  if (!(error instanceof ScannerError)) return undefined;
+  return new SessionRefused({
+    message: "Credential inspection failed. Check the Kingfisher installation and retry.",
+  });
+}
+
 export async function orRefused<A>(
   read: () => Promise<A>,
 ): Promise<Result.Result<A, SessionRefused>> {
   try {
     return Result.succeed(await read());
   } catch (error) {
-    if (error instanceof SessionRefused) return Result.fail(error);
+    const refused = refusal(error);
+    if (refused) return Result.fail(refused);
     throw error;
   }
 }
