@@ -107,11 +107,16 @@ printf '%s\n' 'docs: simplify the development guide' | vp exec commitlint
 
 ### Describe it
 
-Write for the maintainer deciding whether to merge and for future developers. The title and description become the squash commit.
+Write for a developer who finds the change months later. The title and description become the squash commit. Aim for 200 words and stay under 300, even for a large feature.
 
 After changing a pull request's base branch, update the branch so CI runs against the new base.
 
-Explain the problem, what changes and why. Point out trade-offs, risks and limitations. Include evidence when it shows whether the change works. Leave out routine check results, accounts of the work and temporary status. Keep the description accurate as the change evolves.
+Explain the problem, what now behaves differently and why you chose this approach. Name the risks and limitations that will still matter after merging, and sum up in a sentence or two what shows that the change works. Keep the description accurate as the change evolves.
+
+Leave out routine check results, accounts of the work, temporary status and what the README or code already says. These belong elsewhere:
+
+- **Detailed evidence**, such as measurements and command output: a comment on the pull request.
+- **Questions for the maintainer:** your message that the pull request is ready.
 
 ### Get it merged
 

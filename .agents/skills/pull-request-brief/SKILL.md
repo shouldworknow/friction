@@ -5,7 +5,7 @@ description: Tell the maintainer in a few lines what a pull request changes and 
 
 # Pull request brief
 
-Help the maintainer decide in under a minute whether a pull request needs them, without opening the diff. Reasons, alternatives and test results belong in the description.
+Help the maintainer decide in under a minute whether a pull request needs them, without opening the diff. Leave reasons and alternatives to the [description](../../../docs/engineering/development.md#describe-it).
 
 ## Hand it over as the author
 
@@ -19,7 +19,7 @@ After pushing a change in behavior, have a fresh agent update the brief.
 
 1. Get the diff with `git diff` against the merge base. GitHub's pull request API and the commit messages would show you the description. Read the code around the change and any decision it touches.
 2. Write down what changes, what would be hard to reverse and what could go wrong.
-3. Now read the description. Look for what it gets wrong, leaves out or plays down. Confirm its claims in the code, or say that they come from the description.
+3. Now read the description and any evidence in the comments. Look for what the description gets wrong, leaves out or plays down. Confirm its claims in the code, or say that they come from the description.
 
 ## Decide whether it needs the maintainer
 
@@ -36,7 +36,7 @@ Otherwise it doesn't. Don't ask for a look just in case.
 
 ## Write it
 
-Start with the verdict and the one thing to do. Add only the points that apply, one or two sentences each, and repeat a label if you need to. A cleanup may need a single line.
+Start with the verdict and the one thing to do. Add only the points that apply, one or two sentences each, and repeat a label if you need to. Stay under 150 words. If you have more to say, keep what would most change the maintainer's decision. A cleanup may need a single line.
 
 ```md
 <!-- pull-request-brief -->
