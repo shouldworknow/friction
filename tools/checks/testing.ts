@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join, relative, resolve } from "node:path";
+import { expect } from "vite-plus/test";
 import { z } from "zod";
 
 type Files = Record<string, string>;
@@ -116,5 +117,79 @@ function linkWorkspacePackages(cwd: string, files: Files) {
       mkdirSync(dirname(link), { recursive: true });
       symlinkSync(target, link, "dir");
     }
+  }
+}
+
+export const sign = "export const sign = (n: number) => (n < 0 ? -1 : 1);\n";
+
+export const covered = {
+  "tools/sign.ts": sign,
+  "tools/sign.test.ts": `import { expect, test } from "vite-plus/test";
+import { sign } from "./sign.ts";
+
+test("sign", () => {
+  expect(sign(-1)).toBe(-1);
+  expect(sign(1)).toBe(1);
+});
+`,
+};
+
+// Enough tested branches to keep average coverage above 90% when one function goes untested.
+export const wellTested = {
+  "tools/signs.ts": `export const signs = [
+${Array.from({ length: 150 }, (_, i) => `  (n: number) => (n < ${i} ? -1 : 1),`).join("\n")}
+];
+`,
+  "tools/signs.test.ts": `import { expect, test } from "vite-plus/test";
+import { signs } from "./signs.ts";
+
+test("signs", () => {
+  for (const sign of signs) {
+    expect(sign(-1)).toBe(-1);
+    expect(sign(150)).toBe(1);
+  }
+});
+`,
+};
+
+export function fixtureManifest(
+  name: string,
+  exports: string | Record<string, string>,
+  dependencies: string[] = [],
+) {
+  const pkg = {
+    name: `@friction/${name}`,
+    type: "module",
+    exports,
+    dependencies: Object.fromEntries(
+      dependencies.map((dep) => [`@friction/${dep}`, "workspace:*"]),
+    ),
+  };
+  return `${JSON.stringify(pkg, null, 2)}\n`;
+}
+
+export function capability(name: string, dependencies: string[] = []) {
+  const root = `capabilities/${name}`;
+  const exports = {
+    ".": "./index.ts",
+    "./core": "./core/model.ts",
+    "./testing": "./testing.ts",
+  };
+
+  return {
+    [`${root}/package.json`]: fixtureManifest(name, exports, dependencies),
+    [`${root}/index.ts`]: "export const run = () => 1;\n",
+    [`${root}/core/model.ts`]: 'export type Id = string;\nexport const empty = "";\n',
+    [`${root}/testing.ts`]: "export const sample = 1;\n",
+  };
+}
+
+export function expectBoundaryErrors(output: string, file: string, lines: number[]) {
+  const diagnostics = output
+    .split("\n")
+    .filter((line) => line.includes("boundaries(dependencies)"));
+
+  for (const line of lines) {
+    expect(diagnostics).toContainEqual(expect.stringContaining(`${file}:${line}:`));
   }
 }

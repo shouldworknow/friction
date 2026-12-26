@@ -50,7 +50,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -59,6 +59,17 @@ jobs:
           fetch-depth: 2
 
       - uses: ./.github/actions/setup
+        with:
+          browser: true
+
+      # Kingfisher compiles its rules on first use, which keeps a core busy for 30 to 50 seconds.
+      # It checks what it loads, and compiles again if its rules or version changed.
+      - name: Reuse the secret scanner's compiled rules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/kingfisher
+          key: kingfisher-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: kingfisher-${{ runner.os }}-${{ runner.arch }}-
 
       - name: See whether the change could affect stories
         id: change
