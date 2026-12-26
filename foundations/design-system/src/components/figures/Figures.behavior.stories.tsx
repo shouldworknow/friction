@@ -2,7 +2,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, waitFor } from "storybook/test";
 
 import { present } from "../testing.ts";
+import { Link } from "../link/Link.tsx";
+import { Table } from "../table/Table.tsx";
 import { InATable, Relative } from "./Figures.stories.tsx";
+import { Time } from "./Figures.tsx";
 
 const meta = {
   title: "Components/Data/Figures",
@@ -79,5 +82,32 @@ export const FocusShowsTheExactMoment: StoryObj = {
 
     relativeTime(canvas).blur();
     await expectExactMomentGone();
+  },
+};
+
+export const WithinALinkOnlyTheLinkTakesFocus: StoryObj = {
+  render: () => (
+    <>
+      <Link href="#latest">
+        <Time value="2027-01-04T14:01:40Z" shows="relative" />
+      </Link>
+      <Table.Root caption="Runs">
+        <Table.Body>
+          <Table.Row>
+            <Table.RowHeader href="#run">
+              <Time value="2027-01-04T14:01:40Z" shows="relative" />
+            </Table.RowHeader>
+          </Table.Row>
+        </Table.Body>
+      </Table.Root>
+    </>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    for (const link of canvas.getAllByRole("link")) {
+      await userEvent.tab();
+      await expect(link).toHaveFocus();
+    }
+    await userEvent.tab();
+    await expect(document.body).toHaveFocus();
   },
 };

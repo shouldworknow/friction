@@ -22,6 +22,7 @@ test("each view's scene and the one for not found have a file", () => {
     "findings.svg",
     "investigations.svg",
     "not-found.svg",
+    "sources.svg",
   ]);
 });
 

@@ -31,7 +31,8 @@ const findings = [
 /**
  * The views of a workspace, in the sidebar. The open view shows what it holds
  * beneath it, such as the most pressing findings, and the current page stands
- * out. A view's name lines up with the others whether or not it has an icon.
+ * out. A count says how many things need attention, such as findings to
+ * review. A view's name lines up with the others whether or not it has an icon.
  */
 export const WorkspaceViews = {
   name: "A workspace's views",

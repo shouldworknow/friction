@@ -38,7 +38,7 @@ Say how strong and how widespread the evidence is without reducing it to a singl
 
 ## Keep the frame steady
 
-Every screen has a sidebar of views, a header saying where the page sits, the content, and a pane beside it for evidence. Design for a typical laptop and keep narrower screens usable.
+Every screen has a sidebar of views, a header naming the page and where it sits, the content, and a pane beside it for evidence. Design for a typical laptop and keep narrower screens usable.
 
 Interrupt only when something a person just did fails. Other failures wait in a toast.
 

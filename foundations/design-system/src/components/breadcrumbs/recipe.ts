@@ -2,10 +2,21 @@ import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 import { focusTint, focusUnderline } from "../../theme/focus.ts";
 
+const name = {
+  "& > h1": {
+    minWidth: "0",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    whiteSpace: "nowrap",
+    // Only a script focuses it, after navigation, when the page has changed visibly.
+    _focusVisible: { outlineStyle: "none" },
+  },
+} as const;
+
 export const breadcrumbs = defineStrictSlotRecipe({
   className: "breadcrumbs",
-  description: "Where a view sits, from the investigation down to the current page.",
-  slots: ["root", "list", "item", "separator", "link", "last", "current"],
+  description: "The page's name, and the steps down to it.",
+  slots: ["root", "list", "item", "separator", "link", "last", "alone"],
   base: {
     root: { minWidth: "0" },
     list: {
@@ -21,7 +32,7 @@ export const breadcrumbs = defineStrictSlotRecipe({
     },
     item: { display: "flex", alignItems: "center", gap: "2", flexShrink: "1", minWidth: "0" },
     // So large that the steps above don't lose a fraction of a pixel, which would show an ellipsis.
-    last: { display: "flex", flexShrink: "1000000", minWidth: "shortened" },
+    last: { display: "flex", flexShrink: "1000000", minWidth: "shortened", ...name },
     separator: { flexShrink: "0", color: "text.muted" },
     link: {
       minWidth: "0",
@@ -32,12 +43,6 @@ export const breadcrumbs = defineStrictSlotRecipe({
       _hover: { color: "text.default" },
       _focusVisible: { ...focusUnderline, ...focusTint },
     },
-    current: {
-      minWidth: "0",
-      overflow: "hidden",
-      textOverflow: "ellipsis",
-      color: "text.default",
-      fontWeight: "medium",
-    },
+    alone: { display: "flex", minWidth: "0", ...name },
   },
 });

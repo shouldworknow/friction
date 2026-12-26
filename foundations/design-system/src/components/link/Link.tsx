@@ -3,6 +3,7 @@ import { type MouseEvent, type ReactNode, createContext, use } from "react";
 
 import { textLink } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
+import { WithinLink } from "./within.ts";
 
 const styles = textLink();
 
@@ -20,7 +21,8 @@ export interface LinkProviderProps {
   /**
    * Follows a link with the application's router. Keep it the same function
    * from one render to the next, since every link re-renders when it changes.
-   * Once the new page shows, focus its heading, such as a `PageHeader`'s.
+   * Once the new page shows, focus its heading, through the `ref` of its
+   * `Breadcrumbs` or `PageHeader`.
    */
   navigate: Navigate;
   children: ReactNode;
@@ -102,13 +104,13 @@ export function Link({ href, children, external = false }: LinkProps) {
   if (!external) {
     return (
       <a href={href} onClick={follow}>
-        {children}
+        <WithinLink value={true}>{children}</WithinLink>
       </a>
     );
   }
   return (
     <a href={href} target="_blank" rel="noreferrer">
-      {children}
+      <WithinLink value={true}>{children}</WithinLink>
       <span className={styles.external}>
         {/* Joins the arrow to the last word, so it doesn't wrap onto a line alone. */}
         {"\u2060"}

@@ -26,6 +26,11 @@ const space = (describe: (step: Step) => string) =>
 export const scales = defineTokens({
   spacing: {
     ...space((step) => between[step]),
+    belowNotice: {
+      value: "10rem",
+      description:
+        "How far beneath a page's notice focus scrolls to, enough for one of three lines.",
+    },
     lineInTarget: { value: "calc(({sizes.targetMin} - 1lh) / 2)" },
     switchInset: {
       value: "calc(({sizes.switchHeight} - {sizes.switchThumb}) / 2 - {borderWidths.thin})",
@@ -81,6 +86,10 @@ export const scales = defineTokens({
       value: "2.25rem",
       description: "A command palette's result, roomier than a menu's item, as in a launcher.",
     },
+    pickerResults: {
+      value: "19.75rem",
+      description: "A picker's list, enough for five and part of the next, which shows it scrolls.",
+    },
     numberField: {
       value: "12rem",
       description: "A number field's width, enough for a long number and its unit.",
@@ -100,6 +109,10 @@ export const scales = defineTokens({
       description: "A scrollbar, wider than its thumb, to be easier to grab.",
     },
     scrollbarThumb: { value: "0.375rem", description: "A scrollbar's thumb." },
+    timelineDot: {
+      value: "0.4375rem",
+      description: "What marks an entry on a timeline, an odd number of pixels, as its line is.",
+    },
     shortened: {
       value: "8rem",
       description: "The least a shortened name shows before the names around it give way.",
@@ -117,6 +130,10 @@ export const scales = defineTokens({
     above: {
       value: "1",
       description: "Above a link stretched over its row, such as a row's checkbox.",
+    },
+    notice: {
+      value: "2",
+      description: "A page's notice, above everything that scrolls beneath it.",
     },
     toast: {
       value: "10",

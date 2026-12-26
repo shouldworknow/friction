@@ -1,6 +1,11 @@
 import { focusEdge, focusUnderline } from "../../theme/focus.ts";
 import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 
+// Keeps what the keyboard reaches from hiding beneath the notice.
+const clearOfNotice = {
+  "&:has(.shell__notice)": { scrollPaddingBlockStart: "belowNotice" },
+} as const;
+
 const quietLines = {
   blockStart: {
     borderBlockStartWidth: "thin",
@@ -32,6 +37,7 @@ export const shell = defineStrictSlotRecipe({
     "end",
     "content",
     "main",
+    "notice",
     "pane",
     "paneLine",
     "paneContent",
@@ -106,6 +112,7 @@ export const shell = defineStrictSlotRecipe({
       flex: "1",
       minHeight: "0",
       overflowY: "auto",
+      ...clearOfNotice,
       _paneBeside: { display: "flex", overflowY: "hidden" },
     },
     main: {
@@ -114,8 +121,21 @@ export const shell = defineStrictSlotRecipe({
       paddingBlock: "8",
       paddingInline: "4",
       _sidebarBeside: { paddingInline: "10" },
+      ...clearOfNotice,
       _paneBeside: { overflowY: "auto", paddingInline: "8" },
       _focusVisible: focusEdge,
+    },
+    // Covers the space above it too, so nothing shows there as the page scrolls.
+    notice: {
+      marginBlockStart: "-8",
+      marginBlockEnd: "3",
+      paddingBlockStart: "8",
+      paddingBlockEnd: "3",
+      background: "surface.page",
+      // In a narrow window it would take much of the height.
+      _sidebarBeside: { position: "sticky", insetBlockStart: "0", zIndex: "notice" },
+      // Sticks within its scroller's padding, which only the main content has.
+      _paneBeside: { insetBlockStart: "-8" },
     },
     pane: {
       display: "flex",
@@ -140,6 +160,24 @@ export const shell = defineStrictSlotRecipe({
         ...quietLines.inlineStart,
       },
     },
+  },
+});
+
+export const standalone = defineStrictSlotRecipe({
+  className: "standalone",
+  description: "A page outside the shell: one narrow column in the middle.",
+  slots: ["root", "column"],
+  base: {
+    root: {
+      layerStyle: "page",
+      display: "flex",
+      justifyContent: "center",
+      minHeight: "viewport",
+      paddingBlock: "16",
+      paddingInline: "4",
+    },
+    // Unlike centering it in the page, keeps its top reachable once it's too tall to fit.
+    column: { width: "full", maxWidth: "dialog", marginBlock: "auto" },
   },
 });
 

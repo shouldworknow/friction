@@ -11,6 +11,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { announcer } from "../../../styled-system/recipes";
+import { useClientValue } from "../client.ts";
 
 const styles = announcer();
 
@@ -82,6 +83,8 @@ export interface AnnouncerProps {
 export function Announcer({ children }: AnnouncerProps) {
   const [polite, setPolite] = useMessage();
   const [urgent, setUrgent] = useMessage();
+  // A server has no page to put the regions in.
+  const body = useClientValue(() => document.body, null);
   const announce = useCallback<Announce>(
     (text, options) => {
       const set = options?.urgent ? setUrgent : setPolite;
@@ -95,17 +98,18 @@ export function Announcer({ children }: AnnouncerProps) {
   return (
     <AnnounceContext value={announce}>
       {children}
-      {createPortal(
-        <div data-announcer="">
-          <div role="status" aria-live="polite" aria-atomic="true" className={styles.region}>
-            <span key={polite.key}>{polite.text}</span>
-          </div>
-          <div role="alert" aria-live="assertive" aria-atomic="true" className={styles.region}>
-            <span key={urgent.key}>{urgent.text}</span>
-          </div>
-        </div>,
-        document.body,
-      )}
+      {body &&
+        createPortal(
+          <div data-announcer="">
+            <div role="status" aria-live="polite" aria-atomic="true" className={styles.region}>
+              <span key={polite.key}>{polite.text}</span>
+            </div>
+            <div role="alert" aria-live="assertive" aria-atomic="true" className={styles.region}>
+              <span key={urgent.key}>{urgent.text}</span>
+            </div>
+          </div>,
+          body,
+        )}
     </AnnounceContext>
   );
 }

@@ -1,5 +1,8 @@
+import { use } from "react";
+
 import { figure } from "../../../styled-system/recipes";
 import { useClientValue, useNow } from "../client.ts";
+import { WithinLink } from "../link/within.ts";
 import { Tooltip } from "../tooltip/Tooltip.tsx";
 import {
   formatCount,
@@ -21,8 +24,8 @@ export interface TimeProps {
   value: Date | string;
   /**
    * How much of it shows, or how long ago it was, such as "3 hours ago", with
-   * the exact moment on hover or focus. Relative times suit recent activity;
-   * exact ones suit evidence.
+   * the exact moment on hover or focus, or on hover alone within a link.
+   * Relative times suit recent activity; exact ones suit evidence.
    */
   shows?: MomentShown | "relative";
 }
@@ -59,6 +62,7 @@ interface RelativeProps {
 
 function Relative({ moment, exact, fallback }: RelativeProps) {
   const now = useNow();
+  const withinLink = use(WithinLink);
   if (now === null) {
     return (
       <time dateTime={moment.toISOString()} className={className}>
@@ -66,11 +70,24 @@ function Relative({ moment, exact, fallback }: RelativeProps) {
       </time>
     );
   }
+  const words = (
+    <>
+      <span>{formatRelative(moment, now)}</span>
+      <span className={styles.spoken}>{` (${exact})`}</span>
+    </>
+  );
+  // Only the link takes focus.
+  if (withinLink) {
+    return (
+      <time dateTime={moment.toISOString()} title={exact} className={className}>
+        {words}
+      </time>
+    );
+  }
   return (
     <Tooltip label={exact}>
       <time dateTime={moment.toISOString()} tabIndex={0} className={className}>
-        <span>{formatRelative(moment, now)}</span>
-        <span className={styles.spoken}>{` (${exact})`}</span>
+        {words}
       </time>
     </Tooltip>
   );

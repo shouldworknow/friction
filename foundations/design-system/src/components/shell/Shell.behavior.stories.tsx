@@ -25,6 +25,7 @@ import {
   Shortcuts,
   Wide,
   WideContentInThePane,
+  WithANotice,
   WorkspaceMenu,
 } from "./Shell.stories.tsx";
 import { Shell } from "./Shell.tsx";
@@ -44,6 +45,11 @@ const manyViews = { decorators: ManyViews.decorators, render: ManyViews.render }
 const wideContent = {
   decorators: WideContentInThePane.decorators,
   render: WideContentInThePane.render,
+} satisfies StoryObj;
+
+const withNotice = {
+  decorators: WithANotice.decorators,
+  render: WithANotice.render,
 } satisfies StoryObj;
 
 type Context = Parameters<NonNullable<StoryObj["play"]>>[0];
@@ -320,6 +326,63 @@ export const WideContentLeavesTextInThePane: StoryObj = {
     const text = canvas.getByText(/The steps of run 2/u);
 
     await expect(box(text).right).toBeLessThanOrEqual(box(pane(canvas)).right);
+  },
+};
+
+const noticeAction = (canvas: Canvas) => canvas.getByRole("button", { name: "Import" });
+const recordLink = (canvas: Canvas, record: number) =>
+  canvas.getByRole("link", { name: `Record ${record}` });
+
+async function expectNoticeToStay(canvas: Canvas, scroller: Element) {
+  const before = box(noticeAction(canvas)).top;
+
+  scroller.scrollTop = 300;
+  await waitFor(() => expect(scroller.scrollTop).toBe(300));
+
+  await expect(box(noticeAction(canvas)).top).toBe(before);
+}
+
+export const NoticeStaysAsThePageScrolls: StoryObj = {
+  ...withNotice,
+  play: ({ canvas }) => expectNoticeToStay(canvas, mainContent(canvas)),
+};
+
+export const NoticeStaysWithoutRoomForThePaneBeside: StoryObj = {
+  ...withNotice,
+  decorators: Medium.decorators,
+  play: ({ canvas }) =>
+    expectNoticeToStay(canvas, present(mainContent(canvas).closest(part("shell", "content")))),
+};
+
+export const FocusScrollsClearOfTheNotice: StoryObj = {
+  ...withNotice,
+  play: async ({ canvas, userEvent }) => {
+    recordLink(canvas, 30).focus();
+    for (let record = 29; record >= 5; record -= 1) {
+      await userEvent.tab({ shift: true });
+      await expect(recordLink(canvas, record)).toHaveFocus();
+      await expect(box(recordLink(canvas, record)).top).toBeGreaterThan(
+        box(noticeAction(canvas)).bottom,
+      );
+    }
+  },
+};
+
+export const NoticeCoversWhatScrollsBeneath: StoryObj = {
+  ...withNotice,
+  play: async ({ canvas }) => {
+    const action = box(noticeAction(canvas));
+    mainContent(canvas).scrollTop = 300;
+
+    const [above] = document.elementsFromPoint(
+      box(mainContent(canvas)).left + 40,
+      box(mainContent(canvas)).top + 4,
+    );
+
+    await expect(present(above).closest(part("shell", "notice"))).toContainElement(
+      noticeAction(canvas),
+    );
+    await expect(action.top).toBeGreaterThan(box(mainContent(canvas)).top);
   },
 };
 

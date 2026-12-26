@@ -11,7 +11,7 @@ const meta = {
   argTypes: {
     scene: {
       control: "select",
-      options: [undefined, "findings", "experiences", "investigations", "changes"],
+      options: [undefined, "findings", "experiences", "investigations", "changes", "sources"],
     },
     action: {
       control: "select",
@@ -114,6 +114,24 @@ export const Changes: Story = {
     action: (
       <Button size="small" icon={Plus}>
         New change
+      </Button>
+    ),
+  },
+  play: async ({ canvasElement }) => {
+    await expectDrawingInPlace(canvasElement);
+  },
+};
+
+/** Sources draws the mole's tracks behind it, since records show where an actor has been. */
+export const Sources: Story = {
+  args: {
+    scene: "sources",
+    title: "No sources yet",
+    description:
+      "A source is where records come from, such as a coding agent’s session. Import one to see what the agent did.",
+    action: (
+      <Button size="small" icon={Plus}>
+        Import a session
       </Button>
     ),
   },

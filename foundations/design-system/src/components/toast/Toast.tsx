@@ -1,6 +1,6 @@
 import { Toast as BaseToast, type ToastManager } from "@base-ui/react/toast";
 import { X } from "lucide-react";
-import { createContext, type ReactNode, use, useState } from "react";
+import { createContext, type ReactNode, use, useEffect, useState } from "react";
 
 import { button, toast } from "../../../styled-system/recipes";
 import { token } from "../../../styled-system/tokens";
@@ -92,7 +92,8 @@ const { viewport } = toast();
  */
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [manager] = useState(() => BaseToast.createToastManager());
-  const [toasts] = useState(() => toastsOf(manager));
+  const [{ toasts, showEarly }] = useState(() => toastsOf(manager));
+  useEffect(showEarly, [showEarly]);
   return (
     <ToastContext value={toasts}>
       <BaseToast.Provider toastManager={manager}>
@@ -112,9 +113,12 @@ export function useToast(): Toasts {
   return toasts;
 }
 
-function toastsOf(manager: ToastManager): Toasts {
+function toastsOf(manager: ToastManager) {
+  // Base UI ignores toasts until its provider runs, after what's within it.
+  let early: Parameters<ToastManager["add"]>[0][] | null = [];
+
   const show = ({ title, description, tone = "neutral", action }: ToastOptions) => {
-    const id = manager.add({
+    const options = {
       title,
       description,
       type: tone,
@@ -128,10 +132,20 @@ function toastsOf(manager: ToastManager): Toasts {
           },
         },
       }),
-    });
+    };
+    const id = manager.add(options);
+    early?.push({ ...options, id });
     return id;
   };
-  return { show, dismiss: (id) => manager.close(id) };
+  const dismiss = (id: string) => {
+    early = early?.filter((shown) => shown.id !== id) ?? null;
+    manager.close(id);
+  };
+  const showEarly = () => {
+    for (const shown of early ?? []) manager.add(shown);
+    early = null;
+  };
+  return { toasts: { show, dismiss } satisfies Toasts, showEarly };
 }
 
 function Stack() {

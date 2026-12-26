@@ -8,6 +8,7 @@ import { DefaultLayout } from "../empty/layout.ts";
 import { Icon } from "../icon/Icon.tsx";
 import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";
+import { WithinLink } from "../link/within.ts";
 import { onRowsKeyDown, selectRow } from "./keyboard.ts";
 
 const styles = table();
@@ -16,6 +17,11 @@ const box = choice({ kind: "checkbox" });
 export interface TableRootProps {
   /** Names the table, above it. */
   caption: string;
+  /**
+   * Leaves the caption to assistive technologies, where the table is all its
+   * page holds and the page's name says the same.
+   */
+  captionHidden?: boolean;
   children: ReactNode;
 }
 
@@ -113,7 +119,8 @@ function useOverflows(element: HTMLElement | null) {
  * - Selecting rows for an action on several at once.
  * - Leading from each row to the thing it describes, from its row header.
  *
- * Name it in its caption. Give a column of figures `align="end"` on its
+ * Name it in its caption, and hide the caption where the table is all its page
+ * holds, so the page's name isn't repeated. Give a column of figures `align="end"` on its
  * `Header` and each `Cell`, and make each `Cell` `numeric`, which gives the
  * figures a fixed width, so they line up. While the rows load, show
  * `Table.Loading` in the body; where there are none, show a `Message`, such
@@ -149,7 +156,7 @@ function useOverflows(element: HTMLElement | null) {
  * - It stays a table, so screen readers' own table commands still reach
  *   every cell and control.
  */
-function Root({ caption, children }: TableRootProps) {
+function Root({ caption, captionHidden = false, children }: TableRootProps) {
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const captionId = useId();
   const scrolls = useOverflows(scroller);
@@ -160,7 +167,7 @@ function Root({ caption, children }: TableRootProps) {
       {...(scrolls && { tabIndex: 0, role: "region", "aria-labelledby": captionId })}
     >
       <table className={styles.table}>
-        <caption id={captionId} className={styles.caption}>
+        <caption id={captionId} className={captionHidden ? styles.captionHidden : styles.caption}>
           {caption}
         </caption>
         {children}
@@ -223,7 +230,7 @@ function RowHeader({ children, href }: TableRowHeaderProps) {
         children
       ) : (
         <a href={href} onClick={follow} data-row-link="" className={styles.link}>
-          {children}
+          <WithinLink value={true}>{children}</WithinLink>
         </a>
       )}
     </th>

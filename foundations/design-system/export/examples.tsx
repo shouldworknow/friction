@@ -34,6 +34,7 @@ import {
   NumberField,
   Occurrences,
   PageHeader,
+  Picker,
   Popover,
   Progress,
   Properties,
@@ -47,6 +48,7 @@ import {
   Shortcut,
   ShortcutProvider,
   Stack,
+  StandalonePage,
   Status,
   Switch,
   Table,
@@ -54,6 +56,7 @@ import {
   Text,
   TextField,
   Time,
+  Timeline,
   ToastProvider,
   useAnnounce,
   useShortcut,
@@ -65,6 +68,7 @@ const steps = ["Opened the planning view", "Read the cycle’s dates"];
 const noop = () => {};
 const setOpen = noop;
 const openSearch = noop;
+const search = noop;
 const goToFindings = noop;
 const start = noop;
 const remove = noop;
@@ -242,7 +246,7 @@ export const examples: { [card: string]: ReactNode } = {
         <Shell.Sidebar header={<CommandPaletteTrigger onOpen={openSearch} />}>
           <Navigation.Root label="Acme">
             <Navigation.List>
-              <Navigation.Item href="#findings" icon={conceptIcons.Finding} count={8} current>
+              <Navigation.Item href="#findings" icon={conceptIcons.Finding} current>
                 Findings
               </Navigation.Item>
             </Navigation.List>
@@ -260,13 +264,23 @@ export const examples: { [card: string]: ReactNode } = {
     >
       <Shell.Main>
         <Reading>
-          <Heading level={1}>Agents plan against the wrong end date</Heading>
+          <p>The server ends the cycle a day later than the agent asked.</p>
         </Reading>
       </Shell.Main>
       <Shell.Pane label="Evidence">
         <Record label="Response">{'{ "id": "cyc_31" }'}</Record>
       </Shell.Pane>
     </Shell.Root>
+  ),
+  StandalonePage: (
+    <StandalonePage>
+      <Stack gap={5}>
+        <Heading level={1} size={20}>
+          Create a workspace
+        </Heading>
+        <TextField label="Name" name="name" />
+      </Stack>
+    </StandalonePage>
   ),
   Navigation: (
     <Navigation.Root label="Acme">
@@ -280,9 +294,7 @@ export const examples: { [card: string]: ReactNode } = {
       </Navigation.List>
     </Navigation.Root>
   ),
-  PageHeader: (
-    <PageHeader title="Runs" description="Every run of this investigation, newest first." />
-  ),
+  PageHeader: <PageHeader title="Runs" description="Every run in this workspace, newest first." />,
   Breadcrumbs: (
     <Breadcrumbs
       trail={[
@@ -357,6 +369,30 @@ export const examples: { [card: string]: ReactNode } = {
       confirm="Delete investigation"
       onConfirm={remove}
     />
+  ),
+  Picker: (
+    <Dialog.Root>
+      <Dialog.Trigger icon={icons.Plus}>Import a session</Dialog.Trigger>
+      <Dialog.Popup
+        title="Choose a session to import"
+        description="You’ll review it before anything is saved."
+      >
+        <Picker.Root
+          label="Search sessions"
+          placeholder="Search sessions"
+          value=""
+          onValueChange={search}
+          noMatches="No sessions match."
+        >
+          <Picker.Item
+            href="#session-1"
+            title="Plan the next cycle for the web team"
+            description="Claude Code in ~/code/web, 2 hours ago"
+            badge={<Badge>Imported</Badge>}
+          />
+        </Picker.Root>
+      </Dialog.Popup>
+    </Dialog.Root>
   ),
   Popover: (
     <Popover.Root>
@@ -475,5 +511,25 @@ export const examples: { [card: string]: ReactNode } = {
   ),
   Actor: (
     <Actor kind="agent" name="Planner" configuration="Claude, with the issue tracker’s tools" />
+  ),
+  Timeline: (
+    <Timeline.Root label="What happened">
+      <Timeline.Message
+        from="person"
+        name="Developer"
+        at={<Time value={new Date("2026-05-04T09:30:00Z")} />}
+      >
+        Plan the next cycle for the web team.
+      </Timeline.Message>
+      <Timeline.Entry href="#record-3" current attention at="+0:15">
+        <Inline gap={3}>
+          <Text variant="record">create_cycle</Text>
+          <Status kind="attention">Failed</Status>
+        </Inline>
+      </Timeline.Entry>
+      <Timeline.Message from="agent" name="Claude Code" at="+0:57">
+        Cycle 31 is ready as a draft.
+      </Timeline.Message>
+    </Timeline.Root>
   ),
 };

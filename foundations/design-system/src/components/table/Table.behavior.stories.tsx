@@ -71,6 +71,26 @@ export const CaptionNamesTheTable: StoryObj = {
   },
 };
 
+export const HiddenCaptionStillNamesTheTable: StoryObj = {
+  render: () => (
+    <Table.Root caption="Sources" captionHidden>
+      <Table.Body>
+        <Table.Row>
+          <Table.RowHeader>Plan the next cycle for the web team</Table.RowHeader>
+        </Table.Row>
+      </Table.Body>
+    </Table.Root>
+  ),
+  play: async ({ canvas }) => {
+    const table = canvas.getByRole("table", { name: "Sources" });
+    const caption = canvas.getByText("Sources").getBoundingClientRect();
+    const row = canvas.getByRole("row").getBoundingClientRect();
+
+    await expect(caption.width).toBeLessThanOrEqual(1);
+    await expect(row.top).toBe(table.getBoundingClientRect().top);
+  },
+};
+
 export const CurrentRowStandsOut: StoryObj = {
   render: FindingInEachRun.render,
   play: async ({ canvas, canvasElement }) => {

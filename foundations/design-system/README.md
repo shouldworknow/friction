@@ -60,6 +60,7 @@ Every scene is a cross-section on the same stage: the same ground line, scale an
 - **Experiences:** two moles digging their own ways to the same nest.
 - **Investigations:** a lens showing the mole at a root.
 - **Changes:** the roots cut and the mole on its way.
+- **Sources:** the mole's tracks behind it, as records show where an actor has been.
 - **Not found, in any view:** the tunnel turns back short of the nest.
 
 A view that fails to load or has no results for its filters uses words alone.

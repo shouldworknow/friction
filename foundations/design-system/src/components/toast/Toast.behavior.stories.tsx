@@ -161,6 +161,28 @@ async function startRun({ canvas, userEvent }: CanvasAndUser) {
   return { start, toast: await toastNamed("Run started") };
 }
 
+/** As a page does that says what the last one left it to say. */
+function ShowsAsItOpens() {
+  const { show, dismiss } = useToast();
+  useEffect(() => {
+    show({ title: "Session imported" });
+    dismiss(show({ title: "Import started" }));
+  }, [show, dismiss]);
+  return null;
+}
+
+export const PageShowsAToastAsItOpens: StoryObj = {
+  render: () => (
+    <ToastProvider>
+      <ShowsAsItOpens />
+    </ToastProvider>
+  ),
+  play: async () => {
+    await toastNamed("Session imported");
+    await expect(screen.queryByText("Import started")).toBeNull();
+  },
+};
+
 export const PageTakesAToastAway: StoryObj = {
   render: Dismissed.render,
   play: async ({ canvas, userEvent }) => {

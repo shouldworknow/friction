@@ -7,7 +7,7 @@ import { LinkProvider } from "../link/Link.tsx";
 
 import { FilterBar } from "../filter/FilterBar.tsx";
 import { Menu } from "../menu/Menu.tsx";
-import { resolvedColor, systemColor, whenForced, present } from "../testing.ts";
+import { resolvedColor, systemColor, whenForced } from "../testing.ts";
 import { PageHeader } from "./PageHeader.tsx";
 
 const meta = {
@@ -20,7 +20,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Try each prop. */
 export const Playground: Story = {
-  args: { title: "Runs", description: "Every run of this investigation, newest first." },
+  args: { title: "Runs", description: "Every run in this workspace, newest first." },
 };
 
 /** A page's name, which is its main heading, and what it holds. */
@@ -28,7 +28,7 @@ export const NameAndDescription: Story = {
   name: "Name and description",
   args: {
     title: "Findings",
-    description: "What got in agents’ way across this investigation’s runs, most pressing first.",
+    description: "What got in agents’ way across this workspace’s runs, most pressing first.",
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole("heading", { level: 1, name: "Findings" })).toBeVisible();
@@ -43,7 +43,7 @@ export const WithFilters: Story = {
   name: "With filters",
   args: {
     title: "Findings",
-    description: "What got in agents’ way across this investigation’s runs, most pressing first.",
+    description: "What got in agents’ way across this workspace’s runs, most pressing first.",
     children: (
       <FilterBar.Root
         label="Filter findings"
@@ -65,14 +65,6 @@ export const WithFilters: Story = {
   },
 };
 
-const pages: Record<string, { title: string; trail: { label: string; href: string }[] }> = {
-  "/investigations/checkout/runs": {
-    title: "Runs",
-    trail: [{ label: "Checkout timeouts", href: "/investigations/checkout" }],
-  },
-  "/investigations/checkout": { title: "Checkout timeouts", trail: [] },
-};
-
 function Application() {
   const [path, setPath] = useState("/investigations/checkout/runs");
   const heading = useRef<HTMLElement>(null);
@@ -86,11 +78,21 @@ function Application() {
     shown.current = path;
     heading.current?.focus();
   }, [path]);
-  const page = present(pages[path]);
   return (
     <LinkProvider navigate={navigate}>
-      {page.trail.length > 0 && <Breadcrumbs trail={page.trail} current={page.title} />}
-      <PageHeader ref={heading} title={page.title} />
+      {path === "/investigations/checkout" ? (
+        <PageHeader
+          ref={heading}
+          title="Checkout timeouts"
+          description="Why agents give up before they pay."
+        />
+      ) : (
+        <Breadcrumbs
+          ref={heading}
+          trail={[{ label: "Checkout timeouts", href: "/investigations/checkout" }]}
+          current="Runs"
+        />
+      )}
     </LinkProvider>
   );
 }

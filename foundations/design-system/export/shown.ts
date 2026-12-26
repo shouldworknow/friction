@@ -51,6 +51,7 @@ export const shown: { [card: string]: Shown } = {
   Navigation: { without: ["InARail"], column: wide },
   NumberField: { column: wide },
   PageHeader: { without: ["AfterFollowingALink"] },
+  Picker: { without: ["Loading", "NothingMatches"], height: 480 },
   Popover: { without: ["ExplainATerm"], height: 300 },
   Progress: { column: wide },
   Properties: { column: wide },
@@ -60,7 +61,7 @@ export const shown: { [card: string]: Shown } = {
   SecretField: { column: wide },
   Select: { without: ["Open"], column: wide },
   Shell: {
-    without: ["Medium", "Narrow", "ManyViews", "WorkspaceMenu", "Shortcuts"],
+    without: ["Medium", "Narrow", "ManyViews", "WithANotice", "WorkspaceMenu", "Shortcuts"],
     width: 1280,
     height: 640,
     bleed: true,

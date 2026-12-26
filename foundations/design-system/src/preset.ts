@@ -11,7 +11,7 @@ import { disclosure } from "./components/disclosure/recipe.ts";
 import { empty } from "./components/empty/recipe.ts";
 import { figure } from "./components/figures/recipe.ts";
 import { loading, skeleton } from "./components/loading/recipe.ts";
-import { shell, sidebar } from "./components/shell/recipe.ts";
+import { shell, sidebar, standalone } from "./components/shell/recipe.ts";
 import { shortcut } from "./components/shortcut/recipe.ts";
 import { choice, field, select } from "./components/field/recipe.ts";
 import { formSection } from "./components/form/recipe.ts";
@@ -20,6 +20,7 @@ import { jsonTree } from "./components/json/recipe.ts";
 import { textLink } from "./components/link/recipe.ts";
 import { menu } from "./components/menu/recipe.ts";
 import { pageHeader } from "./components/page/recipe.ts";
+import { picker } from "./components/picker/recipe.ts";
 import { progress } from "./components/progress/recipe.ts";
 import { properties } from "./components/properties/recipe.ts";
 import { scrollArea } from "./components/scroll/recipe.ts";
@@ -39,6 +40,7 @@ import { actor } from "./patterns/actor/recipe.ts";
 import { citation } from "./patterns/citation/recipe.ts";
 import { interpretation } from "./patterns/interpretation/recipe.ts";
 import { record } from "./patterns/record/recipe.ts";
+import { timeline } from "./patterns/timeline/recipe.ts";
 import { colors } from "./theme/colors.ts";
 import { documentStyles } from "./theme/document.ts";
 import { focusGradients, focusShadows, focusSpacing } from "./theme/focus.ts";
@@ -146,6 +148,7 @@ export const friction = definePreset({
       notice,
       occurrences,
       pageHeader,
+      picker,
       popover,
       progress,
       properties,
@@ -157,10 +160,12 @@ export const friction = definePreset({
       sidebar,
       sidebarButton,
       skeleton,
+      standalone,
       status,
       table,
       tabs,
       textLink,
+      timeline,
       toast,
       tooltip,
     },
