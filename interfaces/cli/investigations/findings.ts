@@ -47,7 +47,7 @@ const withoutFindings = {
   cancelled: "The analyst was stopped before it finished, so there are no Findings.",
   failed: "The analyst ended without an answer that Friction can use.",
   underWay: "The analyst is still at work.",
-  interrupted: "Friction stopped before it could save any Findings.",
+  interrupted: "Friction didn't save how this Investigation ended, so it has no Findings.",
 } as const satisfies Record<Investigation["progress"], string>;
 
 /** An Investigation's Findings, with how to open what they cite. */

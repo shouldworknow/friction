@@ -2,7 +2,13 @@ import { randomUUID } from "node:crypto";
 import { inWorkspace, requireDeveloper, type DeveloperAuthorization } from "@friction/access";
 import { type AuthorizedWorkspaceId, PermissionRefused } from "@friction/access/core";
 import { analyzeSessions, sessionsToAnalyze } from "@friction/analysis";
-import { AnalystOutdated, AnalystTimedOut, AnalystUnavailable } from "@friction/analysis/core";
+import {
+  AnalystFailed,
+  AnalystOutdated,
+  AnalystStopped,
+  AnalystTimedOut,
+  AnalystUnavailable,
+} from "@friction/analysis/core";
 import { logUnexpected } from "@friction/diagnostics";
 import type { SourceId } from "@friction/sources/core";
 import { Cause, Effect, Exit, Option, Ref, Schema } from "effect";
@@ -39,6 +45,10 @@ function outcomeOf(ended: Ended): Outcome {
   if (Cause.hasInterruptsOnly(ended.cause)) return "cancelled";
   return Option.exists(failure(ended), ranOutOfTime) ? "timedOut" : "failed";
 }
+
+// Ctrl+C reaches the analyst as well as Friction, and can end it before Friction hears of it.
+const mayBeSignalled = Schema.is(Schema.Union([AnalystStopped, AnalystFailed]));
+const signalsDiffer = "250 millis";
 
 /** Saves how it ended. Nothing remains of an Investigation whose analyst couldn't start. */
 function save(workspaceId: AuthorizedWorkspaceId, id: InvestigationId, ended: Ended) {
@@ -81,10 +91,13 @@ export const investigate = Effect.fn(function* (
       inWorkspace(workspaceId, createInvestigation(workspaceId, { ...about, startedAt })),
       () => analyzeSessions(sessions, { ...request, question }),
       (_, ended) =>
-        Effect.suspend(() =>
-          Exit.isFailure(ended) && isFrictionStopping()
-            ? Effect.void
-            : inWorkspace(workspaceId, save(workspaceId, id, ended)),
+        Effect.andThen(
+          Option.exists(failure(ended), mayBeSignalled) ? Effect.sleep(signalsDiffer) : Effect.void,
+          Effect.suspend(() =>
+            Exit.isFailure(ended) && isFrictionStopping()
+              ? Effect.void
+              : inWorkspace(workspaceId, save(workspaceId, id, ended)),
+          ),
         ).pipe(
           logUnexpected("investigations.save", () => false),
           Effect.catchCause(() => Ref.set(isSaved, false)),

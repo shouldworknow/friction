@@ -3,12 +3,13 @@ import { PermissionRefused } from "@friction/access/core";
 import { developer, inWorkspace, withoutPermission } from "@friction/access/testing";
 import {
   deleteInvestigation,
+  hostInvestigations,
   investigate,
   listInvestigations,
   readInvestigation,
 } from "@friction/investigations";
 import { InvestigationId } from "@friction/investigations/core";
-import { Effect } from "effect";
+import { Effect, Exit } from "effect";
 import { SqlClient } from "effect/sql";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { answer, openDatabase, request, session } from "../../testing/sources.ts";
@@ -77,4 +78,27 @@ test("an Investigation can't keep what another Workspace's Records say", async (
   );
 
   await expect(database.run(investigating)).rejects.toBeInstanceOf(PermissionRefused);
+});
+
+test("a server that is stopping starts no Investigation", async () => {
+  const workspace = await database.createWorkspace();
+  await workspace.importSession(session(request, answer));
+  const { context, stop } = hostInvestigations();
+  await database.run(stop);
+
+  const investigating = investigate(
+    {
+      investigate: developer.authorize("investigations.start", workspace.id),
+      read: developer.authorize("sources.read", workspace.id),
+    },
+    { sources: undefined, question: undefined, analyst: "codex", agentHome: undefined, hidden: [] },
+  );
+
+  const exit = await database.run(Effect.exit(Effect.provide(investigating, context)));
+  expect(Exit.hasInterrupts(exit)).toBe(true);
+  expect(
+    await database.run(
+      listInvestigations(developer.authorize("investigations.list", workspace.id)),
+    ),
+  ).toEqual([]);
 });

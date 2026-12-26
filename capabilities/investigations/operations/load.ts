@@ -10,11 +10,12 @@ import {
 } from "../core/investigation.ts";
 import { examinedSources, investigations, savedFindings } from "../persistence/investigations.ts";
 import { query } from "../persistence/query.ts";
-import type { noteUnderWay } from "./under-way.ts";
+
+type IsUnderWay = (id: InvestigationId) => boolean;
 
 export const loadSummaries = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
-  isUnderWay: ReturnType<typeof noteUnderWay>,
+  isUnderWay: IsUnderWay,
   id?: InvestigationId,
 ) {
   const all = investigations(workspaceId);
@@ -29,7 +30,7 @@ export const loadSummaries = Effect.fn(function* (
 /** An Investigation in full, or nothing when the Workspace doesn't have it. */
 export const load = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
-  isUnderWay: ReturnType<typeof noteUnderWay>,
+  isUnderWay: IsUnderWay,
   id: InvestigationId,
 ) {
   const [summary] = yield* loadSummaries(workspaceId, isUnderWay, id);

@@ -125,6 +125,7 @@ test.for([
     'Unexpected argument "did" for analyze. Quote a question that contains spaces.',
   ],
   [`analyze --codex --question ${"why".repeat(667)}`, "Ask in at most 2000 characters."],
+  ["analyze --codex --question why\u0007", "Ask without control characters."],
   ["access grant !bad", 'Invalid client name "!bad".'],
   ["setup codex --client !bad", "letters, digits, dots, hyphens or underscores"],
   ["mcp headers --client !bad", 'Invalid client name "!bad".'],

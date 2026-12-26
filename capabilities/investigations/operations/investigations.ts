@@ -16,7 +16,7 @@ export const listInvestigations = Effect.fn(function* (
   permission: DeveloperAuthorization<"investigations.list">,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "investigations.list");
-  return yield* readingWorkspace(workspaceId, loadSummaries(workspaceId, noteUnderWay()));
+  return yield* readingWorkspace(workspaceId, loadSummaries(workspaceId, yield* noteUnderWay));
 });
 
 /** An Investigation with its Findings, or nothing when the Workspace doesn't have it. */
@@ -25,7 +25,7 @@ export const readInvestigation = Effect.fn(function* (
   id: InvestigationId,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "investigations.read");
-  return yield* readingWorkspace(workspaceId, load(workspaceId, noteUnderWay(), id));
+  return yield* readingWorkspace(workspaceId, load(workspaceId, yield* noteUnderWay, id));
 });
 
 /** Deletes an Investigation with its Findings. Answers whether the Workspace had it. */
@@ -34,7 +34,7 @@ export const deleteInvestigation = Effect.fn(function* (
   id: InvestigationId,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "investigations.delete");
-  const isUnderWay = noteUnderWay();
+  const isUnderWay = yield* noteUnderWay;
   return yield* inWorkspace(
     workspaceId,
     Effect.gen(function* () {

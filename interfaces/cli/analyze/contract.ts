@@ -18,6 +18,8 @@ export const analysesPath = "/api/analyses";
 
 export const mostSources = 100;
 export const longestQuestion = 2000;
+// PostgreSQL can't keep a NUL in text, and no question needs another control character.
+export const plainQuestion = /^[\P{Cc}\s]*$/u;
 
 const chosen = {
   selection: WorkspaceSelection,
@@ -35,8 +37,7 @@ export const AnalysesRequest = Schema.Union([
     question: Schema.optionalKey(
       Schema.String.check(
         Schema.isPattern(/\S/),
-        // PostgreSQL can't keep a NUL in text, and no question needs another control character.
-        Schema.isPattern(/^[\P{Cc}\s]*$/u),
+        Schema.isPattern(plainQuestion),
         Schema.isMaxLength(longestQuestion),
       ),
     ),
