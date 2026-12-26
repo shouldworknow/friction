@@ -29,3 +29,4 @@ Decisions 1 to 12 and 17 were made before the repository existed, and their date
 16. [Keep original Records so we can analyze them again](0016-original-records.md)
 17. [License Friction under Apache 2.0](0017-apache-license.md)
 18. [Run the analyst in Codex CLI or Claude Code](0018-coding-agent-analysts.md)
+19. [Let reviewed improvements merge without a person](0020-improvements-merge-after-review.md)

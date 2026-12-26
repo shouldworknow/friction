@@ -48,6 +48,6 @@ When Friction blocks an Action, tell the agent and let it continue. Record the i
 - **Large artifacts** such as screenshots in local files or S3-compatible storage, with retention policies for each kind of Record.
 - **Repeated analysis of [original Records](../decisions/0016-original-records.md)** as Friction improves.
 - **Use without [external AI providers](../decisions/0015-external-ai-providers.md)**, once the rest works.
-- **Enforced [merge approval](../decisions/0012-merge-approval.md).** Today GitHub requires a pull request and passing checks, but no approval.
+- **Enforced [merge approval](../decisions/0020-improvements-merge-after-review.md).** Today GitHub requires a pull request and passing checks, but no approval.
 
 When you build one of these, move it to [what exists today](#what-exists-today).

@@ -8,7 +8,7 @@ Read the [engineering principles](docs/engineering/principles.md) and [glossary]
 
 Then read what the task touches: the README beside the code or the page that covers it in the [documentation](docs/README.md). For interface work, read the [experience principles](docs/product/experience.md) and the [design system](foundations/design-system/README.md).
 
-For substantive work, follow the matching [playbook](.agents/playbooks/): investigate, design, prototype, build, fix or refactor. For a single practice, use the relevant [skill](.agents/skills/). Prefer Friction’s skills over similarly named external ones. Keep routine tasks lightweight.
+For substantive work, follow the matching [playbook](.agents/playbooks/): investigate, design, prototype, build, fix, refactor or improve. For a single practice, use the relevant [skill](.agents/skills/). Prefer Friction’s skills over similarly named external ones. Keep routine tasks lightweight.
 
 ## Exercise judgment
 

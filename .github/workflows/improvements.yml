@@ -1,0 +1,167 @@
+# Reviews, approves and merges the small improvements agents make by themselves.
+# It always runs from main, and only reads the pull request's code.
+name: Improvements
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: improvement-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: true
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  PULL: repos/${{ github.repository }}/pulls/${{ github.event.workflow_run.pull_requests[0].number }}
+  HEAD: ${{ github.event.workflow_run.head_sha }}
+
+jobs:
+  select:
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.pull_requests[0]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      improvement: ${{ steps.pull.outputs.improvement }}
+      protected: ${{ steps.files.outputs.protected }}
+    steps:
+      - name: See whether this is an open improvement
+        id: pull
+        run: |
+          improvement=$(gh api "$PULL" --jq '
+            .state == "open" and (.draft | not) and .base.ref == "main" and
+            .head.sha == env.HEAD and any(.labels[]; .name == "improvement")')
+          echo "improvement=$improvement" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.pull.outputs.improvement == 'true'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - uses: ./.github/actions/setup
+        if: steps.pull.outputs.improvement == 'true'
+
+      - name: Find files only a person may approve
+        id: files
+        if: steps.pull.outputs.improvement == 'true'
+        run: |
+          protected=$(node tools/checks/protected-files.ts "origin/main...$HEAD")
+          echo "protected=$protected" >> "$GITHUB_OUTPUT"
+
+  review:
+    needs: select
+    if: needs.select.outputs.protected == '[]'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    environment: improvement-review
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      accepted: ${{ steps.verdict.outputs.accepted }}
+      reasons: ${{ steps.verdict.outputs.reasons }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ env.HEAD }}
+          path: change
+          fetch-depth: 0
+
+      - name: Describe the change to the reviewer
+        run: |
+          # A link could lead the reviewer to files outside the change.
+          find change -type l -delete
+          {
+            cat .github/improvement-review.md
+            gh api "$PULL" --jq '"\n# \(.title)\n\n\(.body)\n\n# Diff\n"'
+            git -C change diff "origin/main...$HEAD"
+          } > prompt.md
+
+      - name: Install Claude Code
+        run: |
+          npm install --prefix "$RUNNER_TEMP/claude" @anthropic-ai/claude-code@2.1.358
+          echo "$RUNNER_TEMP/claude/node_modules/.bin" >> "$GITHUB_PATH"
+
+      # Claude can only read the change. It can't run commands or reach GitHub.
+      - name: Review the change
+        id: verdict
+        working-directory: change
+        env:
+          GH_TOKEN: ""
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          SCHEMA: >-
+            {"type": "object", "additionalProperties": false, "required": ["accept", "reasons"],
+            "properties": {"accept": {"type": "boolean"}, "reasons": {"type": "string"}}}
+        run: |
+          claude --print --restricted --safe-mode --strict-mcp-config --disable-slash-commands \
+            --no-session-persistence --permission-prompts none --tools Read,Grep,Glob \
+            --model opus --effort high --output-format json --json-schema "$SCHEMA" \
+            < ../prompt.md > ../review.json || { jq -r .result ../review.json; exit 1; }
+          jq -er '.structured_output // error("no verdict") |
+            "accepted=\(.accept)", "reasons=\(.reasons | tojson)"' ../review.json >> "$GITHUB_OUTPUT"
+
+  decide:
+    needs: [select, review]
+    if: ${{ !cancelled() && needs.select.outputs.improvement == 'true' }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Approve the change or leave it to a person
+        env:
+          ACCEPTED: ${{ needs.review.outputs.accepted }}
+          REASONS: ${{ needs.review.outputs.reasons }}
+          PROTECTED: ${{ needs.select.outputs.protected }}
+        run: |
+          event=COMMENT
+          if [ "$ACCEPTED" = true ]; then
+            event=APPROVE
+            body=$(jq -rn 'env.REASONS | fromjson')
+          elif [ -n "$REASONS" ]; then
+            body=$(jq -rn '"The review rejected this change.\n\n" + (env.REASONS | fromjson)')
+          elif [ -n "$PROTECTED" ] && [ "$PROTECTED" != "[]" ]; then
+            body=$(jq -rn '"Only a person may approve changes to these files:\n\n" +
+              (env.PROTECTED | fromjson | map("- `\(.)`") | join("\n"))')
+          else
+            body="The review didn't finish, so this change needs a person."
+          fi
+          gh api "$PULL/reviews" -f event="$event" -f commit_id="$HEAD" -f body="$body" --silent
+
+  merge:
+    needs: [review, decide]
+    if: needs.review.outputs.accepted == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    environment: improvement-merge
+    steps:
+      # GitHub starts no checks for a pull request its own token adds to the queue.
+      - name: Add the change to the merge queue
+        env:
+          GH_TOKEN: ${{ secrets.MERGE_QUEUE_TOKEN }}
+        run: |
+          # Removing the label during the review stops the merge.
+          id=$(gh api "$PULL" --jq 'select(any(.labels[]; .name == "improvement")) | .node_id')
+          [ -n "$id" ] || { echo "::error::The improvement label is gone."; exit 1; }
+          gh api graphql -f id="$id" -f head="$HEAD" -f query='
+            mutation($id: ID!, $head: GitObjectID!) {
+              enqueuePullRequest(input: { pullRequestId: $id, expectedHeadOid: $head }) {
+                mergeQueueEntry { position }
+              }
+            }'

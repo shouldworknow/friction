@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { changedFiles } from "./changed-files.ts";
 
 /**
  * Says whether a change could affect the design system's stories, so CI and
@@ -14,13 +15,9 @@ function couldAffectStories(file: string): boolean {
 }
 
 export function affectsStories(base: string, cwd = process.cwd()): boolean {
-  const list = (...args: string[]) =>
-    execFileSync("git", args, { cwd, encoding: "utf8" }).split("\0").filter(Boolean);
-
-  // With renames, Git would list a file moved out of the design system only at its new path.
-  const changed = list("diff", "--name-only", "--no-renames", "-z", base);
-  const untracked = list("ls-files", "--others", "--exclude-standard", "-z");
-  return [...changed, ...untracked].some(couldAffectStories);
+  const args = ["ls-files", "--others", "--exclude-standard", "-z"];
+  const untracked = execFileSync("git", args, { cwd, encoding: "utf8" }).split("\0");
+  return [...changedFiles(base, cwd), ...untracked.filter(Boolean)].some(couldAffectStories);
 }
 
 if (import.meta.main) {
