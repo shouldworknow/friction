@@ -13,7 +13,7 @@ Start a fresh agent once the pull request is open. Give it only the pull request
 
 Fix the flaws that agent reports to you, or tell the maintainer which ones remain and why. When you report that the pull request is ready, repeat the brief. If it needs the maintainer, ask them for exactly what it names. A brief that doesn't need them still isn't [approval to merge](../../../docs/engineering/development.md#get-it-merged).
 
-After pushing a change in behavior, have a fresh agent update the brief.
+After pushing a change in behavior or a fix for something the brief names, have a fresh agent update it.
 
 ## Read the diff first
 
@@ -39,7 +39,7 @@ Otherwise it doesn't. Don't ask for a look just in case.
 Start with the verdict and the one thing to do. Then use these labels, in this order and only when they apply:
 
 - **What changes:** what is different for someone using or maintaining Friction.
-- **Your call:** what the maintainer accepts by saying yes, such as a risk or a trade-off. If one point matters most, make it the verdict.
+- **Your call:** what the maintainer accepts by saying yes, such as a risk or a trade-off. If one point matters most, put the decision in the verdict and its consequence here.
 - **Hard to reverse:** only what this pull request adds.
 - **Not tested:** what nobody has tried and would matter if it failed.
 
@@ -64,7 +64,7 @@ _Written by an agent that didn't make the change, from commit 9c8a029._
 - If the description is wrong or leaves something out, say so where it affects the decision.
 - For a visible change, show before and after images of the views that changed most. Take them from the [committed screenshots](../../../foundations/design-system/screenshots/) at the merge base and the head commit. If no story covers the view, say so.
 
-Leave out flaws that the author should fix, such as a missing limit or an unclear message. Report them to the author instead. If one remains when you update the brief and it matters to the decision, put it under **Your call**.
+Report flaws that the author should fix, such as a missing limit or an unclear message, in your reply to them and leave them out of the brief. If a flaw would change the maintainer's decision, such as a data leak, put it under **Your call** as well.
 
 ## Post it
 
