@@ -22,6 +22,8 @@ type Session = {
   directory: string;
   changedAt: string;
   title: string | null;
+  /** Whether the title was masked with the whole session, which hides more than its first request. */
+  isReviewed?: boolean;
   recordCount: number;
 };
 /** What a file held when it was last read. It has no session when there was nothing to import. */
@@ -56,11 +58,18 @@ function sessionReadings(detect: Detect) {
     for (const [index, summary] of found.entries()) {
       const { path, changedAt, request: _, completedTurns: __, ...session } = summary;
       const request = requests[index];
-      const id = readings.get(path)?.session?.id ?? randomUUID();
+      const before = readings.get(path)?.session;
+      const id = before?.id ?? randomUUID();
       const title = request ? titleFrom(request) : null;
       readings.set(path, {
         changedAt: changedAt.getTime(),
-        session: { ...session, id, path, changedAt: changedAt.toISOString(), title },
+        session: {
+          ...session,
+          id,
+          path,
+          changedAt: changedAt.toISOString(),
+          ...(before?.isReviewed ? { title: before.title, isReviewed: true } : { title }),
+        },
       });
     }
     return files.flatMap(({ path }) => readings.get(path)?.session ?? []);
