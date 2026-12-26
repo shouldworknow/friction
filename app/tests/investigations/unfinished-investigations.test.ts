@@ -48,7 +48,7 @@ async function openInstallation() {
         Effect.flatMap(SqlClient.SqlClient, (sql) => sql.unsafe(change)),
       ),
     /** Has a stand-in for Codex find that the agent planned at once. */
-    analyze: async (server: Awaited<ReturnType<typeof runtime>>) => {
+    analyze: async (server: Awaited<ReturnType<typeof runtime>>, findsAnything = true) => {
       const finding = {
         title: "The agent planned at once",
         summary: "It happened in one session.",
@@ -61,7 +61,7 @@ async function openInstallation() {
       const path = process.env["PATH"] ?? "";
       installCodex(codex.path, {
         events: JSON.stringify(completed),
-        result: JSON.stringify({ findings: [finding] }),
+        result: JSON.stringify({ findings: [finding].slice(findsAnything ? 0 : 1) }),
       });
       vi.stubEnv("PATH", `${process.env["PATH"] ?? ""}:${path}`);
       return await server.run("analyze", "--codex", ...inHarbor);
@@ -100,7 +100,23 @@ test("Findings that couldn't be saved are still shown, with a warning to keep a 
   expect(analyzed).toMatch(/\n\nFriction couldn't save these Findings\. Keep a copy.*$/);
   expect(output.join("\n")).toContain("investigations.save failed unexpectedly");
   expect(output.join("\n")).not.toContain("planned at once");
-  expect(await server.run("investigations", "list", ...inHarbor)).toContain("· interrupted\n");
+  const listed = await server.run("investigations", "list", ...inHarbor);
+  expect(listed).toContain("· interrupted\n");
+  expect(await server.run("investigations", "show", idIn(listed), ...inHarbor)).toContain(
+    "Friction didn't save how this Investigation ended",
+  );
+}, 40_000);
+
+test("an Analysis that found nothing says so, even if it couldn't be saved", async () => {
+  using installation = await openInstallation();
+  await installation.changeAsOwner(
+    "alter table investigations add constraint never_ends check (outcome is null)",
+  );
+  await using server = await installation.serve();
+
+  expect(await installation.analyze(server, false)).toMatch(
+    /found nothing worth bringing to your attention\.\n\nFriction couldn't save this Investigation\.$/,
+  );
 }, 40_000);
 
 test("an Investigation that this version can't read can still be listed and deleted", async () => {
