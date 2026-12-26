@@ -10,6 +10,7 @@
     "foundations/design-system/export/examples.tsx",
     "tools/checks/affected-stories.ts",
     "tools/checks/protected-files.ts",
+    "tools/checks/verify-scope.ts",
     "tools/reference-browser/reference-browser.ts",
     "tools/reference-browser/reference-browser.server.ts",
   ],

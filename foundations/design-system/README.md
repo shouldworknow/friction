@@ -77,7 +77,7 @@ Run `vp run storybook` from the repository root. Each component's page is genera
 
 `vp test` runs every story in light, dark and forced colors, with accessibility checks. It compares screenshots only in the reference browser, because text renders differently on each machine. CI always uses it.
 
-CI leaves the stories out of a pull request that [can't affect them](../../tools/checks/affected-stories.ts). The merge queue always runs them all.
+CI and `vp run verify` leave the stories out of a change that [can't affect them](../../tools/checks/affected-stories.ts). The merge queue always runs them all.
 
 To compare locally, start Docker and run this from the repository root.
 
