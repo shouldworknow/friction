@@ -1,15 +1,9 @@
 import * as Schema from "effect/Schema";
-import {
-  CallStatus,
-  RecordKind,
-  RedactionCategory,
-  parseRecordRef,
-  type RedactedRecord,
-} from "./source.ts";
+import { CallStatus, RecordKind, RedactionCategory, type RedactedRecord } from "./source.ts";
 import { presentContent } from "./record-content.ts";
 import { searchRecord } from "./record-search.ts";
 import type { Browsing, Citing, View } from "./read-request.ts";
-import type { Found, Located } from "./records.ts";
+import type { Found, Selection } from "./records.ts";
 
 const positive = Schema.Int.check(Schema.isGreaterThan(0));
 const offset = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
@@ -69,35 +63,59 @@ function provenance(record: RedactedRecord) {
   };
 }
 
-// Calls made together answer out of order. Only then does a reader need to be told the pairing.
-function isBeside({ position, counterpartRef }: Located) {
-  const counterpart = parseRecordRef(counterpartRef ?? "")?.position;
-  return counterpart !== undefined && Math.abs(counterpart - position) === 1;
+type Selected = Selection["selected"][number];
+
+const refOf = (selected: Selected) =>
+  selected.type === "found" ? selected.item.ref : selected.ref;
+const counterpartOf = (selected: Selected) =>
+  selected.type === "found" ? selected.item.counterpartRef : undefined;
+
+/** The Records of calls whose two halves sit side by side on the page, where each shows the other. */
+export function pairedOnPage(entries: readonly Selected[]): ReadonlySet<string> {
+  const paired = new Set<string>();
+  for (const [index, next] of entries.entries()) {
+    const previous = entries[index - 1];
+    if (previous && counterpartOf(previous) === refOf(next))
+      paired.add(refOf(previous)).add(refOf(next));
+  }
+  return paired;
 }
 
-/** The entry for reading many Records: its ref, kind, turn and call, and what an agent can't infer. */
-function compact({ item, matched }: Found) {
+/** How many entries a page cut to this length keeps, so that no pair loses its other half. */
+export function withoutPartedPair(entries: readonly Selected[], length: number) {
+  const [last, cut] = [entries[length - 1], entries[length]];
+  const parted = last && cut && counterpartOf(last) === refOf(cut);
+  return parted && length > 1 ? length - 1 : length;
+}
+
+// Halves of different calls can sit side by side, so only a pair goes without counterpartRef.
+function compact({ item, matched }: Found, paired: ReadonlySet<string>) {
   const { sourceId: _, position: __, counterpartRef, ...rest } = item;
   return {
     ...rest,
-    ...(counterpartRef && !isBeside(item) && { counterpartRef }),
+    ...(counterpartRef && !paired.has(item.ref) && { counterpartRef }),
     ...(!matched && { matched }),
   };
 }
 
-function header(found: Found, record: RedactedRecord, view: View) {
-  if (view === "compact") return compact(found);
+function header(found: Found, record: RedactedRecord, view: View, paired: ReadonlySet<string>) {
+  if (view === "compact") return compact(found, paired);
   const { item, matched } = found;
   return { ...item, matched, ...(record.timestamp && { timestamp: record.timestamp }) };
 }
 
-export function present(found: Found, record: RedactedRecord, request: Browsing | Citing) {
+export function present(
+  found: Found,
+  record: RedactedRecord,
+  request: Browsing | Citing,
+  paired: ReadonlySet<string>,
+) {
   const { item, matched } = found;
   const search = matched && request.type === "browse" ? request.criteria.search : undefined;
   const contentOffset = matched && request.type === "cite" ? request.contentOffset : 0;
 
   return {
-    ...header(found, record, request.view),
+    ...header(found, record, request.view, paired),
     ...provenance(record),
     ...(search && searchRecord(search, record, item)),
     ...presentContent(record, request.view, contentOffset),

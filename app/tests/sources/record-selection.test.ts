@@ -161,6 +161,23 @@ test("a compact Record names its counterpart only when that isn't the Record bes
   ]);
 });
 
+test("on a compact page, halves of different calls side by side still name their counterparts", async () => {
+  const { failedPlan, issue } = calls;
+
+  const page = await read({
+    sourceIds: [calls.id],
+    positions: { from: 2, to: 3 },
+    view: "compact",
+  });
+
+  expect(page).toMatchObject({
+    records: [
+      { ref: failedPlan.action, counterpartRef: failedPlan.feedback },
+      { ref: issue.action, counterpartRef: issue.feedback },
+    ],
+  });
+});
+
 test("a compact page marks the Records added as context, not the matches", async () => {
   const page = await read({
     tool: "private_issue",

@@ -64,13 +64,14 @@ export const ReadFilter = Schema.Struct({
   ),
   offset: Schema.optionalKey(
     nonNegative.annotate({
-      description: "Where the page starts. Repeat with nextOffset until it is null.",
+      description:
+        "Where the page starts. Pages vary in length, so continue with nextOffset until it is null.",
     }),
   ),
   view: Schema.optionalKey(
     Schema.Literals(["overview", "compact", "full"]).annotate({
       description:
-        "overview shortens long content and is the default when browsing. compact is for reading many Records: up to 100 on a page, each with the start of its content and without sourceId, position and timestamp. It gives counterpartRef only when a call's other half isn't the next or previous Record, and matched only when false. full is the default with refs.",
+        "overview shortens long content and is the default when browsing. compact is for reading many Records: up to 100 on a page, each with the first 200 characters of its content and without sourceId, position and timestamp. A call's two halves give counterpartRef unless they sit side by side on the page, and matched appears only when false. full is the default with refs.",
     }),
   ),
   contentOffset: Schema.optionalKey(

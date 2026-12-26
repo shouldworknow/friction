@@ -34,6 +34,15 @@ test("a compact view keeps less of long content than an overview does", () => {
   });
 });
 
+test("a compact view shows the start of a long call as written, where an overview summarizes it", () => {
+  const payload = JSON.stringify({ query: "is:open ".repeat(30), page: 2 });
+
+  expect(presentContent(feedback(payload), "compact")).toEqual({
+    content: `${payload.slice(0, 199)}…`,
+    shortened: true,
+  });
+});
+
 test("full chunks preserve exact JSON and resume before a split surrogate pair", () => {
   const payload = `${'{"id":9007199254740993, "message":"'.padEnd(7999, "a")}🐝 done"}`;
   const record = feedback(payload);

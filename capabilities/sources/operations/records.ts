@@ -10,7 +10,7 @@ import { Effect, Match, Schema } from "effect";
 import { InvalidFilter, SourcesUnavailable, UnreadableRecord } from "../core/errors.ts";
 import { fillPage } from "../core/page.ts";
 import { canContinueAt } from "../core/record-content.ts";
-import { present } from "../core/record-page.ts";
+import { pairedOnPage, present, withoutPartedPair } from "../core/record-page.ts";
 import { searchRecord } from "../core/record-search.ts";
 import {
   type Browsing,
@@ -167,29 +167,43 @@ const presentPage = Effect.fn(function* (
   request: Browsing | Citing,
 ) {
   // A Record can hold megabytes. Loading a batch at a time lets a page of short ones be long.
+  const batchSize = 20;
+  const paired = pairedOnPage(entries);
   const page = [];
-  for (let start = 0; start < entries.length; start += 20) {
-    const batch = entries.slice(start, start + 20);
+  for (let start = 0; start < entries.length; start += batchSize) {
+    const batch = entries.slice(start, start + batchSize);
     const found = batch.filter((entry) => entry.type === "found").map(({ item }) => item);
     const contents = yield* load(workspaceId, found);
-    page.push(...(yield* Effect.forEach(batch, (entry) => presentEntry(entry, contents, request))));
+    page.push(
+      ...(yield* Effect.forEach(batch, (entry) => presentEntry(entry, contents, request, paired))),
+    );
 
     const [first, ...rest] = page;
     const fitting = first ? fillPage([first, ...rest], 16_000) : [];
-    if (fitting.length < page.length) return fitting;
+    if (fitting.length < page.length) return fitting.slice(0, cutLength(entries, fitting, request));
   }
   return page;
 });
+
+// Only a compact page leaves a pair without counterpartRef, so only it must keep pairs whole.
+const cutLength = (
+  entries: Selection["selected"],
+  fitting: readonly unknown[],
+  { view }: Browsing | Citing,
+) => (view === "compact" ? withoutPartedPair(entries, fitting.length) : fitting.length);
 
 const presentEntry = (
   entry: Selection["selected"][number],
   contents: Map<string, RedactedRecord>,
   request: Browsing | Citing,
+  paired: ReadonlySet<string>,
 ) =>
   Match.value(entry).pipe(
     Match.discriminatorsExhaustive("type")({
       found: (found) =>
-        Effect.map(contentOf(found.item, contents), (record) => present(found, record, request)),
+        Effect.map(contentOf(found.item, contents), (record) =>
+          present(found, record, request, paired),
+        ),
       unavailable: ({ ref }) => Effect.succeed({ ref, unavailable: true as const }),
     }),
   );

@@ -23,7 +23,7 @@ Use `list_sources` to see coverage by server or time, or start with `read_record
 - Use `context: "interaction"` to pair a call with its Feedback. Follow `counterpartRef` when calls overlap.
 - If a message reports a problem but search misses the call, reopen the message with `context: "turn"`. Neither half of the call may contain the search terms.
 - Check nearby turns for corrections, changed instructions or later Outcomes. To include turns without calls, use `sourceIds` and `turns` without a server or tool filter.
-- To read many Records, use `view: "compact"`. A page holds up to 100, each with the start of its content. It gives `counterpartRef` only when a call’s other half isn’t the next or previous Record.
+- To read many Records, use `view: "compact"`. A page holds up to 100, each with the first 200 characters of its content. A call’s two halves give `counterpartRef` unless they sit side by side on the page.
 - Follow `nextOffset` with the same filters and view when coverage matters. In `read_records`, `matchCount` counts direct Record matches. `total` includes context and unavailable citations. Neither counts attempts.
 
 ## Develop and check Findings
