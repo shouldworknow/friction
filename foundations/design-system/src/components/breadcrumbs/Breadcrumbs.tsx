@@ -41,7 +41,9 @@ const styles = breadcrumbs();
  * ## Avoid
  *
  * - Repeating the name in the page's content, which starts with what the page
- *   holds. A page that needs more than a name uses a `PageHeader` instead.
+ *   holds. A page with nothing above it that needs more than a name uses a
+ *   `PageHeader` instead. A page within another keeps its trail, and starts its
+ *   content with the sentence or filters it needs.
  * - Moving between the views of a workspace: use `Navigation`.
  * - Leading somewhere from within text: use a `Link`.
  *
