@@ -7,6 +7,7 @@ import { Button, type TriggerProps } from "../button/Button.tsx";
 import { useApple } from "../client.ts";
 import { Icon, type LucideIcon } from "../icon/Icon.tsx";
 import { useFollow } from "../link/Link.tsx";
+import { WithinLink } from "../link/within.ts";
 import type { Option } from "../option.ts";
 import { ariaKeyShortcuts } from "../shortcut/format.ts";
 import { Shortcut } from "../shortcut/Shortcut.tsx";
@@ -201,7 +202,9 @@ function LinkItem({ href, children, icon }: MenuLinkItemProps) {
   return (
     <BaseMenu.LinkItem href={href} onClick={follow} closeOnClick className={styles.item}>
       <Glyph icon={icon} />
-      <span className={styles.label}>{children}</span>
+      <span className={styles.label}>
+        <WithinLink value={true}>{children}</WithinLink>
+      </span>
     </BaseMenu.LinkItem>
   );
 }

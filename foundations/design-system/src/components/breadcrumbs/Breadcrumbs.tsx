@@ -35,8 +35,9 @@ const styles = breadcrumbs();
  *   alone.
  *
  * Once the page shows after following a link within the application, focus
- * its heading through its `ref`. When space runs out, the trail stays on one line: the current page
- * shortens first, down to a readable length, then the steps above it.
+ * its heading through its `ref`. When space runs out, the trail stays on one
+ * line: the current page shortens first, down to a readable length, then the
+ * steps above it.
  *
  * ## Avoid
  *
