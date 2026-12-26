@@ -10,13 +10,15 @@ export interface StandalonePageProps {
 }
 
 /**
- * A page outside the shell, before there's a workspace to show, such as one
+ * A page outside the shell, where there's no workspace to show, such as one
  * that creates the first: one narrow column in the middle.
  *
  * ## When to use
  *
  * - A single task that comes before the workspace, such as creating one. Start
  *   with a `Heading` at level 1 that names the page, since no header does.
+ * - An address that leads nowhere, or a page that failed to open, where the
+ *   workspace isn't known. Offer a way back.
  *
  * ## Avoid
  *
