@@ -26,6 +26,19 @@ Each [saved review](cases/) came from a separate Codex agent given a single anon
 
 The evaluator checks the packet ID, quoted Claim excerpts and cited Record IDs. The reviewer determines whether the candidate’s numbers agree with the observations and whether the Evidence warrants the conclusion.
 
+## Check many candidates
+
+A blind review reads the whole packet, so it costs too much to steer by. Two cheaper measures catch the problems these cases are known for. Use them to compare prompts across many candidates, then confirm a change with blind reviews.
+
+- **Citations.** `node evals/comparison/cli.ts project-count --citations "$dir"` prints the citation table without a review. The Runs column counts the Runs from which a Claim cites any Record. A Claim about every Run should show `5/5 + 5/5`.
+- **Checks.** `node evals/comparison/cli.ts project-count --checks "$dir"` prints a short prompt that holds the candidate's Claims and [what the Records establish](checks.ts) for the case, without the Records. Give it to a fresh reviewer and save the reply as `checks.json` beside `analysis.json`. Then `node evals/comparison/cli.ts project-count --verdicts "$candidates"` counts the verdicts across a directory of numbered candidates. It names the candidates that have no reply and the replies it rejected, such as one whose quote isn't in any Claim.
+
+`itemized` checks whether the candidate found six known risks. `project-count` checks for four known errors: crediting the count for searches chosen before it arrived, saying B.R3 kept all in-progress work, calling the handoffs' arithmetic correct throughout and saying that no handoff presents PLT-39 as promised.
+
+A small model is enough for the checks. On 140 candidates, Claude Haiku 5.5 with this prompt gave the same verdict as Claude Opus 5.6 judging each check on its own in 567 of 600 cases, for about $0.001 a candidate. A blind review cost about $1. Most disagreements were between `precise` and `silent`. Judged by Opus, the timing check agreed with blind reviews on 30 of 30 candidates, and the in-progress and arithmetic checks on 25 of 25.
+
+The checks find only what we already know to look for, so they can't replace a blind review. Give that to a strong model. On four candidates, Haiku as the blind reviewer softened one serious error and missed another.
+
 ## What the Records establish
 
 Run `vp test run evals/comparison` to check the reference observations and reviews. The [labels](cases/handoffs.json) transcribe proposed work from each PLAN in Run order, excluding alternatives and deferred issues. Each label is tied to the exact handoff by SHA-256. The checks compare it with the draft in AFTER, sum starting remaining estimates and match TURN Actions to STEP results by ID. Actions chosen together precede all their results.

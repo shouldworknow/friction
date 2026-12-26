@@ -1,0 +1,103 @@
+import type { DeveloperAuthorization } from "@friction/access";
+import { readWholeSources } from "@friction/sources";
+import type { SourceId, SourcesTooLarge } from "@friction/sources/core";
+import { Effect } from "effect";
+import type { AnalystName } from "../core/analysts.ts";
+import {
+  AnalysisRejected,
+  AnalystFailed,
+  AnalystOutdated,
+  AnalystStopped,
+  AnalystTimedOut,
+  AnalystUnavailable,
+  NothingToAnalyze,
+  TooMuchToAnalyze,
+} from "../core/errors.ts";
+import { sessionsAnalysis, type ImportedSession } from "../core/sessions.ts";
+import { SessionFailure } from "../integrations/analyst-process.ts";
+import { analysts } from "./analysts.ts";
+import { analyze, InvalidAnalysis } from "./analyze.ts";
+
+type Permission = DeveloperAuthorization<"sources.read">;
+type Chosen = readonly SourceId[] | undefined;
+
+// About twice the largest set of Records the analyst has been checked with. Each of its two
+// sessions has a time limit, so more than it can search would only fail later.
+const mostCharacters = 1_000_000;
+
+// A Workspace can hold thousands of Sources. The largest few decide which ones to leave out.
+const sizesShown = 10;
+
+function tooMuch({ sources }: SourcesTooLarge) {
+  return new TooMuchToAnalyze({
+    characters: sources.reduce((sum, source) => sum + source.characters, 0),
+    limit: mostCharacters,
+    sources: sources.length,
+    largest: sources.toSorted((a, b) => b.characters - a.characters).slice(0, sizesShown),
+  });
+}
+
+const chosenSessions = Effect.fn(function* (permission: Permission, sources: Chosen) {
+  const sessions = yield* readWholeSources(permission, sources, mostCharacters).pipe(
+    Effect.catchTag("SourcesTooLarge", (refusal) => Effect.fail(tooMuch(refusal))),
+  );
+  if (sessions.length === 0) return yield* Effect.fail(new NothingToAnalyze());
+  return sessions;
+});
+
+function extent(sessions: readonly ImportedSession[]) {
+  const records = sessions.reduce((count, session) => count + session.records.length, 0);
+  return { sources: sessions.length, records };
+}
+
+/** What an Analysis of these Sources would send to its analyst. Nothing is sent yet. */
+export const planSessionsAnalysis = Effect.fn(function* (permission: Permission, sources: Chosen) {
+  return extent(yield* chosenSessions(permission, sources));
+});
+
+const sessionFailures = {
+  missing: () => new AnalystUnavailable(),
+  outdated: () => new AnalystOutdated(),
+  timedOut: () => new AnalystTimedOut(),
+  stopped: () => new AnalystStopped(),
+  failed: (message: string) => new AnalystFailed({ message }),
+};
+
+type Refusal = AnalysisRejected | ReturnType<(typeof sessionFailures)[SessionFailure["reason"]]>;
+
+// Anything else is a fault in Friction, and its cause can quote the Records.
+function refused(error: Error): Effect.Effect<never, Refusal> {
+  if (error instanceof InvalidAnalysis) return Effect.fail(new AnalysisRejected());
+  if (!(error instanceof SessionFailure)) return Effect.die(error);
+  return Effect.fail(sessionFailures[error.reason](error.message));
+}
+
+type Request = {
+  readonly sources: Chosen;
+  readonly question: string | undefined;
+  readonly analyst: AnalystName;
+  /** Where the developer's coding agent keeps its sign-in, unless that is its default home. */
+  readonly agentHome: string | undefined;
+  /** Files of the caller's own that the analyst must not read. */
+  readonly hidden: readonly string[];
+};
+
+/**
+ * Sends the masked Records of imported sessions to the analyst under the developer's own
+ * account, and returns its checked Findings. Nothing is saved. Stops the analyst if interrupted.
+ */
+export const analyzeSessions = Effect.fn(function* (permission: Permission, request: Request) {
+  const sessions = yield* chosenSessions(permission, request.sources);
+  const input = sessionsAnalysis(sessions, request.question);
+  const analyst = analysts[request.analyst];
+  const { analysis } = yield* Effect.tryPromise({
+    try: (signal) =>
+      analyze(input, analyst, {
+        signIn: { home: request.agentHome },
+        hidden: request.hidden,
+        signal,
+      }),
+    catch: (error) => (error instanceof Error ? error : new Error("The analyst failed.")),
+  }).pipe(Effect.catch(refused));
+  return { ...extent(sessions), analyst: analyst.product, findings: analysis.findings };
+});

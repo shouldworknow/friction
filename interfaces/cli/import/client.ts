@@ -1,15 +1,24 @@
 import type { SessionRefused } from "@friction/ingestion/core";
-import { SourceType } from "@friction/sources/core";
+import type { SourceType } from "@friction/sources/core";
 import { resolve } from "node:path";
 import { Effect, Match, Schema } from "effect";
-import { agentHome, unresolvedHome } from "../agent-home.ts";
+import { agentHome, chooseAgent, unresolvedHome } from "../agent-home.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
-import { ImportFailure, importPath, Summary, Page, Saved, type ImportRequest } from "./contract.ts";
+import {
+  ImportFailure,
+  importPath,
+  Summary,
+  Page,
+  Saved,
+  Sessions,
+  type ImportRequest,
+} from "./contract.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
 import { fields, inline, lines, type Output, sections, text } from "../output.ts";
 import { sessionLabels } from "../session-labels.ts";
 import { recordScreens } from "../record-display.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
+import { noMore, readArguments, type Usage } from "../usage.ts";
 import { workspaceArgs, workspaceSelection, workspaceFailures } from "../workspaces/client.ts";
 
 export function sendImport(
@@ -37,16 +46,25 @@ export function sendImport(
 
 function requestImport(settings: CliSettings, request: ImportRequest, unavailable?: string) {
   // Reading and scanning a large session can take longer than a local API query.
-  const scansSession = request.action === "preview" || request.action === "confirm";
+  const scansSession = ["preview", "confirm", "sessions"].includes(request.action);
   const timeoutMs = scansSession ? 120_000 : 10_000;
   return sendImport(settings, request, { timeoutMs, unavailable });
 }
 
+export const importUsage: Usage = [
+  [
+    "import <codex|claude> <session-id|path> [--workspace <name>]",
+    "Review and save masked Records",
+  ],
+  ["import <codex|claude> [--workspace <name>]", "Choose from the latest sessions started here"],
+];
+
 function parse(args: readonly string[]) {
   const { positionals, name } = workspaceArgs(args);
-  const [command, kind, target] = positionals;
-  if (command !== "import" || !target || positionals.length !== 3) throw new Error();
-  return { name, type: Schema.decodeUnknownSync(SourceType)(kind), target };
+  const [, agent, target, ...extra] = positionals;
+  const type = chooseAgent("import", agent);
+  noMore("import", extra, true);
+  return { name, type, target };
 }
 
 // The server may have started with a different agent home, so send this terminal's.
@@ -58,6 +76,71 @@ function selectTranscript(type: SourceType, cwd: string, target: string) {
     catch: () => unresolvedHome(type),
   });
 }
+
+type Found = typeof Sessions.Type;
+
+function sessionRows({ sessions }: Found) {
+  const turns = sessions.map(
+    ({ completedTurns: count }) => `${count} ${count === 1 ? "turn" : "turns"}`,
+  );
+  const width = Math.max(...turns.map((count) => count.length));
+  return sessions.map(({ changedAt, request }, index) => {
+    const number = String(index + 1).padStart(String(sessions.length).length);
+    const changed = `${changedAt.slice(0, 16)}Z`;
+    return text`  ${number}  ${changed}  ${(turns[index] ?? "").padEnd(width)}  ${request ?? "No request"}`;
+  });
+}
+
+function leftOut({ leftOut: count }: Found) {
+  if (!count) return undefined;
+  const others = count === 1 ? "1 other session has" : `${count} other sessions have`;
+  return text`${others} nothing to import yet or can't be read.`;
+}
+
+function noneToChoose(type: SourceType, cwd: string, home: string, { leftOut: count }: Found) {
+  const sessions = `${sessionLabels[type]}s that started in`;
+  if (!count)
+    return text`No ${sessions} ${cwd} were found in ${home}. Run import where the agent ran, or give a session ID or path.`;
+  const latest =
+    count === 1
+      ? text`The latest ${sessionLabels[type]} that started in ${cwd} has`
+      : text`The latest ${count} ${sessions} ${cwd} have`;
+  return text`${latest} nothing to import yet or can't be read. Give a session ID or path to import an older one or to see why.`;
+}
+
+const chooseSession = Effect.fn(function* (
+  settings: CliSettings,
+  ask: Ask,
+  type: SourceType,
+  selection: Effect.Success<ReturnType<typeof workspaceSelection>>,
+  cwd: string,
+) {
+  const home = yield* Effect.try({ try: () => agentHome(type), catch: () => unresolvedHome(type) });
+  const request: ImportRequest = {
+    action: "sessions",
+    type,
+    selection,
+    agentHome: home,
+    directory: cwd,
+  };
+  const found = yield* readResponse(Sessions, yield* requestImport(settings, request));
+  const { sessions, workspace, older } = found;
+  if (!sessions.length) return yield* Effect.fail(noneToChoose(type, cwd, home, found));
+
+  const answer = yield* ask(
+    sections([
+      text`${sessionLabels[type]}s started in ${cwd}, latest first`,
+      lines([
+        ...sessionRows(found),
+        leftOut(found),
+        older && text`For an older session, give its session ID or path.`,
+      ]),
+      text`Type a number to review that session for Workspace ${workspace} · [Enter] cancel\n`,
+    ]),
+  );
+  const chosen = /^[1-9]\d*$/.test(answer.trim()) ? sessions[Number(answer.trim()) - 1] : undefined;
+  return chosen && { path: chosen.path };
+});
 
 type Preview = typeof Summary.Type;
 
@@ -219,26 +302,7 @@ const review = Effect.fn(function* (
   return step;
 });
 
-export const importCommand = Effect.fn(function* (
-  settings: CliSettings,
-  cwd: string,
-  args: readonly string[],
-  usage: string,
-  ask?: Ask,
-) {
-  const { name, type, target } = yield* Effect.try({
-    try: () => parse(args),
-    catch: () => usage,
-  });
-  if (!ask && !interactiveTerminal())
-    return yield* Effect.fail(
-      "Import requires an interactive terminal. Repeat the original command there with the same Workspace selection, without pipes or redirection.",
-    );
-  const selection = yield* workspaceSelection(cwd, name);
-  const transcript = yield* selectTranscript(type, cwd, target);
-  const request: ImportRequest = { action: "preview", type, selection, transcript };
-  const data = yield* requestImport(settings, request);
-  const summary = yield* readResponse(Summary, data);
+const reviewAndSave = Effect.fn(function* (settings: CliSettings, ask: Ask, summary: Preview) {
   const { previewId, sourceId, workspace } = summary;
   if (summary.outcome === "duplicate")
     return lines([
@@ -247,9 +311,31 @@ export const importCommand = Effect.fn(function* (
     ]);
   if (summary.outcome === "conflict") return yield* Effect.fail(conflict(summary, settings));
   if (!previewId) return yield* Effect.fail("Could not open the import preview.");
-  const step = yield* review(settings, ask ?? terminal, summary, previewId).pipe(
+  const step = yield* review(settings, ask, summary, previewId).pipe(
     Effect.onError(() => Effect.ignore(requestImport(settings, { action: "cancel", previewId }))),
   );
   if (step === "cancel") return text`Cancelled. No Records saved.`;
   return yield* confirm(settings, previewId, workspace);
+});
+
+export const importCommand = Effect.fn(function* (
+  settings: CliSettings,
+  cwd: string,
+  args: readonly string[],
+  ask?: Ask,
+) {
+  const { name, type, target } = yield* readArguments(importUsage, () => parse(args));
+  if (!ask && !interactiveTerminal())
+    return yield* Effect.fail(
+      "Import requires an interactive terminal. Repeat the original command there with the same Workspace selection, without pipes or redirection.",
+    );
+  const selection = yield* workspaceSelection(cwd, name);
+  const transcript =
+    target === undefined
+      ? yield* chooseSession(settings, ask ?? terminal, type, selection, cwd)
+      : yield* selectTranscript(type, cwd, target);
+  if (!transcript) return text`Cancelled. No Records saved.`;
+  const request: ImportRequest = { action: "preview", type, selection, transcript };
+  const data = yield* requestImport(settings, request);
+  return yield* reviewAndSave(settings, ask ?? terminal, yield* readResponse(Summary, data));
 });

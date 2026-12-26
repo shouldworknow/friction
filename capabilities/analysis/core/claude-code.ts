@@ -12,7 +12,7 @@ export const isolatedSession = [
   "--verbose",
 ];
 
-type Confinement = { readonly unreadable: string; readonly unwritable: string };
+type Confinement = { readonly unreadable: readonly string[]; readonly unwritable: string };
 
 // Every command may run because the sandbox confines it. Without one, Claude Code refuses to start.
 export function sandboxedShell({ unreadable, unwritable }: Confinement) {
@@ -20,7 +20,7 @@ export function sandboxedShell({ unreadable, unwritable }: Confinement) {
     enabled: true,
     failIfUnavailable: true,
     allowUnsandboxedCommands: false,
-    filesystem: { denyRead: [unreadable], denyWrite: [unwritable] },
+    filesystem: { denyRead: unreadable, denyWrite: [unwritable] },
   };
   return ["--settings", JSON.stringify({ sandbox }), "--allowed-tools", "Bash"];
 }

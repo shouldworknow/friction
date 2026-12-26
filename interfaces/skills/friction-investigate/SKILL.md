@@ -23,6 +23,7 @@ Use `list_sources` to see coverage by server or time, or start with `read_record
 - Use `context: "interaction"` to pair a call with its Feedback. Follow `counterpartRef` when calls overlap.
 - If a message reports a problem but search misses the call, reopen the message with `context: "turn"`. Neither half of the call may contain the search terms.
 - Check nearby turns for corrections, changed instructions or later Outcomes. To include turns without calls, use `sourceIds` and `turns` without a server or tool filter.
+- To read many Records, use `view: "compact"`. A page holds up to 100, each with the first 200 characters of its content. A call’s two halves give `counterpartRef` unless they sit side by side on the page.
 - Follow `nextOffset` with the same filters and view when coverage matters. In `read_records`, `matchCount` counts direct Record matches. `total` includes context and unavailable citations. Neither counts attempts.
 
 ## Develop and check Findings
@@ -33,7 +34,7 @@ Compare cases for differences that matter to the Goal, including what each agent
 
 Before suggesting that Feedback influenced a decision, check that the Actor received it before deciding. When calls overlap, the Actor may have chosen the next Action while still waiting for a response.
 
-Verify consequential details hidden by an overview. Pass the enclosing Record’s `ref` to `read_records` in `refs`, without search filters. Exact lookups default to the full view. References inside a recorded response belong to that earlier interaction. For one reference, pass a hit’s `contentOffset` to jump to it or `nextContentOffset` as `contentOffset` to continue.
+Verify consequential details hidden by an overview or a compact page. Pass the enclosing Record’s `ref` to `read_records` in `refs`, without search filters. Exact lookups default to the full view. References inside a recorded response belong to that earlier interaction. For one reference, pass a hit’s `contentOffset` to jump to it or `nextContentOffset` as `contentOffset` to continue.
 
 Before claiming “all”, “only”, a frequency or an omission, check the complete relevant Records for every case in scope. Otherwise narrow the Claim. For counts, say what you counted and give enough references or repeatable filters to verify both the count and the population examined. Missing matches, unavailable references, omitted turns, redactions or import truncation can leave the question open.
 

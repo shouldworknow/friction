@@ -1,6 +1,7 @@
 import { existsSync, mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Schema } from "effect";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { analyze, analysts, findingsRequest } from "../index.ts";
 import { answered, installClaude } from "../testing.ts";
@@ -16,14 +17,18 @@ const input = {
 const analysis = {
   findings: [{ title: "Scope", claims: [{ statement: "It saved.", evidence: ["reply"] }] }],
 };
-async function invokeClaude() {
+type Control = Parameters<typeof analyze>[2];
+
+async function invokeClaude(control?: Control) {
   using claude = installClaude({ events: [answered(analysis)] });
-  await analyze(input, analysts.claude);
+  await analyze(input, analysts.claude, control);
   const invoked = claude.invocation();
+  const verification = claude.verification();
   const option = (name: string) => invoked.args[invoked.args.indexOf(name) + 1] ?? "";
   return {
     ...invoked,
     option,
+    verification,
     workspaceExists: existsSync(invoked.cwd),
     temporaryExists: existsSync(invoked.temporary),
   };
@@ -35,6 +40,14 @@ test("Claude Code works in a directory that holds only the Records", async () =>
   expect(files).toEqual(["records.json"]);
   expect(records).toEqual(input.records);
   expect(prompt).toContain(input.goal);
+});
+
+test("the session that checks the draft reads it beside the Records", async () => {
+  const { verification } = await invokeClaude();
+
+  expect(verification.files).toEqual(["draft.json", "records.json"]);
+  expect(verification.draft).toEqual(analysis);
+  expect(verification.records).toEqual(input.records);
 });
 
 test("Claude Code must answer in the form the Analysis requires", async () => {
@@ -57,12 +70,46 @@ test("Claude Code's shell can run any command because a sandbox keeps the direct
   });
 });
 
+const Settings = Schema.Struct({
+  sandbox: Schema.Struct({
+    filesystem: Schema.Struct({ denyRead: Schema.Array(Schema.String) }),
+  }),
+});
+
+/** The paths a Claude Code session was started unable to read. */
+const hiddenFromClaude = (settings: string) =>
+  Schema.decodeUnknownSync(Schema.fromJsonString(Settings))(settings).sandbox.filesystem.denyRead;
+
 test("Claude Code can't read this repository, which holds earlier Analyses", async () => {
   const { option } = await invokeClaude();
 
-  expect(JSON.parse(option("--settings"))).toMatchObject({
-    sandbox: { filesystem: { denyRead: [join(import.meta.dirname, "../../..")] } },
-  });
+  expect(hiddenFromClaude(option("--settings"))).toContain(join(import.meta.dirname, "../../.."));
+});
+
+// Records are masked on import. The transcripts they came from are not.
+test("Claude Code can't read where either coding agent keeps sessions and sign-ins", async () => {
+  vi.stubEnv("HOME", "/home/dev");
+  vi.stubEnv("CODEX_HOME", "/elsewhere/codex");
+  vi.stubEnv("CLAUDE_CONFIG_DIR", "/elsewhere/claude");
+
+  const { option } = await invokeClaude({ signIn: { home: "/home/of/the/terminal" } });
+
+  expect(hiddenFromClaude(option("--settings"))).toEqual(
+    expect.arrayContaining([
+      "/home/dev/.codex",
+      "/home/dev/.claude",
+      "/home/dev/.claude.json",
+      "/elsewhere/codex",
+      "/elsewhere/claude",
+      "/home/of/the/terminal",
+    ]),
+  );
+});
+
+test("Claude Code can't read what the caller keeps private", async () => {
+  const { option } = await invokeClaude({ hidden: ["/srv/friction-data"] });
+
+  expect(hiddenFromClaude(option("--settings"))).toContain("/srv/friction-data");
 });
 
 test("each Analysis is a fresh session without the developer's Claude Code settings", async () => {
@@ -99,8 +146,8 @@ test("the answer is validated like any Analysis and returned with the session's 
 
   expect(validated).toEqual(analysis);
   expect(origin).toBe("Claude Code");
-  expect(trace.events).toEqual([answered(analysis)]);
-  expect(trace.prompt).toBe(claude.invocation().prompt);
+  expect(trace.draft.events).toEqual([answered(analysis)]);
+  expect(trace.draft.prompt).toBe(claude.invocation().prompt);
 });
 
 test("explains how to resolve a missing executable", async () => {

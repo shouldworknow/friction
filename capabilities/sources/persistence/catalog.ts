@@ -16,6 +16,15 @@ export function summaries(workspaceId: AuthorizedWorkspaceId) {
     .groupBy("id");
 }
 
+// A sum is a bigint, which arrives as text.
+const characters = sql<string>`sum(length(record::text))`.as("characters");
+
+/** How much each of these Sources holds, or every Source, measured as the text of its Records. */
+export function volumes(workspaceId: AuthorizedWorkspaceId, ids?: readonly SourceId[]) {
+  const sizes = summaries(workspaceId).select(characters).orderBy("id");
+  return query(ids ? sizes.where("id", "in", ids) : sizes);
+}
+
 // Session timestamps are normalized to UTC ISO strings on import. Aggregate only
 // the discovery metadata here, keeping conversation bodies out of the catalog.
 function catalogQuery(workspaceId: AuthorizedWorkspaceId) {
@@ -28,7 +37,7 @@ function catalogQuery(workspaceId: AuthorizedWorkspaceId) {
 }
 
 export function loadCatalog(workspaceId: AuthorizedWorkspaceId, id?: SourceId) {
-  const catalog = catalogQuery(workspaceId);
+  const catalog = catalogQuery(workspaceId).select(characters);
   if (id !== undefined) return query(catalog.where("id", "=", id));
   return query(catalog.orderBy(sql`max(record->>'timestamp') desc nulls last`).orderBy("id"));
 }
@@ -82,6 +91,20 @@ function matchingSources(workspaceId: AuthorizedWorkspaceId, filter: Listing) {
   if (filter.to !== undefined)
     catalog = catalog.having(sql<boolean>`min(record->>'timestamp') <= ${filter.to}`);
   return catalog;
+}
+
+/** Every MCP server that a Source of the Workspace called, in the order a Source lists its own. */
+export function recordedServers(workspaceId: AuthorizedWorkspaceId) {
+  return query(
+    db
+      .selectFrom("workspace_sources")
+      .innerJoin("source_records", "source_id", "id")
+      .where("workspace_id", "=", workspaceId)
+      .where(sql<boolean>`record->>'kind' = 'action'`)
+      .select(sql<string>`record->>'server'`.as("server"))
+      .distinct()
+      .orderBy("server"),
+  );
 }
 
 // Count and page the same snapshot, including when the offset is past the end.

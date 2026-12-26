@@ -4,13 +4,17 @@ Use [`openSessionImports`](index.ts) within a runtime scope. The integration tes
 
 A developer selects one regular file by absolute path or a full session UUID. Ingestion looks for a UUID in the terminal’s agent directory, even if the server uses another. No background collection runs. If several files match a UUID, select the intended one by path. Files must be uncompressed UTF-8 JSONL.
 
+With neither, `import` offers the ten latest sessions that the agent started in the terminal’s directory or below it. Each shows when its file last changed, how many turns it completed and the start of its first request. Sessions with nothing to import yet are counted and left out. Ingestion stops after reading 30 sessions from that directory, so select an older one by UUID or path.
+
+Those requests are masked without the rest of their sessions. A credential that Friction recognizes only from a later Record can still appear in the list, which goes to the developer’s terminal and isn’t saved.
+
 The importer reads completed turns. It keeps user requests, visible agent messages and MCP Actions with their Feedback. It excludes private reasoning and separate shell and file operations. Visible messages may still describe those operations. An interrupted turn between completed turns leaves an omission Record. An unfinished tail waits for a later import. Turn numbers refer to the original session.
 
 To support another coding agent, add a [`SessionFormat`](operations/session/index.ts). It finds and reads the agent’s files. Masking, omissions and review are shared.
 
 ## Codex
 
-For a UUID, Ingestion looks for one matching rollout under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`) and checks the session header before projecting Records. A revert can leave several files for the same conversation.
+For a UUID, Ingestion looks for one matching rollout under `$CODEX_HOME/sessions` (by default `~/.codex/sessions`) and checks the session header before projecting Records. A revert can leave several files for the same conversation. The header’s `cwd` says where a session started.
 
 The file needs a `session_meta` header and Codex’s paginated history format (`item_completed` events). Legacy message streams and compressed `.jsonl.zst` files are unsupported. Compressed files still count when checking for ambiguous selections.
 
@@ -18,7 +22,7 @@ Standalone context compaction contributes no conversation Records. If Codex repl
 
 ## Claude Code
 
-For a UUID, Ingestion looks for `projects/*/<session-id>.jsonl` under `$CLAUDE_CONFIG_DIR` (by default `~/.claude`). Claude Code [doesn’t keep this format stable](https://code.claude.com/docs/en/sessions). The importer was checked against sessions from version 2.1.358.
+For a UUID, Ingestion looks for `projects/*/<session-id>.jsonl` under `$CLAUDE_CONFIG_DIR` (by default `~/.claude`). The first entry with a `cwd` says where a session started. Claude Code [doesn’t keep this format stable](https://code.claude.com/docs/en/sessions). The importer was checked against sessions from version 2.1.358.
 
 - **Turns.** The file doesn’t mark where turns end. A turn is complete once the agent answers and every MCP call has a result. Work that continues after an answer, such as after a hook, counts as a new turn.
 - **Rewinds.** Claude Code keeps rewound turns in the same file, and so does the importer. Their Actions did happen, but the agent no longer remembered them.

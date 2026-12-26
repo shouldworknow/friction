@@ -33,6 +33,8 @@ const source = Schema.Struct({
   endedAt: Schema.NullOr(Schema.String),
   servers: Schema.Array(Schema.String),
   recordCount: positive,
+  /** The text of its Records, counted in characters. An Analysis takes a limited number. */
+  characters: positive,
 });
 export const Catalog = Schema.Struct({ workspace: Schema.String, sources: Schema.Array(source) });
 export const Details = Schema.Struct({ workspace: Schema.String, source });

@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Effect } from "effect";
 import { requestSources } from "@friction/cli/testing";
-import { connect, runtime } from "./mcp.ts";
+import { connect, refusalText, runtime } from "./mcp.ts";
 import { grant, preview, save } from "./sessions.ts";
 
 export async function openWorkspace() {
@@ -21,7 +21,7 @@ export async function openWorkspace() {
   async function refusalFrom(name: string, args: Record<string, unknown>) {
     const { isError, content } = await callTool(name, args);
     if (isError !== true) throw new Error(`Expected ${name} to be refused.`);
-    return JSON.stringify(content);
+    return refusalText(content);
   }
 
   const path = join(data.path, "session.jsonl");

@@ -29,6 +29,8 @@ function summarizeCondition(
     count((row) => row[dimension] === "strong");
   const total = (measure: (row: Row) => number) => rows.reduce((sum, row) => sum + measure(row), 0);
   const mean = (measure: (row: Row) => number) => total(measure) / rows.length;
+  const inspected = rows.flatMap((row) => ("tools" in row ? row : []));
+  const { tools, ...tokens } = effort(inspected, condition);
 
   return {
     condition,
@@ -43,10 +45,23 @@ function summarizeCondition(
     ...checklistTotals(rows),
     uncited: count((row) => row.valid === 0),
     unknown: count((row) => row.unknown.length > 0),
-    tools: total((row) => row.tools),
+    tools,
     meanSeconds: Math.round(mean((row) => row.elapsedMs) / 100) / 10,
-    meanInput: Math.round(mean((row) => row.input_tokens)),
-    meanOutput: Math.round(mean((row) => row.output_tokens)),
+    ...tokens,
+  };
+}
+
+type Inspected = Extract<Row, { tools: number }>;
+
+// Blank for the analyze condition, whose tool calls and tokens the evaluation cannot see.
+function effort(rows: readonly Inspected[], condition: Condition) {
+  if (condition === "analyze") return { tools: "", meanInput: "", meanOutput: "" };
+  const total = (measure: (row: Inspected) => number) =>
+    rows.reduce((sum, row) => sum + measure(row), 0);
+  return {
+    tools: total((row) => row.tools),
+    meanInput: Math.round(total((row) => row.input_tokens) / rows.length),
+    meanOutput: Math.round(total((row) => row.output_tokens) / rows.length),
   };
 }
 

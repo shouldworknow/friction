@@ -1,15 +1,28 @@
-import { readingWorkspace, requireRead, type ReadAuthorization } from "@friction/access";
+import {
+  type DeveloperAuthorization,
+  readingWorkspace,
+  requireDeveloper,
+  requireRead,
+  type ReadAuthorization,
+} from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect, Match, Schema } from "effect";
 import { InvalidFilter, SourcesUnavailable, UnreadableRecord } from "../core/errors.ts";
 import { fillPage } from "../core/page.ts";
 import { canContinueAt } from "../core/record-content.ts";
-import { present } from "../core/record-page.ts";
+import { pairedOnPage, present, withoutPartedPair } from "../core/record-page.ts";
 import { searchRecord } from "../core/record-search.ts";
-import { type Browsing, type Citing, parseRequest, type ReadFilter } from "../core/read-request.ts";
+import {
+  type Browsing,
+  type Citing,
+  type Criteria,
+  parseRequest,
+  type ReadFilter,
+} from "../core/read-request.ts";
 import {
   inCitedOrder,
   indexRecords,
+  knownNames,
   type Located,
   matches,
   type Selection,
@@ -27,17 +40,43 @@ export const readRecords = Effect.fn(function* (
     Effect.mapError((advice) => new InvalidFilter({ advice })),
   );
 
-  return yield* readingWorkspace(workspaceId, readPage(workspaceId, request));
+  return yield* readingWorkspace(
+    workspaceId,
+    Effect.flatMap(select(workspaceId, request), (selection) =>
+      readPage(workspaceId, request, selection),
+    ),
+  );
+});
+
+/** A developer's search of a Workspace. Without ranges or citations, no filter is invalid. */
+export const findRecords = Effect.fn(function* (
+  permission: DeveloperAuthorization<"sources.read">,
+  criteria: Omit<Criteria, "turns" | "positions">,
+  offset: number,
+) {
+  const workspaceId = yield* requireDeveloper(permission, "sources.read");
+  const request = { type: "browse", criteria, context: "none", view: "overview", offset } as const;
+
+  return yield* readingWorkspace(
+    workspaceId,
+    Effect.flatMap(browse(workspaceId, request), (selection) =>
+      readPage(workspaceId, request, selection),
+    ),
+  );
 });
 
 const readPage = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   request: Browsing | Citing,
+  { selected, matchCount, ...known }: Selection,
 ) {
-  const { selected, matchCount } = yield* select(workspaceId, request);
-
-  const { offset } = request;
-  const records = yield* presentPage(workspaceId, selected.slice(offset, offset + 20), request);
+  const { offset, view } = request;
+  const longest = view === "compact" ? 100 : 20;
+  const records = yield* presentPage(
+    workspaceId,
+    selected.slice(offset, offset + longest),
+    request,
+  );
 
   const next = offset + records.length;
   return {
@@ -45,6 +84,7 @@ const readPage = Effect.fn(function* (
     total: selected.length,
     matchCount,
     nextOffset: next < selected.length ? next : null,
+    ...known,
   };
 });
 
@@ -70,7 +110,7 @@ const browse = Effect.fn(function* (
 
   const candidates = available.filter((item) => matches(item, criteria));
   const matching = search ? yield* searchContent(workspaceId, candidates, search) : candidates;
-  return withContext(available, matching, context);
+  return { ...withContext(available, matching, context), ...knownNames(available, criteria) };
 });
 
 const openCitations = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, request: Citing) {
@@ -126,24 +166,44 @@ const presentPage = Effect.fn(function* (
   entries: Selection["selected"],
   request: Browsing | Citing,
 ) {
-  const found = entries.filter((entry) => entry.type === "found").map(({ item }) => item);
-  const contents = yield* load(workspaceId, found);
+  // A Record can hold megabytes. Loading a batch at a time lets a page of short ones be long.
+  const batchSize = 20;
+  const paired = pairedOnPage(entries);
+  const page = [];
+  for (let start = 0; start < entries.length; start += batchSize) {
+    const batch = entries.slice(start, start + batchSize);
+    const found = batch.filter((entry) => entry.type === "found").map(({ item }) => item);
+    const contents = yield* load(workspaceId, found);
+    page.push(
+      ...(yield* Effect.forEach(batch, (entry) => presentEntry(entry, contents, request, paired))),
+    );
 
-  const [first, ...rest] = yield* Effect.forEach(entries, (entry) =>
-    presentEntry(entry, contents, request),
-  );
-  return first ? fillPage([first, ...rest], 16_000) : [];
+    const [first, ...rest] = page;
+    const fitting = first ? fillPage([first, ...rest], 16_000) : [];
+    if (fitting.length < page.length) return fitting.slice(0, cutLength(entries, fitting, request));
+  }
+  return page;
 });
+
+// Only a compact page leaves a pair without counterpartRef, so only it must keep pairs whole.
+const cutLength = (
+  entries: Selection["selected"],
+  fitting: readonly unknown[],
+  { view }: Browsing | Citing,
+) => (view === "compact" ? withoutPartedPair(entries, fitting.length) : fitting.length);
 
 const presentEntry = (
   entry: Selection["selected"][number],
   contents: Map<string, RedactedRecord>,
   request: Browsing | Citing,
+  paired: ReadonlySet<string>,
 ) =>
   Match.value(entry).pipe(
     Match.discriminatorsExhaustive("type")({
       found: (found) =>
-        Effect.map(contentOf(found.item, contents), (record) => present(found, record, request)),
+        Effect.map(contentOf(found.item, contents), (record) =>
+          present(found, record, request, paired),
+        ),
       unavailable: ({ ref }) => Effect.succeed({ ref, unavailable: true as const }),
     }),
   );

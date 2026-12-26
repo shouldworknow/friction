@@ -1,19 +1,31 @@
-import { mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Schema } from "effect";
-import { runAnalystProcess } from "./analyst-process.ts";
+import { oldestCodex } from "../core/analysts.ts";
+import {
+  runAnalystProcess,
+  SessionFailure,
+  sessionHome,
+  writeFiles,
+  type Files,
+  type SessionControl,
+} from "./analyst-process.ts";
+import { unreadable } from "./unreadable.ts";
 
 const schemaFile = "analysis.schema.json";
 const resultFile = "analysis.json";
 
+// Codex's everyday model, the counterpart of the one Claude Code analyzes with.
+const model = "gpt-6.2-sol";
+
 const args = [
   "exec",
+  "--model",
+  model,
   "--ephemeral",
   "--ignore-user-config",
   "--skip-git-repo-check",
-  "--sandbox",
-  "read-only",
   "--output-schema",
   schemaFile,
   "--output-last-message",
@@ -24,9 +36,51 @@ const args = [
 
 const codex = { command: "codex", name: "Codex", product: "Codex CLI" };
 
-function invokeCodex(cwd: string, prompt: string) {
+const profile = "friction_analyst";
+
+/**
+ * A read-only session that also can't read the hidden paths. `--sandbox` must stay out: Codex
+ * lets that flag replace the profile without saying so.
+ */
+function confined(hidden: readonly string[]) {
+  const denied = hidden.map((path) => `${JSON.stringify(path)}="deny"`).join(",");
+  return [
+    "-c",
+    `default_permissions="${profile}"`,
+    "-c",
+    `permissions.${profile}={extends=":read-only",filesystem={${denied}}}`,
+  ];
+}
+
+const oldest = oldestCodex.split(".").map(Number);
+
+// Only Codex's own line counts. A prerelease comes before the release it names.
+function recentEnough(reported: string) {
+  const found = /^codex-cli (\d+)\.(\d+)\.(\d+)(-\S+)?$/m.exec(reported);
+  if (!found) return false;
+  const [, major, minor, patch, prerelease] = found;
+  const ahead = [major, minor, patch]
+    .map((part, index) => Number(part) - (oldest[index] ?? 0))
+    .find((difference) => difference !== 0);
+  return ahead === undefined ? prerelease === undefined : ahead > 0;
+}
+
+async function invokeCodex(cwd: string, prompt: string, control: SessionControl) {
   const { HOME, PATH, CODEX_HOME } = process.env;
-  return runAnalystProcess(codex, { args, cwd, env: { HOME, PATH, CODEX_HOME }, prompt });
+  const env = { HOME, PATH, CODEX_HOME: sessionHome(control, CODEX_HOME) };
+  const { signal } = control;
+  const version = await runAnalystProcess(codex, {
+    args: ["--version"],
+    cwd,
+    env,
+    prompt: "",
+    signal,
+  });
+  if (!recentEnough(version))
+    throw new SessionFailure(`Codex analysis needs Codex CLI ${oldestCodex} or newer`, "outdated");
+
+  const session = [...args.slice(0, -1), ...confined(unreadable(control, "codex")), "-"];
+  return runAnalystProcess(codex, { args: session, cwd, env, prompt, signal });
 }
 
 const completed = Schema.is(Schema.Struct({ type: Schema.Literal("turn.completed") }));
@@ -43,15 +97,19 @@ function readOutput(stdout: string, cwd: string) {
     return { events, candidate };
   } catch {
     // Parsing errors can include model output or private diagnostic text.
-    throw new Error("Codex analysis failed (invalid output)");
+    throw new SessionFailure("Codex analysis failed (invalid output)");
   }
 }
 
-export async function runCodex(prompt: string, records: Schema.JsonObject, schema: object) {
+export async function runCodex(
+  prompt: string,
+  files: Files,
+  schema: object,
+  control: SessionControl = {},
+) {
   using workspace = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-"));
-  writeFileSync(join(workspace.path, "records.json"), JSON.stringify(records, null, 2));
-  writeFileSync(join(workspace.path, schemaFile), JSON.stringify(schema));
+  writeFiles(workspace.path, { ...files, [schemaFile]: schema });
 
-  const stdout = await invokeCodex(workspace.path, prompt);
+  const stdout = await invokeCodex(workspace.path, prompt, control);
   return readOutput(stdout, workspace.path);
 }

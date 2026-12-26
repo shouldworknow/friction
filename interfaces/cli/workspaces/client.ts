@@ -3,10 +3,11 @@ import type {
   WorkspaceNameTaken,
   WorkspaceUnknown,
 } from "@friction/workspaces/core";
-import { Effect, Match, Schema } from "effect";
+import { Effect, Match } from "effect";
 import { cliCommand, parseOptions, type CliSettings } from "../commands.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import { lines, text } from "../output.ts";
+import { chooseAction, noMore, readArguments, required, UsageError, type Usage } from "../usage.ts";
 import {
   Workspace,
   WorkspaceFailure,
@@ -16,14 +17,14 @@ import {
 } from "./contract.ts";
 import { identifyProject } from "./project.ts";
 
-const workspace = Schema.Literal("workspace");
-const parseCommand = Schema.decodeUnknownSync(
-  Schema.Union([
-    Schema.Tuple([Schema.Literal("init")]),
-    Schema.Tuple([workspace, Schema.Literals(["list", "current"])]),
-    Schema.Tuple([workspace, Schema.Literals(["create", "link"]), Schema.NonEmptyString]),
-  ]),
-);
+export const workspaceUsage: Usage = [
+  ["init", "Initialize the current project's Workspace"],
+  ["workspace current [--workspace <name>]", "Show the selected Workspace"],
+  ["workspace create <name>", "Create an unlinked Workspace"],
+  ["workspace list", "List local Workspaces"],
+  ["workspace link <name>", "Set this project's default Workspace"],
+];
+const actions = ["list", "current", "create", "link"] as const;
 
 export function workspaceArgs(args: readonly string[]) {
   const { positionals, values } = parseOptions(args, { workspace: { type: "string" } });
@@ -41,24 +42,30 @@ export function workspaceSelection(cwd: string, name: string | undefined) {
 }
 
 function parse(args: readonly string[]) {
-  const { positionals, name } = workspaceArgs(args);
-  const command = parseCommand(positionals);
-  if (name && command[1] !== "current")
-    throw new Error("Only workspace current accepts an override.");
-  return { command, override: name };
+  const { positionals, name: override } = workspaceArgs(args);
+  const [first, given, name, ...extra] = positionals;
+  const action = first === "init" ? first : chooseAction("workspace", given, actions);
+  const command = action === "init" ? action : `workspace ${action}`;
+  // Only a lookup can name another Workspace. The rest act on this project or the whole list.
+  if (override !== undefined && action !== "current")
+    throw new UsageError(`${command} doesn't accept --workspace.`);
+
+  if (action === "create" || action === "link") {
+    noMore(command, extra, true);
+    return { action, name: required(command, name, "a name") };
+  }
+  noMore(command, positionals.slice(action === "init" ? 1 : 2));
+  return { action, override };
 }
 
-function requestFor(
-  cwd: string,
-  { command, override }: ReturnType<typeof parse>,
-): WorkspacesRequest {
-  const [, action, target] = command;
-  if (action === "list") return { action };
-  if (action === "create") return { action, name: target };
-  if (override !== undefined) return { action: "select", name: override };
+function requestFor(cwd: string, command: ReturnType<typeof parse>): WorkspacesRequest {
+  if (command.action === "list") return { action: "list" };
+  if (command.action === "create") return { action: "create", name: command.name };
+  if (command.action === "current" && command.override !== undefined)
+    return { action: "select", name: command.override };
   const { projectKey, name } = identifyProject(cwd);
-  if (action === "link") return { action, projectKey, name: target };
-  if (action === "current") return { action: "resolve", projectKey };
+  if (command.action === "link") return { action: "link", projectKey, name: command.name };
+  if (command.action === "current") return { action: "resolve", projectKey };
   return { action: "initialize", projectKey, name };
 }
 
@@ -100,9 +107,8 @@ export const workspaceCommand = Effect.fn(function* (
   settings: CliSettings,
   cwd: string,
   args: readonly string[],
-  usage: string,
 ) {
-  const command = yield* Effect.try({ try: () => parse(args), catch: () => usage });
+  const command = yield* readArguments(workspaceUsage, () => parse(args));
   const request = yield* Effect.try({
     try: () => requestFor(cwd, command),
     catch: unknownProject,

@@ -2,25 +2,25 @@ import type { evaluate } from "./evaluate.ts";
 
 type Result = ReturnType<typeof evaluate> & { label: string };
 
-function renderCitations({ label, citations }: Result) {
-  const lines = Object.entries(citations.rows).map(
-    ([ref, row]) => `| ${ref} | ${row.plans} | ${row.drafts} | ${row.steps} | ${row.turns} |`,
+const row = (cells: string[]) => `| ${cells.join(" | ")} |`;
+
+export function renderCitations({ label, citations }: Pick<Result, "label" | "citations">) {
+  const lines = Object.entries(citations.rows).map(([ref, cited]) =>
+    row([ref, cited.runs, cited.plans, cited.drafts, cited.steps, cited.turns]),
   );
   return [
     "<details>",
     `<summary>${label} · ${citations.distinct} distinct Records cited</summary>`,
     "",
-    "Direct citations per Claim, Baseline + after the Change. Coverage alone cannot establish support.",
+    "Direct citations per Claim, Baseline + after the Change. Runs counts those with any cited Record, so a Claim about every Run should reach each of them. Coverage alone cannot establish support.",
     "",
-    "| Claim | Handoffs | Saved states | Steps | Turns |",
-    "| --- | --- | --- | --- | --- |",
+    "| Claim | Runs | Handoffs | Saved states | Steps | Turns |",
+    "| --- | --- | --- | --- | --- | --- |",
     ...lines,
     "",
     "</details>",
   ].join("\n");
 }
-
-const row = (cells: string[]) => `| ${cells.join(" | ")} |`;
 
 function renderOutcomes({ outcomes }: Result) {
   return [

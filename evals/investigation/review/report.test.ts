@@ -12,8 +12,9 @@ import { reviewedPacket } from "./testing.ts";
 const reviewed = reviewedPacket();
 const { rows } = assess(reviewed.blind, reviewed.key, reviewed.review);
 
-const mcpAnswer = (changes: Partial<(typeof rows)[number]>) =>
-  rows.filter(({ condition }) => condition === "mcp").map((row) => ({ ...row, ...changes }));
+const mcpRows = rows.flatMap((row) => (row.condition === "mcp" ? [row] : []));
+const mcpAnswer = (changes: Partial<(typeof mcpRows)[number]>) =>
+  mcpRows.map((row) => ({ ...row, ...changes }));
 
 function saveSuite(dir: string, packetFor: (caseId: string) => typeof reviewed) {
   saveResult(dir, "manifest", { repeats: 2 });
@@ -83,6 +84,21 @@ test("the summary adds up tool calls and averages time and tokens", () => {
   });
 });
 
+// The analyze command reports how long an Analysis took, and nothing about its analyst's effort.
+test("the summary averages time for the analyze condition and leaves tool calls and tokens blank", () => {
+  const analyzed = rows
+    .filter(({ condition }) => condition === "analyze")
+    .map((row) => ({ ...row, elapsedMs: 2_000 }));
+
+  expect(summarize([...rows, ...analyzed])[conditions.indexOf("analyze")]).toMatchObject({
+    answers: 2,
+    meanSeconds: 1,
+    tools: "",
+    meanInput: "",
+    meanOutput: "",
+  });
+});
+
 test("the summary adds up checklist facts and Sources", () => {
   const answers = [
     ...mcpAnswer({ checklist: { stated: 2, facts: 3, cited: 1, sources: 4, missed: ["one"] } }),
@@ -105,7 +121,13 @@ test("the summary counts a timeout against its condition", () => {
 
   const counts = summarize([], timeouts).map(({ condition, timedOut }) => [condition, timedOut]);
 
-  expect(Object.fromEntries(counts)).toEqual({ transcript: 0, files: 0, mcp: 1, skill: 0 });
+  expect(Object.fromEntries(counts)).toEqual({
+    transcript: 0,
+    files: 0,
+    mcp: 1,
+    skill: 0,
+    analyze: 0,
+  });
 });
 
 test("the suite report covers every repetition of every case", () => {

@@ -1,7 +1,28 @@
 import { conditions, type Condition } from "../conditions.ts";
 import { packet } from "./packet.ts";
+import type { InspectedTrial } from "../results.ts";
 
 const ref = "src_f05d53f2-4cfd-488e-b656-f5bce62e4e63.R1";
+
+/** A trial with an answer, as its condition saves one. Only an investigator has usage and calls. */
+export function answeredTrial(
+  condition: Condition,
+  answer: string,
+  calls: InspectedTrial["calls"] = [],
+) {
+  if (condition !== "analyze") {
+    return { condition, answer, calls, usage: { input_tokens: 1, output_tokens: 2 }, elapsedMs: 3 };
+  }
+  const sent = { analyst: "codex" as const, question: "What happened?", sources: [] };
+  return {
+    condition,
+    answer,
+    elapsedMs: 3,
+    sent,
+    examined: { sources: 1, records: 1 },
+    findings: [],
+  };
+}
 
 type Options = { question?: string; repeats?: number; timedOut?: Condition };
 
@@ -13,13 +34,7 @@ export function reviewedPacket({
   const trials = conditions.map((condition, index) =>
     condition === timedOut
       ? { condition, elapsedMs: 120_000, timedOut: true as const }
-      : {
-          condition,
-          answer: `Result ${index} ${ref}`,
-          calls: [],
-          usage: { input_tokens: 1, output_tokens: 2 },
-          elapsedMs: 3,
-        },
+      : answeredTrial(condition, `Result ${index} ${ref}`),
   );
   const groups = Array.from({ length: repeats }, () => trials);
   const { blind, key, timeouts } = packet(

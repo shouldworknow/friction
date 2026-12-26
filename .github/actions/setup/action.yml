@@ -1,6 +1,11 @@
 name: Set up workspace
 description: Install the toolchain and dependencies, and put vp on the path. Check out the repository first.
 
+inputs:
+  browser:
+    description: Whether to download Chromium, which only tests use.
+    default: "false"
+
 runs:
   using: composite
   steps:
@@ -8,6 +13,7 @@ runs:
       env:
         VP_GIT_HOOKS: "0"
         VP_HOME: ${{ github.workspace }}/.vite-plus
+        PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: ${{ inputs.browser == 'true' && '0' || '1' }}
       run: |
         ./setup
         echo "VP_HOME=$VP_HOME" >> "$GITHUB_ENV"

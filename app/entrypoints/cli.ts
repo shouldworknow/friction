@@ -1,6 +1,6 @@
 import { NodeRuntime } from "@effect/platform-node";
 import { Effect } from "effect";
-import { help } from "@friction/cli";
+import { requestedHelp } from "@friction/cli";
 import { assembleCli } from "../assembly/cli.ts";
 import { localSettings } from "../runtime/local/settings.ts";
 
@@ -17,8 +17,8 @@ const configuredCommand = Effect.fn(function* (args: readonly string[], dev: boo
 export function commandLine(argv: readonly string[]) {
   const dev = argv[0] === "--dev";
   const args = dev ? argv.slice(1) : argv;
-  if (!args[0] || ["help", "--help"].includes(args[0]))
-    return Effect.succeed(help(import.meta.filename));
+  const help = requestedHelp(import.meta.filename, args);
+  if (help !== undefined) return Effect.succeed(help);
   if (dev && args[0] === "serve")
     return Effect.fail(
       "Run vp run dev from the Friction checkout to start the development server.",

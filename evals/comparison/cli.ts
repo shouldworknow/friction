@@ -11,7 +11,9 @@ import {
 import itemizedReview from "./cases/itemized.review.json" with { type: "json" };
 import projectCountReview from "./cases/project-count.review.json" with { type: "json" };
 import misleadingReview from "./cases/overclaim.review.json" with { type: "json" };
-import { report } from "./report.ts";
+import { checkPrompt, tally } from "./checks.ts";
+import { reviewCitations } from "./citations.ts";
+import { renderCitations, report } from "./report.ts";
 import { evaluate, packet } from "./evaluate.ts";
 
 function read(path: string): unknown {
@@ -28,7 +30,7 @@ function loadCandidate(name: Experiment, dir: string) {
 
 function usage(): never {
   throw new Error(
-    "Usage: node evals/comparison/cli.ts itemized|project-count [--command | --prompt <directory> | <directory> <review.json>]",
+    "Usage: node evals/comparison/cli.ts itemized|project-count [--command | --prompt <directory> | --citations <directory> | --checks <directory> | --verdicts <candidates> | <directory> <review.json>]",
   );
 }
 
@@ -66,17 +68,26 @@ function comparisonCommand(name: Experiment) {
   ].join(" ");
 }
 
-export function run(args: string[]) {
-  const [name, ...request] = args;
-  if (name !== "itemized" && name !== "project-count") usage();
-  if (!request.length) return savedReport(name);
+// What can be asked about one directory, by option.
+const requests: Record<string, (name: Experiment, path: string) => string> = {
+  "--prompt": (name, dir) => loadCandidate(name, dir).prompt,
+  "--citations": (name, dir) =>
+    renderCitations({ label: "Candidate", citations: reviewCitations(loadCandidate(name, dir)) }),
+  "--checks": (name, dir) => checkPrompt(name, loadCandidate(name, dir).claims),
+  "--verdicts": (name, candidates) => tally(name, candidates, (dir) => loadCandidate(name, dir)),
+};
 
-  const [first, second, ...rest] = request;
+export function run(args: string[]) {
+  const [name, ...options] = args;
+  if (name !== "itemized" && name !== "project-count") usage();
+  if (!options.length) return savedReport(name);
+
+  const [first, second, ...rest] = options;
   if (first === "--command" && !second) return comparisonCommand(name);
   if (!first || !second || rest.length) usage();
 
-  if (first === "--prompt") return loadCandidate(name, second).prompt;
-  return candidateReport(name, first, second);
+  const request = requests[first] ?? ((_, review) => candidateReport(name, first, review));
+  return request(name, second);
 }
 
 if (import.meta.main) {

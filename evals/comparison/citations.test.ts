@@ -34,6 +34,19 @@ test("counts a Record once across Claims while retaining each Claim’s own cita
   });
 });
 
+test("a Claim shows how many Runs of each Investigation it cites", () => {
+  const evidence = ["B.R1.PLAN", "B.R1.AFTER", "B.R2.STEP1", "C.R1.PLAN"];
+  const analysis = {
+    assessment: [{ statement: "Every Run saved a draft.", evidence }],
+    recommendation: null,
+    findings: [],
+  };
+
+  const { rows } = reviewCitations(packet("project-count", analysis));
+
+  expect(rows["A1"]).toMatchObject({ runs: "2/5 + 1/5" });
+});
+
 test("an assessment cannot borrow citations from another Claim or count repeated citations twice", () => {
   const [assessment] = projectCount.assessment;
   assert.isDefined(assessment);

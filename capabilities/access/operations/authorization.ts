@@ -1,5 +1,5 @@
 import type { SqlClient } from "effect/sql";
-import { Brand, Context, Effect } from "effect";
+import { Brand, Context, Effect, Schema } from "effect";
 import type { AuthorizedWorkspaceId } from "../core/authorized-workspace.ts";
 import { PermissionRefused } from "../core/errors.ts";
 
@@ -14,14 +14,20 @@ export type InstallationAuthorization<A extends string> = Permission<"installati
 
 export const authorized = Brand.nominal<AuthorizedWorkspaceId>();
 
+/**
+ * What a read tool tells the agent when it can't answer. MCP sends an Error's message
+ * as written, where a plain string would arrive quoted and escaped.
+ */
+export class Advice extends Schema.Error<Advice>("Advice")({ message: Schema.String }) {}
+
 // Read tools supply their action and query. Access selects the Workspace from the grant.
 // Both fail with advice for the agent, which is all that a tool can return.
 export class WorkspaceRead extends Context.Service<
   WorkspaceRead,
   <Action extends string, A>(
     action: Action,
-    query: (permission: ReadAuthorization<Action>) => Effect.Effect<A, string, SqlClient.SqlClient>,
-  ) => Effect.Effect<A, string>
+    query: (permission: ReadAuthorization<Action>) => Effect.Effect<A, Advice, SqlClient.SqlClient>,
+  ) => Effect.Effect<A, Advice>
 >()("@friction/access/WorkspaceRead") {}
 
 type Scope = { kind: Kind; action: string; workspaceId?: string };

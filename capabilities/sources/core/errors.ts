@@ -1,4 +1,5 @@
 import * as Schema from "effect/Schema";
+import { SourceId } from "./source.ts";
 
 // Interfaces choose the words for each failure. None of these keeps its cause,
 // because a cause can quote the Records it came from.
@@ -13,6 +14,14 @@ export class SourcesUnavailable extends Schema.TaggedError<SourcesUnavailable>()
   "SourcesUnavailable",
   {},
 ) {}
+
+/** How much a Source holds: the text of its Records, counted in characters. */
+export const SourceSize = Schema.Struct({ id: SourceId, characters: Schema.Int });
+
+/** The requested Sources hold more than the caller said it can take at once. Each comes with its size. */
+export class SourcesTooLarge extends Schema.TaggedError<SourcesTooLarge>()("SourcesTooLarge", {
+  sources: Schema.Array(SourceSize),
+}) {}
 
 /** A session that the importer prepared breaks the rules for Sources. */
 export class InvalidSource extends Schema.TaggedError<InvalidSource>()("InvalidSource", {}) {}

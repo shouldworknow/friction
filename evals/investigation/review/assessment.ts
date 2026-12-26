@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from "node:util";
 import { Schema } from "effect";
-import { conditions, hasEachConditionOnce } from "../conditions.ts";
+import { conditions, hasEachConditionOnce, inspections } from "../conditions.ts";
 import { citations, labelGroup, packetId } from "./packet.ts";
 import { TokenUsage } from "../results.ts";
 
@@ -43,17 +43,23 @@ const ChecklistResult = Schema.Struct({
   sources: Schema.Int,
   missed: Schema.Array(Text),
 });
-const KeyEntry = Schema.Struct({
+const answered = {
   label: Text,
-  condition: Schema.Literals(conditions),
   valid: Schema.Int,
   unknown: Schema.Array(Text),
-  tools: Schema.Int,
-  reads: Schema.Int,
   elapsedMs: Schema.Int,
   checklist: Schema.optionalKey(ChecklistResult),
+};
+const InspectedEntry = Schema.Struct({
+  ...answered,
+  condition: Schema.Literals(inspections),
+  tools: Schema.Int,
+  reads: Schema.Int,
   ...TokenUsage.fields,
 });
+// The analyze command reports neither its analyst's usage nor its commands.
+const AnalyzedEntry = Schema.Struct({ ...answered, condition: Schema.Literal("analyze") });
+const KeyEntry = Schema.Union([InspectedEntry, AnalyzedEntry]);
 const Timeout = Schema.Struct({
   group: Schema.Int,
   condition: Schema.Literals(conditions),

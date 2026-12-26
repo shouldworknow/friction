@@ -1,47 +1,128 @@
-import { execFile } from "node:child_process";
-import { mkdtempDisposableSync } from "node:fs";
+import { execFile, type ChildProcess } from "node:child_process";
+import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { sessionMinutes } from "../core/analysts.ts";
 
 const execute = promisify(execFile);
 
 type Analyst = { command: string; name: string; product: string };
 
+/**
+ * A session that ended without an answer. The message says how, and never quotes the session.
+ * `missing` means the coding agent isn't installed. `outdated` means it is too old to keep away
+ * from other files. `timedOut` means it reached the time a session gets. `stopped` means something
+ * else ended it first: the Analysis was no longer wanted, or the process was killed from outside,
+ * as the system does when memory runs out.
+ */
+export class SessionFailure extends Error {
+  readonly reason: "missing" | "outdated" | "timedOut" | "stopped" | "failed";
+  constructor(message: string, reason: SessionFailure["reason"] = "failed") {
+    super(message);
+    this.reason = reason;
+  }
+}
+
+/**
+ * Whose sign-in a session uses, what it must not read, and what stops it early. Without `signIn`,
+ * the session uses the agent home of this process. With it, a missing `home` means the agent's
+ * default one. `hidden` adds to the files that no session may read.
+ */
+export type SessionControl = {
+  readonly signIn?: { readonly home: string | undefined };
+  readonly hidden?: readonly string[];
+  readonly signal?: AbortSignal;
+};
+
+/** The agent home a session runs with, given the one this process has. */
+export function sessionHome({ signIn }: SessionControl, own: string | undefined) {
+  return signIn ? signIn.home : own;
+}
+
+// A launcher can pass a request to stop on to the program it started, but it can't pass on a kill.
+const graceMs = 5000;
+
+function stopWith(signal: AbortSignal, child: ChildProcess) {
+  const stop = () => {
+    child.kill("SIGTERM");
+    const kill = setTimeout(() => child.kill("SIGKILL"), graceMs);
+    child.once("exit", () => clearTimeout(kill));
+  };
+  signal.addEventListener("abort", stop, { once: true });
+  child.once("exit", () => signal.removeEventListener("abort", stop));
+  if (signal.aborted) stop();
+}
+
+// Only this timer ends a session for taking too long, so a kill from anywhere else is told apart.
+function limitTime(child: ChildProcess) {
+  const timer = setTimeout(() => {
+    limit.reached = true;
+    child.kill("SIGKILL");
+  }, sessionMinutes * 60_000);
+  const limit = { reached: false, [Symbol.dispose]: () => clearTimeout(timer) };
+  return limit;
+}
+
 // execFile embeds stderr in the message, which can include Record contents.
 function processFailure({ name, product }: Analyst, error: unknown) {
   const code = error instanceof Error && "code" in error ? error.code : undefined;
-  if (code === "ENOENT") return new Error(`Install ${product} to generate an analysis.`);
+  if (code === "ENOENT")
+    return new SessionFailure(`Install ${product} to generate an analysis.`, "missing");
   if (code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") {
-    return new Error(`${name} analysis exceeded the output limit.`);
+    return new SessionFailure(`${name} analysis exceeded the output limit.`);
   }
 
-  // A process that was stopped has no exit code, even if it had already refused the prompt.
+  // A process that a signal ended has no exit code, even if it had already refused the prompt.
   const ended = typeof code === "number" || typeof code === "string";
-  const reason = ended ? `exit ${code}` : "timed out or interrupted";
-  return new Error(`${name} analysis failed (${reason})`);
+  if (ended) return new SessionFailure(`${name} analysis failed (exit ${code})`);
+  const signal = error instanceof Error && "signal" in error ? String(error.signal) : "a signal";
+  return new SessionFailure(`${name} analysis failed (ended by ${signal})`, "stopped");
 }
 
-type Invocation = { args: string[]; cwd: string; env: NodeJS.ProcessEnv; prompt: string };
+/** The JSON files a session may read, by name. */
+export type Files = Readonly<Record<string, unknown>>;
 
-export async function runAnalystProcess(analyst: Analyst, { args, cwd, env, prompt }: Invocation) {
+export function writeFiles(directory: string, files: Files) {
+  for (const [name, contents] of Object.entries(files))
+    writeFileSync(join(directory, name), JSON.stringify(contents, null, 2));
+}
+
+type Invocation = {
+  args: string[];
+  cwd: string;
+  env: NodeJS.ProcessEnv;
+  prompt: string;
+  signal?: AbortSignal | undefined;
+};
+
+export async function runAnalystProcess(
+  analyst: Analyst,
+  { args, cwd, env, prompt, signal }: Invocation,
+) {
   // A read-only session can still write temporary files, which a parallel Analysis must not find.
   using scratch = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-tmp-"));
   const command = execute(analyst.command, args, {
     cwd,
     env: { ...env, TMPDIR: scratch.path },
     encoding: "utf8",
-    timeout: 6 * 60_000,
-    killSignal: "SIGKILL",
     maxBuffer: 16 * 1024 * 1024,
   });
+  using limit = limitTime(command.child);
+  // The session ends once the process has, so its files outlive whatever still reads them.
+  if (signal) stopWith(signal, command.child);
 
   command.child.stdin?.on("error", () => command.child.kill()).end(prompt);
 
-  try {
-    const { stdout } = await command;
-    return stdout;
-  } catch (error) {
-    throw processFailure(analyst, error);
-  }
+  // An analyst that was asked to stop can still end as if it had finished.
+  const outcome = await command.then(
+    ({ stdout }) => stdout,
+    (error: unknown) => processFailure(analyst, error),
+  );
+  if (limit.reached)
+    throw new SessionFailure(`${analyst.name} analysis failed (timed out)`, "timedOut");
+  if (signal?.aborted)
+    throw new SessionFailure(`${analyst.name} analysis failed (interrupted)`, "stopped");
+  if (outcome instanceof SessionFailure) throw outcome;
+  return outcome;
 }

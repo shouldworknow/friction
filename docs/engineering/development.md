@@ -107,21 +107,16 @@ printf '%s\n' 'docs: simplify the development guide' | vp exec commitlint
 
 ### Describe it
 
-Write for the maintainer deciding whether to merge and for future developers. The title and description become the squash commit.
+Write for a developer who finds the change months later. The title and description become the squash commit. Aim for 200 words and stay under 300, even for a large feature.
 
 After changing a pull request's base branch, update the branch so CI runs against the new base.
 
-Explain the problem, what changes and why. Point out trade-offs, risks and limitations. Include evidence when it shows whether the change works. Leave out routine check results, accounts of the work and temporary status. Keep the description accurate as the change evolves.
+Explain the problem, what now behaves differently and why you chose this approach. Name the risks and limitations that will still matter after merging, and sum up in a sentence or two what shows that the change works. Keep the description accurate as the change evolves.
 
-### Get an independent review
+Leave out routine check results, accounts of the work, temporary status and what the README or code already says. These belong elsewhere:
 
-A change of 200 lines or more to code, tests or documentation needs a review by an agent that didn't write it. Give a fresh agent the outcome, the constraints and the whole change, and ask it to follow the [code review skill](../../.agents/skills/code-review/SKILL.md), starting with [what the change leaves behind](../../.agents/skills/code-review/SKILL.md#review-what-the-change-leaves-behind). It posts its findings as a GitHub review that starts with `## Independent review`. Reply to each finding with the fix or the reason to leave it. After a substantive revision, ask for another review.
-
-### Say what needs a person's decision
-
-CI adds the `decision` label to a change to the architecture, packages and dependencies, domain language, database schema, agent guidance or checks. Start its description with a `## Your decision` section of a few plain sentences: what would change, the main alternative, your recommendation and what would be hard to undo. If there is nothing to decide, say why. Add the section to other changes when they need it too.
-
-The `review` status fails while either is missing. It checks that they exist, not that they are good, and can't tell whether a person has read them. The rules are in [`readiness.ts`](../../tools/pull-requests/readiness.ts).
+- **Detailed evidence**, such as measurements and command output: a comment on the pull request.
+- **Questions for the maintainer:** your message that the pull request is ready.
 
 ### Get it merged
 

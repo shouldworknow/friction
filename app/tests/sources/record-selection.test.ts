@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { Schema } from "effect";
 import { beforeAll, expect, test } from "vite-plus/test";
 import { prepareScanner } from "@friction/ingestion/testing";
 import { sessionId, transcript } from "../../testing/imports.ts";
@@ -88,6 +89,16 @@ test("a Record must pass every filter", async () => {
   expect(lookupOnAnotherServer).toMatchObject({ matchCount: 0, total: 0, records: [] });
 });
 
+test("a tool that no Record names finds nothing and lists the tools that were recorded", async () => {
+  expect(await read({ tool: "private_plans" })).toEqual({
+    total: 0,
+    matchCount: 0,
+    nextOffset: null,
+    records: [],
+    knownTools: ["private_issue", "private_lookup", "private_plan"],
+  });
+});
+
 test("the Action and Feedback of overlapping calls cite each other", async () => {
   const { failedPlan, issue } = calls;
   const plan = { server: "harbor", tool: "private_plan", status: "failed" };
@@ -103,6 +114,83 @@ test("the Action and Feedback of overlapping calls cite each other", async () =>
       { ...plan, kind: "feedback", counterpartRef: failedPlan.action },
     ],
   });
+});
+
+const keysOfEach = (page: unknown) =>
+  Schema.decodeUnknownSync(Schema.Struct({ records: Schema.Array(Schema.JsonObject) }))(
+    page,
+  ).records.map((record) => Object.keys(record).toSorted((a, b) => a.localeCompare(b)));
+
+test("a compact Record leaves out what its ref says and when it happened", async () => {
+  const { issue } = calls;
+  const call = ["content", "kind", "ref", "server", "status", "tool", "turn"];
+
+  const page = await read({ refs: [issue.action, issue.feedback], view: "compact" });
+
+  expect(keysOfEach(page)).toEqual([call, call]);
+  expect(page).toMatchObject({
+    records: [
+      { ref: issue.action, kind: "action", turn: 1, server: "github", tool: "private_issue" },
+      { ref: issue.feedback, kind: "feedback", status: "completed" },
+    ],
+  });
+});
+
+test("a compact Record names its counterpart only when that isn't the Record beside it", async () => {
+  const { failedPlan, issue } = calls;
+
+  const page = await read({
+    sourceIds: [calls.id],
+    positions: { from: 2, to: 5 },
+    view: "compact",
+  });
+
+  expect(page).toMatchObject({
+    records: [
+      { ref: failedPlan.action, counterpartRef: failedPlan.feedback },
+      { ref: issue.action },
+      { ref: issue.feedback },
+      { ref: failedPlan.feedback, counterpartRef: failedPlan.action },
+    ],
+  });
+  expect(keysOfEach(page).map((keys) => keys.includes("counterpartRef"))).toEqual([
+    true,
+    false,
+    false,
+    true,
+  ]);
+});
+
+test("on a compact page, halves of different calls side by side still name their counterparts", async () => {
+  const { failedPlan, issue } = calls;
+
+  const page = await read({
+    sourceIds: [calls.id],
+    positions: { from: 2, to: 3 },
+    view: "compact",
+  });
+
+  expect(page).toMatchObject({
+    records: [
+      { ref: failedPlan.action, counterpartRef: failedPlan.feedback },
+      { ref: issue.action, counterpartRef: issue.feedback },
+    ],
+  });
+});
+
+test("a compact page marks the Records added as context, not the matches", async () => {
+  const page = await read({
+    tool: "private_issue",
+    kinds: ["feedback"],
+    context: "interaction",
+    view: "compact",
+  });
+
+  expect(page).toMatchObject({
+    matchCount: 1,
+    records: [{ ref: calls.issue.action, matched: false }, { ref: calls.issue.feedback }],
+  });
+  expect(keysOfEach(page)[1]).not.toContain("matched");
 });
 
 test("interaction context adds the other half of each matching call", async () => {
@@ -229,6 +317,7 @@ test("continuing within content needs one citation in full view", async () => {
 
   expect(await refusal({ contentOffset: 1 })).toMatch(advice);
   expect(await refusal({ ...citation, view: "overview", contentOffset: 1 })).toMatch(advice);
+  expect(await refusal({ ...citation, view: "compact", contentOffset: 1 })).toMatch(advice);
 });
 
 test("content can't continue past its end, even when the page skips the Record", async () => {
@@ -237,6 +326,12 @@ test("content can't continue past its end, even when the page skips the Record",
 
   expect(await refusal(pastTheEnd)).toMatch(advice);
   expect(await refusal({ ...pastTheEnd, offset: 1 })).toMatch(advice);
+});
+
+test("a refusal is its advice in plain text, ready to act on", async () => {
+  expect(await refusal({ refs: ["missing"] })).toBe(
+    "Use the whole Record ref, including the Source ID and .R position.",
+  );
 });
 
 test("a refusal doesn't quote saved content", async () => {

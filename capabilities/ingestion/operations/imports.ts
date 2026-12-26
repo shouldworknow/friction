@@ -8,6 +8,7 @@ import { codex } from "./codex/index.ts";
 import { credentialScanner } from "./redaction/index.ts";
 import { authorizeReview, openImportReviews, type AuthorizeImport } from "./reviews.ts";
 import { prepareImport, type SessionFormat } from "./session/index.ts";
+import { latestSessions } from "./session/latest.ts";
 
 const formats: Record<SourceType, SessionFormat> = { codex, claude };
 
@@ -45,5 +46,19 @@ export const openSessionImports = Effect.fn(function* () {
       pendingTurns,
     };
   });
-  return { preview, review: reviews.handle };
+  const sessions = Effect.fn(function* (
+    resolution: InstallationAuthorization<"workspaces.resolve">,
+    authorize: AuthorizeImport,
+    selection: WorkspaceSelection,
+    type: SourceType,
+    place: { agentHome: string; directory: string },
+  ) {
+    const workspace = yield* resolveWorkspace(resolution, selection);
+    yield* authorizeReview(authorize, workspace.id);
+    const found = yield* Effect.promise(() =>
+      latestSessions(formats[type], place.agentHome, place.directory, scanner.detect),
+    ).pipe(Effect.flatMap(Effect.fromResult));
+    return { workspace: workspace.name, ...found };
+  });
+  return { preview, review: reviews.handle, sessions };
 });

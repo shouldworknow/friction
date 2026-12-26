@@ -453,6 +453,9 @@ importers:
         specifier: 'catalog:'
         version: 4.2.1
     devDependencies:
+      '@friction/analysis':
+        specifier: workspace:*
+        version: link:../capabilities/analysis
       '@friction/ingestion':
         specifier: workspace:*
         version: link:../capabilities/ingestion
@@ -508,6 +511,12 @@ importers:
 
   capabilities/analysis:
     dependencies:
+      '@friction/access':
+        specifier: workspace:*
+        version: link:../access
+      '@friction/sources':
+        specifier: workspace:*
+        version: link:../sources
       effect:
         specifier: 'catalog:'
         version: 4.2.1
@@ -695,6 +704,9 @@ importers:
       '@friction/access':
         specifier: workspace:*
         version: link:../../capabilities/access
+      '@friction/analysis':
+        specifier: workspace:*
+        version: link:../../capabilities/analysis
       '@friction/diagnostics':
         specifier: workspace:*
         version: link:../../foundations/diagnostics

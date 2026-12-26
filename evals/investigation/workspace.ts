@@ -20,6 +20,12 @@ const Workspace = Schema.Struct({
   skill: Schema.String,
   url: Schema.String,
   token: Schema.String,
+  // Where the analyze command sends an Analysis, with the developer credential it sends.
+  analyses: Schema.Struct({
+    url: Schema.String,
+    authorization: Schema.String,
+    workspace: Schema.String,
+  }),
 });
 
 export type Workspace = typeof Workspace.Type;

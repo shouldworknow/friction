@@ -69,9 +69,20 @@ test("a fresh review is compared with the saved review for the same case", () =>
   const report = run(["project-count", dir.path, reviewFile("project-count")]);
 
   expect(report).toContain("| Question | Saved | Candidate |");
-  expect(report).toContain("| A1 | 1/5 + 1/5 | 5/5 + 5/5 |");
+  expect(report).toContain("| A1 | 5/5 + 5/5 | 1/5 + 1/5 | 5/5 + 5/5 |");
   expect(report).not.toContain("The new count prompted");
   expect(() => run(["project-count", dir.path, reviewFile("itemized")])).toThrow(/different input/);
+});
+
+test("citations are counted for a candidate that has no review yet", () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "comparison-"));
+  writeCandidate(dir.path);
+
+  const output = run(["project-count", "--citations", dir.path]);
+
+  expect(output).toContain("| Claim | Runs | Handoffs | Saved states | Steps | Turns |");
+  expect(output).toContain("| A1 | 5/5 + 5/5 | 1/5 + 1/5 | 5/5 + 5/5 |");
+  expect(output).not.toContain("| Question |");
 });
 
 test("unknown cases and incomplete commands show usage", () => {

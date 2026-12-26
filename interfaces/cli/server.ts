@@ -22,11 +22,22 @@ import {
 import { manageWorkspaces } from "./workspaces/server.ts";
 import { AccessFailure, accessPath, AccessRequest, AccessResponse } from "./access/contract.ts";
 import { manageAccess } from "./access/server.ts";
+import { Found, RecordsFailure, recordsPath, RecordsRequest } from "./records/contract.ts";
+import { manageRecords } from "./records/server.ts";
+import {
+  AnalysesFailure,
+  analysesPath,
+  AnalysesRequest,
+  AnalysesResponse,
+} from "./analyze/contract.ts";
+import { manageAnalyses } from "./analyze/server.ts";
 
 interface Options {
   acceptRequest: (request: HttpServerRequest.HttpServerRequest) => boolean;
   authenticate: Access["authenticateDeveloper"];
   imports: Imports;
+  /** Where this server keeps its own data, which no analyst may read. */
+  dataRoot: string;
 }
 
 /** Failures that no developer can act on. The CLI needs words for any other failure. */
@@ -60,6 +71,20 @@ export function cliRoutes(options: Options) {
       response: SourcesResponse,
       failure: SourceFailure,
       handle: manageSources,
+    }),
+    developerRoute(options, {
+      path: recordsPath,
+      request: RecordsRequest,
+      response: Found,
+      failure: RecordsFailure,
+      handle: manageRecords,
+    }),
+    developerRoute(options, {
+      path: analysesPath,
+      request: AnalysesRequest,
+      response: AnalysesResponse,
+      failure: AnalysesFailure,
+      handle: manageAnalyses([options.dataRoot]),
     }),
     developerRoute(options, {
       path: importPath,
