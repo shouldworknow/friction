@@ -68,9 +68,9 @@ export const ReadFilter = Schema.Struct({
     }),
   ),
   view: Schema.optionalKey(
-    Schema.Literals(["overview", "full"]).annotate({
+    Schema.Literals(["overview", "compact", "full"]).annotate({
       description:
-        "overview shortens long content and is the default when browsing. full is the default with refs.",
+        "overview shortens long content and is the default when browsing. compact is for reading many Records: up to 100 on a page, each with the start of its content and without sourceId, position and timestamp. It gives counterpartRef only when a call's other half isn't the next or previous Record, and matched only when false. full is the default with refs.",
     }),
   ),
   contentOffset: Schema.optionalKey(
@@ -85,9 +85,10 @@ export type ReadFilter = typeof ReadFilter.Type;
 export type Range = typeof range.Type;
 export type Criteria = typeof Criteria.Type;
 export type Context = NonNullable<ReadFilter["context"]>;
+export type View = NonNullable<ReadFilter["view"]>;
 type Shown = {
   readonly context: Context;
-  readonly view: NonNullable<ReadFilter["view"]>;
+  readonly view: View;
   readonly offset: number;
 };
 
@@ -119,7 +120,7 @@ function parseCiting(filter: ReadFilter & { refs: readonly string[] }) {
   const { refs, contentOffset, context = "none", view = "full", offset = 0, ...criteria } = filter;
   if (Object.keys(criteria).length)
     return Result.fail("Use refs separately from sourceIds and search filters.");
-  if (contentOffset !== undefined && (refs.length !== 1 || view === "overview"))
+  if (contentOffset !== undefined && (refs.length !== 1 || view !== "full"))
     return Result.fail(contentOffsetAdvice);
 
   return Result.map(parseCitations(refs), (citations) => ({

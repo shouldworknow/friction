@@ -70,8 +70,13 @@ const readPage = Effect.fn(function* (
   request: Browsing | Citing,
   { selected, matchCount, ...known }: Selection,
 ) {
-  const { offset } = request;
-  const records = yield* presentPage(workspaceId, selected.slice(offset, offset + 20), request);
+  const { offset, view } = request;
+  const longest = view === "compact" ? 100 : 20;
+  const records = yield* presentPage(
+    workspaceId,
+    selected.slice(offset, offset + longest),
+    request,
+  );
 
   const next = offset + records.length;
   return {
@@ -161,13 +166,19 @@ const presentPage = Effect.fn(function* (
   entries: Selection["selected"],
   request: Browsing | Citing,
 ) {
-  const found = entries.filter((entry) => entry.type === "found").map(({ item }) => item);
-  const contents = yield* load(workspaceId, found);
+  // A Record can hold megabytes. Loading a batch at a time lets a page of short ones be long.
+  const page = [];
+  for (let start = 0; start < entries.length; start += 20) {
+    const batch = entries.slice(start, start + 20);
+    const found = batch.filter((entry) => entry.type === "found").map(({ item }) => item);
+    const contents = yield* load(workspaceId, found);
+    page.push(...(yield* Effect.forEach(batch, (entry) => presentEntry(entry, contents, request))));
 
-  const [first, ...rest] = yield* Effect.forEach(entries, (entry) =>
-    presentEntry(entry, contents, request),
-  );
-  return first ? fillPage([first, ...rest], 16_000) : [];
+    const [first, ...rest] = page;
+    const fitting = first ? fillPage([first, ...rest], 16_000) : [];
+    if (fitting.length < page.length) return fitting;
+  }
+  return page;
 });
 
 const presentEntry = (

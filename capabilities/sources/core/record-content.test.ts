@@ -24,6 +24,16 @@ test("short overviews preserve retained content, including precise JSON numbers"
   ).toEqual({ content: "interrupted" });
 });
 
+test("a compact view keeps less of long content than an overview does", () => {
+  const record: RedactedRecord = { kind: "request", turn: 1, line: 1, text: "a".repeat(500) };
+
+  expect(presentContent(record, "overview")).toEqual({ content: "a".repeat(500) });
+  expect(presentContent(record, "compact")).toEqual({
+    content: `${"a".repeat(199)}…`,
+    shortened: true,
+  });
+});
+
 test("full chunks preserve exact JSON and resume before a split surrogate pair", () => {
   const payload = `${'{"id":9007199254740993, "message":"'.padEnd(7999, "a")}🐝 done"}`;
   const record = feedback(payload);

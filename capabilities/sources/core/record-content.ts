@@ -1,5 +1,6 @@
 import { prefix, shorten, startsCharacter } from "./characters.ts";
 import { summarizeJson } from "./json-summary.ts";
+import type { View } from "./read-request.ts";
 import { matchRecord, type RedactedRecord } from "./source.ts";
 
 type Presentation = {
@@ -18,16 +19,18 @@ const retained = (record: RedactedRecord) =>
     omission: ({ reason }) => reason,
   });
 
+// How much of long content each shortened view keeps, in UTF-16 units.
+const limits = { overview: 800, compact: 200 };
+
 export function presentContent(
   record: RedactedRecord,
-  view: "overview" | "full",
+  view: View,
   contentOffset = 0,
 ): Presentation {
-  return view === "overview" ? overview(record) : full(retained(record), contentOffset);
+  return view === "full" ? full(retained(record), contentOffset) : shortened(record, limits[view]);
 }
 
-function overview(record: RedactedRecord): Presentation {
-  const limit = 800;
+function shortened(record: RedactedRecord, limit: number): Presentation {
   const content = retained(record);
   if (content.length <= limit) return { content };
 
