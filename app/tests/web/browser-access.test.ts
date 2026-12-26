@@ -210,6 +210,15 @@ test("another site can't use up a link", async () => {
   expect((await visit(path, { headers })).status).toBe(200);
 });
 
+test("a program that checks a link first doesn't use it up", async () => {
+  const { path, headers } = await link();
+
+  const checked = await visit(path, { method: "HEAD", headers });
+
+  expect(checked.setCookie).toBe(undefined);
+  expect((await visit(path, { headers })).status).toBe(200);
+});
+
 test("no other page can show Friction in a frame", async () => {
   const { host, cookie } = await letIn();
 

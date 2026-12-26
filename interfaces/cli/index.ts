@@ -9,7 +9,7 @@ import { headersCommand, headersUsage } from "./access/headers.ts";
 import { setupCommand, setupUsage } from "./setup/setup.ts";
 import { Effect, type Scope } from "effect";
 import { lines, type Output, sections, text, trustedLines } from "./output.ts";
-import { parseOptions, shellQuote, type CliSettings } from "./commands.ts";
+import { cliCommand, parseOptions, shellQuote, type CliSettings } from "./commands.ts";
 import { noMore, readArguments, showUsage, usageRows, type Usage } from "./usage.ts";
 import { workspaceCommand, workspaceUsage } from "./workspaces/client.ts";
 
@@ -73,7 +73,14 @@ const serve = Effect.fn(function* (settings: CliSettings, args: readonly string[
     noMore("serve", parseOptions(args, {}).positionals.slice(1)),
   );
   const { url, stopped } = yield* settings.start();
-  console.log(`Friction is listening at ${url.href}`);
+  const running = { ...settings, port: Number(url.port || 80) };
+  console.log(
+    lines([
+      text`Friction is listening at ${url.href}`,
+      text`To open it in your browser, run`,
+      text`  ${cliCommand(running)} open`,
+    ]),
+  );
   return yield* stopped;
 });
 

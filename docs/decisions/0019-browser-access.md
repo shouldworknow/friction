@@ -4,7 +4,7 @@
 
 ## Context
 
-The web application shows Records that can be private. Any website open in the same browser, and any other user of the computer, can send requests to a local server. A sign-in screen would be a lot to ask of someone running Friction for themselves.
+The web application shows Records that can be private. Any website open in the same browser, and any other user of the computer, can send requests to a local server. Local use shouldn't need [signing in](0011-local-and-hosted.md).
 
 ## Decision
 
@@ -16,11 +16,11 @@ Friction refuses requests from other hosts and origins, and no other page can sh
 
 ## Consequences
 
-- There is no sign-in screen, but a developer runs `friction open` again after each restart.
+- There is no sign-in screen, but the browser takes a second command, `friction open`, after each start. `friction serve` prints it.
 - A program running as the developer can get in. It could already read the credential and the sessions themselves.
 - Addresses are long, and a bookmark stops working after a restart.
 - Anything the application keeps in the browser, such as a preference, is gone after a restart too. Keep it on the server.
 - `http://127.0.0.1:4783` only says to run `friction open`, because Friction can't tell who is asking.
-- Safari finds such names from macOS 26. Before that, Friction needs Chrome, Edge or Firefox.
-- Some Linux browsers can't read files in hidden directories. The printed link works there.
+- Safari finds such names from macOS 26. Before that, Friction needs another browser. We have tried only Chromium. Chrome and Edge are built on it, and Firefox should work too.
+- The private file may open in an editor if that's what the computer uses for HTML, and some Linux browsers can't read hidden directories. The printed link works there.
 - A hosted Friction needs real accounts.

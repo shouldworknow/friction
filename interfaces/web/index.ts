@@ -22,7 +22,7 @@ const cookieName = "friction";
 
 /** Serves the pages under their own name, and leaves every other request to the other routes. */
 export function webRoutes({ sentTo, fromOwnPages, browsers, openCommand }: Options) {
-  const run = `<p>Run this in the Friction checkout. Friction asks again after it restarts.</p><p><code>${openCommand}</code></p>`;
+  const run = `<p>Run this in the Friction checkout, with the server’s port and data directory if you changed them. Friction asks again after it restarts.</p><p><code>${openCommand}</code></p>`;
   const closed = plainPage({ title: "Open Friction from your terminal", status: 401, body: run });
 
   const letIn = (ticket: string | null) => {
@@ -41,7 +41,8 @@ export function webRoutes({ sentTo, fromOwnPages, browsers, openCommand }: Optio
   const answer = (request: Request) => {
     if (!fromOwnPages(browsers.name, request)) return refused;
     const [path, query] = request.url.split("?");
-    if (path === "/open") return letIn(new URLSearchParams(query).get("ticket"));
+    if (path === "/open" && request.method === "GET")
+      return letIn(new URLSearchParams(query).get("ticket"));
     if (!browsers.allows(request.cookies[cookieName])) return closed;
     return plainPage({ title: "Friction is open", body: "<p>There’s nothing to see yet.</p>" });
   };
