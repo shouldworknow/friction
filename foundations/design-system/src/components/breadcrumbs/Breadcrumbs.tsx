@@ -40,7 +40,7 @@ const shortStep = 16;
  * Once the page shows after following a link within the application, focus
  * its heading through its `ref`. When space runs out, the trail stays on one
  * line: long steps above the current page shorten first, then the page's own
- * name. Short steps stay whole.
+ * name down to its first words, then short steps.
  *
  * ## Avoid
  *

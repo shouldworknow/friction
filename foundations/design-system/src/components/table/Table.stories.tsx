@@ -340,7 +340,7 @@ function SourceChoices() {
           <Table.Row>
             <Table.SelectAll
               selected={count === 0 ? "none" : count === shown.length ? "all" : "some"}
-              label="Choose all sources"
+              label={query === "" ? "Choose all sources" : "Choose all sources found"}
               onSelectedChange={(on) => choose(shown, on)}
             />
             <Table.Header>Source</Table.Header>
@@ -348,6 +348,11 @@ function SourceChoices() {
           </Table.Row>
         </Table.Head>
         <Table.Body>
+          {shown.length === 0 && (
+            <Table.Message columns={3}>
+              <Empty title={`No source matches “${query}”`} />
+            </Table.Message>
+          )}
           {shown.map((title) => (
             <Table.Row key={title}>
               <Table.SelectCell

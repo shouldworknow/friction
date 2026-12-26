@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, fn } from "storybook/test";
 
 import { RotateCcw } from "lucide-react";
 
@@ -621,5 +621,72 @@ export const SearchingKeepsWhatIsChosen: StoryObj = {
     await expect(canvas.getAllByRole("checkbox", { name: /^Choose /, checked: true })).toHaveLength(
       9,
     );
+  },
+};
+
+export const EnterInTheSearchLeavesTheFormAlone: StoryObj<{ onSubmit: () => void }> = {
+  args: { onSubmit: fn((event?: Event) => event?.preventDefault()) },
+  render: ({ onSubmit }) => (
+    <form onSubmit={onSubmit}>
+      {ChoosingFromMany.render()}
+      <button type="submit">Start</button>
+    </form>
+  ),
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("searchbox"), "release{Enter}");
+
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+  },
+};
+
+export const FocusScrollsClearOfTheColumnNames: StoryObj = {
+  render: ChoosingFromMany.render,
+  play: async ({ canvas, userEvent }) => {
+    const boxes = canvas.getAllByRole("checkbox", { name: /^Choose (?!all)/ });
+    present(boxes.at(-1)).focus();
+
+    for (const box of boxes.slice(0, -1).toReversed()) {
+      await userEvent.keyboard("{ArrowUp}");
+      await expect(box).toHaveFocus();
+      await expect(box.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        columnHeader(canvas, "Source").getBoundingClientRect().bottom,
+      );
+    }
+  },
+};
+
+export const ColumnNamesStayBeneathWhatCoversTheTable: StoryObj = {
+  render: () => (
+    <div>
+      <div data-testid="notice" style={{ position: "sticky", top: 0, zIndex: 2, height: 90 }} />
+      <div style={{ marginBlockStart: -90 }}>{ChoosingFromMany.render()}</div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const { left, top } = columnHeader(canvas, "Source").getBoundingClientRect();
+
+    await expect(document.elementFromPoint(left + 4, top + 10)).toBe(canvas.getByTestId("notice"));
+  },
+};
+
+export const LongRowLabelsKeepTheirDistance: StoryObj = {
+  render: () => (
+    <Table.Root caption="Sources">
+      <Table.Body>
+        <Table.Row>
+          <Table.RowHeader label="S1000">
+            <span>Plan the next cycle</span>
+          </Table.RowHeader>
+        </Table.Row>
+      </Table.Body>
+    </Table.Root>
+  ),
+  play: async ({ canvas }) => {
+    const label = canvas.getByText("S1000");
+    const words = document.createRange();
+    words.selectNodeContents(label);
+
+    const name = canvas.getByText("Plan the next cycle").getBoundingClientRect();
+    await expect(name.left - words.getBoundingClientRect().right).toBeGreaterThanOrEqual(4);
   },
 };

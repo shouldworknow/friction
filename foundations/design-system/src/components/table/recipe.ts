@@ -28,6 +28,8 @@ export const table = defineStrictSlotRecipe({
       display: "flex",
       flexDirection: "column",
       overflow: "hidden",
+      // Its column names stay above its rows, not above what covers the page.
+      isolation: "isolate",
       borderWidth: "thin",
       borderStyle: "solid",
       borderColor: "border.control",
@@ -59,7 +61,12 @@ export const table = defineStrictSlotRecipe({
       outlineStyle: "none",
       _placeholder: { color: "text.muted" },
     },
-    rowLabel: { display: "inline-block", width: "rowLabel", color: "text.muted" },
+    rowLabel: {
+      display: "inline-block",
+      minWidth: "rowLabel",
+      paddingInlineEnd: "2",
+      color: "text.muted",
+    },
     table: { width: "full", borderCollapse: "collapse", textStyle: "interface.13" },
     caption: {
       captionSide: "top",
@@ -148,7 +155,8 @@ export const table = defineStrictSlotRecipe({
     flush: { true: { root: { marginInline: "-3" } } },
     chosenFrom: {
       true: {
-        root: { height: "tableChoices", overflowY: "auto" },
+        // Focus scrolls clear of the column names.
+        root: { height: "tableChoices", overflowY: "auto", scrollPaddingBlockStart: "10" },
         table: {
           // A press anywhere along a row chooses it.
           "& tbody tr": { position: "relative" },

@@ -203,8 +203,10 @@ function Root({ caption, captionHidden = false, flush = false, children }: Table
 /**
  * Frames a table to choose rows from as a field of a form, such as the
  * sources to look in, with a search above rows that scroll. A press anywhere
- * along a row chooses it. Filter the rows yourself, and keep what's chosen
- * while a search hides it.
+ * along a row chooses it, and Enter in the search doesn't submit the form.
+ * Filter the rows yourself, and keep what's chosen while a search hides it. The
+ * box above them then chooses only what's shown, so name it that way. Where
+ * nothing matches, say so in a `Message`.
  */
 function Choices({ search, query, onQueryChange, children }: TableChoicesProps) {
   return (
@@ -217,6 +219,10 @@ function Choices({ search, query, onQueryChange, children }: TableChoicesProps) 
           placeholder={search}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
+          onKeyDown={(event) => {
+            // Enter ends a search here. It would otherwise submit the form around it.
+            if (event.key === "Enter") event.preventDefault();
+          }}
           className={styles.searchInput}
         />
       </label>

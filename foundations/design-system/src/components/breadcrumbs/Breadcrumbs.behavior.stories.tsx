@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { computedStyle, focusedControlStyle, settled } from "../testing.ts";
+import { computedStyle, focusedControlStyle, resolvedLength, settled } from "../testing.ts";
 import examples, { LongTrail, Narrow, WithoutATrail } from "./Breadcrumbs.stories.tsx";
 import { Breadcrumbs } from "./Breadcrumbs.tsx";
 
@@ -90,6 +90,29 @@ export const CurrentPageShortensOnceLongStepsHave: Story = {
   play: async ({ canvas }) => {
     await expectOnlyLongStepShortened(canvas);
     await expect(isShortened(currentPage(canvas))).toBe(true);
+    await expect(isShortened(trail(canvas))).toBe(false);
+  },
+};
+
+export const ShortStepsShortenOnceTheCurrentPageIsAtItsLeast: Story = {
+  args: {
+    trail: [
+      { label: "Sources", href: "#sources" },
+      { label: "Import a session", href: "#import" },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 240 }}>
+        <Story />
+      </div>
+    ),
+  ],
+  play: async ({ canvas, canvasElement }) => {
+    await expect(canvas.getAllByRole("link").some(isShortened)).toBe(true);
+    await expect(`${currentPage(canvas).clientWidth}px`).toBe(
+      resolvedLength("sizes.shortened", canvasElement),
+    );
     await expect(isShortened(trail(canvas))).toBe(false);
   },
 };
