@@ -27,6 +27,9 @@ export class AnalystUnavailable extends Schema.TaggedError<AnalystUnavailable>()
   {},
 ) {}
 
+/** The analyst's coding agent is too old to keep away from files outside the Analysis. */
+export class AnalystOutdated extends Schema.TaggedError<AnalystOutdated>()("AnalystOutdated", {}) {}
+
 /** The analyst reached the time that a session gets, and Friction stopped it. */
 export class AnalystTimedOut extends Schema.TaggedError<AnalystTimedOut>()("AnalystTimedOut", {}) {}
 

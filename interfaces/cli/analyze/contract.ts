@@ -1,6 +1,7 @@
 import {
   AnalysisRejected,
   AnalystFailed,
+  AnalystOutdated,
   AnalystStopped,
   AnalystTimedOut,
   AnalystUnavailable,
@@ -63,6 +64,7 @@ export const AnalysesFailure = Schema.Union([
   NoSources,
   TooMuchToAnalyze,
   AnalystUnavailable,
+  AnalystOutdated,
   AnalystTimedOut,
   AnalystStopped,
   AnalystFailed,

@@ -1,7 +1,13 @@
 import { existsSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { answered, completed, installClaude, installCodex } from "@friction/analysis/testing";
+import {
+  answered,
+  completed,
+  hiddenFromCodex,
+  installClaude,
+  installCodex,
+} from "@friction/analysis/testing";
 import { prepareScanner } from "@friction/ingestion/testing";
 import { Effect, Schema } from "effect";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
@@ -74,6 +80,7 @@ const codexAnswering = (...findings: object[]) =>
   installedCodex({ result: JSON.stringify({ findings }) });
 
 const Session = Schema.Struct({
+  args: Schema.Array(Schema.String),
   prompt: Schema.String,
   records: Schema.Record(Schema.String, Schema.Unknown),
   home: Schema.optionalKey(Schema.String),
@@ -343,6 +350,26 @@ test("a Source from another Workspace is missing, and no analyst starts", async 
   expect(codex.invocations()).toEqual([]);
 });
 
+// The data directory holds the developer credential and every Workspace's Records.
+test("the analyst can't read Friction's own data", async () => {
+  const { analyze } = await projectWithSessions();
+  using codex = installedCodex();
+
+  await analyze("--codex");
+
+  expect(hiddenFromCodex(session(codex.invocation()).args)).toContain(settings.dataRoot);
+});
+
+test("a Codex CLI too old to keep away from other files is refused, with what to do", async () => {
+  const { analyze } = await projectWithSessions();
+  using codex = installedCodex({ version: "codex-cli 0.132.0" });
+
+  await expect(analyze("--codex")).rejects.toBe(
+    "Codex CLI is older than 0.133.0, the first version Friction can keep away from your other files. Update it, or choose the other analyst.",
+  );
+  expect(codex.invocations()).toEqual([]);
+});
+
 test("an analyst that isn't installed is named, with what to do", async () => {
   const { analyze } = await projectWithSessions();
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyze-cli-"));
@@ -362,11 +389,16 @@ test("when the analyst fails, analyze says how, without its diagnostics", async 
   );
 });
 
+// Friction asks a Codex for its version before each session. Answering lets the session start.
+const answeringVersion = '[ "$1" = --version ] && echo codex-cli 0.180.0 && exit\n';
+
 // The system ends a process that uses too much memory this way. More time wouldn't have helped.
 test("an analyst that something else ends isn't said to have run out of time", async () => {
   const { analyze } = await projectWithSessions();
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyze-cli-"));
-  writeFileSync(join(dir.path, "codex"), "#!/bin/sh\nkill -9 $$\n", { mode: 0o700 });
+  writeFileSync(join(dir.path, "codex"), `#!/bin/sh\n${answeringVersion}kill -9 $$\n`, {
+    mode: 0o700,
+  });
   vi.stubEnv("PATH", `${dir.path}:${path}`);
 
   await expect(analyze("--codex")).rejects.toBe(
@@ -380,7 +412,7 @@ test("an analyst that reaches its time limit is stopped, with what to change", a
   const started = join(dir.path, "started");
   writeFileSync(
     join(dir.path, "codex"),
-    `#!/bin/sh\n: > "${started}"\nwhile :; do sleep 0.05; done\n`,
+    `#!/bin/sh\n${answeringVersion}: > "${started}"\nwhile :; do sleep 0.05; done\n`,
     { mode: 0o700 },
   );
   vi.stubEnv("PATH", `${dir.path}:${path}`);

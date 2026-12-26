@@ -85,11 +85,14 @@ test("an Analysis that is no longer wanted stops its analyst", async () => {
   expect(existsSync(stopped)).toBe(true);
 });
 
+// Friction asks a Codex for its version before each session. Answering lets the session start.
+const answeringVersion = '[ "$1" = --version ] && echo codex-cli 0.180.0 && exit\n';
+
 /** A Codex that says when it has started, then works until something ends it. */
 function installEndlessCodex(dir: string, started: string) {
   writeFileSync(
     join(dir, "codex"),
-    `#!/bin/sh\n: > "${started}"\necho $$ > "${started}.pid"\nwhile :; do sleep 0.05; done\n`,
+    `#!/bin/sh\n${answeringVersion}: > "${started}"\necho $$ > "${started}.pid"\nwhile :; do sleep 0.05; done\n`,
     { mode: 0o700 },
   );
   vi.stubEnv("PATH", `${dir}:/usr/bin:/bin`);
