@@ -1,6 +1,7 @@
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { SessionFindings } from "@friction/analysis/core";
 import { Effect, Schema } from "effect";
+import { UnreadableInvestigation } from "../core/errors.ts";
 import {
   progressOf,
   type Investigation,
@@ -9,10 +10,11 @@ import {
 } from "../core/investigation.ts";
 import { examinedSources, investigations, savedFindings } from "../persistence/investigations.ts";
 import { query } from "../persistence/query.ts";
-import { isUnderWay } from "./under-way.ts";
+import type { noteUnderWay } from "./under-way.ts";
 
 export const loadSummaries = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
+  isUnderWay: ReturnType<typeof noteUnderWay>,
   id?: InvestigationId,
 ) {
   const all = investigations(workspaceId);
@@ -25,11 +27,17 @@ export const loadSummaries = Effect.fn(function* (
 });
 
 /** An Investigation in full, or nothing when the Workspace doesn't have it. */
-export const load = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, id: InvestigationId) {
-  const [summary] = yield* loadSummaries(workspaceId, id);
+export const load = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  isUnderWay: ReturnType<typeof noteUnderWay>,
+  id: InvestigationId,
+) {
+  const [summary] = yield* loadSummaries(workspaceId, isUnderWay, id);
   if (!summary) return undefined;
-  const findings = yield* Schema.decodeUnknownEffect(SessionFindings)(
-    (yield* savedFindings(id)).map(({ finding }) => finding),
+  const saved = (yield* savedFindings(id)).map(({ finding }) => finding);
+  // The cause would quote the Findings.
+  const findings = yield* Schema.decodeUnknownEffect(SessionFindings)(saved).pipe(
+    Effect.mapError(() => new UnreadableInvestigation()),
   );
   const investigation: Investigation = {
     ...summary,

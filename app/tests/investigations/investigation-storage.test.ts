@@ -3,6 +3,7 @@ import { PermissionRefused } from "@friction/access/core";
 import { developer, inWorkspace, withoutPermission } from "@friction/access/testing";
 import {
   deleteInvestigation,
+  investigate,
   listInvestigations,
   readInvestigation,
 } from "@friction/investigations";
@@ -10,7 +11,7 @@ import { InvestigationId } from "@friction/investigations/core";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { beforeAll, expect, test } from "vite-plus/test";
-import { openDatabase } from "../../testing/sources.ts";
+import { answer, openDatabase, request, session } from "../../testing/sources.ts";
 
 let database: Awaited<ReturnType<typeof openDatabase>>;
 
@@ -60,4 +61,20 @@ test("permission to read an Investigation doesn't allow deleting it", async () =
   ).rejects.toBeInstanceOf(PermissionRefused);
 
   expect(await database.run(readInvestigation(reading, id))).toMatchObject({ id });
+});
+
+test("an Investigation can't keep what another Workspace's Records say", async () => {
+  const workspace = await database.createWorkspace();
+  const other = await database.createWorkspace();
+  await other.importSession(session(request, answer));
+
+  const investigating = investigate(
+    {
+      investigate: developer.authorize("investigations.start", workspace.id),
+      read: developer.authorize("sources.read", other.id),
+    },
+    { sources: undefined, question: undefined, analyst: "codex", agentHome: undefined, hidden: [] },
+  );
+
+  await expect(database.run(investigating)).rejects.toBeInstanceOf(PermissionRefused);
 });

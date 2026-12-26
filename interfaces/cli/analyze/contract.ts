@@ -33,7 +33,12 @@ export const AnalysesRequest = Schema.Union([
     ...chosen,
     analyst: AnalystName,
     question: Schema.optionalKey(
-      Schema.String.check(Schema.isPattern(/\S/), Schema.isMaxLength(longestQuestion)),
+      Schema.String.check(
+        Schema.isPattern(/\S/),
+        // PostgreSQL can't keep a NUL in text, and no question needs another control character.
+        Schema.isPattern(/^[\P{Cc}\s]*$/u),
+        Schema.isMaxLength(longestQuestion),
+      ),
     ),
     /** Where the terminal's coding agent keeps its sign-in. Its default home, when absent. */
     agentHome: Schema.optionalKey(Schema.NonEmptyString),

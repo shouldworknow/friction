@@ -55,19 +55,23 @@ function parse(args: readonly string[]) {
 const listing = (settings: CliSettings, workspace: string) =>
   text`  ${cliCommand(settings)} investigations list --workspace=${shellQuote(workspace)}`;
 
+const missing = (settings: CliSettings, workspace: string) =>
+  lines([
+    text`Investigation not found in Workspace ${workspace}. Check its ID in the same Workspace.`,
+    listing(settings, workspace),
+  ]);
+
 function request(settings: CliSettings, body: InvestigationsRequest, unavailable?: string) {
   return developerRequest(settings, investigationsPath, body, {
     unavailable,
     failure: InvestigationsFailure,
     explain: Match.valueTags({
       ...workspaceFailures(settings),
-      InvestigationMissing: ({ workspace }: InvestigationMissing) =>
-        lines([
-          text`Investigation not found in Workspace ${workspace}. Check its ID in the same Workspace.`,
-          listing(settings, workspace),
-        ]),
+      InvestigationMissing: ({ workspace }: InvestigationMissing) => missing(settings, workspace),
       InvestigationUnderWay: () =>
         "This Investigation is still under way. Wait for it, or stop the command that started it.",
+      UnreadableInvestigation: () =>
+        "This version of Friction can't read this Investigation's Findings. Update Friction, or delete the Investigation.",
     }),
   });
 }
@@ -87,7 +91,7 @@ function describe(investigation: InvestigationSummary) {
     text`Investigation ${id} · ${result}`,
     indent(
       lines([
-        question !== null && text`${question}`,
+        question !== null && text`${question.trim().replaceAll(/\s+/g, " ")}`,
         inline([
           text`${analystProducts[analyst]}`,
           text`${counted(sources, "Source")}`,
@@ -113,15 +117,18 @@ const summarized = ({ sources, findings, ...rest }: Investigation) => ({
 const remove = Effect.fn(function* (
   settings: CliSettings,
   selection: InvestigationsRequest["selection"],
-  { workspace, investigation }: typeof Shown.Type,
+  id: InvestigationId,
   ask: Ask | undefined,
 ) {
+  const listed = yield* request(settings, { action: "list", selection });
+  const { workspace, investigations } = yield* readResponse(Listed, listed);
+  const investigation = investigations.find((one) => one.id === id);
+  if (!investigation) return yield* Effect.fail(missing(settings, workspace));
   if (!ask)
     return yield* Effect.fail("Deleting an Investigation requires an interactive terminal.");
-  const { id } = investigation;
   const answer = yield* ask(
     lines([
-      sections([text`Workspace ${workspace}`, describe(summarized(investigation))]),
+      sections([text`Workspace ${workspace}`, describe(investigation)]),
       text`Deleting this Investigation deletes its Findings too. The Sources it examined will stay.`,
       text`Type delete to delete ${id} from Workspace ${workspace} · [Enter] cancel\n`,
     ]),
@@ -148,14 +155,15 @@ export const investigationsCommand = Effect.fn(function* (
     const result = yield* request(settings, { action: "list", selection });
     return list(yield* readResponse(Listed, result));
   }
-  const result = yield* request(settings, { action: "show", selection, id: command.id });
-  const shown = yield* readResponse(Shown, result);
-  if (command.action === "delete")
+  const { action, id } = command;
+  if (action === "delete")
     return yield* remove(
       settings,
       selection,
-      shown,
+      id,
       ask ?? (interactiveTerminal() ? terminal : undefined),
     );
+  const result = yield* request(settings, { action, selection, id });
+  const shown = yield* readResponse(Shown, result);
   return sections([describe(summarized(shown.investigation)), displayFindings(settings, shown)]);
 });

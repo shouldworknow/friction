@@ -1,11 +1,11 @@
-import { existsSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { completed, installCodex } from "@friction/analysis/testing";
 import { prepareScanner } from "@friction/ingestion/testing";
-import { Effect } from "effect";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
 import { transcript } from "../../testing/imports.ts";
+import { analysisUnderWay } from "../../testing/analyses.ts";
 import { openCli } from "../../testing/source-commands.ts";
 
 let settings: Awaited<ReturnType<typeof openCli>>["settings"];
@@ -121,8 +121,24 @@ test("an Investigation whose analyst failed is saved without Findings", async ()
 
   expect(listed).toMatch(/^Investigation inv_\S+ · failed$/m);
   expect(await cli("investigations", "show", idIn(listed))).toContain(
-    "\n\nThe analyst failed, so there are no Findings.",
+    "\n\nThe analyst ended without an answer that Friction can use.",
   );
+});
+
+test("nothing is saved when the analyst can't start", async () => {
+  const { cli } = await projectWithSession();
+  using _ = installedCodex({ version: "codex-cli 0.100.0" });
+
+  await expect(cli("analyze", "--codex")).rejects.toContain("is older than");
+
+  expect(await cli("investigations", "list")).toContain("No Investigations");
+});
+
+test("a question of several lines takes one in the list", async () => {
+  const { cli } = await projectWithSession();
+  await saved(cli, [], "--question", "How do they plan?\n\nAnd when?");
+
+  expect(await cli("investigations", "list")).toContain("\n  How do they plan? And when?\n");
 });
 
 test("Findings outlive a Source they cite", async () => {
@@ -196,43 +212,9 @@ test("an ID of something else is refused, with where to find the right one", asy
   );
 });
 
-/** Starts an Analysis whose analyst never answers, as a request that can be given up. */
-async function analysisUnderWay(workspace: string) {
-  const dir = mkdtempDisposableSync(join(tmpdir(), "investigations-cli-"));
-  const started = join(dir.path, "started");
-  writeFileSync(
-    join(dir.path, "codex"),
-    `#!/bin/sh\n[ "$1" = --version ] && echo codex-cli 0.180.0 && exit\n: > "${started}"\nwhile :; do sleep 0.05; done\n`,
-    { mode: 0o700 },
-  );
-  vi.stubEnv("PATH", `${dir.path}:${path}`);
-  const leaving = new AbortController();
-  const waiting = fetch(`http://127.0.0.1:${settings.port}/api/analyses`, {
-    method: "POST",
-    headers: {
-      authorization: String(await Effect.runPromise(settings.authorization)),
-      "content-type": "application/json",
-    },
-    body: JSON.stringify({
-      action: "analyze",
-      selection: { type: "name", name: workspace },
-      analyst: "codex",
-    }),
-    signal: leaving.signal,
-  });
-  await vi.waitFor(() => expect(existsSync(started)).toBe(true), 5000);
-  return {
-    async leave() {
-      leaving.abort();
-      await expect(waiting).rejects.toThrow(/abort/i);
-    },
-    [Symbol.dispose]: () => dir[Symbol.dispose](),
-  };
-}
-
 test("an Investigation under way can't be deleted until nobody waits for it any more", async () => {
   const { cli, answering: answer, workspace } = await projectWithSession();
-  using analysis = await analysisUnderWay(workspace);
+  using analysis = await analysisUnderWay(settings, workspace);
   const listed = await cli("investigations", "list");
   const id = idIn(listed);
 

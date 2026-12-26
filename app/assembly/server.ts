@@ -1,5 +1,6 @@
 import { createAccess } from "@friction/access/assembly";
 import { openSessionImports } from "@friction/ingestion";
+import { interruptInvestigations } from "@friction/investigations";
 import { sourceInstructions, sourceTools, sourceHandlers } from "@friction/sources/ai";
 import { McpServer } from "effect/ai";
 import { createServer } from "node:http";
@@ -91,6 +92,8 @@ export const start = Effect.fn("Friction.start")(function* (
   );
   const url = yield* Effect.provide(listen(routes, port), database);
   yield* publishAddress(credentials, url);
+  // The server waits for its open requests when it closes, and an analyst can take minutes.
+  yield* Effect.addFinalizer(() => interruptInvestigations);
   return {
     url,
     prepareImports: imports.prepare,

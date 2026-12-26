@@ -5,3 +5,9 @@ export class InvestigationUnderWay extends Schema.TaggedError<InvestigationUnder
   "InvestigationUnderWay",
   {},
 ) {}
+
+/** What was saved of an Investigation doesn't have the form that this version of Friction knows. */
+export class UnreadableInvestigation extends Schema.TaggedError<UnreadableInvestigation>()(
+  "UnreadableInvestigation",
+  {},
+) {}
