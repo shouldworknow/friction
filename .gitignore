@@ -45,5 +45,6 @@ debug-storybook.log
 /evals/candidates/output/
 
 # The web application's build and its generated routes
+/interfaces/web/.tanstack/
 /interfaces/web/dist/
 /interfaces/web/src/routeTree.gen.ts

@@ -12,7 +12,6 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import type { Moment, Problem, RecordContent } from "../../contract.ts";
-import { Again } from "../again.tsx";
 import type { recordsQuery, reviewedRecordsQuery } from "../data.ts";
 
 /** The Records behind a line of the timeline. */
@@ -61,7 +60,7 @@ export function Opened({ moment, records, onPrevious, onNext }: OpenedProps) {
 }
 
 function Contents({ records }: Pick<OpenedProps, "records">) {
-  const { data, isError } = useQuery(records);
+  const { data, isError, refetch } = useQuery(records);
   const { contents, problem }: Loaded = isError
     ? { problem: "Couldn’t load this record." }
     : loaded(data);
@@ -69,7 +68,7 @@ function Contents({ records }: Pick<OpenedProps, "records">) {
     return (
       <Inline justify="between">
         <Text variant="supporting">{problem}</Text>
-        <Again />
+        <Button onClick={() => void refetch()}>Try again</Button>
       </Inline>
     );
   if (!contents) return <Skeleton label="Loading the record" rows={3} />;

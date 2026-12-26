@@ -197,6 +197,19 @@ test("a session that changed after a failure is shown again before it's saved", 
   expect(saved).toEqual(["review"]);
 }, 30_000);
 
+test("trying a record again keeps the version under review", async () => {
+  const reviewed = vi.fn<WebData["review"]>(async () => review());
+  const loaded = await sampleData().reviewedRecords("review", [1]);
+  const reviewedRecords = inTurn([{ problem: "This record didn’t load." }, loaded]);
+  await using opened = await open({ review: reviewed, reviewedRecords }, { path: `${choose}/new` });
+  const { page } = opened;
+
+  await page.getByRole("button", { name: "Try again" }).click();
+  await page.getByText("Content of 1").waitFor();
+
+  expect(reviewed).toHaveBeenCalledTimes(1);
+}, 30_000);
+
 test("cancelling a review forgets it", async () => {
   const cancelled: string[] = [];
   const cancel = async (id: string) => void cancelled.push(id);

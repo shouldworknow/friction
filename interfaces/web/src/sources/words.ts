@@ -20,7 +20,7 @@ export const isFailed = (moment: Moment) => moment.kind === "call" && moment.fai
 export function outcome(moments: readonly Moment[]) {
   const calls = moments.filter((moment): moment is Call => moment.kind === "call");
   const failed = calls.filter(isFailed).length;
-  if (!calls.length) return { failed, words: "No MCP calls" };
+  if (!calls.length) return { failed, words: "No MCP calls. Shell and file work isn’t imported." };
   const words = failed
     ? `${figure(failed)} of ${count(calls.length, "MCP call")} failed`
     : `${count(calls.length, "MCP call")}, none failed`;

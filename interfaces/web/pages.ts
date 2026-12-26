@@ -45,19 +45,15 @@ const readAssets = () =>
 /** Serves the pages as built, and builds them first if their source changed. */
 export const builtPages = Effect.fn(function* () {
   yield* Effect.try({ try: buildPages, catch: String });
-  const load = yield* Effect.cached(
-    Effect.promise(async () => {
-      const entry = join(import.meta.dirname, "dist/server/server.js");
-      return { assets: readAssets(), handler: handlerIn(await import(entry)) };
-    }),
-  );
+  // Load both now, so that they come from the same build.
+  const assets = readAssets();
+  const entry = join(import.meta.dirname, "dist/server/server.js");
+  const handler = yield* Effect.promise(async () => handlerIn(await import(entry)));
   const pages: Pages = (request, data) => {
     const path = request.url.split("?")[0] ?? "";
-    return Effect.flatMap(load, ({ assets, handler }) =>
-      path.startsWith("/assets/")
-        ? Effect.succeed(builtAsset(assets, path))
-        : render(handler, request, data),
-    );
+    return path.startsWith("/assets/")
+      ? Effect.succeed(builtAsset(assets, path))
+      : render(handler, request, data);
   };
   return pages;
 });

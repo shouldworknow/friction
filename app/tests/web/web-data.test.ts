@@ -205,6 +205,21 @@ test("a title that a review masked stays masked as the session grows", async () 
   expect(sessions).toMatchObject([{ title: "Log in with [REDACTED]" }]);
 });
 
+test("a title stays masked when the session grew before it was reviewed", async () => {
+  const { data, name, keep, list } = await openComputer();
+  const id = randomUUID();
+  const requests = ["Log in with auto_mask", "Try password=auto_mask"];
+  keep("claude", { id, day: 20, requests });
+  const [listed] = (await list()).sessions;
+  keep("claude", { id, day: 21, requests: [...requests, "Log out"] });
+  // Reads the session again without listing it.
+  await list("nothing like it");
+
+  await data.review(name, String(listed?.id));
+
+  expect(await list()).toMatchObject({ sessions: [{ title: "Log in with [REDACTED]" }] });
+});
+
 test("a session that grew adds only what's new", async () => {
   const { data, name, keep, list, review, save } = await openComputer();
   const session = { id: randomUUID(), requests: ["Plan the cycle"] };
