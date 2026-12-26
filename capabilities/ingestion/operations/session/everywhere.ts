@@ -73,9 +73,11 @@ export function sessionsEverywhere(formats: Record<SourceType, SessionFormat>, d
   /** Titles masked with their whole session, which hides more than the first request alone does. */
   const reviewedTitles = new Map<string, string>();
 
+  // One conversation can have several files, so don't go by the path.
+  const conversation = ({ type, session }: Session) => `${type} ${session}`;
   const withReviewedTitle = (session: Session): Session => ({
     ...session,
-    title: reviewedTitles.get(session.path) ?? session.title,
+    title: reviewedTitles.get(conversation(session)) ?? session.title,
   });
 
   async function transcripts(homes: AgentHomes) {
@@ -121,6 +123,7 @@ export function sessionsEverywhere(formats: Record<SourceType, SessionFormat>, d
   return {
     list: (homes: AgentHomes, search: string) => orRefused(() => list(homes, search)),
     find,
-    keepTitle: (path: string, title: string) => void reviewedTitles.set(path, title),
+    keepTitle: (session: Session, title: string) =>
+      void reviewedTitles.set(conversation(session), title),
   };
 }
