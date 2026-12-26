@@ -11,6 +11,7 @@
     "@friction/access": "workspace:*",
     "@friction/analysis": "workspace:*",
     "@friction/database": "workspace:*",
+    "@friction/diagnostics": "workspace:*",
     "@friction/sources": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:",

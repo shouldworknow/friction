@@ -44,10 +44,10 @@ function finding(found: SessionFinding, index: number) {
 const withoutFindings = {
   finished: "The analyst found nothing worth bringing to your attention.",
   timedOut: "The analyst ran out of time. Name fewer Sources or ask a narrower question.",
-  cancelled: "Nobody waited for the analyst any more, so Friction stopped it.",
-  failed: "The analyst failed, so there are no Findings.",
+  cancelled: "The analyst was stopped before it finished, so there are no Findings.",
+  failed: "The analyst ended without an answer that Friction can use.",
   underWay: "The analyst is still at work.",
-  interrupted: "Friction stopped before the analyst finished, so there are no Findings.",
+  interrupted: "Friction stopped before it could save any Findings.",
 } as const satisfies Record<Investigation["progress"], string>;
 
 /** An Investigation's Findings, with how to open what they cite. */

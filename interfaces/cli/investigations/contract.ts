@@ -3,6 +3,7 @@ import {
   InvestigationId,
   InvestigationSummary,
   InvestigationUnderWay,
+  UnreadableInvestigation,
 } from "@friction/investigations/core";
 import { Schema } from "effect";
 import { WorkspaceFailure, WorkspaceSelection } from "../workspaces/contract.ts";
@@ -34,4 +35,5 @@ export const InvestigationsFailure = Schema.Union([
   ...WorkspaceFailure.members,
   InvestigationMissing,
   InvestigationUnderWay,
+  UnreadableInvestigation,
 ]);

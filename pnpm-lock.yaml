@@ -586,6 +586,9 @@ importers:
       '@friction/database':
         specifier: workspace:*
         version: link:../../foundations/database
+      '@friction/diagnostics':
+        specifier: workspace:*
+        version: link:../../foundations/diagnostics
       '@friction/sources':
         specifier: workspace:*
         version: link:../sources

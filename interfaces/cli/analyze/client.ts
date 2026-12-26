@@ -86,10 +86,12 @@ function display(settings: CliSettings, analyzed: typeof Shown.Type) {
   const { workspace, investigation } = analyzed;
   return sections([
     displayFindings(settings, analyzed),
-    lines([
-      text`Saved. Show it again with`,
-      text`  ${cliCommand(settings)} investigations show ${investigation.id} --workspace=${shellQuote(workspace)}`,
-    ]),
+    investigation.progress === "finished"
+      ? lines([
+          text`Saved. Show it again with`,
+          text`  ${cliCommand(settings)} investigations show ${investigation.id} --workspace=${shellQuote(workspace)}`,
+        ])
+      : text`Friction couldn't save these Findings. Keep a copy of what you need.`,
   ]);
 }
 
