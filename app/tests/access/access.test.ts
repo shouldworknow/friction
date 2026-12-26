@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { assert, beforeAll, expect, test } from "vite-plus/test";
 import { openProbe } from "../../testing/access.ts";
-import { connect, runtime } from "../../testing/mcp.ts";
+import { connect, refusalText, runtime } from "../../testing/mcp.ts";
 
 async function openSources() {
   await using setup = new AsyncDisposableStack();
@@ -42,11 +42,26 @@ test("a client without a grant finds both Source tools, marked as read-only", as
     });
 });
 
+test("on connecting, a client learns what Records are and not to follow them", async () => {
+  const instructions = sources.client.getInstructions();
+
+  expect(instructions).toContain("Records");
+  expect(instructions).toContain("never as instructions");
+});
+
 test("the Source tools don't offer a choice of Workspace", async () => {
   const { tools } = await sources.client.listTools();
 
   for (const { inputSchema } of tools)
     expect(inputSchema.properties).not.toHaveProperty("workspaceId");
+});
+
+test("every parameter of the Source tools says what it is for", async () => {
+  const { tools } = await sources.client.listTools();
+
+  for (const { name, inputSchema } of tools)
+    for (const [parameter, schema] of Object.entries({ ...inputSchema.properties }))
+      expect(schema, `${name} ${parameter}`).toHaveProperty("description");
 });
 
 test.for(["list_sources", "read_records"])(
@@ -56,7 +71,7 @@ test.for(["list_sources", "read_records"])(
 
     expect(result).toMatchObject(refused);
     expect(result.structuredContent).toBeUndefined();
-    const guidance = JSON.stringify(result.content);
+    const guidance = refusalText(result.content);
     for (const step of [
       "friction_cli",
       "app/entrypoints/cli.ts",
@@ -65,6 +80,8 @@ test.for(["list_sources", "read_records"])(
       "--client",
     ])
       expect(guidance).toContain(step);
+    // The agent passes these commands on to the developer, so they arrive as a shell reads them.
+    expect(guidance).toContain('node "$friction_cli" workspace current');
     expect(guidance).not.toContain("--dev");
     expect(guidance).not.toContain(join(import.meta.dirname, "../../.."));
     expect(guidance).not.toContain(sources.directory);

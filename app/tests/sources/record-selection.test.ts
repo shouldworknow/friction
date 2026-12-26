@@ -88,6 +88,16 @@ test("a Record must pass every filter", async () => {
   expect(lookupOnAnotherServer).toMatchObject({ matchCount: 0, total: 0, records: [] });
 });
 
+test("a tool that no Record names finds nothing and lists the tools that were recorded", async () => {
+  expect(await read({ tool: "private_plans" })).toEqual({
+    total: 0,
+    matchCount: 0,
+    nextOffset: null,
+    records: [],
+    knownTools: ["private_issue", "private_lookup", "private_plan"],
+  });
+});
+
 test("the Action and Feedback of overlapping calls cite each other", async () => {
   const { failedPlan, issue } = calls;
   const plan = { server: "harbor", tool: "private_plan", status: "failed" };
@@ -237,6 +247,12 @@ test("content can't continue past its end, even when the page skips the Record",
 
   expect(await refusal(pastTheEnd)).toMatch(advice);
   expect(await refusal({ ...pastTheEnd, offset: 1 })).toMatch(advice);
+});
+
+test("a refusal is its advice in plain text, ready to act on", async () => {
+  expect(await refusal({ refs: ["missing"] })).toBe(
+    "Use the whole Record ref, including the Source ID and .R position.",
+  );
 });
 
 test("a refusal doesn't quote saved content", async () => {

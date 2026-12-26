@@ -6,10 +6,11 @@ import {
   requireRead,
   type ReadAuthorization,
 } from "@friction/access";
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { lockSelection } from "@friction/workspaces/locks";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
-import { type ListFilter, parseListing } from "../core/list-request.ts";
+import { type ListFilter, type Listing, parseListing } from "../core/list-request.ts";
 import {
   InvalidFilter,
   SourcesTooLarge,
@@ -17,7 +18,7 @@ import {
   StaleRemoval,
 } from "../core/errors.ts";
 import type { SourceId } from "../core/source.ts";
-import { discover, loadCatalog, volumes } from "../persistence/catalog.ts";
+import { discover, loadCatalog, recordedServers, volumes } from "../persistence/catalog.ts";
 import { savedRecords } from "../persistence/records.ts";
 import { countRecords, deleteSource } from "../persistence/history.ts";
 import { endAbsence } from "./absence.ts";
@@ -30,7 +31,24 @@ export const discoverSources = Effect.fn(function* (
   const listing = yield* Effect.fromResult(parseListing(filter)).pipe(
     Effect.mapError((advice) => new InvalidFilter({ advice })),
   );
-  return yield* readingWorkspace(workspaceId, discover(workspaceId, listing));
+  return yield* readingWorkspace(
+    workspaceId,
+    Effect.gen(function* () {
+      const page = yield* discover(workspaceId, listing);
+      return { ...page, ...(yield* knownServers(workspaceId, listing, page.total)) };
+    }),
+  );
+});
+
+// A filter that finds nothing reads as "no Source used it". Show a likely misspelling for what it is.
+const knownServers = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  { server }: Listing,
+  total: number,
+) {
+  if (server === undefined || total > 0) return {};
+  const servers = (yield* recordedServers(workspaceId)).map((row) => row.server);
+  return servers.includes(server) ? {} : { knownServers: servers };
 });
 
 export const sourceCatalog = Effect.fn(function* (

@@ -1,4 +1,4 @@
-import { WorkspaceRead, type Access } from "@friction/access";
+import { Advice, WorkspaceRead, type Access } from "@friction/access";
 import { AccessDenied } from "@friction/access/core";
 import { logUnexpected } from "@friction/diagnostics";
 import { ByteSize, Effect, Layer } from "effect";
@@ -22,6 +22,8 @@ export type Registrations = Layer.Layer<
 interface Options {
   registrations: Registrations;
   name: string;
+  /** What every client is told on connecting, whether or not it has a grant. */
+  instructions: string;
   denied: string;
   acceptRequest: (request: HttpServerRequest.HttpServerRequest) => boolean;
   authorizedRead: Access["read"];
@@ -88,24 +90,26 @@ function sessionGuard(acceptRequest: Options["acceptRequest"]) {
   ).layer;
 }
 
-export function mcpRoutes({ registrations, name, denied, acceptRequest, authorizedRead }: Options) {
+export function mcpRoutes(options: Options) {
+  const { registrations, name, instructions, denied, acceptRequest, authorizedRead } = options;
   const access = McpServer.middleware<{ provides: WorkspaceRead }>()((effect, { headers }) =>
     Effect.provideService(effect, WorkspaceRead, (action, query) =>
       authorizedRead(headers["authorization"], action, query).pipe(
-        logUnexpected(
-          action,
-          (error) => error instanceof AccessDenied || typeof error === "string",
-        ),
+        logUnexpected(action, (error) => error instanceof AccessDenied || error instanceof Advice),
         Effect.mapError((error) => {
-          if (error instanceof AccessDenied) return denied;
-          if (typeof error === "string") return error;
-          return "Could not check access. Retry the request or check the local Friction server.";
+          if (error instanceof Advice) return error;
+          if (error instanceof AccessDenied) return new Advice({ message: denied });
+          return new Advice({
+            message:
+              "Could not check access. Retry the request or check the local Friction server.",
+          });
         }),
       ),
     ),
   );
   return McpServer.layerHttp({
     name,
+    instructions,
     version: "0.1.0",
     path: "/mcp",
     allowSessionTermination: true,

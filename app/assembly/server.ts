@@ -1,6 +1,6 @@
 import { createAccess } from "@friction/access/assembly";
 import { openSessionImports } from "@friction/ingestion";
-import { sourceTools, sourceHandlers } from "@friction/sources/ai";
+import { sourceInstructions, sourceTools, sourceHandlers } from "@friction/sources/ai";
 import { McpServer } from "effect/ai";
 import { createServer } from "node:http";
 import { NodeHttpServer } from "@effect/platform-node";
@@ -63,6 +63,7 @@ export const start = Effect.fn("Friction.start")(function* (
     }),
     mcpRoutes({
       name: dev ? "friction_dev" : "friction",
+      instructions: sourceInstructions,
       denied: accessGuidance(dev),
       acceptRequest: localRequest,
       authorizedRead: access.read,

@@ -92,6 +92,20 @@ function matchingSources(workspaceId: AuthorizedWorkspaceId, filter: Listing) {
   return catalog;
 }
 
+/** Every MCP server that a Source of the Workspace called, in the order a Source lists its own. */
+export function recordedServers(workspaceId: AuthorizedWorkspaceId) {
+  return query(
+    db
+      .selectFrom("workspace_sources")
+      .innerJoin("source_records", "source_id", "id")
+      .where("workspace_id", "=", workspaceId)
+      .where(sql<boolean>`record->>'kind' = 'action'`)
+      .select(sql<string>`record->>'server'`.as("server"))
+      .distinct()
+      .orderBy("server"),
+  );
+}
+
 // Count and page the same snapshot, including when the offset is past the end.
 // Only compute call statistics for the returned page.
 export const discover = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, filter: Listing) {
