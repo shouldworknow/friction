@@ -1,6 +1,6 @@
 # 11. Share one application between local and hosted use
 
-**Status:** Accepted, 2026-12-19
+**Status:** Accepted, 2026-12-19. [Decision 19](0019-browser-access.md) adds a second command to open the browser.
 
 ## Context
 

@@ -1,3 +1,4 @@
+import { execSync } from "node:child_process";
 import { once } from "node:events";
 import { createServer, IncomingMessage, request as httpRequest } from "node:http";
 import { text } from "node:stream/consumers";
@@ -74,6 +75,16 @@ test("friction open lets the developer's browser in", async () => {
 
   await page.getByRole("heading", { name: "Friction is open" }).waitFor();
   expect(new URL(page.url()).port).toBe(String(server.port));
+}, 20_000);
+
+test("a server prints the command that opens it, whatever its port and data directory", async () => {
+  using local = sandbox();
+  fakeOpener(local.root);
+  await using started = await local.serve();
+
+  const printed = execSync(started.openCommand, { cwd: local.root, encoding: "utf8" });
+
+  expect(printed).toContain(`.localhost:${started.port}/open?ticket=`);
 }, 20_000);
 
 test("another local server never gets the cookie, even from a site that sends the browser there", async () => {

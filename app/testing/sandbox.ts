@@ -12,11 +12,13 @@ import { runtime } from "./mcp.ts";
 const cli = join(import.meta.dirname, "../entrypoints/cli.ts");
 const devServer = join(import.meta.dirname, "../entrypoints/dev.ts");
 
-async function reportedPort(output: Readable) {
+/** Reads what a server prints once it listens, which ends with how to open it. */
+async function reported(output: Readable) {
   const lines = createInterface({ input: output, signal: AbortSignal.timeout(15_000) });
+  let port = 0;
   for await (const line of lines) {
-    const port = /http:\/\/127\.0\.0\.1:(\d+)/.exec(line)?.[1];
-    if (port) return port;
+    port ||= Number(/http:\/\/127\.0\.0\.1:(\d+)/.exec(line)?.[1] ?? 0);
+    if (port && line.endsWith(" open")) return { port, openCommand: line.trim() };
   }
   return undefined;
 }
@@ -30,14 +32,14 @@ async function startServer(command: string[], cwd: string, env: NodeJS.ProcessEn
     await exited;
   };
 
-  const port = await reportedPort(child.stdout);
-  if (!port) {
+  const server = await reported(child.stdout);
+  if (!server) {
     await stop();
     throw new Error(`Server failed: ${await stderr}`);
   }
 
   return {
-    port: Number(port),
+    ...server,
     waitForExit: async () => {
       await exited;
       return { code: child.exitCode, stderr: await stderr };

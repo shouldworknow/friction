@@ -16,7 +16,7 @@ Friction refuses requests from other hosts and origins, and no other page can sh
 
 ## Consequences
 
-- There is no sign-in screen, but the browser takes a second command, `friction open`, after each start. `friction serve` prints it.
+- There is no sign-in screen. But [decision 11](0011-local-and-hosted.md) asks for one command to start, and opening the browser takes a second one, `friction open`, after each start. `friction serve` prints it. The rest of decision 11 stands.
 - A program running as the developer can get in. It could already read the credential and the sessions themselves.
 - Addresses are long, and a bookmark stops working after a restart.
 - Anything the application keeps in the browser, such as a preference, is gone after a restart too. Keep it on the server.
