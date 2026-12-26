@@ -55,7 +55,7 @@ export const scales = defineTokens({
     tableChoices: {
       value: "21.25rem",
       description:
-        "A table to choose rows from, enough for nine and part of the next, which shows it scrolls.",
+        "A table to choose rows from, enough for eight and part of the next, which shows it scrolls.",
     },
     rowLabel: {
       value: "2rem",

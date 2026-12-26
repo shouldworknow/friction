@@ -324,22 +324,55 @@ const sources = [
   "Draft release notes for 2.4",
 ];
 
+type Choose = (titles: readonly string[], on: boolean) => void;
+
+const matching = (query: string) =>
+  sources.filter((title) => title.toLowerCase().includes(query.toLowerCase()));
+
+function howMany(shown: readonly string[], chosen: ReadonlySet<string>) {
+  if (!shown.some((title) => chosen.has(title))) return "none";
+  return shown.every((title) => chosen.has(title)) ? "all" : "some";
+}
+
+function SourceRow({
+  title,
+  chosen,
+  onChoose,
+}: {
+  title: string;
+  chosen: boolean;
+  onChoose: Choose;
+}) {
+  return (
+    <Table.Row>
+      <Table.SelectCell
+        selected={chosen}
+        label={`Choose ${title}`}
+        onSelectedChange={(on) => onChoose([title], on)}
+      />
+      <Table.RowHeader>{title}</Table.RowHeader>
+      <Table.Cell align="end" numeric>
+        {title.length * 3}
+      </Table.Cell>
+    </Table.Row>
+  );
+}
+
 function SourceChoices() {
   const [query, setQuery] = useState("");
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set(sources.slice(0, 9)));
-  const shown = sources.filter((title) => title.toLowerCase().includes(query.toLowerCase()));
-  const choose = (titles: readonly string[], on: boolean) =>
+  const shown = matching(query);
+  const choose: Choose = (titles, on) =>
     setChosen(
       (now) => new Set(on ? [...now, ...titles] : [...now].filter((t) => !titles.includes(t))),
     );
-  const count = shown.filter((title) => chosen.has(title)).length;
   return (
     <Table.Choices search="Search sources" query={query} onQueryChange={setQuery}>
       <Table.Root caption="Sources to look in" captionHidden>
         <Table.Head>
           <Table.Row>
             <Table.SelectAll
-              selected={count === 0 ? "none" : count === shown.length ? "all" : "some"}
+              selected={howMany(shown, chosen)}
               label={query === "" ? "Choose all sources" : "Choose all sources found"}
               onSelectedChange={(on) => choose(shown, on)}
             />
@@ -354,17 +387,7 @@ function SourceChoices() {
             </Table.Message>
           )}
           {shown.map((title) => (
-            <Table.Row key={title}>
-              <Table.SelectCell
-                selected={chosen.has(title)}
-                label={`Choose ${title}`}
-                onSelectedChange={(on) => choose([title], on)}
-              />
-              <Table.RowHeader>{title}</Table.RowHeader>
-              <Table.Cell align="end" numeric>
-                {title.length * 3}
-              </Table.Cell>
-            </Table.Row>
+            <SourceRow key={title} title={title} chosen={chosen.has(title)} onChoose={choose} />
           ))}
         </Table.Body>
       </Table.Root>

@@ -690,3 +690,13 @@ export const LongRowLabelsKeepTheirDistance: StoryObj = {
     await expect(name.left - words.getBoundingClientRect().right).toBeGreaterThanOrEqual(4);
   },
 };
+
+export const SearchWithoutAMatchSaysSo: StoryObj = {
+  render: ChoosingFromMany.render,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("searchbox"), "onboarding");
+
+    await expect(canvas.getByText("No source matches “onboarding”")).toBeVisible();
+    await expect(canvas.queryAllByRole("checkbox", { name: /^Choose / })).toHaveLength(1);
+  },
+};

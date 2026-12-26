@@ -25,6 +25,7 @@ export const table = defineStrictSlotRecipe({
   base: {
     root: { overflowX: "auto", _focusVisible: focusEdge },
     choices: {
+      position: "relative",
       display: "flex",
       flexDirection: "column",
       overflow: "hidden",
@@ -35,7 +36,19 @@ export const table = defineStrictSlotRecipe({
       borderColor: "border.control",
       borderRadius: "md",
       background: "surface.panel",
-      "&:has([type=search]:focus-visible)": focusField,
+      "&:has([type=search]:focus-visible)": {
+        ...focusField,
+        // The column names would cover the edge that the frame itself draws inside.
+        _after: {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          zIndex: "pinned",
+          borderRadius: "sm",
+          boxShadow: "focusField",
+          pointerEvents: "none",
+        },
+      },
     },
     search: {
       display: "flex",

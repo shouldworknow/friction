@@ -206,7 +206,8 @@ function Root({ caption, captionHidden = false, flush = false, children }: Table
  * along a row chooses it, and Enter in the search doesn't submit the form.
  * Filter the rows yourself, and keep what's chosen while a search hides it. The
  * box above them then chooses only what's shown, so name it that way. Where
- * nothing matches, say so in a `Message`.
+ * nothing matches, say so in a `Message`. Its rows hold no link or control
+ * beside their checkbox, which the press along the row would cover.
  */
 function Choices({ search, query, onQueryChange, children }: TableChoicesProps) {
   return (
