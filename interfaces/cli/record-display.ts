@@ -1,5 +1,5 @@
 import { matchRecord, type RedactedRecord } from "@friction/sources/core";
-import { inline, lines, packScreens, sections, text } from "./output.ts";
+import { inline, lines, packScreens, text } from "./output.ts";
 
 type DisplayRecord = RedactedRecord & {
   ref?: string;
@@ -46,13 +46,13 @@ function display(position: number, record: DisplayRecord) {
   return lines([recordHeader(record, position), recordBody(record), ...new Set(notes)]);
 }
 
+/** The Records from this position on, each as one block. */
 export function displayRecords(position: number, records: readonly DisplayRecord[]) {
-  return sections(records.map((record, index) => display(position + index, record)));
+  return records.map((record, index) => display(position + index, record));
 }
 
 export function recordScreens(position: number, records: readonly DisplayRecord[]) {
-  const blocks = records.map((record, index) => display(position + index, record));
-  return packScreens(blocks).map((screen) => ({
+  return packScreens(displayRecords(position, records)).map((screen) => ({
     ...screen,
     first: position + screen.first,
     last: position + screen.last,

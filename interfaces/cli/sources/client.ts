@@ -2,8 +2,9 @@ import { parseRecordRef } from "@friction/sources/core";
 import { Effect, Match, Schema } from "effect";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
-import { fields, grouped, indent, lines, type Output, sections, text } from "../output.ts";
-import { displayRecords, recordScreens } from "../record-display.ts";
+import { fields, grouped, indent, lines, sections, text } from "../output.ts";
+import { showPages, type Page } from "../pages.ts";
+import { displayRecords } from "../record-display.ts";
 import {
   sourcesPath,
   Catalog,
@@ -15,7 +16,7 @@ import {
   type SourcesRequest,
 } from "./contract.ts";
 import { sessionLabels } from "../session-labels.ts";
-import { interactiveTerminal, terminal, type Ask, offerNext } from "../terminal.ts";
+import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
 import { chooseAction, noMore, readArguments, required, UsageError, type Usage } from "../usage.ts";
 import { workspaceArgs, workspaceSelection, workspaceFailures } from "../workspaces/client.ts";
 
@@ -131,9 +132,9 @@ function heading({ workspace, source }: typeof Details.Type) {
 }
 
 type Range = { position: number; through: number };
-type ReadPage = (range: Range) => ReturnType<typeof readPage>;
+type ReadRange = (range: Range) => ReturnType<typeof readRange>;
 
-const readPage = Effect.fn(function* (
+const readRange = Effect.fn(function* (
   settings: CliSettings,
   target: { selection: SourcesRequest["selection"]; id: string },
   range: Range,
@@ -143,44 +144,15 @@ const readPage = Effect.fn(function* (
   return page.map(({ record, ...metadata }) => ({ ...record, ...metadata }));
 });
 
-const printRecords = Effect.fn(function* (
-  read: ReadPage,
-  details: typeof Details.Type,
-  { position: first, through }: Range,
-) {
-  const output = [heading(details)];
-  let position = first;
-  while (position <= through) {
-    const records = yield* read({ position, through });
-    output.push(displayRecords(position, records));
-    position += records.length;
-  }
-  return sections(output);
-});
-
-const browseRecords = Effect.fn(function* (
-  read: ReadPage,
-  details: typeof Details.Type,
-  { position: first, through }: Range,
-  ask: Ask,
-) {
-  let introduction: Output | undefined = heading(details);
-  let position = first;
-  while (true) {
-    const records = yield* read({ position, through });
-    const screens = recordScreens(position, records);
-    position += records.length;
-
-    for (const [index, { text: shown }] of screens.entries()) {
-      const screen = sections([introduction, shown]);
-      introduction = undefined;
-      const lastScreen = position > through && index === screens.length - 1;
-      if (lastScreen) return screen;
-
-      if (!(yield* offerNext(ask, screen))) return text`Closed Source ${details.source.id}.`;
-    }
-  }
-});
+function pageFrom(read: ReadRange, { position, through }: Range): Effect.Effect<Page, string> {
+  return Effect.map(read({ position, through }), (records) => {
+    const following = position + records.length;
+    return {
+      blocks: displayRecords(position, records),
+      next: following > through ? undefined : pageFrom(read, { position: following, through }),
+    };
+  });
+}
 
 const remove = Effect.fn(function* (
   settings: CliSettings,
@@ -218,7 +190,7 @@ const remove = Effect.fn(function* (
 
 const show = Effect.fn(function* (
   settings: CliSettings,
-  target: Parameters<typeof readPage>[1],
+  target: Parameters<typeof readRange>[1],
   cited: readonly number[] | undefined,
   details: typeof Details.Type,
   prompt: Ask | undefined,
@@ -228,20 +200,24 @@ const show = Effect.fn(function* (
   if (absent !== undefined)
     return yield* Effect.fail(lines([text`Record R${absent} not found.`, heading(details)]));
 
-  const readRange: ReadPage = (next) => readPage(settings, target, next);
+  const readUncited: ReadRange = (next) => readRange(settings, target, next);
   // Cited Records can lie anywhere in the Source. Read as a page, they share screens like the rest.
-  const readCited = (positions: readonly number[]): ReadPage =>
+  const readCited = (positions: readonly number[]): ReadRange =>
     Effect.fn(function* ({ position: first }) {
       const page = positions.slice(first - 1, first - 1 + 10);
       const records = yield* Effect.forEach(page, (position) =>
-        readRange({ position, through: position }),
+        readUncited({ position, through: position }),
       );
       return records.flat();
     });
-  const read = cited ? readCited(cited) : readRange;
+  const read = cited ? readCited(cited) : readUncited;
   const range = { position: 1, through: cited?.length ?? recordCount };
-  if (!prompt) return yield* printRecords(read, details, range);
-  return yield* browseRecords(read, details, range, prompt);
+  const result = {
+    heading: heading(details),
+    first: yield* pageFrom(read, range),
+    closed: () => text`Closed Source ${details.source.id}.`,
+  };
+  return yield* showPages(result, prompt);
 });
 
 export const sourcesCommand = Effect.fn(function* (
