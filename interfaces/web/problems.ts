@@ -45,6 +45,9 @@ export const isExplained = Schema.is(Explained);
 export const unexpected =
   "Something went wrong. Look for the error in the terminal that runs Friction.";
 
+/** Asking for one of its records again can't help. */
+export const reviewEnded = "This review ended. Reload the page to read the session again.";
+
 export const explain = Match.typeTags<Explained, string>()({
   HomeUnresolved: ({ variable }) =>
     `Friction can’t find the folder that ${variable} names. Check it, then restart Friction.`,

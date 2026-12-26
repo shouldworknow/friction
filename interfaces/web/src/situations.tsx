@@ -8,7 +8,7 @@ export function Broken({ reset }: ErrorComponentProps) {
     <StandalonePage>
       <ErrorState
         title="Couldn’t show this page"
-        description="Friction may have stopped. Check that it’s running, then try again."
+        description="Friction may have stopped or restarted. If trying again doesn’t help, open it from your terminal."
         action={<Again onTry={reset} />}
       />
     </StandalonePage>

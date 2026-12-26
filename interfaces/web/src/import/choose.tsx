@@ -15,7 +15,9 @@ interface Found {
   older?: boolean;
 }
 
-const unreachable = { problem: "Friction may have stopped." };
+const unreachable = {
+  problem: "Friction may have stopped or restarted. Open it from your terminal.",
+};
 
 const waiting = (isLoading: boolean, hasNone: boolean) => ({
   loading: isLoading ? "Loading sessions" : undefined,

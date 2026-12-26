@@ -31,6 +31,8 @@ export function buildPages() {
   const command = join(root, "node_modules/.bin/vp");
   const { status, stderr, error } = spawnSync(command, ["run", "-r", "--if-present", "prepare"], {
     cwd: root,
+    // A build during tests must also suit the server.
+    env: { ...process.env, NODE_ENV: "production" },
     encoding: "utf8",
   });
   if (status !== 0) throw new Error(`Cannot build the pages.\n${error?.message ?? stderr}`);

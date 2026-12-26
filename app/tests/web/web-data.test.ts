@@ -255,7 +255,7 @@ test("a review ends once it's confirmed or cancelled", async () => {
 
   expect(await data.keepReview(cancelled)).toBe(false);
   expect(await data.confirm(cancelled)).toEqual(ended);
-  expect(await data.reviewedRecords(cancelled, [1])).toEqual(ended);
+  expect(problemOf(await data.reviewedRecords(cancelled, [1]))).toContain("Reload the page");
   expect(await data.sources(name)).toEqual([]);
 
   const confirmed = String((await review()).id);

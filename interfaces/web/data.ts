@@ -15,6 +15,7 @@ import {
   type Explained,
   HomeUnresolved,
   isExplained,
+  reviewEnded,
   SessionDiffers,
   unexpected,
 } from "./problems.ts";
@@ -179,7 +180,11 @@ function reviewData({ read, answer }: Runners, { everywhere, review: handle }: I
   return {
     reviewedRecords: (previewId: string, positions: number[]) =>
       answer("reviewedRecords", (developer) =>
-        everywhere.read(authorizeImport(developer), previewId, opened(positions)),
+        everywhere
+          .read(authorizeImport(developer), previewId, opened(positions))
+          .pipe(
+            Effect.catchTag("PreviewUnavailable", () => Effect.succeed({ problem: reviewEnded })),
+          ),
       ),
     keepReview: (previewId: string) =>
       read("keepReview", (developer) =>
