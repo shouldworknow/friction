@@ -15,7 +15,11 @@
     "check:effect": "effect-tsgo diagnostics --project tsconfig.json --strict --severity error,warning",
     "check:static": "vp run -r --if-present prepare && vp check --continue-on-error --deny-warnings && vp run check:effect && fallow architecture --only-rules cycles --fail-on-issues && fallow dead-code --only-rules missing-suppression-reason --fail-on-issues && fallow dupes --fail-on-issues",
     "check:complexity": "fallow health --complexity",
-    "verify": "vp run check:static && vp test run --coverage && vp run check:complexity",
+    "check:repository": "vp test run --project=unit tools/docs/docs.test.ts tools/checks/dead-code.test.ts tools/checks/dynamic-imports.test.ts tools/checks/package-exports.test.ts",
+    "check:changed": "vp run check:static && vp run check:repository && vp test run --project=unit --changed origin/main --passWithNoTests",
+    "verify": "vp run $(node tools/checks/verify-scope.ts)",
+    "verify:all": "vp run check:static && vp test run --coverage && vp run check:complexity",
+    "verify:without-stories": "vp run check:static && vp test run --coverage --project=unit '--coverage.exclude=foundations/design-system/**' && vp run check:complexity --config=tools/checks/complexity-without-stories.jsonc",
     "db:generate": "vp run --filter @friction/app generate-migration",
     "db:types": "vp run --filter @friction/app generate-types",
     "db:check": "vp test run app/database/database.test.ts"

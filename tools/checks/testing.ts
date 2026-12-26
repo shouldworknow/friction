@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import {
   copyFileSync,
   existsSync,
   mkdirSync,
   mkdtempDisposableSync,
   readFileSync,
+  renameSync,
   symlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -17,7 +18,7 @@ import { z } from "zod";
 type Files = Record<string, string>;
 
 export function verifyWorkspace(files: Files) {
-  return runInWorkspace(["run", "verify"], files);
+  return runInWorkspace(["run", "verify:all"], files);
 }
 
 export function runInWorkspace(args: string[], files: Files) {
@@ -192,4 +193,35 @@ export function expectBoundaryErrors(output: string, file: string, lines: number
   for (const line of lines) {
     expect(diagnostics).toContainEqual(expect.stringContaining(`${file}:${line}:`));
   }
+}
+
+/** A temporary Git repository whose first commit holds these files. */
+export function repositoryWith(files: string[]) {
+  const temporary = mkdtempDisposableSync(join(tmpdir(), "friction-repository-"));
+  const cwd = temporary.path;
+  const git = (...args: string[]) => execFileSync("git", args, { cwd });
+  const write = (file: string, contents: string) => {
+    mkdirSync(dirname(join(cwd, file)), { recursive: true });
+    writeFileSync(join(cwd, file), contents);
+  };
+  const commit = () => {
+    git("add", "--all");
+    git("-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-mTest");
+  };
+
+  git("init", "--quiet");
+  for (const file of files) write(file, `The original ${file}`);
+  commit();
+
+  return {
+    path: cwd,
+    git,
+    write,
+    commit,
+    move: (from: string, to: string) => {
+      mkdirSync(dirname(join(cwd, to)), { recursive: true });
+      renameSync(join(cwd, from), join(cwd, to));
+    },
+    [Symbol.dispose]: () => temporary.remove(),
+  };
 }
