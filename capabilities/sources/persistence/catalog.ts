@@ -1,6 +1,6 @@
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect } from "effect";
-import { type Expression, sql } from "kysely";
+import { type Expression, type RawBuilder, sql } from "kysely";
 import { jsonArrayFrom } from "kysely/helpers/postgres";
 import type { Listing } from "../core/list-request.ts";
 import type { SourceId } from "../core/source.ts";
@@ -40,6 +40,22 @@ export function loadCatalog(workspaceId: AuthorizedWorkspaceId, id?: SourceId) {
   const catalog = catalogQuery(workspaceId).select(characters);
   if (id !== undefined) return query(catalog.where("id", "=", id));
   return query(catalog.orderBy(sql`max(record->>'timestamp') desc nulls last`).orderBy("id"));
+}
+
+// Every Action has one Feedback, so counting them needs no join.
+const count = (condition: RawBuilder<boolean>) =>
+  sql<number>`(count(*) filter (where ${condition}))::int`;
+
+/** What a person recognizes each session by, latest first. */
+export function loadOverviews(workspaceId: AuthorizedWorkspaceId, id?: SourceId) {
+  const overviews = catalogQuery(workspaceId).select([
+    count(sql`record->>'kind' = 'action'`).as("calls"),
+    count(sql`record->>'kind' = 'feedback' and record->>'status' = 'failed'`).as("failedCalls"),
+    sql<string | null>`(array_agg(left(record->>'text', 1000) order by position)
+ filter (where record->>'kind' = 'request'))[1]`.as("firstRequest"),
+  ]);
+  if (id !== undefined) return query(overviews.where("id", "=", id));
+  return query(overviews.orderBy(sql`min(record->>'timestamp') desc nulls last`).orderBy("id"));
 }
 
 // Feedback can arrive out of order. Resolve its Action by Source and

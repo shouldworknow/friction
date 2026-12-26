@@ -1,6 +1,6 @@
 import { join } from "node:path";
 import type { SourceType } from "@friction/sources/core";
-import { homeVariable } from "../agent-home.ts";
+import { homeVariable } from "@friction/agent-home";
 import { cliCommand, shellQuote, type CliSettings } from "../commands.ts";
 import { lines, sections, text, type Output } from "../output.ts";
 

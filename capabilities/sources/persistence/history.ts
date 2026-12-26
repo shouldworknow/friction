@@ -18,6 +18,11 @@ export const findSource = Effect.fn(function* (
   return source;
 });
 
+/** The Sources that hold any of these sessions, by the agent's own session ID. */
+export function findSources(workspaceId: AuthorizedWorkspaceId, sessions: readonly string[]) {
+  return query(summaries(workspaceId).where("external_id", "in", sessions));
+}
+
 export const countRecords = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, id: SourceId) {
   const [source] = yield* query(summaries(workspaceId).where("id", "=", id));
   return source?.recordCount;

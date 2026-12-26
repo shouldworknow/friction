@@ -133,3 +133,22 @@ export const savedRecords = Effect.fn(function* (
     })),
   );
 });
+
+// Payloads make up most of a Source. Only a failed call shows some of its own on a timeline.
+const withoutUnusedPayload = sql`case
+ when record->>'kind' = 'action' or record->>'status' = 'completed'
+ then jsonb_set(record, '{payloadJson}', '"null"') else record end`.as("record");
+
+/** The whole session in order, without the payloads that a timeline leaves out. */
+export const timelineRecords = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  id: SourceId,
+) {
+  const rows = yield* query(
+    workspaceRecords(workspaceId)
+      .select(withoutUnusedPayload)
+      .where("source_id", "=", id)
+      .orderBy("position"),
+  );
+  return yield* Effect.forEach(rows, ({ record }) => decode(record));
+});

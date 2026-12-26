@@ -34,7 +34,7 @@ Expose operations through `index.ts`. Add entry points only when another package
 
 Operations coordinate work across persistence and external integrations. Keep those implementations private.
 
-Some collaborators need narrower access. Only application assembly can choose credential verification through Access’s `./assembly`. Only Ingestion can submit reviewed imports through Sources’ `./changes`. Sources can lock a Workspace through Workspaces’ `./locks` entry point, and Workspaces can lock Access grants through Access’s `./locks` entry point. Keep these operations out of the general package exports, including indirect re-exports.
+Some collaborators need narrower access. Only application assembly can choose credential verification, or act for the developer in a browser it let in, through Access’s `./assembly`. Only Ingestion can submit reviewed imports through Sources’ `./changes`. Sources can lock a Workspace through Workspaces’ `./locks` entry point, and Workspaces can lock Access grants through Access’s `./locks` entry point. Keep these operations out of the general package exports, including indirect re-exports.
 
 See [working across module boundaries](development.md#work-across-module-boundaries) for the diagnostic commands and [the boundary policies](../../boundaries.config.ts) for exact import rules.
 

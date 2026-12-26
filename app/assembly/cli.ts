@@ -25,6 +25,7 @@ export function assembleCli(entrypoints: string, openLink = openInBrowser) {
       start: () =>
         Effect.promise(() => import("./server.ts")).pipe(
           Effect.flatMap(({ start }) => start(dataRoot, port, dev)),
+          Effect.tap(({ prepareImports }) => Effect.forkScoped(prepareImports)),
         ),
     };
   }

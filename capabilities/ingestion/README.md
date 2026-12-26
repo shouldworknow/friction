@@ -6,7 +6,9 @@ A developer selects one regular file by absolute path or a full session UUID. In
 
 With neither, `import` offers the ten latest sessions that the agent started in the terminal’s directory or below it. Each shows when its file last changed, how many turns it completed and the start of its first request. Sessions with nothing to import yet are counted and left out. Ingestion stops after reading 30 sessions from that directory, so select an older one by UUID or path.
 
-Those requests are masked without the rest of their sessions. A credential that Friction recognizes only from a later Record can still appear in the list, which goes to the developer’s terminal and isn’t saved.
+Those requests are masked without the rest of their sessions. A credential that Friction recognizes only from a later Record can still appear in the list, which goes to the developer’s terminal or browser and isn’t saved.
+
+The web app has no directory of its own, so [`everywhere`](operations/everywhere.ts) lists the 50 latest sessions of both agents, whichever directory they started in. It reads for up to two seconds, or five when searching titles and directories, and looks at the 5,000 files of each agent that changed last. It remembers what it read, so asking again reads further, which the page does until the list is full. A listed session gets a random ID until the server stops. A browser can review only those sessions and can’t name a file.
 
 The importer reads completed turns. It keeps user requests, visible agent messages and MCP Actions with their Feedback. It excludes private reasoning and separate shell and file operations. Visible messages may still describe those operations. An interrupted turn between completed turns leaves an omission Record. An unfinished tail waits for a later import. Turn numbers refer to the original session.
 
@@ -33,7 +35,7 @@ For a UUID, Ingestion looks for `projects/*/<session-id>.jsonl` under `$CLAUDE_C
 
 ## Masking policy
 
-[Kingfisher](integrations/kingfisher.ts) scans locally without contacting providers. Friction combines high and medium confidence matches with [its own rules](core/redaction/rules) for prose, structured fields and embedded JSON. It also masks recognized email addresses and home directory paths. If the scanner fails, import stops. Uninspectable fields can be omitted.
+[Kingfisher](integrations/kingfisher.ts) scans locally without contacting providers. Its first start on a computer compiles its rules, which took 40 seconds in a trial, so `serve` starts it in the background. Friction combines high and medium confidence matches with [its own rules](core/redaction/rules) for prose, structured fields and embedded JSON. It also masks recognized email addresses and home directory paths. If the scanner fails, import stops. Uninspectable fields can be omitted.
 
 The [session redactor](operations/redaction/session.ts) looks for copies before and after each detected credential, before truncating large Records. A password in a later Action can therefore mask an earlier echo in Feedback. Every credential uses the same `[REDACTED]` marker. Matching markers tell you nothing about whether two values were equal.
 

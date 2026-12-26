@@ -19,12 +19,19 @@ export type DeveloperPermissions = ReturnType<typeof authorizationRequest>["deve
 
 export function createAccess(credentials: Credentials) {
   const grants = developerOperations(credentials);
+  /**
+   * Runs an operation for the developer. Only for a request the application has checked by other
+   * means, such as one from a browser it let in.
+   */
+  const asDeveloper = <A, E, R>(operation: (developer: Developer) => Effect.Effect<A, E, R>) =>
+    withRequest(({ developer }) => operation({ ...grants, ...developer }));
+
   const authenticateDeveloper = Effect.fn(function* <A, E, R>(
     authorization: string | undefined,
     operation: (developer: Developer) => Effect.Effect<A, E, R>,
   ) {
     if (!credentials.verifyDeveloper(authorization)) return undefined;
-    return yield* withRequest(({ developer }) => operation({ ...grants, ...developer }));
+    return yield* asDeveloper(operation);
   });
 
   const read = Effect.fn(function* <Action extends string, A, E, R>(
@@ -47,7 +54,7 @@ export function createAccess(credentials: Credentials) {
     return yield* Effect.fromResult(result);
   });
 
-  return { authenticateDeveloper, read };
+  return { asDeveloper, authenticateDeveloper, read };
 }
 
 export type Access = ReturnType<typeof createAccess>;

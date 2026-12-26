@@ -2,7 +2,8 @@ import type { SessionRefused } from "@friction/ingestion/core";
 import type { SourceType } from "@friction/sources/core";
 import { resolve } from "node:path";
 import { Effect, Match, Schema } from "effect";
-import { agentHome, chooseAgent, unresolvedHome } from "../agent-home.ts";
+import { agentHome } from "@friction/agent-home";
+import { chooseAgent, unresolvedHome } from "../agent-home.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import {
   ImportFailure,

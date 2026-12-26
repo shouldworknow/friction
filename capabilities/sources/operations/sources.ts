@@ -18,10 +18,17 @@ import {
   StaleRemoval,
 } from "../core/errors.ts";
 import type { SourceId } from "../core/source.ts";
-import { discover, loadCatalog, recordedServers, volumes } from "../persistence/catalog.ts";
-import { savedRecords } from "../persistence/records.ts";
+import {
+  discover,
+  loadCatalog,
+  loadOverviews,
+  recordedServers,
+  volumes,
+} from "../persistence/catalog.ts";
+import { savedRecords, timelineRecords } from "../persistence/records.ts";
 import { countRecords, deleteSource } from "../persistence/history.ts";
 import { endAbsence } from "./absence.ts";
+import { moments, readableContent, titleFrom } from "./moments.ts";
 
 export const discoverSources = Effect.fn(function* (
   permission: ReadAuthorization<"sources.list">,
@@ -64,6 +71,60 @@ export const sourceCatalog = Effect.fn(function* (
 function measured<Source extends { characters: string }>(source: Source) {
   return { ...source, characters: Number(source.characters) };
 }
+
+type Overview = Effect.Success<ReturnType<typeof loadOverviews>>[number];
+
+function summary({ id, type, startedAt, servers, calls, failedCalls, firstRequest }: Overview) {
+  const title = firstRequest === null ? null : titleFrom(firstRequest);
+  return { id, title, agent: type, servers, calls, failedCalls, startedAt };
+}
+
+/** Every Source as a person recognizes it, the session that started last first. */
+export const sourceSummaries = Effect.fn(function* (
+  permission: DeveloperAuthorization<"sources.list">,
+) {
+  const workspaceId = yield* requireDeveloper(permission, "sources.list");
+  const overviews = yield* readingWorkspace(workspaceId, loadOverviews(workspaceId));
+  return overviews.map(summary);
+});
+
+/** A Source and what happened in its session, or nothing when the Workspace doesn't have it. */
+export const sourceTimeline = Effect.fn(function* (
+  permission: DeveloperAuthorization<"sources.read">,
+  id: SourceId,
+) {
+  const workspaceId = yield* requireDeveloper(permission, "sources.read");
+  return yield* readingWorkspace(
+    workspaceId,
+    Effect.gen(function* () {
+      const [overview] = yield* loadOverviews(workspaceId, id);
+      if (!overview) return undefined;
+      return {
+        ...summary(overview),
+        moments: moments(yield* timelineRecords(workspaceId, id)),
+      };
+    }),
+  );
+});
+
+/** The Records at these positions in full, in order. Leaves out any that the Source doesn't have. */
+export const readRecordsAt = Effect.fn(function* (
+  permission: DeveloperAuthorization<"sources.read">,
+  id: SourceId,
+  positions: readonly number[],
+) {
+  const workspaceId = yield* requireDeveloper(permission, "sources.read");
+  const saved = yield* readingWorkspace(
+    workspaceId,
+    Effect.forEach(new Set(positions), (position) =>
+      savedRecords(workspaceId, id, { from: position, to: position }),
+    ),
+  );
+  return saved
+    .flat()
+    .toSorted((first, second) => first.position - second.position)
+    .map(({ position, record }) => readableContent(position, record));
+});
 
 // Positions are immutable. Bound a read by the last position seen when the
 // developer opened the Source so a concurrent append cannot extend the review.
