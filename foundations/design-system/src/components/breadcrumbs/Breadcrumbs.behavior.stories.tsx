@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
-import { computedStyle, focusedControlStyle, resolvedLength, settled } from "../testing.ts";
+import { computedStyle, focusedControlStyle, settled } from "../testing.ts";
 import examples, { LongTrail, Narrow, WithoutATrail } from "./Breadcrumbs.stories.tsx";
 import { Breadcrumbs } from "./Breadcrumbs.tsx";
 
@@ -22,6 +22,11 @@ const currentPage = (canvas: Canvas) =>
   canvas.getByRole("heading", { level: 1, name: examples.args.current });
 
 const isShortened = (element: Element) => element.scrollWidth > element.clientWidth;
+
+async function expectOnlyLongStepShortened(canvas: Canvas) {
+  const steps = canvas.getAllByRole("link");
+  await expect(steps.map(isShortened)).toEqual([false, true]);
+}
 
 export const EachStepAboveIsALink: Story = {
   play: async ({ canvas }) => {
@@ -70,25 +75,21 @@ export const FocusedStepStandsOut: Story = {
   },
 };
 
-export const CurrentPageShortensFirst: Story = {
-  decorators: Narrow.decorators,
+export const LongStepsShortenBeforeTheCurrentPage: Story = {
+  args: LongTrail.args,
+  decorators: LongTrail.decorators,
   play: async ({ canvas }) => {
-    await expect(isShortened(currentPage(canvas))).toBe(true);
-    await expect(canvas.getAllByRole("link").filter(isShortened)).toEqual([]);
-    await expect(isShortened(trail(canvas))).toBe(false);
+    await expectOnlyLongStepShortened(canvas);
+    await expect(isShortened(currentPage(canvas))).toBe(false);
   },
 };
 
-export const StepsShortenOnceTheCurrentPageHas: Story = {
+export const CurrentPageShortensOnceLongStepsHave: Story = {
   args: LongTrail.args,
-  decorators: LongTrail.decorators,
-  play: async ({ canvas, canvasElement }) => {
-    const [longStep] = canvas.getAllByRole("link");
-
-    await expect(longStep).toSatisfy(isShortened);
-    await expect(`${currentPage(canvas).clientWidth}px`).toBe(
-      resolvedLength("sizes.shortened", canvasElement),
-    );
+  decorators: Narrow.decorators,
+  play: async ({ canvas }) => {
+    await expectOnlyLongStepShortened(canvas);
+    await expect(isShortened(currentPage(canvas))).toBe(true);
     await expect(isShortened(trail(canvas))).toBe(false);
   },
 };

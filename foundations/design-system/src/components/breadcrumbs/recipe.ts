@@ -30,9 +30,15 @@ export const breadcrumbs = defineStrictSlotRecipe({
       color: "text.muted",
       whiteSpace: "nowrap",
     },
-    item: { display: "flex", alignItems: "center", gap: "2", flexShrink: "1", minWidth: "0" },
-    // So large that the steps above don't lose a fraction of a pixel, which would show an ellipsis.
-    last: { display: "flex", flexShrink: "1000000", minWidth: "shortened", ...name },
+    item: {
+      display: "flex",
+      alignItems: "center",
+      gap: "2",
+      flexShrink: "0",
+      // So large that the current page doesn't lose a fraction of a pixel, which would show an ellipsis.
+      "&[data-long]": { flexShrink: "1000000", minWidth: "16" },
+    },
+    last: { display: "flex", minWidth: "0", ...name },
     separator: { flexShrink: "0", color: "text.muted" },
     link: {
       minWidth: "0",

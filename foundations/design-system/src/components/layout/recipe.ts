@@ -41,6 +41,12 @@ export const inline = defineStrictRecipe({
   },
 });
 
+export const column = defineStrictRecipe({
+  className: "column",
+  description: "Centers a page's one form.",
+  base: { width: "full", maxWidth: "form", marginInline: "auto" },
+});
+
 export const reading = defineStrictRecipe({
   className: "reading",
   description: "Constrains prose to a comfortable measure.",

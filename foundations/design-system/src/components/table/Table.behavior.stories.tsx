@@ -18,7 +18,14 @@ import {
   systemColor,
   whenForced,
 } from "../testing.ts";
-import { FindingInEachRun, Loading, NoRows, RowLinks } from "./Table.stories.tsx";
+import {
+  ChoosingFromMany,
+  FindingInEachRun,
+  Loading,
+  NoRows,
+  OnAPage,
+  RowLinks,
+} from "./Table.stories.tsx";
 import { Table } from "./Table.tsx";
 
 const meta = {
@@ -548,5 +555,71 @@ export const MessageReadsAsARow: StoryObj = {
 
     await expect(rowOf(message).querySelector("svg")).toBeNull();
     await expect(textLeft(message)).toBe(textLeft(columnHeader(canvas, "Run")));
+  },
+};
+
+export const FlushWordsLineUpWithTheTextAbove: StoryObj = {
+  render: OnAPage.render,
+  play: async ({ canvas }) => {
+    const heading = canvas.getByRole("heading", { name: "Sources cited" });
+
+    await expect(textLeft(columnHeader(canvas, "Source"))).toBe(textLeft(heading));
+  },
+};
+
+export const NamesLineUpAfterTheirLabels: StoryObj = {
+  render: OnAPage.render,
+  play: async ({ canvas }) => {
+    const lefts = canvas.getAllByRole("link").map((name) => {
+      const words = document.createRange();
+      words.selectNodeContents(present(name.lastChild));
+      return words.getBoundingClientRect().left;
+    });
+
+    await expect(new Set(lefts).size).toBe(1);
+  },
+};
+
+const choice = (canvas: Canvas, title: string) =>
+  canvas.getByRole("checkbox", { name: `Choose ${title}` });
+
+export const PressAnywhereAlongARowChooses: StoryObj = {
+  render: ChoosingFromMany.render,
+  play: async ({ canvas, userEvent }) => {
+    const title = "Plan the next cycle for the web team";
+    const { right, top } = rowOf(choice(canvas, title)).getBoundingClientRect();
+
+    await userEvent.click(present(document.elementFromPoint(right - 30, top + 10)));
+
+    await expect(choice(canvas, title)).not.toBeChecked();
+  },
+};
+
+export const ColumnNamesStayInViewAsChoicesScroll: StoryObj = {
+  render: ChoosingFromMany.render,
+  play: async ({ canvas }) => {
+    const name = columnHeader(canvas, "Source");
+    const before = name.getBoundingClientRect().top;
+
+    choice(canvas, "Draft release notes for 2.4").scrollIntoView();
+
+    await expect(name.getBoundingClientRect().top).toBe(before);
+    const { left, top } = name.getBoundingClientRect();
+    await expect(document.elementFromPoint(left + 4, top + 10)).toBe(name);
+  },
+};
+
+export const SearchingKeepsWhatIsChosen: StoryObj = {
+  render: ChoosingFromMany.render,
+  play: async ({ canvas, userEvent }) => {
+    const search = canvas.getByRole("searchbox", { name: "Search sources" });
+
+    await userEvent.type(search, "release");
+    await expect(canvas.getAllByRole("rowheader")).toHaveLength(1);
+    await userEvent.clear(search);
+
+    await expect(canvas.getAllByRole("checkbox", { name: /^Choose /, checked: true })).toHaveLength(
+      9,
+    );
   },
 };

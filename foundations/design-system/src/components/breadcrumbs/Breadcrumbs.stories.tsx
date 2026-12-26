@@ -50,22 +50,25 @@ const narrow: Decorator = (Story) => (
   </div>
 );
 
-/** In a narrow space the current page shortens, and the trail stays on one line. */
+/** In a narrow space the long steps shorten before the current page, and the trail stays on one line. */
 export const Narrow = {
   decorators: [narrow],
 } satisfies Story;
 
-/**
- * With a long trail, the steps above the current page shorten too, once it's
- * down to a readable length.
- */
+/** Where there's room for the page's name but not for all of its trail, only the trail shortens. */
 export const LongTrail = {
   name: "Long trail",
   args: {
     trail: [
-      { label: "Plan the next cycle for the web team after the holidays", href: "#investigation" },
-      { label: "Findings", href: "#findings" },
+      { label: "Investigations", href: "#investigations" },
+      { label: "Where do agents struggle when they plan a cycle?", href: "#investigation" },
     ],
   },
-  decorators: [narrow],
+  decorators: [
+    (Story) => (
+      <div style={{ width: 640 }}>
+        <Story />
+      </div>
+    ),
+  ],
 } satisfies Story;

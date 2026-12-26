@@ -48,6 +48,19 @@ export const scales = defineTokens({
     full: { value: "100%", description: "All the space there is." },
     line: { value: "1lh" },
     measure: { value: "38rem", description: "A comfortable measure for reading text." },
+    form: {
+      value: "47.5rem",
+      description: "A page's one form, wide enough for a table to choose from.",
+    },
+    tableChoices: {
+      value: "21.25rem",
+      description:
+        "A table to choose rows from, enough for nine and part of the next, which shows it scrolls.",
+    },
+    rowLabel: {
+      value: "2rem",
+      description: "What citations call a row, such as S12, so the names after it line up.",
+    },
     targetMin: {
       value: "1.5rem",
       description: "WCAG 2.2's minimum target size, and the size most controls use.",
@@ -130,6 +143,10 @@ export const scales = defineTokens({
     above: {
       value: "1",
       description: "Above a link stretched over its row, such as a row's checkbox.",
+    },
+    pinned: {
+      value: "2",
+      description: "What stays in place above rows that scroll, such as a table's column names.",
     },
     notice: {
       value: "2",

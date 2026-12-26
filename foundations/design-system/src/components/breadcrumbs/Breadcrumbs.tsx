@@ -23,6 +23,9 @@ export interface BreadcrumbsProps {
 
 const styles = breadcrumbs();
 
+// Shortening a step no longer than this would save little and hide most of it.
+const shortStep = 16;
+
 /**
  * The page's name, which is its main heading, and where it sits, such as a
  * finding beneath its investigation. Each step above it is a link.
@@ -36,8 +39,8 @@ const styles = breadcrumbs();
  *
  * Once the page shows after following a link within the application, focus
  * its heading through its `ref`. When space runs out, the trail stays on one
- * line: the current page shortens first, down to a readable length, then the
- * steps above it.
+ * line: long steps above the current page shorten first, then the page's own
+ * name. Short steps stay whole.
  *
  * ## Avoid
  *
@@ -78,7 +81,11 @@ export function Breadcrumbs({ trail = [], current, ref }: BreadcrumbsProps) {
     <nav aria-label="Breadcrumb" className={styles.root}>
       <ol className={styles.list}>
         {trail.map(({ label, href }) => (
-          <li key={href} className={styles.item}>
+          <li
+            key={href}
+            data-long={label.length > shortStep ? "" : undefined}
+            className={styles.item}
+          >
             <a href={href} onClick={follow} className={styles.link}>
               {label}
             </a>

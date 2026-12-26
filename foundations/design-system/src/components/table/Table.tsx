@@ -1,6 +1,6 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
-import { ArrowDown, ArrowUp, ArrowUpDown, Check, Minus } from "lucide-react";
-import { type ReactNode, useId, useLayoutEffect, useState } from "react";
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, Minus, Search } from "lucide-react";
+import { createContext, type ReactNode, use, useId, useLayoutEffect, useState } from "react";
 
 import { choice, table, tableCell } from "../../../styled-system/recipes";
 import { useApple } from "../client.ts";
@@ -22,6 +22,20 @@ export interface TableRootProps {
    * page holds and the page's name says the same.
    */
   captionHidden?: boolean;
+  /**
+   * Lines its words up with the text above it, such as the page's name. Its
+   * rows reach past that text at each side.
+   */
+  flush?: boolean;
+  children: ReactNode;
+}
+
+export interface TableChoicesProps {
+  /** Names the search, such as "Search sources". It also shows while the search is empty. */
+  search: string;
+  query: string;
+  onQueryChange: (query: string) => void;
+  /** The `Root` to choose from. */
   children: ReactNode;
 }
 
@@ -50,6 +64,8 @@ export interface TableHeaderProps extends TableCellProps {
 
 export interface TableRowHeaderProps {
   children: ReactNode;
+  /** What citations call the row, such as "S3", before its name. */
+  label?: string;
   /** Where the row leads, such as the run it describes. The whole row responds to the pointer. */
   href?: string;
 }
@@ -91,6 +107,8 @@ export interface TableDataProps extends TableCellProps {
   numeric?: boolean;
 }
 
+const WithinChoices = createContext(false);
+
 function useOverflows(element: HTMLElement | null) {
   const [overflows, setOverflows] = useState(false);
   useLayoutEffect(() => {
@@ -117,6 +135,8 @@ function useOverflows(element: HTMLElement | null) {
  * - Sorting by a column, where people look for the most or least of
  *   something.
  * - Selecting rows for an action on several at once.
+ * - Choosing several of a long list within a form, such as the sources to look
+ *   in: put it in `Table.Choices`, which adds a search and scrolls.
  * - Leading from each row to the thing it describes, from its row header.
  *
  * Name it in its caption, and hide the caption where the table is all its page
@@ -124,7 +144,8 @@ function useOverflows(element: HTMLElement | null) {
  * `Header` and each `Cell`, and make each `Cell` `numeric`, which gives the
  * figures a fixed width, so they line up. While the rows load, show
  * `Table.Loading` in the body; where there are none, show a `Message`, such
- * as an `Empty` one.
+ * as an `Empty` one. On a page of its own or below a heading, make it
+ * `flush`, so its words line up with the ones above.
  *
  * ## Avoid
  *
@@ -141,6 +162,8 @@ function useOverflows(element: HTMLElement | null) {
  *   it's sorted.
  * - Each row's checkbox is named by its label, such as "Select run 2". The
  *   checkbox for every row is partly checked while only some are.
+ * - In `Table.Choices`, the search is named by its words and focus on it
+ *   thickens the frame's edge. The column names stay in view as rows scroll.
  * - While the rows load, assistive technologies hear what's loading.
  * - Tab reaches each control in the rows. Beside it, while focus is on one,
  *   Up and Down, or j and k, move to the same cell in the next row or the
@@ -156,22 +179,48 @@ function useOverflows(element: HTMLElement | null) {
  * - It stays a table, so screen readers' own table commands still reach
  *   every cell and control.
  */
-function Root({ caption, captionHidden = false, children }: TableRootProps) {
+function Root({ caption, captionHidden = false, flush = false, children }: TableRootProps) {
+  const own = table({ flush, chosenFrom: use(WithinChoices) });
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const captionId = useId();
   const scrolls = useOverflows(scroller);
   return (
     <div
       ref={setScroller}
-      className={styles.root}
+      className={own.root}
       {...(scrolls && { tabIndex: 0, role: "region", "aria-labelledby": captionId })}
     >
-      <table className={styles.table}>
-        <caption id={captionId} className={captionHidden ? styles.captionHidden : styles.caption}>
+      <table className={own.table}>
+        <caption id={captionId} className={captionHidden ? own.captionHidden : own.caption}>
           {caption}
         </caption>
         {children}
       </table>
+    </div>
+  );
+}
+
+/**
+ * Frames a table to choose rows from as a field of a form, such as the
+ * sources to look in, with a search above rows that scroll. A press anywhere
+ * along a row chooses it. Filter the rows yourself, and keep what's chosen
+ * while a search hides it.
+ */
+function Choices({ search, query, onQueryChange, children }: TableChoicesProps) {
+  return (
+    <div className={styles.choices}>
+      <label className={styles.search}>
+        <Icon icon={Search} size={16} />
+        <input
+          type="search"
+          aria-label={search}
+          placeholder={search}
+          value={query}
+          onChange={(event) => onQueryChange(event.target.value)}
+          className={styles.searchInput}
+        />
+      </label>
+      <WithinChoices value={true}>{children}</WithinChoices>
     </div>
   );
 }
@@ -186,12 +235,15 @@ function Body({ children }: TableSectionProps) {
 }
 
 function Row({ current, children }: TableRowProps) {
+  const own = table({ chosenFrom: use(WithinChoices) });
   return (
-    <tr aria-current={current ? "true" : undefined} className={styles.row}>
+    <tr aria-current={current ? "true" : undefined} className={own.row}>
       {children}
     </tr>
   );
 }
+
+const useHeaderKind = () => (use(WithinChoices) ? "pinnedHeader" : "header");
 
 const sortIcons = { ascending: ArrowUp, descending: ArrowDown } as const;
 
@@ -205,7 +257,7 @@ function Header({ align = "start", sort, onSort, children }: TableHeaderProps) {
     <th
       scope="col"
       aria-sort={sorted ? sort : undefined}
-      className={tableCell({ kind: "header", align })}
+      className={tableCell({ kind: useHeaderKind(), align })}
     >
       {onSort ? (
         <button type="button" onClick={onSort} className={styles.sort}>
@@ -222,15 +274,21 @@ function Header({ align = "start", sort, onSort, children }: TableHeaderProps) {
 }
 
 /** Names its row, such as the run the row describes, and can lead to it. */
-function RowHeader({ children, href }: TableRowHeaderProps) {
+function RowHeader({ children, label, href }: TableRowHeaderProps) {
   const follow = useFollow();
+  const name = (
+    <>
+      {label !== undefined && <span className={styles.rowLabel}>{label}</span>}
+      {children}
+    </>
+  );
   return (
     <th scope="row" className={tableCell({ kind: "rowHeader" })}>
       {href === undefined ? (
-        children
+        name
       ) : (
         <a href={href} onClick={follow} data-row-link="" className={styles.link}>
-          <WithinLink value={true}>{children}</WithinLink>
+          <WithinLink value={true}>{name}</WithinLink>
         </a>
       )}
     </th>
@@ -273,7 +331,10 @@ function SelectCell({ selected, onSelectedChange, label }: TableSelectCellProps)
   return (
     <td
       data-row-selected={selected ? "" : undefined}
-      className={tableCell({ kind: "data", select: true })}
+      className={tableCell({
+        kind: "data",
+        select: use(WithinChoices) ? "box" : "boxAboveLink",
+      })}
     >
       <SelectBox
         checked={selected}
@@ -289,7 +350,7 @@ function SelectCell({ selected, onSelectedChange, label }: TableSelectCellProps)
 /** Selects every row, or none; partly checked while only some are. */
 function SelectAll({ selected, onSelectedChange, label }: TableSelectAllProps) {
   return (
-    <th scope="col" className={tableCell({ kind: "header", select: true })}>
+    <th scope="col" className={tableCell({ kind: useHeaderKind(), select: "box" })}>
       <SelectBox
         checked={selected === "all"}
         indeterminate={selected === "some"}
@@ -353,6 +414,7 @@ function Message({ columns, children }: TableMessageProps) {
 /** Values to compare across rows, such as a finding in each run. `Root` says how to use it. */
 export const Table = {
   Root,
+  Choices,
   Head,
   Body,
   Row,
