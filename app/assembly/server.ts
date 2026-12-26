@@ -7,10 +7,12 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { Context, Effect, Layer } from "effect";
 import { HttpRouter, HttpServer } from "effect/http";
 import { serverCredentials } from "../runtime/local/credentials.ts";
-import { localRequest } from "../runtime/local/request.ts";
+import { fromOwnPages, localRequest, sentTo } from "../runtime/local/request.ts";
+import { listenOnIPv6 } from "../runtime/local/ipv6.ts";
 import { openInstallation } from "../runtime/local/installation.ts";
 import { mcpRoutes, type Registrations } from "@friction/mcp";
 import { cliRoutes } from "@friction/cli/server";
+import { browserAccess, webRoutes } from "@friction/web";
 
 function accessGuidance(dev: boolean) {
   const cli = dev ? 'node "$friction_cli" --dev' : 'node "$friction_cli"';
@@ -23,15 +25,17 @@ const listen = Effect.fn(function* <E, R>(
   routes: Layer.Layer<never, E, R | HttpRouter.HttpRouter>,
   port: number,
 ) {
-  const http = NodeHttpServer.layer(() => createServer(), { host: "127.0.0.1", port });
+  const server = createServer();
+  const http = NodeHttpServer.layer(() => server, { host: "127.0.0.1", port });
   const app = HttpRouter.serve(routes, { disableListenLog: true, disableLogger: true });
-  const running = yield* Layer.build(Layer.provideMerge(app, http)).pipe(
+  return yield* Layer.build(Layer.provideMerge(app, http)).pipe(
+    Effect.map((running) => Context.get(running, HttpServer.HttpServer).address),
+    Effect.map((address) => new URL("/api", HttpServer.formatAddress(address))),
+    Effect.tap((url) => listenOnIPv6(server, Number(url.port || 80))),
     Effect.mapError(
-      () => `Cannot start Friction on 127.0.0.1:${port}. Check whether the port is in use.`,
+      () => `Cannot start Friction on port ${port}. Check whether the port is in use.`,
     ),
   );
-  const { address } = Context.get(running, HttpServer.HttpServer);
-  return new URL("/api", HttpServer.formatAddress(address));
 });
 
 function publishAddress(credentials: ReturnType<typeof serverCredentials>, url: URL) {
@@ -54,11 +58,13 @@ export const start = Effect.fn("Friction.start")(function* (
   const credentials = serverCredentials(dataRoot, secret);
   const access = createAccess(credentials);
   const imports = yield* openSessionImports();
-  const routes = Layer.merge(
+  const browsers = browserAccess();
+  const routes = Layer.mergeAll(
     cliRoutes({
       acceptRequest: localRequest,
       authenticate: access.authenticateDeveloper,
       imports,
+      letBrowserIn: () => ({ name: browsers.name, ticket: browsers.issueTicket() }),
       dataRoot,
     }),
     mcpRoutes({
@@ -68,6 +74,12 @@ export const start = Effect.fn("Friction.start")(function* (
       acceptRequest: localRequest,
       authorizedRead: access.read,
       registrations,
+    }),
+    webRoutes({
+      sentTo,
+      fromOwnPages,
+      browsers,
+      openCommand: `vp run friction ${dev ? "--dev " : ""}open`,
     }),
   );
   const url = yield* Effect.provide(listen(routes, port), database);

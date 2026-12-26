@@ -41,7 +41,10 @@ export function probeRuntime(root: string, dev = false) {
   return runtime(root, dev, registrations);
 }
 
-const { cliSettings, executeCli } = assembleCli(join(import.meta.dirname, "../entrypoints"));
+const { cliSettings, executeCli } = assembleCli(
+  join(import.meta.dirname, "../entrypoints"),
+  () => () => Effect.void,
+);
 export async function runtime(root: string, dev = false, tools?: typeof registrations) {
   const scope = await Effect.runPromise(Scope.make());
   const close = () => Effect.runPromise(Scope.close(scope, Exit.void));

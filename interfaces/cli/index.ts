@@ -4,6 +4,7 @@ import { recordsCommand, recordsUsage } from "./records/client.ts";
 import { analyzeCommand, analyzeUsage } from "./analyze/client.ts";
 import type { Ask } from "./terminal.ts";
 import { accessCommand, accessUsage } from "./access/client.ts";
+import { openCommand, openUsage } from "./open/client.ts";
 import { headersCommand, headersUsage } from "./access/headers.ts";
 import { setupCommand, setupUsage } from "./setup/setup.ts";
 import { Effect, type Scope } from "effect";
@@ -18,6 +19,7 @@ const serveUsage: Usage = [["serve", "Run the installed server until Ctrl-C"]];
 
 const usages = new Map([
   ["serve", serveUsage],
+  ["open", openUsage],
   ["init", workspaceUsage],
   ["workspace", workspaceUsage],
   ["import", importUsage],
@@ -36,7 +38,7 @@ function help(cliPath: string) {
       text`From another project, use`,
       text`  ${shellQuote(process.execPath)} ${shellQuote(cliPath)} [--dev] <command>`,
     ]),
-    usageRows([...serveUsage, ...workspaceUsage]),
+    usageRows([...serveUsage, ...openUsage, ...workspaceUsage]),
     lines([text`Sources`, usageRows([...importUsage, ...sourcesUsage, ...recordsUsage])]),
     lines([text`Analysis`, usageRows(analyzeUsage)]),
     lines([
@@ -91,6 +93,7 @@ type Run = (
 
 const commands = new Map<string, Run>([
   ["serve", (settings, _cwd, args) => serve(settings, args)],
+  ["open", (settings, _cwd, args) => openCommand(settings, args)],
   ["init", workspaceCommand],
   ["workspace", workspaceCommand],
   ["sources", sourcesCommand],

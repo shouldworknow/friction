@@ -10,7 +10,7 @@ Agent execution works only in the [Harbor example](../../examples/harbor/README.
 
 The analyst runs in [Codex CLI or Claude Code](../decisions/0018-coding-agent-analysts.md). It analyzes Harbor's Runs. With the CLI's `analyze` it also analyzes the Sources of a Workspace, or the ones a developer names. The server runs it with the developer's own sign-in, and asks it to stop when the CLI stops waiting. Friction checks that every Claim cites Records the analyst was given. It prints that Analysis and doesn't save it yet.
 
-There is no web application yet, only its [design system](../../foundations/design-system/README.md).
+The web application has no views yet, only its [design system](../../foundations/design-system/README.md). `friction open` [lets a browser in](../decisions/0019-browser-access.md) with a link that works once.
 
 ## Design rules
 

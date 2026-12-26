@@ -17,6 +17,7 @@
     "@friction/mcp": "workspace:*",
     "@friction/skills": "workspace:*",
     "@friction/sources": "workspace:*",
+    "@friction/web": "workspace:*",
     "@friction/workspaces": "workspace:*",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
@@ -30,6 +31,7 @@
     "kysely": "catalog:",
     "kysely-codegen": "catalog:",
     "pg": "catalog:",
+    "playwright": "catalog:",
     "squawk-cli": "catalog:"
   },
   "optionalDependencies": {

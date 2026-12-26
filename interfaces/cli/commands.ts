@@ -14,6 +14,8 @@ export interface CliSettings {
   skillBundle: string;
   /** Reads the developer credential for each request. Nothing when no server runs. */
   authorization: Effect.Effect<string | undefined, string>;
+  /** Shows a link that lets a browser in, without revealing it to other users. */
+  openInBrowser: (link: string) => Effect.Effect<void>;
   start: () => Effect.Effect<
     { url: URL; stopped: Effect.Effect<never, string> },
     unknown,

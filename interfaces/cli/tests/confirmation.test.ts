@@ -72,6 +72,7 @@ async function run(command: string[], replies: object[], ...answers: string[]) {
     devPath: "/app/dev.ts",
     skillBundle: "/app/skill",
     authorization: Effect.succeed("synthetic"),
+    openInBrowser: () => Effect.void,
     start: () => Effect.die("unexpected server startup"),
   };
   const prompts: string[] = [];
