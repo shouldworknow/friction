@@ -16,10 +16,16 @@ const interpretationFrame = {
 export const interpretation = defineStrictSlotRecipe({
   className: "interpretation",
   description: "What Friction concluded, set apart from what it observed.",
-  slots: ["root", "heading", "author"],
+  slots: ["root", "author", "part", "heading"],
   base: {
-    root: { ...interpretationFrame, gap: "2" },
+    root: interpretationFrame,
     author: { margin: "0", textStyle: "label.12", color: "interpretation.text" },
+    part: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "2",
+      "& + &": { marginBlockStart: "4" },
+    },
     heading: {
       margin: "0",
       textStyle: "heading.16",

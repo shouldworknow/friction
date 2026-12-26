@@ -1,30 +1,28 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 
 import { resolvedColor, systemColor, whenForced } from "../../components/testing.ts";
-import { WhyItMatters } from "./Interpretation.stories.tsx";
-import type { Interpretation } from "./Interpretation.tsx";
+import { SeveralParts, WhyItMatters } from "./Interpretation.stories.tsx";
 
 const meta = {
   title: "Patterns/Interpretation",
   tags: ["!dev", "!autodocs"],
-  args: WhyItMatters.args,
   render: WhyItMatters.render,
-} satisfies Meta<typeof Interpretation>;
+} satisfies Meta;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
 const region = (canvas: Canvas) =>
-  canvas.getByRole("region", { name: "Friction’s interpretation: Why it matters" });
+  canvas.getByRole("region", { name: "Friction’s interpretation" });
 
 const heading = (canvas: Canvas) =>
   canvas.getByRole("heading", { level: 3, name: "Why it matters" });
 
 const fontSize = (element: Element) => Number.parseFloat(getComputedStyle(element).fontSize);
 
-export const RegionIsNamedByItsAuthorAndHeading: Story = {
+export const RegionIsNamedByItsAuthor: Story = {
   play: async ({ canvas }) => {
     await expect(region(canvas)).toHaveTextContent("Nothing in the reply");
   },
@@ -37,6 +35,18 @@ export const AuthorComesBeforeTheHeading: Story = {
     await expect(author.compareDocumentPosition(heading(canvas))).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
+  },
+};
+
+export const PartsShareOneAuthor: Story = {
+  render: SeveralParts.render,
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByText("Friction’s interpretation")).toHaveLength(1);
+    await expect(
+      within(region(canvas))
+        .getAllByRole("heading", { level: 3 })
+        .map(({ textContent }) => textContent),
+    ).toEqual(["Why it matters", "What might help"]);
   },
 };
 

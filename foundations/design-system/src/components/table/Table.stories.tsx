@@ -7,12 +7,14 @@ import { Button } from "../button/Button.tsx";
 import { Empty } from "../empty/Empty.tsx";
 import { Duration } from "../figures/Figures.tsx";
 import { loadingDelay } from "../loading/Loading.tsx";
+import { Heading } from "../text/Text.tsx";
 import { Table } from "./Table.tsx";
 
 const meta = {
   title: "Components/Data/Table",
   component: Table.Root,
   subcomponents: {
+    "Table.Choices": Table.Choices,
     "Table.Header": Table.Header,
     "Table.RowHeader": Table.RowHeader,
     "Table.Cell": Table.Cell,
@@ -264,5 +266,144 @@ export const NoRows = {
         <Empty title="No runs yet" description="Runs appear here once the investigation starts." />
       </Table.Message>
     </RunsTableFrame>
+  ),
+} satisfies StoryObj;
+
+const cited = [
+  { label: "S1", title: "Plan the next cycle for the web team", agent: "Claude Code" },
+  { label: "S4", title: "Carry over what’s left of cycle 30", agent: "Codex" },
+  { label: "S12", title: "Draft the platform team’s January cycle", agent: "Claude Code" },
+];
+
+/**
+ * On a page, a flush table's words line up with the ones above it, and its
+ * rows reach past them. Rows that citations refer to start with what the
+ * citations call them.
+ */
+export const OnAPage = {
+  name: "On a page",
+  render: () => (
+    <div style={{ padding: 16 }}>
+      <Heading level={2} size={14}>
+        Sources cited
+      </Heading>
+      <Table.Root caption="Sources cited" captionHidden flush>
+        <Table.Head>
+          <Table.Row>
+            <Table.Header>Source</Table.Header>
+            <Table.Header>Agent</Table.Header>
+          </Table.Row>
+        </Table.Head>
+        <Table.Body>
+          {cited.map(({ label, title, agent }) => (
+            <Table.Row key={label}>
+              <Table.RowHeader label={label} href={`#${label}`}>
+                {title}
+              </Table.RowHeader>
+              <Table.Cell>{agent}</Table.Cell>
+            </Table.Row>
+          ))}
+        </Table.Body>
+      </Table.Root>
+    </div>
+  ),
+} satisfies StoryObj;
+
+const sources = [
+  "Plan the next cycle for the web team",
+  "Plan cycle 31 for the design team",
+  "Move unfinished issues out of cycle 30",
+  "Why is the checkout test flaky?",
+  "Carry over what’s left of cycle 30",
+  "What’s left before the billing launch?",
+  "Prepare the mobile team’s next cycle",
+  "Summarise this week’s errors",
+  "Draft the platform team’s January cycle",
+  "Move the blocked issues to cycle 32",
+  "Balance January across both teams",
+  "Draft release notes for 2.4",
+];
+
+type Choose = (titles: readonly string[], on: boolean) => void;
+
+const matching = (query: string) =>
+  sources.filter((title) => title.toLowerCase().includes(query.toLowerCase()));
+
+function howMany(shown: readonly string[], chosen: ReadonlySet<string>) {
+  if (!shown.some((title) => chosen.has(title))) return "none";
+  return shown.every((title) => chosen.has(title)) ? "all" : "some";
+}
+
+function SourceRow({
+  title,
+  chosen,
+  onChoose,
+}: {
+  title: string;
+  chosen: boolean;
+  onChoose: Choose;
+}) {
+  return (
+    <Table.Row>
+      <Table.SelectCell
+        selected={chosen}
+        label={`Choose ${title}`}
+        onSelectedChange={(on) => onChoose([title], on)}
+      />
+      <Table.RowHeader>{title}</Table.RowHeader>
+      <Table.Cell align="end" numeric>
+        {title.length * 3}
+      </Table.Cell>
+    </Table.Row>
+  );
+}
+
+function SourceChoices() {
+  const [query, setQuery] = useState("");
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set(sources.slice(0, 9)));
+  const shown = matching(query);
+  const choose: Choose = (titles, on) =>
+    setChosen(
+      (now) => new Set(on ? [...now, ...titles] : [...now].filter((t) => !titles.includes(t))),
+    );
+  return (
+    <Table.Choices search="Search sources" query={query} onQueryChange={setQuery}>
+      <Table.Root caption="Sources to look in" captionHidden>
+        <Table.Head>
+          <Table.Row>
+            <Table.SelectAll
+              selected={howMany(shown, chosen)}
+              label={query === "" ? "Choose all sources" : "Choose all sources found"}
+              onSelectedChange={(on) => choose(shown, on)}
+            />
+            <Table.Header>Source</Table.Header>
+            <Table.Header align="end">Records</Table.Header>
+          </Table.Row>
+        </Table.Head>
+        <Table.Body>
+          {shown.length === 0 && (
+            <Table.Message columns={3}>
+              <Empty title={`No source matches “${query}”`} />
+            </Table.Message>
+          )}
+          {shown.map((title) => (
+            <SourceRow key={title} title={title} chosen={chosen.has(title)} onChoose={choose} />
+          ))}
+        </Table.Body>
+      </Table.Root>
+    </Table.Choices>
+  );
+}
+
+/**
+ * A long table to choose from within a form, framed as a field with a search.
+ * A press anywhere along a row chooses it, and the column names stay in view.
+ */
+export const ChoosingFromMany = {
+  name: "Choosing from many",
+  render: () => (
+    <div style={{ maxWidth: 760 }}>
+      <SourceChoices />
+    </div>
   ),
 } satisfies StoryObj;
