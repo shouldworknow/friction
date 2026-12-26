@@ -93,6 +93,7 @@ test("the answer lists each Finding with its Claims and the complete refs they c
     condition: "analyze",
     answer: [
       "1. The report overstates the result",
+      "One sentence for a list.",
       "The receipt shows 23 assignments.",
       `Records: ${first}, ${second}`,
       "One approval was pending.",
@@ -104,6 +105,7 @@ test("the answer lists each Finding with its Claims and the complete refs they c
       "What might help (suggestion): Count what is pending.",
       "",
       "2. Nothing else",
+      "One sentence for a list.",
       "No retry.",
       `Records: ${first}`,
       "Why it matters (interpretation): Someone might miss it.",

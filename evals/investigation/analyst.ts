@@ -54,9 +54,10 @@ const claims = (made: SessionFinding["whatHappened"]) =>
 function answerText(findings: readonly SessionFinding[]) {
   if (findings.length === 0) return "Found nothing worth bringing to your attention.";
   return findings
-    .map(({ title, whatHappened, exceptions, whyItMatters, whatMightHelp }, index) =>
+    .map(({ title, summary, whatHappened, exceptions, whyItMatters, whatMightHelp }, index) =>
       [
         `${index + 1}. ${title}`,
+        summary,
         ...claims(whatHappened),
         ...(exceptions.length > 0 ? ["Exceptions", ...claims(exceptions)] : []),
         `Why it matters (interpretation): ${whyItMatters}`,

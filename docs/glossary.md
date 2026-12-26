@@ -108,7 +108,7 @@ An examination of **Records**, **Observations** and other information to develop
 
 **Finding**
 
-Something discovered during an **Investigation** that is worth bringing to someone’s attention. It can present one or more **Claims** about a single **Observation**, a recurring pattern or an interpretation, supported by **Evidence** from one or more investigations. It keeps what the Records show apart from why that matters and what might help. A finding can reveal what helps an actor as well as what gets in their way.
+Something discovered during an **Investigation** that is worth bringing to someone’s attention. It can present one or more **Claims** about a single **Observation**, a recurring pattern or an interpretation, supported by **Evidence** from one or more investigations. For imported sessions, it keeps what the Records show apart from why that matters and what might help. A finding can reveal what helps an actor as well as what gets in their way.
 
 **Hypothesis**
 
