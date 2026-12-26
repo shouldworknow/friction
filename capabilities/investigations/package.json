@@ -1,0 +1,19 @@
+{
+  "name": "@friction/investigations",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./core": "./core/index.ts",
+    "./schema": "./persistence/schema.ts"
+  },
+  "dependencies": {
+    "@friction/access": "workspace:*",
+    "@friction/analysis": "workspace:*",
+    "@friction/database": "workspace:*",
+    "@friction/sources": "workspace:*",
+    "drizzle-orm": "catalog:",
+    "effect": "catalog:",
+    "kysely": "catalog:"
+  }
+}

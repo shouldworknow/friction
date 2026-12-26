@@ -13,6 +13,7 @@
     "@friction/analysis": "workspace:*",
     "@friction/diagnostics": "workspace:*",
     "@friction/ingestion": "workspace:*",
+    "@friction/investigations": "workspace:*",
     "@friction/sources": "workspace:*",
     "@friction/workspaces": "workspace:*",
     "effect": "catalog:"

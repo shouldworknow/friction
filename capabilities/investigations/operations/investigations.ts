@@ -1,0 +1,44 @@
+import {
+  inWorkspace,
+  readingWorkspace,
+  requireDeveloper,
+  type DeveloperAuthorization,
+} from "@friction/access";
+import { Effect } from "effect";
+import { InvestigationUnderWay } from "../core/errors.ts";
+import type { InvestigationId } from "../core/investigation.ts";
+import { removeInvestigation } from "../persistence/investigations.ts";
+import { load, loadSummaries } from "./load.ts";
+
+/** Every Investigation of the Workspace, the one that started last first. */
+export const listInvestigations = Effect.fn(function* (
+  permission: DeveloperAuthorization<"investigations.list">,
+) {
+  const workspaceId = yield* requireDeveloper(permission, "investigations.list");
+  return yield* readingWorkspace(workspaceId, loadSummaries(workspaceId));
+});
+
+/** An Investigation with its Findings, or nothing when the Workspace doesn't have it. */
+export const readInvestigation = Effect.fn(function* (
+  permission: DeveloperAuthorization<"investigations.read">,
+  id: InvestigationId,
+) {
+  const workspaceId = yield* requireDeveloper(permission, "investigations.read");
+  return yield* readingWorkspace(workspaceId, load(workspaceId, id));
+});
+
+/** Deletes an Investigation with its Findings. Answers whether the Workspace had it. */
+export const deleteInvestigation = Effect.fn(function* (
+  permission: DeveloperAuthorization<"investigations.delete">,
+  id: InvestigationId,
+) {
+  const workspaceId = yield* requireDeveloper(permission, "investigations.delete");
+  return yield* inWorkspace(
+    workspaceId,
+    Effect.gen(function* () {
+      const [found] = yield* loadSummaries(workspaceId, id);
+      if (found?.progress === "underWay") return yield* Effect.fail(new InvestigationUnderWay());
+      return (yield* removeInvestigation(workspaceId, id)).length === 1;
+    }),
+  );
+});

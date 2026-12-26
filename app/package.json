@@ -25,6 +25,7 @@
   "devDependencies": {
     "@friction/analysis": "workspace:*",
     "@friction/ingestion": "workspace:*",
+    "@friction/investigations": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:",
     "@types/pg": "catalog:",
     "drizzle-kit": "catalog:",

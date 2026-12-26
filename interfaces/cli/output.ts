@@ -26,6 +26,8 @@ const thousands = new Intl.NumberFormat("en-GB");
 /** A large number with its thousands apart, such as 1,000,000. */
 export const grouped = (value: number) => thousands.format(value);
 
+export const counted = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
+
 export const inline = (parts: Optional[]) => join(parts, " · ");
 export const lines = (parts: Optional[]) => join(parts, "\n");
 export const sections = (parts: Optional[]) => join(parts, "\n\n");
