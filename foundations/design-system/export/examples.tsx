@@ -294,9 +294,7 @@ export const examples: { [card: string]: ReactNode } = {
       </Navigation.List>
     </Navigation.Root>
   ),
-  PageHeader: (
-    <PageHeader title="Runs" description="Every run of this investigation, newest first." />
-  ),
+  PageHeader: <PageHeader title="Runs" description="Every run in this workspace, newest first." />,
   Breadcrumbs: (
     <Breadcrumbs
       trail={[

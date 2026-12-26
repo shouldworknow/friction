@@ -22,8 +22,6 @@ type Session = {
   directory: string;
   changedAt: string;
   title: string | null;
-  /** Whether the title was masked with the whole session, which hides more than its first request. */
-  isReviewed?: boolean;
   recordCount: number;
 };
 /** What a file held when it was last read. It has no session when there was nothing to import. */
@@ -36,13 +34,6 @@ function matching(search: string) {
     const text = `${title ?? ""}\n${directory}`.toLowerCase();
     return words.every((word) => text.includes(word));
   };
-}
-
-/** Keeps a session's ID as it grows, and its title once a review masked that with the whole session. */
-function identity(before: Session | undefined, request: string | null) {
-  const { id = randomUUID(), title = null, isReviewed = false } = before ?? {};
-  if (isReviewed) return { id, title, isReviewed };
-  return { id, title: request === null ? null : titleFrom(request) };
 }
 
 /** What each file held when it was last read, so that it's read again only once it changes. */
@@ -64,11 +55,11 @@ function sessionReadings(detect: Detect) {
     const requests = await maskedRequests(found, detect);
     for (const [index, summary] of found.entries()) {
       const { path, changedAt, request: _, completedTurns: __, ...session } = summary;
-      const before = readings.get(path)?.session;
-      const now = { ...session, path, changedAt: changedAt.toISOString() };
+      const id = readings.get(path)?.session?.id ?? randomUUID();
+      const title = titleFrom(requests[index] ?? "");
       readings.set(path, {
         changedAt: changedAt.getTime(),
-        session: { ...now, ...identity(before, requests[index] ?? null) },
+        session: { ...session, id, path, changedAt: changedAt.toISOString(), title },
       });
     }
     return files.flatMap(({ path }) => readings.get(path)?.session ?? []);
@@ -79,6 +70,13 @@ function sessionReadings(detect: Detect) {
 export function sessionsEverywhere(formats: Record<SourceType, SessionFormat>, detect: Detect) {
   const read = sessionReadings(detect);
   const listed = new Map<string, Session>();
+  /** Titles masked with their whole session, which hides more than the first request alone does. */
+  const reviewedTitles = new Map<string, string>();
+
+  const withReviewedTitle = (session: Session): Session => ({
+    ...session,
+    title: reviewedTitles.get(session.path) ?? session.title,
+  });
 
   async function transcripts(homes: AgentHomes) {
     const files = await Promise.all(
@@ -104,7 +102,7 @@ export function sessionsEverywhere(formats: Record<SourceType, SessionFormat>, d
     // Look for one more than fits, to know whether there are others.
     while (examined < files.length && found.length <= offered && performance.now() < deadline) {
       const batch = files.slice(examined, examined + 10);
-      found.push(...(await read(batch)).filter(matches));
+      found.push(...(await read(batch)).map(withReviewedTitle).filter(matches));
       examined += batch.length;
     }
 
@@ -123,5 +121,6 @@ export function sessionsEverywhere(formats: Record<SourceType, SessionFormat>, d
   return {
     list: (homes: AgentHomes, search: string) => orRefused(() => list(homes, search)),
     find,
+    keepTitle: (path: string, title: string) => void reviewedTitles.set(path, title),
   };
 }

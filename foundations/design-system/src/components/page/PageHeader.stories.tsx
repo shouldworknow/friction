@@ -20,7 +20,7 @@ type Story = StoryObj<typeof meta>;
 
 /** Try each prop. */
 export const Playground: Story = {
-  args: { title: "Runs", description: "Every run of this investigation, newest first." },
+  args: { title: "Runs", description: "Every run in this workspace, newest first." },
 };
 
 /** A page's name, which is its main heading, and what it holds. */
@@ -28,7 +28,7 @@ export const NameAndDescription: Story = {
   name: "Name and description",
   args: {
     title: "Findings",
-    description: "What got in agents’ way across this investigation’s runs, most pressing first.",
+    description: "What got in agents’ way across this workspace’s runs, most pressing first.",
   },
   play: async ({ canvas, canvasElement }) => {
     await expect(canvas.getByRole("heading", { level: 1, name: "Findings" })).toBeVisible();
@@ -43,7 +43,7 @@ export const WithFilters: Story = {
   name: "With filters",
   args: {
     title: "Findings",
-    description: "What got in agents’ way across this investigation’s runs, most pressing first.",
+    description: "What got in agents’ way across this workspace’s runs, most pressing first.",
     children: (
       <FilterBar.Root
         label="Filter findings"
