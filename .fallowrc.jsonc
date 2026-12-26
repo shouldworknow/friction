@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/fallow/schema.json",
-  // Harbor clients start their server by path. CI starts the reference browser
-  // and checks which changes affect stories by path, and Docker starts the
+  // Harbor clients start their server by path. CI starts the reference browser,
+  // checks which changes affect stories and finds protected files by path, and Docker starts the
   // browser's server. The design system's export bundles its examples, and a
   // page of its own, by path.
   "entry": [
@@ -9,6 +9,7 @@
     "foundations/design-system/export/ShortcutsPage.tsx",
     "foundations/design-system/export/examples.tsx",
     "tools/checks/affected-stories.ts",
+    "tools/checks/protected-files.ts",
     "tools/reference-browser/reference-browser.ts",
     "tools/reference-browser/reference-browser.server.ts",
   ],

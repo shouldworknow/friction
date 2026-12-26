@@ -1,6 +1,6 @@
 # 12. Keep merge approval outside the agent's reach
 
-**Status:** Accepted, 2026-12-19
+**Status:** Superseded by [decision 20](0020-improvements-merge-after-review.md), 2026-12-26. Accepted, 2026-12-19.
 
 ## Context
 

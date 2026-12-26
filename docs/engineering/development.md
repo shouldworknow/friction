@@ -122,7 +122,7 @@ Leave out routine check results, accounts of the work, temporary status and what
 
 Choose **Merge when ready** to add a pull request to the merge queue, which tests it against the latest `main` before merging it. There's no need to update the branch first unless it conflicts.
 
-A person authorizes every change to `main`. Agents can open and update pull requests within the agreed scope, and merge only what a person has approved. A substantive revision needs fresh approval, and so do the pull requests that depend on it.
+A person authorizes every change to `main`, except [improvements](../../.agents/playbooks/improve.md) that pass an independent review. GitHub [approves and merges those](../decisions/0020-improvements-merge-after-review.md), and agents never merge or approve them. Agents can open and update other pull requests within the agreed scope, and merge only what a person has approved. A substantive revision needs fresh approval, and so do the pull requests that depend on it.
 
 Rewrite only branches you own. If you find work you didn't expect, stop and coordinate.
 
