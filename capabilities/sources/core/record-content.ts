@@ -1,5 +1,6 @@
 import { prefix, shorten, startsCharacter } from "./characters.ts";
 import { summarizeJson } from "./json-summary.ts";
+import type { View } from "./read-request.ts";
 import { matchRecord, type RedactedRecord } from "./source.ts";
 
 type Presentation = {
@@ -20,10 +21,11 @@ const retained = (record: RedactedRecord) =>
 
 export function presentContent(
   record: RedactedRecord,
-  view: "overview" | "full",
+  view: View,
   contentOffset = 0,
 ): Presentation {
-  return view === "overview" ? overview(record) : full(retained(record), contentOffset);
+  if (view === "full") return full(retained(record), contentOffset);
+  return view === "compact" ? start(retained(record)) : overview(record);
 }
 
 function overview(record: RedactedRecord): Presentation {
@@ -34,6 +36,13 @@ function overview(record: RedactedRecord): Presentation {
   const isCall = record.kind === "action" || record.kind === "feedback";
   const summary = isCall ? summarizeJson(content) : content;
   return { content: shorten(summary, limit), shortened: true };
+}
+
+// A summary of a short call hides the values that tell two attempts apart. Show it as written.
+function start(content: string): Presentation {
+  const limit = 200;
+  if (content.length <= limit) return { content };
+  return { content: shorten(content, limit), shortened: true };
 }
 
 function full(content: string, contentOffset: number): Presentation {
