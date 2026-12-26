@@ -1,5 +1,6 @@
 import {
   analystProducts,
+  oldestCodex,
   sessionMinutes,
   type AnalystFailed,
   type AnalystName,
@@ -157,6 +158,8 @@ function failures(settings: CliSettings, analyst: AnalystName, sourcesNamed: num
           ]),
     AnalystUnavailable: () =>
       `${product} isn't installed where Friction's server runs. Install it and sign in, or choose the other analyst.`,
+    AnalystOutdated: () =>
+      `${product} is older than ${oldestCodex}, the first version Friction can keep away from your other files. Update it, or choose the other analyst.`,
     AnalystStopped: () =>
       `${product} was stopped before it finished. Each of its two sessions gets ${sessionMinutes} minutes. Name fewer Sources or ask a narrower question.`,
     AnalystFailed: ({ message }: AnalystFailed) =>

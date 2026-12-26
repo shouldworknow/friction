@@ -11,12 +11,10 @@ import {
   type SessionControl,
 } from "./analyst-process.ts";
 import { isolatedSession, sandboxedShell } from "../core/claude-code.ts";
+import { unreadable } from "./unreadable.ts";
 
 const claude = { command: "claude", name: "Claude Code", product: "Claude Code" };
 const model = "claude-sonnet-5-6";
-
-// The repository holds reviewer expectations and saved reviews, which a model under test must not read.
-const repository = join(import.meta.dirname, "../../..");
 
 function invokeClaude(cwd: string, prompt: string, schema: object, control: SessionControl) {
   const { HOME, PATH, CLAUDE_CONFIG_DIR } = process.env;
@@ -26,9 +24,10 @@ function invokeClaude(cwd: string, prompt: string, schema: object, control: Sess
     model,
     "--effort",
     "medium",
+    // --restricted keeps the file tools inside the directory. The shell needs paths hidden from it.
     "--tools",
     "Bash,Read,Grep,Glob",
-    ...sandboxedShell({ unreadable: repository, unwritable: cwd }),
+    ...sandboxedShell({ unreadable: unreadable(control, "claude"), unwritable: cwd }),
     "--json-schema",
     JSON.stringify(schema),
   ];

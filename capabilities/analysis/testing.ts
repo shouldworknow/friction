@@ -7,6 +7,8 @@ export const completed = { type: "turn.completed", usage: { output_tokens: 42 } 
 export { answered, installClaude } from "./testing/fake-claude.ts";
 
 type Reply = {
+  // What the stand-in says it is. Friction refuses a Codex CLI that could ignore hidden paths.
+  version?: string;
   result?: string;
   // What the session that checks a draft answers. It repeats the draft unless given.
   verified?: string;
@@ -29,26 +31,16 @@ function lastSession(invocations: unknown[], verifying: boolean) {
   return found;
 }
 
-// Exercise the real child process boundary while keeping model calls offline.
-export function installCodex(dir: string, reply: Reply = {}) {
-  const response = {
-    result: JSON.stringify({ findings: [] }),
-    events: JSON.stringify(completed),
-    exitCode: 0,
-    ...reply,
-  };
-  // A checkout-local Node path can contain spaces, which break a direct shebang.
-  const node = join(dir, "node");
-  if (!existsSync(node)) symlinkSync(process.execPath, node);
-
-  writeFileSync(join(dir, "reply.json"), JSON.stringify(response));
-  writeFileSync(
-    join(dir, "codex"),
-    `#!/usr/bin/env node
+// Answers as Codex would, and records how it was started.
+const standIn = `#!/usr/bin/env node
 const fs = require("node:fs");
 const args = process.argv.slice(2);
 const read = name => JSON.parse(fs.readFileSync(name, "utf8"));
 const reply = read(__dirname + "/reply.json");
+if (args[0] === "--version") {
+  console.log(reply.version);
+  process.exit(0);
+}
 const verifying = fs.existsSync("draft.json");
 
 fs.writeFileSync(__dirname + "/cwd", process.cwd());
@@ -59,7 +51,6 @@ fs.appendFileSync(__dirname + "/invocations.jsonl", JSON.stringify({
   records: read("records.json"),
   draft: verifying ? read("draft.json") : undefined,
   schema: read(args[args.indexOf("--output-schema") + 1]),
-  sandbox: args[args.indexOf("--sandbox") + 1],
   unrelated: process.env.UNRELATED_TEST_VARIABLE,
   home: process.env.CODEX_HOME,
   temporary: process.env.TMPDIR,
@@ -74,9 +65,23 @@ console.log(reply.events);
 if (reply.diagnostic) process.stderr.write(reply.diagnostic);
 if (reply.diagnosticBytes) process.stderr.write('x'.repeat(reply.diagnosticBytes));
 process.exitCode = reply.exitCode;
-`,
-    { mode: 0o700 },
-  );
+`;
+
+// Exercise the real child process boundary while keeping model calls offline.
+export function installCodex(dir: string, reply: Reply = {}) {
+  const response = {
+    version: "codex-cli 0.180.0",
+    result: JSON.stringify({ findings: [] }),
+    events: JSON.stringify(completed),
+    exitCode: 0,
+    ...reply,
+  };
+  // A checkout-local Node path can contain spaces, which break a direct shebang.
+  const node = join(dir, "node");
+  if (!existsSync(node)) symlinkSync(process.execPath, node);
+
+  writeFileSync(join(dir, "reply.json"), JSON.stringify(response));
+  writeFileSync(join(dir, "codex"), standIn, { mode: 0o700 });
   vi.stubEnv("PATH", dir);
 
   function invocations() {
@@ -97,6 +102,14 @@ process.exitCode = reply.exitCode;
 }
 
 const invalidOutput = /^Codex analysis failed \(invalid output\)$/;
+
+/** The paths a Codex session was started unable to read. */
+export function hiddenFromCodex(args: readonly string[]) {
+  const profile = args.find((arg) => arg.startsWith("permissions.friction_analyst=")) ?? "";
+  return [...profile.matchAll(/("(?:[^"\\]|\\.)*")="deny"/g)].map(([, path]): unknown =>
+    JSON.parse(path ?? '""'),
+  );
+}
 
 export function analysisCiting(id: string, statement: string) {
   const claim = { statement, evidence: [id] };

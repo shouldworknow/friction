@@ -1,7 +1,13 @@
 import { existsSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { answered, completed, installClaude, installCodex } from "@friction/analysis/testing";
+import {
+  answered,
+  completed,
+  hiddenFromCodex,
+  installClaude,
+  installCodex,
+} from "@friction/analysis/testing";
 import { prepareScanner } from "@friction/ingestion/testing";
 import { Effect, Schema } from "effect";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
@@ -73,6 +79,7 @@ const codexAnswering = (...findings: object[]) =>
   installedCodex({ result: JSON.stringify({ findings }) });
 
 const Session = Schema.Struct({
+  args: Schema.Array(Schema.String),
   prompt: Schema.String,
   records: Schema.Record(Schema.String, Schema.Unknown),
   home: Schema.optionalKey(Schema.String),
@@ -283,6 +290,26 @@ test("a Source from another Workspace is missing, and no analyst starts", async 
 
   await expect(analyze("--codex", other.plain)).rejects.toContain(
     `Source not found in Workspace ${workspace}.`,
+  );
+  expect(codex.invocations()).toEqual([]);
+});
+
+// The data directory holds the developer credential and every Workspace's Records.
+test("the analyst can't read Friction's own data", async () => {
+  const { analyze } = await projectWithSessions();
+  using codex = installedCodex();
+
+  await analyze("--codex");
+
+  expect(hiddenFromCodex(session(codex.invocation()).args)).toContain(settings.dataRoot);
+});
+
+test("a Codex CLI too old to keep away from other files is refused, with what to do", async () => {
+  const { analyze } = await projectWithSessions();
+  using codex = installedCodex({ version: "codex-cli 0.132.0" });
+
+  await expect(analyze("--codex")).rejects.toBe(
+    "Codex CLI is older than 0.133.0, the first version Friction can keep away from your other files. Update it, or choose the other analyst.",
   );
   expect(codex.invocations()).toEqual([]);
 });
