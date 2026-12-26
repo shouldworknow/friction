@@ -2,39 +2,20 @@ import type { InstallationAuthorization } from "@friction/access";
 import { resolveWorkspace, type WorkspaceSelection } from "@friction/workspaces";
 import type { SourceType } from "@friction/sources/core";
 import { Effect } from "effect";
-import type { TranscriptSelection } from "../integrations/transcript-file.ts";
-import { claude } from "./claude/index.ts";
-import { codex } from "./codex/index.ts";
+import { importsFromEverywhere } from "./everywhere.ts";
 import { credentialScanner } from "./redaction/index.ts";
 import { authorizeReview, openImportReviews, type AuthorizeImport } from "./reviews.ts";
-import { prepareImport, type SessionFormat } from "./session/index.ts";
+import { formats, preparing } from "./prepare.ts";
 import { latestSessions } from "./session/latest.ts";
-
-const formats: Record<SourceType, SessionFormat> = { codex, claude };
 
 export const openSessionImports = Effect.fn(function* () {
   const scanner = credentialScanner();
   yield* Effect.addFinalizer(() => Effect.promise(scanner.close));
   const reviews = yield* openImportReviews();
-  const preview = Effect.fn(function* (
-    resolution: InstallationAuthorization<"workspaces.resolve">,
-    authorize: AuthorizeImport,
-    selection: WorkspaceSelection,
-    type: SourceType,
-    transcript: TranscriptSelection,
-  ) {
-    const workspace = yield* resolveWorkspace(resolution, selection);
-    const permission = yield* authorizeReview(authorize, workspace.id);
-    const projected = yield* Effect.promise(() =>
-      prepareImport(formats[type], transcript, scanner.detect),
-    ).pipe(Effect.flatMap(Effect.fromResult));
-    using disclosure = projected.disclosure;
-    const review = yield* reviews.prepare(
-      permission,
-      selection,
-      projected.source,
-      disclosure.matches,
-    );
+  const prepare = preparing(scanner.detect, reviews);
+
+  const preview = Effect.fn(function* (...request: Parameters<typeof prepare>) {
+    const { review, projected } = yield* prepare(...request);
     const { servers, completedTurns, omittedTurns, pendingTurns, source } = projected;
     return {
       ...review,
@@ -46,6 +27,7 @@ export const openSessionImports = Effect.fn(function* () {
       pendingTurns,
     };
   });
+
   const sessions = Effect.fn(function* (
     resolution: InstallationAuthorization<"workspaces.resolve">,
     authorize: AuthorizeImport,
@@ -60,5 +42,14 @@ export const openSessionImports = Effect.fn(function* () {
     ).pipe(Effect.flatMap(Effect.fromResult));
     return { workspace: workspace.name, ...found };
   });
-  return { preview, review: reviews.handle, sessions };
+
+  const everywhere = importsFromEverywhere(scanner.detect, prepare);
+  return {
+    /** Makes the first import on a computer quicker, if it runs well before. */
+    prepare: Effect.promise(scanner.prepare),
+    preview,
+    review: reviews.handle,
+    sessions,
+    everywhere: { ...everywhere, read: reviews.read, confirm: reviews.confirm },
+  };
 });

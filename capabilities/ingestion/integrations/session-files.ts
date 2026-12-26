@@ -67,10 +67,48 @@ function isWithin(directory: string, started: string) {
   return started === directory || started.startsWith(below);
 }
 
+/** Where the session in a transcript started. */
+export function directoryIn(jsonl: string, { lines, read }: StartDirectory) {
+  for (const line of jsonl.split("\n", lines)) {
+    const directory = read(line);
+    if (directory !== undefined) return directory;
+  }
+  return undefined;
+}
+
 /**
- * Finds the sessions that an agent started in a directory or below it, latest first.
- * `list` returns the files that may hold one. Reading stops when the caller has enough, and
- * after the files changed most recently, so a very old session can be missed.
+ * The files that an agent's sessions are in, latest first. `list` returns the files that may hold
+ * one. Only the files changed most recently count, so a very old session can be missed.
+ */
+async function latestFiles(agent: string, list: () => Promise<string[]>, advice: string) {
+  const paths = await list().catch((error: unknown) => {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
+    throw new SessionRefused({
+      message: `Cannot search ${agent} sessions. ${advice}`,
+    });
+  });
+  const files = (await Promise.all(paths.map(changed))).flat();
+  files.sort((first, second) => second.changedAt.getTime() - first.changedAt.getTime());
+  return files.slice(0, filesExamined);
+}
+
+/** The files that every session of an agent is in, whichever directory it started in. */
+export const sessionFiles = (agent: string, list: () => Promise<string[]>) =>
+  latestFiles(agent, list, "Check that Friction can open the folder that keeps them.");
+
+/** Whether a file that was listed can still be read. */
+export async function isReadable(path: string) {
+  try {
+    await using file = await open(path, constants.O_RDONLY | constants.O_NOFOLLOW);
+    return (await file.stat()).isFile();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Finds the sessions that an agent started in a directory or below it, latest first. Reading stops
+ * when the caller has enough.
  */
 export async function* sessionsStartedIn(
   agent: string,
@@ -78,16 +116,8 @@ export async function* sessionsStartedIn(
   list: () => Promise<string[]>,
   start: StartDirectory,
 ) {
-  const paths = await list().catch((error: unknown) => {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
-    throw new SessionRefused({
-      message: `Cannot search ${agent} sessions. Provide a session ID or a transcript path.`,
-    });
-  });
-  const files = (await Promise.all(paths.map(changed))).flat();
-  files.sort((first, second) => second.changedAt.getTime() - first.changedAt.getTime());
-
-  for (const file of files.slice(0, filesExamined)) {
+  const advice = "Provide a session ID or a transcript path.";
+  for (const file of await latestFiles(agent, list, advice)) {
     const started = await startDirectory(file.path, start);
     if (started !== undefined && isWithin(directory, started)) yield file;
   }

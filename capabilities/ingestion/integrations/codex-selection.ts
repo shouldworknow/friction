@@ -4,7 +4,7 @@ import * as Match from "effect/Match";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { SessionRefused } from "../core/errors.ts";
-import { sessionsStartedIn } from "./session-files.ts";
+import { directoryIn, sessionFiles, sessionsStartedIn } from "./session-files.ts";
 import {
   findTranscript,
   isUUID,
@@ -42,12 +42,21 @@ const decodeDirectory = Schema.decodeUnknownOption(
   ),
 );
 
+const startDirectory = {
+  lines: 1,
+  read: (header: string) => Option.getOrUndefined(decodeDirectory(header))?.payload.cwd,
+};
+
 export function codexSessionsIn(home: string, directory: string) {
-  return sessionsStartedIn("Codex", directory, () => uncompressedRollouts(home), {
-    lines: 1,
-    read: (header) => Option.getOrUndefined(decodeDirectory(header))?.payload.cwd,
-  });
+  return sessionsStartedIn("Codex", directory, () => uncompressedRollouts(home), startDirectory);
 }
+
+/** The files of every session, whichever directory it started in. */
+export function codexSessions(home: string) {
+  return sessionFiles("Codex", () => uncompressedRollouts(home));
+}
+
+export const codexDirectory = (jsonl: string) => directoryIn(jsonl, startDirectory);
 
 const decodeHeader = Schema.decodeUnknownOption(
   Schema.fromJsonString(

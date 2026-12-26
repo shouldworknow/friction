@@ -1,6 +1,7 @@
 import { requireDeveloper, type DeveloperAuthorization } from "@friction/access";
 import { PermissionRefused } from "@friction/access/core";
 import { randomUUID } from "node:crypto";
+import { readableContent } from "@friction/sources";
 import { previewSource, confirmSource, type SourcePreview } from "@friction/sources/changes";
 import { fillPage, type RedactedRecord, type SourceImport } from "@friction/sources/core";
 import type { WorkspaceSelection } from "@friction/workspaces";
@@ -20,24 +21,28 @@ type ReviewRequest = { previewId: string } & (
 type Review = {
   id: string;
   preview: SourcePreview;
-  position: number;
-  additions: readonly RedactedRecord[];
+  /** The whole session. The last `preview.added` Records are new. */
+  records: readonly RedactedRecord[];
   timer: NodeJS.Timeout;
   expires: number;
 };
+
+/** How many reviews to hold at once, since each keeps a whole session in memory. */
+const kept = 10;
 
 function openReviews(timeoutMs: number) {
   const reviews = new Map<string, Review>();
 
   function start(preview: SourcePreview, records: readonly RedactedRecord[]) {
-    const { added } = preview;
-    if (!added) return null;
+    if (!preview.added) return null;
+    // A page that a person reloads or closes leaves its review behind.
+    const [longestUnused] = reviews.keys();
+    if (longestUnused !== undefined && reviews.size === kept) end(longestUnused);
     const id = randomUUID();
     reviews.set(id, {
       id,
       preview,
-      position: records.length - added + 1,
-      additions: records.slice(-added),
+      records,
       timer: setTimeout(() => end(id), timeoutMs).unref(),
       expires: performance.now() + timeoutMs,
     });
@@ -53,6 +58,8 @@ function openReviews(timeoutMs: number) {
 
   function extend(review: Review) {
     review.timer.refresh();
+    reviews.delete(review.id);
+    reviews.set(review.id, review);
     review.expires = performance.now() + timeoutMs;
   }
 
@@ -68,12 +75,23 @@ function openReviews(timeoutMs: number) {
   return { start, find, extend, end, close };
 }
 
-function inspect({ additions, position }: Review, offset: number) {
-  const [first, ...rest] = additions.slice(offset, offset + 10);
+function inspect({ records, preview }: Review, offset: number) {
+  const start = records.length - preview.added + offset;
+  const [first, ...rest] = records.slice(start, start + 10);
   if (!Number.isSafeInteger(offset) || offset < 0 || !first)
     return Effect.fail(new NoSuchAddition());
-  const records = fillPage([first, ...rest], 64 * 1024);
-  return Effect.succeed({ position: position + offset, records });
+  return Effect.succeed({
+    position: start + 1,
+    records: fillPage([first, ...rest], 64 * 1024),
+  });
+}
+
+function recordsAt({ records }: Review, positions: readonly number[]) {
+  const wanted = [...new Set(positions)].toSorted((first, second) => first - second);
+  return wanted.flatMap((position) => {
+    const record = records[position - 1];
+    return record ? [readableContent(position, record)] : [];
+  });
 }
 
 export const authorizeReview = Effect.fn(function* (
@@ -84,6 +102,19 @@ export const authorizeReview = Effect.fn(function* (
   if ((yield* requireDeveloper(permission, "ingestion.importSession")) !== workspaceId)
     return yield* Effect.fail(new PermissionRefused());
   return permission;
+});
+
+const findReview = Effect.fn(function* (
+  reviews: ReturnType<typeof openReviews>,
+  authorize: AuthorizeImport,
+  id: string,
+) {
+  const review = reviews.find(id);
+  if (!review) return yield* Effect.fail(new PreviewUnavailable());
+  const permission = yield* authorizeReview(authorize, review.preview.workspace.id);
+  // Authorization can yield. Another request may have ended this review.
+  if (reviews.find(id) !== review) return yield* Effect.fail(new PreviewUnavailable());
+  return { review, permission };
 });
 
 export const openImportReviews = Effect.fn(function* (timeoutMs: number = 10 * 60_000) {
@@ -110,12 +141,27 @@ export const openImportReviews = Effect.fn(function* (timeoutMs: number = 10 * 6
     };
   });
 
+  /** Records of the session in full, whether the Workspace has them already or not. */
+  const read = Effect.fn(function* (
+    authorize: AuthorizeImport,
+    id: string,
+    positions: readonly number[],
+  ) {
+    const { review } = yield* findReview(reviews, authorize, id);
+    reviews.extend(review);
+    return recordsAt(review, positions);
+  });
+
+  const confirm = Effect.fn(function* (authorize: AuthorizeImport, id: string) {
+    const { review, permission } = yield* findReview(reviews, authorize, id);
+    // End the review before saving, so that it can't be confirmed twice.
+    reviews.end(review.id);
+    const { source, added } = yield* confirmSource(permission, review.preview);
+    return { sourceId: source.id, added };
+  });
+
   const handle = Effect.fn(function* (authorize: AuthorizeImport, request: ReviewRequest) {
-    const review = reviews.find(request.previewId);
-    if (!review) return yield* Effect.fail(new PreviewUnavailable());
-    const permission = yield* authorizeReview(authorize, review.preview.workspace.id);
-    // Authorization can yield. Another request may have ended this review.
-    if (reviews.find(review.id) !== review) return yield* Effect.fail(new PreviewUnavailable());
+    const { review } = yield* findReview(reviews, authorize, request.previewId);
 
     return yield* Match.value(request).pipe(
       Match.discriminatorsExhaustive("action")({
@@ -129,15 +175,9 @@ export const openImportReviews = Effect.fn(function* (timeoutMs: number = 10 * 6
           reviews.end(review.id);
           return Effect.succeed({ cancelled: true });
         },
-        confirm: () => {
-          // End the review before saving, so that it can't be confirmed twice.
-          reviews.end(review.id);
-          return confirmSource(permission, review.preview).pipe(
-            Effect.map(({ source, added }) => ({ sourceId: source.id, added })),
-          );
-        },
+        confirm: () => confirm(authorize, review.id),
       }),
     );
   });
-  return { prepare, handle };
+  return { prepare, handle, read, confirm };
 });

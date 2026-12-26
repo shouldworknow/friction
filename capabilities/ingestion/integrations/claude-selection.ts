@@ -4,7 +4,7 @@ import { join } from "node:path";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { SessionRefused } from "../core/errors.ts";
-import { sessionsStartedIn } from "./session-files.ts";
+import { directoryIn, sessionFiles, sessionsStartedIn } from "./session-files.ts";
 import {
   findTranscript,
   isUUID,
@@ -36,8 +36,8 @@ export function claudeSessionId(jsonl: string) {
 
 // Claude Code names a project's directory after its path, replacing each character that isn't a
 // letter or a digit with "-". Other paths can share the name or begin with it, so the name only
-// narrows the search.
-async function projectFiles(home: string, directory: string) {
+// narrows the search. Without a directory, every project counts.
+async function projectFiles(home: string, directory = "") {
   const root = join(home, "projects");
   const name = directory.replaceAll(/[^a-zA-Z0-9]/g, "-");
   const projects = await readdir(root, { withFileTypes: true });
@@ -69,6 +69,13 @@ const startDirectory = {
 export function claudeSessionsIn(home: string, directory: string) {
   return sessionsStartedIn(agent, directory, () => projectFiles(home, directory), startDirectory);
 }
+
+/** The files of every session, whichever directory it started in. */
+export function claudeSessions(home: string) {
+  return sessionFiles(agent, () => projectFiles(home));
+}
+
+export const claudeDirectory = (jsonl: string) => directoryIn(jsonl, startDirectory);
 
 export async function readClaudeTranscript(selection: TranscriptSelection) {
   if (selection.type === "file") return readTranscriptFile(agent, selection.path);

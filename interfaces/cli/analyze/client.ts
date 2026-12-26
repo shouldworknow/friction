@@ -7,7 +7,8 @@ import {
 } from "@friction/analysis/core";
 import { parseRecordRef } from "@friction/sources/core";
 import { Effect, Match } from "effect";
-import { customHome, unresolvedHome } from "../agent-home.ts";
+import { customHome } from "@friction/agent-home";
+import { unresolvedHome } from "../agent-home.ts";
 import { cliCommand, parseOptions, shellQuote, type CliSettings } from "../commands.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import { grouped, lines, sections, text } from "../output.ts";

@@ -13,3 +13,6 @@ export class PreviewUnavailable extends Schema.TaggedError<PreviewUnavailable>()
 
 /** The import preview has no new Records at the requested position. */
 export class NoSuchAddition extends Schema.TaggedError<NoSuchAddition>()("NoSuchAddition", {}) {}
+
+/** The session to review wasn't listed since the server started, or its file is gone. */
+export class SessionUnlisted extends Schema.TaggedError<SessionUnlisted>()("SessionUnlisted", {}) {}

@@ -1,4 +1,9 @@
-import { inWorkspace, requireDeveloper, type DeveloperAuthorization } from "@friction/access";
+import {
+  inWorkspace,
+  readingWorkspace,
+  requireDeveloper,
+  type DeveloperAuthorization,
+} from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { isDeepStrictEqual } from "node:util";
 import { lockSelectedWorkspace } from "@friction/workspaces/locks";
@@ -6,6 +11,7 @@ import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import { StalePreview, UncheckedDisclosure } from "../core/errors.ts";
 import type { SourceImport } from "../core/source.ts";
+import { findSources } from "../persistence/history.ts";
 import { compareSource, decodeSession, save } from "./history.ts";
 import type { MatchesCredential } from "./disclosure.ts";
 
@@ -20,6 +26,16 @@ const lockDestination = Effect.fn(function* (
   const destination = yield* lockSelectedWorkspace(workspaceId, selection);
   if (!destination) return yield* Effect.fail(new StalePreview());
   return destination;
+});
+
+/** Which of these sessions the Workspace holds already, and how many Records of each. */
+export const importedSessions = Effect.fn(function* (
+  permission: ImportPermission,
+  sessions: readonly string[],
+) {
+  const workspaceId = yield* requireDeveloper(permission, "ingestion.importSession");
+  if (!sessions.length) return [];
+  return yield* readingWorkspace(workspaceId, findSources(workspaceId, sessions));
 });
 
 export const previewSource = Effect.fn(function* (

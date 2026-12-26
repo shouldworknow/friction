@@ -11,7 +11,7 @@ import {
 import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Effect } from "effect";
-import { agentHome } from "../agent-home.ts";
+import { agentHome } from "@friction/agent-home";
 import type { CodingAgent } from "./agents.ts";
 
 const name = "friction-investigate";

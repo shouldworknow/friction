@@ -86,6 +86,7 @@ export const start = Effect.fn("Friction.start")(function* (
   yield* publishAddress(credentials, url);
   return {
     url,
+    prepareImports: imports.prepare,
     stopped: Effect.andThen(
       stopped,
       Effect.fail("PostgreSQL stopped unexpectedly. Restart Friction to reconnect."),

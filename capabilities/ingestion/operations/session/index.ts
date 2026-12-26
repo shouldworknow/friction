@@ -14,8 +14,12 @@ export type SessionFormat = {
   type: SourceType;
   importerVersion: string;
   select: (selection: TranscriptSelection) => Promise<string>;
+  /** The files of every session, latest first. */
+  sessions: (agentHome: string) => Promise<SessionFile[]>;
   /** The files of the sessions that started in a directory or below it, latest first. */
   sessionsIn: (agentHome: string, directory: string) => AsyncIterable<SessionFile>;
+  /** The directory that a session started in. */
+  startedIn: (jsonl: string) => string | undefined;
   read: (jsonl: string) => { session: string; turns: SessionTurn[] };
 };
 
@@ -51,7 +55,7 @@ export function splitAfterLastComplete(turns: SessionTurn[]) {
   return { settled: turns.slice(0, end), pending: turns.slice(end) };
 }
 
-function captureRecords(turns: SessionTurn[]) {
+export function captureRecords(turns: SessionTurn[]) {
   const records: CapturedRecord[] = [];
   for (const turn of turns) {
     if (turn.state === "complete") appendTurn(records, turn);
@@ -81,10 +85,7 @@ export async function mask(records: CapturedRecord[], detect: Detect) {
   try {
     return await maskRecords(records, detect);
   } catch (error) {
-    if (!(error instanceof ScannerError)) throw error;
-    throw new SessionRefused({
-      message: "Credential inspection failed. Check the Kingfisher installation and retry.",
-    });
+    throw refusal(error) ?? error;
   }
 }
 
@@ -99,15 +100,27 @@ async function prepare(format: SessionFormat, selection: TranscriptSelection, de
   return { ...projected, servers: [...servers] };
 }
 
-type Prepared = Awaited<ReturnType<typeof prepare>>;
+/** What a developer can do about a failure, if anything. */
+function refusal(error: unknown) {
+  if (error instanceof SessionRefused) return error;
+  if (!(error instanceof ScannerError)) return undefined;
+  return new SessionRefused({
+    message: "Credential inspection failed. Check the Kingfisher installation and retry.",
+  });
+}
 
-export async function prepareImport(
-  ...request: Parameters<typeof prepare>
-): Promise<Result.Result<Prepared, SessionRefused>> {
+/** Reads sessions, or tells why they can't be read. Any other failure is a defect. */
+export async function orRefused<A>(
+  read: () => Promise<A>,
+): Promise<Result.Result<A, SessionRefused>> {
   try {
-    return Result.succeed(await prepare(...request));
+    return Result.succeed(await read());
   } catch (error) {
-    if (error instanceof SessionRefused) return Result.fail(error);
+    const refused = refusal(error);
+    if (refused) return Result.fail(refused);
     throw error;
   }
 }
+
+export const prepareImport = (...request: Parameters<typeof prepare>) =>
+  orRefused(() => prepare(...request));

@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@friction/access": "workspace:*",
+    "@friction/agent-home": "workspace:*",
     "@friction/analysis": "workspace:*",
     "@friction/diagnostics": "workspace:*",
     "@friction/ingestion": "workspace:*",
