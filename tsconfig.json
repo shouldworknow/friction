@@ -52,5 +52,5 @@
     "vite.config.ts",
     "commitlint.config.ts"
   ],
-  "exclude": ["**/node_modules", "foundations/design-system/export/output"]
+  "exclude": ["**/node_modules", "interfaces/web/src", "foundations/design-system/export/output"]
 }

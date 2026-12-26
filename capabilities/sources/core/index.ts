@@ -8,6 +8,7 @@ export {
   UncheckedDisclosure,
   UnreadableRecord,
 } from "./errors.ts";
+export type { Moment } from "./moment.ts";
 export { fillPage } from "./page.ts";
 export { RecordPage } from "./record-page.ts";
 export { Criteria, longestSearch } from "./read-request.ts";

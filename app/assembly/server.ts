@@ -12,7 +12,7 @@ import { listenOnIPv6 } from "../runtime/local/ipv6.ts";
 import { openInstallation } from "../runtime/local/installation.ts";
 import { mcpRoutes, type Registrations } from "@friction/mcp";
 import { cliRoutes } from "@friction/cli/server";
-import { browserAccess, webRoutes } from "@friction/web";
+import { browserAccess, builtPages, pagesFromSource, webData, webRoutes } from "@friction/web";
 
 function accessGuidance(dev: boolean) {
   const cli = dev ? 'node "$friction_cli" --dev' : 'node "$friction_cli"';
@@ -59,6 +59,11 @@ export const start = Effect.fn("Friction.start")(function* (
   const access = createAccess(credentials);
   const imports = yield* openSessionImports();
   const browsers = browserAccess();
+  const data = yield* Effect.provide(
+    webData({ asDeveloper: access.asDeveloper, imports }),
+    database,
+  );
+  const pages = yield* dev ? pagesFromSource(port) : builtPages();
   const routes = Layer.mergeAll(
     cliRoutes({
       acceptRequest: localRequest,
@@ -79,6 +84,8 @@ export const start = Effect.fn("Friction.start")(function* (
       sentTo,
       fromOwnPages,
       browsers,
+      pages,
+      data,
       openCommand: `vp run friction ${dev ? "--dev " : ""}open`,
     }),
   );

@@ -3,9 +3,36 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./index.ts"
+    ".": "./index.ts",
+    "./build": "./build.ts",
+    "./testing": "./testing.ts"
+  },
+  "scripts": {
+    "prepare": "vp build"
   },
   "dependencies": {
-    "effect": "catalog:"
+    "@effect/platform-node": "catalog:",
+    "@friction/access": "workspace:*",
+    "@friction/agent-home": "workspace:*",
+    "@friction/design-system": "workspace:*",
+    "@friction/diagnostics": "workspace:*",
+    "@friction/ingestion": "workspace:*",
+    "@friction/sources": "workspace:*",
+    "@friction/workspaces": "workspace:*",
+    "@pandacss/dev": "catalog:",
+    "@tanstack/react-query": "catalog:",
+    "@tanstack/react-router": "catalog:",
+    "@tanstack/react-router-ssr-query": "catalog:",
+    "@tanstack/react-start": "catalog:",
+    "@vitejs/plugin-react": "catalog:",
+    "effect": "catalog:",
+    "lucide-react": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:"
   }
 }

@@ -1,0 +1,13 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    // Vite bundles the pages, so resolve modules as a bundler does.
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["node", "vite-plus/client"]
+  },
+  "include": ["src", "*.ts"],
+  "exclude": ["**/node_modules"]
+}

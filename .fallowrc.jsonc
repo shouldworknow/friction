@@ -3,17 +3,25 @@
   // Harbor clients start their server by path. CI starts the reference browser
   // and checks which changes affect stories by path, and Docker starts the
   // browser's server. The design system's export bundles its examples, and a
-  // page of its own, by path.
+  // page of its own, by path. TanStack Start loads the web application by path.
   "entry": [
     "examples/harbor/server/src/stdio.ts",
     "foundations/design-system/export/ShortcutsPage.tsx",
     "foundations/design-system/export/examples.tsx",
+    "interfaces/web/src/{router.tsx,server.ts,start.ts}",
+    "app/testing/global-setup.ts",
     "tools/checks/affected-stories.ts",
     "tools/reference-browser/reference-browser.ts",
     "tools/reference-browser/reference-browser.server.ts",
   ],
   // Kysely generates the full declaration file. db:check verifies its contents.
   "ignoreExports": [
+    // Vitest calls this before the tests.
+    { "file": "app/testing/global-setup.ts", "exports": ["setup"] },
+    // TanStack Start names what it loads from these.
+    { "file": "interfaces/web/src/router.tsx", "exports": ["getRouter"] },
+    { "file": "interfaces/web/src/server.ts", "exports": ["default"] },
+    { "file": "interfaces/web/src/start.ts", "exports": ["startInstance"] },
     { "file": "capabilities/*/persistence/database.d.ts", "exports": ["*"] },
     // The design system's export names these in the code it bundles.
     { "file": "foundations/design-system/export/ShortcutsPage.tsx", "exports": ["ShortcutsPage"] },
