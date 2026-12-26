@@ -2,6 +2,7 @@ import { sourcesCommand, sourcesUsage } from "./sources/client.ts";
 import { importCommand, importUsage } from "./import/client.ts";
 import { recordsCommand, recordsUsage } from "./records/client.ts";
 import { analyzeCommand, analyzeUsage } from "./analyze/client.ts";
+import { investigationsCommand, investigationsUsage } from "./investigations/client.ts";
 import type { Ask } from "./terminal.ts";
 import { accessCommand, accessUsage } from "./access/client.ts";
 import { openCommand, openUsage } from "./open/client.ts";
@@ -26,6 +27,7 @@ const usages = new Map([
   ["sources", sourcesUsage],
   ["records", recordsUsage],
   ["analyze", analyzeUsage],
+  ["investigations", investigationsUsage],
   ["setup", setupUsage],
   ["access", accessUsage],
   ["mcp", headersUsage],
@@ -40,7 +42,7 @@ function help(cliPath: string) {
     ]),
     usageRows([...serveUsage, ...openUsage, ...workspaceUsage]),
     lines([text`Sources`, usageRows([...importUsage, ...sourcesUsage, ...recordsUsage])]),
-    lines([text`Analysis`, usageRows(analyzeUsage)]),
+    lines([text`Investigations`, usageRows([...analyzeUsage, ...investigationsUsage])]),
     lines([
       text`MCP access and setup`,
       usageRows([...setupUsage, ...accessUsage, ...headersUsage]),
@@ -107,6 +109,7 @@ const commands = new Map<string, Run>([
   ["records", recordsCommand],
   ["import", importCommand],
   ["analyze", analyzeCommand],
+  ["investigations", investigationsCommand],
   ["access", accessCommand],
   ["setup", (settings, _cwd, args) => setupCommand(settings, args)],
   ["mcp", headersCommand],

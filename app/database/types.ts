@@ -2,7 +2,14 @@ import { execFileSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as workspaces from "@friction/workspaces/schema";
-import { workspaceGrants, workspaceSources, sourceRecords } from "./schema.ts";
+import {
+  investigationFindings,
+  investigations,
+  investigationSources,
+  sourceRecords,
+  workspaceGrants,
+  workspaceSources,
+} from "./schema.ts";
 import { getTableName } from "drizzle-orm";
 import { Cli } from "kysely-codegen";
 
@@ -10,6 +17,7 @@ export const tableOwners = {
   workspaces: Object.values(workspaces),
   access: [workspaceGrants],
   sources: [workspaceSources, sourceRecords],
+  investigations: [investigations, investigationSources, investigationFindings],
 };
 
 export async function* databaseTypes(url: string) {

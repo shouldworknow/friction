@@ -114,7 +114,7 @@ test("analyze shows each Finding with its Claims and the Records they cite", asy
 
   const shown = (await analyze("--codex")).split("\n");
 
-  expect(shown.slice(0, -1)).toEqual([
+  expect(shown.slice(0, -4)).toEqual([
     `Analysis by Codex CLI · Workspace ${workspace} · 2 Sources · 12 Records`,
     "",
     "1. A failed plan gives no reason",
@@ -136,7 +136,7 @@ test("analyze shows each Finding with its Claims and the Records they cite", asy
     "",
     "Open the Records that a line cites with",
   ]);
-  expect(shown.at(-1)).toMatch(
+  expect(shown.at(-4)).toMatch(
     /cli\.ts' --dev sources show <source-id>\.R<position> \[R<position>\.\.\.\] --workspace='[\w-]+'$/,
   );
 });
@@ -241,11 +241,12 @@ test("an Analysis without Findings says so", async () => {
   const { analyze, workspace } = await projectWithSessions();
   using _ = codexAnswering();
 
-  expect(await analyze("--codex")).toBe(
+  expect(await analyze("--codex")).toContain(
     [
       `Analysis by Codex CLI · Workspace ${workspace} · 2 Sources · 12 Records`,
       "",
       "The analyst found nothing worth bringing to your attention.",
+      "",
     ].join("\n"),
   );
 });

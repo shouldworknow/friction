@@ -32,6 +32,13 @@ import {
   AnalysesResponse,
 } from "./analyze/contract.ts";
 import { manageAnalyses } from "./analyze/server.ts";
+import {
+  InvestigationsFailure,
+  investigationsPath,
+  InvestigationsRequest,
+  InvestigationsResponse,
+} from "./investigations/contract.ts";
+import { manageInvestigations } from "./investigations/server.ts";
 
 interface Options {
   acceptRequest: (request: HttpServerRequest.HttpServerRequest) => boolean;
@@ -88,6 +95,13 @@ export function cliRoutes(options: Options) {
       response: AnalysesResponse,
       failure: AnalysesFailure,
       handle: manageAnalyses([options.dataRoot]),
+    }),
+    developerRoute(options, {
+      path: investigationsPath,
+      request: InvestigationsRequest,
+      response: InvestigationsResponse,
+      failure: InvestigationsFailure,
+      handle: manageInvestigations,
     }),
     developerRoute(options, {
       path: importPath,
