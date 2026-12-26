@@ -18,7 +18,7 @@ export function readingFrom({ record, failed }: { [name: string]: unknown }): Re
   };
 }
 
-const canOpen = (moment: Moment) => moment.kind !== "omission";
+export const canOpen = (moment: Moment) => moment.kind !== "omission";
 
 /** The chosen Record, or the one worth seeing first. */
 export function openedMoment(
@@ -27,9 +27,19 @@ export function openedMoment(
   first: (moment: Moment) => boolean = isFailed,
 ) {
   const available = moments.filter(canOpen);
-  return (
-    available.find(({ position }) => position === record) ?? available.find(first) ?? available[0]
-  );
+  return available.find(isAt(record)) ?? available.find(first) ?? available[0];
+}
+
+/** Whether a line shows a Record. A call's line shows its Feedback too. */
+export const isAt = (record: number | undefined) => (moment: Moment) =>
+  moment.position === record || (moment.kind === "call" && moment.feedbackPosition === record);
+
+/** The lines around the open one, which a filter can leave out. */
+export function neighbours(listed: readonly Moment[], open: number) {
+  return {
+    previous: listed.findLast(({ position }) => position < open),
+    next: listed.find(({ position }) => position > open),
+  };
 }
 
 /** Reads a timeline whose place is in the address, so that a link leads to the same Record. */
@@ -43,21 +53,19 @@ export function useReading(
   const failed = reading.failed === true;
   useKeepInView(opened?.position);
   const listed = moments.filter((moment) => canOpen(moment) && (!failed || isFailed(moment)));
-  const index = listed.findIndex((moment) => moment === opened);
+  const { previous, next } = neighbours(listed, opened?.position ?? 0);
   const linkTo = useCallback(
     (position: number) => withRecord(path, position, failed),
     [path, failed],
   );
-  const step = (by: number) => {
-    const next = index < 0 ? undefined : listed[index + by];
-    return next && (() => void navigate({ to: linkTo(next.position), replace: true }));
-  };
+  const stepTo = (moment: Moment | undefined) =>
+    moment && (() => void navigate({ to: linkTo(moment.position), replace: true }));
 
   return {
     failed,
     linkTo,
-    onPrevious: step(-1),
-    onNext: step(1),
+    onPrevious: stepTo(previous),
+    onNext: stepTo(next),
     showOnlyFailed: (only: boolean) =>
       void navigate({
         to: path,

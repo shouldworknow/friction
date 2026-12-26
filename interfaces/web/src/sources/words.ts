@@ -16,13 +16,14 @@ type Call = Extract<Moment, { kind: "call" }>;
 
 export const isFailed = (moment: Moment) => moment.kind === "call" && moment.failed;
 
+/** Says which calls it counts, because an import leaves out other tools, such as a shell. */
 export function outcome(moments: readonly Moment[]) {
   const calls = moments.filter((moment): moment is Call => moment.kind === "call");
   const failed = calls.filter(isFailed).length;
-  if (!calls.length) return { failed, words: "No calls" };
+  if (!calls.length) return { failed, words: "No MCP calls" };
   const words = failed
-    ? `${figure(failed)} of ${count(calls.length, "call")} failed`
-    : `${count(calls.length, "call")}, none failed`;
+    ? `${figure(failed)} of ${count(calls.length, "MCP call")} failed`
+    : `${count(calls.length, "MCP call")}, none failed`;
   return { failed, words };
 }
 

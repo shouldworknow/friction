@@ -18,7 +18,7 @@ import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { History } from "../sources/history.tsx";
 import { Opened, recordsOf } from "../sources/opened.tsx";
-import { openedMoment, type Reading, useReading } from "../sources/reading.ts";
+import { canOpen, isAt, openedMoment, type Reading, useReading } from "../sources/reading.ts";
 import { Happened } from "../sources/source.tsx";
 import { count, sourceName } from "../sources/words.ts";
 import { changedTitle, useImport } from "./use-import.ts";
@@ -57,8 +57,7 @@ const hidesSomething = (moment: Moment) => moment.hidden > 0;
 
 /** The line a person chose, or else the first new one that hides a credential. */
 const openedIn = ({ moments }: Review, fresh: Moment[], { record }: Reading) =>
-  moments.find(({ position, kind }) => position === record && kind !== "omission") ??
-  openedMoment(fresh, {}, hidesSomething);
+  moments.filter(canOpen).find(isAt(record)) ?? openedMoment(fresh, {}, hidesSomething);
 
 function Reviewing({
   workspace,

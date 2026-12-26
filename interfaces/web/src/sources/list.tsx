@@ -50,7 +50,7 @@ function SourceTable({ workspace, sources }: { workspace: string; sources: Sourc
           <Table.Header>Source</Table.Header>
           <Table.Header>Agent</Table.Header>
           <Table.Header>MCP servers</Table.Header>
-          <Table.Header>Failed calls</Table.Header>
+          <Table.Header>Failed MCP calls</Table.Header>
           <Table.Header align="end">Started</Table.Header>
         </Table.Row>
       </Table.Head>

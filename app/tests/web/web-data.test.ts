@@ -192,6 +192,19 @@ test("a credential is hidden everywhere the session appears", async () => {
   expect((await list("auto_mask")).sessions).toEqual([]);
 });
 
+test("a title that a review masked stays masked as the session grows", async () => {
+  const { keep, list, review } = await openComputer();
+  const id = randomUUID();
+  const requests = ["Log in with auto_mask", "Try password=auto_mask"];
+  keep("claude", { id, day: 20, requests });
+  await review();
+  keep("claude", { id, day: 21, requests: [...requests, "Log out"] });
+
+  const { sessions } = await list();
+
+  expect(sessions).toMatchObject([{ title: "Log in with [REDACTED]" }]);
+});
+
 test("a session that grew adds only what's new", async () => {
   const { data, name, keep, list, review, save } = await openComputer();
   const session = { id: randomUUID(), requests: ["Plan the cycle"] };
