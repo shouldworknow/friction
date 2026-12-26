@@ -5,6 +5,7 @@ export {
   AnalystFailed,
   AnalystOutdated,
   AnalystStopped,
+  AnalystTimedOut,
   AnalystUnavailable,
   TooMuchToAnalyze,
 } from "./errors.ts";

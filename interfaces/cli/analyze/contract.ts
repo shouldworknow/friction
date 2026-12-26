@@ -3,6 +3,7 @@ import {
   AnalystFailed,
   AnalystOutdated,
   AnalystStopped,
+  AnalystTimedOut,
   AnalystUnavailable,
   analystProducts,
   Findings,
@@ -54,6 +55,8 @@ export class NoSources extends Schema.TaggedError<NoSources>()("NoSources", {
   workspace: Schema.String,
 }) {}
 
+export type { TooMuchToAnalyze };
+
 export const AnalysesFailure = Schema.Union([
   ...WorkspaceFailure.members,
   SourceMissing,
@@ -62,6 +65,7 @@ export const AnalysesFailure = Schema.Union([
   TooMuchToAnalyze,
   AnalystUnavailable,
   AnalystOutdated,
+  AnalystTimedOut,
   AnalystStopped,
   AnalystFailed,
   AnalysisRejected,

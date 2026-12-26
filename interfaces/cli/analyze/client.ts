@@ -10,7 +10,7 @@ import { Effect, Match } from "effect";
 import { customHome, unresolvedHome } from "../agent-home.ts";
 import { cliCommand, parseOptions, shellQuote, type CliSettings } from "../commands.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
-import { lines, sections, text } from "../output.ts";
+import { grouped, lines, sections, text } from "../output.ts";
 import { sourceFailures, sourceId } from "../sources/client.ts";
 import { notify } from "../terminal.ts";
 import { readArguments, UsageError, type Usage } from "../usage.ts";
@@ -23,6 +23,7 @@ import {
   longestQuestion,
   mostSources,
   type NoSources,
+  type TooMuchToAnalyze,
   Planned,
 } from "./contract.ts";
 
@@ -125,10 +126,20 @@ function display(settings: CliSettings, analysis: Analysis) {
     heading,
     ...findings.map(finding),
     lines([
-      text`Open a cited Record with`,
-      text`  ${cliCommand(settings)} sources show <source-id>.R<position> --workspace=${shellQuote(workspace)}`,
+      text`Open the Records that a line cites with`,
+      text`  ${cliCommand(settings)} sources show <source-id>.R<position> [R<position>...] --workspace=${shellQuote(workspace)}`,
     ]),
   ]);
+}
+
+function sizes({ sources, largest }: TooMuchToAnalyze) {
+  const shown = largest.map(({ id, characters }) => [id, grouped(characters)] as const);
+  const width = Math.max(...shown.map(([, size]) => size.length));
+  const smaller = sources - largest.length;
+  return [
+    ...shown.map(([id, size]) => text`  ${id}  ${size.padStart(width)} characters`),
+    smaller > 0 && text`  and ${counted(smaller, "smaller Source")}`,
+  ];
 }
 
 // Only the server sees why the analyst failed, and it keeps that to itself: it can quote Records.
@@ -149,19 +160,23 @@ function failures(settings: CliSettings, analyst: AnalystName, sourcesNamed: num
         text`No Sources in Workspace ${workspace}. Import a session first`,
         text`  ${cliCommand(settings)} import <codex|claude> --workspace=${shellQuote(workspace)}`,
       ]),
-    TooMuchToAnalyze: () =>
+    TooMuchToAnalyze: (refusal: TooMuchToAnalyze) =>
       sourcesNamed === 1
-        ? "This Source holds more than one Analysis can examine, and Friction can't analyze part of a Source yet."
+        ? text`This Source holds ${grouped(refusal.characters)} characters of Records. One Analysis can examine ${grouped(refusal.limit)}, and Friction can't analyze part of a Source yet.`
         : lines([
-            text`These Sources hold more than one Analysis can examine. Name fewer of them`,
+            text`These Sources hold ${grouped(refusal.characters)} characters of Records, and one Analysis can examine ${grouped(refusal.limit)}.`,
+            ...sizes(refusal),
+            text`Name fewer of them`,
             text`  ${cliCommand(settings)} analyze --${analyst} <source-id>...`,
           ]),
     AnalystUnavailable: () =>
       `${product} isn't installed where Friction's server runs. Install it and sign in, or choose the other analyst.`,
     AnalystOutdated: () =>
       `${product} is older than ${oldestCodex}, the first version Friction can keep away from your other files. Update it, or choose the other analyst.`,
+    AnalystTimedOut: () =>
+      `${product} didn't finish within the ${sessionMinutes} minutes that each of its two sessions gets, so Friction stopped it. Name fewer Sources or ask a narrower question.`,
     AnalystStopped: () =>
-      `${product} was stopped before it finished. Each of its two sessions gets ${sessionMinutes} minutes. Name fewer Sources or ask a narrower question.`,
+      `Something outside Friction ended ${product} before it finished, as the system does when memory runs out. Run the Analysis again, and name fewer Sources if it happens again.`,
     AnalystFailed: ({ message }: AnalystFailed) =>
       text`${message.replace(/\.$/, "")}. ${howToCheck[analyst]}, then run the Analysis again.`,
     AnalysisRejected: () =>
@@ -170,7 +185,10 @@ function failures(settings: CliSettings, analyst: AnalystName, sourcesNamed: num
 }
 
 // Both sessions at their limit, and a minute to read the Records and to stop.
-const longestAnalysis = (2 * sessionMinutes + 1) * 60_000;
+const longestMinutes = 2 * sessionMinutes + 1;
+
+// The server answered when it planned the Analysis, and it ends an Analysis that nobody waits for.
+const tookTooLong = `The Analysis didn't finish within ${longestMinutes} minutes, so the CLI stopped waiting and Friction ended it. Run it again with fewer Sources or a narrower question.`;
 
 export const analyzeCommand = Effect.fn(function* (
   settings: CliSettings,
@@ -184,11 +202,11 @@ export const analyzeCommand = Effect.fn(function* (
     catch: () => unresolvedHome(analyst),
   });
   const explained = failures(settings, analyst, chosen.sources?.length ?? 0);
-  const send = (request: AnalysesRequest, timeoutMs?: number) =>
+  const send = (request: AnalysesRequest, patience?: { timeoutMs: number; overdue: string }) =>
     developerRequest(settings, analysesPath, request, {
       failure: AnalysesFailure,
       explain: Match.valueTags(explained),
-      ...(timeoutMs !== undefined && { timeoutMs }),
+      ...patience,
     });
 
   const plan = yield* readResponse(Planned, yield* send({ action: "plan", selection, ...chosen }));
@@ -204,6 +222,9 @@ export const analyzeCommand = Effect.fn(function* (
     ...(question !== undefined && { question }),
     ...(home !== undefined && { agentHome: home }),
   };
-  const response = yield* send(request, longestAnalysis);
+  const response = yield* send(request, {
+    timeoutMs: longestMinutes * 60_000,
+    overdue: tookTooLong,
+  });
   return display(settings, yield* readResponse(Analyzed, response));
 });

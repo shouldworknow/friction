@@ -42,6 +42,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 const anotherSession = (...requests: string[]) =>
@@ -120,11 +121,23 @@ test("analyze shows each Finding with its Claims and the Records they cite", asy
     "   The agent answered without a tool.",
     `     ${plain}.R2`,
     "",
-    "Open a cited Record with",
+    "Open the Records that a line cites with",
   ]);
   expect(shown.at(-1)).toMatch(
-    /cli\.ts' --dev sources show <source-id>\.R<position> --workspace='[\w-]+'$/,
+    /cli\.ts' --dev sources show <source-id>\.R<position> \[R<position>\.\.\.\] --workspace='[\w-]+'$/,
   );
+});
+
+test("a line of citations opens its Records as it is printed", async () => {
+  const { analyze, cli, calls } = await projectWithSessions();
+  const claim = { statement: "It failed.", evidence: [`${calls}.R10`, `${calls}.R4`] };
+  using _ = codexAnswering(finding("A failed plan", claim));
+  const cited = `${calls}.R4 R10`;
+  expect(await analyze("--codex")).toContain(`\n     ${cited}\n`);
+
+  const opened = await cli("sources", "show", ...cited.split(" "));
+
+  expect(opened.match(/^src_\S+\.R\d+/gm)).toEqual([`${calls}.R4`, `${calls}.R10`]);
 });
 
 test("the analyst gets every Record of the Workspace under the ref that cites it", async () => {
@@ -265,22 +278,65 @@ test("a Workspace without Sources has nothing to analyze, and no analyst starts"
   expect(notices).toEqual([]);
 });
 
+const otherSession = (index: number, ...requests: string[]) =>
+  transcript(...requests).replaceAll(
+    sessionId,
+    `5d0a7f0e-1c1b-4f6e-8a44-${String(index).padStart(12, "0")}`,
+  );
+
+const longSession = () =>
+  otherSession(0, ...Array.from({ length: 12 }, () => "plan the cycle ".repeat(6000)));
+
+/** The characters that sources list shows for a Source, as it prints them. */
+async function listedSize(cli: (...args: string[]) => Promise<string>, id: string) {
+  const listed = await cli("sources", "list");
+  return new RegExp(`^Source ${id} · \\d+ Records · ([\\d,]+) characters$`, "m").exec(listed)?.[1];
+}
+
 test("more Records than one Analysis can examine are refused before any analyst starts", async () => {
   const { analyze, importSession, plain } = await projectWithSessions();
-  const requests = Array.from({ length: 12 }, () => "plan the cycle ".repeat(6000));
-  const long = await importSession(
-    transcript(...requests).replaceAll(sessionId, "5d0a7f0e-1c1b-4f6e-8a44-0d7f3c2b9e10"),
-  );
+  const long = await importSession(longSession());
   using codex = codexAnswering();
 
   await expect(analyze("--codex")).rejects.toMatch(
-    /^These Sources hold more than one Analysis can examine\. Name fewer of them\n .* analyze --codex <source-id>\.\.\.$/,
+    /^These Sources hold [\d,]+ characters of Records, and one Analysis can examine 1,000,000\.\n/,
   );
-  await expect(analyze("--codex", long)).rejects.toBe(
-    "This Source holds more than one Analysis can examine, and Friction can't analyze part of a Source yet.",
+  await expect(analyze("--codex", long)).rejects.toMatch(
+    /^This Source holds 1,\d{3},\d{3} characters of Records\. One Analysis can examine 1,000,000, and Friction can't analyze part of a Source yet\.$/,
   );
   expect(codex.invocations()).toEqual([]);
   expect(await analyze("--codex", plain)).toContain("1 Source · 2 Records");
+});
+
+test("a refusal lists the Sources by size, as sources list shows them, so that fewer can be named", async () => {
+  const { analyze, cli, importSession, plain, calls } = await projectWithSessions();
+  const long = await importSession(longSession());
+  const sizes = await Promise.all([long, calls, plain].map((id) => listedSize(cli, id)));
+  using _ = codexAnswering();
+
+  const refused = (await analyze("--codex", plain, calls, long).catch(String)).split("\n");
+
+  expect(sizes.map((size) => size?.length)).toEqual([9, 5, 3]);
+  expect(refused.slice(1, -1)).toEqual([
+    `  ${long}  ${sizes[0]} characters`,
+    `  ${calls}      ${sizes[1]} characters`,
+    `  ${plain}        ${sizes[2]} characters`,
+    "Name fewer of them",
+  ]);
+  expect(refused.at(-1)).toMatch(/cli\.ts' --dev analyze --codex <source-id>\.\.\.$/);
+});
+
+test("a refusal lists only the largest Sources of many", async () => {
+  const { analyze, importSession } = await projectWithSessions();
+  const long = await importSession(longSession());
+  for (let index = 1; index <= 9; index++) await importSession(otherSession(index, "Hello"));
+  using _ = codexAnswering();
+
+  const refused = (await analyze("--codex").catch(String)).split("\n");
+
+  expect(refused[1]).toContain(long);
+  expect(refused.filter((line) => line.startsWith("  src_"))).toHaveLength(10);
+  expect(refused.slice(11, 13)).toEqual(["  and 2 smaller Sources", "Name fewer of them"]);
 });
 
 test("a Source from another Workspace is missing, and no analyst starts", async () => {
@@ -333,15 +389,41 @@ test("when the analyst fails, analyze says how, without its diagnostics", async 
   );
 });
 
-// A session that is stopped at its time limit ends the same way as one that is killed.
-test("an analyst that is stopped is told apart from one that fails", async () => {
+// Friction asks a Codex for its version before each session. Answering lets the session start.
+const answeringVersion = '[ "$1" = --version ] && echo codex-cli 0.180.0 && exit\n';
+
+// The system ends a process that uses too much memory this way. More time wouldn't have helped.
+test("an analyst that something else ends isn't said to have run out of time", async () => {
   const { analyze } = await projectWithSessions();
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyze-cli-"));
-  writeFileSync(join(dir.path, "codex"), "#!/bin/sh\nkill -9 $$\n", { mode: 0o700 });
+  writeFileSync(join(dir.path, "codex"), `#!/bin/sh\n${answeringVersion}kill -9 $$\n`, {
+    mode: 0o700,
+  });
   vi.stubEnv("PATH", `${dir.path}:${path}`);
 
   await expect(analyze("--codex")).rejects.toBe(
-    "Codex CLI was stopped before it finished. Each of its two sessions gets 6 minutes. Name fewer Sources or ask a narrower question.",
+    "Something outside Friction ended Codex CLI before it finished, as the system does when memory runs out. Run the Analysis again, and name fewer Sources if it happens again.",
+  );
+});
+
+test("an analyst that reaches its time limit is stopped, with what to change", async () => {
+  const { analyze } = await projectWithSessions();
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyze-cli-"));
+  const started = join(dir.path, "started");
+  writeFileSync(
+    join(dir.path, "codex"),
+    `#!/bin/sh\n${answeringVersion}: > "${started}"\nwhile :; do sleep 0.05; done\n`,
+    { mode: 0o700 },
+  );
+  vi.stubEnv("PATH", `${dir.path}:${path}`);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+  const refused = analyze("--codex");
+  await vi.waitFor(() => expect(existsSync(started)).toBe(true), 5000);
+  vi.advanceTimersByTime(6 * 60_000);
+
+  await expect(refused).rejects.toBe(
+    "Codex CLI didn't finish within the 6 minutes that each of its two sessions gets, so Friction stopped it. Name fewer Sources or ask a narrower question.",
   );
 });
 

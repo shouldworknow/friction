@@ -16,9 +16,9 @@ test("a mistake is named above the usage of its command alone", async () => {
       'Unexpected argument "extra" for sources list.',
       "",
       "Usage",
-      "  sources list [--workspace <name>]                         List imported Sources",
-      "  sources show <source-id|record-ref> [--workspace <name>]  Inspect a Source or one Record",
-      "  sources remove <source-id> [--workspace <name>]           Remove a Source and its Records",
+      "  sources list [--workspace <name>]                                          List imported Sources",
+      "  sources show <source-id|record-ref> [R<position>...] [--workspace <name>]  Inspect a Source or cited Records",
+      "  sources remove <source-id> [--workspace <name>]                            Remove a Source and its Records",
     ].join("\n"),
   );
 });
@@ -106,6 +106,15 @@ test.for([
   ["sources show abc", 'Invalid Source ID or Record ref "abc".'],
   [`sources show ${sourceId}/R6`, "add .R<position> for one Record"],
   [`sources show ${sourceId}.R0`, "add .R<position> for one Record"],
+  [
+    `sources show ${sourceId} R2`,
+    'Unexpected argument "R2" for sources show. Name the first Record whole, as <source-id>.R<position>.',
+  ],
+  [
+    `sources show ${sourceId}.R1 ${sourceId}.R2`,
+    `Invalid position "${sourceId}.R2". After a Record ref, add R<position> for another Record of the same Source.`,
+  ],
+  [`sources show ${sourceId}.R1 R0`, 'Invalid position "R0".'],
   [`sources remove ${sourceId}.R1`, `Invalid Source ID "${sourceId}.R1".`],
   ["sources remove abc", "Use an ID from sources list, such as src_<uuid>."],
   ["records --source abc", 'Invalid Source ID "abc".'],

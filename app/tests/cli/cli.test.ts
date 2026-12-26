@@ -10,7 +10,10 @@ import { commandLine, developmentServer, executeCli } from "../../entrypoints/cl
 import { serverCredentials } from "../../runtime/local/credentials.ts";
 import { listen } from "../../testing/listen.ts";
 
-afterEach(() => vi.unstubAllEnvs());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
 
 const cli = join(import.meta.dirname, "../../entrypoints/cli.ts");
 const clientOnly = join(import.meta.dirname, "../../testing/client-only.ts");
@@ -227,6 +230,34 @@ test("the CLI refuses a response over 8 MB", async () => {
   });
 
   await expect(server.run("workspace", "list")).rejects.toContain("Cannot reach Friction");
+});
+
+/** Makes each wait for the server last a moment, however long the CLI asked for. */
+function waitBriefly() {
+  const timeout = AbortSignal.timeout.bind(AbortSignal);
+  vi.spyOn(AbortSignal, "timeout").mockImplementation(() => timeout(300));
+}
+
+test("a server that accepts a request and never answers is reported as unreachable", async () => {
+  await using server = await openServer(() => {});
+  waitBriefly();
+
+  await expect(server.run("workspace", "list")).rejects.toContain("Cannot reach Friction");
+});
+
+// The server answered a moment before, so the port and the data directory are right.
+test("analyze says that the Analysis took too long when it stops waiting for one", async () => {
+  vi.spyOn(process.stderr, "write").mockReturnValue(true);
+  const planned = JSON.stringify({ workspace: "Demo", sources: 1, records: 2 });
+  const planOnly = vi.fn<RequestListener>().mockImplementationOnce((_request, response) => {
+    response.end(planned);
+  });
+  await using server = await openServer(planOnly);
+  waitBriefly();
+
+  await expect(server.run("analyze", "--codex", "--workspace", "Demo")).rejects.toBe(
+    "The Analysis didn't finish within 13 minutes, so the CLI stopped waiting and Friction ended it. Run it again with fewer Sources or a narrower question.",
+  );
 });
 
 const workspace = { id: "34520f14-fdf4-4f82-b369-636dd91929ad", name: "Harbor" };

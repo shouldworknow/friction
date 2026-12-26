@@ -34,6 +34,7 @@ const details = {
     endedAt: null,
     servers,
     recordCount: 2,
+    characters: 480,
   },
 };
 

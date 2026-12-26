@@ -12,10 +12,12 @@ type Analyst = { command: string; name: string; product: string };
 /**
  * A session that ended without an answer. The message says how, and never quotes the session.
  * `missing` means the coding agent isn't installed. `outdated` means it is too old to keep away
- * from other files. `stopped` means it ran out of time or was interrupted.
+ * from other files. `timedOut` means it reached the time a session gets. `stopped` means something
+ * else ended it first: the Analysis was no longer wanted, or the process was killed from outside,
+ * as the system does when memory runs out.
  */
 export class SessionFailure extends Error {
-  readonly reason: "missing" | "outdated" | "stopped" | "failed";
+  readonly reason: "missing" | "outdated" | "timedOut" | "stopped" | "failed";
   constructor(message: string, reason: SessionFailure["reason"] = "failed") {
     super(message);
     this.reason = reason;
@@ -52,6 +54,16 @@ function stopWith(signal: AbortSignal, child: ChildProcess) {
   if (signal.aborted) stop();
 }
 
+// Only this timer ends a session for taking too long, so a kill from anywhere else is told apart.
+function limitTime(child: ChildProcess) {
+  const timer = setTimeout(() => {
+    limit.reached = true;
+    child.kill("SIGKILL");
+  }, sessionMinutes * 60_000);
+  const limit = { reached: false, [Symbol.dispose]: () => clearTimeout(timer) };
+  return limit;
+}
+
 // execFile embeds stderr in the message, which can include Record contents.
 function processFailure({ name, product }: Analyst, error: unknown) {
   const code = error instanceof Error && "code" in error ? error.code : undefined;
@@ -61,13 +73,11 @@ function processFailure({ name, product }: Analyst, error: unknown) {
     return new SessionFailure(`${name} analysis exceeded the output limit.`);
   }
 
-  // A process that was stopped has no exit code, even if it had already refused the prompt.
+  // A process that a signal ended has no exit code, even if it had already refused the prompt.
   const ended = typeof code === "number" || typeof code === "string";
-  return ended ? new SessionFailure(`${name} analysis failed (exit ${code})`) : stopped(name);
-}
-
-function stopped(name: string) {
-  return new SessionFailure(`${name} analysis failed (timed out or interrupted)`, "stopped");
+  if (ended) return new SessionFailure(`${name} analysis failed (exit ${code})`);
+  const signal = error instanceof Error && "signal" in error ? String(error.signal) : "a signal";
+  return new SessionFailure(`${name} analysis failed (ended by ${signal})`, "stopped");
 }
 
 /** The JSON files a session may read, by name. */
@@ -96,10 +106,9 @@ export async function runAnalystProcess(
     cwd,
     env: { ...env, TMPDIR: scratch.path },
     encoding: "utf8",
-    timeout: sessionMinutes * 60_000,
-    killSignal: "SIGKILL",
     maxBuffer: 16 * 1024 * 1024,
   });
+  using limit = limitTime(command.child);
   // The session ends once the process has, so its files outlive whatever still reads them.
   if (signal) stopWith(signal, command.child);
 
@@ -110,7 +119,10 @@ export async function runAnalystProcess(
     ({ stdout }) => stdout,
     (error: unknown) => processFailure(analyst, error),
   );
-  if (signal?.aborted) throw stopped(analyst.name);
+  if (limit.reached)
+    throw new SessionFailure(`${analyst.name} analysis failed (timed out)`, "timedOut");
+  if (signal?.aborted)
+    throw new SessionFailure(`${analyst.name} analysis failed (interrupted)`, "stopped");
   if (outcome instanceof SessionFailure) throw outcome;
   return outcome;
 }
