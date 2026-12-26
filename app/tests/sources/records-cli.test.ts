@@ -201,8 +201,50 @@ test("in a terminal, matches come a screen at a time until the last", async () =
   expect(prompts[0]).toMatch(/\[n\]ext · \[Enter\] close\n$/);
   expect(last).toContain(`${id}.R24 `);
   const everything = [...prompts, last].join("\n");
+  expect(everything.split("24 Records")).toHaveLength(2);
   for (let position = 1; position <= 24; position++)
     expect(everything.split(`${id}.R${position} `)).toHaveLength(2);
+});
+
+test("the last page is shown whole when it takes several screens", async () => {
+  const { answering, importSession } = await createProject();
+  const id = await importSession(transcript(...turns.slice(0, 10)));
+  const prompts: string[] = [];
+
+  const last = await answering((prompt) => {
+    prompts.push(prompt);
+    return "n";
+  }, "records");
+
+  expect(prompts).toHaveLength(1);
+  expect(prompts[0]).not.toContain(`${id}.R20 `);
+  expect(last).toContain(`${id}.R20 `);
+});
+
+test("closing on a later page counts the Records of every page before it", async () => {
+  const { answering, importSession } = await createProject();
+  await importSession(transcript(...turns, ...turns, ...turns));
+  const prompts: string[] = [];
+  const answers = ["n", "n", "n", "n", ""].values();
+
+  const closed = await answering((prompt) => {
+    prompts.push(prompt);
+    return String(answers.next().value);
+  }, "records");
+
+  const shown = prompts.join("\n").match(/^src_\S+\.R\d+ /gm);
+  expect(shown?.length).toBeGreaterThan(40);
+  expect(closed).toBe(`Closed after ${shown?.length} of 72 Records.`);
+});
+
+test("the last screen says how to open a Record that was shortened pages earlier", async () => {
+  const { answering, importSession } = await createProject();
+  await importSession(transcript(`Start ${"long ".repeat(400)}`, ...turns));
+
+  const last = await answering(() => "n", "records");
+
+  expect(last).not.toContain("· shortened");
+  expect(last).toMatch(/Open a shortened Record in full with\n.* sources show <record-ref> /);
 });
 
 test("pressing Enter closes the matches and says how far they got", async () => {
