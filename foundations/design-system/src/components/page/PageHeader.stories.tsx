@@ -7,7 +7,7 @@ import { LinkProvider } from "../link/Link.tsx";
 
 import { FilterBar } from "../filter/FilterBar.tsx";
 import { Menu } from "../menu/Menu.tsx";
-import { resolvedColor, systemColor, whenForced, present } from "../testing.ts";
+import { resolvedColor, systemColor, whenForced } from "../testing.ts";
 import { PageHeader } from "./PageHeader.tsx";
 
 const meta = {
@@ -65,14 +65,6 @@ export const WithFilters: Story = {
   },
 };
 
-const pages: Record<string, { title: string; trail: { label: string; href: string }[] }> = {
-  "/investigations/checkout/runs": {
-    title: "Runs",
-    trail: [{ label: "Checkout timeouts", href: "/investigations/checkout" }],
-  },
-  "/investigations/checkout": { title: "Checkout timeouts", trail: [] },
-};
-
 function Application() {
   const [path, setPath] = useState("/investigations/checkout/runs");
   const heading = useRef<HTMLElement>(null);
@@ -86,11 +78,21 @@ function Application() {
     shown.current = path;
     heading.current?.focus();
   }, [path]);
-  const page = present(pages[path]);
   return (
     <LinkProvider navigate={navigate}>
-      {page.trail.length > 0 && <Breadcrumbs trail={page.trail} current={page.title} />}
-      <PageHeader ref={heading} title={page.title} />
+      {path === "/investigations/checkout" ? (
+        <PageHeader
+          ref={heading}
+          title="Checkout timeouts"
+          description="Why agents give up before they pay."
+        />
+      ) : (
+        <Breadcrumbs
+          ref={heading}
+          trail={[{ label: "Checkout timeouts", href: "/investigations/checkout" }]}
+          current="Runs"
+        />
+      )}
     </LinkProvider>
   );
 }

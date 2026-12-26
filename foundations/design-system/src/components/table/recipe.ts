@@ -9,6 +9,7 @@ export const table = defineStrictSlotRecipe({
     "root",
     "table",
     "caption",
+    "captionHidden",
     "row",
     "link",
     "sort",
@@ -28,6 +29,7 @@ export const table = defineStrictSlotRecipe({
       textStyle: "label.14",
       color: "text.default",
     },
+    captionHidden: { srOnly: true },
     row: {
       "& + &": {
         borderBlockStartWidth: "thin",

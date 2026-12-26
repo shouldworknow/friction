@@ -20,7 +20,8 @@ export interface LinkProviderProps {
   /**
    * Follows a link with the application's router. Keep it the same function
    * from one render to the next, since every link re-renders when it changes.
-   * Once the new page shows, focus its heading, such as a `PageHeader`'s.
+   * Once the new page shows, focus its heading, through the `ref` of its
+   * `Breadcrumbs` or `PageHeader`.
    */
   navigate: Navigate;
   children: ReactNode;

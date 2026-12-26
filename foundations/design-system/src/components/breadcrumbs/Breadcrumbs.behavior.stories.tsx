@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
 import { computedStyle, focusedControlStyle, resolvedLength, settled } from "../testing.ts";
-import examples, { LongTrail, Narrow } from "./Breadcrumbs.stories.tsx";
+import examples, { LongTrail, Narrow, WithoutATrail } from "./Breadcrumbs.stories.tsx";
 import { Breadcrumbs } from "./Breadcrumbs.tsx";
 
 const meta = {
@@ -18,7 +18,8 @@ type Story = StoryObj<typeof meta>;
 type Canvas = Parameters<NonNullable<Story["play"]>>[0]["canvas"];
 
 const trail = (canvas: Canvas) => canvas.getByRole("navigation", { name: "Breadcrumb" });
-const currentPage = (canvas: Canvas) => canvas.getByText(examples.args.current);
+const currentPage = (canvas: Canvas) =>
+  canvas.getByRole("heading", { level: 1, name: examples.args.current });
 
 const isShortened = (element: Element) => element.scrollWidth > element.clientWidth;
 
@@ -36,6 +37,23 @@ export const CurrentPageIsMarked: Story = {
   play: async ({ canvas }) => {
     await expect(trail(canvas)).toBeVisible();
     await expect(currentPage(canvas)).toHaveAttribute("aria-current", "page");
+  },
+};
+
+export const WithoutATrailThePagesNameStandsAlone: Story = {
+  args: WithoutATrail.args,
+  play: async ({ canvas }) => {
+    await expect(canvas.getByRole("heading", { level: 1, name: "Findings" })).toBeVisible();
+    await expect(canvas.queryByRole("navigation")).toBeNull();
+  },
+};
+
+export const LongNameShortensWithoutATrail: Story = {
+  args: { trail: [] },
+  decorators: Narrow.decorators,
+  play: async ({ canvas, canvasElement }) => {
+    await expect(isShortened(currentPage(canvas))).toBe(true);
+    await expect(isShortened(canvasElement)).toBe(false);
   },
 };
 

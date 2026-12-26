@@ -1,5 +1,8 @@
+import { use } from "react";
+
 import { figure } from "../../../styled-system/recipes";
 import { useClientValue, useNow } from "../client.ts";
+import { WithinLink } from "../link/within.ts";
 import { Tooltip } from "../tooltip/Tooltip.tsx";
 import {
   formatCount,
@@ -59,6 +62,7 @@ interface RelativeProps {
 
 function Relative({ moment, exact, fallback }: RelativeProps) {
   const now = useNow();
+  const withinLink = use(WithinLink);
   if (now === null) {
     return (
       <time dateTime={moment.toISOString()} className={className}>
@@ -66,11 +70,24 @@ function Relative({ moment, exact, fallback }: RelativeProps) {
       </time>
     );
   }
+  const words = (
+    <>
+      <span>{formatRelative(moment, now)}</span>
+      <span className={styles.spoken}>{` (${exact})`}</span>
+    </>
+  );
+  // Only the link takes focus.
+  if (withinLink) {
+    return (
+      <time dateTime={moment.toISOString()} title={exact} className={className}>
+        {words}
+      </time>
+    );
+  }
   return (
     <Tooltip label={exact}>
       <time dateTime={moment.toISOString()} tabIndex={0} className={className}>
-        <span>{formatRelative(moment, now)}</span>
-        <span className={styles.spoken}>{` (${exact})`}</span>
+        {words}
       </time>
     </Tooltip>
   );

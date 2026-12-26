@@ -25,8 +25,9 @@ export interface PageHeaderProps {
  *
  * ## When to use
  *
- * - At the top of `Shell.Main`, on a page whose content has no main heading
- *   of its own, such as a list of findings.
+ * - At the top of `Shell.Main`, on a page that needs more than a name, such as
+ *   a sentence on what it holds. Otherwise `Breadcrumbs` in the shell's header
+ *   name the page.
  * - With what narrows the content beneath it, such as `Tabs` or a
  *   `FilterBar`.
  *
@@ -36,8 +37,8 @@ export interface PageHeaderProps {
  *
  * ## Avoid
  *
- * - Content that brings its own main heading: leave it out, so the page has
- *   one.
+ * - A page that `Breadcrumbs` name already, or whose content brings its own
+ *   main heading: leave it out, so the page has one name.
  * - The page's actions: they sit in `Shell.Header`.
  * - A section within the page: use a `Heading`.
  *

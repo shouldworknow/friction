@@ -7,9 +7,11 @@ import { Button } from "../button/Button.tsx";
 import { CommandPaletteTrigger } from "../command/CommandPaletteTrigger.tsx";
 import { conceptIcons } from "../icon/concepts.ts";
 import { Reading, Stack } from "../layout/Layout.tsx";
+import { Link } from "../link/Link.tsx";
 import { Menu } from "../menu/Menu.tsx";
 import { openMenu } from "../menu/testing.ts";
 import { Navigation } from "../navigation/Navigation.tsx";
+import { Notice } from "../notice/Notice.tsx";
 import { Table } from "../table/Table.tsx";
 import { Heading, Text } from "../text/Text.tsx";
 import { onPlatform, openTooltip, part, present, settled } from "../testing.ts";
@@ -109,7 +111,7 @@ const breadcrumbs = (
 const mainContent = (
   <Reading>
     <Stack gap={4}>
-      <Heading level={1}>Main content</Heading>
+      <Heading level={2}>Main content</Heading>
       <Text as="p" variant="supporting">
         The page itself, such as a finding, in a column a comfortable width to read. It scrolls on
         its own.
@@ -308,6 +310,53 @@ export const WideContentInThePane = {
 
     await expect(pane.scrollWidth).toBe(pane.clientWidth);
     await expect(scroller.scrollWidth).toBeGreaterThan(scroller.clientWidth);
+  },
+} satisfies Story;
+
+const review = (
+  <Notice
+    title="This session isn’t imported yet"
+    action={
+      <>
+        <Button>Cancel</Button>
+        <Button emphasis="primary">Import</Button>
+      </>
+    }
+  >
+    Friction hid 1 credential. It can miss some, so check before you save this to Acme.
+  </Notice>
+);
+
+const longContent = (
+  <Stack gap={3}>
+    <Heading level={2} size={14}>
+      What happened
+    </Heading>
+    {Array.from({ length: 40 }, (_, index) => (
+      <Text key={index} as="p" variant="supporting">
+        <Link href={`#record-${index + 1}`}>Record {index + 1}</Link>, one of the session’s.
+      </Text>
+    ))}
+  </Stack>
+);
+
+/**
+ * Something to decide about the whole page, such as whether to import the
+ * session it shows, stays in view with its actions as the page scrolls.
+ */
+export const WithANotice = {
+  name: "With a notice",
+  args: { sidebar, header: null, children: null },
+  decorators: [width(1200)],
+  render: () => (
+    <Shell.Root sidebar={sidebar} header={<Shell.Header>{breadcrumbs}</Shell.Header>}>
+      <Shell.Main notice={review}>{longContent}</Shell.Main>
+      <Shell.Pane label="Details">{paneContent}</Shell.Pane>
+    </Shell.Root>
+  ),
+  play: async ({ canvas }) => {
+    canvas.getByRole("main").scrollTop = 300;
+    await settled();
   },
 } satisfies Story;
 

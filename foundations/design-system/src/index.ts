@@ -96,6 +96,7 @@ export {
   type ShellPaneProps,
   type ShellRootProps,
 } from "./components/shell/Shell.tsx";
+export { StandalonePage, type StandalonePageProps } from "./components/shell/StandalonePage.tsx";
 export type { ShellSidebarProps } from "./components/shell/Sidebar.tsx";
 export { Shortcut, type ShortcutProps } from "./components/shortcut/Shortcut.tsx";
 export {
@@ -139,6 +140,7 @@ export {
   type PropertiesSectionProps,
   type PropertiesSectionsProps,
 } from "./components/properties/Properties.tsx";
+export { Picker, type PickerItemProps, type PickerRootProps } from "./components/picker/Picker.tsx";
 export { ScrollArea, type ScrollAreaProps } from "./components/scroll/ScrollArea.tsx";
 export {
   Table,
@@ -173,9 +175,16 @@ export {
   Interpretation,
   type InterpretationProps,
 } from "./patterns/interpretation/Interpretation.tsx";
-export { Actor, type ActorKind, type ActorProps } from "./patterns/actor/Actor.tsx";
+export { Actor, type ActorProps } from "./patterns/actor/Actor.tsx";
+export type { ActorKind } from "./patterns/actor/kinds.ts";
 export { Citation, type CitationProps, type CitedEvidence } from "./patterns/citation/Citation.tsx";
 export { Record, type RecordProps } from "./patterns/record/Record.tsx";
+export {
+  Timeline,
+  type TimelineEntryProps,
+  type TimelineMessageProps,
+  type TimelineRootProps,
+} from "./patterns/timeline/Timeline.tsx";
 export {
   mostSquares,
   Occurrences,

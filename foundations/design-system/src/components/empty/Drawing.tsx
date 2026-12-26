@@ -5,12 +5,13 @@ import experiences from "./scenes/experiences.svg?raw";
 import findings from "./scenes/findings.svg?raw";
 import investigations from "./scenes/investigations.svg?raw";
 import notFound from "./scenes/not-found.svg?raw";
+import sources from "./scenes/sources.svg?raw";
 
 /** The situations a view can be empty in. */
 export type Situation = "nothingYet" | "noResults" | "failure" | "notFound";
 
 /** The views with a scene of their own, drawn until they have something to show. */
-export type ViewScene = "findings" | "experiences" | "investigations" | "changes";
+export type ViewScene = "findings" | "experiences" | "investigations" | "changes" | "sources";
 
 /** A scene from the mole's world: a view's own, or the one for something not found. */
 export type Scene = ViewScene | "notFound";
@@ -22,6 +23,7 @@ const scenes: Record<Scene, string> = {
   experiences,
   investigations,
   changes,
+  sources,
   notFound,
 };
 

@@ -47,7 +47,7 @@ export const semanticColors = defineSemanticTokens.colors({
     },
     loading: {
       description: "Where content is still on its way, such as a loading row's bars.",
-      value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.4}" },
+      value: { base: "{colors.gray.light.3}", _dark: "{colors.gray.dark.5}" },
     },
     button: {
       description:

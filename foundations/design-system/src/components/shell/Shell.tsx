@@ -30,6 +30,12 @@ export interface ShellHeaderProps {
 }
 
 export interface ShellMainProps {
+  /**
+   * Something to decide about the whole page, as a `Notice` with its actions,
+   * such as whether to import a session. It stays in view as the page scrolls,
+   * except in a narrow window.
+   */
+  notice?: ReactNode;
   children: ReactNode;
 }
 
@@ -73,19 +79,24 @@ function useRail(sidebar: HTMLElement | null) {
  *   `Navigation.Workspace` and a `CommandPaletteTrigger`, with a
  *   `Navigation.Help` in its footer. Their shortcuts, such as search's, are
  *   listed as working everywhere.
- * - `Shell.Header` for where the page sits, such as `Breadcrumbs`, and the
- *   page's actions. Where space runs out, where the page sits shortens, and
- *   in a narrow window the actions move beneath it.
+ * - `Shell.Header` for the page's name and where it sits, as `Breadcrumbs`,
+ *   and the page's actions. Where space runs out, the name shortens, and in a
+ *   narrow window the actions move beneath it.
  * - `Shell.Main` for the page, then a `Shell.Pane` where something supports
  *   it, such as a finding's evidence.
+ * - `notice` on `Shell.Main` for something to decide about the whole page,
+ *   such as whether to import the session it shows, so its actions stay in
+ *   reach while a person reads.
  *
  * ## Avoid
  *
+ * - A page with no workspace to show yet, such as one that creates the first:
+ *   use a `StandalonePage`.
  * - Adding a `ToastProvider`, an `Announcer` or a `ShortcutProvider` within
  *   it: it provides each, and a second `ToastProvider` would show its toasts
  *   in the same corner.
- * - The page's name and description in its header: use a `PageHeader` in
- *   `Shell.Main`.
+ * - The page's name again at the top of `Shell.Main`, where its header names
+ *   it. A page that needs more than a name uses a `PageHeader` instead.
  *
  * ## Accessibility
  *
@@ -94,6 +105,9 @@ function useRail(sidebar: HTMLElement | null) {
  * - The header, the main content and the pane are landmarks. Name the pane
  *   with `label`, such as "Evidence". When it scrolls on its own, a
  *   keyboard reaches it to scroll it.
+ * - What the keyboard reaches in the main content scrolls clear of its notice.
+ *   In a narrow window, such as at high zoom, the notice scrolls with the
+ *   page, to leave room to read.
  * - Where the sidebar doesn't fit beside the content, it shows as a rail:
  *   each of its rows shows its icon alone and keeps its name, which a
  *   tooltip shows beside it.
@@ -131,7 +145,7 @@ function Root({ sidebar, header, children }: ShellRootProps) {
   );
 }
 
-/** The bar above the content: where the page sits, and its actions. */
+/** The bar above the content: the page's name, where it sits, and its actions. */
 function Header({ children, actions }: ShellHeaderProps) {
   return (
     <header className={styles.header}>
@@ -141,9 +155,10 @@ function Header({ children, actions }: ShellHeaderProps) {
   );
 }
 
-function Main({ children }: ShellMainProps) {
+function Main({ notice, children }: ShellMainProps) {
   return (
     <main id={use(SkipTargetId)} tabIndex={-1} className={styles.main}>
+      {notice && <div className={styles.notice}>{notice}</div>}
       {children}
     </main>
   );

@@ -24,7 +24,7 @@ export interface NavigationListProps {
 
 export interface NavigationItemProps {
   href: string;
-  /** How many things the view holds, such as findings. */
+  /** How many things in the view need attention, such as findings to review. */
   count?: number;
   /** Whether the link leads to the page a person is on. */
   current?: boolean;
@@ -74,12 +74,15 @@ const InSublist = createContext(false);
  * Give a view of one of Friction's concepts that concept's icon, from
  * `conceptIcons`, so it looks the same wherever it appears. Names line up whether
  * or not a view has an icon, and items in a sublist go without. A `count`
- * says how many things the view holds, such as findings. Where the sidebar
+ * says how many things in the view need a person's attention, such as findings
+ * to review. Where the sidebar
  * shows as a rail, views show their icons alone, so give each top-level view
  * one; one without shows its initial.
  *
  * ## Avoid
  *
+ * - A count of everything a view holds, which asks for attention nothing
+ *   needs: leave it out.
  * - Moving between views of one thing, such as a finding's summary and
  *   evidence: use `Tabs`.
  * - Showing where a page sits: use `Breadcrumbs`.

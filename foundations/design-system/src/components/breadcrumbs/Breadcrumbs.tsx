@@ -1,5 +1,8 @@
+import type { Ref } from "react";
+
 import { breadcrumbs } from "../../../styled-system/recipes";
 import { useFollow } from "../link/Link.tsx";
+import { Heading } from "../text/Text.tsx";
 
 export interface Breadcrumb {
   label: string;
@@ -7,42 +10,67 @@ export interface Breadcrumb {
 }
 
 export interface BreadcrumbsProps {
-  /** The steps above the current page, from the top down. */
-  trail: Breadcrumb[];
-  /** The current page's name. */
+  /** The steps above the current page, from the top down. A page at the top has none. */
+  trail?: readonly Breadcrumb[];
+  /** The current page's name, which is its main heading. */
   current: string;
+  /**
+   * The page's heading, to focus once the page shows after following a link
+   * within the application, so assistive technologies announce it.
+   */
+  ref?: Ref<HTMLElement>;
 }
 
 const styles = breadcrumbs();
 
 /**
- * Where a view sits, from the investigation down to the current page, such as
- * a finding. Each step above it is a link.
+ * The page's name, which is its main heading, and where it sits, such as a
+ * finding beneath its investigation. Each step above it is a link.
  *
  * ## When to use
  *
- * - At the start of `Shell.Header`, on a page within another, such as a
- *   finding within an investigation.
+ * - At the start of `Shell.Header`, to name the page. A page within another,
+ *   such as a finding within an investigation, has a `trail` leading to it. A
+ *   page with nothing above it, such as a workspace's findings, has its name
+ *   alone.
  *
- * When space runs out, the trail stays on one line: the current page
+ * Once the page shows after following a link within the application, focus
+ * its heading through its `ref`. When space runs out, the trail stays on one line: the current page
  * shortens first, down to a readable length, then the steps above it.
  *
  * ## Avoid
  *
- * - A page with nothing above it: leave the trail out.
+ * - Repeating the name in the page's content, which starts with what the page
+ *   holds. A page that needs more than a name uses a `PageHeader` instead.
  * - Moving between the views of a workspace: use `Navigation`.
  * - Leading somewhere from within text: use a `Link`.
  *
  * ## Accessibility
  *
- * - A navigation landmark named "Breadcrumb", holding an ordered list of its
- *   steps.
- * - The current page isn't a link, and is marked as the current page.
+ * - The page's name is a level 1 heading, the page's main heading. A script
+ *   can focus it, so assistive technologies announce the new page and the
+ *   keyboard continues from there. It isn't in the tab order, and shows no
+ *   focus, since the page around it has changed visibly.
+ * - With a trail, a navigation landmark named "Breadcrumb", holding an ordered
+ *   list of its steps. The current page isn't a link, and is marked as the
+ *   current page.
  * - The separators between steps go unspoken.
  * - Focus tints and underlines a step's link.
  */
-export function Breadcrumbs({ trail, current }: BreadcrumbsProps) {
+export function Breadcrumbs({ trail = [], current, ref }: BreadcrumbsProps) {
   const follow = useFollow();
+  const name = (
+    <Heading
+      level={1}
+      size={14}
+      {...(ref && { ref })}
+      tabIndex={-1}
+      {...(trail.length > 0 && { "aria-current": "page" })}
+    >
+      {current}
+    </Heading>
+  );
+  if (trail.length === 0) return <div className={styles.alone}>{name}</div>;
   return (
     <nav aria-label="Breadcrumb" className={styles.root}>
       <ol className={styles.list}>
@@ -56,11 +84,7 @@ export function Breadcrumbs({ trail, current }: BreadcrumbsProps) {
             </span>
           </li>
         ))}
-        <li className={styles.last}>
-          <span aria-current="page" className={styles.current}>
-            {current}
-          </span>
-        </li>
+        <li className={styles.last}>{name}</li>
       </ol>
     </nav>
   );

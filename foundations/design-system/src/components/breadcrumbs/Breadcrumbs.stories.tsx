@@ -38,6 +38,12 @@ export const FindingInItsInvestigation: Story = {
   },
 };
 
+/** A page with nothing above it, such as one of a workspace's views, has its name alone. */
+export const WithoutATrail = {
+  name: "Without a trail",
+  args: { trail: [], current: "Findings" },
+} satisfies Story;
+
 const narrow: Decorator = (Story) => (
   <div style={{ width: 360 }}>
     <Story />
