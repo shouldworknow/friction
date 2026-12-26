@@ -8,6 +8,7 @@ import { webData } from "@friction/web";
 import { Effect, Exit, Scope } from "effect";
 import { vi } from "vite-plus/test";
 import { agents, keepSession, type Agent, type Session } from "./agent-sessions.ts";
+import { investigated } from "./analyses.ts";
 import { openDatabase } from "./sources.ts";
 
 const unused = () => {
@@ -55,6 +56,8 @@ export async function openWebData() {
 
   return {
     data,
+    investigated: (workspace: string, investigation: Parameters<typeof investigated>[1]) =>
+      database.run(investigated(workspace, investigation)),
     failingWith,
     openHomes,
     createWorkspace: database.createWorkspace,

@@ -1,0 +1,64 @@
+import type { CitedSource, Claim, Finding, Investigation } from "../../contract.ts";
+
+/** An Investigation is known by its question. This is the one an analyst gets without any. */
+export const questionOf = ({ question }: { question: string | null }) =>
+  question ?? "What helps agents, and what gets in their way?";
+
+/** Tells where Records are cited, without naming one twice. */
+const citedIn = (claims: readonly Claim[]) => claims.flatMap(({ cited }) => cited);
+
+/** For each Source of the Investigation, in order, whether it shows what the Finding says. */
+export function occurrences({ whatHappened }: Finding, { sources }: Investigation) {
+  const showing = new Set(citedIn(whatHappened).map(({ source }) => source));
+  return sources.map((_, index) => showing.has(index + 1));
+}
+
+const evidence = {
+  support: "Supports it",
+  exception: "Exception",
+  both: "Supports it, with an exception",
+};
+
+/** The Sources that a Finding cites, in order, each with what it shows. */
+export function sourcesCited({ whatHappened, exceptions }: Finding) {
+  const supporting = new Set(citedIn(whatHappened).map(({ source }) => source));
+  const excepting = new Set(citedIn(exceptions).map(({ source }) => source));
+  return [...new Set([...supporting, ...excepting])]
+    .toSorted((a, b) => a - b)
+    .map((source) => {
+      if (!excepting.has(source)) return { source, shows: evidence.support };
+      return { source, shows: supporting.has(source) ? evidence.both : evidence.exception };
+    });
+}
+
+/** One Record that a Finding cites. */
+export interface Cited {
+  source: number;
+  record: number;
+}
+
+/** Every Record that a Finding cites, as its Claims do, each once. */
+export function recordsCited({ whatHappened, exceptions }: Finding): Cited[] {
+  const all = citedIn([...whatHappened, ...exceptions]).flatMap(({ source, records }) =>
+    records.map((record) => ({ source, record })),
+  );
+  return all.filter((cited, index) => all.findIndex(isSame(cited)) === index);
+}
+
+export const isSame =
+  ({ source, record }: Cited) =>
+  (other: Cited) =>
+    other.source === source && other.record === record;
+
+/** Parts a sentence from its full stop, so that citations come before it, as in writing. */
+export function beforeFullStop(statement: string) {
+  const said = statement.trimEnd();
+  return said.endsWith(".") && !said.endsWith("..")
+    ? { said: said.slice(0, -1), stop: "." }
+    : { said, stop: "" };
+}
+
+export const sourceLabel = ({ source }: Pick<CitedSource, "source">) => ({
+  label: `S${source}`,
+  name: `Source ${source}`,
+});

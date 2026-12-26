@@ -32,6 +32,24 @@ const loadRecords = createServerFn()
     from(context).records(data.workspace, data.source, data.positions),
   );
 
+const loadInvestigations = createServerFn()
+  .validator(toStandardSchemaV1(Struct({ workspace: String })))
+  .handler(
+    async ({ context, data }) => (await from(context).investigations(data.workspace)) ?? null,
+  );
+const oneInvestigation = toStandardSchemaV1(Struct({ workspace: String, investigation: String }));
+const loadInvestigation = createServerFn()
+  .validator(oneInvestigation)
+  .handler(
+    async ({ context, data }) =>
+      (await from(context).investigation(data.workspace, data.investigation)) ?? null,
+  );
+export const deleteInvestigation = createServerFn({ method: "POST" })
+  .validator(oneInvestigation)
+  .handler(({ context, data }) =>
+    from(context).deleteInvestigation(data.workspace, data.investigation),
+  );
+
 const loadSessions = createServerFn()
   .validator(toStandardSchemaV1(Struct({ workspace: String, search: String })))
   .handler(({ context, data }) => from(context).sessions(data.workspace, data.search));
@@ -77,6 +95,24 @@ export const recordsQuery = (workspace: string, source: string, wanted: number[]
     queryFn: async (): Promise<RecordContent[] | Problem> =>
       loadRecords({ data: { workspace, source, positions: wanted } }),
     ...forGood,
+  });
+
+// Someone waits for how an analysis ends, so look again while one is under way.
+const soon = 2000;
+
+export const investigationsQuery = (workspace: string) =>
+  queryOptions({
+    queryKey: ["investigations", workspace],
+    queryFn: () => loadInvestigations({ data: { workspace } }),
+    refetchInterval: ({ state: { data } }) =>
+      data?.some(({ progress }) => progress === "underWay") === true && soon,
+  });
+
+export const investigationQuery = (workspace: string, investigation: string) =>
+  queryOptions({
+    queryKey: ["investigation", workspace, investigation],
+    queryFn: () => loadInvestigation({ data: { workspace, investigation } }),
+    refetchInterval: ({ state: { data } }) => data?.progress === "underWay" && soon,
   });
 
 export const sessionsQuery = (workspace: string, search: string) =>

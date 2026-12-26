@@ -816,6 +816,9 @@ importers:
       '@friction/ingestion':
         specifier: workspace:*
         version: link:../../capabilities/ingestion
+      '@friction/investigations':
+        specifier: workspace:*
+        version: link:../../capabilities/investigations
       '@friction/sources':
         specifier: workspace:*
         version: link:../../capabilities/sources

@@ -17,6 +17,12 @@ export interface WebData {
   /** Records in full, in order, for the ones a person opened. Reads 20 at once at most. */
   records: (workspace: string, source: string, positions: number[]) => Promise<RecordContent[]>;
 
+  /** The latest first. */
+  investigations: (workspace: string) => Promise<InvestigationSummary[] | undefined>;
+  investigation: (workspace: string, investigation: string) => Promise<Investigation | undefined>;
+  /** Deletes it with its Findings, unless it's gone already. */
+  deleteInvestigation: (workspace: string, investigation: string) => Promise<Problem | undefined>;
+
   /**
    * The latest sessions with something to import, or those whose title and directory hold every word
    * of `search`.
@@ -57,6 +63,50 @@ export interface SourceSummary {
 
 export interface SourceTimeline extends SourceSummary {
   moments: Moment[];
+}
+
+type Progress = "finished" | "timedOut" | "cancelled" | "failed" | "underWay" | "interrupted";
+
+interface AboutInvestigation {
+  id: string;
+  /** Nothing when a person asked for whatever helps agents or gets in their way. */
+  question: string | null;
+  analyst: Agent;
+  progress: Progress;
+  startedAt: string;
+}
+
+export interface InvestigationSummary extends AboutInvestigation {
+  sources: number;
+  findings: number;
+}
+
+export interface Investigation extends AboutInvestigation {
+  /** What it examined, in the order that citations number them, or nothing for a removed Source. */
+  sources: { id: string; summary: SourceSummary | null }[];
+  findings: Finding[];
+}
+
+export interface Finding {
+  title: string;
+  summary: string;
+  whatHappened: Claim[];
+  /** Where it went otherwise. */
+  exceptions: Claim[];
+  whyItMatters: string;
+  whatMightHelp: string | null;
+}
+
+export interface Claim {
+  statement: string;
+  cited: CitedSource[];
+}
+
+/** The Records of one Source that a Claim cites, in order. */
+export interface CitedSource {
+  /** Counts the Investigation's Sources from 1. */
+  source: number;
+  records: number[];
 }
 
 export interface RecordContent {

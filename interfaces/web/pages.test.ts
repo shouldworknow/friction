@@ -2,7 +2,16 @@ import { type Browser, chromium, type Page } from "playwright";
 import { assert, beforeAll, expect, test, vi } from "vite-plus/test";
 import type { WebData, Workspace } from "./contract.ts";
 import { pagesFromSource } from "./pages.ts";
-import { moments, review, sampleData, servePages, session, source, untilReady } from "./testing.ts";
+import {
+  investigation,
+  moments,
+  review,
+  sampleData,
+  servePages,
+  session,
+  source,
+  untilReady,
+} from "./testing.ts";
 
 let browser: Browser;
 
@@ -86,6 +95,104 @@ test("a link leads to the same record and filter", async () => {
   // The requests stay, to say what each failed call was for.
   expect(await lines(page).allInnerTexts()).toHaveLength(4);
 }, 30_000);
+
+const investigations = "/workspaces/Acme/investigations";
+const evidence = (page: Page) => page.getByRole("complementary", { name: "Evidence" });
+
+test("a finding leads from its investigation to the records it cites", async () => {
+  await using opened = await open({}, { path: investigations });
+  const { page } = opened;
+
+  await page.getByRole("link", { name: "Do agents look first?" }).click();
+  await page.getByRole("link", { name: "Agents guess the names of fields" }).click();
+  await evidence(page).getByText("Content of 4").waitFor();
+
+  expect(await page.title()).toBe("Agents guess the names of fields | Friction");
+  expect(await page.getByRole("main").innerText()).toMatch(
+    /Two agents guessed a field \(S1 R3, R4\) \(S2 R6\)\..*One looked first \(S3 R5\)\./s,
+  );
+  expect(await page.getByRole("row", { name: /^S3/ }).innerText()).toMatch(/Close it.*Exception/s);
+  const from = evidence(page).getByRole("link", { name: "Fix the test." });
+  expect(await from.getAttribute("href")).toBe(`${sources}/fixed?record=3`);
+}, 30_000);
+
+test("a person steps through the evidence, past a source that's gone", async () => {
+  await using opened = await open({}, { path: `${investigations}/looked/findings/1` });
+  const { page } = opened;
+  const next = page.getByRole("button", { name: "Next evidence" });
+  await evidence(page).getByText("Content of 4").waitFor();
+
+  await next.click();
+  await evidence(page).getByText("Removed with its source.").waitFor();
+  await next.click();
+  await evidence(page).getByText("S3 R5").waitFor();
+
+  expect(await next.isDisabled()).toBe(true);
+  expect(new URL(page.url()).search).toBe("?source=3&record=5");
+  await page.getByRole("link", { name: /^S1 R3/ }).click();
+  await evidence(page).getByText("Content of 3").waitFor();
+}, 30_000);
+
+test("a person deletes an investigation, after a failure to", async () => {
+  const deleted: string[] = [];
+  const problems = [{ problem: "It’s still under way." }];
+  await using opened = await open(
+    {
+      deleteInvestigation: async (_workspace, id) => {
+        deleted.push(id);
+        return problems.shift();
+      },
+    },
+    { path: `${investigations}/looked` },
+  );
+  const { page } = opened;
+
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete investigation" }).click();
+  await page.getByText("Its finding goes with it.").waitFor();
+  expect(deleted).toEqual([]);
+  await page.getByRole("button", { name: "Delete investigation" }).click();
+  await page.getByText("It’s still under way.").waitFor();
+  await page.getByRole("button", { name: "Delete investigation" }).click();
+  await page.getByText("Investigation deleted").waitFor();
+
+  expect(new URL(page.url()).pathname).toBe(investigations);
+  expect(deleted).toEqual(["looked", "looked"]);
+}, 30_000);
+
+test("a page of an investigation under way shows its findings once there are any", async () => {
+  const underWay = investigation({ progress: "underWay", findings: [] });
+  await using opened = await open(
+    { investigation: inTurn([underWay, underWay, investigation(), investigation()]) },
+    { path: `${investigations}/looked` },
+  );
+  const { page } = opened;
+
+  await page.getByText("No findings yet").waitFor();
+  expect(await page.getByRole("button", { name: "More actions" }).count()).toBe(0);
+  await page.getByRole("link", { name: "Agents guess the names of fields" }).waitFor();
+}, 30_000);
+
+const withoutFindings = [
+  { progress: "timedOut", says: "Claude Code ran out of time" },
+  { progress: "failed", says: "Claude Code couldn’t finish" },
+  { progress: "interrupted", says: "Friction stopped before the analysis finished" },
+  { progress: "cancelled", says: "This analysis was stopped" },
+  { progress: "finished", says: "Nothing in these sources seemed worth your attention." },
+] as const;
+test.for(withoutFindings)(
+  "an investigation that $progress without findings says so",
+  { timeout: 30_000 },
+  async ({ progress, says }) => {
+    await using opened = await open(
+      { investigation: async () => investigation({ progress, findings: [] }) },
+      { path: `${investigations}/looked` },
+    );
+
+    await opened.page.getByText(says).waitFor();
+    expect(await opened.page.getByText("No findings", { exact: true }).count()).toBe(1);
+  },
+);
 
 test("a person reviews a session before importing it", async () => {
   const saved: string[] = [];

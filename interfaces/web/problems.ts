@@ -1,4 +1,5 @@
 import { PreviewUnavailable, SessionRefused, SessionUnlisted } from "@friction/ingestion/core";
+import { InvestigationUnderWay, UnreadableInvestigation } from "@friction/investigations/core";
 import {
   InvalidSource,
   RecordTooLarge,
@@ -26,6 +27,7 @@ const Explained = Schema.Union([
   HomeUnresolved,
   InvalidSource,
   InvalidWorkspaceName,
+  InvestigationUnderWay,
   PreviewUnavailable,
   ProjectUnlinked,
   RecordTooLarge,
@@ -34,6 +36,7 @@ const Explained = Schema.Union([
   SessionUnlisted,
   StalePreview,
   UncheckedDisclosure,
+  UnreadableInvestigation,
   UnreadableRecord,
   WorkspaceNameTaken,
   WorkspaceUnknown,
@@ -54,6 +57,8 @@ export const explain = Match.typeTags<Explained, string>()({
   InvalidSource: () => "Friction can’t save this session, because its records don’t fit together.",
   InvalidWorkspaceName: ({ maxLength }) =>
     `Use a name of 1–${maxLength} characters, without control characters or a hyphen at the start.`,
+  InvestigationUnderWay: () =>
+    "It’s still under way. Wait for it, or stop the command that started it.",
   PreviewUnavailable: () => "This review ended before it was saved.",
   ProjectUnlinked: () => "This project has no workspace yet.",
   RecordTooLarge: () => "A record in this session is too large to save.",
@@ -65,6 +70,8 @@ export const explain = Match.typeTags<Explained, string>()({
   StalePreview: () => "The workspace, its access or the source changed since this review began.",
   UncheckedDisclosure: () =>
     "Friction couldn’t check the saved records for credentials. Try again.",
+  UnreadableInvestigation: () =>
+    "This version of Friction can’t read what was saved of this investigation.",
   UnreadableRecord: () => "This version of Friction can’t read one of the saved records.",
   WorkspaceNameTaken: ({ name }) => `There’s already a workspace called “${name}”.`,
   WorkspaceUnknown: ({ name }) => `There’s no workspace called “${name}”.`,

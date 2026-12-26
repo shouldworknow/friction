@@ -12,7 +12,7 @@ The analyst runs in [Codex CLI or Claude Code](../decisions/0018-coding-agent-an
 
 [Investigations](../../capabilities/investigations/operations/investigate.ts) saves each Analysis of a Workspace's Sources with the question, the Sources it examined and how it ended. Findings [outlive the Sources they cite](../decisions/0021-saved-investigations.md).
 
-In the web application, built with [TanStack](../decisions/0008-web-application.md) and [React](../decisions/0020-react-renderer.md), a developer imports sessions and follows what happened in each. Its pages arrange the components of the [design system](../../foundations/design-system/README.md). `friction open` [lets a browser in](../decisions/0019-browser-access.md) with a link that works once.
+In the web application, built with [TanStack](../decisions/0008-web-application.md) and [React](../decisions/0020-react-renderer.md), a developer imports sessions, follows what happened in each and reads the Findings of each Investigation beside the Records they cite. Its pages arrange the components of the [design system](../../foundations/design-system/README.md). `friction open` [lets a browser in](../decisions/0019-browser-access.md) with a link that works once.
 
 The pages call the server for data. Keep operations out of [their code](../../interfaces/web/src/), because permissions live in the server's memory: the pages [ask for what they need](../../interfaces/web/contract.ts), and the server hands it to each request.
 
@@ -46,7 +46,7 @@ When Friction blocks an Action, tell the agent and let it continue. Record the i
 - **Permission policies** for each environment, [checked before every Action](../decisions/0007-action-permissions.md).
 - **Managed environments**, provisioned and cleaned up independently of the agent loop. Limit concurrency in each, because one Run can change what another encounters.
 - **Scenarios in the repository or in Friction**, snapshotted when an Investigation starts.
-- **Findings and the rest of the model in the web application**, and investigating other web applications with Playwright.
+- **Starting Investigations and the rest of the model in the web application**, and investigating other web applications with Playwright.
 - **Observability** with [OpenTelemetry, OpenObserve and PostHog](../decisions/0010-observability.md).
 - **Distribution and hosting**, from [one application](../decisions/0011-local-and-hosted.md). Local Friction will run only while a session is connected, sharing one instance across a repository's worktrees.
 - **Large artifacts** such as screenshots in local files or S3-compatible storage, with retention policies for each kind of Record.

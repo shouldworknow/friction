@@ -4,6 +4,8 @@ const part = encodeURIComponent;
 
 const sources = (workspace: string) => `/workspaces/${part(workspace)}/sources`;
 
+const investigations = (workspace: string) => `/workspaces/${part(workspace)}/investigations`;
+
 /** Where each page is, for links in the design system, which take a path. */
 export const paths = {
   sources,
@@ -11,7 +13,18 @@ export const paths = {
   sessions: (workspace: string) => `${sources(workspace)}/import`,
   review: (workspace: string, session: SessionSummary["id"]) =>
     `${sources(workspace)}/import/${part(session)}`,
+  investigations,
+  investigation: (workspace: string, id: string) => `${investigations(workspace)}/${id}`,
+  /** Counts the Investigation's Findings from 1. */
+  finding: (workspace: string, id: string, finding: number) =>
+    `${investigations(workspace)}/${id}/findings/${finding}`,
 };
+
+/** A Finding's page with a Record that it cites open. */
+export const withEvidence = (
+  path: string,
+  { source, record }: { source: number; record: number },
+) => `${path}?source=${source}&record=${record}`;
 
 /** The same page with another Record open. */
 export const withRecord = (path: string, record: number, failed: boolean) =>
