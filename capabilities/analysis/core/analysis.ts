@@ -1,24 +1,30 @@
 import * as Schema from "effect/Schema";
 
-export type AnalysisInput = {
+export type AnalysisInput<Analysis = AnalysisResult> = {
   readonly brief: string;
   readonly goal: string;
   readonly recordGuide: string;
   /** What the Records are grouped into. Runs, unless they came another way. */
   readonly unit?: { readonly one: string; readonly every: string };
-} & (ReturnType<typeof findingsRequest> | ReturnType<typeof changeAssessmentRequest>);
+  readonly records: Schema.JsonObject;
+  readonly request: {
+    readonly kind: "discover-findings" | "assess-change" | "explain-findings";
+    readonly schema: object;
+    readonly validate: (value: unknown) => Analysis;
+  };
+};
 
-const nonBlankText = Schema.String.check(Schema.isPattern(/\S/));
+export const nonBlankText = Schema.String.check(Schema.isPattern(/\S/));
 
 // NonEmptyArray becomes a tuple object in the provider schema. Keep JSON arrays on the wire.
-const Claim = Schema.Struct({
+export const Claim = Schema.Struct({
   statement: nonBlankText,
   evidence: Schema.Array(nonBlankText).check(Schema.isMinLength(1)),
 });
 
-const Claims = Schema.Array(Claim).check(Schema.isMinLength(1));
+export const Claims = Schema.Array(Claim).check(Schema.isMinLength(1));
 const Finding = Schema.Struct({ title: nonBlankText, claims: Claims });
-export const Findings = Schema.Array(Finding);
+const Findings = Schema.Array(Finding);
 
 const Analysis = Schema.Struct({ findings: Findings });
 const ChangeAssessment = Schema.Struct({
@@ -49,23 +55,23 @@ function claimsIn(analysis: AnalysisResult) {
   return [...assessment, ...findings, ...(recommendation ? [recommendation] : [])];
 }
 
-export function citedRecordIds(analysis: AnalysisResult) {
-  return new Set(claimsIn(analysis).flatMap((claim) => claim.evidence));
-}
+const cited = (claims: readonly Claim[]) => new Set(claims.flatMap((claim) => claim.evidence));
+
+export const citedRecordIds = (analysis: AnalysisResult) => cited(claimsIn(analysis));
 
 export function findRecord(records: Schema.JsonObject, id: string) {
   return Object.hasOwn(records, id) ? records[id] : undefined;
 }
 
-function checkCitations(analysis: AnalysisResult, records: Schema.JsonObject) {
-  for (const id of citedRecordIds(analysis)) {
+export function checkCitations(claims: readonly Claim[], records: Schema.JsonObject) {
+  for (const id of cited(claims)) {
     if (findRecord(records, id) === undefined) throw new Error(`Unknown Evidence reference: ${id}`);
   }
 }
 
 export function validateAnalysis(value: unknown, records: Schema.JsonObject) {
   const analysis = decodeAnalysis(value);
-  checkCitations(analysis, records);
+  checkCitations(claimsIn(analysis), records);
   return analysis;
 }
 
@@ -84,7 +90,7 @@ export function changeAssessmentRequest(baseline: Schema.JsonObject, after: Sche
 
   function validate(value: unknown) {
     const analysis = decodeAssessment(value);
-    checkCitations(analysis, records);
+    checkCitations(claimsIn(analysis), records);
 
     for (const [index, claim] of analysis.assessment.entries()) {
       if (!cites(claim, baselineIds) || !cites(claim, afterIds)) {

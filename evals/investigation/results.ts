@@ -1,6 +1,6 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { Findings } from "@friction/analysis/core";
+import { SessionFindings } from "@friction/analysis/core";
 import { Schema } from "effect";
 import { conditions, inspections, type Condition } from "./conditions.ts";
 
@@ -56,7 +56,7 @@ const AnalyzedTrial = Schema.Struct({
     sources: Schema.Array(Schema.String),
   }),
   examined: Schema.Struct({ sources: Schema.Int, records: Schema.Int }),
-  findings: Findings,
+  findings: SessionFindings,
 });
 
 const AnsweredTrial = Schema.Union([InspectedTrial, AnalyzedTrial]);

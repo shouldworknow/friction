@@ -1,5 +1,5 @@
 export { analystProducts, oldestCodex, sessionMinutes, type AnalystName } from "./analysts.ts";
-export { Findings } from "./analysis.ts";
+export { SessionFindings, type SessionFinding } from "./session-findings.ts";
 export {
   AnalysisRejected,
   AnalystFailed,

@@ -15,8 +15,8 @@ function accept<Analysis>(validate: (candidate: unknown) => Analysis, candidate:
 }
 
 /** Drafts an Analysis, then has a second session check each Claim against the Records. */
-export async function analyze(
-  input: AnalysisInput,
+export async function analyze<Analysis>(
+  input: AnalysisInput<Analysis>,
   analyst: Analyst = analysts.codex,
   control?: SessionControl,
 ) {

@@ -4,6 +4,7 @@ import {
   sessionMinutes,
   type AnalystFailed,
   type AnalystName,
+  type SessionFinding,
 } from "@friction/analysis/core";
 import { parseRecordRef } from "@friction/sources/core";
 import { Effect, Match } from "effect";
@@ -108,13 +109,17 @@ function citations(evidence: readonly string[]) {
   ];
 }
 
-function finding({ title, claims }: Analysis["findings"][number], index: number) {
-  return lines([
-    text`${index + 1}. ${title.replaceAll("\n", " ")}`,
-    ...claims.flatMap(({ statement, evidence }) => [
-      prose("   ", statement),
-      ...citations(evidence),
-    ]),
+const claims = (made: SessionFinding["whatHappened"]) =>
+  made.flatMap(({ statement, evidence }) => [prose("   ", statement), ...citations(evidence)]);
+
+function finding(found: SessionFinding, index: number) {
+  const { title, whatHappened, exceptions, whyItMatters, whatMightHelp } = found;
+  return sections([
+    lines([text`${index + 1}. ${title.replaceAll("\n", " ")}`, ...claims(whatHappened)]),
+    exceptions.length > 0 && lines([text`   Exceptions`, ...claims(exceptions)]),
+    lines([text`   Why it matters (interpretation)`, prose("   ", whyItMatters)]),
+    whatMightHelp !== null &&
+      lines([text`   What might help (suggestion)`, prose("   ", whatMightHelp)]),
   ]);
 }
 
