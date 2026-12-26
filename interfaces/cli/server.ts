@@ -22,6 +22,7 @@ import {
 import { manageWorkspaces } from "./workspaces/server.ts";
 import { AccessFailure, accessPath, AccessRequest, AccessResponse } from "./access/contract.ts";
 import { manageAccess } from "./access/server.ts";
+import { openPath, OpenRequest, OpenResponse } from "./open/contract.ts";
 import { Found, RecordsFailure, recordsPath, RecordsRequest } from "./records/contract.ts";
 import { manageRecords } from "./records/server.ts";
 import {
@@ -36,6 +37,8 @@ interface Options {
   acceptRequest: (request: HttpServerRequest.HttpServerRequest) => boolean;
   authenticate: Access["authenticateDeveloper"];
   imports: Imports;
+  /** Issues what one browser needs to be let in. */
+  letBrowserIn: () => typeof OpenResponse.Type;
   /** Where this server keeps its own data, which no analyst may read. */
   dataRoot: string;
 }
@@ -99,6 +102,13 @@ export function cliRoutes(options: Options) {
       response: AccessResponse,
       failure: AccessFailure,
       handle: manageAccess,
+    }),
+    developerRoute(options, {
+      path: openPath,
+      request: OpenRequest,
+      response: OpenResponse,
+      failure: Schema.Never,
+      handle: () => Effect.sync(options.letBrowserIn),
     }),
   );
 }
