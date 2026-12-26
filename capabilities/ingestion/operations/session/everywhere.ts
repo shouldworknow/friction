@@ -38,6 +38,13 @@ function matching(search: string) {
   };
 }
 
+/** Keeps a session's ID as it grows, and its title once a review masked that with the whole session. */
+function identity(before: Session | undefined, request: string | null) {
+  const { id = randomUUID(), title = null, isReviewed = false } = before ?? {};
+  if (isReviewed) return { id, title, isReviewed };
+  return { id, title: request === null ? null : titleFrom(request) };
+}
+
 /** What each file held when it was last read, so that it's read again only once it changes. */
 function sessionReadings(detect: Detect) {
   const readings = new Map<string, Reading>();
@@ -57,19 +64,11 @@ function sessionReadings(detect: Detect) {
     const requests = await maskedRequests(found, detect);
     for (const [index, summary] of found.entries()) {
       const { path, changedAt, request: _, completedTurns: __, ...session } = summary;
-      const request = requests[index];
       const before = readings.get(path)?.session;
-      const id = before?.id ?? randomUUID();
-      const title = request ? titleFrom(request) : null;
+      const now = { ...session, path, changedAt: changedAt.toISOString() };
       readings.set(path, {
         changedAt: changedAt.getTime(),
-        session: {
-          ...session,
-          id,
-          path,
-          changedAt: changedAt.toISOString(),
-          ...(before?.isReviewed ? { title: before.title, isReviewed: true } : { title }),
-        },
+        session: { ...now, ...identity(before, requests[index] ?? null) },
       });
     }
     return files.flatMap(({ path }) => readings.get(path)?.session ?? []);

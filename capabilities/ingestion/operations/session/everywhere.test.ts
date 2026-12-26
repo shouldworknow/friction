@@ -15,7 +15,7 @@ test("a scanner that can't start says what to check, even without sessions", asy
 
   const listed = await list({ claude: home.path, codex: home.path }, "");
 
-  expect(Result.isFailure(listed) && listed.failure.message).toBe(
+  expect(Result.getOrElse(listed, ({ message }) => message)).toBe(
     "Credential inspection failed. Check the Kingfisher installation and retry.",
   );
 });
