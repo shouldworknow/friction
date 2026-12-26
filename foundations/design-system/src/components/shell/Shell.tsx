@@ -33,7 +33,8 @@ export interface ShellMainProps {
   /**
    * Something to decide about the whole page, as a `Notice` with its actions,
    * such as whether to import a session. It stays in view as the page scrolls,
-   * except in a narrow window.
+   * except in a narrow window. Keep its text to a sentence or two: the
+   * keyboard scrolls content clear of about three lines.
    */
   notice?: ReactNode;
   children: ReactNode;

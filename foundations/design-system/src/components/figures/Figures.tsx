@@ -24,7 +24,7 @@ export interface TimeProps {
   value: Date | string;
   /**
    * How much of it shows, or how long ago it was, such as "3 hours ago", with
-   * the exact moment on hover or focus. Relative times suit recent activity;
+   * the exact moment on hover or focus, or on hover alone within a link. Relative times suit recent activity;
    * exact ones suit evidence.
    */
   shows?: MomentShown | "relative";

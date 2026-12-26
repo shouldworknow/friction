@@ -3,6 +3,7 @@ import { type MouseEvent, type ReactNode, createContext, use } from "react";
 
 import { textLink } from "../../../styled-system/recipes";
 import { Icon } from "../icon/Icon.tsx";
+import { WithinLink } from "./within.ts";
 
 const styles = textLink();
 
@@ -103,13 +104,13 @@ export function Link({ href, children, external = false }: LinkProps) {
   if (!external) {
     return (
       <a href={href} onClick={follow}>
-        {children}
+        <WithinLink value={true}>{children}</WithinLink>
       </a>
     );
   }
   return (
     <a href={href} target="_blank" rel="noreferrer">
-      {children}
+      <WithinLink value={true}>{children}</WithinLink>
       <span className={styles.external}>
         {/* Joins the arrow to the last word, so it doesn't wrap onto a line alone. */}
         {"\u2060"}
