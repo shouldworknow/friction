@@ -11,16 +11,15 @@ Before requiring a new status check, confirm it passes on the PR and comes from 
 
 ## Let improvements merge
 
-The [Improvements workflow](../../.github/workflows/improvements.yml) needs two secrets. Without them it approves and merges nothing.
+The [Improvements workflow](../../.github/workflows/improvements.yml) approves and merges nothing until these steps are done.
 
 1. In the organization's **Settings → Actions → General**, allow GitHub Actions to create and approve pull requests.
 2. [Apply](#apply-as-a-maintainer) this root, which creates the two environments.
 3. Run `claude setup-token`. Save the result in the `improvement-review` environment as `CLAUDE_CODE_OAUTH_TOKEN`.
 4. Create a fine-grained token for `shouldworknow/friction` alone that can read and write **Contents**, **Pull requests** and **Merge queues**. Save it in the `improvement-merge` environment as `MERGE_QUEUE_TOKEN`.
-
 5. Create an `improvement` label.
 
-Enter both secrets in GitHub's settings, never in a chat with an agent, and replace them before they expire. To stop one improvement from merging, remove its label. To stop them all, disable the workflow on the **Actions** page.
+Enter both secrets in GitHub's settings, never in a chat with an agent, and replace them before they expire. To stop one improvement, remove its label, and take it out of the merge queue if it is already there. To stop them all, disable the workflow on the **Actions** page.
 
 ## Validate a change
 

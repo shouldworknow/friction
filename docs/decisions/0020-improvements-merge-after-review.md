@@ -18,6 +18,7 @@ A change to [protected files](../../tools/checks/protected-files.ts), such as mi
 
 - Improvements can follow each other without a person. Features still need one.
 - The workflow runs from `main` and never runs the pull request's code. The reviewer can only read, and the token that merges is in a separate job.
+- Any workflow in the repository can approve a pull request once this is set up, not only this one.
 - GitHub doesn't enforce any of this. Agents act through the maintainer's account, so instructions are all that stop one from merging. A separate account for agents, with approval required on `main`, would enforce it.
 - With that account, something other than GitHub's built-in bot must approve, because an agent could push a workflow that approves as the bot.
 - A reviewer that only reads can miss what running the code would show. Revisit this if a merged improvement has to be reverted.

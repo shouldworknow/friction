@@ -29,13 +29,15 @@ const protectedFiles = {
     /^app\/(assembly|runtime\/local)\//,
     /credential|isolation|authoriz/i,
     // These check who is asking.
-    /^interfaces\/(cli\/server|mcp\/index)\.ts$/,
+    /^capabilities\/(sources|workspaces)\/operations\//,
+    /^interfaces\/(cli\/(.+\/)?server|mcp\/index)\.ts$/,
   ],
   "masking and privacy": [
     /redact|mask|disclosure|privacy|kingfisher/i,
     // These decide what is masked before Friction saves it.
     /^capabilities\/ingestion\/operations\/(session\/|imports\.ts|reviews\.ts)/,
   ],
+  "what the MCP tools promise": [/^capabilities\/[^/]+\/ai\//],
   "expected screenshots": [/\/screenshots\//],
   "what the analyst may read and run": [
     /^capabilities\/analysis\/integrations\//,

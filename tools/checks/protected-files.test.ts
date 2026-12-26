@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { describe, expect, test } from "vite-plus/test";
 import { needsPerson, protections } from "./protected-files.ts";
 
@@ -19,6 +20,7 @@ describe("a person approves changes to", () => {
     "capabilities/ingestion/operations/imports.ts",
     "capabilities/ingestion/operations/session/content.ts",
     "capabilities/ingestion/tests/masking/masking-links.test.ts",
+    "capabilities/sources/ai/index.ts",
     "capabilities/sources/operations/disclosure.ts",
     "capabilities/sources/package.json",
     "capabilities/sources/persistence/schema.ts",
@@ -52,6 +54,16 @@ test.each([
   "interfaces/cli/records/client.ts",
 ])("a change to %s can merge without a person", (file) => {
   expect(needsPerson(file)).toBe(false);
+});
+
+test("every file that checks access is protected", () => {
+  const checksAccess = /\b(requireRead|requireDeveloper|requireInstallation|\.authorize)\(/;
+  const checking = tracked
+    .filter((file) => /^(app|capabilities|interfaces)\/.*\.ts$/.test(file))
+    .filter((file) => !/\/testing\b|\.test\.ts$/.test(file))
+    .filter((file) => checksAccess.test(readFileSync(file, "utf8")));
+  expect(checking).toContain("capabilities/sources/operations/sources.ts");
+  expect(checking.filter((file) => !needsPerson(file))).toEqual([]);
 });
 
 // Moving protected code would otherwise leave it unprotected.
