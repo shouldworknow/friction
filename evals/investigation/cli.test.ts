@@ -113,13 +113,16 @@ const analysts: Record<Command, string> = {
   claude: `printf '{"type":"result","subtype":"success","is_error":false,"structured_output":${finding}}\\n' ${citing}`,
 };
 
+// Friction refuses a Codex analyst that doesn't report a version it can confine.
+const versions: Record<Command, string> = { codex: "codex-cli 0.180.0", claude: "test" };
+
 const echo = (events: object[]) =>
   events.map((event) => `echo '${JSON.stringify(event)}'`).join("\n");
 
 function installFake(root: string, command: Command, { whenFiles = ":", answer = "" } = {}) {
   const { lookup, search, answer: finalAnswer } = outputs[command];
   const script = `#!/bin/sh
-if [ "$1" = "--version" ]; then echo test; exit 0; fi
+if [ "$1" = "--version" ]; then echo "${versions[command]}"; exit 0; fi
 if [ -e records.json ]; then
   /bin/cat > "${root}/analyst-prompt"
   ${analysts[command]}

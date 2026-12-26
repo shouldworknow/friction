@@ -21,6 +21,9 @@ export class AnalystUnavailable extends Schema.TaggedError<AnalystUnavailable>()
   {},
 ) {}
 
+/** The analyst's coding agent is too old to keep away from files outside the Analysis. */
+export class AnalystOutdated extends Schema.TaggedError<AnalystOutdated>()("AnalystOutdated", {}) {}
+
 /** The analyst was stopped before it answered. Most often it ran out of the time a session gets. */
 export class AnalystStopped extends Schema.TaggedError<AnalystStopped>()("AnalystStopped", {}) {}
 

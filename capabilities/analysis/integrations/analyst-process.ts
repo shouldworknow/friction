@@ -11,11 +11,11 @@ type Analyst = { command: string; name: string; product: string };
 
 /**
  * A session that ended without an answer. The message says how, and never quotes the session.
- * `missing` means the coding agent isn't installed. `stopped` means it ran out of time or was
- * interrupted.
+ * `missing` means the coding agent isn't installed. `outdated` means it is too old to keep away
+ * from other files. `stopped` means it ran out of time or was interrupted.
  */
 export class SessionFailure extends Error {
-  readonly reason: "missing" | "stopped" | "failed";
+  readonly reason: "missing" | "outdated" | "stopped" | "failed";
   constructor(message: string, reason: SessionFailure["reason"] = "failed") {
     super(message);
     this.reason = reason;
@@ -23,11 +23,13 @@ export class SessionFailure extends Error {
 }
 
 /**
- * Whose sign-in a session uses, and what stops it early. Without `signIn`, the session uses the
- * agent home of this process. With it, a missing `home` means the agent's default one.
+ * Whose sign-in a session uses, what it must not read, and what stops it early. Without `signIn`,
+ * the session uses the agent home of this process. With it, a missing `home` means the agent's
+ * default one. `hidden` adds to the files that no session may read.
  */
 export type SessionControl = {
   readonly signIn?: { readonly home: string | undefined };
+  readonly hidden?: readonly string[];
   readonly signal?: AbortSignal;
 };
 

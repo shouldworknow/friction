@@ -36,6 +36,8 @@ interface Options {
   acceptRequest: (request: HttpServerRequest.HttpServerRequest) => boolean;
   authenticate: Access["authenticateDeveloper"];
   imports: Imports;
+  /** Where this server keeps its own data, which no analyst may read. */
+  dataRoot: string;
 }
 
 /** Failures that no developer can act on. The CLI needs words for any other failure. */
@@ -82,7 +84,7 @@ export function cliRoutes(options: Options) {
       request: AnalysesRequest,
       response: AnalysesResponse,
       failure: AnalysesFailure,
-      handle: manageAnalyses,
+      handle: manageAnalyses([options.dataRoot]),
     }),
     developerRoute(options, {
       path: importPath,

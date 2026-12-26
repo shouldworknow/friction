@@ -39,11 +39,15 @@ beforeAll(async () => {
   };
 }, 90_000);
 
+// Friction asks a Codex analyst for its version first, and refuses one too old to confine.
+const reportVersion = 'if [ "$1" = "--version" ]; then echo "codex-cli 0.180.0"; exit 0; fi';
+
 /** Makes the analyst a script. $D is a directory of its own, where it can leave what it was given. */
 function installAnalyst(command: "codex" | "claude", script: string) {
   const left = mkdtempSync(join(bin.path, "left-"));
   for (const other of ["codex", "claude"]) rmSync(join(bin.path, other), { force: true });
-  writeFileSync(join(bin.path, command), `#!/bin/sh\nD="${left}"\n${script}\n`, { mode: 0o700 });
+  const lines = ["#!/bin/sh", reportVersion, `D="${left}"`, script, ""];
+  writeFileSync(join(bin.path, command), lines.join("\n"), { mode: 0o700 });
   return {
     left: (name: string) => readFileSync(join(left, name), "utf8"),
     has: (name: string) => existsSync(join(left, name)),
