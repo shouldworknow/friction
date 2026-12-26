@@ -8,6 +8,7 @@ import { DefaultLayout } from "../empty/layout.ts";
 import { Icon } from "../icon/Icon.tsx";
 import { useNoticeable } from "../loading/Loading.tsx";
 import { useFollow } from "../link/Link.tsx";
+import { WithinLink } from "../link/within.ts";
 import { onRowsKeyDown, selectRow } from "./keyboard.ts";
 
 const styles = table();
@@ -229,7 +230,7 @@ function RowHeader({ children, href }: TableRowHeaderProps) {
         children
       ) : (
         <a href={href} onClick={follow} data-row-link="" className={styles.link}>
-          {children}
+          <WithinLink value={true}>{children}</WithinLink>
         </a>
       )}
     </th>

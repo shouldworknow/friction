@@ -12,6 +12,7 @@ import { Menu } from "../menu/Menu.tsx";
 import { openMenu } from "../menu/testing.ts";
 import { Navigation } from "../navigation/Navigation.tsx";
 import { Notice } from "../notice/Notice.tsx";
+import { PageHeader } from "../page/PageHeader.tsx";
 import { Table } from "../table/Table.tsx";
 import { Heading, Text } from "../text/Text.tsx";
 import { onPlatform, openTooltip, part, present, settled } from "../testing.ts";
@@ -178,6 +179,29 @@ export const Wide = {
     await userEvent.tab();
     await userEvent.keyboard("{Enter}");
     await waitFor(() => expect(canvas.getByRole("main")).toHaveFocus());
+  },
+} satisfies Story;
+
+/**
+ * A page with nothing above it that needs more than a name starts with a
+ * `PageHeader`, which names it. The shell's header then holds only its actions.
+ */
+export const WithAPageHeader = {
+  name: "With a page header",
+  args: { sidebar, header: null, children: null },
+  decorators: [width(960)],
+  render: () => (
+    <Shell.Root sidebar={sidebar} header={<Shell.Header actions={actions}>{null}</Shell.Header>}>
+      <Shell.Main>
+        <PageHeader
+          title="Findings"
+          description="What got in agents’ way across this workspace’s runs, most pressing first."
+        />
+      </Shell.Main>
+    </Shell.Root>
+  ),
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole("heading", { level: 1 })).toHaveLength(1);
   },
 } satisfies Story;
 

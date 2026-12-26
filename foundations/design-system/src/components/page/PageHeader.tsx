@@ -25,9 +25,9 @@ export interface PageHeaderProps {
  *
  * ## When to use
  *
- * - At the top of `Shell.Main`, on a page that needs more than a name, such as
- *   a sentence on what it holds. Otherwise `Breadcrumbs` in the shell's header
- *   name the page.
+ * - At the top of `Shell.Main`, on a page with nothing above it that needs
+ *   more than a name, such as a sentence on what it holds. The shell's header
+ *   then holds only its actions. Otherwise `Breadcrumbs` there name the page.
  * - With what narrows the content beneath it, such as `Tabs` or a
  *   `FilterBar`.
  *
