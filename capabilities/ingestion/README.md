@@ -6,7 +6,7 @@ A developer selects one regular file by absolute path or a full session UUID. In
 
 With neither, `import` offers the ten latest sessions that the agent started in the terminal’s directory or below it. Each shows when its file last changed, how many turns it completed and the start of its first request. Sessions with nothing to import yet are counted and left out. Ingestion stops after reading 30 sessions from that directory, so select an older one by UUID or path.
 
-Those requests are masked without the rest of their sessions. A credential that Friction recognizes only from a later Record can still appear in the list, which goes to the developer’s terminal or browser and isn’t saved. A browser’s list shows the fully masked request once the session was reviewed.
+Those requests are masked without the rest of their sessions. A credential that Friction recognizes only from a later Record can still appear in the list, which goes to the developer’s terminal or browser and isn’t saved. A browser’s list shows the fully masked request once the session was reviewed, until the server stops.
 
 The web app has no directory of its own, so [`everywhere`](operations/everywhere.ts) lists the 50 latest sessions of both agents, whichever directory they started in. Once the scanner has started, it reads for about two seconds, or five when searching titles and directories, and looks at the 5,000 files of each agent that changed last. It remembers what it read, so asking again reads further, which the page does until the list is full. A listed session gets a random ID until the server stops. A browser can review only those sessions and can’t name a file.
 
@@ -47,6 +47,6 @@ Masking is best effort. Review the additions and the Workspace's active grants b
 
 ## Review and storage
 
-Inspection returns only masked additions. An active preview expires after ten minutes of inactivity. Confirmation consumes it and asks [Sources](../../docs/engineering/codebase.md#workspace-data-and-access) to recheck the destination and saved history. Changes to the transcript after preview require another import.
+Inspection returns only masked additions. An active preview expires after ten minutes of inactivity, or once ten others were used more recently, in a terminal or a browser. Confirmation consumes it and asks [Sources](../../docs/engineering/codebase.md#workspace-data-and-access) to recheck the destination and saved history. Changes to the transcript after preview require another import.
 
 Run `vp test run capabilities/ingestion app/tests/imports/codex-import.test.ts app/tests/imports/claude-import.test.ts` to exercise masking and persistence. Use the [redaction benchmark](testing/redaction-benchmark/README.md) to inspect detection and Evidence preservation separately.

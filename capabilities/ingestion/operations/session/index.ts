@@ -100,7 +100,6 @@ async function prepare(format: SessionFormat, selection: TranscriptSelection, de
   return { ...projected, servers: [...servers] };
 }
 
-/** Reads sessions, or tells why they can't be read. Any other failure is a defect. */
 /** What a developer can do about a failure, if anything. */
 function refusal(error: unknown) {
   if (error instanceof SessionRefused) return error;
@@ -110,6 +109,7 @@ function refusal(error: unknown) {
   });
 }
 
+/** Reads sessions, or tells why they can't be read. Any other failure is a defect. */
 export async function orRefused<A>(
   read: () => Promise<A>,
 ): Promise<Result.Result<A, SessionRefused>> {
