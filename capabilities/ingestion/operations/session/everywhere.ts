@@ -22,6 +22,8 @@ type Session = {
   directory: string;
   changedAt: string;
   title: string | null;
+  /** Whether the title was masked with the whole session, which hides more than its first request. */
+  isReviewed?: boolean;
   recordCount: number;
 };
 /** What a file held when it was last read. It has no session when there was nothing to import. */
@@ -34,6 +36,13 @@ function matching(search: string) {
     const text = `${title ?? ""}\n${directory}`.toLowerCase();
     return words.every((word) => text.includes(word));
   };
+}
+
+/** Keeps a session's ID as it grows, and its title once a review masked that with the whole session. */
+function identity(before: Session | undefined, request: string | null) {
+  const { id = randomUUID(), title = null, isReviewed = false } = before ?? {};
+  if (isReviewed) return { id, title, isReviewed };
+  return { id, title: request === null ? null : titleFrom(request) };
 }
 
 /** What each file held when it was last read, so that it's read again only once it changes. */
@@ -55,12 +64,11 @@ function sessionReadings(detect: Detect) {
     const requests = await maskedRequests(found, detect);
     for (const [index, summary] of found.entries()) {
       const { path, changedAt, request: _, completedTurns: __, ...session } = summary;
-      const request = requests[index];
-      const id = readings.get(path)?.session?.id ?? randomUUID();
-      const title = request ? titleFrom(request) : null;
+      const before = readings.get(path)?.session;
+      const now = { ...session, path, changedAt: changedAt.toISOString() };
       readings.set(path, {
         changedAt: changedAt.getTime(),
-        session: { ...session, id, path, changedAt: changedAt.toISOString(), title },
+        session: { ...now, ...identity(before, requests[index] ?? null) },
       });
     }
     return files.flatMap(({ path }) => readings.get(path)?.session ?? []);

@@ -60,7 +60,7 @@ export function importsFromEverywhere(detect: Detect, prepare: PrepareImport) {
     const request = records.find((record) => record.kind === "request");
     const title = request ? titleFrom(request.text) : null;
     // The whole session can give away a credential that its first request alone didn't.
-    session.title = title;
+    Object.assign(session, { title, isReviewed: true });
     return {
       ...prepared.review,
       agent: type,
