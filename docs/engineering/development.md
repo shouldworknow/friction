@@ -34,7 +34,7 @@ All worktrees share this [keychain](https://fnox.jdx.dev/providers/keychain) ent
 | `vp run check:changed` | Static checks and the tests your change could affect. Run it before pushing. |
 | `vp run verify`        | Everything CI runs on a pull request like yours                              |
 
-CI is the full check, and it runs on every push. Fetch `main`, run `check:changed`, push, and carry on while CI runs. Run `verify` when CI can't answer your question, such as while you reproduce its failure or change the checks themselves.
+CI is the full check, and it runs when you open a pull request and each time you push to it. Fetch `main`, run `check:changed`, push, and carry on while CI runs. Run `verify` when CI can't answer your question, such as while you reproduce its failure or change the checks themselves.
 
 `check:changed` finds tests by following imports from the files that differ from `origin/main`. It misses a test that reaches your change by starting a program or reading a file, so run that test yourself if you know of one. It also leaves out the design system's stories. Run the ones for a component you changed.
 

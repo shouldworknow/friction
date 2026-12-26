@@ -11,20 +11,40 @@ test("verification accepts fully tested code", () => {
   assert.strictEqual(result.status, 0, result.output);
 });
 
-test("CI runs every step of verification", () => {
+test("verification fails if it can't tell what to run", () => {
+  // This workspace lacks the script that chooses.
+  const result = runInWorkspace(["run", "verify"], covered);
+  expect(result.status).not.toBe(0);
+});
+
+describe("CI and local verification", () => {
   const { scripts } = z
-    .object({ scripts: z.object({ verify: z.string() }) })
+    .object({
+      scripts: z.object({ "verify:all": z.string(), "verify:without-stories": z.string() }),
+    })
     .parse(JSON.parse(readFileSync("package.json", "utf8")));
   const workflow = readFileSync(".github/workflows/verify.yml", "utf8");
 
-  // CI runs the tests in shards, then checks their merged coverage.
-  const steps = scripts.verify
-    .replace(
-      "vp test run --coverage",
-      "vp test run --shard= && vp test run --merge-reports --coverage",
-    )
-    .split(" && ");
-  expect(steps.filter((step) => !workflow.includes(step))).toEqual([]);
+  test("CI runs every step of verification", () => {
+    // CI runs the tests in shards, then checks their merged coverage.
+    const steps = scripts["verify:all"]
+      .replace(
+        "vp test run --coverage",
+        "vp test run --shard= && vp test run --merge-reports --coverage",
+      )
+      .split(" && ");
+    expect(steps.filter((step) => !workflow.includes(step))).toEqual([]);
+  });
+
+  test("both leave out the same checks along with the stories", () => {
+    const tests = /WITHOUT_STORIES: (.+)/u.exec(workflow)?.[1];
+    const complexity = /CONFIG: .+'(--config=[^']+)'/u.exec(workflow)?.[1];
+    expect(scripts["verify:without-stories"]).toBe(
+      scripts["verify:all"]
+        .replace("vp test run --coverage", `vp test run --coverage ${tests}`)
+        .replace("check:complexity", `check:complexity ${complexity}`),
+    );
+  });
 });
 
 test("verification requires a reason for Fallow exceptions", () => {
