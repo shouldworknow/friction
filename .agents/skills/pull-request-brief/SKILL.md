@@ -11,7 +11,7 @@ Help the maintainer decide in under a minute whether a pull request needs them, 
 
 Start a fresh agent once the pull request is open. Give it only the pull request's link and this skill, so that it doesn't inherit your view of the change. If you can't start one, tell the maintainer that there's no brief.
 
-When you report that the pull request is ready, repeat the brief. If it needs the maintainer, ask them for exactly what it names. A brief that doesn't need them still isn't [approval to merge](../../../docs/engineering/development.md#get-it-merged).
+Fix the flaws that agent reports to you, or tell the maintainer which ones remain and why. When you report that the pull request is ready, repeat the brief. If it needs the maintainer, ask them for exactly what it names. A brief that doesn't need them still isn't [approval to merge](../../../docs/engineering/development.md#get-it-merged).
 
 After pushing a change in behavior, have a fresh agent update the brief.
 
@@ -36,24 +36,35 @@ Otherwise it doesn't. Don't ask for a look just in case.
 
 ## Write it
 
-Start with the verdict and the one thing to do. Add only the points that apply, one or two sentences each, and repeat a label if you need to. Stay under 150 words. If you have more to say, keep what would most change the maintainer's decision. A cleanup may need a single line.
+Start with the verdict and the one thing to do. Then use these labels, in this order and only when they apply:
+
+- **What changes:** what is different for someone using or maintaining Friction.
+- **Your call:** what the maintainer accepts by saying yes, such as a risk or a trade-off. If one point matters most, make it the verdict.
+- **Hard to reverse:** only what this pull request adds.
+- **Not tested:** what nobody has tried and would matter if it failed.
+
+Use each label once. Put a single point on the label's line and several points in bullets under it:
 
 ```md
 <!-- pull-request-brief -->
 
 **Needs you: yes, approve a database migration.**
 
-- **What changes:** PostgreSQL enforces Workspace isolation with row-level security. The server connects as a new restricted role, `friction_app`.
+- **What changes:**
+  - PostgreSQL enforces Workspace isolation with row-level security.
+  - The server connects as a new restricted role, `friction_app`.
+- **Your call:** The new role can't update saved Records, which decision 14 doesn't mention. Masking old Records again would need a way around it.
 - **Hard to reverse:** There's no down migration. No saved data is rewritten, so undoing it takes another migration plus query changes.
-- **Check this:** The new role can't update saved Records, which decision 14 doesn't mention.
 
 _Written by an agent that didn't make the change, from commit 9c8a029._
 ```
 
-- Name the real thing, such as row-level security. Explain what it means for someone using or maintaining Friction rather than listing files.
-- Under **Hard to reverse**, include only what this pull request adds.
-- Under **Check this**, put risks, untested behavior and mismatches with the description.
+- Stay under 150 words. If you have more to say, keep what would most change the maintainer's decision. A cleanup may need only the verdict and one line.
+- Name the real thing, such as row-level security, and explain what it means rather than listing files.
+- If the description is wrong or leaves something out, say so where it affects the decision.
 - For a visible change, show before and after images of the views that changed most. Take them from the [committed screenshots](../../../foundations/design-system/screenshots/) at the merge base and the head commit. If no story covers the view, say so.
+
+Leave out flaws that the author should fix, such as a missing limit or an unclear message. Report them to the author instead. If one remains when you update the brief and it matters to the decision, put it under **Your call**.
 
 ## Post it
 
