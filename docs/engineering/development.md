@@ -14,6 +14,8 @@ Setup also installs [Git hooks](../../.vite-hooks/), unless Git already uses oth
 
 Run `vp run dev` to start a separate Friction for this checkout and `vp run friction --dev` for its CLI commands. It listens on port 4784 and keeps its data in `.friction/`. Set `FRICTION_DEV_PORT` and `FRICTION_DEV_DATA_DIR` to change them, using the same values for the server and the CLI.
 
+`vp run friction --dev open` opens its web application, which updates in the browser as you change [its pages](../../interfaces/web/src/) or the design system. Updates use the server's port plus 20,000, or minus 20,000 above 45535.
+
 ### Use a local secret across worktrees
 
 Only live experiments need a secret. Install [fnox](https://fnox.jdx.dev/), then run this at the repository root and enter the Anthropic key at the hidden prompt.

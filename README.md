@@ -22,7 +22,13 @@ Start the server and leave it running.
 vp run friction serve
 ```
 
-In a second terminal, create a Workspace, import a Codex or Claude Code session, look for the calls that failed and print how to let that agent read it.
+In a second terminal, open Friction in your browser. Create a Workspace, import a Codex or Claude Code session and follow what happened in it.
+
+```sh
+vp run friction open
+```
+
+Or work from the terminal: create a Workspace, import a session, look for the calls that failed and print how to let that agent read it.
 
 ```sh
 vp run friction init

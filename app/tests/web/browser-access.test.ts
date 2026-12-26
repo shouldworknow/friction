@@ -73,7 +73,7 @@ test("friction open lets the developer's browser in", async () => {
   );
   await page.goto(`file://${await opened()}`);
 
-  await page.getByRole("heading", { name: "Friction is open" }).waitFor();
+  await page.getByRole("heading", { name: "Create a workspace" }).waitFor();
   expect(new URL(page.url()).port).toBe(String(server.port));
 }, 20_000);
 
@@ -102,7 +102,7 @@ test("another local server never gets the cookie, even from a site that sends th
   await using browser = await chromium.launch();
   const page = await browser.newPage();
   await page.goto((await link()).url);
-  await page.getByRole("heading", { name: "Friction is open" }).waitFor();
+  await page.getByRole("heading", { name: "Create a workspace" }).waitFor();
 
   await page.goto(`http://localhost:${start}/`);
   await page.getByRole("heading", { name: "Taken" }).waitFor();
@@ -184,18 +184,23 @@ test("a browser that wasn't let in learns how", async () => {
   expect(refused.body).toContain("friction open");
 });
 
-test("an odd path is answered like any other", async () => {
+test("an odd path never leads to another site", async () => {
   const { host, cookie } = await letIn();
 
-  expect((await visit("//", { headers: { host, cookie } })).status).toBe(200);
+  const { status, headers } = await visit("//example.com", { headers: { host, cookie } });
+
+  expect(status).toBe(308);
+  expect(headers.location).toBe(`http://${host}/example.com`);
 });
 
-test("the address without its cookie doesn't let a browser in", async () => {
+const paths = ["/", "/_serverFn/any", "/assets/any.js"];
+
+test.each(paths)("%s without its cookie doesn't let a browser in", async (path) => {
   const { host, cookie } = await letIn();
   const wrong = `${cookie.split("=")[0]}=${"a".repeat(43)}`;
 
-  expect((await visit("/", { headers: { host } })).status).toBe(401);
-  expect((await visit("/", { headers: { host, cookie: wrong } })).status).toBe(401);
+  expect((await visit(path, { headers: { host } })).status).toBe(401);
+  expect((await visit(path, { headers: { host, cookie: wrong } })).status).toBe(401);
 });
 
 test.each([
@@ -205,9 +210,10 @@ test.each([
 ])("a $method from $from is refused, even with the cookie", async ({ method, headers }) => {
   const { host, cookie } = await letIn();
 
-  const refused = await visit("/", { method, headers: { host, cookie, ...headers } });
-
-  expect(refused.status).toBe(403);
+  for (const path of paths) {
+    const refused = await visit(path, { method, headers: { host, cookie, ...headers } });
+    expect(refused).toMatchObject({ status: 403, body: "Invalid local request." });
+  }
 });
 
 test("another site can't use up a link", async () => {

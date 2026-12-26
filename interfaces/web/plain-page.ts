@@ -12,13 +12,16 @@ code { font: 13px/1.5 ui-monospace, monospace; }
 
 const allowedStyle = `'sha256-${createHash("sha256").update(style).digest("base64")}'`;
 
-const headers = {
+/** What every page tells the browser, with what the page itself may load. */
+export const guarded = (policy: string) => ({
   "cache-control": "no-store",
-  "content-security-policy": `default-src 'none'; style-src ${allowedStyle}; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
+  "content-security-policy": `${policy}; base-uri 'none'; frame-ancestors 'none'`,
   "cross-origin-resource-policy": "same-origin",
   "referrer-policy": "no-referrer",
   "x-content-type-options": "nosniff",
-};
+});
+
+const headers = guarded(`default-src 'none'; style-src ${allowedStyle}; form-action 'none'`);
 
 interface PlainPage {
   title: string;

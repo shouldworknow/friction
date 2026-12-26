@@ -1,3 +1,4 @@
+import { globSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite-plus";
 import type { CliOptions } from "vite-plus/test/node";
 import { dependencyOptions, settings } from "./boundaries.config.ts";
@@ -29,7 +30,8 @@ const completeCoverage: Plugin = {
 
 export default defineConfig({
   plugins: [completeCoverage],
-  fmt: {},
+  // TanStack Router generates and formats this file.
+  fmt: { ignorePatterns: ["interfaces/web/src/routeTree.gen.ts"] },
   staged: {
     "*": [
       "vp fmt --no-error-on-unmatched-pattern",
@@ -37,6 +39,7 @@ export default defineConfig({
     ],
   },
   lint: {
+    ignorePatterns: ["interfaces/web/src/routeTree.gen.ts"],
     options: { typeAware: true, typeCheck: true, reportUnusedDisableDirectives: "error" },
     plugins: ["typescript", "unicorn", "oxc", "vitest", "import"],
     jsPlugins: [
@@ -98,8 +101,11 @@ export default defineConfig({
         files: ["capabilities/ingestion/testing/redaction-benchmark/cli.ts"],
         rules: { "no-console": "off" },
       },
-      // The design system runs in the browser.
-      { files: ["foundations/design-system/**"], rules: { "no-restricted-globals": "off" } },
+      // The design system and the pages run in the browser.
+      {
+        files: ["foundations/design-system/**", "interfaces/web/src/**"],
+        rules: { "no-restricted-globals": "off" },
+      },
       {
         // Styles and words in the interface.
         files: ["foundations/design-system/**", "**/*.tsx"],
@@ -110,6 +116,7 @@ export default defineConfig({
         files: [
           "foundations/design-system/.storybook/preview.tsx",
           "foundations/design-system/src/fonts.ts",
+          "interfaces/web/src/routes/__root.tsx",
         ],
         rules: { "import/no-unassigned-import": "off" },
       },
@@ -139,7 +146,17 @@ export default defineConfig({
   test: {
     allowOnly: false,
     // Packages with their own Vite configuration, such as the design system's browser tests.
-    projects: [{ extends: true, test: { name: "unit" } }, "foundations/*/vite.config.ts"],
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "unit",
+          // Checks also run this configuration in small workspaces that lack the file.
+          globalSetup: globSync("app/testing/global-setup.ts"),
+        },
+      },
+      "foundations/*/vite.config.ts",
+    ],
     coverage: {
       include: [
         "app/**/*.ts",

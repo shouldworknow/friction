@@ -43,3 +43,8 @@ debug-storybook.log
 # Local Investigation trials
 /evals/investigation/output/
 /evals/candidates/output/
+
+# The web application's build and its generated routes
+/interfaces/web/.tanstack/
+/interfaces/web/dist/
+/interfaces/web/src/routeTree.gen.ts

@@ -1,6 +1,6 @@
 # 8. Build the web application with TanStack and Redact
 
-**Status:** Accepted, 2026-12-19
+**Status:** Accepted, 2026-12-19. [Decision 20](0020-react-renderer.md) supersedes the renderer.
 
 ## Context
 

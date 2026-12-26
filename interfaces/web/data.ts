@@ -1,0 +1,210 @@
+import type { Access, Developer } from "@friction/access";
+import type { PermissionRefused } from "@friction/access/core";
+import { agentHome, homeVariable } from "@friction/agent-home";
+import { logUnexpected } from "@friction/diagnostics";
+import type { openSessionImports } from "@friction/ingestion";
+import type { NoSuchAddition } from "@friction/ingestion/core";
+import { readRecordsAt, sourceSummaries, sourceTimeline } from "@friction/sources";
+import { SourceId, type SourceType } from "@friction/sources/core";
+import { createWorkspace, listWorkspaces, resolveWorkspace } from "@friction/workspaces";
+import { Effect, Schema } from "effect";
+import type { SqlClient, SqlError } from "effect/sql";
+import type { Problem, WebData } from "./contract.ts";
+import {
+  explain,
+  type Explained,
+  HomeUnresolved,
+  isExplained,
+  reviewEnded,
+  SessionDiffers,
+  unexpected,
+} from "./problems.ts";
+
+interface Options {
+  /** Gives each call the developer's authority. The caller lets the browser in first. */
+  asDeveloper: Access["asDeveloper"];
+  imports: Imports;
+}
+type Imports = Effect.Success<ReturnType<typeof openSessionImports>>;
+type Unexpected = NoSuchAddition | PermissionRefused | SqlError.SqlError | Schema.SchemaError;
+type Operation<A> = (
+  developer: Developer,
+) => Effect.Effect<A, Explained | Unexpected, SqlClient.SqlClient>;
+
+const recordsAtOnce = 20;
+const isSourceId = Schema.is(SourceId);
+
+const named = (name: string) => ({ type: "name", name }) as const;
+const authorizeImport = (developer: Developer) => (id: string) =>
+  developer.authorize("ingestion.importSession", id);
+
+/** A Workspace that a page's address names, or nothing when there's none. */
+const find = (developer: Developer, name: string) =>
+  resolveWorkspace(developer.installation("workspaces.resolve"), named(name)).pipe(
+    Effect.catchTag(["WorkspaceUnknown", "InvalidWorkspaceName"], () => Effect.succeed(undefined)),
+  );
+
+const opened = (positions: readonly number[]) =>
+  positions
+    .filter((position) => Number.isSafeInteger(position) && position > 0)
+    .slice(0, recordsAtOnce);
+
+const homeOf = (agent: SourceType) =>
+  Effect.try({
+    try: () => agentHome(agent),
+    catch: () => new HomeUnresolved({ variable: homeVariable(agent) }),
+  });
+
+/** What the pages read and change, for a browser that was let in. */
+export const webData = Effect.fn(function* ({ asDeveloper, imports }: Options) {
+  const services = yield* Effect.context<SqlClient.SqlClient>();
+  const runners = {
+    /** Rejects with a message that's safe to show. */
+    read: <A>(name: string, operation: Operation<A>) =>
+      worded(name, asDeveloper(operation)).pipe(
+        Effect.mapError((problem) => new Error(problem)),
+        Effect.runPromiseWith(services),
+      ),
+    /** Answers with what the person can do about a failure. */
+    answer: <A>(name: string, operation: Operation<A>) =>
+      worded(name, asDeveloper(operation)).pipe(
+        Effect.catch((problem) => Effect.succeed({ problem })),
+        Effect.runPromiseWith(services),
+      ),
+  };
+  const data: WebData = {
+    ...workspaceData(runners),
+    ...sourceData(runners),
+    ...sessionData(runners, imports),
+    ...reviewData(runners, imports),
+  };
+  return data;
+});
+
+/** Logs a failure that nobody can act on, and puts every failure into words. */
+function worded<A, R>(name: string, effect: Effect.Effect<A, Explained | Unexpected, R>) {
+  return effect.pipe(
+    logUnexpected(`web.${name}`, isExplained),
+    Effect.mapError((error) => (isExplained(error) ? explain(error) : unexpected)),
+    Effect.catchDefect(() => Effect.fail(unexpected)),
+  );
+}
+
+interface Runners {
+  read: <A>(name: string, operation: Operation<A>) => Promise<A>;
+  answer: <A>(name: string, operation: Operation<A>) => Promise<A | Problem>;
+}
+
+function workspaceData({ read, answer }: Runners) {
+  return {
+    workspaces: () =>
+      read("workspaces", (developer) =>
+        Effect.map(listWorkspaces(developer.installation("workspaces.list")), (all) => [...all]),
+      ),
+    createWorkspace: (name: string) =>
+      answer("createWorkspace", (developer) =>
+        createWorkspace(developer.installation("workspaces.create"), name),
+      ),
+  };
+}
+
+function sourceData({ read }: Runners) {
+  return {
+    sources: (workspace: string) =>
+      read("sources", (developer) =>
+        Effect.gen(function* () {
+          const found = yield* find(developer, workspace);
+          if (!found) return undefined;
+          return yield* sourceSummaries(developer.authorize("sources.list", found.id));
+        }),
+      ),
+    source: (workspace: string, source: string) =>
+      read("source", (developer) =>
+        Effect.gen(function* () {
+          const found = yield* find(developer, workspace);
+          if (!found || !isSourceId(source)) return undefined;
+          return yield* sourceTimeline(developer.authorize("sources.read", found.id), source);
+        }),
+      ),
+    records: (workspace: string, source: string, positions: number[]) =>
+      read("records", (developer) =>
+        Effect.gen(function* () {
+          const found = yield* find(developer, workspace);
+          if (!found || !isSourceId(source)) return [];
+          const permission = developer.authorize("sources.read", found.id);
+          return yield* readRecordsAt(permission, source, opened(positions));
+        }),
+      ),
+  };
+}
+
+function sessionData({ answer }: Runners, { everywhere }: Imports) {
+  return {
+    sessions: (workspace: string, search: string) =>
+      answer("sessions", (developer) =>
+        Effect.gen(function* () {
+          const homes = yield* Effect.all({ claude: homeOf("claude"), codex: homeOf("codex") });
+          const resolution = developer.installation("workspaces.resolve");
+          const authorize = authorizeImport(developer);
+          return yield* everywhere.list(resolution, authorize, named(workspace), homes, search);
+        }),
+      ),
+    review: (workspace: string, session: string) =>
+      answer("review", (developer) =>
+        Effect.gen(function* () {
+          const resolution = developer.installation("workspaces.resolve");
+          const authorize = authorizeImport(developer);
+          const review = yield* everywhere.review(resolution, authorize, named(workspace), session);
+          if (review.outcome === "conflict") return yield* Effect.fail(new SessionDiffers());
+          const added = review.moments.filter(({ position }) => position >= review.from);
+          return {
+            id: review.previewId,
+            workspace: review.workspace,
+            title: review.title,
+            agent: review.agent,
+            source: review.sourceId,
+            digest: review.digest,
+            from: review.from,
+            added: review.added,
+            hiddenCredentials: added.reduce((sum, { hidden }) => sum + hidden, 0),
+            readers: review.clients,
+            exposed: review.disclosureRefs,
+            moments: review.moments,
+          };
+        }),
+      ),
+  };
+}
+
+function reviewData({ read, answer }: Runners, { everywhere, review: handle }: Imports) {
+  return {
+    reviewedRecords: (previewId: string, positions: number[]) =>
+      answer("reviewedRecords", (developer) =>
+        everywhere
+          .read(authorizeImport(developer), previewId, opened(positions))
+          .pipe(
+            Effect.catchTag("PreviewUnavailable", () => Effect.succeed({ problem: reviewEnded })),
+          ),
+      ),
+    keepReview: (previewId: string) =>
+      read("keepReview", (developer) =>
+        handle(authorizeImport(developer), { action: "continue", previewId }).pipe(
+          Effect.as(true),
+          Effect.catchTag("PreviewUnavailable", () => Effect.succeed(false)),
+        ),
+      ),
+    confirm: (previewId: string) =>
+      answer("confirm", (developer) =>
+        everywhere
+          .confirm(authorizeImport(developer), previewId)
+          .pipe(Effect.map(({ sourceId, added }) => ({ source: sourceId, added }))),
+      ),
+    cancel: (previewId: string) =>
+      read("cancel", (developer) =>
+        handle(authorizeImport(developer), { action: "cancel", previewId }).pipe(
+          Effect.catchTag("PreviewUnavailable", () => Effect.void),
+          Effect.asVoid,
+        ),
+      ),
+  };
+}

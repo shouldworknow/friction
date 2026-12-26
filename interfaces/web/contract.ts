@@ -1,0 +1,110 @@
+import type { Moment } from "@friction/sources/core";
+
+export type { Moment };
+
+/**
+ * What Friction's pages ask of the server. The application injects it with each request, because
+ * permissions live in the server's memory and a copy bundled with the pages couldn't grant any.
+ * Records are masked, and so are titles as far as a session's first request gives a credential away.
+ * A promise only rejects after a failure that nobody can act on, with a message that's safe to show.
+ */
+export interface WebData {
+  workspaces: () => Promise<Workspace[]>;
+  createWorkspace: (name: string) => Promise<Workspace | Problem>;
+
+  sources: (workspace: string) => Promise<SourceSummary[] | undefined>;
+  source: (workspace: string, source: string) => Promise<SourceTimeline | undefined>;
+  /** Records in full, in order, for the ones a person opened. Reads 20 at once at most. */
+  records: (workspace: string, source: string, positions: number[]) => Promise<RecordContent[]>;
+
+  /**
+   * The latest sessions with something to import, or those whose title and directory hold every word
+   * of `search`.
+   */
+  sessions: (workspace: string, search: string) => Promise<SessionList | Problem>;
+  /** Reads and masks a session that `sessions` listed. Saves nothing. */
+  review: (workspace: string, session: string) => Promise<Review | Problem>;
+  /** Like `records`, from a session under review. */
+  reviewedRecords: (review: string, positions: number[]) => Promise<RecordContent[] | Problem>;
+  /** Keeps a review for ten more minutes. Answers whether it hadn't ended yet. */
+  keepReview: (review: string) => Promise<boolean>;
+  confirm: (review: string) => Promise<{ source: string; added: number } | Problem>;
+  cancel: (review: string) => Promise<void>;
+}
+
+/** Something the person can act on, in words for them. */
+export interface Problem {
+  problem: string;
+}
+
+export interface Workspace {
+  id: string;
+  name: string;
+}
+
+export type Agent = "claude" | "codex";
+
+export interface SourceSummary {
+  id: string;
+  /** The start of the first request. */
+  title: string | null;
+  agent: Agent;
+  servers: string[];
+  calls: number;
+  failedCalls: number;
+  startedAt: string | null;
+}
+
+export interface SourceTimeline extends SourceSummary {
+  moments: Moment[];
+}
+
+export interface RecordContent {
+  position: number;
+  kind: "request" | "agent" | "action" | "feedback" | "omission";
+  format: "text" | "json";
+  content: string;
+  /** Whether the import kept only the start. */
+  truncated: boolean;
+}
+
+export interface SessionSummary {
+  /** Names the session until Friction restarts. */
+  id: string;
+  title: string | null;
+  agent: Agent;
+  directory: string;
+  changedAt: string;
+  /** The Source it was imported to, and whether there's more to import since. */
+  imported: { source: string; hasNew: boolean } | null;
+}
+
+interface SessionList {
+  sessions: SessionSummary[];
+  /** Whether time ran out before every session was read. Asking again reads further. */
+  unfinished: boolean;
+  /** Whether there are others. A search finds them. */
+  older: boolean;
+}
+
+export interface Review {
+  /** Names the review for ten minutes. Nothing when there's nothing new to save. */
+  id: string | null;
+  workspace: string;
+  title: string | null;
+  agent: Agent;
+  /** The Source that already holds the start of the session. */
+  source: string | null;
+  /** Tells whether a session read again would save the same. */
+  digest: string;
+  /** Records from this position on would be added. `moments` holds the whole session. */
+  from: number;
+  added: number;
+  /** At least how many credentials Friction hid in what would be added. */
+  hiddenCredentials: number;
+  /** Coding agents that can read what is saved. */
+  readers: string[];
+  /** Saved Records that may show a credential Friction now recognizes. */
+  exposed: string[];
+  moments: Moment[];
+}

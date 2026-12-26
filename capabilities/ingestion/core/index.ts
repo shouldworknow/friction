@@ -1,1 +1,1 @@
-export { NoSuchAddition, PreviewUnavailable, SessionRefused } from "./errors.ts";
+export { NoSuchAddition, PreviewUnavailable, SessionRefused, SessionUnlisted } from "./errors.ts";
