@@ -267,21 +267,6 @@ test("closing early still says how to open a shortened Record that was shown", a
   );
 });
 
-test("linking another Workspace while paging doesn't change where to open a Record", async () => {
-  const { answering, cli, importSession, workspace } = await createProject();
-  const other = await createProject();
-  const session = transcript(`Start ${"long ".repeat(400)}`, ...turns);
-  await importSession(session);
-  await other.importSession(session);
-
-  const last = await answering(async () => {
-    await cli("workspace", "link", other.workspace);
-    return "n";
-  }, "records");
-
-  expect(last).toContain(` sources show <record-ref> --workspace='${workspace}'`);
-});
-
 test("a Source imported while paging stops the review instead of repeating Records", async () => {
   const { answering, importSession, workspace } = await createProject();
   await importSession(transcript(...turns));

@@ -204,8 +204,8 @@ test("cited Records share screens in a terminal, like the Records of a whole Sou
   expect(`${offered[0]}${lastScreen}`).not.toMatch(/\.R[246]/);
 });
 
-test("a single cited Record left for the last page is still shown", async () => {
-  const { answering, importSession } = await createProject();
+test("the last page is shown even when a single cited Record is left for it", async () => {
+  const { answering, importSession, workspace } = await createProject();
   const id = await importSession(transcript("1", "2", "3", "4", "5", "6"));
   const others = Array.from({ length: 10 }, (_, index) => `R${index + 2}`);
   const offered: string[] = [];
@@ -223,6 +223,7 @@ test("a single cited Record left for the last page is still shown", async () => 
 
   expect(offered.at(-1)).toContain(`${id}.R10 `);
   expect(lastScreen).toContain(`${id}.R11 `);
+  expect([...offered, lastScreen].join("\n").split(`Workspace ${workspace}`)).toHaveLength(2);
 });
 
 test("a large Record gets a page of its own, and the rest still follow", async () => {
