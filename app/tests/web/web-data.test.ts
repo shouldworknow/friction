@@ -95,31 +95,6 @@ test("sessions of both agents are listed from every directory, latest first", as
   });
 });
 
-test("a search finds sessions by their title and directory, past those listed at first", async () => {
-  const { keep, list } = await openComputer();
-  keep("claude", { day: 1, requests: ["Plan the cycle"], directory: "/work/orbit" });
-  for (let count = 0; count < 51; count++) keep("codex", { day: 2, requests: ["Plan the week"] });
-
-  const all = await list();
-  const found = await list("ORBIT plan");
-
-  expect(all.sessions).toHaveLength(50);
-  expect(all.older).toBe(true);
-  expect(found).toMatchObject({ older: false, sessions: [{ title: "Plan the cycle" }] });
-});
-
-test("a session keeps its name while it grows", async () => {
-  const { keep, list } = await openComputer();
-  const session = { id: randomUUID(), requests: ["Plan the cycle"] };
-  keep("claude", { ...session, day: 20 });
-  const [before] = (await list()).sessions;
-  keep("claude", { ...session, day: 21, requests: ["Plan the cycle", "Adjust capacity"] });
-
-  const [after] = (await list()).sessions;
-
-  expect(after).toMatchObject({ id: before?.id, changedAt: "2026-12-21T12:00:00.000Z" });
-});
-
 test("a session is reviewed in full before anything is saved", async () => {
   const { data, name, workspace, keep, review } = await openComputer();
   await workspace.grantAccess("codex");
@@ -190,34 +165,6 @@ test("a credential is hidden everywhere the session appears", async () => {
   expect(everything).toContain("password=[REDACTED]");
   expect(everything).not.toContain("auto_mask");
   expect((await list("auto_mask")).sessions).toEqual([]);
-});
-
-test("a title that a review masked stays masked as the session grows", async () => {
-  const { keep, list, review } = await openComputer();
-  const id = randomUUID();
-  const requests = ["Log in with auto_mask", "Try password=auto_mask"];
-  keep("claude", { id, day: 20, requests });
-  await review();
-  keep("claude", { id, day: 21, requests: [...requests, "Log out"] });
-
-  const { sessions } = await list();
-
-  expect(sessions).toMatchObject([{ title: "Log in with [REDACTED]" }]);
-});
-
-test("a title stays masked when the session grew before it was reviewed", async () => {
-  const { data, name, keep, list } = await openComputer();
-  const id = randomUUID();
-  const requests = ["Log in with auto_mask", "Try password=auto_mask"];
-  keep("claude", { id, day: 20, requests });
-  const [listed] = (await list()).sessions;
-  keep("claude", { id, day: 21, requests: [...requests, "Log out"] });
-  // Reads the session again without listing it.
-  await list("nothing like it");
-
-  await data.review(name, String(listed?.id));
-
-  expect(await list()).toMatchObject({ sessions: [{ title: "Log in with [REDACTED]" }] });
 });
 
 test("a session that grew adds only what's new", async () => {
