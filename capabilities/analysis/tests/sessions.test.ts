@@ -36,6 +36,9 @@ test("only sessions are asked to keep what happened apart from why it matters", 
   expect(analystPrompt(sessions)).toContain("Keep what the Records show apart");
   expect(analystPrompt(sessions)).not.toContain("Explain significance within the Claims");
   expect(verificationPrompt(sessions)).toContain("check the other parts of each Finding");
+  // Without these, the check would drop advice to keep something and hide exceptions in Claims.
+  expect(verificationPrompt(sessions)).toContain("neither a change nor something to keep");
+  expect(verificationPrompt(sessions)).toContain("even if the draft missed it");
   expect(analystPrompt(input)).toContain("Explain significance within the Claims");
   expect(verificationPrompt(input)).not.toContain("the other parts of each Finding");
 });

@@ -217,7 +217,7 @@ describe.each(["codex", "claude"] as const)("a live %s run", (command) => {
 
     expect(Object.keys(blindAnswers(run.dir, caseId))).toEqual(["1A", "1B", "1C", "1D", "1E"]);
     expect(analysis).toMatch(
-      /^1\. One Finding\nOne Claim\.\nRecords: src_[\w-]+\.R1\nWhy it matters \(interpretation\): It costs time\.$/,
+      /^1\. One Finding\nOne sentence\.\nOne Claim\.\nRecords: src_[\w-]+\.R1\nWhy it matters \(interpretation\): It costs time\.$/,
     );
     expect(lookups).toEqual(["One lookup.", "One lookup.", "One lookup.", "One lookup."]);
   });

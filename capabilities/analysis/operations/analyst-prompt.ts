@@ -50,7 +50,7 @@ export function verificationPrompt({
 }: AnalysisInput<unknown>) {
   const parts =
     request.kind === "explain-findings"
-      ? " Then check the other parts of each Finding. Its title and summary say no more than its Claims. Move a Claim to exceptions if it is about sessions that went otherwise, and back if it isn't. Take causes, consequences and motives that no Record states out of the Claims. Narrow whyItMatters where it claims more than the Records allow, and set whatMightHelp to null where they don't suggest a change."
+      ? " Then check the other parts of each Finding. Its title and summary say no more than its Claims. Move a Claim to exceptions if it is about sessions that went otherwise, and back if it isn't. Put an exception that narrows a Claim there too, as a cited Claim of its own, even if the draft missed it. Take causes, consequences and motives that no Record states out of the Claims. Narrow whyItMatters where it claims more than the Records allow, and set whatMightHelp to null where they suggest neither a change nor something to keep."
       : "";
   return `Check a draft Analysis before it is published. ${brief}
 Investigation Goal: ${goal}
