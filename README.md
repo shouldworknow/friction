@@ -45,7 +45,7 @@ Records can hold text that others wrote, such as tool results. The analyst is to
 
 Run `vp run friction help` for the other commands, including how to use Friction from another project.
 
-[Evaluate an Investigation](evals/investigation/README.md) to compare answers from inline transcripts, searchable files and Friction MCP with or without the skill.
+[Evaluate an Investigation](evals/investigation/README.md) to compare answers from inline transcripts, searchable files, Friction MCP with or without the skill, and Friction’s `analyze` command.
 
 ## Try Harbor
 

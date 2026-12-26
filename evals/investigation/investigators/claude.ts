@@ -1,7 +1,7 @@
 import { isolatedSession, sandboxedShell } from "@friction/analysis";
 import { join } from "node:path";
 import { Schema } from "effect";
-import { usesMcp, type Condition } from "../conditions.ts";
+import { usesMcp, type Inspection } from "../conditions.ts";
 import { readEvents, tokenVariable, type Investigator } from "./investigator.ts";
 import type { Workspace } from "../workspace.ts";
 
@@ -28,7 +28,7 @@ function frictionServer(url: string) {
   ];
 }
 
-function claudeArguments(condition: Condition, { url }: Workspace, evidenceDir: string) {
+function claudeArguments(condition: Inspection, { url }: Workspace, evidenceDir: string) {
   const builtInTools = condition === "files" ? ["Bash", ...searchTools] : [];
   return [
     ...sharedOptions,
@@ -80,7 +80,7 @@ const ToolResult = Schema.Struct({
 
 const ShellInput = Schema.Struct({ command: Schema.String });
 
-function readTrial(stdout: string, condition: Condition) {
+function readTrial(stdout: string, condition: Inspection) {
   const events = readEvents(stdout);
   const { result, usage } = Schema.decodeUnknownSync(Completed)(events.at(-1));
   const blocks = events.filter(Schema.is(Message)).flatMap(({ message }) => message.content);
@@ -101,7 +101,7 @@ function tokenUsage(usage: (typeof Completed.Type)["usage"]) {
   };
 }
 
-function completedCalls(blocks: readonly unknown[], condition: Condition) {
+function completedCalls(blocks: readonly unknown[], condition: Inspection) {
   const results = new Map(
     blocks.filter(Schema.is(ToolResult)).map((result) => [result.tool_use_id, result]),
   );
@@ -114,7 +114,7 @@ function completedCalls(blocks: readonly unknown[], condition: Condition) {
   return calls;
 }
 
-function allowedCall({ name, input }: typeof ToolUse.Type, condition: Condition) {
+function allowedCall({ name, input }: typeof ToolUse.Type, condition: Inspection) {
   if (condition === "files" && name === "Bash" && Schema.is(ShellInput)(input)) {
     return { tool: "shell", arguments: { command: input.command } };
   }

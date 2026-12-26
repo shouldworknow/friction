@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 import { conditions, type Condition } from "../conditions.ts";
 import { checkAnswer, citations, packet } from "./packet.ts";
+import { answeredTrial } from "./testing.ts";
 
 const ref = "src_f05d53f2-4cfd-488e-b656-f5bce62e4e63.R1";
 const records = [{ ref }] as const;
@@ -10,13 +11,10 @@ const saved = {
   expectations: ["Find the exception."],
   skill: "instructions",
 };
-const trials = conditions.map((condition, index) => ({
-  condition,
-  answer: `answer ${index}`,
-  calls: [{ tool: "read_records", status: "completed", arguments: {} }],
-  elapsedMs: 1,
-  usage: { input_tokens: 10, output_tokens: 2 },
-}));
+const read = { tool: "read_records", status: "completed", arguments: {} };
+const trials = conditions.map((condition, index) =>
+  answeredTrial(condition, `answer ${index}`, [read]),
+);
 
 test("a position without its Source is not a citation", () => {
   expect(citations("Only R1.", records)).toEqual({ valid: 0, unknown: [] });
@@ -44,7 +42,7 @@ test("reviewers can't see how an answer was produced", () => {
   const { blind } = packet(saved, [trials]);
 
   expect(JSON.stringify(blind)).not.toMatch(
-    /instructions|read_records|input_tokens|transcript|files|skill/,
+    /instructions|read_records|input_tokens|transcript|files|skill|analyze|codex|examined/,
   );
 });
 
@@ -57,13 +55,25 @@ test("the key connects each blind answer to its condition", () => {
     files: "answer 1",
     mcp: "answer 2",
     skill: "answer 3",
+    analyze: "answer 4",
   });
 });
 
 test("answers are labeled by group and position", () => {
   const { blind } = packet(saved, [trials, trials]);
 
-  expect(Object.keys(blind.answers)).toEqual(["1A", "1B", "1C", "1D", "2A", "2B", "2C", "2D"]);
+  expect(Object.keys(blind.answers)).toEqual([
+    "1A",
+    "1B",
+    "1C",
+    "1D",
+    "1E",
+    "2A",
+    "2B",
+    "2C",
+    "2D",
+    "2E",
+  ]);
 });
 
 test("a group without an answer for every condition is rejected", () => {
@@ -77,9 +87,26 @@ test("the key counts every tool call but only completed reads", () => {
     { tool: "list_sources", status: "completed", arguments: {} },
   ];
 
-  const { key } = packet(saved, [trials.map((trial) => ({ ...trial, calls }))]);
+  const group = conditions.map((condition) => answeredTrial(condition, "answer", calls));
+  const { key } = packet(saved, [group]);
 
-  for (const entry of key) expect(entry).toMatchObject({ tools: 3, reads: 1 });
+  const counted = key.filter(({ condition }) => condition !== "analyze");
+  expect(counted).toHaveLength(4);
+  for (const entry of counted) expect(entry).toMatchObject({ tools: 3, reads: 1 });
+});
+
+// The analyze command returns Findings alone.
+test("the key has no tool calls or usage for the analyze condition", () => {
+  const { key } = packet(saved, [trials]);
+
+  const analyzed = key.find(({ condition }) => condition === "analyze");
+  expect(analyzed).toEqual({
+    label: analyzed?.label,
+    condition: "analyze",
+    elapsedMs: 3,
+    valid: 0,
+    unknown: [],
+  });
 });
 
 test("a group with two answers for one condition is rejected", () => {
@@ -125,7 +152,13 @@ describe("a checklist", () => {
     const { key } = packet({ ...saved, checklist: statedByMcp }, [trials]);
 
     const stated = key.map((entry) => [entry.condition, entry.checklist?.stated]);
-    expect(Object.fromEntries(stated)).toEqual({ transcript: 0, files: 0, mcp: 1, skill: 0 });
+    expect(Object.fromEntries(stated)).toEqual({
+      transcript: 0,
+      files: 0,
+      mcp: 1,
+      skill: 0,
+      analyze: 0,
+    });
   });
 
   test("stays out of the blind packet", () => {
@@ -140,12 +173,22 @@ const timedOut = (condition: Condition) =>
 
 describe("a trial that timed out", () => {
   test("is listed beside the key instead of among the answers", () => {
-    const group = [...trials.slice(0, 3), timedOut("skill")];
+    const group = [...trials.filter(({ condition }) => condition !== "skill"), timedOut("skill")];
 
     const { blind, key, timeouts } = packet(saved, [trials, group]);
 
-    expect(Object.keys(blind.answers)).toEqual(["1A", "1B", "1C", "1D", "2A", "2B", "2C"]);
-    expect(key).toHaveLength(7);
+    expect(Object.keys(blind.answers)).toEqual([
+      "1A",
+      "1B",
+      "1C",
+      "1D",
+      "1E",
+      "2A",
+      "2B",
+      "2C",
+      "2D",
+    ]);
+    expect(key).toHaveLength(9);
     expect(timeouts).toEqual([{ group: 2, condition: "skill", elapsedMs: 120_000 }]);
   });
 

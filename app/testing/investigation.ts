@@ -1,7 +1,7 @@
 import { mkdtempDisposableSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { runtime, connect } from "./mcp.ts";
 import { grant, save } from "./sessions.ts";
 
@@ -29,9 +29,10 @@ async function serve() {
 }
 
 async function prepareWorkspace(server: Server, path: string, transcripts: readonly string[]) {
-  const headers = await grant(server);
+  const name = "Harbor";
+  const headers = await grant(server, name);
   const sourceIds = [];
-  for (const transcript of transcripts) sourceIds.push(await save(server, path, transcript));
+  for (const transcript of transcripts) sourceIds.push(await save(server, path, transcript, name));
 
   await using session = await connect(server.url, headers);
   return {
@@ -40,6 +41,11 @@ async function prepareWorkspace(server: Server, path: string, transcripts: reado
     skill: readFileSync(join(server.settings.skillBundle, "SKILL.md"), "utf8"),
     url: server.url.href,
     token: headers["Authorization"]?.replace(/^Bearer /, ""),
+    analyses: {
+      url: new URL("/api/analyses", server.url).href,
+      authorization: await Effect.runPromise(server.settings.authorization),
+      workspace: name,
+    },
   };
 }
 

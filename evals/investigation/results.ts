@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { Findings } from "@friction/analysis/core";
 import { Schema } from "effect";
-import { conditions, type Condition } from "./conditions.ts";
+import { conditions, inspections, type Condition } from "./conditions.ts";
 
 const Manifest = Schema.Struct({ repeats: Schema.Literals([1, 2, 3]) });
 
@@ -31,15 +32,34 @@ export const TokenUsage = Schema.Struct({
   cached_input_tokens: Schema.optionalKey(Schema.Int),
 });
 
-const AnsweredTrial = Schema.Struct({
-  condition: Schema.Literals(conditions),
-  answer: Schema.String.check(Schema.isNonEmpty()),
+const Answer = Schema.String.check(Schema.isNonEmpty());
+
+const InspectedTrial = Schema.Struct({
+  condition: Schema.Literals(inspections),
+  answer: Answer,
   usage: TokenUsage,
   elapsedMs: Schema.Int,
   calls: Schema.Array(
     Schema.Struct({ tool: Schema.String, status: Schema.String, arguments: Schema.Json }),
   ),
 });
+export type InspectedTrial = typeof InspectedTrial.Type;
+
+// The analyze command returns Findings alone, so the analyst's usage and commands are unknown.
+const AnalyzedTrial = Schema.Struct({
+  condition: Schema.Literal("analyze"),
+  answer: Answer,
+  elapsedMs: Schema.Int,
+  sent: Schema.Struct({
+    analyst: Schema.Literals(["codex", "claude"]),
+    question: Schema.String,
+    sources: Schema.Array(Schema.String),
+  }),
+  examined: Schema.Struct({ sources: Schema.Int, records: Schema.Int }),
+  findings: Findings,
+});
+
+const AnsweredTrial = Schema.Union([InspectedTrial, AnalyzedTrial]);
 export type AnsweredTrial = typeof AnsweredTrial.Type;
 
 const TimedOutTrial = Schema.Struct({
@@ -48,7 +68,7 @@ const TimedOutTrial = Schema.Struct({
   timedOut: Schema.Literal(true),
 });
 
-const SavedTrial = Schema.Union([AnsweredTrial, TimedOutTrial]);
+const SavedTrial = Schema.Union([InspectedTrial, AnalyzedTrial, TimedOutTrial]);
 export type SavedTrial = typeof SavedTrial.Type;
 
 export function saveResult(dir: string, name: string, value: unknown) {

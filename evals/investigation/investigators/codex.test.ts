@@ -1,21 +1,22 @@
 import { expect, test } from "vite-plus/test";
 import { codex } from "./codex.ts";
-import { conditions, type Condition } from "../conditions.ts";
+import { inspections, type Inspection } from "../conditions.ts";
 
 const workspace = {
   url: "http://127.0.0.1:5555/mcp",
   token: "private",
   sourceIds: ["src_a"],
   skill: "Investigate carefully.",
+  analyses: { url: "http://127.0.0.1:5555/api/analyses", authorization: "secret", workspace: "W" },
   records: [
     { ref: "src_a.R1", kind: "request", position: 1, sourceId: "src_a", content: "Find it." },
   ],
 } as const;
 
-const options = (condition: Condition) =>
+const options = (condition: Inspection) =>
   codex.arguments(condition, workspace, "/tmp/evidence").join(" ");
 const conditionsWith = (option: string) =>
-  conditions.filter((condition) => options(condition).includes(option));
+  inspections.filter((condition) => options(condition).includes(option));
 
 test("only the files condition can use the shell", () => {
   expect(conditionsWith("--disable shell_tool")).toEqual(["transcript", "mcp", "skill"]);
@@ -35,19 +36,19 @@ test("Codex must connect to Friction and reads the credential from its environme
   );
 });
 
-test.each(conditions)("the %s condition can't change files or search the web", (condition) => {
+test.each(inspections)("the %s condition can't change files or search the web", (condition) => {
   expect(options(condition)).toContain("--sandbox read-only");
   expect(options(condition)).toContain('web_search="disabled"');
 });
 
-test.each(conditions)("the %s condition ignores the developer's own setup", (condition) => {
+test.each(inspections)("the %s condition ignores the developer's own setup", (condition) => {
   expect(options(condition)).toContain("--ignore-user-config");
   for (const feature of ["memories", "apps", "plugins", "multi_agent"]) {
     expect(options(condition)).toContain(`--disable ${feature}`);
   }
 });
 
-test.each(conditions)("the %s condition keeps the credential out of the command", (condition) => {
+test.each(inspections)("the %s condition keeps the credential out of the command", (condition) => {
   expect(options(condition)).not.toContain(workspace.token);
 });
 
