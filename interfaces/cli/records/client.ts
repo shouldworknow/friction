@@ -2,10 +2,11 @@ import { longestSearch, parseRecordRef } from "@friction/sources/core";
 import { Effect, Match } from "effect";
 import { cliCommand, parseOptions, shellQuote, type CliSettings } from "../commands.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
-import { inline, lines, type Output, packScreens, sections, text } from "../output.ts";
+import { inline, lines, text } from "../output.ts";
+import { showPages, type Page as Shown } from "../pages.ts";
 import { message } from "../record-display.ts";
 import { sourceFailures, sourceId } from "../sources/client.ts";
-import { interactiveTerminal, offerNext, terminal, type Ask } from "../terminal.ts";
+import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
 import { noMore, readArguments, UsageError, type Usage } from "../usage.ts";
 import { workspaceSelection } from "../workspaces/client.ts";
 import { Found, RecordsFailure, recordsPath, type RecordsRequest } from "./contract.ts";
@@ -124,44 +125,21 @@ const following = Effect.fn(function* (read: Read, first: Page, offset: number) 
   );
 });
 
-const printAll = Effect.fn(function* (settings: CliSettings, read: Read, first: Page) {
-  const shown = [...first.records];
-  let { nextOffset } = first;
-  while (nextOffset !== null) {
-    const page = yield* following(read, first, nextOffset);
-    shown.push(...page.records);
-    ({ nextOffset } = page);
-  }
-  return sections([
-    heading(first),
-    ...shown.map(display),
-    shown.some(isShortened) && howToOpen(settings, first),
-  ]);
-});
-
-const browse = Effect.fn(function* (settings: CliSettings, read: Read, first: Page, ask: Ask) {
-  let introduction: Output | undefined = heading(first);
-  let shortened = false;
-  let page = first;
-  let offset = 0;
-  while (true) {
-    shortened ||= page.records.some(isShortened);
-    const hint = shortened && howToOpen(settings, first);
-    const screens = packScreens(page.records.map(display));
-    for (const [index, screen] of screens.entries()) {
-      const shown = sections([introduction, screen.text]);
-      introduction = undefined;
-      if (page.nextOffset === null && index === screens.length - 1) return sections([shown, hint]);
-
-      if (yield* offerNext(ask, shown)) continue;
-      const through = offset + screen.last + 1;
-      return sections([text`Closed after ${through} of ${first.total} Records.`, hint]);
-    }
-    if (page.nextOffset === null) return sections([text`No more Records.`, hint]);
-    offset = page.nextOffset;
-    page = yield* following(read, first, offset);
-  }
-});
+// The project can be linked to another Workspace while someone reads, so advice names the first one.
+function pagesFrom(settings: CliSettings, read: Read, first: Page) {
+  const pageOf = ({ records, nextOffset }: Page, shortenedBefore: boolean): Shown => {
+    const shortened = shortenedBefore || records.some(isShortened);
+    return {
+      blocks: records.map(display),
+      next:
+        nextOffset === null
+          ? undefined
+          : Effect.map(following(read, first, nextOffset), (page) => pageOf(page, shortened)),
+      advice: shortened ? howToOpen(settings, first) : undefined,
+    };
+  };
+  return pageOf(first, false);
+}
 
 export const recordsCommand = Effect.fn(function* (
   settings: CliSettings,
@@ -186,8 +164,10 @@ export const recordsCommand = Effect.fn(function* (
 
   const first = yield* read(0);
   if (first.total === 0) return text`No Records match in Workspace ${first.workspace}.`;
-  const prompt = ask ?? (interactiveTerminal() ? terminal : undefined);
-  return prompt
-    ? yield* browse(settings, read, first, prompt)
-    : yield* printAll(settings, read, first);
+  const result = {
+    heading: heading(first),
+    first: pagesFrom(settings, read, first),
+    closed: (shown: number) => text`Closed after ${shown} of ${first.total} Records.`,
+  };
+  return yield* showPages(result, ask ?? (interactiveTerminal() ? terminal : undefined));
 });
