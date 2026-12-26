@@ -18,7 +18,7 @@ Three [populations](cases/populations.ts) of forty Sources each ask for what one
 
 ## Read the analyze condition with care
 
-The condition sends the request that the [CLI command](../../interfaces/cli/analyze/client.ts) sends to the local server, for the case’s question and Sources. Its answer lists each Finding’s title and Claims, with the complete references each Claim cites on a line that starts with `Records:`. The command itself prints one line per Source. It differs from the other four conditions in ways that the results cannot separate:
+The condition sends the request that the [CLI command](../../interfaces/cli/analyze/client.ts) sends to the local server, for the case’s question and Sources. Its answer lists each Finding’s title, its Claims and exceptions, why it matters and what might help. The complete references each Claim cites follow on a line that starts with `Records:`. The command itself prints one line per Source. It differs from the other four conditions in ways that the results cannot separate:
 
 - **Model and effort.** The analyst runs with the model and effort that [Codex](../../capabilities/analysis/integrations/codex.ts) or [Claude Code](../../capabilities/analysis/integrations/claude.ts) analyzes with, which can differ from the investigator’s. The manifest names the investigator’s model only.
 - **Two sessions.** An Analysis drafts its Findings in one session and checks them in a second. The investigator answers in one.

@@ -49,7 +49,14 @@ const anotherSession = (...requests: string[]) =>
   transcript(...requests).replaceAll(sessionId, "7c1f0c7e-5b0a-4c56-9a9d-3f0f6f0f2b11");
 
 type Claim = { statement: string; evidence: string[] };
-const finding = (title: string, ...claims: Claim[]) => ({ title, claims });
+const finding = (title: string, ...whatHappened: Claim[]) => ({
+  title,
+  summary: "One sentence for a list.",
+  whatHappened,
+  exceptions: [] as Claim[],
+  whyItMatters: "It cost a retry.",
+  whatMightHelp: null as string | null,
+});
 
 /** A project with two Sources: one with calls to two MCP servers, one with a single request. */
 async function projectWithSessions() {
@@ -117,14 +124,52 @@ test("analyze shows each Finding with its Claims and the Records they cite", asy
     "   The agent retried it unchanged.",
     `     ${calls}.R6`,
     "",
+    "   Why it matters (interpretation)",
+    "   It cost a retry.",
+    "",
     "2. Summaries need no calls",
     "   The agent answered without a tool.",
     `     ${plain}.R2`,
+    "",
+    "   Why it matters (interpretation)",
+    "   It cost a retry.",
     "",
     "Open the Records that a line cites with",
   ]);
   expect(shown.at(-1)).toMatch(
     /cli\.ts' --dev sources show <source-id>\.R<position> \[R<position>\.\.\.\] --workspace='[\w-]+'$/,
+  );
+});
+
+test("analyze keeps exceptions, interpretation and advice apart from what happened", async () => {
+  const { analyze, calls, plain } = await projectWithSessions();
+  using _ = codexAnswering({
+    ...finding("A failed plan gives no reason", {
+      statement: "The plan call failed once.",
+      evidence: [`${calls}.R4`],
+    }),
+    exceptions: [{ statement: "One agent never planned.", evidence: [`${plain}.R2`] }],
+    whatMightHelp: "Say why the plan failed.",
+  });
+
+  const shown = await analyze("--codex");
+
+  expect(shown).toContain(
+    [
+      "   The plan call failed once.",
+      `     ${calls}.R4`,
+      "",
+      "   Exceptions",
+      "   One agent never planned.",
+      `     ${plain}.R2`,
+      "",
+      "   Why it matters (interpretation)",
+      "   It cost a retry.",
+      "",
+      "   What might help (suggestion)",
+      "   Say why the plan failed.",
+      "",
+    ].join("\n"),
   );
 });
 
@@ -255,7 +300,12 @@ test("the analyst signs in from the agent home that the terminal chose", async (
 test("what the analyst wrote can't move the cursor", async () => {
   const { analyze, plain } = await projectWithSessions();
   const claim = { statement: "Clear\u001b[2J the\nscreen", evidence: [`${plain}.R1`] };
-  using _ = codexAnswering(finding("Bell\u0007", claim));
+  using _ = codexAnswering({
+    ...finding("Bell\u0007", claim),
+    exceptions: [claim],
+    whyItMatters: "Why\u001b[2J",
+    whatMightHelp: "Help\u001b[2J",
+  });
 
   const shown = await analyze("--codex");
 

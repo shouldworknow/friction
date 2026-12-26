@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { sessionMinutes } from "../core/analysts.ts";
+import { sessionFindingsRequest } from "../core/session-findings.ts";
 import { analyze, analysts, findingsRequest } from "../index.ts";
 import { installCodex } from "../testing.ts";
 import { analystPrompt, verificationPrompt } from "../operations/analyst-prompt.ts";
@@ -27,6 +28,16 @@ test("the analyst compares Runs unless the Records came another way", () => {
   expect(analystPrompt(sessions)).toContain("for the sessions it applies to");
   expect(verificationPrompt(sessions)).toContain("about every session or no session");
   expect(`${analystPrompt(sessions)}${verificationPrompt(sessions)}`).not.toMatch(/\bRuns?\b/);
+});
+
+test("only sessions are asked to keep what happened apart from why it matters", () => {
+  const sessions = { ...input, ...sessionFindingsRequest(input.records) };
+
+  expect(analystPrompt(sessions)).toContain("Keep what the Records show apart");
+  expect(analystPrompt(sessions)).not.toContain("Explain significance within the Claims");
+  expect(verificationPrompt(sessions)).toContain("check the other parts of each Finding");
+  expect(analystPrompt(input)).toContain("Explain significance within the Claims");
+  expect(verificationPrompt(input)).not.toContain("the other parts of each Finding");
 });
 
 test("a session signs in from the home it is given", async () => {

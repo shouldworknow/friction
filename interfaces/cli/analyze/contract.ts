@@ -6,7 +6,7 @@ import {
   AnalystTimedOut,
   AnalystUnavailable,
   analystProducts,
-  Findings,
+  SessionFindings,
   TooMuchToAnalyze,
 } from "@friction/analysis/core";
 import { SourceId, UnreadableRecord } from "@friction/sources/core";
@@ -47,7 +47,7 @@ export const Planned = Schema.Struct(extent);
 export const Analyzed = Schema.Struct({
   ...extent,
   analyst: Schema.Literals(Object.values(analystProducts)),
-  findings: Findings,
+  findings: SessionFindings,
 });
 export const AnalysesResponse = Schema.Union([Planned, Analyzed]);
 
