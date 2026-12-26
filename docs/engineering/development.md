@@ -33,12 +33,13 @@ All worktrees share this [keychain](https://fnox.jdx.dev/providers/keychain) ent
 | `vp test run <path>`   | Run some tests once                                                          |
 | `vp run check:changed` | Static checks and the tests your change could affect. Run it before pushing. |
 | `vp run verify`        | Everything CI runs on a pull request like yours                              |
+| `vp run verify:all`    | Everything the merge queue runs, stories included                            |
 
 CI is the full check, and it runs when you open a pull request and each time you push to it. Fetch `main`, run `check:changed`, push, and carry on while CI runs. Run `verify` when CI can't answer your question, such as while you reproduce its failure or change the checks themselves.
 
-`check:changed` finds tests by following imports from the files that differ from `origin/main`. It misses a test that reaches your change by starting a program or reading a file, so run that test yourself if you know of one. It also leaves out the design system's stories. Run the ones for a component you changed.
+`check:changed` finds tests by following imports from the files that differ from `origin/main`. It misses a test that reaches your change by starting a program or reading a file, so run that test yourself if you know of one. It can't tell which tests an updated dependency affects. It also leaves out the design system's stories, so run the ones for a component you changed. A change to any `package.json` or Vite configuration selects every unit test.
 
-Like CI, `verify` leaves the stories out if your change can't affect them. When it runs them, it compares screenshots only in the [reference browser](../../foundations/design-system/README.md#check-how-it-looks), which needs Docker. Without it, the last step fails on three functions in `.storybook/vitest.setup.ts`, because the code that takes screenshots never runs. If those are the only failures, leave them to CI.
+Like CI on a pull request, `verify` leaves the stories out if your change can't affect them. When stories run, they compare screenshots only in the [reference browser](../../foundations/design-system/README.md#check-how-it-looks), which needs Docker. Without it, the last step fails on three functions in `.storybook/vitest.setup.ts`, because the code that takes screenshots never runs. If those are the only failures, leave them to CI.
 
 To check whether your tests would catch a mistake, commit your changes and run `vp exec fallow mutation --base origin/main`. It makes small changes to the code you changed and reports the ones no test notices. Add `--plan` to see them without running tests, or `--max-mutants <n>` to limit a long run.
 
