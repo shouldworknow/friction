@@ -36,7 +36,7 @@ export const table = defineStrictSlotRecipe({
       borderColor: "border.control",
       borderRadius: "md",
       background: "surface.panel",
-      "&:has([type=search]:focus-visible)": {
+      "&:has([type=search]:focus-visible, > [role=region]:focus-visible)": {
         ...focusField,
         // The column names would cover the edge that the frame itself draws inside.
         _after: {
@@ -169,7 +169,13 @@ export const table = defineStrictSlotRecipe({
     chosenFrom: {
       true: {
         // Focus scrolls clear of the column names.
-        root: { height: "tableChoices", overflowY: "auto", scrollPaddingBlockStart: "10" },
+        root: {
+          height: "tableChoices",
+          overflowY: "auto",
+          scrollPaddingBlockStart: "10",
+          // The frame shows focus instead, because the column names would cover this edge.
+          _focusVisible: { backgroundImage: "none", _highContrast: { outlineStyle: "none" } },
+        },
         table: {
           // A press anywhere along a row chooses it.
           "& tbody tr": { position: "relative" },

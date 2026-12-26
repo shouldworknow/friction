@@ -700,3 +700,28 @@ export const SearchWithoutAMatchSaysSo: StoryObj = {
     await expect(canvas.queryAllByRole("checkbox", { name: /^Choose / })).toHaveLength(1);
   },
 };
+
+/** In a frame this narrow, the table also scrolls sideways, and so takes focus itself. */
+export const FrameShowsThatItsTableHasFocus: StoryObj = {
+  render: () => <div style={{ width: 150 }}>{ChoosingFromMany.render()}</div>,
+  play: async ({ canvas, userEvent }) => {
+    const table = await canvas.findByRole("region", { name: "Sources to look in" });
+    const frame = present(table.parentElement);
+    const edge = () => {
+      const { borderColor, outlineStyle } = getComputedStyle(frame);
+      return [borderColor, outlineStyle, getComputedStyle(frame, "::after").boxShadow];
+    };
+    const atRest = edge();
+    await userEvent.tab();
+    await settled();
+    const whileSearching = edge();
+
+    await userEvent.tab();
+
+    await settled();
+    await expect(table).toHaveFocus();
+    await expect(whileSearching).not.toEqual(atRest);
+    await expect(edge()).toEqual(whileSearching);
+    await expect(getComputedStyle(table).backgroundImage).toBe("none");
+  },
+};
