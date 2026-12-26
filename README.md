@@ -10,7 +10,7 @@ The [documentation](docs/README.md) covers the product, the engineering and the 
 
 ## Development
 
-Run `./setup` from the repository root. If it installs Vite+ locally, run `source .vite-plus/env` in each new shell. Check the workspace with `vp run verify`.
+Run `./setup` from the repository root. If it installs Vite+ locally, run `source .vite-plus/env` in each new shell. Check the workspace with `vp run verify:all`.
 
 See the [development guide](docs/engineering/development.md) for prerequisites, Git hooks and focused checks.
 

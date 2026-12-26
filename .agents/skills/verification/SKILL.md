@@ -29,6 +29,8 @@ Run the smallest set of checks that provides sufficient confidence. Broaden veri
 
 Reuse results while the relevant code, dependencies, configuration and runtime conditions remain unchanged.
 
+Leave to CI what it will repeat on the pull request. Run [the checks your change could affect](../../../docs/engineering/development.md#check-a-change), open or update the pull request, then fix what CI finds. Do the same after merging `main`. Until CI passes, report its result as pending.
+
 When verification is difficult, look for opportunities to improve the tooling, observability or development environment.
 
 ## Communicate evidence
