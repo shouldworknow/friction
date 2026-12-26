@@ -125,3 +125,19 @@ test("a title stays masked when the session grew before it was reviewed", async 
 
   expect(await computer.list()).toMatchObject({ sessions: [{ title: "Log in with [REDACTED]" }] });
 });
+
+test("a title that a review masked is masked in every file of its conversation", async () => {
+  using computer = await openComputer();
+  const id = randomUUID();
+  computer.keep("codex", { id, day: 20, requests: givenAwayLater });
+  computer.keep("codex", { id, day: 21, requests: givenAwayLater });
+  const [listed] = (await computer.list()).sessions;
+  await computer.review(listed?.id);
+
+  const { sessions } = await computer.list();
+
+  expect(sessions.map(({ title }) => title)).toEqual([
+    "Log in with [REDACTED]",
+    "Log in with [REDACTED]",
+  ]);
+});
