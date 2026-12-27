@@ -22,6 +22,7 @@ import {
   analysesPath,
   type AnalysesRequest,
   longestQuestion,
+  plainQuestion,
   mostSources,
   type NoSources,
   type TooMuchToAnalyze,
@@ -50,6 +51,8 @@ function asked(question: string | undefined) {
   if (question.trim() === "") throw new UsageError("Missing value for --question.");
   if (question.length > longestQuestion)
     throw new UsageError(`Ask in at most ${longestQuestion} characters.`);
+  if (!plainQuestion.test(question))
+    throw new UsageError("Ask without control characters. Line breaks and tabs are fine.");
   return question;
 }
 
@@ -82,16 +85,26 @@ function parse(args: readonly string[]) {
   };
 }
 
-function display(settings: CliSettings, analyzed: typeof Shown.Type) {
-  const { workspace, investigation } = analyzed;
+const unsaved = {
+  some: "Friction couldn't save these Findings. Keep a copy of what you need.",
+  none: "Friction couldn't save this Investigation.",
+};
+
+function display(settings: CliSettings, { workspace, investigation }: typeof Shown.Type) {
+  const isSaved = investigation.progress === "finished";
+  // The analyst did finish, or there would be no answer.
+  const answered = {
+    workspace,
+    investigation: { ...investigation, progress: "finished" as const },
+  };
   return sections([
-    displayFindings(settings, analyzed),
-    investigation.progress === "finished"
+    displayFindings(settings, answered),
+    isSaved
       ? lines([
           text`Saved. Show it again with`,
           text`  ${cliCommand(settings)} investigations show ${investigation.id} --workspace=${shellQuote(workspace)}`,
         ])
-      : text`Friction couldn't save these Findings. Keep a copy of what you need.`,
+      : text`${unsaved[investigation.findings.length > 0 ? "some" : "none"]}`,
   ]);
 }
 
