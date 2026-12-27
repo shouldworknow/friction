@@ -209,20 +209,20 @@ function Root({ caption, captionHidden = false, flush = false, children }: Table
   );
 }
 
-/**
- * Frames a table to choose rows from as a field of a form, such as the
- * sources to look in, with a search above rows that scroll. A press anywhere
- * along a row chooses it, and Enter in the search doesn't submit the form.
- * Filter the rows yourself, and keep what's chosen while a search hides it. The
- * box above them then chooses only what's shown, so name it that way. Where
- * nothing matches, say so in a `Message`. Its rows hold no link or control
- * beside their checkbox, which the press along the row would cover.
- */
 // Enter would submit the form around the choices, from its search or any of its boxes.
 const keepFromSubmitting = (event: KeyboardEvent) => {
   if (event.key === "Enter") event.preventDefault();
 };
 
+/**
+ * Frames a table to choose rows from as a field of a form, such as the
+ * sources to look in, with a search above rows that scroll. A press anywhere
+ * along a row chooses it, and Enter in the search or on a box doesn't submit the form.
+ * Filter the rows yourself, and keep what's chosen while a search hides it. The
+ * box above them then chooses only what's shown, so name it that way. Where
+ * nothing matches, say so in a `Message`. Its rows hold no link or control
+ * beside their checkbox, which the press along the row would cover.
+ */
 function Choices({ search, query, onQueryChange, children }: TableChoicesProps) {
   return (
     <div className={styles.choices} onKeyDownCapture={keepFromSubmitting}>

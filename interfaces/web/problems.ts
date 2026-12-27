@@ -126,7 +126,7 @@ export const explain = Match.typeTags<Explained, string>()({
   TooManyRecords: ({ characters, limit, sources, largest }) =>
     sources === 1
       ? `This source holds ${millions(characters)} million characters of records, and one analysis can examine ${millions(limit)} million.`
-      : `These sources hold ${millions(characters)} million characters of records, and one analysis can examine ${millions(limit)} million. Choose fewer. The largest${largest.title === null ? "" : `, “${largest.title}”,`} holds ${figure.format(largest.characters)}.`,
+      : `These sources hold ${millions(characters)} million characters of records, and one analysis can examine ${millions(limit)} million. Choose fewer. The largest${largest.title === null ? "" : `, “${largest.title}”,`} holds ${figure.format(largest.characters)} characters.`,
   UncheckedDisclosure: () =>
     "Friction couldn’t check the saved records for credentials. Try again.",
   UnreadableInvestigation: () =>

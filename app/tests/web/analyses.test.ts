@@ -160,7 +160,7 @@ test("too many Records are refused, with the largest Source to leave out", async
 
   expect(refused).toEqual({
     problem: matching(
-      /^These sources hold 1\.\d million .* Choose fewer\. The largest, “Read everything”, holds 1,\d{3},\d{3}\.$/,
+      /^These sources hold 1\.\d million .* Choose fewer\. The largest, “Read everything”, holds 1,\d{3},\d{3} characters\.$/,
     ),
   });
   expect(await server.data.investigations(workspace.name)).toEqual([]);
