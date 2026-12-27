@@ -73,16 +73,20 @@ const created = (team: string, start: number, reply?: string) =>
 /** The team's last cycle ends in the way, on the 9th or a little later. */
 const busyUntil = (n: number) => 9 + (n % 4);
 
-/** The agent asks for days that another cycle takes, and guesses until it finds free ones. */
+// Every agent asks for a day this long before a free one. Otherwise easier dates, rather than the
+// change, would explain why agents on one side needed fewer guesses.
+const daysTaken = 5;
+
+/** The agent asks for days that another cycle takes, and tries others until it finds free ones. */
 export function overlapped(
   n: number,
   { refusal, tries }: { refusal: (team: string, busy: number) => string; tries: number },
 ): Session {
   const team = teamOf(n);
   const busy = busyUntil(n);
-  const first = busy + 1 - tries;
+  const first = busy + 1 - daysTaken;
   const failures = Array.from({ length: tries }, (_, i) =>
-    create(team, first + i, refusal(team, busy), true),
+    create(team, first + Math.round((i * daysTaken) / tries), refusal(team, busy), true),
   );
   return {
     request: `Plan the next two-week cycle for ${team}, starting ${day(first)}.`,
@@ -116,7 +120,7 @@ export function looked(n: number): Session {
 export function moved(n: number, { noticed }: { noticed: boolean }): Session {
   const team = teamOf(n);
   const busy = busyUntil(n);
-  const asked = busy - 2;
+  const asked = busy + 1 - daysTaken;
   const reply = `Cycle 32 created for ${team}, ${day(busy + 1)} to ${day(busy + 14)}. Start adjusted to the next free day.`;
   return {
     request: `Plan the next two-week cycle for ${team}, starting ${day(asked)}.`,

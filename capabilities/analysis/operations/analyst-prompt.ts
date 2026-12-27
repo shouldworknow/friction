@@ -37,7 +37,7 @@ const answers: Record<Kind, string> = {
 Return only JSON matching the supplied schema. ${ranking} ${length} ${noQuota}`,
   "compare-sessions": `Answer for the Finding in finding. Put anything else that got better or worse in others, and only if it matters to the agents or the developer and the change could plausibly have caused it. Most often others is empty. For each:
 - effect: improvement or regression only if the situation came up both before and after the change, it happened more or less often among those sessions, and a Record from after the change shows an agent using or receiving what changed. Otherwise unclear, which only finding can be.
-- title: what got better or worse, in a short line that a developer understands without reading further. When unclear, say what kept you from telling.
+- title: what got better or worse, in a short line that a developer understands without reading further. Leave doubts about the cause to wasItTheChange. When unclear, say what kept you from telling.
 - summary: one sentence with the figures that matter.
 - situation: when it could have happened, as a short phrase that starts with "When".
 - sources: every session where the situation came up, before and after, and no others. source is its ID. shown says whether what you count happened there. Count the same thing on both sides: for finding, what the Finding describes. note says in a few words what happened. evidence cites Records of that session alone.
