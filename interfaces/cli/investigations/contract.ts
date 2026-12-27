@@ -5,6 +5,7 @@ import {
   InvestigationUnderWay,
   UnreadableInvestigation,
 } from "@friction/investigations/core";
+import { SourceId } from "@friction/sources/core";
 import { Schema } from "effect";
 import { WorkspaceFailure, WorkspaceSelection } from "../workspaces/contract.ts";
 
@@ -23,7 +24,12 @@ export const Listed = Schema.Struct({
   investigations: Schema.Array(InvestigationSummary),
 });
 /** An Investigation in the Workspace that holds it, as `analyze` and `investigations show` print it. */
-export const Shown = Schema.Struct({ workspace: Schema.String, investigation: Investigation });
+export const Shown = Schema.Struct({
+  workspace: Schema.String,
+  investigation: Investigation,
+  /** The Sources it examined that have been removed since. */
+  removed: Schema.Array(SourceId),
+});
 export const Deleted = Schema.Struct({ deleted: InvestigationId });
 export const InvestigationsResponse = Schema.Union([Listed, Shown, Deleted]);
 

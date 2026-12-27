@@ -10,6 +10,8 @@ type Reply = {
   neverVerifies?: boolean;
   // Whether it is gone once it has drafted, as while an update replaces it.
   goneOnceDrafted?: boolean;
+  // A file it waits for before it answers.
+  waitsFor?: string;
   // What the stand-in says it is. Friction refuses a Codex CLI that could ignore hidden paths.
   version?: string;
   result?: string;
@@ -46,6 +48,7 @@ if (args[0] === "--version") {
 }
 const verifying = fs.existsSync("draft.json");
 if (verifying && reply.neverVerifies) for (;;) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+while (reply.waitsFor && !fs.existsSync(reply.waitsFor)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
 
 fs.writeFileSync(__dirname + "/cwd", process.cwd());
 fs.appendFileSync(__dirname + "/invocations.jsonl", JSON.stringify({

@@ -5,9 +5,14 @@ import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 export const citation = defineStrictSlotRecipe({
   className: "citation",
   description: "Links from a statement to the evidence that shows it, such as steps of a run.",
-  slots: ["root", "piece", "link"],
+  slots: ["root", "piece", "link", "removed"],
   base: {
     root: { color: "text.muted" },
+    removed: {
+      borderRadius: "sm",
+      textDecorationLine: "line-through",
+      "&[aria-current=true]": currentItem,
+    },
     piece: { whiteSpace: "nowrap" },
     link: {
       borderRadius: "sm",

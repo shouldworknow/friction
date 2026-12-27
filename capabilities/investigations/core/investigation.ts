@@ -58,3 +58,13 @@ export const Investigation = Schema.Struct({
   checkingSince: Schema.NullOr(Schema.String),
 });
 export type Investigation = typeof Investigation.Type;
+
+/** What an Investigation says about one of its Sources. */
+export const CitingFindings = Schema.Struct({
+  id: InvestigationId,
+  /** How many Findings it holds. */
+  findings: count,
+  /** The titles of those that cite the Source. */
+  citing: Schema.Array(Schema.String),
+});
+export type CitingFindings = typeof CitingFindings.Type;

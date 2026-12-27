@@ -1,8 +1,10 @@
 import type { Developer } from "@friction/access";
 import { planSessionsAnalysis } from "@friction/analysis";
+import { logUnexpected } from "@friction/diagnostics";
 import { investigate } from "@friction/investigations";
 import { resolveWorkspace } from "@friction/workspaces";
 import { Effect } from "effect";
+import { removedSince } from "../investigations/server.ts";
 import { SourceMissing } from "../sources/contract.ts";
 import { NoSources, type AnalysesRequest } from "./contract.ts";
 
@@ -22,7 +24,12 @@ export const manageAnalyses = (hidden: readonly string[]) =>
         { read, investigate: developer.authorize("investigations.start", workspaceId) },
         { sources, question, analyst, agentHome, hidden },
       );
-      return { workspace, investigation };
+      // A Source can be removed while the analyst works. Not knowing must not cost the Findings.
+      const removed = yield* removedSince(investigation, developer, workspaceId).pipe(
+        logUnexpected("sources.list", () => false),
+        Effect.orElseSucceed(() => []),
+      );
+      return { workspace, investigation, removed };
     });
     return yield* outcome.pipe(
       Effect.catchTags({

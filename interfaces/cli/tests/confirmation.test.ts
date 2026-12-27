@@ -38,6 +38,8 @@ const details = {
   },
 };
 
+const removal = { ...details, investigations: [], isUnderWay: false };
+
 async function openServer(replies: object[]) {
   const requests: unknown[] = [];
   const remaining = [...replies];
@@ -105,7 +107,7 @@ test("the prompt to save ends with the Workspace and who can read it", async () 
 });
 
 test("the prompt to remove ends with the Source and its Workspace", async () => {
-  const { prompts } = await run(removeSource, [details], "remove");
+  const { prompts } = await run(removeSource, [removal], "remove");
 
   expect(footer(prompts[0])).toContain(id);
   expect(footer(prompts[0])).toContain(workspace);
@@ -113,7 +115,7 @@ test("the prompt to remove ends with the Source and its Workspace", async () => 
 
 test.for([
   { change: "saving", command: importSession, reply: preview, answer: "save" },
-  { change: "removing", command: removeSource, reply: details, answer: "remove" },
+  { change: "removing", command: removeSource, reply: removal, answer: "remove" },
 ])(
   "if the reply to $change is lost, the error says how to check the Workspace",
   async ({ command, reply, answer }) => {
@@ -128,6 +130,16 @@ async function disclosureWarning(ref: string) {
   const { prompts } = await run(importSession, [summary]);
   return prompts[0];
 }
+
+test("a removal says when Friction couldn't check what still cites the Source", async () => {
+  const removed = { removed: id, deleted: 0, remaining: null };
+  const { output } = await run(removeSource, [removal, removed], "remove");
+
+  expect(output()).toMatch(
+    /^Removed src_.*\nFriction couldn't check whether Findings still cite it\./,
+  );
+  expect(output()).toMatch(/ investigations list --workspace='The developer'\\''s team'$/);
+});
 
 test("a disclosure warning gives the command that shows the cited Record", async () => {
   const warning = await disclosureWarning(`${id}.R37`);

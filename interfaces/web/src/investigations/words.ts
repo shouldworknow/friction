@@ -97,3 +97,32 @@ export function roughly(seconds: number) {
 /** The Source that citations count from 1. */
 export const sourceAt = (investigation: Investigation, number: number) =>
   investigation.sources[number - 1]?.id ?? "";
+
+/** Whether a Source that citations count from 1 has been removed. */
+export const isRemoved = ({ sources }: Investigation, number: number) =>
+  sources[number - 1]?.summary === null;
+
+const spelled = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const inWords = (amount: number) => spelled[amount] ?? `${amount}`;
+const capitalized = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
+const listed = new Intl.ListFormat("en-GB");
+
+/** What nobody can check any more because Sources were removed, if any were. */
+export function whatIsGone(finding: Finding, investigation: Investigation) {
+  const cited = sourcesCited(finding).map(({ source }) => source);
+  const gone = cited.filter((source) => isRemoved(investigation, source));
+  if (gone.length === 0) return undefined;
+  if (gone.length === cited.length)
+    return {
+      title:
+        gone.length === 1 ? "The only cited source was removed" : "Every cited source was removed",
+      meaning: "What this finding says can’t be checked any more.",
+    };
+  return {
+    title:
+      gone.length === 1
+        ? `One of the ${inWords(cited.length)} cited sources was removed`
+        : `${capitalized(inWords(gone.length))} of the ${inWords(cited.length)} cited sources were removed`,
+    meaning: `What this finding says about ${listed.format(gone.map((source) => sourceLabel({ source }).label))} can’t be checked any more.`,
+  };
+}

@@ -47,3 +47,7 @@ export function importRuntime(root: string, dev = false) {
     return { cli, send, preview, path };
   });
 }
+
+/** The transcript of a second session, which makes a Source of its own. */
+export const anotherTranscript = (...requests: string[]) =>
+  transcript(...requests).replaceAll(sessionId, "7c1f0c7e-5b0a-4c56-9a9d-3f0f6f0f2b11");

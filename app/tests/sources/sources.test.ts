@@ -391,8 +391,9 @@ test("removal stops if the project was linked elsewhere while the developer was 
 const operations = [
   { action: "list" },
   { action: "describe" },
+  { action: "reviewRemoval" },
   { action: "show", position: 1, through: 2 },
-  { action: "remove", recordCount: 2 },
+  { action: "remove", recordCount: 2, investigations: [] },
 ];
 
 test.for(operations)("an agent's MCP grant doesn't allow the $action operation", async (body) => {
@@ -414,8 +415,9 @@ test.for(operations)("an agent's MCP grant doesn't allow the $action operation",
 });
 
 test.for([
+  { action: "reviewRemoval" },
   { action: "show", position: 1, through: 2 },
-  { action: "remove", recordCount: 2 },
+  { action: "remove", recordCount: 2, investigations: [] },
 ] as const)("the $action operation can't reach a Source in another Workspace", async (body) => {
   const { cli, importSession, workspace } = await createProject();
   const { workspace: other } = await createProject();

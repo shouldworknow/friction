@@ -37,6 +37,7 @@ export async function openWorkspace() {
       Effect.runPromise(
         requestSources(server.settings, {
           action: "remove",
+          investigations: [],
           selection: { name: "Harbor" },
           id,
           recordCount,

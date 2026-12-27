@@ -130,6 +130,11 @@ test("a person steps through the evidence, past a source that's gone", async () 
 
   await next.click();
   await evidence(page).getByText("Removed with its source.").waitFor();
+  await page.getByText("One of the three cited sources was removed").waitFor();
+  await page.getByText("What this finding says about S2 can’t be checked any more.").waitFor();
+  const gone = page.getByRole("img", { name: "Source 2, record 6, removed" });
+  expect(await gone.getAttribute("aria-current")).toBe("true");
+  expect(await page.getByRole("link", { name: /^S2/ }).count()).toBe(0);
   await next.click();
   await evidence(page).getByText("S3 R5").waitFor();
 

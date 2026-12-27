@@ -25,6 +25,8 @@ export interface CitationProps {
   source?: { label: string; name: string };
   /** What it cites: one piece, or several of one source, such as steps of a run. */
   evidence: readonly CitedEvidence[];
+  /** Whether the source is gone, so that nothing it cites can be opened any more. */
+  removed?: boolean;
 }
 
 /**
@@ -39,6 +41,8 @@ export interface CitationProps {
  * - Several pieces of one source, such as steps of one run, in one citation,
  *   with the `source` named once, before the first.
  * - **Current** for the evidence shown beside the statement.
+ * - **Removed** once its source is gone, so a statement still shows what it
+ *   rested on. Say near the statement what that means for it, in a `Notice`.
  *
  * Give each piece's label briefly, such as "S14", and its name in full, such
  * as "step 14", and the source's the same way, such as "R2" and "Run 2".
@@ -59,30 +63,23 @@ export interface CitationProps {
  *   hidden from assistive technologies, which hear the name on the link.
  * - Focus tints and underlines it. The current one is filled, outlined in
  *   forced colors, and marked as current for assistive technologies.
+ * - A removed one is struck through and named in full, such as "Run 2, step 14,
+ *   removed". It can still be current, while something beside the statement
+ *   says that it's gone.
  */
-export function Citation({ source, evidence }: CitationProps) {
-  const follow = useFollow();
+export function Citation({ source, evidence, removed = false }: CitationProps) {
   const last = evidence.length - 1;
   return (
     <span className={styles.root}>
       {evidence.map(({ label, name, href, current = false }, index) => {
         const shown = index === 0 && source ? `${source.label} ${label}` : label;
         const full = source ? `${source.name}, ${name}` : name;
+        const Piece = removed ? Gone : Opens;
         return (
           <Fragment key={label}>
             <span className={styles.piece}>
               {index === 0 && "("}
-              <Tooltip label={full}>
-                <a
-                  href={href}
-                  onClick={follow}
-                  aria-label={`${shown}, ${full}`}
-                  aria-current={current ? "true" : undefined}
-                  className={styles.link}
-                >
-                  {shown}
-                </a>
-              </Tooltip>
+              <Piece shown={shown} full={full} href={href} current={current} />
               {index === last ? ")" : ","}
             </span>
             {index < last && " "}
@@ -92,3 +89,33 @@ export function Citation({ source, evidence }: CitationProps) {
     </span>
   );
 }
+
+type PieceProps = { shown: string; full: string; href: string; current: boolean };
+
+function Opens({ shown, full, href, current }: PieceProps) {
+  const follow = useFollow();
+  return (
+    <Tooltip label={full}>
+      <a
+        href={href}
+        onClick={follow}
+        aria-label={`${shown}, ${full}`}
+        aria-current={current ? "true" : undefined}
+        className={styles.link}
+      >
+        {shown}
+      </a>
+    </Tooltip>
+  );
+}
+
+const Gone = ({ shown, full, current }: PieceProps) => (
+  <span
+    role="img"
+    aria-label={`${full}, removed`}
+    aria-current={current ? "true" : undefined}
+    className={styles.removed}
+  >
+    {shown}
+  </span>
+);
