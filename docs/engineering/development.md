@@ -52,7 +52,7 @@ Treat a failure as a question about the design. Splitting a readable function, o
 - **CRAP** means a complex function has little coverage. Test the behavior that matters or simplify the function. Then run `vp test run --coverage` followed by `vp exec fallow health --complexity`.
 - **Unmatched coverage** means Fallow found no measurement for a function. Check that [Vitest includes the file](../../vite.config.ts) and that the report is current.
 - **Cognitive complexity** usually means nesting. Look for a simpler structure before extracting a helper.
-- **Duplication** matters when the copies express the same decision. Run `vp exec fallow dupes` to see them.
+- **Duplication** matters when the copies express the same decision. Run `vp exec fallow duplication` to see them.
 - **Coverage of `core/`** must be complete. Question a branch that no test can reach.
 - **`no-unnecessary-condition`** can't see variables assigned inside a callback, so it may call a reachable branch impossible. Return the value from the callback instead.
 
@@ -81,13 +81,13 @@ Keep private implementation calls in `operations/`. Lint can't see through funct
 
 To investigate a failure, run its check alone.
 
-| Check                                                              | Finds                                                |
-| ------------------------------------------------------------------ | ---------------------------------------------------- |
-| `vp lint`                                                          | Forbidden imports and static cycles between files    |
-| `vp exec fallow architecture --only-rules cycles --fail-on-issues` | Runtime cycles and cycles between packages           |
-| `vp test run tools/checks/dynamic-imports.test.ts`                 | Cycles through dynamic imports                       |
-| `vp test run tools/checks/package-exports.test.ts`                 | Invalid entry points and test helper exports         |
-| `vp test run tools/checks/dead-code.test.ts`                       | Unused files, exports, dependencies and suppressions |
+| Check                                                                | Finds                                                |
+| -------------------------------------------------------------------- | ---------------------------------------------------- |
+| `vp lint`                                                            | Forbidden imports and static cycles between files    |
+| `vp exec fallow architecture --only-rules cycles --fail-on-findings` | Runtime cycles and cycles between packages           |
+| `vp test run tools/checks/dynamic-imports.test.ts`                   | Cycles through dynamic imports                       |
+| `vp test run tools/checks/package-exports.test.ts`                   | Invalid entry points and test helper exports         |
+| `vp test run tools/checks/dead-code.test.ts`                         | Unused files, exports, dependencies and suppressions |
 
 Before removing a file reported as unused, check for callers that launch it by path. Declare those in [Fallow's entry points](../../.fallowrc.jsonc).
 

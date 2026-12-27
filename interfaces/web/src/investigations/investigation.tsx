@@ -22,7 +22,7 @@ import { InFull } from "./in-full.tsx";
 import { InvestigationMenu } from "./delete.tsx";
 import { FailedCalls, SourceRow } from "./source-row.tsx";
 import { StopButton } from "./stop.tsx";
-import { nameOf, occurrences } from "./words.ts";
+import { findingAt, nameOf, occurrences } from "./words.ts";
 
 interface InvestigationProps {
   workspace: string;
@@ -98,7 +98,7 @@ const Sources = (part: PartProps) => {
 function useTrail(workspace: string, investigation: Details | null) {
   const { investigation: id, number } = findingChecked(investigation);
   const { data } = useQuery({ ...investigationQuery(workspace, id), enabled: id !== "" });
-  const finding = data?.findings[number - 1];
+  const finding = findingAt(data, number);
   const all = { label: "Investigations", href: paths.investigations(workspace) };
   return finding
     ? [all, { label: finding.title, href: paths.finding(workspace, id, number) }]

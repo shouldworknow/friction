@@ -105,6 +105,10 @@ export function roughly(seconds: number) {
   return count(Math.floor(seconds / 60), "minute");
 }
 
+/** The Finding that an Investigation counts from 1, if both are there. */
+export const findingAt = (investigation: Investigation | null | undefined, number: number) =>
+  investigation?.findings[number - 1];
+
 /** The Source that citations count from 1. */
 export const sourceAt = (investigation: Investigation, number: number) =>
   investigation.sources[number - 1]?.id ?? "";

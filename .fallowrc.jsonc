@@ -28,7 +28,13 @@
     { "file": "foundations/design-system/export/ShortcutsPage.tsx", "exports": ["ShortcutsPage"] },
     { "file": "foundations/design-system/export/examples.tsx", "exports": ["examples"] },
   ],
-  "rules": { "require-suppression-reason": "error" },
+  // Complexity only warns by default.
+  "rules": {
+    "missing-suppression-reason": "error",
+    "high-cognitive-complexity": "error",
+    "high-crap-score": "error",
+    "high-cyclomatic-complexity": "error",
+  },
   // Lint limits cyclomatic complexity, nesting and function length.
   "health": {
     "maxCognitive": 15,
@@ -55,8 +61,11 @@
   },
   // The design system's browser tests can't load mutated files.
   "mutation": { "runnerProjects": ["unit"] },
-  "duplicates": {
+  "duplication": {
     "minTokens": 50,
     "minLines": 5,
+    // Tests can repeat themselves, but the helpers they share are checked.
+    "tests": { "ignore": false },
+    "ignore": ["**/*.test.*"],
   },
 }

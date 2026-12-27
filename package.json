@@ -13,7 +13,7 @@
     "documentation-audit": "node tools/docs/documentation-audit.ts",
     "evaluate": "node evals/analysis/cli.ts",
     "check:effect": "effect-tsgo diagnostics --project tsconfig.json --strict --severity error,warning",
-    "check:static": "vp run -r --if-present prepare && vp check --continue-on-error --deny-warnings && vp run check:effect && fallow architecture --only-rules cycles --fail-on-issues && fallow dead-code --only-rules missing-suppression-reason --fail-on-issues && fallow dupes --fail-on-issues",
+    "check:static": "vp run -r --if-present prepare && vp check --continue-on-error --deny-warnings && vp run check:effect && fallow architecture --only-rules cycles --fail-on-findings && fallow dead-code --only-rules missing-suppression-reason --fail-on-findings && fallow duplication --fail-on-findings",
     "check:complexity": "fallow health --complexity",
     "check:repository": "vp test run --project=unit tools/docs/docs.test.ts tools/checks/dead-code.test.ts tools/checks/dynamic-imports.test.ts tools/checks/package-exports.test.ts",
     "check:changed": "vp run check:static && vp run check:repository && vp test run --project=unit --changed origin/main --passWithNoTests",

@@ -26,7 +26,7 @@ import { InFull } from "./in-full.tsx";
 import { EvidencePane } from "./evidence-pane.tsx";
 import { openedEvidence, type Opening } from "./evidence.ts";
 import { SourceRow } from "./source-row.tsx";
-import { nameOf, occurrences, sourcesCited, whatIsGone } from "./words.ts";
+import { findingAt, nameOf, occurrences, sourcesCited, whatIsGone } from "./words.ts";
 
 interface FindingProps {
   workspace: string;
@@ -39,7 +39,7 @@ interface FindingProps {
 /** What happened, apart from what Friction makes of it, beside the Records that show it. */
 export function Finding({ workspace, investigation: id, number, opening }: FindingProps) {
   const { data: investigation } = useSuspenseQuery(investigationQuery(workspace, id));
-  const finding = investigation?.findings[number - 1];
+  const finding = findingAt(investigation, number);
   if (!investigation || !finding) return <Missing />;
   const path = paths.finding(workspace, id, number);
   const open = openedEvidence(finding, opening);
