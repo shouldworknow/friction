@@ -38,7 +38,6 @@ function sessionData({ answer }: Runners, { everywhere }: Imports) {
           const authorize = authorizeImport(developer);
           const review = yield* everywhere.review(resolution, authorize, named(workspace), session);
           if (review.outcome === "conflict") return yield* Effect.fail(new SessionDiffers());
-          const added = review.moments.filter(({ position }) => position >= review.from);
           return {
             id: review.previewId,
             workspace: review.workspace,
@@ -48,7 +47,6 @@ function sessionData({ answer }: Runners, { everywhere }: Imports) {
             digest: review.digest,
             from: review.from,
             added: review.added,
-            hiddenCredentials: added.reduce((sum, { hidden }) => sum + hidden, 0),
             readers: review.clients,
             exposed: review.disclosureRefs,
             moments: review.moments,

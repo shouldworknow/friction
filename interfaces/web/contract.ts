@@ -242,8 +242,6 @@ export interface Review {
   /** Records from this position on would be added. `moments` holds the whole session. */
   from: number;
   added: number;
-  /** At least how many credentials Friction hid in what would be added. */
-  hiddenCredentials: number;
   /** Coding agents that can read what is saved. */
   readers: string[];
   /** Saved Records that may show a credential Friction now recognizes. */
