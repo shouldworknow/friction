@@ -57,7 +57,7 @@ const withoutFindings = {
 /** An Investigation's Findings, with how to open what they cite. */
 export function displayFindings(
   settings: CliSettings,
-  { workspace, investigation, removed = [] }: typeof Shown.Type,
+  { workspace, investigation, removed }: typeof Shown.Type,
 ) {
   const { analyst, progress, sources, records, findings } = investigation;
   const heading = inline([

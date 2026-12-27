@@ -50,6 +50,8 @@ export const Details = Schema.Struct({ workspace: Schema.String, source });
 export const Removal = Schema.Struct({
   ...Details.fields,
   investigations: Schema.Array(CitingFindings),
+  /** Whether an Investigation is under way, whose Findings could cite it too. */
+  isUnderWay: Schema.Boolean,
 });
 export const SourcePage = Schema.NonEmptyArray(
   Schema.Struct({
@@ -59,7 +61,13 @@ export const SourcePage = Schema.NonEmptyArray(
     redactionVersion: Schema.String,
   }),
 );
-const Removed = Schema.Struct({ removed: SourceId });
+export const Removed = Schema.Struct({
+  removed: SourceId,
+  /** How many of the Investigations it was asked to delete are gone. */
+  deleted: Schema.Int,
+  /** Those whose Findings still cite the Source. */
+  remaining: Schema.Array(CitingFindings),
+});
 export const SourcesResponse = Schema.Union([Catalog, Removal, Details, SourcePage, Removed]);
 
 export class SourceMissing extends Schema.TaggedError<SourceMissing>()("SourceMissing", {

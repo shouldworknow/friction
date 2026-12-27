@@ -10,6 +10,7 @@ import {
   Catalog,
   Details,
   Removal,
+  Removed,
   SourceId,
   SourcePage,
   SourceFailure,
@@ -156,19 +157,57 @@ function pageFrom(read: ReadRange, { position, through }: Range): Effect.Effect<
 }
 
 const mostNamed = 10;
+const longestTitle = 100;
+
+function titled(title: string) {
+  const line = title.replaceAll(/\s+/g, " ");
+  return line.length > longestTitle ? `${line.slice(0, longestTitle).trimEnd()}…` : line;
+}
 
 /** Names the Findings that nobody could check any more, and offers to delete them too. */
 function affected(investigations: (typeof Removal.Type)["investigations"]) {
   const citing = investigations.flatMap(({ id, citing: titles }) =>
-    titles.map((title) => text`  ${title.replaceAll(/\s+/g, " ")} · ${id}`),
+    titles.map((title) => text`  ${titled(title)} · ${id}`),
   );
   const unnamed = citing.length - mostNamed;
   const held = investigations.reduce((sum, { findings }) => sum + findings, 0);
+  const others = held - citing.length;
   return lines([
     text`\n${counted(citing.length, "saved Finding")} would stay, but nobody could check what ${citing.length === 1 ? "it says" : "they say"} about this Source:`,
     ...citing.slice(0, mostNamed),
     unnamed > 0 && text`  and ${unnamed} more`,
-    text`Type remove all to also delete ${counted(investigations.length, "Investigation")} with ${counted(held, "Finding")}.\n`,
+    text`Type remove all to also delete ${counted(investigations.length, "Investigation")} with ${counted(held, "Finding")}${others > 0 ? `, ${others} of which ${others === 1 ? "doesn't" : "don't"} cite it` : ""}.\n`,
+  ]);
+}
+
+const removalQuestion = (removal: typeof Removal.Type) =>
+  lines([
+    heading(removal),
+    text`Removing this Source deletes its Records and invalidates their citations.`,
+    text`The original transcript and copies in other Workspaces will stay intact.`,
+    removal.investigations.length > 0 && affected(removal.investigations),
+    removal.isUnderWay &&
+      text`An Investigation is under way. What it finds about this Source would stay too.\n`,
+    text`Type remove to delete ${removal.source.id} from Workspace ${removal.workspace} · [Enter] cancel\n`,
+  ]);
+
+/** Says what still cites a removed Source, beyond what a person chose to keep. */
+function stayed(
+  settings: CliSettings,
+  workspace: string,
+  { remaining }: typeof Removed.Type,
+  expected: readonly string[],
+) {
+  const [first, ...others] = remaining.filter(({ id }) => !expected.includes(id));
+  if (!first) return undefined;
+  const count = 1 + others.length;
+  return lines([
+    text`${counted(count, "Investigation")} with Findings about it ${count === 1 ? "is" : "are"} still there. To delete one, run`,
+    ...[first, ...others.slice(0, mostNamed - 1)].map(
+      ({ id }) =>
+        text`  ${cliCommand(settings)} investigations delete ${id} --workspace=${shellQuote(workspace)}`,
+    ),
+    count > mostNamed && text`  and ${count - mostNamed} more`,
   ]);
 }
 
@@ -180,20 +219,17 @@ const remove = Effect.fn(function* (
 ) {
   if (!ask) return yield* Effect.fail("Removing a Source requires an interactive terminal.");
   const { workspace, investigations } = removal;
+  const named = investigations.map((one) => one.id);
   const { id, recordCount } = removal.source;
-  const answer = yield* ask(
-    lines([
-      heading(removal),
-      text`Removing this Source deletes its Records and invalidates their citations.`,
-      text`The original transcript and copies in other Workspaces will stay intact.`,
-      investigations.length > 0 && affected(investigations),
-      text`Type remove to delete ${id} from Workspace ${workspace} · [Enter] cancel\n`,
-    ]),
-  );
+  const answer = yield* ask(removalQuestion(removal));
   const withInvestigations = answer.trim() === "remove all" && investigations.length > 0;
   if (answer.trim() !== "remove" && !withInvestigations)
     return text`Cancelled. The Source was kept.`;
-  const unavailable = uncertainChange(settings, workspace);
+  const unavailable = lines([
+    uncertainChange(settings, workspace),
+    withInvestigations &&
+      text`  ${cliCommand(settings)} investigations list --workspace=${shellQuote(workspace)}`,
+  ]);
   const response = yield* requestSources(
     settings,
     {
@@ -201,17 +237,19 @@ const remove = Effect.fn(function* (
       selection,
       id,
       recordCount,
-      investigations: withInvestigations ? investigations.map((one) => one.id) : [],
+      investigations: withInvestigations ? named : [],
     },
     unavailable,
   );
-  yield* Schema.decodeUnknownEffect(Schema.Struct({ removed: Schema.Literal(id) }))(response).pipe(
+  const outcome = yield* Schema.decodeUnknownEffect(Removed)(response).pipe(
     Effect.mapError(() => unavailable),
   );
-  const also = withInvestigations
-    ? `, and deleted ${counted(investigations.length, "Investigation")}`
-    : "";
-  return text`Removed ${id} and ${recordCount} Records from Workspace ${workspace}${also}.`;
+  const { deleted } = outcome;
+  const also = deleted > 0 ? `, and deleted ${counted(deleted, "Investigation")}` : "";
+  return lines([
+    text`Removed ${id} and ${recordCount} Records from Workspace ${workspace}${also}.`,
+    stayed(settings, workspace, outcome, withInvestigations ? [] : named),
+  ]);
 });
 
 const show = Effect.fn(function* (

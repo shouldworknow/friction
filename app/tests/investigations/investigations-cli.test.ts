@@ -1,4 +1,4 @@
-import { mkdtempDisposableSync } from "node:fs";
+import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { completed, installCodex } from "@friction/analysis/testing";
@@ -227,11 +227,13 @@ async function removing(
   { answering: answer }: Awaited<ReturnType<typeof projectWithSession>>,
   source: string,
   reply: string,
+  meanwhile = async () => {},
 ) {
   let asked = "";
   const output = await answer(
-    (prompt) => {
+    async (prompt) => {
       asked = prompt;
+      await meanwhile();
       return reply;
     },
     "sources",
@@ -269,7 +271,9 @@ test("removing a Source can delete the Investigations whose Findings cite it", a
   const { asked, output } = await removing(project, source, "remove all");
 
   expect(asked).toContain("2 saved Findings would stay, but nobody could check what they say");
-  expect(asked).toContain("also delete 2 Investigations with 3 Findings.");
+  expect(asked).toContain(
+    "also delete 2 Investigations with 3 Findings, 1 of which doesn't cite it.",
+  );
   expect(output).toMatch(/, and deleted 2 Investigations\.$/);
   const listed = await cli("investigations", "list");
   expect(listed.match(/inv_[\w-]+/g)).toEqual([kept]);
@@ -287,6 +291,54 @@ test("a long list of Findings that cite a Source is cut short", async () => {
   expect(asked.match(/The agent planned at once/g)).toHaveLength(10);
   expect(asked).toContain("  and 2 more\n");
   expect(output).toBe("Cancelled. The Source was kept.");
+});
+
+test("removing a Source says which Findings about it came too late to be named", async () => {
+  const project = await projectWithSession();
+  const { cli, source, workspace } = project;
+  await saved(cli, [planned(source)]);
+  const late: string[] = [];
+
+  const { output } = await removing(project, source, "remove all", async () => {
+    late.push(await saved(cli, [planned(source)]));
+  });
+
+  expect(output).toMatch(
+    /, and deleted 1 Investigation\.\n1 Investigation with Findings about it is still there\. To delete one, run\n/,
+  );
+  expect(output).toContain(`investigations delete ${late.join()} --workspace='${workspace}'`);
+});
+
+test("a Source can be removed while an analyst works on it", async () => {
+  const project = await projectWithSession();
+  const { cli, source } = project;
+  using dir = mkdtempDisposableSync(join(tmpdir(), "investigations-cli-"));
+  const removed = join(dir.path, "removed");
+  using _ = installedCodex({
+    waitsFor: removed,
+    result: JSON.stringify({ findings: [planned(source)] }),
+  });
+  const analyzing = cli("analyze", "--codex");
+  await vi.waitFor(
+    async () => expect(await cli("investigations", "list")).toContain("· under way"),
+    5000,
+  );
+
+  const { asked } = await removing(project, source, "remove");
+  writeFileSync(removed, "");
+
+  expect(asked).toContain("What it finds about this Source would stay too.");
+  expect(await analyzing).toContain(`     ${source}.R2 (Source removed)\n`);
+});
+
+test("a long title of a Finding is cut short", async () => {
+  const project = await projectWithSession();
+  const { cli, source } = project;
+  await saved(cli, [{ ...planned(source), title: "Planned ".repeat(1000) }]);
+
+  const { asked } = await removing(project, source, "");
+
+  expect(asked).toMatch(/\n {2}Planned [Planed ]{1,92}… · inv_/);
 });
 
 test("a Source that no Finding cites is removed without mention of any", async () => {

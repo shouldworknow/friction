@@ -38,7 +38,7 @@ const details = {
   },
 };
 
-const removal = { ...details, investigations: [] };
+const removal = { ...details, investigations: [], isUnderWay: false };
 
 async function openServer(replies: object[]) {
   const requests: unknown[] = [];

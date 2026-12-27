@@ -1,5 +1,10 @@
 import type { Developer } from "@friction/access";
-import { deleteInvestigation, listFindingsCiting } from "@friction/investigations";
+import { logUnexpected } from "@friction/diagnostics";
+import {
+  deleteInvestigation,
+  listFindingsCiting,
+  listInvestigations,
+} from "@friction/investigations";
 import { resolveWorkspace } from "@friction/workspaces";
 import { removeSource, sourceCatalog, readSourcePage } from "@friction/sources";
 import { fillPage, type SourceId } from "@friction/sources/core";
@@ -26,10 +31,14 @@ export const manageSources = Effect.fn(function* (
     return { workspace, source };
   });
 
+  const citing = (id: SourceId) =>
+    listFindingsCiting(developer.authorize("investigations.read", workspaceId), id);
+
   const reviewRemoval = Effect.fn(function* ({ id }: Request<"reviewRemoval">) {
-    const permission = developer.authorize("investigations.read", workspaceId);
     const described = yield* describe({ id });
-    return { ...described, investigations: yield* listFindingsCiting(permission, id) };
+    const all = yield* listInvestigations(developer.authorize("investigations.list", workspaceId));
+    const isUnderWay = all.some(({ progress }) => progress === "underWay");
+    return { ...described, investigations: yield* citing(id), isUnderWay };
   });
 
   const remove = Effect.fn(function* (removal: Request<"remove">) {
@@ -38,13 +47,15 @@ export const manageSources = Effect.fn(function* (
     const removed = yield* removeSource(permission, id, { selection, recordCount });
     if (!removed) return yield* Effect.fail(missing);
     const deletion = developer.authorize("investigations.delete", workspaceId);
-    yield* Effect.forEach(investigations, (one) =>
-      // Those with Findings are done, so none that a person was asked about is under way.
-      Effect.catchTag(deleteInvestigation(deletion, one), "InvestigationUnderWay", () =>
-        Effect.succeed(false),
+    // The Source is gone, so one that can't be deleted must not hide what became of the others.
+    const deletions = yield* Effect.forEach(investigations, (one) =>
+      deleteInvestigation(deletion, one).pipe(
+        logUnexpected("investigations.delete", () => false),
+        Effect.orElseSucceed(() => false),
       ),
     );
-    return { removed: id };
+    const deleted = deletions.filter(Boolean).length;
+    return { removed: id, deleted, remaining: yield* citing(id) };
   });
 
   const show = Effect.fn(function* ({ id, position, through }: Request<"show">) {

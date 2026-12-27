@@ -27,8 +27,8 @@ export const Listed = Schema.Struct({
 export const Shown = Schema.Struct({
   workspace: Schema.String,
   investigation: Investigation,
-  /** The Sources it examined that have been removed since. None are when `analyze` just read them. */
-  removed: Schema.optionalKey(Schema.Array(SourceId)),
+  /** The Sources it examined that have been removed since. */
+  removed: Schema.Array(SourceId),
 });
 export const Deleted = Schema.Struct({ deleted: InvestigationId });
 export const InvestigationsResponse = Schema.Union([Listed, Shown, Deleted]);

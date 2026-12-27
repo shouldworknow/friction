@@ -90,11 +90,12 @@ const unsaved = {
   none: "Friction couldn't save this Investigation.",
 };
 
-function display(settings: CliSettings, { workspace, investigation }: typeof Shown.Type) {
+function display(settings: CliSettings, { workspace, investigation, removed }: typeof Shown.Type) {
   const isSaved = investigation.progress === "finished";
   // The analyst did finish, or there would be no answer.
   const answered = {
     workspace,
+    removed,
     investigation: { ...investigation, progress: "finished" as const },
   };
   return sections([

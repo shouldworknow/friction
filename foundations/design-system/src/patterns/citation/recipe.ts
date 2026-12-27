@@ -8,7 +8,11 @@ export const citation = defineStrictSlotRecipe({
   slots: ["root", "piece", "link", "removed"],
   base: {
     root: { color: "text.muted" },
-    removed: { color: "text.muted", textDecorationLine: "line-through" },
+    removed: {
+      borderRadius: "sm",
+      textDecorationLine: "line-through",
+      "&[aria-current=true]": currentItem,
+    },
     piece: { whiteSpace: "nowrap" },
     link: {
       borderRadius: "sm",

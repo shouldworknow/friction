@@ -63,52 +63,23 @@ export interface CitationProps {
  *   hidden from assistive technologies, which hear the name on the link.
  * - Focus tints and underlines it. The current one is filled, outlined in
  *   forced colors, and marked as current for assistive technologies.
- * - A removed one is struck through and says "removed" after it to assistive
- *   technologies, in full, such as "Run 2, step 14, removed".
+ * - A removed one is struck through and named in full, such as "Run 2, step 14,
+ *   removed". It can still be current, while something beside the statement
+ *   says that it's gone.
  */
-export function Citation({ removed = false, ...cited }: CitationProps) {
-  return removed ? <Removed {...cited} /> : <Links {...cited} />;
-}
-
-type PartProps = Pick<CitationProps, "source" | "evidence">;
-
-function Removed({ source, evidence }: PartProps) {
-  const written = (of: "label" | "name", before = "", between = " ") =>
-    `${before}${before && between}${evidence.map((piece) => piece[of]).join(", ")}`;
-  return (
-    <span
-      role="img"
-      aria-label={`${written("name", source?.name, ", ")}, removed`}
-      className={styles.removed}
-    >
-      ({written("label", source?.label)})
-    </span>
-  );
-}
-
-function Links({ source, evidence }: PartProps) {
-  const follow = useFollow();
+export function Citation({ source, evidence, removed = false }: CitationProps) {
   const last = evidence.length - 1;
   return (
     <span className={styles.root}>
       {evidence.map(({ label, name, href, current = false }, index) => {
         const shown = index === 0 && source ? `${source.label} ${label}` : label;
         const full = source ? `${source.name}, ${name}` : name;
+        const Piece = removed ? Gone : Opens;
         return (
           <Fragment key={label}>
             <span className={styles.piece}>
               {index === 0 && "("}
-              <Tooltip label={full}>
-                <a
-                  href={href}
-                  onClick={follow}
-                  aria-label={`${shown}, ${full}`}
-                  aria-current={current ? "true" : undefined}
-                  className={styles.link}
-                >
-                  {shown}
-                </a>
-              </Tooltip>
+              <Piece shown={shown} full={full} href={href} current={current} />
               {index === last ? ")" : ","}
             </span>
             {index < last && " "}
@@ -118,3 +89,33 @@ function Links({ source, evidence }: PartProps) {
     </span>
   );
 }
+
+type PieceProps = { shown: string; full: string; href: string; current: boolean };
+
+function Opens({ shown, full, href, current }: PieceProps) {
+  const follow = useFollow();
+  return (
+    <Tooltip label={full}>
+      <a
+        href={href}
+        onClick={follow}
+        aria-label={`${shown}, ${full}`}
+        aria-current={current ? "true" : undefined}
+        className={styles.link}
+      >
+        {shown}
+      </a>
+    </Tooltip>
+  );
+}
+
+const Gone = ({ shown, full, current }: PieceProps) => (
+  <span
+    role="img"
+    aria-label={`${full}, removed`}
+    aria-current={current ? "true" : undefined}
+    className={styles.removed}
+  >
+    {shown}
+  </span>
+);

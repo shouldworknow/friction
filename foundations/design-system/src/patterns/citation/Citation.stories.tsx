@@ -53,7 +53,7 @@ export const ASourceThatsGone = {
       <p>
         Agents asked for a cycle from 4 to 15 January{" "}
         <Citation source={{ label: "R1", name: "Run 1" }} evidence={[step(9)]} />{" "}
-        <Citation source={run2} evidence={[step(14), step(15)]} removed />.
+        <Citation source={run2} evidence={[step(14), { ...step(15), current: true }]} removed />.
       </p>
     </Reading>
   ),
