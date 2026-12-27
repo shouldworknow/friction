@@ -5,6 +5,12 @@ import * as Schema from "effect/Schema";
 /** No active grant matches the credential. */
 export class AccessDenied extends Schema.TaggedError<AccessDenied>()("AccessDenied", {}) {}
 
+/** The credential isn't the developer's. */
+export class DeveloperNotAuthenticated extends Schema.TaggedError<DeveloperNotAuthenticated>()(
+  "DeveloperNotAuthenticated",
+  {},
+) {}
+
 /** An operation got a permission that this request didn't issue for it. Only a bug causes this. */
 export class PermissionRefused extends Schema.TaggedError<PermissionRefused>()(
   "PermissionRefused",

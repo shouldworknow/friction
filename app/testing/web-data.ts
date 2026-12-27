@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { createAccess } from "@friction/access/testing";
+import { asDeveloper } from "@friction/access/testing";
 import { openSessionImports } from "@friction/ingestion";
 import { webData } from "@friction/web";
 import { Effect, Exit, Scope } from "effect";
@@ -10,17 +10,6 @@ import { vi } from "vite-plus/test";
 import { agents, keepSession, type Agent, type Session } from "./agent-sessions.ts";
 import { investigated } from "./analyses.ts";
 import { openDatabase } from "./sources.ts";
-
-const unused = () => {
-  throw new Error("The pages don't use an agent's or a developer's credential.");
-};
-const credentials = {
-  verifyDeveloper: unused,
-  verify: unused,
-  issue: unused,
-  remove: unused,
-  inspect: unused,
-};
 
 /** What the server gives to the pages, with a home for each agent that `openHomes` puts in place. */
 export async function openWebData() {
@@ -30,7 +19,6 @@ export async function openWebData() {
   const scope = Scope.makeUnsafe();
   setup.defer(() => Effect.runPromise(Scope.close(scope, Exit.void)));
 
-  const { asDeveloper } = createAccess(credentials);
   const hidden = homes.path;
   const imports = await database.run(
     Effect.provideService(openSessionImports(), Scope.Scope, scope),

@@ -5,7 +5,7 @@ import {
   type authorizationRequest,
   type ReadAuthorization,
 } from "./authorization.ts";
-import { AccessDenied } from "../core/errors.ts";
+import { AccessDenied, DeveloperNotAuthenticated } from "../core/errors.ts";
 import { inWorkspace } from "./isolation.ts";
 import { authenticate, recordAccess } from "../persistence/grants.ts";
 import { developerOperations, type GrantCredentials } from "./grants.ts";
@@ -17,21 +17,26 @@ interface Credentials extends GrantCredentials {
 
 export type DeveloperPermissions = ReturnType<typeof authorizationRequest>["developer"];
 
+/**
+ * Runs an operation for the developer. Only for a request the application has checked by other
+ * means, such as one from a browser it let in.
+ */
+export function asDeveloper<A, E, R>(
+  operation: (developer: DeveloperPermissions) => Effect.Effect<A, E, R>,
+) {
+  return withRequest(({ developer }) => operation(developer));
+}
+
 export function createAccess(credentials: Credentials) {
   const grants = developerOperations(credentials);
-  /**
-   * Runs an operation for the developer. Only for a request the application has checked by other
-   * means, such as one from a browser it let in.
-   */
-  const asDeveloper = <A, E, R>(operation: (developer: Developer) => Effect.Effect<A, E, R>) =>
-    withRequest(({ developer }) => operation({ ...grants, ...developer }));
 
   const authenticateDeveloper = Effect.fn(function* <A, E, R>(
     authorization: string | undefined,
     operation: (developer: Developer) => Effect.Effect<A, E, R>,
   ) {
-    if (!credentials.verifyDeveloper(authorization)) return undefined;
-    return yield* asDeveloper(operation);
+    if (!credentials.verifyDeveloper(authorization))
+      return yield* Effect.fail(new DeveloperNotAuthenticated());
+    return yield* asDeveloper((permissions) => operation({ ...grants, ...permissions }));
   });
 
   const read = Effect.fn(function* <Action extends string, A, E, R>(
@@ -54,8 +59,9 @@ export function createAccess(credentials: Credentials) {
     return yield* Effect.fromResult(result);
   });
 
-  return { asDeveloper, authenticateDeveloper, read };
+  return { authenticateDeveloper, read };
 }
 
 export type Access = ReturnType<typeof createAccess>;
+export type AsDeveloper = typeof asDeveloper;
 export type Developer = ReturnType<typeof developerOperations> & DeveloperPermissions;
