@@ -1,6 +1,6 @@
 import { claudeSessionId } from "../../integrations/claude-selection.ts";
 import { SessionRefused } from "../../core/errors.ts";
-import { atLine, parseEntry, UnreadableLine } from "../session/unreadable.ts";
+import { atLine, parseEntry, unreadable } from "../session/unreadable.ts";
 import { parseEvents } from "./events.ts";
 import { advance, finishedTurns, startConversation } from "./turn.ts";
 
@@ -20,7 +20,7 @@ export function readTranscript(jsonl: string) {
       const entry = parseEntry(text);
       const { sessionId } = entry;
       if (typeof sessionId === "string" && sessionId.toLowerCase() !== session)
-        throw new UnreadableLine("otherSession");
+        throw unreadable("otherSession");
       for (const event of parseEvents(entry, line)) advance(conversation, event);
     });
   }

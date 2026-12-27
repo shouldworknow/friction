@@ -13,7 +13,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import type { ReactNode } from "react";
 import type { Moment, Problem, RecordContent } from "../../contract.ts";
-import type { recordsQuery, reviewedRecordsQuery } from "../data.ts";
+import type { reviewedRecordsQuery } from "../import/data.ts";
+import type { recordsQuery } from "./data.ts";
 
 /** The Records behind a line of the timeline. */
 export const recordsOf = (moment: Moment) =>

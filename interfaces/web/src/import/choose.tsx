@@ -4,9 +4,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useDeferredValue, useEffect, useState } from "react";
 import type { SessionSummary } from "../../contract.ts";
 import { Again } from "../again.tsx";
-import { sessionsQuery } from "../data.ts";
 import { paths } from "../paths.ts";
 import { agents, sourceName } from "../sources/words.ts";
+import { sessionsQuery } from "./data.ts";
 
 interface Found {
   sessions?: SessionSummary[];

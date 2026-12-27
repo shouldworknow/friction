@@ -4,9 +4,9 @@ import { useRouter } from "@tanstack/react-router";
 import { Ellipsis, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { Investigation } from "../../contract.ts";
-import { deleteInvestigation, investigationQuery, investigationsQuery } from "../data.ts";
 import { useTellNext } from "../news.tsx";
 import { paths } from "../paths.ts";
+import { deleteInvestigation, investigationQuery, investigationsQuery } from "./data.ts";
 
 interface InvestigationMenuProps {
   workspace: string;

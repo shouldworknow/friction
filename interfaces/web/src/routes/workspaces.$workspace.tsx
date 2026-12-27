@@ -1,5 +1,5 @@
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
-import { workspacesQuery } from "../data.ts";
+import { workspacesQuery } from "../workspaces/data.ts";
 
 export const Route = createFileRoute("/workspaces/$workspace")({
   loader: async ({ context, params }) => {

@@ -2,7 +2,7 @@ import { Button, Heading, Stack, StandalonePage, Text, TextField } from "@fricti
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { type SubmitEvent, useState } from "react";
-import { createWorkspace, workspacesQuery } from "../data.ts";
+import { createWorkspace, workspacesQuery } from "./data.ts";
 
 /** Asks for a name before there's anywhere to keep Sources. */
 export function FirstWorkspace() {

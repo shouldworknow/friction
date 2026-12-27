@@ -5,7 +5,7 @@ import { lines, sections, text, trustedLines } from "../output.ts";
 import { customHome } from "@friction/agent-home";
 import { chooseAgent, unresolvedHome } from "../agent-home.ts";
 import { noMore, readArguments, type Usage } from "../usage.ts";
-import { claude, codex, homePrefix, type CodingAgent } from "./agents.ts";
+import { agents, homePrefix, type CodingAgent } from "./agents.ts";
 import { installSkill } from "./install-skill.ts";
 
 export const setupUsage: Usage = [
@@ -14,7 +14,6 @@ export const setupUsage: Usage = [
     "Explain how to connect Codex or Claude Code and optionally install the Investigation skill",
   ],
 ];
-const agents = { codex, claude };
 
 function parse(args: readonly string[]) {
   const { positionals, values } = parseOptions(args, {

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { sessionMinutes } from "../core/analysts.ts";
+import type { SessionEnding } from "../core/errors.ts";
 
 const execute = promisify(execFile);
 
@@ -15,11 +16,11 @@ type Analyst = { command: string; name: string; product: string };
  * `missing` means the coding agent isn't installed. `outdated` means it is too old to keep away
  * from other files. `timedOut` means it reached the time a session gets. `stopped` means something
  * else ended it first: the Analysis was no longer wanted, or the process was killed from outside,
- * as the system does when memory runs out.
+ * as the system does when memory runs out. Any other reason says how it ended by itself.
  */
 export class SessionFailure extends Error {
-  readonly reason: "missing" | "outdated" | "timedOut" | "stopped" | "failed";
-  constructor(message: string, reason: SessionFailure["reason"] = "failed") {
+  readonly reason: "missing" | "outdated" | "timedOut" | "stopped" | SessionEnding;
+  constructor(message: string, reason: SessionFailure["reason"]) {
     super(message);
     this.reason = reason;
   }
@@ -46,25 +47,38 @@ export function sessionHome({ signIn }: SessionControl, own: string | undefined)
 // A launcher can pass a request to stop on to the program it started, but it can't pass on a kill.
 const graceMs = 5000;
 
-function stopWith(signal: AbortSignal, child: ChildProcess) {
-  const stop = () => {
-    child.kill("SIGTERM");
-    const kill = setTimeout(() => child.kill("SIGKILL"), graceMs);
-    child.once("exit", () => clearTimeout(kill));
-  };
-  signal.addEventListener("abort", stop, { once: true });
-  child.once("exit", () => signal.removeEventListener("abort", stop));
-  if (signal.aborted) stop();
-}
+/**
+ * Stops a session that takes too long or is no longer wanted. `failure` says which came first.
+ * It stays empty when something else ends the process, so a kill from outside is told apart.
+ */
+function limitSession({ name }: Analyst, child: ChildProcess, signal: AbortSignal | undefined) {
+  let failure: SessionFailure | undefined;
+  let kill: NodeJS.Timeout | undefined;
 
-// Only this timer ends a session for taking too long, so a kill from anywhere else is told apart.
-function limitTime(child: ChildProcess) {
-  const timer = setTimeout(() => {
-    limit.reached = true;
-    child.kill("SIGKILL");
-  }, sessionMinutes * 60_000);
-  const limit = { reached: false, [Symbol.dispose]: () => clearTimeout(timer) };
-  return limit;
+  const stop = (reason: SessionFailure) => {
+    if (failure) return;
+    failure = reason;
+    child.kill("SIGTERM");
+    kill = setTimeout(() => child.kill("SIGKILL"), graceMs);
+  };
+  const timeOut = () => stop(new SessionFailure(`${name} analysis failed (timed out)`, "timedOut"));
+  const interrupt = () =>
+    stop(new SessionFailure(`${name} analysis failed (interrupted)`, "stopped"));
+
+  const limit = setTimeout(timeOut, sessionMinutes * 60_000);
+  signal?.addEventListener("abort", interrupt, { once: true });
+  if (signal?.aborted) interrupt();
+
+  return {
+    get failure() {
+      return failure;
+    },
+    [Symbol.dispose]() {
+      clearTimeout(limit);
+      clearTimeout(kill);
+      signal?.removeEventListener("abort", interrupt);
+    },
+  };
 }
 
 // execFile embeds stderr in the message, which can include Record contents.
@@ -73,12 +87,12 @@ function processFailure({ name, product }: Analyst, error: unknown) {
   if (code === "ENOENT")
     return new SessionFailure(`Install ${product} to generate an analysis.`, "missing");
   if (code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") {
-    return new SessionFailure(`${name} analysis exceeded the output limit.`);
+    return new SessionFailure(`${name} analysis exceeded the output limit.`, "outputLimit");
   }
 
   // A process that a signal ended has no exit code, even if it had already refused the prompt.
   const ended = typeof code === "number" || typeof code === "string";
-  if (ended) return new SessionFailure(`${name} analysis failed (exit ${code})`);
+  if (ended) return new SessionFailure(`${name} analysis failed (exit ${code})`, { exit: code });
   const signal = error instanceof Error && "signal" in error ? String(error.signal) : "a signal";
   return new SessionFailure(`${name} analysis failed (ended by ${signal})`, "stopped");
 }
@@ -136,9 +150,8 @@ export async function runAnalystProcess(
     maxBuffer: 16 * 1024 * 1024,
   });
   if (onStart) command.child.once("spawn", onStart);
-  using limit = limitTime(command.child);
   // The session ends once the process has, so its files outlive whatever still reads them.
-  if (signal) stopWith(signal, command.child);
+  using limits = limitSession(analyst, command.child, signal);
 
   command.child.stdin?.on("error", () => command.child.kill()).end(prompt);
 
@@ -147,10 +160,7 @@ export async function runAnalystProcess(
     ({ stdout }) => stdout,
     (error: unknown) => processFailure(analyst, error),
   );
-  if (limit.reached)
-    throw new SessionFailure(`${analyst.name} analysis failed (timed out)`, "timedOut");
-  if (signal?.aborted)
-    throw new SessionFailure(`${analyst.name} analysis failed (interrupted)`, "stopped");
+  if (limits.failure) throw limits.failure;
   if (outcome instanceof SessionFailure) throw outcome;
   return outcome;
 }

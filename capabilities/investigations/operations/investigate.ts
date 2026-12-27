@@ -1,8 +1,8 @@
 import { requireDeveloper, type DeveloperAuthorization } from "@friction/access";
-import { PermissionRefused } from "@friction/access/core";
 import { analyzeSessions, sessionsToAnalyze } from "@friction/analysis";
 import type { SourceId } from "@friction/sources/core";
 import { Effect } from "effect";
+import { oneWorkspace } from "./one-workspace.ts";
 import { nextId, type Prepared, run, start } from "./run.ts";
 
 export type Permissions = {
@@ -21,9 +21,10 @@ export const authorizedWorkspace = Effect.fn(function* ({
   investigate: starting,
   read,
 }: Permissions) {
-  const workspaceId = yield* requireDeveloper(starting, "investigations.start");
-  if ((yield* requireDeveloper(read, "sources.read")) === workspaceId) return workspaceId;
-  return yield* Effect.fail(new PermissionRefused());
+  return yield* oneWorkspace(
+    yield* requireDeveloper(starting, "investigations.start"),
+    yield* requireDeveloper(read, "sources.read"),
+  );
 });
 
 /** Reads what the analyst gets, before anything is sent or saved. */
@@ -46,8 +47,8 @@ const prepare = Effect.fn(function* (
       })),
       comparison: null,
     },
-    ask: (onSession) =>
-      Effect.map(analyzeSessions(sessions, { ...request, question, onSession }), (findings) => ({
+    ask: (onPhase) =>
+      Effect.map(analyzeSessions(sessions, { ...request, question, onPhase }), (findings) => ({
         findings,
         result: null,
       })),

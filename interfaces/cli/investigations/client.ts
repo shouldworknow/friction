@@ -6,20 +6,13 @@ import {
 } from "@friction/investigations/core";
 import { Effect, Match, Schema } from "effect";
 import { cliCommand, shellQuote, type CliSettings } from "../commands.ts";
-import { developerRequest, readResponse } from "../developer-client.ts";
+import { developerClient } from "../developer-client.ts";
 import { counted, indent, inline, lines, sections, text } from "../output.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
 import { chooseAction, noMore, readArguments, required, UsageError, type Usage } from "../usage.ts";
+import type { WorkspaceSelection } from "../workspaces/contract.ts";
 import { workspaceArgs, workspaceFailures, workspaceSelection } from "../workspaces/client.ts";
-import {
-  Deleted,
-  InvestigationsFailure,
-  investigationsPath,
-  type InvestigationMissing,
-  type InvestigationsRequest,
-  Listed,
-  Shown,
-} from "./contract.ts";
+import { type InvestigationMissing, investigationsContract, type Listed } from "./contract.ts";
 import { displayFindings } from "./findings.ts";
 
 export const investigationsUsage: Usage = [
@@ -61,20 +54,16 @@ const missing = (settings: CliSettings, workspace: string) =>
     listing(settings, workspace),
   ]);
 
-function request(settings: CliSettings, body: InvestigationsRequest, unavailable?: string) {
-  return developerRequest(settings, investigationsPath, body, {
-    unavailable,
-    failure: InvestigationsFailure,
-    explain: Match.valueTags({
-      ...workspaceFailures(settings),
-      InvestigationMissing: ({ workspace }: InvestigationMissing) => missing(settings, workspace),
-      InvestigationUnderWay: () =>
-        "This Investigation is still under way. Wait for it, or stop it in the browser.",
-      UnreadableInvestigation: () =>
-        "This version of Friction can't read this Investigation's Findings. Update Friction, or delete the Investigation.",
-    }),
-  });
-}
+const request = developerClient(investigationsContract, (settings) =>
+  Match.valueTags({
+    ...workspaceFailures(settings),
+    InvestigationMissing: ({ workspace }: InvestigationMissing) => missing(settings, workspace),
+    InvestigationUnderWay: () =>
+      "This Investigation is still under way. Wait for it, or stop it in the browser.",
+    UnreadableInvestigation: () =>
+      "This version of Friction can't read this Investigation's Findings. Update Friction, or delete the Investigation.",
+  }),
+);
 
 const ended = {
   timedOut: "ran out of time",
@@ -140,12 +129,11 @@ function summarized({ sources, findings, comparison, ...rest }: Investigation) {
 
 const remove = Effect.fn(function* (
   settings: CliSettings,
-  selection: InvestigationsRequest["selection"],
+  selection: WorkspaceSelection,
   id: InvestigationId,
   ask: Ask | undefined,
 ) {
-  const listed = yield* request(settings, { action: "list", selection });
-  const { workspace, investigations } = yield* readResponse(Listed, listed);
+  const { workspace, investigations } = yield* request(settings, { action: "list", selection });
   const investigation = investigations.find((one) => one.id === id);
   if (!investigation) return yield* Effect.fail(missing(settings, workspace));
   if (!ask)
@@ -162,8 +150,7 @@ const remove = Effect.fn(function* (
     text`The Investigation may have been deleted. Check the Workspace before retrying.`,
     listing(settings, workspace),
   ]);
-  const response = yield* request(settings, { action: "delete", selection, id }, unavailable);
-  yield* Schema.decodeUnknownEffect(Deleted)(response).pipe(Effect.mapError(() => unavailable));
+  yield* request(settings, { action: "delete", selection, id }, { unavailable });
   return text`Deleted ${id} from Workspace ${workspace}.`;
 });
 
@@ -175,10 +162,9 @@ export const investigationsCommand = Effect.fn(function* (
 ) {
   const command = yield* readArguments(investigationsUsage, () => parse(args));
   const selection = yield* workspaceSelection(cwd, command.name);
-  if (command.action === "list") {
-    const result = yield* request(settings, { action: "list", selection });
-    return list(yield* readResponse(Listed, result));
-  }
+  if (command.action === "list")
+    return list(yield* request(settings, { action: "list", selection }));
+
   const { action, id } = command;
   if (action === "delete")
     return yield* remove(
@@ -187,7 +173,6 @@ export const investigationsCommand = Effect.fn(function* (
       id,
       ask ?? (interactiveTerminal() ? terminal : undefined),
     );
-  const result = yield* request(settings, { action, selection, id });
-  const shown = yield* readResponse(Shown, result);
+  const shown = yield* request(settings, { action, selection, id });
   return sections([describe(summarized(shown.investigation)), displayFindings(settings, shown)]);
 });

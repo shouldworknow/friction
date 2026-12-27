@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { sourcesQuery } from "../data.ts";
+import { sourcesQuery } from "../sources/data.ts";
 import { Sources } from "../sources/list.tsx";
 
 export const Route = createFileRoute("/workspaces/$workspace/sources")({

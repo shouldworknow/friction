@@ -1,7 +1,7 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import type { Investigation as Details } from "../../contract.ts";
-import { investigationQuery } from "../data.ts";
+import { investigationQuery } from "../investigations/data.ts";
 import { citingInTab } from "../investigations/comparing.ts";
 import { openedEvidence, type Opening, openingFrom } from "../investigations/evidence.ts";
 import { Investigation } from "../investigations/investigation.tsx";

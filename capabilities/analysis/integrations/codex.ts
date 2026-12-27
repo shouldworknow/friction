@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
-import { oldestCodex } from "../core/analysts.ts";
+import { analystProducts, oldestCodex } from "../core/analysts.ts";
 import {
   privateDirectory,
   runAnalystProcess,
@@ -34,7 +34,7 @@ const args = [
   "-",
 ];
 
-const codex = { command: "codex", name: "Codex", product: "Codex CLI" };
+const codex = { command: "codex", name: "Codex", product: analystProducts.codex };
 
 const profile = "friction_analyst";
 
@@ -97,7 +97,7 @@ function readOutput(stdout: string, cwd: string) {
     return { events, candidate };
   } catch {
     // Parsing errors can include model output or private diagnostic text.
-    throw new SessionFailure("Codex analysis failed (invalid output)");
+    throw new SessionFailure("Codex analysis failed (invalid output)", "invalidOutput");
   }
 }
 

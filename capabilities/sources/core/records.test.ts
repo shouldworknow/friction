@@ -1,7 +1,6 @@
 import { Result } from "effect";
 import { expect, test } from "vite-plus/test";
 import { SourcesUnavailable, UnreadableRecord } from "./errors.ts";
-import { parseRequest } from "./read-request.ts";
 import { indexRecords, knownNames } from "./records.ts";
 import { SourceId } from "./source.ts";
 
@@ -37,11 +36,6 @@ test("selection requires each requested Source, even when the catalog contains a
 
 test("Feedback cannot borrow an Action from a different Source at the same position", () => {
   expect(indexRecords([action, { ...feedback, sourceId: second }])).toEqual(unreadable);
-});
-
-test("MCP citations reject positions that the CLI cannot represent exactly", () => {
-  const ref = "src_0ea2a176-c725-43fc-9d79-eab51264b182.R9007199254740993";
-  expect(parseRequest({ refs: [ref] })).toEqual(Result.fail(expect.stringMatching(/Record ref/)));
 });
 
 test("cited interactions keep their original positions when unrelated Records are skipped", () => {

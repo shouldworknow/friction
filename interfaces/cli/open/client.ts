@@ -1,23 +1,19 @@
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { parseOptions, type CliSettings } from "../commands.ts";
-import { developerRequest, readResponse } from "../developer-client.ts";
+import { developerClient } from "../developer-client.ts";
 import { lines, text } from "../output.ts";
 import { noMore, readArguments, type Usage } from "../usage.ts";
-import { openPath, OpenResponse } from "./contract.ts";
+import { openContract } from "./contract.ts";
 
 export const openUsage: Usage = [["open", "Open Friction in your browser"]];
+
+const request = developerClient(openContract, () => (failure) => failure);
 
 export const openCommand = Effect.fn(function* (settings: CliSettings, args: readonly string[]) {
   yield* readArguments(openUsage, () =>
     noMore("open", parseOptions(args, {}).positionals.slice(1)),
   );
-  const response = yield* developerRequest(
-    settings,
-    openPath,
-    { action: "open" },
-    { failure: Schema.Never, explain: (failure) => failure },
-  );
-  const { name, ticket } = yield* readResponse(OpenResponse, response);
+  const { name, ticket } = yield* request(settings, { action: "open" });
   const link = `http://${name}:${settings.port}/open?ticket=${ticket}`;
   yield* settings.openInBrowser(link);
   return lines([

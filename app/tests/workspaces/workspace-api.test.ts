@@ -13,6 +13,7 @@ async function openApi() {
   const opened = setup.move();
   return {
     url: `http://127.0.0.1:${port}/api/workspaces`,
+    sourcesUrl: `http://127.0.0.1:${port}/api/sources`,
     authorization: developerHeader(local.dataRoot, port, false),
     listWorkspaces: () =>
       Effect.runPromise(executeCli(local.dataRoot, ["workspace", "list"], local.root, port)),
@@ -76,4 +77,17 @@ test.for([
 
   expect(await send({ authorization: api.authorization, ...headers }, body)).toBe(status);
   expect(await api.listWorkspaces()).toContain("No Workspaces");
+});
+
+test("a request with an unknown field inside another is refused before anything is looked up", async () => {
+  const selection = { type: "name", name: "Unknown", other: 1 };
+
+  const response = await fetch(api.sourcesUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json", authorization: api.authorization },
+    body: JSON.stringify({ action: "list", selection }),
+  });
+
+  expect(response.status).toBe(400);
+  expect(await response.text()).toContain("Could not read the request");
 });

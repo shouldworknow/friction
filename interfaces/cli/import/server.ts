@@ -1,28 +1,25 @@
-import type { Developer } from "@friction/access";
 import type { openSessionImports } from "@friction/ingestion";
-import type { Effect } from "effect";
-import type { ImportRequest } from "./contract.ts";
+import { Effect } from "effect";
+import { route } from "../routes.ts";
+import { importContract } from "./contract.ts";
 
 export type Imports = Effect.Success<ReturnType<typeof openSessionImports>>;
 
-export const manageImports =
-  (imports: Imports) => (request: typeof ImportRequest.Type, developer: Developer) => {
+export const importRoute = ({ preview, sessions, reviews }: Imports) =>
+  route(importContract, (developer) => {
+    const resolution = developer.installation("workspaces.resolve");
     const authorize = (id: string) => developer.authorize("ingestion.importSession", id);
-    if (request.action === "preview")
-      return imports.preview(
-        developer.installation("workspaces.resolve"),
-        authorize,
-        request.selection,
-        request.type,
-        request.transcript,
-      );
-    if (request.action === "sessions")
-      return imports.sessions(
-        developer.installation("workspaces.resolve"),
-        authorize,
-        request.selection,
-        request.type,
-        request,
-      );
-    return imports.review(authorize, request);
-  };
+
+    return {
+      preview: ({ selection, type, transcript }) =>
+        preview(resolution, authorize, selection, type, transcript),
+      sessions: ({ selection, type, agentHome, directory }) =>
+        sessions(resolution, authorize, selection, type, { agentHome, directory }),
+      inspect: ({ previewId, offset }) => reviews.inspect(authorize, previewId, offset),
+      continue: ({ previewId }) =>
+        Effect.as(reviews.keepOpen(authorize, previewId), { active: true }),
+      confirm: ({ previewId }) => reviews.confirm(authorize, previewId),
+      cancel: ({ previewId }) =>
+        Effect.as(reviews.cancel(authorize, previewId), { cancelled: true }),
+    };
+  });

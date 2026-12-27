@@ -1,15 +1,16 @@
 import { type DeveloperAuthorization, readingWorkspace, requireDeveloper } from "@friction/access";
-import { type AuthorizedWorkspaceId, PermissionRefused } from "@friction/access/core";
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { compareSessions, sessionsToAnalyze } from "@friction/analysis";
 import { NothingToAnalyze } from "@friction/analysis/core";
-import { sourceCatalog } from "@friction/sources";
 import type { SourceId } from "@friction/sources/core";
 import { Effect } from "effect";
 import { BaselineRemoved, FindingMissing } from "../core/errors.ts";
 import type { FindingRef } from "../core/investigation.ts";
 import { authorizedWorkspace, type Permissions } from "./investigate.ts";
 import { load } from "./load.ts";
+import { oneWorkspace } from "./one-workspace.ts";
 import { nextId, type Prepared, start } from "./run.ts";
+import { listRemovedSources } from "./source-removal.ts";
 import { noteUnderWay } from "./under-way.ts";
 
 type Request = Omit<Parameters<typeof compareSessions>[1], "finding"> & {
@@ -35,15 +36,16 @@ const prepare = Effect.fn(function* (
   permissions: Permissions & { readonly list: DeveloperAuthorization<"sources.list"> },
   { finding: ref, after: chosen, change, ...request }: Request,
 ) {
-  const workspaceId = yield* authorizedWorkspace(permissions);
-  if ((yield* requireDeveloper(permissions.list, "sources.list")) !== workspaceId)
-    return yield* Effect.fail(new PermissionRefused());
+  const workspaceId = yield* oneWorkspace(
+    yield* authorizedWorkspace(permissions),
+    yield* requireDeveloper(permissions.list, "sources.list"),
+  );
   const { examined, finding } = yield* checkedFinding(workspaceId, ref);
-  const present = new Set((yield* sourceCatalog(permissions.list)).map(({ id }) => id));
+  const removed = yield* listRemovedSources(permissions.list, { sources: examined });
   // A session that went on can hold Records from after the Change. The Baseline ends where the
   // Investigation did.
   const baseline = new Map(
-    examined.filter(({ id }) => present.has(id)).map(({ id, records }) => [id, records]),
+    examined.filter(({ id }) => !removed.includes(id)).map(({ id, records }) => [id, records]),
   );
   if (baseline.size === 0) return yield* Effect.fail(new BaselineRemoved());
 
@@ -67,12 +69,12 @@ const prepare = Effect.fn(function* (
       comparison: {
         change,
         finding: ref,
-        baselineRemoved: examined.length - baseline.size,
+        baselineRemoved: removed.length,
       },
     },
-    ask: (onSession) =>
+    ask: (onPhase) =>
       Effect.map(
-        compareSessions({ before, after }, { ...request, change, finding, onSession }),
+        compareSessions({ before, after }, { ...request, change, finding, onPhase }),
         (result) => ({ findings: [], result }),
       ),
   } satisfies Prepared;

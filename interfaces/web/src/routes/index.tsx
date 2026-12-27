@@ -1,5 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
-import { workspacesQuery } from "../data.ts";
+import { workspacesQuery } from "../workspaces/data.ts";
 import { FirstWorkspace } from "../workspaces/first.tsx";
 
 export const Route = createFileRoute("/")({

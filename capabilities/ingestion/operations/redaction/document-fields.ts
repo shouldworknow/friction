@@ -1,4 +1,5 @@
 import type { Node } from "jsonc-parser";
+import { unsavedContent } from "../../core/content.ts";
 import { classify, type Detection } from "../../core/redaction/engine.ts";
 import {
   childField,
@@ -19,7 +20,7 @@ export async function inspectFields(json: string, root: Node, scan: Scan, contex
   const stack = [{ node: root, parent: context, hidden: false }];
   for (let entry = stack.pop(); entry; entry = stack.pop()) {
     const { node, parent } = entry;
-    const hidden = entry.hidden || isMedia(node);
+    const hidden = entry.hidden || isUnsaved(node);
     const field = fieldFor(node, parent);
     if (node.type === "number")
       found.push(hidden ? [omission(json)] : numberDetections(json, node, scan, field));
@@ -61,31 +62,25 @@ function childContext({ type, children }: Node, index: number, field: FieldConte
 }
 
 function fieldFor(node: Node, parent: FieldContext) {
-  if (node.parent?.type !== "property") return parent;
-  if (node.parent.children?.[0] === node) return rootField;
-  return childField(parent, ...labelsOf(node));
+  const member = memberOf(node);
+  if (member) return childField(parent, ...member.labels);
+  const isName = node.parent?.type === "property";
+  return isName ? rootField : parent;
 }
 
-function isMedia(node: Node) {
-  const labels = labelsOf(node);
-  const media = /^(blob|binary|base64|image_url|input_audio)$/i;
-  if (labels.some((label) => label === "_meta" || media.test(label))) return true;
-  if (!labels.includes("data")) return false;
-  const siblings = node.parent?.parent?.children ?? [];
-  return siblings.some(
-    ({ children }) =>
-      children?.[0]?.value === "type" && /^(image|audio|video)$/i.test(String(children[1]?.value)),
-  );
+function isUnsaved(node: Node) {
+  const member = memberOf(node);
+  return !!member?.labels.some((label) => unsavedContent(label, member.siblings));
 }
 
-function labelsOf(node: Node) {
+/** What describes a value that belongs to an object: its labels and the members beside it. */
+function memberOf(node: Node) {
   const property = node.parent;
-  if (property?.type !== "property" || property.children?.[1] !== node) return [];
-  const siblings = property.parent?.children ?? [];
-  return memberLabels(
-    memberName(property),
-    siblings.map((sibling) => [memberName(sibling), sibling.children?.[1]?.value]),
+  if (property?.type !== "property" || property.children?.[1] !== node) return undefined;
+  const siblings = (property.parent?.children ?? []).map(
+    (sibling) => [memberName(sibling), sibling.children?.[1]?.value] as const,
   );
+  return { labels: memberLabels(memberName(property), siblings), siblings };
 }
 
 const memberName = (property: Node) => String(property.children?.[0]?.value);

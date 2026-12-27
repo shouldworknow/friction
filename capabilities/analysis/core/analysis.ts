@@ -1,19 +1,23 @@
 import * as Schema from "effect/Schema";
+import {
+  analysisRequest,
+  examining,
+  length,
+  noQuota,
+  onlyJson,
+  ranking,
+  runs,
+  type AnalysisRequest,
+} from "./request.ts";
 
 export type AnalysisInput<Analysis = AnalysisResult> = {
   readonly brief: string;
   readonly goal: string;
   readonly recordGuide: string;
-  /** What the Records are grouped into. Runs, unless they came another way. */
-  readonly unit?: { readonly one: string; readonly every: string };
   readonly records: Schema.JsonObject;
   /** What else the analyst reads, by file name. Data like the Records, but never Evidence. */
   readonly context?: Readonly<Record<string, Schema.Json>>;
-  readonly request: {
-    readonly kind: "discover-findings" | "assess-change" | "explain-findings" | "compare-sessions";
-    readonly schema: object;
-    readonly validate: (value: unknown) => Analysis;
-  };
+  readonly request: AnalysisRequest<Analysis>;
 };
 
 export const nonBlankText = Schema.String.check(Schema.isPattern(/\S/));
@@ -39,10 +43,6 @@ type ChangeAssessment = typeof ChangeAssessment.Type;
 export type AnalysisResult = typeof Analysis.Type | ChangeAssessment;
 export type Finding = typeof Finding.Type;
 export type Claim = typeof Claim.Type;
-
-const strict = { onExcessProperty: "error" } as const;
-const decodeAnalysis = Schema.decodeUnknownSync(Analysis, strict);
-const decodeAssessment = Schema.decodeUnknownSync(ChangeAssessment, strict);
 
 // Analyses are saved exactly as the model returned them, so they carry no tag.
 export function assessesChange(analysis: AnalysisResult): analysis is ChangeAssessment {
@@ -71,11 +71,38 @@ export function checkCitations(claims: readonly Claim[], records: Schema.JsonObj
   }
 }
 
-export function validateAnalysis(value: unknown, records: Schema.JsonObject) {
-  const analysis = decodeAnalysis(value);
-  checkCitations(claimsIn(analysis), records);
-  return analysis;
+/** How to study Runs, whether or not a Change came between them. */
+const studyingRuns = {
+  unit: runs,
+  approach: examining(runs),
+  check: { additions: "Do not add Findings or Claims." },
+};
+const presenting = `${ranking} Explain significance within the Claims. ${length} ${noQuota}`;
+
+const analysisForm: typeof Analysis.Type = {
+  findings: [{ title: "...", claims: [{ statement: "...", evidence: ["..."] }] }],
+};
+
+const discovering = {
+  ...studyingRuns,
+  answer: `Return only JSON in the form ${JSON.stringify(analysisForm)}. ${presenting}`,
+};
+
+export function findingsRequest<T extends Schema.JsonObject>(records: T) {
+  const request = analysisRequest(Analysis, discovering, (analysis) =>
+    checkCitations(claimsIn(analysis), records),
+  );
+  return { records, request };
 }
+
+export function validateAnalysis(value: unknown, records: Schema.JsonObject) {
+  return findingsRequest(records).request.validate(value);
+}
+
+const assessing = {
+  ...studyingRuns,
+  answer: `Separate the assessment into one or more specific comparative Claims. Cite both Investigations for each assessment Claim and each comparative Claim in the Findings. Return a cited recommendation when warranted, otherwise null. ${onlyJson} ${presenting}`,
+};
 
 function cites(claim: Claim, recordIds: ReadonlySet<string>) {
   return claim.evidence.some((id) => recordIds.has(id));
@@ -90,8 +117,7 @@ export function changeAssessmentRequest(baseline: Schema.JsonObject, after: Sche
 
   const records = Object.fromEntries([...Object.entries(baseline), ...Object.entries(after)]);
 
-  function validate(value: unknown) {
-    const analysis = decodeAssessment(value);
+  const request = analysisRequest(ChangeAssessment, assessing, (analysis) => {
     checkCitations(claimsIn(analysis), records);
 
     for (const [index, claim] of analysis.assessment.entries()) {
@@ -99,27 +125,7 @@ export function changeAssessmentRequest(baseline: Schema.JsonObject, after: Sche
         throw new Error(`Assessment Claim ${index + 1} must cite both Investigations.`);
       }
     }
+  });
 
-    return analysis;
-  }
-
-  return {
-    records,
-    request: {
-      kind: "assess-change",
-      schema: Schema.toJsonSchemaDocument(ChangeAssessment, strict).schema,
-      validate,
-    },
-  } as const;
-}
-
-export function findingsRequest<T extends Schema.JsonObject>(records: T) {
-  return {
-    records,
-    request: {
-      kind: "discover-findings",
-      schema: Schema.toJsonSchemaDocument(Analysis, strict).schema,
-      validate: (value: unknown) => validateAnalysis(value, records),
-    },
-  } as const;
+  return { records, request };
 }

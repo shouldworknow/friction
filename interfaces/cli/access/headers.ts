@@ -1,10 +1,9 @@
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { parseOptions, type CliSettings } from "../commands.ts";
 import { text } from "../output.ts";
 import { workspaceSelection } from "../workspaces/client.ts";
 import { chooseAction, noMore, readArguments, type Usage } from "../usage.ts";
 import { clientName, requestAccess } from "./client.ts";
-import { Headers } from "./contract.ts";
 
 export const headersUsage: Usage = [
   [
@@ -30,8 +29,7 @@ const requestHeaders = Effect.fn(function* (
   { client, name }: ReturnType<typeof parse>,
 ) {
   const selection = yield* workspaceSelection(cwd, name);
-  const response = yield* requestAccess(settings, { action: "headers", client, selection });
-  const { headers } = yield* Schema.decodeUnknownEffect(Headers)(response);
+  const { headers } = yield* requestAccess(settings, { action: "headers", client, selection });
   return text`${JSON.stringify(headers)}`;
 });
 
