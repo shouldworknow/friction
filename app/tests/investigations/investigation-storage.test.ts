@@ -5,10 +5,12 @@ import {
   deleteInvestigation,
   hostInvestigations,
   investigate,
+  listFindingsCiting,
   listInvestigations,
   readInvestigation,
 } from "@friction/investigations";
 import { InvestigationId } from "@friction/investigations/core";
+import { SourceId } from "@friction/sources/core";
 import { Effect, Exit } from "effect";
 import { SqlClient } from "effect/sql";
 import { beforeAll, expect, test } from "vite-plus/test";
@@ -48,6 +50,37 @@ test("an Investigation that a stopped server left is interrupted, and can be del
   const removal = developer.authorize("investigations.delete", workspace.id);
   expect(await database.run(deleteInvestigation(removal, id))).toBe(true);
   expect(await database.run(deleteInvestigation(removal, id))).toBe(false);
+});
+
+test("a Finding counts as citing a Source even if this version can't read it", async () => {
+  const { workspace, id } = await leftByAStoppedServer();
+  const source = SourceId.make(`src_${randomUUID()}`);
+  const evidence = [`${source}.R1`];
+  // PostgreSQL keeps an escaped NUL in JSON, but can't read it as text.
+  const findings = [
+    { title: "Null \u0000", evidence },
+    { other: evidence },
+    { title: "Elsewhere" },
+  ];
+  const kept = Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    for (const [index, finding] of findings.entries())
+      yield* sql`insert into investigation_findings (investigation_id, position, finding)
+        values (${id}, ${index + 1}, ${JSON.stringify(finding)}::json)`;
+  });
+  await database.run(inWorkspace(withoutPermission(workspace.id), kept));
+  const reading = developer.authorize("investigations.read", workspace.id);
+
+  expect(await database.run(listFindingsCiting(reading, source))).toEqual([
+    {
+      id,
+      findings: 3,
+      citing: ["Null \u0000", "A Finding that this version of Friction can't read"],
+    },
+  ]);
+  const other = await database.createWorkspace();
+  const elsewhere = developer.authorize("investigations.read", other.id);
+  expect(await database.run(listFindingsCiting(elsewhere, source))).toEqual([]);
 });
 
 test("permission to read an Investigation doesn't allow deleting it", async () => {

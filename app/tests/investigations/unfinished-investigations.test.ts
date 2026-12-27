@@ -3,6 +3,7 @@ import { inspect } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { completed, installCodex } from "@friction/analysis/testing";
+import { execute } from "@friction/cli";
 import { prepareScanner } from "@friction/ingestion/testing";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -117,6 +118,24 @@ test("an Analysis that found nothing says so, even if it couldn't be saved", asy
   expect(await installation.analyze(server, false)).toMatch(
     /found nothing worth bringing to your attention\.\n\nFriction couldn't save this Investigation\.$/,
   );
+}, 40_000);
+
+test("a Source goes even if an Investigation can't be deleted with it, and says which stayed", async () => {
+  using installation = await openInstallation();
+  await installation.changeAsOwner("revoke delete on investigations from friction_app");
+  await using server = await installation.serve();
+  await installation.analyze(server);
+  const id = idIn(await server.run("investigations", "list", ...inHarbor));
+
+  const removal = ["sources", "remove", installation.source, ...inHarbor];
+  const removed = await Effect.runPromise(
+    execute(server.settings, tmpdir(), removal, () => Effect.succeed("remove all")),
+  );
+
+  expect(removed).toMatch(/^Removed src_\S+ and 2 Records from Workspace Harbor\.\n/);
+  expect(removed).toContain("1 Investigation with Findings about it wasn't deleted.");
+  expect(removed).toMatch(new RegExp(` investigations delete ${id} --workspace='Harbor'$`));
+  expect(await server.run("sources", "list", ...inHarbor)).not.toContain(installation.source);
 }, 40_000);
 
 test("an Investigation that this version can't read can still be listed and deleted", async () => {

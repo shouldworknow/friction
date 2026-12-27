@@ -1,10 +1,10 @@
-import { mkdtempDisposableSync } from "node:fs";
+import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { completed, installCodex } from "@friction/analysis/testing";
 import { prepareScanner } from "@friction/ingestion/testing";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
-import { transcript } from "../../testing/imports.ts";
+import { anotherTranscript, transcript } from "../../testing/imports.ts";
 import { analysisUnderWay } from "../../testing/analyses.ts";
 import { openCli } from "../../testing/source-commands.ts";
 
@@ -141,17 +141,6 @@ test("a question of several lines takes one in the list", async () => {
   expect(await cli("investigations", "list")).toContain("\n  How do they plan? And when?\n");
 });
 
-test("Findings outlive a Source they cite", async () => {
-  const { cli, answering: answer, source } = await projectWithSession();
-  const id = await saved(cli, [planned(source)]);
-
-  await answer(() => "remove", "sources", "remove", source);
-
-  const shown = await cli("investigations", "show", id);
-  expect(shown).toContain(`   It answered without a call.\n     ${source}.R2\n`);
-  expect(shown).toContain("· 1 Source · 2 Records\n");
-});
-
 test("delete asks first, then deletes the Investigation and keeps its Sources", async () => {
   const { cli, answering: answer, workspace, source } = await projectWithSession();
   const id = await saved(cli, [planned(source)]);
@@ -231,4 +220,134 @@ test("an Investigation under way can't be deleted until nobody waits for it any 
   );
   await answer(() => "delete", "investigations", "delete", id);
   expect(await cli("investigations", "list")).toContain("No Investigations");
+});
+
+/** What a person is asked before removing a Source, and how the command ended after this answer. */
+async function removing(
+  { answering: answer }: Awaited<ReturnType<typeof projectWithSession>>,
+  source: string,
+  reply: string,
+  meanwhile = async () => {},
+) {
+  let asked = "";
+  const output = await answer(
+    async (prompt) => {
+      asked = prompt;
+      await meanwhile();
+      return reply;
+    },
+    "sources",
+    "remove",
+    source,
+  );
+  return { asked, output };
+}
+
+test("removing a Source names the Findings that cite it, and keeps them marked", async () => {
+  const project = await projectWithSession();
+  const { cli, source } = project;
+  const id = await saved(cli, [planned(source)]);
+
+  const { asked, output } = await removing(project, source, "remove");
+
+  expect(asked).toContain(
+    `\n1 saved Finding would stay, but nobody could check what it says about this Source:\n  The agent planned at once · ${id}\n`,
+  );
+  expect(asked).toContain("Type remove all to also delete 1 Investigation with 1 Finding.");
+  expect(output).toMatch(/^Removed src_.* and 2 Records from Workspace [^,]*$/);
+  const shown = await cli("investigations", "show", id);
+  expect(shown).toContain(`   It answered without a call.\n     ${source}.R2 (Source removed)\n`);
+  expect(shown).toContain("· 1 Source · 2 Records\n");
+});
+
+test("removing a Source can delete the Investigations whose Findings cite it", async () => {
+  const project = await projectWithSession();
+  const { cli, source } = project;
+  const other = await project.importSession(anotherTranscript("Plan it again"));
+  await saved(cli, [planned(source), planned(other)]);
+  await saved(cli, [planned(source)]);
+  const kept = await saved(cli, [planned(other)]);
+
+  const { asked, output } = await removing(project, source, "remove all");
+
+  expect(asked).toContain("2 saved Findings would stay, but nobody could check what they say");
+  expect(asked).toContain(
+    "also delete 2 Investigations with 3 Findings, 1 of which doesn't cite it.",
+  );
+  expect(output).toMatch(/, and deleted 2 Investigations\.$/);
+  const listed = await cli("investigations", "list");
+  expect(listed.match(/inv_[\w-]+/g)).toEqual([kept]);
+});
+
+test("a long list of Findings that cite a Source is cut short", async () => {
+  const project = await projectWithSession();
+  await saved(
+    project.cli,
+    Array.from({ length: 12 }, () => planned(project.source)),
+  );
+
+  const { asked, output } = await removing(project, project.source, "");
+
+  expect(asked.match(/The agent planned at once/g)).toHaveLength(10);
+  expect(asked).toContain("  and 2 more\n");
+  expect(output).toBe("Cancelled. The Source was kept.");
+});
+
+test("removing a Source says which Findings about it came too late to be named", async () => {
+  const project = await projectWithSession();
+  const { cli, source, workspace } = project;
+  await saved(cli, [planned(source)]);
+  const late: string[] = [];
+
+  const { output } = await removing(project, source, "remove all", async () => {
+    late.push(await saved(cli, [planned(source)]));
+  });
+
+  expect(output).toMatch(
+    /, and deleted 1 Investigation\.\n1 Investigation with Findings about it wasn't deleted\. To delete one, run\n/,
+  );
+  expect(output).toContain(`investigations delete ${late.join()} --workspace='${workspace}'`);
+});
+
+test("a Source can be removed while an analyst works on it", async () => {
+  const project = await projectWithSession();
+  const { cli, source } = project;
+  using dir = mkdtempDisposableSync(join(tmpdir(), "investigations-cli-"));
+  const removed = join(dir.path, "removed");
+  using _ = installedCodex({
+    waitsFor: removed,
+    result: JSON.stringify({ findings: [planned(source)] }),
+  });
+  const analyzing = cli("analyze", "--codex");
+  await vi.waitFor(
+    async () => expect(await cli("investigations", "list")).toContain("· under way"),
+    5000,
+  );
+
+  const { asked } = await removing(project, source, "remove");
+  writeFileSync(removed, "");
+
+  expect(asked).toContain("If it examines this Source, what it finds would stay.");
+  expect(await analyzing).toContain(`     ${source}.R2 (Source removed)\n`);
+});
+
+test("a long title of a Finding is cut short", async () => {
+  const project = await projectWithSession();
+  const { cli, source } = project;
+  await saved(cli, [
+    { ...planned(source), title: `${"Planned ".repeat(12)}abc${"🗓️".repeat(500)}` },
+  ]);
+
+  const { asked } = await removing(project, source, "");
+
+  expect(asked).toMatch(/\n {2}(?:Planned ){12}abc🗓️… · inv_/u);
+});
+
+test("a Source that no Finding cites is removed without mention of any", async () => {
+  const project = await projectWithSession();
+
+  const { asked, output } = await removing(project, project.source, "remove all");
+
+  expect(asked).not.toContain("Finding");
+  expect(output).toBe("Cancelled. The Source was kept.");
 });

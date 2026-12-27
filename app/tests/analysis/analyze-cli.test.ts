@@ -11,7 +11,7 @@ import {
 import { prepareScanner } from "@friction/ingestion/testing";
 import { Effect, Schema } from "effect";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
-import { sessionId, transcript } from "../../testing/imports.ts";
+import { anotherTranscript, sessionId, transcript } from "../../testing/imports.ts";
 import { multiServer } from "../../testing/sessions.ts";
 import { openCli } from "../../testing/source-commands.ts";
 
@@ -45,9 +45,6 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const anotherSession = (...requests: string[]) =>
-  transcript(...requests).replaceAll(sessionId, "7c1f0c7e-5b0a-4c56-9a9d-3f0f6f0f2b11");
-
 type Claim = { statement: string; evidence: string[] };
 const finding = (title: string, ...whatHappened: Claim[]) => ({
   title,
@@ -62,7 +59,7 @@ const finding = (title: string, ...whatHappened: Claim[]) => ({
 async function projectWithSessions() {
   const project = await createProject();
   const calls = await project.importSession(multiServer());
-  const plain = await project.importSession(anotherSession("Summarize the week"));
+  const plain = await project.importSession(anotherTranscript("Summarize the week"));
   const analyze = (...args: string[]) =>
     project.cli("analyze", ...args, "--workspace", project.workspace);
   return { ...project, calls, plain, analyze };

@@ -108,6 +108,28 @@ export function savedFindings(id: InvestigationId) {
   );
 }
 
+/** The Findings that cite Records of a Source, with how many the Investigation of each holds. */
+export function findingsCiting(workspaceId: AuthorizedWorkspaceId, source: SourceId) {
+  return query(
+    db
+      .selectFrom("investigation_findings")
+      .innerJoin("investigations", "investigations.id", "investigation_id")
+      .where("workspace_id", "=", workspaceId)
+      // Read as text, so that a Finding in a form this version doesn't know counts too.
+      .where(sql<boolean>`strpos(finding::text, ${`${source}.R`}) > 0`)
+      .orderBy("started_at", "desc")
+      .orderBy("investigation_id")
+      .orderBy("position")
+      .select([
+        "investigation_id as investigation",
+        "finding",
+        sql<number>`(select count(*)::int from investigation_findings where investigation_id = investigations.id)`.as(
+          "together",
+        ),
+      ]),
+  );
+}
+
 export function removeInvestigation(workspaceId: AuthorizedWorkspaceId, id: InvestigationId) {
   return query(
     db

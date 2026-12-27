@@ -10,36 +10,40 @@ const prose = (indent: string, said: string) =>
   lines(said.split("\n").map((line) => text`${indent}${line}`));
 
 // A Claim about every turn cites dozens of Records. One line per Source keeps the Claims in view.
-function citations(evidence: readonly string[]) {
+function citations(evidence: readonly string[], removed: ReadonlySet<string>) {
   const positions = new Map<string, Set<number>>();
-  const others = new Set<string>();
+  const unread = new Set<string>();
   for (const ref of evidence) {
     const cited = parseRecordRef(ref);
-    if (!cited) others.add(ref);
+    if (!cited) unread.add(ref);
     else positions.set(cited.id, (positions.get(cited.id) ?? new Set()).add(cited.position));
   }
   return [
     ...[...positions].map(([id, cited]) => {
       const [first, ...rest] = [...cited].toSorted((a, b) => a - b);
-      return text`     ${id}.R${first ?? ""}${rest.map((position) => ` R${position}`).join("")}`;
+      const others = rest.map((position) => ` R${position}`).join("");
+      return text`     ${id}.R${first ?? ""}${others}${removed.has(id) ? " (Source removed)" : ""}`;
     }),
-    ...[...others].map((ref) => text`     ${ref}`),
+    ...[...unread].map((ref) => text`     ${ref}`),
   ];
 }
 
-const claims = (made: SessionFinding["whatHappened"]) =>
-  made.flatMap(({ statement, evidence }) => [prose("   ", statement), ...citations(evidence)]);
+const claims = (made: SessionFinding["whatHappened"], removed: ReadonlySet<string>) =>
+  made.flatMap(({ statement, evidence }) => [
+    prose("   ", statement),
+    ...citations(evidence, removed),
+  ]);
 
-function finding(found: SessionFinding, index: number) {
+const finding = (removed: ReadonlySet<string>) => (found: SessionFinding, index: number) => {
   const { title, whatHappened, exceptions, whyItMatters, whatMightHelp } = found;
   return sections([
-    lines([text`${index + 1}. ${title.replaceAll("\n", " ")}`, ...claims(whatHappened)]),
-    exceptions.length > 0 && lines([text`   Exceptions`, ...claims(exceptions)]),
+    lines([text`${index + 1}. ${title.replaceAll("\n", " ")}`, ...claims(whatHappened, removed)]),
+    exceptions.length > 0 && lines([text`   Exceptions`, ...claims(exceptions, removed)]),
     lines([text`   Why it matters (interpretation)`, prose("   ", whyItMatters)]),
     whatMightHelp !== null &&
       lines([text`   What might help (suggestion)`, prose("   ", whatMightHelp)]),
   ]);
-}
+};
 
 const withoutFindings = {
   finished: "The analyst found nothing worth bringing to your attention.",
@@ -53,7 +57,7 @@ const withoutFindings = {
 /** An Investigation's Findings, with how to open what they cite. */
 export function displayFindings(
   settings: CliSettings,
-  { workspace, investigation }: typeof Shown.Type,
+  { workspace, investigation, removed }: typeof Shown.Type,
 ) {
   const { analyst, progress, sources, records, findings } = investigation;
   const heading = inline([
@@ -65,7 +69,7 @@ export function displayFindings(
   if (findings.length === 0) return sections([heading, text`${withoutFindings[progress]}`]);
   return sections([
     heading,
-    ...findings.map(finding),
+    ...findings.map(finding(new Set(removed))),
     lines([
       text`Open the Records that a line cites with`,
       text`  ${cliCommand(settings)} sources show <source-id>.R<position> [R<position>...] --workspace=${shellQuote(workspace)}`,

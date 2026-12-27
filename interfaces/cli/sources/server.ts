@@ -1,4 +1,10 @@
 import type { Developer } from "@friction/access";
+import { logUnexpected } from "@friction/diagnostics";
+import {
+  deleteInvestigation,
+  listFindingsCiting,
+  listInvestigations,
+} from "@friction/investigations";
 import { resolveWorkspace } from "@friction/workspaces";
 import { removeSource, sourceCatalog, readSourcePage } from "@friction/sources";
 import { fillPage, type SourceId } from "@friction/sources/core";
@@ -19,17 +25,41 @@ export const manageSources = Effect.fn(function* (
   const catalog = (id?: SourceId) =>
     sourceCatalog(developer.authorize("sources.list", workspaceId), id);
 
-  const describe = Effect.fn(function* ({ id }: Request<"describe">) {
+  const describe = Effect.fn(function* ({ id }: Pick<Request<"describe">, "id">) {
     const [source] = yield* catalog(id);
     if (!source) return yield* Effect.fail(missing);
     return { workspace, source };
   });
 
-  const remove = Effect.fn(function* ({ id, selection, recordCount }: Request<"remove">) {
+  const citing = (id: SourceId) =>
+    listFindingsCiting(developer.authorize("investigations.read", workspaceId), id);
+
+  const reviewRemoval = Effect.fn(function* ({ id }: Request<"reviewRemoval">) {
+    const described = yield* describe({ id });
+    const all = yield* listInvestigations(developer.authorize("investigations.list", workspaceId));
+    const isUnderWay = all.some(({ progress }) => progress === "underWay");
+    return { ...described, investigations: yield* citing(id), isUnderWay };
+  });
+
+  const remove = Effect.fn(function* (removal: Request<"remove">) {
+    const { id, selection, recordCount, investigations } = removal;
     const permission = developer.authorize("sources.remove", workspaceId);
     const removed = yield* removeSource(permission, id, { selection, recordCount });
     if (!removed) return yield* Effect.fail(missing);
-    return { removed: id };
+    const deletion = developer.authorize("investigations.delete", workspaceId);
+    // The Source is gone, so one that can't be deleted must not hide what became of the others.
+    const deletions = yield* Effect.forEach(investigations, (one) =>
+      deleteInvestigation(deletion, one).pipe(
+        logUnexpected("investigations.delete", () => false),
+        Effect.orElseSucceed(() => false),
+      ),
+    );
+    const deleted = deletions.filter(Boolean).length;
+    const remaining = yield* citing(id).pipe(
+      logUnexpected("investigations.read", () => false),
+      Effect.orElseSucceed(() => null),
+    );
+    return { removed: id, deleted, remaining };
   });
 
   const show = Effect.fn(function* ({ id, position, through }: Request<"show">) {
@@ -43,6 +73,7 @@ export const manageSources = Effect.fn(function* (
     Match.discriminatorsExhaustive("action")({
       list: () => Effect.map(catalog(), (sources) => ({ workspace, sources })),
       describe,
+      reviewRemoval,
       remove,
       show,
     }),

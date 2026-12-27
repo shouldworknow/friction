@@ -1,3 +1,4 @@
+import { CitingFindings, InvestigationId } from "@friction/investigations/core";
 import {
   RedactedRecord,
   SourceId,
@@ -15,7 +16,14 @@ const target = { selection: WorkspaceSelection, id: SourceId };
 export const SourcesRequest = Schema.Union([
   Schema.Struct({ action: Schema.Literal("list"), selection: WorkspaceSelection }),
   Schema.Struct({ action: Schema.Literal("describe"), ...target }),
-  Schema.Struct({ action: Schema.Literal("remove"), ...target, recordCount: positive }),
+  Schema.Struct({ action: Schema.Literal("reviewRemoval"), ...target }),
+  Schema.Struct({
+    action: Schema.Literal("remove"),
+    ...target,
+    recordCount: positive,
+    /** What to delete with it. */
+    investigations: Schema.Array(InvestigationId),
+  }),
   Schema.Struct({
     action: Schema.Literal("show"),
     ...target,
@@ -38,6 +46,13 @@ const source = Schema.Struct({
 });
 export const Catalog = Schema.Struct({ workspace: Schema.String, sources: Schema.Array(source) });
 export const Details = Schema.Struct({ workspace: Schema.String, source });
+/** A Source with the Findings that nobody could check any more without it. */
+export const Removal = Schema.Struct({
+  ...Details.fields,
+  investigations: Schema.Array(CitingFindings),
+  /** Whether an Investigation is under way, whose Findings could cite it too. */
+  isUnderWay: Schema.Boolean,
+});
 export const SourcePage = Schema.NonEmptyArray(
   Schema.Struct({
     record: RedactedRecord,
@@ -46,8 +61,14 @@ export const SourcePage = Schema.NonEmptyArray(
     redactionVersion: Schema.String,
   }),
 );
-const Removed = Schema.Struct({ removed: SourceId });
-export const SourcesResponse = Schema.Union([Catalog, Details, SourcePage, Removed]);
+export const Removed = Schema.Struct({
+  removed: SourceId,
+  /** How many Investigations it deleted. */
+  deleted: Schema.Int,
+  /** Those whose Findings still cite the Source. Nothing when Friction couldn't check. */
+  remaining: Schema.NullOr(Schema.Array(CitingFindings)),
+});
+export const SourcesResponse = Schema.Union([Catalog, Removal, Details, SourcePage, Removed]);
 
 export class SourceMissing extends Schema.TaggedError<SourceMissing>()("SourceMissing", {
   workspace: Schema.String,

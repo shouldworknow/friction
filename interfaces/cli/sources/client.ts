@@ -2,13 +2,15 @@ import { parseRecordRef } from "@friction/sources/core";
 import { Effect, Match, Schema } from "effect";
 import { developerRequest, readResponse } from "../developer-client.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
-import { fields, grouped, indent, lines, sections, text } from "../output.ts";
+import { counted, fields, grouped, indent, lines, sections, text } from "../output.ts";
 import { showPages, type Page } from "../pages.ts";
 import { displayRecords } from "../record-display.ts";
 import {
   sourcesPath,
   Catalog,
   Details,
+  Removal,
+  Removed,
   SourceId,
   SourcePage,
   SourceFailure,
@@ -154,24 +156,87 @@ function pageFrom(read: ReadRange, { position, through }: Range): Effect.Effect<
   });
 }
 
+const mostNamed = 10;
+const longestTitle = 100;
+
+function titled(title: string) {
+  const line = title.replaceAll(/\s+/g, " ");
+  const characters = Array.from(new Intl.Segmenter().segment(line), ({ segment }) => segment);
+  if (characters.length <= longestTitle) return line;
+  return `${characters.slice(0, longestTitle).join("").trimEnd()}…`;
+}
+
+/** Names the Findings that nobody could check any more, and offers to delete them too. */
+function affected(investigations: (typeof Removal.Type)["investigations"]) {
+  const citing = investigations.flatMap(({ id, citing: titles }) =>
+    titles.map((title) => text`  ${titled(title)} · ${id}`),
+  );
+  const unnamed = citing.length - mostNamed;
+  const held = investigations.reduce((sum, { findings }) => sum + findings, 0);
+  const others = held - citing.length;
+  return lines([
+    text`\n${counted(citing.length, "saved Finding")} would stay, but nobody could check what ${citing.length === 1 ? "it says" : "they say"} about this Source:`,
+    ...citing.slice(0, mostNamed),
+    unnamed > 0 && text`  and ${unnamed} more`,
+    text`Type remove all to also delete ${counted(investigations.length, "Investigation")} with ${counted(held, "Finding")}${others > 0 ? `, ${others} of which ${others === 1 ? "doesn't" : "don't"} cite it` : ""}.\n`,
+  ]);
+}
+
+const removalQuestion = (removal: typeof Removal.Type) =>
+  lines([
+    heading(removal),
+    text`Removing this Source deletes its Records and invalidates their citations.`,
+    text`The original transcript and copies in other Workspaces will stay intact.`,
+    removal.investigations.length > 0 && affected(removal.investigations),
+    removal.isUnderWay &&
+      text`An Investigation is under way. If it examines this Source, what it finds would stay.\n`,
+    text`Type remove to delete ${removal.source.id} from Workspace ${removal.workspace} · [Enter] cancel\n`,
+  ]);
+
+/** Says what still cites a removed Source, beyond what a person chose to keep. */
+function stayed(
+  settings: CliSettings,
+  workspace: string,
+  { remaining }: typeof Removed.Type,
+  expected: readonly string[],
+) {
+  if (!remaining)
+    return lines([
+      text`Friction couldn't check whether Findings still cite it. To look for them, run`,
+      text`  ${cliCommand(settings)} investigations list --workspace=${shellQuote(workspace)}`,
+    ]);
+  const [first, ...others] = remaining.filter(({ id }) => !expected.includes(id));
+  if (!first) return undefined;
+  const count = 1 + others.length;
+  return lines([
+    text`${counted(count, "Investigation")} with Findings about it ${count === 1 ? "wasn't" : "weren't"} deleted. To delete one, run`,
+    ...[first, ...others.slice(0, mostNamed - 1)].map(
+      ({ id }) =>
+        text`  ${cliCommand(settings)} investigations delete ${id} --workspace=${shellQuote(workspace)}`,
+    ),
+    count > mostNamed && text`  and ${count - mostNamed} more`,
+  ]);
+}
+
 const remove = Effect.fn(function* (
   settings: CliSettings,
   selection: SourcesRequest["selection"],
-  details: typeof Details.Type,
+  removal: typeof Removal.Type,
   ask: Ask | undefined,
 ) {
   if (!ask) return yield* Effect.fail("Removing a Source requires an interactive terminal.");
-  const { id, recordCount } = details.source;
-  const answer = yield* ask(
-    lines([
-      heading(details),
-      text`Removing this Source deletes its Records and invalidates their citations.`,
-      text`The original transcript and copies in other Workspaces will stay intact.`,
-      text`Type remove to delete ${id} from Workspace ${details.workspace} · [Enter] cancel\n`,
-    ]),
-  );
-  if (answer.trim() !== "remove") return text`Cancelled. The Source was kept.`;
-  const unavailable = uncertainChange(settings, details.workspace);
+  const { workspace, investigations } = removal;
+  const named = investigations.map((one) => one.id);
+  const { id, recordCount } = removal.source;
+  const answer = yield* ask(removalQuestion(removal));
+  const withInvestigations = answer.trim() === "remove all" && investigations.length > 0;
+  if (answer.trim() !== "remove" && !withInvestigations)
+    return text`Cancelled. The Source was kept.`;
+  const unavailable = lines([
+    uncertainChange(settings, workspace),
+    withInvestigations &&
+      text`  ${cliCommand(settings)} investigations list --workspace=${shellQuote(workspace)}`,
+  ]);
   const response = yield* requestSources(
     settings,
     {
@@ -179,13 +244,19 @@ const remove = Effect.fn(function* (
       selection,
       id,
       recordCount,
+      investigations: withInvestigations ? named : [],
     },
     unavailable,
   );
-  yield* Schema.decodeUnknownEffect(Schema.Struct({ removed: Schema.Literal(id) }))(response).pipe(
+  const outcome = yield* Schema.decodeUnknownEffect(Removed)(response).pipe(
     Effect.mapError(() => unavailable),
   );
-  return text`Removed ${id} and ${recordCount} Records from Workspace ${details.workspace}.`;
+  const { deleted } = outcome;
+  const also = deleted > 0 ? `, and deleted ${counted(deleted, "Investigation")}` : "";
+  return lines([
+    text`Removed ${id} and ${recordCount} Records from Workspace ${workspace}${also}.`,
+    stayed(settings, workspace, outcome, withInvestigations ? [] : named),
+  ]);
 });
 
 const show = Effect.fn(function* (
@@ -232,14 +303,13 @@ export const sourcesCommand = Effect.fn(function* (
     const result = yield* requestSources(settings, { action: "list", selection });
     return list(yield* readResponse(Catalog, result));
   }
-  const result = yield* requestSources(settings, {
-    action: "describe",
-    selection,
-    id: command.id,
-  });
-  const details = yield* readResponse(Details, result);
-  const prompt = ask ?? (interactiveTerminal() ? terminal : undefined);
-  if (command.action === "remove") return yield* remove(settings, selection, details, prompt);
   const target = { selection, id: command.id };
+  const prompt = ask ?? (interactiveTerminal() ? terminal : undefined);
+  if (command.action === "remove") {
+    const reviewed = yield* requestSources(settings, { action: "reviewRemoval", ...target });
+    return yield* remove(settings, selection, yield* readResponse(Removal, reviewed), prompt);
+  }
+  const result = yield* requestSources(settings, { action: "describe", ...target });
+  const details = yield* readResponse(Details, result);
   return yield* show(settings, target, command.positions, details, prompt);
 });

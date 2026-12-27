@@ -3,6 +3,7 @@ import {
   Heading,
   Inline,
   Interpretation,
+  Notice,
   Occurrences,
   Reading,
   Shell,
@@ -23,12 +24,14 @@ import { SourceRow } from "./source-row.tsx";
 import {
   beforeFullStop,
   type Cited,
+  isRemoved,
   isSame,
   occurrences,
   paragraphs,
   questionOf,
   sourceLabel,
   sourcesCited,
+  whatIsGone,
 } from "./words.ts";
 
 interface FindingProps {
@@ -59,6 +62,7 @@ export function Finding({ workspace, investigation: id, number, opening }: Findi
       <Shell.Main>
         <Stack gap={8}>
           <InFull name={finding.title} />
+          <Gone finding={finding} investigation={investigation} />
           <WhatHappened investigation={investigation} finding={finding} path={path} open={open} />
           <Interpreted {...finding} />
           <SourcesCited workspace={workspace} investigation={investigation} finding={finding} />
@@ -75,6 +79,12 @@ export function Finding({ workspace, investigation: id, number, opening }: Findi
       )}
     </Page>
   );
+}
+
+/** Says what can't be checked any more, before a person relies on it. */
+function Gone({ finding, investigation }: { finding: Found; investigation: Investigation }) {
+  const gone = whatIsGone(finding, investigation);
+  return gone && <Notice title={gone.title}>{gone.meaning}</Notice>;
 }
 
 const Interpreted = ({ whyItMatters, whatMightHelp }: Found) => (
@@ -107,27 +117,27 @@ interface WhatHappenedProps {
   open: Cited | undefined;
 }
 
-const WhatHappened = ({ investigation, finding, path, open }: WhatHappenedProps) => (
+const WhatHappened = ({ finding, ...where }: WhatHappenedProps) => (
   <Stack as="section" gap={3}>
     <Inline gap={3} align="baseline">
       <Heading level={2} size={16}>
         What happened
       </Heading>
       <Occurrences
-        occurrences={occurrences(finding, investigation)}
+        occurrences={occurrences(finding, where.investigation)}
         unit="source"
         plural="sources"
       />
     </Inline>
     <Reading>
       <Stack gap={5}>
-        <Claims claims={finding.whatHappened} path={path} open={open} />
+        <Claims claims={finding.whatHappened} {...where} />
         {finding.exceptions.length > 0 && (
           <Stack gap={2}>
             <Heading level={3} size={14}>
               {finding.exceptions.length === 1 ? "Exception" : "Exceptions"}
             </Heading>
-            <Claims claims={finding.exceptions} path={path} open={open} />
+            <Claims claims={finding.exceptions} {...where} />
           </Stack>
         )}
       </Stack>
@@ -135,23 +145,24 @@ const WhatHappened = ({ investigation, finding, path, open }: WhatHappenedProps)
   </Stack>
 );
 
-interface ClaimsProps extends Pick<WhatHappenedProps, "path" | "open"> {
+interface ClaimsProps extends Omit<WhatHappenedProps, "finding"> {
   claims: Claim[];
 }
 
-const Claims = ({ claims, path, open }: ClaimsProps) => (
+const Claims = ({ claims, ...where }: ClaimsProps) => (
   <Stack gap={3}>
     {claims.map((claim) => (
-      <Statement key={claim.statement} claim={claim} path={path} open={open} />
+      <Statement key={claim.statement} claim={claim} {...where} />
     ))}
   </Stack>
 );
 
-interface StatementProps extends Pick<WhatHappenedProps, "path" | "open"> {
+interface StatementProps extends Omit<WhatHappenedProps, "finding"> {
   claim: Claim;
 }
 
-function Statement({ claim: { statement, cited }, path, open }: StatementProps) {
+function Statement({ claim, investigation, path, open }: StatementProps) {
+  const { statement, cited } = claim;
   const { said, stop } = beforeFullStop(statement);
   return (
     <p>
@@ -161,6 +172,7 @@ function Statement({ claim: { statement, cited }, path, open }: StatementProps) 
           {" "}
           <Citation
             source={sourceLabel({ source })}
+            removed={isRemoved(investigation, source)}
             evidence={records.map((record) => ({
               label: `R${record}`,
               name: `record ${record}`,
