@@ -126,11 +126,13 @@ test.for([
   const named = {
     byName: { name: label, value: { part: "private" } },
     byKey: { key: label, value: 7 },
+    byEither: { name: "city", key: label, value: "private" },
     other: { name: "city", value: "Oslo" },
   };
   const kept = {
     byName: { name: label, value: marker },
     byKey: { key: label, value: marker },
+    byEither: { name: "city", key: label, value: marker },
     other: { name: "city", value: "Oslo" },
   };
 
@@ -149,7 +151,7 @@ test("data is left out when another field names it, but only beside a media type
   });
 });
 
-test("a credential in a value that is left out still masks its copies", async () => {
+test("a credential in a value that another field names is reported, and still masks its copies", async () => {
   const records = await readRecords(
     request("a", "retry demo_canary"),
     item("a", {
@@ -161,8 +163,20 @@ test("a credential in a value that is left out still masks its copies", async ()
 
   expect(records.slice(0, 2)).toMatchObject([
     { text: "retry [REDACTED]" },
-    { payloadJson: JSON.stringify({ name: "_meta", value: "[REDACTED]" }) },
+    {
+      payloadJson: JSON.stringify({ name: "_meta", value: "[REDACTED]" }),
+      redactions: [{ category: "credential", reason: "Credential in context" }],
+    },
   ]);
+});
+
+test("binary content inside a credential field is masked as part of the credential", async () => {
+  const action = await readArguments({ credentials: { base64: "private" } });
+
+  expect(action).toMatchObject({
+    payloadJson: JSON.stringify({ credentials: { base64: "[REDACTED]" } }),
+    redactions: [{ category: "credential", reason: "Credential in context" }],
+  });
 });
 
 const invoice = { data: "sample", content: [{ type: "invoice", total: 25, blob: "private" }] };

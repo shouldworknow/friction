@@ -73,11 +73,12 @@ export function extractFields(input: FieldInput, scopes: OriginalField[][]) {
         childField(context, ...labels),
         name === "text" && blocks.has(value),
       );
-      // A value that isn't saved can still hold a credential copied elsewhere in the session.
-      const marker = unsavedMarker(labels, entries);
+      // What a member's own name says was left out before.
+      const described = labels.filter((label) => label !== name);
+      const marker = unsavedMarker(described, entries);
       members.push({
         key: leaf(cleaned, rootField),
-        build: marker === undefined ? build : () => marker,
+        build: marker === undefined ? build : standingIn(marker, build),
       });
     }
     return objectBuilder(members);
@@ -88,6 +89,14 @@ export function extractFields(input: FieldInput, scopes: OriginalField[][]) {
 function itemText(item: unknown) {
   if (typeof item === "string") return item;
   return typeof item === "number" || JSON.isRawJSON(item) ? JSON.stringify(item) : undefined;
+}
+
+/** Leaves a value out, but still says which credentials it held. They can be copied elsewhere. */
+function standingIn(marker: string, build: Build): Build {
+  return (render, at) => {
+    build(render, at);
+    return marker;
+  };
 }
 
 type Member = {
