@@ -150,6 +150,16 @@ test.for([
   { name: "as often", before: side(1, 3, 3), after: side(5, 3, 3) },
   { name: "nearly as often", before: side(1, 4, 3), after: side(5, 5, 4) },
   { name: "as near to it as three Sources allow", before: side(1, 9, 4), after: side(10, 3, 1) },
+  {
+    name: "a little less often than a half, which three can't make",
+    before: side(1, 4, 2),
+    after: side(5, 3, 1),
+  },
+  {
+    name: "a little more often than a half, which three can't make",
+    before: side(1, 4, 2),
+    after: side(5, 3, 2),
+  },
 ])("a Change made no difference when it happened $name after it", (sides) => {
   const { difference, validate } = unchanged(sides);
 
@@ -186,10 +196,13 @@ test.for([
 test.for([
   { name: "disappeared", before: side(1, 9, 1), after: side(10, 3, 0) },
   { name: "first appeared", before: side(1, 3, 0), after: side(4, 9, 1) },
-])("something that $name after a Change isn't called unchanged", (sides) => {
+  { name: "never happened", before: side(1, 3, 0), after: side(4, 3, 0) },
+])("something that $name isn't called unchanged", (sides) => {
   const { difference, validate } = unchanged(sides);
 
-  expect(() => validate(answer(difference))).toThrow("isn't as common after the Change as before");
+  expect(() => validate(answer(difference))).toThrow(
+    "must happen both before and after the Change",
+  );
 });
 
 test("a Change that nobody used can't be said to make no difference", () => {
