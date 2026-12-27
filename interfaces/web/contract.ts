@@ -1,6 +1,8 @@
-import type { Moment } from "@friction/sources/core";
+import type { AnalystName } from "@friction/analysis/core";
+import type { Investigation as Saved } from "@friction/investigations/core";
+import type { Moment, SourceType } from "@friction/sources/core";
 
-export type { Moment };
+export type { AnalystName, Moment, SourceType };
 
 /**
  * What Friction's pages ask of the server. The application injects it with each request, because
@@ -54,13 +56,11 @@ export interface Workspace {
   name: string;
 }
 
-export type Agent = "claude" | "codex";
-
 export interface SourceSummary {
   id: string;
   /** The start of the first request. */
   title: string | null;
-  agent: Agent;
+  agent: SourceType;
   records: number;
   servers: string[];
   calls: number;
@@ -72,13 +72,13 @@ export interface SourceTimeline extends SourceSummary {
   moments: Moment[];
 }
 
-type Progress = "finished" | "timedOut" | "cancelled" | "failed" | "underWay" | "interrupted";
+type Progress = Saved["progress"];
 
 interface AboutInvestigation {
   id: string;
   /** Nothing when a person asked for whatever helps agents or gets in their way. */
   question: string | null;
-  analyst: Agent;
+  analyst: AnalystName;
   progress: Progress;
   startedAt: string;
 }
@@ -87,7 +87,7 @@ interface AboutInvestigation {
 export interface Asked {
   question: string | null;
   sources: string[];
-  analyst: Agent;
+  analyst: AnalystName;
 }
 
 /** What a person changed to do something about a Finding, and where to look for its effect. */
@@ -98,7 +98,7 @@ export interface Tried {
   change: string;
   /** Sources from after the change. */
   after: string[];
-  analyst: Agent;
+  analyst: AnalystName;
 }
 
 export interface InvestigationSummary extends AboutInvestigation {
@@ -214,7 +214,7 @@ export interface SessionSummary {
   /** Names the session until Friction restarts. */
   id: string;
   title: string | null;
-  agent: Agent;
+  agent: SourceType;
   directory: string;
   changedAt: string;
   /** The Source it was imported to, and whether there's more to import since. */
@@ -234,7 +234,7 @@ export interface Review {
   id: string | null;
   workspace: string;
   title: string | null;
-  agent: Agent;
+  agent: SourceType;
   /** The Source that already holds the start of the session. */
   source: string | null;
   /** Tells whether a session read again would save the same. */

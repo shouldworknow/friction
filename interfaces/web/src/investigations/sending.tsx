@@ -3,12 +3,12 @@ import { Button, Inline, Select, Text } from "@friction/design-system";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useId } from "react";
-import type { Agent, Problem } from "../../contract.ts";
+import type { AnalystName, Problem } from "../../contract.ts";
 import { paths } from "../paths.ts";
 import { agents } from "../sources/words.ts";
 import { investigationQuery, investigationsQuery } from "./data.ts";
 
-const providers: Record<Agent, string> = { claude: "Anthropic", codex: "OpenAI" };
+const providers: Record<AnalystName, string> = { claude: "Anthropic", codex: "OpenAI" };
 const analysts = (["claude", "codex"] as const).map((value) => ({ value, label: agents[value] }));
 
 /** The agent that someone used last is likely the one they have. */
@@ -26,8 +26,8 @@ interface SendingProps {
   what: string;
   /** What to do before it can be sent, if anything. */
   missing: string | undefined;
-  analyst: Agent;
-  onAnalyst: (analyst: Agent) => void;
+  analyst: AnalystName;
+  onAnalyst: (analyst: AnalystName) => void;
   starting: boolean;
 }
 

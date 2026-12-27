@@ -1,6 +1,6 @@
-import type { Agent, Moment } from "../../contract.ts";
+import type { Moment, SourceType } from "../../contract.ts";
 
-export const agents: Record<Agent, string> = { claude: "Claude Code", codex: "Codex" };
+export const agents: Record<SourceType, string> = { claude: "Claude Code", codex: "Codex" };
 
 /** A session is known by its first request. One that began without any has none. */
 export const sourceName = ({ title }: { title: string | null }) =>
