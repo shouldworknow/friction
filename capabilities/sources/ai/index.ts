@@ -2,12 +2,12 @@ import { Advice, WorkspaceRead } from "@friction/access";
 import { logUnexpected } from "@friction/diagnostics";
 import { Effect, Match, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
-import { ListFilter } from "../core/list-request.ts";
-import { ReadFilter } from "../core/read-request.ts";
+import { InvalidContentOffset, SourcesUnavailable } from "../core/errors.ts";
 import { RecordPage } from "../core/record-page.ts";
-import { InvalidFilter, SourcesUnavailable } from "../core/errors.ts";
 import { readRecords } from "../operations/records.ts";
 import { discoverSources } from "../operations/sources.ts";
+import { ListFilter, parseListFilter } from "./list-filter.ts";
+import { parseReadFilter, ReadFilter } from "./read-filter.ts";
 
 const text = Schema.Trimmed.check(Schema.isNonEmpty());
 const page = { total: Schema.Int, nextOffset: Schema.NullOr(Schema.Int) };
@@ -77,13 +77,14 @@ type Failure =
   | Effect.Error<ReturnType<typeof readRecords>>;
 
 const agentCanAct = (error: Failure) =>
-  error instanceof InvalidFilter || error instanceof SourcesUnavailable;
+  error instanceof InvalidContentOffset || error instanceof SourcesUnavailable;
 
 function advise(operation: string, failed: string) {
   const retry = () => `${failed} Check the local Friction server and retry.`;
   const advice = (error: Failure) =>
     Match.valueTags(error, {
-      InvalidFilter: (invalid) => invalid.advice,
+      InvalidContentOffset: () =>
+        "Use a contentOffset within the retained content at a Unicode character boundary.",
       SourcesUnavailable: () =>
         "One or more Sources are unavailable. Use list_sources to check the selected Workspace.",
       UnreadableRecord: () =>
@@ -99,17 +100,30 @@ function advise(operation: string, failed: string) {
     );
 }
 
+// Parse inside the read, so that a caller without access learns nothing about its filter.
 export const sourceHandlers = sourceTools.toLayer({
   list_sources: (filter) =>
     Effect.flatMap(WorkspaceRead, (read) =>
-      read("sources.list", (permission) =>
-        discoverSources(permission, filter).pipe(advise("list_sources", "Could not list Sources.")),
+      read(
+        "sources.list",
+        Effect.fn(function* (permission) {
+          const listing = yield* Effect.fromResult(parseListFilter(filter));
+          return yield* discoverSources(permission, listing).pipe(
+            advise("list_sources", "Could not list Sources."),
+          );
+        }),
       ),
     ),
   read_records: (filter) =>
     Effect.flatMap(WorkspaceRead, (read) =>
-      read("sources.read", (permission) =>
-        readRecords(permission, filter).pipe(advise("read_records", "Could not read Records.")),
+      read(
+        "sources.read",
+        Effect.fn(function* (permission) {
+          const request = yield* Effect.fromResult(parseReadFilter(filter));
+          return yield* readRecords(permission, request).pipe(
+            advise("read_records", "Could not read Records."),
+          );
+        }),
       ),
     ),
 });

@@ -4,11 +4,6 @@ import { SourceId } from "./source.ts";
 // Interfaces choose the words for each failure. None of these keeps its cause,
 // because a cause can quote the Records it came from.
 
-/** A filter that no request can use. The advice names the filter's own fields. */
-export class InvalidFilter extends Schema.TaggedError<InvalidFilter>()("InvalidFilter", {
-  advice: Schema.String,
-}) {}
-
 /** At least one requested Source isn't in the Workspace. */
 export class SourcesUnavailable extends Schema.TaggedError<SourcesUnavailable>()(
   "SourcesUnavailable",
@@ -37,6 +32,12 @@ export class RecordTooLarge extends Schema.TaggedError<RecordTooLarge>()("Record
 /** A saved Record is missing, or isn't one this version can read. */
 export class UnreadableRecord extends Schema.TaggedError<UnreadableRecord>()(
   "UnreadableRecord",
+  {},
+) {}
+
+/** The cited Record's content ends before this offset, or the offset splits a character. */
+export class InvalidContentOffset extends Schema.TaggedError<InvalidContentOffset>()(
+  "InvalidContentOffset",
   {},
 ) {}
 

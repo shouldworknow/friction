@@ -2,7 +2,13 @@ import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect, Schema } from "effect";
 import { sql } from "kysely";
 import { db, query } from "./query.ts";
-import { type Citation, recordRef, RedactedRecord, type SourceId } from "../core/source.ts";
+import {
+  type Citation,
+  recordRef,
+  RedactedRecord,
+  type SourceId,
+  TimelineRecord,
+} from "../core/source.ts";
 import { UnreadableRecord } from "../core/errors.ts";
 import type { Context } from "../core/read-request.ts";
 import type { Located } from "../core/records.ts";
@@ -78,10 +84,8 @@ function headers(records: ReturnType<typeof workspaceRecords>) {
   );
 }
 
-const decode = (record: unknown) =>
-  Schema.decodeUnknownEffect(RedactedRecord)(record).pipe(
-    Effect.mapError(() => new UnreadableRecord()),
-  );
+const decode = <Saved>(schema: Schema.ConstraintDecoder<Saved>, record: unknown) =>
+  Schema.decodeUnknownEffect(schema)(record).pipe(Effect.mapError(() => new UnreadableRecord()));
 
 export const load = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
@@ -101,7 +105,7 @@ export const load = Effect.fn(function* (
       ),
   );
   for (const row of rows) {
-    const record = yield* decode(row.record);
+    const record = yield* decode(RedactedRecord, row.record);
     result.set(recordRef(row.source_id, row.position), record);
   }
   return result;
@@ -124,7 +128,7 @@ export const savedRecords = Effect.fn(function* (
   const rows = yield* query(range.limit === undefined ? saved : saved.limit(range.limit));
 
   return yield* Effect.forEach(rows, (row) =>
-    Effect.map(decode(row.record), (record) => ({
+    Effect.map(decode(RedactedRecord, row.record), (record) => ({
       ref: recordRef(id, row.position),
       position: Number(row.position),
       importerVersion: row.importer_version,
@@ -134,21 +138,20 @@ export const savedRecords = Effect.fn(function* (
   );
 });
 
-// Payloads make up most of a Source. Only a failed call shows some of its own on a timeline.
-const withoutUnusedPayload = sql`case
- when record->>'kind' = 'action' or record->>'status' = 'completed'
- then jsonb_set(record, '{payloadJson}', '"null"') else record end`.as("record");
+// Payloads make up most of a Source, so read only those that a TimelineRecord keeps.
+const timelineRecord = sql`case when record->>'status' = 'failed'
+ then record else record - 'payloadJson' end`.as("record");
 
-/** The whole session in order, without the payloads that a timeline leaves out. */
+/** The whole session in order, as a timeline needs it. */
 export const timelineRecords = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   id: SourceId,
 ) {
   const rows = yield* query(
     workspaceRecords(workspaceId)
-      .select(withoutUnusedPayload)
+      .select(timelineRecord)
       .where("source_id", "=", id)
       .orderBy("position"),
   );
-  return yield* Effect.forEach(rows, ({ record }) => decode(record));
+  return yield* Effect.forEach(rows, ({ record }) => decode(TimelineRecord, record));
 });
