@@ -84,14 +84,25 @@ const ended = {
   interrupted: "interrupted",
 } as const satisfies Record<Exclude<Investigation["progress"], "finished">, string>;
 
+function outcome({ progress, findings, comparison }: InvestigationSummary) {
+  if (progress !== "finished") return ended[progress];
+  if (!comparison) return counted(findings, "Finding");
+  const { improvements, regressions, unclear } = comparison;
+  return inline([
+    unclear && text`can't tell`,
+    improvements > 0 && text`${counted(improvements, "Improvement")}`,
+    regressions > 0 && text`${counted(regressions, "Regression")}`,
+  ]);
+}
+
 function describe(investigation: InvestigationSummary) {
-  const { id, question, analyst, progress, startedAt, sources, records, findings } = investigation;
-  const result = progress === "finished" ? counted(findings, "Finding") : ended[progress];
+  const { id, question, analyst, startedAt, sources, records, comparison } = investigation;
+  const about = comparison ? `Change: ${comparison.change}` : question;
   return lines([
-    text`Investigation ${id} · ${result}`,
+    text`Investigation ${id} · ${outcome(investigation)}`,
     indent(
       lines([
-        question !== null && text`${question.trim().replaceAll(/\s+/g, " ")}`,
+        about !== null && text`${about.trim().replaceAll(/\s+/g, " ")}`,
         inline([
           text`${analystProducts[analyst]}`,
           text`${counted(sources, "Source")}`,
@@ -108,11 +119,22 @@ function list({ workspace, investigations }: typeof Listed.Type) {
   return sections([text`Workspace ${workspace}`, ...investigations.map(describe)]);
 }
 
-const summarized = ({ sources, findings, ...rest }: Investigation) => ({
-  ...rest,
-  sources: sources.length,
-  findings: findings.length,
-});
+function summarized({ sources, findings, comparison, ...rest }: Investigation) {
+  const result = comparison?.result;
+  const effects = result ? [result.finding, ...result.others].map(({ effect }) => effect) : [];
+  const counts = (wanted: string) => effects.filter((effect) => effect === wanted).length;
+  return {
+    ...rest,
+    sources: sources.length,
+    findings: findings.length,
+    comparison: comparison && {
+      change: comparison.change,
+      improvements: counts("improvement"),
+      regressions: counts("regression"),
+      unclear: counts("unclear") > 0,
+    },
+  };
+}
 
 const remove = Effect.fn(function* (
   settings: CliSettings,

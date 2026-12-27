@@ -15,6 +15,12 @@ export class InvestigationCancelled extends Schema.TaggedError<InvestigationCanc
   {},
 ) {}
 
+/** The Investigation doesn't have the Finding that someone wants to check a Change against. */
+export class FindingMissing extends Schema.TaggedError<FindingMissing>()("FindingMissing", {}) {}
+
+/** Every Source that the Finding's Investigation examined has been removed. */
+export class BaselineRemoved extends Schema.TaggedError<BaselineRemoved>()("BaselineRemoved", {}) {}
+
 /** What was saved of an Investigation doesn't have the form that this version of Friction knows. */
 export class UnreadableInvestigation extends Schema.TaggedError<UnreadableInvestigation>()(
   "UnreadableInvestigation",

@@ -8,7 +8,11 @@ import type { SourceId } from "@friction/sources/core";
 import { Effect, Schema } from "effect";
 import { InvestigationUnderWay } from "../core/errors.ts";
 import { type CitingFindings, InvestigationId } from "../core/investigation.ts";
-import { findingsCiting, removeInvestigation } from "../persistence/investigations.ts";
+import {
+  comparisonsFrom,
+  findingsCiting,
+  removeInvestigation,
+} from "../persistence/investigations.ts";
 import { load, loadSummaries } from "./load.ts";
 import { cancel, noteUnderWay } from "./under-way.ts";
 
@@ -27,6 +31,24 @@ export const readInvestigation = Effect.fn(function* (
 ) {
   const workspaceId = yield* requireDeveloper(permission, "investigations.read");
   return yield* readingWorkspace(workspaceId, load(workspaceId, yield* noteUnderWay, id));
+});
+
+/** The Comparisons that check a Finding of this Investigation, the one that started first first. */
+export const listComparisons = Effect.fn(function* (
+  permission: DeveloperAuthorization<"investigations.read">,
+  id: InvestigationId,
+) {
+  const workspaceId = yield* requireDeveloper(permission, "investigations.read");
+  const isUnderWay = yield* noteUnderWay;
+  return yield* readingWorkspace(
+    workspaceId,
+    Effect.gen(function* () {
+      const found = yield* Effect.forEach(yield* comparisonsFrom(id), (comparison) =>
+        load(workspaceId, isUnderWay, comparison.id),
+      );
+      return found.filter((comparison) => comparison !== undefined);
+    }),
+  );
 });
 
 /** Stops an Investigation that's under way, and keeps it as cancelled. */

@@ -40,7 +40,7 @@ const Untold = Schema.Struct({
 });
 
 /** What a Change did to a Finding, and what else differs between the Sources before and after it. */
-const SessionsComparison = Schema.Struct({
+export const SessionsComparison = Schema.Struct({
   finding: Schema.Union([Told, Untold]),
   /** Only what got better or worse, so nobody reads about differences that mean nothing. */
   others: Schema.Array(Told),
@@ -54,9 +54,16 @@ export type Sides<Item = SourceId> = {
   readonly after: readonly Item[];
 };
 
+/** Of the Sources examined, where it could have happened and where it did. */
+export type Counts = {
+  readonly shown: number;
+  readonly cameUp: number;
+  readonly examined: number;
+};
+
 /** How often it happened on each side, among the Sources where it could have. */
 export function countsOf({ sources }: Pick<Difference, "sources">, { before, after }: Sides) {
-  const among = (side: readonly SourceId[]) => {
+  const among = (side: readonly SourceId[]): Counts => {
     const met = sources.filter(({ source }) => side.includes(source));
     const shown = met.filter((source) => source.shown);
     return { shown: shown.length, cameUp: met.length, examined: side.length };

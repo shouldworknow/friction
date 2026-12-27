@@ -1,22 +1,27 @@
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
-import type { AnalystName, SessionFinding } from "@friction/analysis/core";
+import type { AnalystName, Difference, SessionFinding } from "@friction/analysis/core";
 import type { SourceId } from "@friction/sources/core";
 import { Effect } from "effect";
 import { sql, type RawBuilder } from "kysely";
-import type { InvestigationId, Outcome } from "../core/investigation.ts";
+import type { FindingRef, Investigation, InvestigationId, Outcome } from "../core/investigation.ts";
 import { db, query } from "./query.ts";
 
-type Started = {
+export type Started = {
   readonly id: InvestigationId;
   readonly question: string | null;
   readonly analyst: AnalystName;
   readonly startedAt: Date;
-  readonly sources: readonly { readonly id: SourceId; readonly records: number }[];
+  readonly sources: Investigation["sources"];
+  readonly comparison: {
+    readonly change: string;
+    readonly finding: FindingRef;
+    readonly baselineRemoved: number;
+  } | null;
 };
 
 export const createInvestigation = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
-  { id, question, analyst, startedAt, sources }: Started,
+  { id, question, analyst, startedAt, sources, comparison }: Started,
 ) {
   yield* query(
     db.insertInto("investigations").values({
@@ -34,8 +39,19 @@ export const createInvestigation = Effect.fn(function* (
         position: index + 1,
         source_id: source.id,
         records: source.records,
+        after_change: source.afterChange,
       })),
     ),
+  );
+  if (!comparison) return;
+  yield* query(
+    db.insertInto("investigation_comparisons").values({
+      investigation_id: id,
+      change: comparison.change,
+      finding_investigation_id: comparison.finding.investigation,
+      finding_position: comparison.finding.number,
+      baseline_removed: comparison.baselineRemoved,
+    }),
   );
 });
 
@@ -43,7 +59,7 @@ export const endInvestigation = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   id: InvestigationId,
   outcome: Outcome,
-  findings: readonly SessionFinding[],
+  findings: readonly (SessionFinding | Difference)[],
 ) {
   yield* query(
     db
@@ -59,6 +75,7 @@ export const endInvestigation = Effect.fn(function* (
         investigation_id: id,
         position: index + 1,
         finding: JSON.stringify(finding),
+        effect: "effect" in finding ? finding.effect : null,
       })),
     ),
   );
@@ -66,6 +83,9 @@ export const endInvestigation = Effect.fn(function* (
 
 const examined = (total: RawBuilder<unknown>) =>
   sql<number>`(select ${total}::int from investigation_sources where investigation_id = investigations.id)`;
+
+const found = (which: RawBuilder<boolean>) =>
+  sql<number>`(select count(*)::int from investigation_findings where investigation_id = investigations.id and ${which})`;
 
 /** The Investigations of a Workspace, the one that started last first. */
 export function investigations(workspaceId: AuthorizedWorkspaceId) {
@@ -82,10 +102,44 @@ export function investigations(workspaceId: AuthorizedWorkspaceId) {
       "started_at as startedAt",
       examined(sql`count(*)`).as("sources"),
       examined(sql`coalesce(sum(records), 0)`).as("records"),
-      sql<number>`(select count(*)::int from investigation_findings where investigation_id = investigations.id)`.as(
-        "findings",
+      found(sql`effect is null`).as("findings"),
+      sql<
+        string | null
+      >`(select change from investigation_comparisons where investigation_id = investigations.id)`.as(
+        "change",
       ),
+      found(sql`effect = 'improvement'`).as("improvements"),
+      found(sql`effect = 'regression'`).as("regressions"),
+      found(sql`effect = 'unclear'`).as("unclear"),
     ]);
+}
+
+/** What a Comparison checks, or nothing for another Investigation. */
+export function checked(id: InvestigationId) {
+  return query(
+    db
+      .selectFrom("investigation_comparisons")
+      .where("investigation_id", "=", id)
+      .select((eb) => [
+        "change",
+        "finding_investigation_id as investigation",
+        eb.cast<number | null>("finding_position", "integer").as("number"),
+        eb.cast<number>("baseline_removed", "integer").as("baselineRemoved"),
+      ]),
+  );
+}
+
+/** The Comparisons that check a Finding of this Investigation, the one that started first first. */
+export function comparisonsFrom(id: InvestigationId) {
+  return query(
+    db
+      .selectFrom("investigation_comparisons")
+      .innerJoin("investigations", "investigations.id", "investigation_id")
+      .where("finding_investigation_id", "=", id)
+      .orderBy("started_at")
+      .orderBy("investigation_id")
+      .select("investigation_id as id"),
+  );
 }
 
 export function examinedSources(id: InvestigationId) {
@@ -94,7 +148,11 @@ export function examinedSources(id: InvestigationId) {
       .selectFrom("investigation_sources")
       .where("investigation_id", "=", id)
       .orderBy("position")
-      .select((eb) => ["source_id as id", eb.cast<number>("records", "integer").as("records")]),
+      .select((eb) => [
+        "source_id as id",
+        eb.cast<number>("records", "integer").as("records"),
+        "after_change as afterChange",
+      ]),
   );
 }
 

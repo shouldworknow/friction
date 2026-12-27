@@ -48,8 +48,11 @@ const investigation = (...removed: number[]): Investigation => ({
   sources: [1, 2, 3, 4].map((number) => ({
     id: `src_${number}`,
     summary: removed.includes(number) ? null : summary,
+    afterChange: false,
   })),
   underWay: null,
+  comparison: null,
+  checks: [],
   findings: [finding],
 });
 

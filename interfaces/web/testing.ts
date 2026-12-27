@@ -99,11 +99,17 @@ export const investigation = (overrides: Partial<Investigation> = {}): Investiga
   progress: "finished",
   startedAt: at(0),
   sources: [
-    { id: "fixed", summary: source },
-    { id: "gone", summary: null },
-    { id: "closed", summary: { ...source, id: "closed", title: "Close it.", failedCalls: 0 } },
+    { id: "fixed", summary: source, afterChange: false },
+    { id: "gone", summary: null, afterChange: false },
+    {
+      id: "closed",
+      summary: { ...source, id: "closed", title: "Close it.", failedCalls: 0 },
+      afterChange: false,
+    },
   ],
   underWay: null,
+  comparison: null,
+  checks: [],
   findings: [
     {
       title: "Agents guess the names of fields",
@@ -144,10 +150,11 @@ export const sampleData = (overrides: Partial<WebData> = {}): WebData => ({
   records: async (_workspace, _source, positions) => contents(positions),
   investigations: async () => {
     const { sources, findings, ...about } = investigation();
-    return [{ ...about, sources: sources.length, findings: findings.length }];
+    return [{ ...about, sources: sources.length, findings: findings.length, comparison: null }];
   },
   investigation: async (_workspace, id) => (id === "looked" ? investigation() : undefined),
   startInvestigation: async () => ({ id: "looked" }),
+  startComparison: async () => ({ id: "compared" }),
   stopInvestigation: async () => undefined,
   deleteInvestigation: async () => undefined,
   sessions: async (_workspace, search) => ({

@@ -18,7 +18,8 @@ Answer for the Finding first, then report other differences that matter to the A
 
 - A few sessions with different Goals can suggest that a Change helped, but not prove it. Friction explains in its interpretation how likely the Change is to be the cause. Repeated Runs of one Scenario remain the stronger test.
 - The analyst decides where a situation came up, and a wrong call changes the counts. A developer needs to see that call for each Source.
-- The analyst knows what the Change was meant to do and may favor it. Evaluate this before relying on what it names.
-- The [Comparison format](../../capabilities/analysis/core/analysis.ts) requires every Claim to cite both sides, so it can't yet express a result that Friction can't tell.
-- [Removing a Source](0021-saved-investigations.md) takes it out of later Comparisons, which should say that part of the Baseline is gone.
+- The analyst knows what the Change was meant to do and may favor it. [Evaluate this](../../evals/change/README.md) before relying on what it names.
+- Friction refuses an answer that [breaks these conditions](../../capabilities/analysis/core/comparison.ts), so the analyst can't name an Improvement that its own judgments don't bear out.
+- [Removing a Source](0021-saved-investigations.md) takes it out of later Comparisons, which say how much of the Baseline is gone. Records added to a Source since the Investigation don't join the Baseline, because they may come from after the Change.
+- Both sides together must fit in one Analysis. A Finding from a very large Investigation can leave too little room for later Sources.
 - Investigations now mix questions and Changes in one list. Revisit this when Comparisons are hard to find there.
