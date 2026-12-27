@@ -1,6 +1,8 @@
 import { spawn, spawnSync } from "node:child_process";
 import {
+  chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempDisposableSync,
   readdirSync,
   readFileSync,
@@ -276,9 +278,17 @@ test("an answer that is still being passed on when the analyst ends isn't lost",
 
 // Nothing can run when a process is killed, so something else has to notice that it's gone.
 test("an analyst ends with the process that started it, however that ends", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  const dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
   const codex = installLaunchedCodex(dir.path, endless);
-  const friction = spawn(process.execPath, analysisScript());
+  const temporary = join(dir.path, "temporary");
+  mkdirSync(temporary);
+  const env = { ...process.env, TMPDIR: temporary };
+  const friction = spawn(process.execPath, analysisScript(), { env });
+  // Nobody removes the files of a process that was killed, or can list what holds them.
+  onTestFinished(() => {
+    for (const name of readdirSync(temporary)) chmodSync(join(temporary, name), 0o700);
+    dir.remove();
+  });
   await codex.started();
 
   friction.kill("SIGKILL");

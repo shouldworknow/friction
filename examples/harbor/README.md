@@ -35,7 +35,7 @@ Run `vp run analyze` with an analyst to analyze the Baseline again. The analyst 
 
 An Analysis takes two sessions. The analyst drafts it, then a second session checks each Claim against the Records and corrects or narrows what they don’t support. Only the checked Analysis must be valid, so the check can repair a draft that cites a Record that doesn’t exist. The trace keeps the draft.
 
-Either analyst sends Records to its model and uses your account’s allowance. Use only trusted synthetic data and keep traces private. If the command is a launcher, child processes can outlive the timeout.
+Either analyst sends Records to its model and uses your account’s allowance. Use only trusted synthetic data and keep traces private. If you stop an Analysis with Ctrl-C, its copy of the Records stays in your temporary directory.
 
 ### Compare Experiences before and after the Change
 
