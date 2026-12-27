@@ -118,8 +118,9 @@ function installEndlessCodex(dir: string, started: string) {
 const workAWhile = "for i in $(seq 40); do sleep 0.05; done\n";
 
 /**
- * A Codex as npm installs it: a launcher that starts the real program with its own output, and
- * passes a request to stop on to it. The program says when it has started and when it was stopped.
+ * A Codex as npm installs it for an older Node: a launcher that starts the real program with its
+ * own output, and passes a request to stop on to it. The program says when it has started and when
+ * it was stopped.
  */
 function installLaunchedCodex(dir: string, started: string, stopped: string) {
   const program = join(dir, "codex-program");
