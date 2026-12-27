@@ -1,10 +1,5 @@
-import { logUnexpected } from "@friction/diagnostics";
-import {
-  deleteInvestigation,
-  listFindingsCiting,
-  listInvestigations,
-} from "@friction/investigations";
-import { removeSource, sourceCatalog, readSourcePage } from "@friction/sources";
+import { removeSourceAndInvestigations, reviewSourceRemoval } from "@friction/investigations";
+import { sourceCatalog, readSourcePage } from "@friction/sources";
 import { fillPage, type SourceId } from "@friction/sources/core";
 import { Effect } from "effect";
 import { workspaceRoute } from "../routes.ts";
@@ -26,37 +21,26 @@ export const sourcesRoute = workspaceRoute(
       return { workspace, source };
     });
 
-    const citing = (id: SourceId) =>
-      listFindingsCiting(developer.authorize("investigations.read", workspaceId), id);
-
     const reviewRemoval = Effect.fn(function* ({ id }: Request<"reviewRemoval">) {
       const described = yield* describe({ id });
-      const all = yield* listInvestigations(
-        developer.authorize("investigations.list", workspaceId),
-      );
-      const isUnderWay = all.some(({ progress }) => progress === "underWay");
-      return { ...described, investigations: yield* citing(id), isUnderWay };
+      const permissions = {
+        list: developer.authorize("investigations.list", workspaceId),
+        read: developer.authorize("investigations.read", workspaceId),
+      };
+      return { ...described, ...(yield* reviewSourceRemoval(permissions, id)) };
     });
 
     const remove = Effect.fn(function* (removal: Request<"remove">) {
       const { id, selection, recordCount, investigations } = removal;
-      const permission = developer.authorize("sources.remove", workspaceId);
-      const removed = yield* removeSource(permission, id, { selection, recordCount });
+      const permissions = {
+        remove: developer.authorize("sources.remove", workspaceId),
+        delete: developer.authorize("investigations.delete", workspaceId),
+        read: developer.authorize("investigations.read", workspaceId),
+      };
+      const reviewed = { selection, recordCount, investigations };
+      const removed = yield* removeSourceAndInvestigations(permissions, id, reviewed);
       if (!removed) return yield* Effect.fail(missing);
-      const deletion = developer.authorize("investigations.delete", workspaceId);
-      // The Source is gone, so one that can't be deleted must not hide what became of the others.
-      const deletions = yield* Effect.forEach(investigations, (one) =>
-        deleteInvestigation(deletion, one).pipe(
-          logUnexpected("investigations.delete", () => false),
-          Effect.orElseSucceed(() => false),
-        ),
-      );
-      const deleted = deletions.filter(Boolean).length;
-      const remaining = yield* citing(id).pipe(
-        logUnexpected("investigations.read", () => false),
-        Effect.orElseSucceed(() => null),
-      );
-      return { removed: id, deleted, remaining };
+      return { removed: id, ...removed };
     });
 
     const show = Effect.fn(function* ({ id, position, through }: Request<"show">) {

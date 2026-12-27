@@ -9,9 +9,9 @@ import {
   deleteInvestigation,
   hostInvestigations,
   investigate,
-  listFindingsCiting,
   listInvestigations,
   readInvestigation,
+  reviewSourceRemoval,
 } from "@friction/investigations";
 import { InvestigationId } from "@friction/investigations/core";
 import { SourceId } from "@friction/sources/core";
@@ -76,9 +76,16 @@ test("a Finding counts as citing a Source even if this version can't read it", a
         values (${id}, ${index + 1}, ${JSON.stringify(finding)}::json)`;
   });
   await database.run(inWorkspace(withoutPermission(workspace.id), kept));
-  const reading = developer.authorize("investigations.read", workspace.id);
+  const review = (workspaceId: string) =>
+    reviewSourceRemoval(
+      {
+        list: developer.authorize("investigations.list", workspaceId),
+        read: developer.authorize("investigations.read", workspaceId),
+      },
+      source,
+    );
 
-  expect(await database.run(listFindingsCiting(reading, source))).toEqual([
+  expect((await database.run(review(workspace.id))).investigations).toEqual([
     {
       id,
       findings: 3,
@@ -86,8 +93,7 @@ test("a Finding counts as citing a Source even if this version can't read it", a
     },
   ]);
   const other = await database.createWorkspace();
-  const elsewhere = developer.authorize("investigations.read", other.id);
-  expect(await database.run(listFindingsCiting(elsewhere, source))).toEqual([]);
+  expect((await database.run(review(other.id))).investigations).toEqual([]);
 });
 
 test("permission to read an Investigation doesn't allow deleting it", async () => {
