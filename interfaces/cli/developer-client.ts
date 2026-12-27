@@ -1,6 +1,7 @@
 import { request, type IncomingMessage } from "node:http";
 import { Effect, Schema } from "effect";
 import { serverCommand, type CliSettings } from "./commands.ts";
+import type { Actions, Contract, RequestFor } from "./contract.ts";
 import { lines, text } from "./output.ts";
 
 type Message = {
@@ -66,24 +67,24 @@ function unreachable(settings: CliSettings) {
   ]);
 }
 
-export const developerRequest = Effect.fn(function* <E>(
+const unreadable =
+  "Could not read the response from Friction. The server and this CLI may be different versions. Restart the server and retry.";
+
+interface Expectations {
+  timeoutMs?: number;
+  /** What to say when nobody knows what became of the request. */
+  unavailable?: string;
+  /** What to say when no answer came in time, if that doesn't mean the server is out of reach. */
+  overdue?: string;
+}
+
+/** Sends any body to an area, and returns the answer unread. */
+export const developerRequest = Effect.fn(function* <Failure>(
   settings: CliSettings,
-  path: `/api/${string}`,
+  { path, failure }: Pick<Contract<Actions, Failure>, "path" | "failure">,
   body: object,
-  {
-    failure,
-    explain,
-    timeoutMs = 10_000,
-    unavailable = unreachable(settings),
-    overdue = unavailable,
-  }: {
-    failure: Schema.Decoder<E>;
-    explain: (error: E) => string;
-    timeoutMs?: number;
-    unavailable?: string | undefined;
-    /** What to say when no answer came in time, if that doesn't mean the server is out of reach. */
-    overdue?: string;
-  },
+  explain: (error: Failure) => string,
+  { timeoutMs = 10_000, unavailable, overdue = unavailable }: Expectations = {},
 ) {
   // Nothing was sent yet, so a problem here can't have changed anything.
   const authorization = yield* settings.authorization;
@@ -93,7 +94,7 @@ export const developerRequest = Effect.fn(function* <E>(
   const deadline = AbortSignal.timeout(timeoutMs);
   const reply = yield* Effect.tryPromise({
     try: () => post({ port, path, authorization, body, deadline }),
-    catch: () => (deadline.aborted ? overdue : unavailable),
+    catch: () => (deadline.aborted ? overdue : unavailable) ?? unreachable(settings),
   });
   if (reply.status === 200) return reply.json;
   if (reply.status === 401)
@@ -105,16 +106,28 @@ export const developerRequest = Effect.fn(function* <E>(
     Schema.Struct({ error: Schema.String }),
   ]);
   const refused = yield* Schema.decodeUnknownEffect(refusal)(reply.json).pipe(
-    Effect.mapError(() => unavailable),
+    Effect.mapError(() => unavailable ?? unreadable),
   );
   return yield* Effect.fail("failure" in refused ? explain(refused.failure) : refused.error);
 });
 
-export function readResponse<A>(schema: Schema.Decoder<A>, response: unknown) {
-  return Schema.decodeUnknownEffect(schema)(response).pipe(
-    Effect.mapError(
-      () =>
-        "Could not read the response from Friction. The server and this CLI may be different versions. Restart the server and retry.",
-    ),
-  );
+/** Sends the requests of one area, and reads the answer to each. */
+export function developerClient<A extends Actions<keyof A>, Failure>(
+  contract: Contract<A, Failure>,
+  explain: (settings: CliSettings) => (error: Failure) => string,
+) {
+  return <Name extends keyof A>(
+    settings: CliSettings,
+    // TypeScript infers the action from the first part, and checks the rest against the second.
+    asked: { readonly action: Name } & RequestFor<A, Name>,
+    expectations: Expectations = {},
+  ): Effect.Effect<A[Name]["response"]["Type"], string> => {
+    const action: Name = asked.action;
+    const decode = Schema.decodeUnknownEffect(contract.actions[action].response);
+    return developerRequest(settings, contract, asked, explain(settings), expectations).pipe(
+      Effect.flatMap((answer) =>
+        Effect.mapError(decode(answer), () => expectations.unavailable ?? unreadable),
+      ),
+    );
+  };
 }

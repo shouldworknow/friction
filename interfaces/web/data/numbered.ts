@@ -9,7 +9,7 @@ import type {
   Difference,
   Investigation,
   SourceSummary,
-} from "./contract.ts";
+} from "../contract.ts";
 
 type Claims = Saved["findings"][number]["whatHappened"];
 

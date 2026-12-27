@@ -2,22 +2,23 @@ import { randomUUID } from "node:crypto";
 import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PermissionRefused } from "@friction/access/core";
 import { developer } from "@friction/access/testing";
 import { openSessionImports } from "@friction/ingestion";
 import { prepareScanner } from "@friction/ingestion/testing";
 import { Effect, Exit, Scope } from "effect";
-import { beforeAll, expect, test } from "vite-plus/test";
+import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { type Agent, keepSession, type Session } from "../../testing/agent-sessions.ts";
 import { openDatabase } from "../../testing/sources.ts";
 
 const scope = Scope.makeUnsafe();
 let database: Awaited<ReturnType<typeof openDatabase>>;
-let everywhere: Effect.Success<ReturnType<typeof openSessionImports>>["everywhere"];
+let imports: Effect.Success<ReturnType<typeof openSessionImports>>;
 
 beforeAll(async () => {
   await prepareScanner();
   database = await openDatabase();
-  ({ everywhere } = await database.run(Scope.provide(openSessionImports(), scope)));
+  imports = await database.run(Scope.provide(openSessionImports(), scope));
 
   return async () => {
     await Effect.runPromise(Scope.close(scope, Exit.void));
@@ -27,6 +28,7 @@ beforeAll(async () => {
 
 /** An empty Workspace, on a computer where neither agent has run yet. */
 async function openComputer() {
+  const { everywhere, reviews } = imports;
   const { id, name } = await database.createWorkspace();
   const root = mkdtempDisposableSync(join(tmpdir(), "friction-homes-"));
   const homes = { claude: join(root.path, "claude"), codex: join(root.path, "codex") };
@@ -39,11 +41,11 @@ async function openComputer() {
       keepSession(homes[agent], agent, { directory: "/work/harbor", ...session }),
     list: (search = "") =>
       database.run(everywhere.list(resolution, authorize, selection, homes, search)),
-    review: (session = "") =>
-      database.run(everywhere.review(resolution, authorize, selection, session)),
+    review: (session = "", authorized = authorize) =>
+      database.run(everywhere.review(resolution, authorized, selection, session)),
     read: (review: string, ...positions: number[]) =>
-      database.run(everywhere.read(authorize, review, positions)),
-    confirm: (review: string) => database.run(everywhere.confirm(authorize, review)),
+      database.run(reviews.read(authorize, review, positions)),
+    confirm: (review: string) => database.run(reviews.confirm(authorize, review)),
     [Symbol.dispose]: () => root[Symbol.dispose](),
   };
 }
@@ -96,6 +98,30 @@ test("a session is reviewed in full, and a later import adds only what's new", a
   expect(second).toMatchObject({ sourceId, from: 3, added: 2 });
   expect(second.moments).toHaveLength(4);
   expect(records.map(({ content }) => content)).toEqual(["Plan the cycle", "Adjust capacity"]);
+});
+
+test("reading a session's Records gives its review ten more minutes", async () => {
+  using computer = await openComputer();
+  computer.keep("claude", { day: 20, requests: ["Plan the cycle"] });
+  const [listed] = (await computer.list()).sessions;
+  const review = String((await computer.review(listed?.id)).previewId);
+  const opened = performance.now();
+  using clock = vi.spyOn(performance, "now");
+
+  clock.mockReturnValue(opened + 9 * 60_000);
+  await computer.read(review, 1);
+  clock.mockReturnValue(opened + 18 * 60_000);
+
+  expect(await computer.confirm(review)).toMatchObject({ added: 2 });
+});
+
+test("permission for another Workspace is checked before the session is looked up", async () => {
+  using computer = await openComputer();
+  const other = await database.createWorkspace();
+
+  await expect(
+    computer.review("unlisted", () => developer.authorize("ingestion.importSession", other.id)),
+  ).rejects.toBeInstanceOf(PermissionRefused);
 });
 
 const givenAwayLater = ["Log in with auto_mask", "Try password=auto_mask"];

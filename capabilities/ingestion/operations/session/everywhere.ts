@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { titleFrom } from "@friction/sources";
 import type { SourceType } from "@friction/sources/core";
 import { isReadable, type SessionFile } from "../../integrations/session-files.ts";
-import type { Detect } from "../redaction/index.ts";
+import type { CredentialScanner, Detect } from "../redaction/index.ts";
 import { orRefused, type SessionFormat } from "./index.ts";
 import { maskedRequests, summarize } from "./summary.ts";
 
@@ -67,7 +67,10 @@ function sessionReadings(detect: Detect) {
 }
 
 /** The sessions on this computer, from every agent and directory. */
-export function sessionsEverywhere(formats: Record<SourceType, SessionFormat>, detect: Detect) {
+export function sessionsEverywhere(
+  formats: Record<SourceType, SessionFormat>,
+  { detect, ready }: Pick<CredentialScanner, "detect" | "ready">,
+) {
   const read = sessionReadings(detect);
   const listed = new Map<string, Session>();
   /** Titles masked with their whole session, which hides more than the first request alone does. */
@@ -93,7 +96,7 @@ export function sessionsEverywhere(formats: Record<SourceType, SessionFormat>, d
 
   async function list(homes: AgentHomes, search: string) {
     // The scanner's first start on a computer can take longer than a whole answer should.
-    await detect("");
+    await ready();
     const matches = matching(search);
     const files = await transcripts(homes);
     const limit = search.trim() ? limits.searchingMs : limits.browsingMs;

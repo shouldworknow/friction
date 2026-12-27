@@ -1,22 +1,15 @@
-import { requireDeveloper, type DeveloperAuthorization } from "@friction/access";
-import { PermissionRefused } from "@friction/access/core";
 import { randomUUID } from "node:crypto";
 import { readableContent } from "@friction/sources";
 import { previewSource, confirmSource, type SourcePreview } from "@friction/sources/changes";
 import { fillPage, type RedactedRecord, type SourceImport } from "@friction/sources/core";
 import type { WorkspaceSelection } from "@friction/workspaces";
-import { Effect, Match } from "effect";
+import { Effect } from "effect";
 import { NoSuchAddition, PreviewUnavailable } from "../core/errors.ts";
-
-type ImportPermission = DeveloperAuthorization<"ingestion.importSession">;
-export type AuthorizeImport = (workspaceId: string) => ImportPermission;
-
-type ReviewRequest = { previewId: string } & (
-  | { action: "inspect"; offset: number }
-  | { action: "continue" }
-  | { action: "confirm" }
-  | { action: "cancel" }
-);
+import {
+  authorizeWorkspace,
+  type AuthorizeImport,
+  type ImportPermission,
+} from "./authorization.ts";
 
 type Review = {
   id: string;
@@ -75,7 +68,7 @@ function openReviews(timeoutMs: number) {
   return { start, find, extend, end, close };
 }
 
-function inspect({ records, preview }: Review, offset: number) {
+function additionsFrom({ records, preview }: Review, offset: number) {
   const start = records.length - preview.added + offset;
   const [first, ...rest] = records.slice(start, start + 10);
   if (!Number.isSafeInteger(offset) || offset < 0 || !first)
@@ -94,34 +87,21 @@ function recordsAt({ records }: Review, positions: readonly number[]) {
   });
 }
 
-export const authorizeReview = Effect.fn(function* (
-  authorize: AuthorizeImport,
-  workspaceId: string,
-) {
-  const permission = authorize(workspaceId);
-  if ((yield* requireDeveloper(permission, "ingestion.importSession")) !== workspaceId)
-    return yield* Effect.fail(new PermissionRefused());
-  return permission;
-});
-
-const findReview = Effect.fn(function* (
-  reviews: ReturnType<typeof openReviews>,
-  authorize: AuthorizeImport,
-  id: string,
-) {
-  const review = reviews.find(id);
-  if (!review) return yield* Effect.fail(new PreviewUnavailable());
-  const permission = yield* authorizeReview(authorize, review.preview.workspace.id);
-  // Authorization can yield. Another request may have ended this review.
-  if (reviews.find(id) !== review) return yield* Effect.fail(new PreviewUnavailable());
-  return { review, permission };
-});
-
+/** The reviews of what each import would add, from their start until they're saved or end. */
 export const openImportReviews = Effect.fn(function* (timeoutMs: number = 10 * 60_000) {
-  const reviews = openReviews(timeoutMs);
-  yield* Effect.addFinalizer(() => Effect.sync(reviews.close));
+  const open = openReviews(timeoutMs);
+  yield* Effect.addFinalizer(() => Effect.sync(open.close));
 
-  const prepare = Effect.fn(function* (
+  const find = Effect.fn(function* (authorize: AuthorizeImport, id: string) {
+    const review = open.find(id);
+    if (!review) return yield* Effect.fail(new PreviewUnavailable());
+    const permission = yield* authorizeWorkspace(authorize, review.preview.workspace.id);
+    // Authorization can yield. Another request may have ended this review.
+    if (open.find(id) !== review) return yield* Effect.fail(new PreviewUnavailable());
+    return { review, permission };
+  });
+
+  const start = Effect.fn(function* (
     permission: ImportPermission,
     selection: WorkspaceSelection,
     source: SourceImport,
@@ -129,7 +109,7 @@ export const openImportReviews = Effect.fn(function* (timeoutMs: number = 10 * 6
   ) {
     const preview = yield* previewSource(permission, selection, source, matches);
     const { workspace, clients, outcome, added, sourceId, disclosureRefs } = preview;
-    const previewId = reviews.start(preview, source.records);
+    const previewId = open.start(preview, source.records);
     return {
       workspace: workspace.name,
       clients,
@@ -141,43 +121,44 @@ export const openImportReviews = Effect.fn(function* (timeoutMs: number = 10 * 6
     };
   });
 
+  /** A page of the Records that the import would add. */
+  const inspect = Effect.fn(function* (authorize: AuthorizeImport, id: string, offset: number) {
+    const { review } = yield* find(authorize, id);
+    const page = yield* additionsFrom(review, offset);
+    open.extend(review);
+    return page;
+  });
+
   /** Records of the session in full, whether the Workspace has them already or not. */
   const read = Effect.fn(function* (
     authorize: AuthorizeImport,
     id: string,
     positions: readonly number[],
   ) {
-    const { review } = yield* findReview(reviews, authorize, id);
-    reviews.extend(review);
+    const { review } = yield* find(authorize, id);
+    open.extend(review);
     return recordsAt(review, positions);
   });
 
+  const keepOpen = Effect.fn(function* (authorize: AuthorizeImport, id: string) {
+    const { review } = yield* find(authorize, id);
+    open.extend(review);
+  });
+
   const confirm = Effect.fn(function* (authorize: AuthorizeImport, id: string) {
-    const { review, permission } = yield* findReview(reviews, authorize, id);
+    const { review, permission } = yield* find(authorize, id);
     // End the review before saving, so that it can't be confirmed twice.
-    reviews.end(review.id);
+    open.end(review.id);
     const { source, added } = yield* confirmSource(permission, review.preview);
     return { sourceId: source.id, added };
   });
 
-  const handle = Effect.fn(function* (authorize: AuthorizeImport, request: ReviewRequest) {
-    const { review } = yield* findReview(reviews, authorize, request.previewId);
-
-    return yield* Match.value(request).pipe(
-      Match.discriminatorsExhaustive("action")({
-        inspect: ({ offset }) =>
-          inspect(review, offset).pipe(Effect.tap(Effect.sync(() => reviews.extend(review)))),
-        continue: () => {
-          reviews.extend(review);
-          return Effect.succeed({ active: true });
-        },
-        cancel: () => {
-          reviews.end(review.id);
-          return Effect.succeed({ cancelled: true });
-        },
-        confirm: () => confirm(authorize, review.id),
-      }),
-    );
+  const cancel = Effect.fn(function* (authorize: AuthorizeImport, id: string) {
+    const { review } = yield* find(authorize, id);
+    open.end(review.id);
   });
-  return { prepare, handle, read, confirm };
+
+  return { start, inspect, read, keepOpen, confirm, cancel };
 });
+
+export type StartReview = Effect.Success<ReturnType<typeof openImportReviews>>["start"];

@@ -122,6 +122,12 @@ describe("JSON inside a message or a field", () => {
     },
   );
 
+  test.for(["_meta", "blob"])("leaves out a value beside the name %s", async (name) => {
+    const document = JSON.stringify({ name, value: "private", title: "ok" });
+
+    expect(await mask(document)).toBe(document.replace("private", "[OMITTED]"));
+  });
+
   test("leaves out the data of an image, audio or video, but not of other types", async () => {
     const media = ["image", "Audio", "video"].map((type) => ({ data: "private", type }));
     const invoice = { type: "invoice", data: "public", blobs: "public" };

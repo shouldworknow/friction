@@ -11,7 +11,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import type { Investigation, Moment, SourceTimeline } from "../../contract.ts";
-import { recordsQuery, sourceQuery } from "../data.ts";
+import { recordsQuery, sourceQuery } from "../sources/data.ts";
 import { paths, withRecord } from "../paths.ts";
 import { Contents, MomentName, OpenedHeader, recordsOf } from "../sources/opened.tsx";
 import { sourceName } from "../sources/words.ts";

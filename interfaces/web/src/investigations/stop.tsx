@@ -2,7 +2,7 @@ import { Button, useToast } from "@friction/design-system";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLayoutEffect, useRef } from "react";
 import { focusOnName } from "../arrival.ts";
-import { investigationQuery, investigationsQuery, stopInvestigation } from "../data.ts";
+import { investigationQuery, investigationsQuery, stopInvestigation } from "./data.ts";
 
 interface StopProps {
   workspace: string;

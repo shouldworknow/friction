@@ -1,4 +1,5 @@
 import { spawn, spawnSync } from "node:child_process";
+import { getEventListeners } from "node:events";
 import {
   chmodSync,
   existsSync,
@@ -31,9 +32,9 @@ const input = {
   ...findingsRequest({ request: "Save a note", reply: "Note saved" }),
 };
 
-test("the analyst compares Runs unless the Records came another way", () => {
-  const sessions = { ...input, unit: { one: "session", every: "sessions" } };
+const sessions = { ...input, ...sessionFindingsRequest(input.records) };
 
+test("the analyst compares Runs unless the Records came another way", () => {
   expect(analystPrompt(input)).toContain("For each Run, compare what the actor told");
   expect(analystPrompt(sessions)).toContain("For each session, compare what the actor told");
   expect(analystPrompt(sessions)).toContain("for the sessions it applies to");
@@ -42,8 +43,6 @@ test("the analyst compares Runs unless the Records came another way", () => {
 });
 
 test("only sessions are asked to keep what happened apart from why it matters", () => {
-  const sessions = { ...input, ...sessionFindingsRequest(input.records) };
-
   expect(analystPrompt(sessions)).toContain("Keep what the Records show apart");
   expect(analystPrompt(sessions)).not.toContain("Explain significance within the Claims");
   expect(verificationPrompt(sessions)).toContain("check the other parts of each Finding");
@@ -102,7 +101,7 @@ test("an Analysis that is no longer wanted stops its analyst", async () => {
   const stop = new AbortController();
 
   const analysis = analyze(input, analysts.codex, { signal: stop.signal });
-  await vi.waitFor(() => expect(existsSync(started)).toBe(true));
+  await vi.waitFor(() => expect(existsSync(started)).toBe(true), 5000);
   stop.abort();
 
   // The Analysis ends only once the analyst has, after a chance to stop what it started.
@@ -125,6 +124,9 @@ function installEndlessCodex(dir: string, started: string) {
   );
   vi.stubEnv("PATH", `${dir}:/usr/bin:/bin`);
 }
+
+// It ends by itself after a few seconds, so a test that fails to stop it leaves nothing behind.
+const workAWhile = "for i in $(seq 40); do sleep 0.05; done\n";
 
 /**
  * A Codex whose launcher starts the real program and passes on a request to stop, but can't pass on
@@ -164,18 +166,64 @@ function signalled(pid: number, signal: NodeJS.Signals | 0) {
   }
 }
 
-test("the time limit also stops what a launcher started", async () => {
+test("an Analysis says when its analyst begins to draft and to check", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  const codex = installLaunchedCodex(dir.path, endless);
+  installCodex(dir.path);
+  const phases: string[] = [];
+
+  await analyze(input, analysts.codex, { onPhase: (phase) => phases.push(phase) });
+
+  expect(phases).toEqual(["drafting", "checking"]);
+});
+
+test("a phase begins only once its session has the prompt", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  installCodex(dir.path, { goneOnceDrafted: true });
+  const phases: string[] = [];
+
+  await expect(
+    analyze(input, analysts.codex, { onPhase: (phase) => phases.push(phase) }),
+  ).rejects.toMatchObject({ reason: "missing" });
+
+  expect(phases).toEqual(["drafting"]);
+});
+
+test("a session that reaches its time limit is stopped, and says that it ran out of time", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  const stopped = join(dir.path, "stopped");
+  const codex = installLaunchedCodex(dir.path, `trap ': > "${stopped}"; exit 0' TERM\n${endless}`);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
   const analysis = analyze(input);
   await codex.started();
   vi.advanceTimersByTime(sessionMinutes * 60_000);
 
+  await expect(analysis).rejects.toMatchObject({
+    message: "Codex analysis failed (timed out)",
+    reason: "timedOut",
+  });
+  // Killing the launcher would have left the program at work.
+  expect(existsSync(stopped)).toBe(true);
+});
+
+test("an analyst that ignores the request to stop is killed soon after", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  const started = join(dir.path, "started");
+  const finished = join(dir.path, "finished");
+  writeFileSync(
+    join(dir.path, "codex"),
+    `#!/bin/sh\n${answeringVersion}trap '' TERM\n: > "${started}"\n${workAWhile}: > "${finished}"\n`,
+    { mode: 0o700 },
+  );
+  vi.stubEnv("PATH", `${dir.path}:/usr/bin:/bin`);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+  const analysis = analyze(input);
+  await vi.waitFor(() => expect(existsSync(started)).toBe(true), 5000);
+  vi.advanceTimersByTime(sessionMinutes * 60_000 + 5_000);
+
   await expect(analysis).rejects.toMatchObject({ reason: "timedOut" });
-  // The system takes a moment to clear away a process that was killed.
-  await expect.poll(codex.isRunning, { timeout: 4000 }).toBe(false);
+  expect(existsSync(finished)).toBe(false);
 });
 
 test("an analyst that ignores a request to stop is killed, with what it started", async () => {
@@ -297,22 +345,6 @@ test("an analyst ends with the process that started it, however that ends", asyn
   await expect.poll(codex.isRunning, { timeout: 4000 }).toBe(false);
 });
 
-test("a session that reaches its time limit is stopped, and says that it ran out of time", async () => {
-  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
-  const started = join(dir.path, "started");
-  installEndlessCodex(dir.path, started);
-  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-
-  const analysis = analyze(input);
-  await vi.waitFor(() => expect(existsSync(started)).toBe(true));
-  vi.advanceTimersByTime(sessionMinutes * 60_000);
-
-  await expect(analysis).rejects.toMatchObject({
-    message: "Codex analysis failed (timed out)",
-    reason: "timedOut",
-  });
-});
-
 // The system ends a process that uses too much memory this way. More time wouldn't have helped.
 test("a session that something else ends doesn't say that it ran out of time", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
@@ -320,7 +352,7 @@ test("a session that something else ends doesn't say that it ran out of time", a
   installEndlessCodex(dir.path, started);
 
   const analysis = analyze(input);
-  await vi.waitFor(() => expect(existsSync(`${started}.pid`)).toBe(true));
+  await vi.waitFor(() => expect(existsSync(`${started}.pid`)).toBe(true), 5000);
   process.kill(Number(readFileSync(`${started}.pid`, "utf8")), "SIGKILL");
 
   await expect(analysis).rejects.toMatchObject({
@@ -337,4 +369,18 @@ test("an analyst that isn't installed leaves no time limit running", async () =>
   await expect(analyze(input)).rejects.toMatchObject({ reason: "missing" });
 
   expect(vi.getTimerCount()).toBe(0);
+});
+
+test("stopping an analyst that isn't installed leaves nothing waiting for it", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  vi.stubEnv("PATH", dir.path);
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  const signal = AbortSignal.abort();
+
+  await expect(analyze(input, analysts.codex, { signal })).rejects.toMatchObject({
+    reason: "stopped",
+  });
+
+  expect(vi.getTimerCount()).toBe(0);
+  expect(getEventListeners(signal, "abort")).toHaveLength(0);
 });

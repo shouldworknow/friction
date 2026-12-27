@@ -2,17 +2,17 @@ import { createHash } from "node:crypto";
 import type { InstallationAuthorization } from "@friction/access";
 import { moments, titleFrom } from "@friction/sources";
 import { importedSessions } from "@friction/sources/changes";
-import { resolveWorkspace, type WorkspaceSelection } from "@friction/workspaces";
+import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import { SessionUnlisted } from "../core/errors.ts";
+import { authorizeSelection, type AuthorizeImport } from "./authorization.ts";
 import { formats, type PrepareImport } from "./prepare.ts";
-import type { Detect } from "./redaction/index.ts";
-import { authorizeReview, type AuthorizeImport } from "./reviews.ts";
+import type { CredentialScanner } from "./redaction/index.ts";
 import { sessionsEverywhere, type AgentHomes } from "./session/everywhere.ts";
 
 /** Imports for someone who isn't in the directory where the agent ran, such as in a browser. */
-export function importsFromEverywhere(detect: Detect, prepare: PrepareImport) {
-  const everywhere = sessionsEverywhere(formats, detect);
+export function importsFromEverywhere(scanner: CredentialScanner, prepare: PrepareImport) {
+  const everywhere = sessionsEverywhere(formats, scanner);
 
   /** The latest sessions of every agent, and which of them the Workspace has already. */
   const list = Effect.fn(function* (
@@ -22,8 +22,7 @@ export function importsFromEverywhere(detect: Detect, prepare: PrepareImport) {
     homes: AgentHomes,
     search: string,
   ) {
-    const workspace = yield* resolveWorkspace(resolution, selection);
-    const permission = yield* authorizeReview(authorize, workspace.id);
+    const { permission } = yield* authorizeSelection(resolution, authorize, selection);
     const { sessions, unfinished, older } = yield* Effect.promise(() =>
       everywhere.list(homes, search),
     ).pipe(Effect.flatMap(Effect.fromResult));
@@ -52,10 +51,11 @@ export function importsFromEverywhere(detect: Detect, prepare: PrepareImport) {
     selection: WorkspaceSelection,
     id: string,
   ) {
+    const { permission } = yield* authorizeSelection(resolution, authorize, selection);
     const session = yield* Effect.promise(() => everywhere.find(id));
     if (!session) return yield* Effect.fail(new SessionUnlisted());
     const { type, path } = session;
-    const prepared = yield* prepare(resolution, authorize, selection, type, { type: "file", path });
+    const prepared = yield* prepare(permission, selection, type, { type: "file", path });
     const { records } = prepared.projected.source;
     const request = records.find((record) => record.kind === "request");
     const title = request ? titleFrom(request.text) : null;

@@ -16,7 +16,22 @@ const records = Object.fromEntries(
     [at(id, 2), { text: "Overlaps Cycle 31" }],
   ]),
 );
-const { request } = comparisonRequest(records, { before: [first, second], after: [third, fourth] });
+const checked = {
+  change: "The answer now names the free days.",
+  finding: {
+    title: "Agents guess a free day",
+    summary: "One agent guessed twice.",
+    whatHappened: [{ statement: "It guessed twice.", evidence: [at(first)] }],
+    exceptions: [],
+    whyItMatters: "Each guess costs a call.",
+    whatMightHelp: "Name the free days.",
+  },
+};
+const { request } = comparisonRequest(
+  records,
+  { before: [first, second], after: [third, fourth] },
+  checked,
+);
 
 const met = (source: SourceId, shown: boolean) => ({
   source,
@@ -134,6 +149,7 @@ function unchanged({ before, after }: Record<"before" | "after", ReturnType<type
       before: before.map(({ source }) => source),
       after: after.map(({ source }) => source),
     },
+    checked,
   );
   const evidence = used === undefined ? [] : [used];
   const difference = {

@@ -2,14 +2,18 @@ import { mkdtempDisposableSync } from "node:fs";
 import { inspect } from "node:util";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { developer } from "@friction/access/testing";
 import { prepareScanner } from "@friction/ingestion/testing";
+import { sourceTimeline } from "@friction/sources";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
-import { runAsOwner } from "../../testing/database.ts";
+import { run, runAsOwner } from "../../testing/database.ts";
 import { transcript } from "../../testing/imports.ts";
 import { connect, runtime } from "../../testing/mcp.ts";
 import { grant, save } from "../../testing/sessions.ts";
+import * as sources from "../../testing/sources.ts";
+import { createWorkspace } from "../../testing/workspaces.ts";
 
 let server: Awaited<ReturnType<typeof runtime>>;
 let sourceId: string;
@@ -64,3 +68,20 @@ test("an agent learns that a Record can't be read, and the server logs it withou
   expect(output.join("\n")).toMatch(/read_records failed unexpectedly.*UnreadableRecord/su);
   expect(output.join("\n")).not.toContain("quote");
 });
+
+test("a timeline can't leave out a Record that can't be read", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-unreadable-"));
+  const whole = sources.session(sources.request, sources.answer);
+  const saving = Effect.gen(function* () {
+    const workspace = yield* createWorkspace("Harbor");
+    const { source } = yield* sources.importSession(workspace, whole);
+    return { workspace, source };
+  });
+  const { workspace, source } = await run(data.path, saving);
+  await runAsOwner(data.path, corrupt);
+
+  const permission = developer.authorize("sources.read", workspace.id);
+  const showing = run(data.path, sourceTimeline(permission, source.id));
+
+  await expect(showing).rejects.toMatchObject({ _tag: "UnreadableRecord" });
+}, 30_000);

@@ -1,12 +1,10 @@
 import { truncatedPayload } from "@friction/sources/core";
 import * as Schema from "effect/Schema";
 import { Predicate } from "effect";
-import { cleanText, nonTextOmitted, redacted } from "../../core/content.ts";
-import { UnreadableLine } from "./unreadable.ts";
+import { cleanText, nonTextOmitted, redacted, unsavedMarker } from "../../core/content.ts";
+import { unreadable } from "./unreadable.ts";
 
-const object = Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown));
 const string = Schema.decodeUnknownSync(Schema.String);
-const status = Schema.decodeUnknownSync(Schema.Literals(["completed", "failed"]));
 const name = Schema.decodeUnknownSync(
   Schema.Trimmed.check(Schema.isNonEmpty(), Schema.isMaxLength(4096)),
 );
@@ -50,18 +48,12 @@ function capture(value: unknown): unknown {
   if (typeof value === "string") return cleanText(value);
   if (Array.isArray(value)) return value.map(capture);
   if (!Predicate.isObject(value) || JSON.isRawJSON(value)) return value;
+  const members = Object.entries(value);
+  // An attachment can be large, so one with a name of its own is never inspected. Redaction leaves
+  // out a value that another member names, once it has looked for credentials to mask elsewhere.
   return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, captureField(value, key, item)]),
+    members.map(([key, item]) => [key, unsavedMarker([key], members) ?? capture(item)]),
   );
-}
-
-function captureField(value: Fields, key: string, item: unknown) {
-  if (key === "_meta") return redacted;
-  if (/^(blob|binary|base64|image_url|input_audio)$/i.test(key)) return nonTextOmitted;
-  const type = value["type"];
-  if (key === "data" && typeof type === "string" && /^(image|audio|video)$/i.test(type))
-    return nonTextOmitted;
-  return capture(item);
 }
 
 function resultBlock(value: unknown) {
@@ -73,12 +65,13 @@ function resultBlock(value: unknown) {
   return { type, data: nonTextOmitted, ...(typeof mimeType === "string" && { mimeType }) };
 }
 
-export function actionContent(item: Fields) {
-  // Codex can persist null in place of oversized arguments.
-  const args = item["arguments"] === null ? null : object(item["arguments"]);
+/** An MCP call. Its arguments are null if the agent didn't keep them. */
+type McpCall = { server: string; tool: string; arguments: Fields | null };
+
+export function actionContent({ server, tool, arguments: args }: McpCall) {
   return {
-    server: cleanText(name(item["server"])),
-    tool: cleanText(name(item["tool"])),
+    server: cleanText(name(server)),
+    tool: cleanText(name(tool)),
     argumentsJson: JSON.stringify(capture(args)),
     originalBytes: Buffer.byteLength(JSON.stringify(args)),
   };
@@ -97,22 +90,25 @@ function publicError(error: Fields) {
 function publicResult(result: Fields) {
   const content = result["content"];
   if (Array.isArray(content)) return { ...result, content: content.map(resultBlock) };
-  if (result["structuredContent"] == null) throw new UnreadableLine("noResult");
+  if (result["structuredContent"] == null) throw unreadable("noResult");
   return result;
 }
 
 function responseSize(result?: Fields, error?: Fields) {
-  if (!result && !error) throw new UnreadableLine("noResult");
+  if (!result && !error) throw unreadable("noResult");
   return Buffer.byteLength(JSON.stringify(result && error ? { result, error } : (result ?? error)));
 }
 
-export function feedbackContent(item: Fields) {
-  const result = item["result"] == null ? undefined : object(item["result"]);
-  const error = item["error"] == null ? undefined : object(item["error"]);
+/**
+ * What came back from an MCP call: the server's result, an error in reaching it, or both. Either
+ * can show that the call failed, whether or not the agent marked it as `failed`.
+ */
+type McpResponse = { failed?: boolean; result?: Fields | undefined; error?: Fields | undefined };
 
-  const failed = status(item["status"]) === "failed" || result?.["isError"] === true || !!error;
+export function feedbackContent({ failed = false, result, error }: McpResponse) {
+  const hasFailed = failed || result?.["isError"] === true || !!error;
   return {
-    status: failed ? ("failed" as const) : ("completed" as const),
+    status: hasFailed ? ("failed" as const) : ("completed" as const),
     originalBytes: responseSize(result, error),
     resultJson: result && JSON.stringify(capture(publicResult(result))),
     errorJson: error && JSON.stringify(capture(publicError(error))),

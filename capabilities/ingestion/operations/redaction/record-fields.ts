@@ -1,6 +1,6 @@
 import { textBlocks } from "@friction/sources/core";
 import { Predicate } from "effect";
-import { cleanText } from "../../core/content.ts";
+import { cleanText, unsavedMarker } from "../../core/content.ts";
 import { parseLosslessJson } from "../../core/json.ts";
 import type { Detection } from "../../core/redaction/engine.ts";
 import {
@@ -62,13 +62,23 @@ export function extractFields(input: FieldInput, scopes: OriginalField[][]) {
 
   function visitObject(value: Record<string, unknown>, context: FieldContext) {
     const members: Member[] = [];
-    for (const [name, item] of Object.entries(value)) {
+    const entries = Object.entries(value);
+    for (const [name, item] of entries) {
       // Even an omitted key can identify a credential copied elsewhere in the session.
       const cleaned = cleanText(name);
       if (cleaned !== name) leaf(name, rootField);
+      const labels = memberLabels(name, entries);
+      const build = visit(
+        item,
+        childField(context, ...labels),
+        name === "text" && blocks.has(value),
+      );
+      // What a member's own name says was left out before.
+      const described = labels.filter((label) => label !== name);
+      const marker = unsavedMarker(described, entries);
       members.push({
         key: leaf(cleaned, rootField),
-        build: visit(item, memberField(value, name, context), name === "text" && blocks.has(value)),
+        build: marker === undefined ? build : standingIn(marker, build),
       });
     }
     return objectBuilder(members);
@@ -81,8 +91,12 @@ function itemText(item: unknown) {
   return typeof item === "number" || JSON.isRawJSON(item) ? JSON.stringify(item) : undefined;
 }
 
-function memberField(object: Record<string, unknown>, key: string, parent: FieldContext) {
-  return childField(parent, ...memberLabels(key, Object.entries(object)));
+/** Leaves a value out, but still says which credentials it held. They can be copied elsewhere. */
+function standingIn(marker: string, build: Build): Build {
+  return (render, at) => {
+    build(render, at);
+    return marker;
+  };
 }
 
 type Member = {

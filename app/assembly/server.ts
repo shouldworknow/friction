@@ -1,4 +1,4 @@
-import { createAccess } from "@friction/access/assembly";
+import { asDeveloper, createAccess } from "@friction/access/assembly";
 import { openSessionImports } from "@friction/ingestion";
 import { hostInvestigations } from "@friction/investigations";
 import { sourceInstructions, sourceTools, sourceHandlers } from "@friction/sources/ai";
@@ -62,10 +62,7 @@ export const start = Effect.fn("Friction.start")(function* (
   const access = createAccess(credentials);
   const imports = yield* openSessionImports();
   const browsers = browserAccess();
-  const data = yield* Effect.provide(
-    webData({ asDeveloper: access.asDeveloper, imports, hidden: files }),
-    services,
-  );
+  const data = yield* Effect.provide(webData({ asDeveloper, imports, hidden: files }), services);
   const pages = yield* dev ? pagesFromSource(port) : builtPages();
   const routes = Layer.mergeAll(
     cliRoutes({

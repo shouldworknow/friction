@@ -1,4 +1,4 @@
-export type { Access, Developer, DeveloperPermissions } from "./operations/access.ts";
+export type { Access, AsDeveloper, Developer, DeveloperPermissions } from "./operations/access.ts";
 export { inWorkspace, readingWorkspace } from "./operations/isolation.ts";
 export {
   Advice,

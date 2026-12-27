@@ -11,11 +11,10 @@ import {
 import { AnotherUnderWay, InvestigationCancelled, Question } from "@friction/investigations/core";
 import { SourceId, UnreadableRecord } from "@friction/sources/core";
 import { Schema } from "effect";
+import type { Contract } from "../contract.ts";
 import { Shown } from "../investigations/contract.ts";
 import { SourceMissing } from "../sources/contract.ts";
 import { WorkspaceFailure, WorkspaceSelection } from "../workspaces/contract.ts";
-
-export const analysesPath = "/api/analyses";
 
 export const mostSources = 100;
 
@@ -26,26 +25,12 @@ const chosen = {
     Schema.Array(SourceId).check(Schema.isMinLength(1), Schema.isMaxLength(mostSources)),
   ),
 };
-export const AnalysesRequest = Schema.Union([
-  Schema.Struct({ action: Schema.Literal("plan"), ...chosen }),
-  Schema.Struct({
-    action: Schema.Literal("analyze"),
-    ...chosen,
-    analyst: AnalystName,
-    question: Schema.optionalKey(Question),
-    /** Where the terminal's coding agent keeps its sign-in. Its default home, when absent. */
-    agentHome: Schema.optionalKey(Schema.NonEmptyString),
-  }),
-]);
-export type AnalysesRequest = typeof AnalysesRequest.Encoded;
-
 const positive = Schema.Int.check(Schema.isGreaterThan(0));
-export const Planned = Schema.Struct({
+const Planned = Schema.Struct({
   workspace: Schema.String,
   sources: positive,
   records: positive,
 });
-export const AnalysesResponse = Schema.Union([Planned, Shown]);
 
 export class NoSources extends Schema.TaggedError<NoSources>()("NoSources", {
   workspace: Schema.String,
@@ -53,7 +38,7 @@ export class NoSources extends Schema.TaggedError<NoSources>()("NoSources", {
 
 export type { TooMuchToAnalyze };
 
-export const AnalysesFailure = Schema.Union([
+const AnalysesFailure = Schema.Union([
   ...WorkspaceFailure.members,
   SourceMissing,
   UnreadableRecord,
@@ -68,3 +53,21 @@ export const AnalysesFailure = Schema.Union([
   AnotherUnderWay,
   InvestigationCancelled,
 ]);
+
+export const analysesContract = {
+  path: "/api/analyses",
+  actions: {
+    plan: { request: Schema.Struct(chosen), response: Planned },
+    analyze: {
+      request: Schema.Struct({
+        ...chosen,
+        analyst: AnalystName,
+        question: Schema.optionalKey(Question),
+        /** Where the terminal's coding agent keeps its sign-in. Its default home, when absent. */
+        agentHome: Schema.optionalKey(Schema.NonEmptyString),
+      }),
+      response: Shown,
+    },
+  },
+  failure: AnalysesFailure,
+} satisfies Contract;

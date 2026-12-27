@@ -4,8 +4,12 @@ export { hostInvestigations } from "./operations/under-way.ts";
 export {
   deleteInvestigation,
   listComparisons,
-  listFindingsCiting,
   listInvestigations,
   readInvestigation,
   stopInvestigation,
 } from "./operations/investigations.ts";
+export {
+  listRemovedSources,
+  removeSourceAndInvestigations,
+  reviewSourceRemoval,
+} from "./operations/source-removal.ts";

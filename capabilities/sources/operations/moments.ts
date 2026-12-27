@@ -3,14 +3,15 @@ import { parse } from "jsonc-parser";
 import { shorten } from "../core/characters.ts";
 import type { Moment } from "../core/moment.ts";
 import { truncatedStart } from "../core/payload.ts";
-import { matchRecord, type RedactedRecord } from "../core/source.ts";
+import { matchRecord, type RedactedRecord, type TimelineRecord } from "../core/source.ts";
 import { joinedText } from "./disclosure.ts";
 
 const messageLength = 600;
 const errorLength = 240;
 const titleLength = 120;
 
-type Feedback = Extract<RedactedRecord, { kind: "feedback" }>;
+type Feedback = Extract<TimelineRecord, { kind: "feedback" }>;
+type FailedFeedback = Extract<Feedback, { status: "failed" }>;
 
 const oneLine = (text: string) => text.replaceAll(/\s+/g, " ").trim();
 
@@ -21,7 +22,7 @@ export const titleFrom = (request: string) => shorten(oneLine(request), titleLen
  * What happened in a session, in order: its messages, its calls and the turns left out. A call covers
  * its Action and its Feedback. `records` holds the whole session, from its first Record.
  */
-export function moments(records: readonly RedactedRecord[]) {
+export function moments(records: readonly TimelineRecord[]) {
   const answers = new Map<number, { position: number; feedback: Feedback }>();
   for (const [index, record] of records.entries()) {
     if (record.kind === "feedback")
@@ -38,7 +39,6 @@ export function moments(records: readonly RedactedRecord[]) {
     const answer = answers.get(position);
     if (!answer) throw new Error("Missing Feedback for an Action.");
     const { feedback } = answer;
-    const failed = feedback.status === "failed";
     return [
       {
         ...moment,
@@ -46,8 +46,8 @@ export function moments(records: readonly RedactedRecord[]) {
         hidden: moment.hidden + hiddenIn(feedback),
         server: record.server,
         tool: record.tool,
-        failed,
-        error: failed ? errorIn(feedback) : null,
+        failed: feedback.status === "failed",
+        error: feedback.status === "failed" ? errorIn(feedback) : null,
         feedbackPosition: answer.position,
       },
     ];
@@ -55,7 +55,7 @@ export function moments(records: readonly RedactedRecord[]) {
 }
 
 // A Record keeps each reason once, so this is the least that Friction hid.
-function hiddenIn({ redactions = [] }: RedactedRecord) {
+function hiddenIn({ redactions = [] }: TimelineRecord) {
   return redactions.filter(({ category }) => category === "credential").length;
 }
 
@@ -66,12 +66,12 @@ function message({ text, truncated }: { text: string; truncated?: true }) {
   };
 }
 
-function errorIn(feedback: Feedback) {
+function errorIn(feedback: FailedFeedback) {
   const answer = oneLine(joinedText(feedback)) || oneLine(errorMessage(feedback));
   return answer ? shorten(answer, errorLength) : null;
 }
 
-function errorMessage(feedback: Feedback) {
+function errorMessage(feedback: FailedFeedback) {
   const payload: unknown = parse(truncatedStart(feedback)?.text ?? feedback.payloadJson);
   if (!Predicate.isObject(payload)) return "";
   const error = Predicate.isObject(payload["error"]) ? payload["error"] : payload;

@@ -5,8 +5,8 @@ import type { InvestigationId } from "../core/investigation.ts";
 
 interface Running {
   readonly workspaceId: AuthorizedWorkspaceId;
-  /** When each session of the analyst started. The first looks for Findings, the second checks them. */
-  readonly sessions: Date[];
+  /** When the analyst began to check what it found. */
+  checkingSince: Date | undefined;
   /** Ends the work early. */
   readonly ending: Deferred.Deferred<never, InvestigationCancelled>;
   readonly ended: Deferred.Deferred<void>;
@@ -55,7 +55,7 @@ export const noteUnderWay = Effect.map(CurrentHost, ({ running }) => {
 
 /** When the analyst began to check what it found, if it's still at it. */
 export const checkingSince = (id: InvestigationId) =>
-  Effect.map(CurrentHost, ({ running }) => running.get(id)?.sessions[1]);
+  Effect.map(CurrentHost, ({ running }) => running.get(id)?.checkingSince);
 
 const begin = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, id: InvestigationId) {
   const { running, stopping } = yield* CurrentHost;
@@ -64,7 +64,7 @@ const begin = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, id: Inves
     return yield* Effect.fail(new AnotherUnderWay());
   const investigation: Running = {
     workspaceId,
-    sessions: [],
+    checkingSince: undefined,
     ending: Deferred.makeUnsafe(),
     ended: Deferred.makeUnsafe(),
   };
@@ -74,8 +74,8 @@ const begin = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, id: Inves
 
 interface Course {
   readonly isFrictionStopping: () => boolean;
-  /** Notes that a session of the analyst started. */
-  readonly noteSession: () => void;
+  /** Notes that the analyst begins to check what it found. */
+  readonly noteChecking: () => void;
 }
 
 /**
@@ -91,13 +91,15 @@ export const whileUnderWay = Effect.fn(function* <A, E, R>(
   const host = yield* CurrentHost;
   return yield* Effect.acquireUseRelease(
     begin(workspaceId, id),
-    ({ sessions, ending }) =>
+    (investigation) =>
       Effect.raceFirst(
         work({
           isFrictionStopping: () => host.stopping,
-          noteSession: () => sessions.push(new Date()),
+          noteChecking: () => {
+            investigation.checkingSince = new Date();
+          },
         }),
-        Deferred.await(ending),
+        Deferred.await(investigation.ending),
       ),
     ({ ended }) =>
       Effect.suspend(() => {

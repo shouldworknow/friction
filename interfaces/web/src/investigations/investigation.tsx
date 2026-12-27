@@ -10,11 +10,11 @@ import {
 } from "@friction/design-system";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import type { Investigation as Details } from "../../contract.ts";
-import { investigationQuery } from "../data.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { Missing } from "../situations.tsx";
 import { agents, count } from "../sources/words.ts";
+import { investigationQuery } from "./data.ts";
 import { Compared, SourcesCompared } from "./comparison.tsx";
 import { AskAgain, Headed, TellsEnd, Unanswered, WithoutResult } from "./course.tsx";
 import type { Opening } from "./evidence.ts";

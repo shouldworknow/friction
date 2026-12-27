@@ -1,25 +1,23 @@
 import { parseRecordRef } from "@friction/sources/core";
 import { Effect, Match, Schema } from "effect";
-import { developerRequest, readResponse } from "../developer-client.ts";
+import { developerClient } from "../developer-client.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
 import { counted, fields, grouped, indent, lines, sections, text } from "../output.ts";
 import { showPages, type Page } from "../pages.ts";
 import { displayRecords } from "../record-display.ts";
 import {
-  sourcesPath,
-  Catalog,
-  Details,
-  Removal,
-  Removed,
+  type Catalog,
+  type Details,
+  type Removal,
+  type Removed,
   SourceId,
-  SourcePage,
-  SourceFailure,
   type SourceMissing,
-  type SourcesRequest,
+  sourcesContract,
 } from "./contract.ts";
 import { sessionLabels } from "../session-labels.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
 import { chooseAction, noMore, readArguments, required, UsageError, type Usage } from "../usage.ts";
+import type { WorkspaceSelection } from "../workspaces/contract.ts";
 import { workspaceArgs, workspaceSelection, workspaceFailures } from "../workspaces/client.ts";
 
 /** Explains the failures of a request that names a Workspace and may name a Source. */
@@ -34,18 +32,14 @@ export function sourceFailures(settings: CliSettings) {
   };
 }
 
-export function requestSources(settings: CliSettings, body: SourcesRequest, unavailable?: string) {
-  return developerRequest(settings, sourcesPath, body, {
-    unavailable,
-    failure: SourceFailure,
-    explain: Match.valueTags({
-      ...sourceFailures(settings),
-      StaleRemoval: () => "The Workspace or Source changed. Review it again before removing it.",
-      UnreadableRecord: () =>
-        "This version of Friction can't read a saved Record in this Source. Update Friction, or remove the Source and import the session again.",
-    }),
-  });
-}
+export const requestSources = developerClient(sourcesContract, (settings) =>
+  Match.valueTags({
+    ...sourceFailures(settings),
+    StaleRemoval: () => "The Workspace or Source changed. Review it again before removing it.",
+    UnreadableRecord: () =>
+      "This version of Friction can't read a saved Record in this Source. Update Friction, or remove the Source and import the session again.",
+  }),
+);
 
 export const sourcesUsage: Usage = [
   ["sources list [--workspace <name>]", "List imported Sources"],
@@ -138,11 +132,10 @@ type ReadRange = (range: Range) => ReturnType<typeof readRange>;
 
 const readRange = Effect.fn(function* (
   settings: CliSettings,
-  target: { selection: SourcesRequest["selection"]; id: string },
+  target: { selection: WorkspaceSelection; id: string },
   range: Range,
 ) {
-  const data = yield* requestSources(settings, { action: "show", ...target, ...range });
-  const page = yield* readResponse(SourcePage, data);
+  const page = yield* requestSources(settings, { action: "show", ...target, ...range });
   return page.map(({ record, ...metadata }) => ({ ...record, ...metadata }));
 });
 
@@ -220,7 +213,7 @@ function stayed(
 
 const remove = Effect.fn(function* (
   settings: CliSettings,
-  selection: SourcesRequest["selection"],
+  selection: WorkspaceSelection,
   removal: typeof Removal.Type,
   ask: Ask | undefined,
 ) {
@@ -237,7 +230,7 @@ const remove = Effect.fn(function* (
     withInvestigations &&
       text`  ${cliCommand(settings)} investigations list --workspace=${shellQuote(workspace)}`,
   ]);
-  const response = yield* requestSources(
+  const outcome = yield* requestSources(
     settings,
     {
       action: "remove",
@@ -246,10 +239,7 @@ const remove = Effect.fn(function* (
       recordCount,
       investigations: withInvestigations ? named : [],
     },
-    unavailable,
-  );
-  const outcome = yield* Schema.decodeUnknownEffect(Removed)(response).pipe(
-    Effect.mapError(() => unavailable),
+    { unavailable },
   );
   const { deleted } = outcome;
   const also = deleted > 0 ? `, and deleted ${counted(deleted, "Investigation")}` : "";
@@ -299,17 +289,15 @@ export const sourcesCommand = Effect.fn(function* (
 ) {
   const command = yield* readArguments(sourcesUsage, () => parse(args));
   const selection = yield* workspaceSelection(cwd, command.name);
-  if (command.action === "list") {
-    const result = yield* requestSources(settings, { action: "list", selection });
-    return list(yield* readResponse(Catalog, result));
-  }
+  if (command.action === "list")
+    return list(yield* requestSources(settings, { action: "list", selection }));
+
   const target = { selection, id: command.id };
   const prompt = ask ?? (interactiveTerminal() ? terminal : undefined);
   if (command.action === "remove") {
     const reviewed = yield* requestSources(settings, { action: "reviewRemoval", ...target });
-    return yield* remove(settings, selection, yield* readResponse(Removal, reviewed), prompt);
+    return yield* remove(settings, selection, reviewed, prompt);
   }
-  const result = yield* requestSources(settings, { action: "describe", ...target });
-  const details = yield* readResponse(Details, result);
+  const details = yield* requestSources(settings, { action: "describe", ...target });
   return yield* show(settings, target, command.positions, details, prompt);
 });

@@ -10,13 +10,8 @@ import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { lockSelection } from "@friction/workspaces/locks";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
-import { type ListFilter, type Listing, parseListing } from "../core/list-request.ts";
-import {
-  InvalidFilter,
-  SourcesTooLarge,
-  SourcesUnavailable,
-  StaleRemoval,
-} from "../core/errors.ts";
+import type { Listing } from "../core/list-request.ts";
+import { SourcesTooLarge, SourcesUnavailable, StaleRemoval } from "../core/errors.ts";
 import type { SourceId } from "../core/source.ts";
 import {
   discover,
@@ -32,12 +27,9 @@ import { moments, readableContent, titleFrom } from "./moments.ts";
 
 export const discoverSources = Effect.fn(function* (
   permission: ReadAuthorization<"sources.list">,
-  filter: ListFilter,
+  listing: Listing,
 ) {
   const workspaceId = yield* requireRead(permission, "sources.list");
-  const listing = yield* Effect.fromResult(parseListing(filter)).pipe(
-    Effect.mapError((advice) => new InvalidFilter({ advice })),
-  );
   return yield* readingWorkspace(
     workspaceId,
     Effect.gen(function* () {
@@ -174,6 +166,10 @@ export const readWholeSources = Effect.fn(function* (
   );
 });
 
+/**
+ * Removes a Source as someone reviewed it, unless it has grown since. Investigations may hold
+ * Findings that cite it, so for a person who removes one, use `removeSourceAndInvestigations`.
+ */
 export const removeSource = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.remove">,
   id: SourceId,

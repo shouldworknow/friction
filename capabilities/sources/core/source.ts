@@ -51,7 +51,7 @@ const payloadJson = text.check(
   }),
 );
 
-const recordKinds = Schema.Union([
+const kindsWithoutPayload = [
   Schema.Struct({ ...provenance, kind: Schema.Literal("request"), text }),
   Schema.Struct({
     ...provenance,
@@ -61,31 +61,37 @@ const recordKinds = Schema.Union([
   }),
   Schema.Struct({
     ...provenance,
-    kind: Schema.Literal("action"),
-    server: nonempty,
-    tool: nonempty,
-    payloadJson,
-  }),
-  Schema.Struct({
-    ...provenance,
-    kind: Schema.Literal("feedback"),
-    actionPosition: positive,
-    status: CallStatus,
-    payloadJson,
-  }),
-  Schema.Struct({
-    ...provenance,
     kind: Schema.Literal("omission"),
     reason: Schema.Literal("interrupted"),
   }),
+] as const;
+const action = { ...provenance, kind: Schema.Literal("action"), server: nonempty, tool: nonempty };
+const feedback = { ...provenance, kind: Schema.Literal("feedback"), actionPosition: positive };
+
+const recordKinds = Schema.Union([
+  ...kindsWithoutPayload,
+  Schema.Struct({ ...action, payloadJson }),
+  Schema.Struct({ ...feedback, status: CallStatus, payloadJson }),
 ]).pipe(Schema.toTaggedUnion("kind"));
 /** Handles each kind of Record, so a kind without a handler fails to compile. */
 export const matchRecord = recordKinds.match;
 
-export const RedactedRecord = recordKinds.check(
-  Schema.makeFilter((record) => !record.truncated || record.originalBytes !== undefined),
+const measuredWhenTruncated = Schema.makeFilter(
+  (record: { truncated?: true; originalBytes?: number }) =>
+    !record.truncated || record.originalBytes !== undefined,
 );
+
+export const RedactedRecord = recordKinds.check(measuredWhenTruncated);
 export type RedactedRecord = typeof RedactedRecord.Type;
+
+/** What a timeline needs of a Record. Of the payloads, that's only what a failed call answered. */
+export const TimelineRecord = Schema.Union([
+  ...kindsWithoutPayload,
+  Schema.Struct(action),
+  Schema.Struct({ ...feedback, status: Schema.Literal("completed") }),
+  Schema.Struct({ ...feedback, status: Schema.Literal("failed"), payloadJson }),
+]).check(measuredWhenTruncated);
+export type TimelineRecord = typeof TimelineRecord.Type;
 
 // Input order is the order selected by the importer. A response can arrive
 // after any number of intervening Records, but belongs to exactly one call.

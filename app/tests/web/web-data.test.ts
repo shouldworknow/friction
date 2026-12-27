@@ -109,7 +109,6 @@ test("a session is reviewed in full before anything is saved", async () => {
     source: null,
     from: 1,
     added: 2,
-    hiddenCredentials: 0,
     readers: ["codex"],
     exposed: [],
     moments: [
@@ -159,7 +158,7 @@ test("a credential is hidden everywhere the session appears", async () => {
   const timeline = await data.source(name, saved.source);
   const records = await data.records(name, saved.source, [1, 2]);
 
-  expect(reviewed.hiddenCredentials).toBe(1);
+  expect(reviewed.moments.map(({ hidden }) => hidden)).toEqual([1, 0]);
   expect(timeline?.moments[0]).toMatchObject({ hidden: 1 });
   const everything = JSON.stringify([listed, reviewed, opened, timeline, records]);
   expect(everything).toContain("password=[REDACTED]");
