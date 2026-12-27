@@ -20,7 +20,7 @@ export function isCookieHeader(name: string) {
 }
 
 const delimiterPattern = "(?<delimiter>(?<!`)`+|\\*{1,3}|_{1,3})";
-const namePattern = String.raw`(?<name>api key|private key|pre[ -]?shared key|session id|[\w-]+?)`;
+const namePattern = String.raw`(?<name>api key|private key|secret key|secret access key|pre[ -]?shared key|session id|[\w-]+?)`;
 const labelQuotePattern = `(?<labelQuote>["'])`;
 
 // Markdown can wrap the label, the label and colon, or the entire assignment.
@@ -44,7 +44,8 @@ export function* credentialLabels(text: string) {
     const wrapper = closesBeforeValue ? undefined : opening;
     const value = valueStart(text, match.index + match[0].length, wrapper);
     const isArgument = !isCookieHeader(label) && opensArgument(text, match.index);
-    yield { label, kind, separator: parts["separator"], isArgument, ...value } as const;
+    const { index } = match;
+    yield { index, label, kind, separator: parts["separator"], isArgument, ...value } as const;
   }
 }
 

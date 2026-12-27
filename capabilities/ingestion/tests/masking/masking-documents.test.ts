@@ -134,12 +134,19 @@ describe("JSON inside a message or a field", () => {
 
 const begin = "-----BEGIN OPENSSH PRIVATE KEY-----";
 const end = "-----END OPENSSH PRIVATE KEY-----";
+const pgpBlock = (type: string) =>
+  `-----BEGIN PGP ${type} KEY BLOCK-----\ndemo_tide\n-----END PGP ${type} KEY BLOCK-----`;
 
 describe("a private key", () => {
   test.for(["", "RSA ", "ENCRYPTED "])("can be a %jkey", async (type) => {
     const key = `-----BEGIN ${type}PRIVATE KEY-----\ndemo_tide\n-----END ${type}PRIVATE KEY-----`;
 
     expect(await mask(`Failed ${key} Retry`)).toBe("Failed [REDACTED] Retry");
+  });
+
+  test("can be a PGP key block, but not a public one", async () => {
+    expect(await mask(`Failed ${pgpBlock("PRIVATE")} Retry`)).toBe("Failed [REDACTED] Retry");
+    expect(await mask(pgpBlock("PUBLIC"))).toBe(pgpBlock("PUBLIC"));
   });
 
   test("is masked across blocks, but not the text around it", async () => {
@@ -150,6 +157,12 @@ describe("a private key", () => {
     expect(previews).toEqual([
       blocks("Failed\n[REDACTED]", "[REDACTED]", "[REDACTED]", "[REDACTED]\nRetry").input,
     ]);
+  });
+
+  test("is masked across an empty block", async () => {
+    const previews = await maskSession(blocks(`${begin}\ndemo_tide`, "", `demo_sail\n${end}`));
+
+    expect(previews).toEqual([blocks("[REDACTED]", "", "[REDACTED]").input]);
   });
 
   test("is masked around a document, but not the document after it", async () => {
@@ -213,6 +226,13 @@ const findToken: Detect = async (value) =>
     start,
     end: start + "demo_tide".length,
   }));
+const findSplitToken: Detect = async (value) =>
+  Array.from(value.matchAll(/demo\ntide/g), ({ index: start }) => ({
+    kind: "provider",
+    confidence: "high",
+    start,
+    end: start + "demo\ntide".length,
+  }));
 const failOnToken: Detect = async (value) => {
   if (value.includes("demo_tide")) throw new Error("Credential scan failed");
   return [];
@@ -224,6 +244,12 @@ test("what the scanner finds in decoded text is masked where it was written", as
   const { fields } = await redactSession([text(`body ${document}`)], findToken);
 
   expect(fields[0]?.preview).toBe('body {"value":"[REDACTED]"}');
+});
+
+test("what the scanner finds only across blocks is masked in each of them", async () => {
+  const { fields } = await redactSession([blocks("Saw demo", "tide there")], findSplitToken);
+
+  expect(fields[0]?.preview).toBe(blocks("Saw [REDACTED]", "[REDACTED] there").input);
 });
 
 test("a scanner that fails on decoded text stops the import", async () => {

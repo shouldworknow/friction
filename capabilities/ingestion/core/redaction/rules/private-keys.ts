@@ -3,7 +3,8 @@ import { containingDocument, type DocumentRange } from "../document-ranges.ts";
 import { captures } from "../spans.ts";
 
 export function* privateKeys(text: string, documents: DocumentRange[]): Generator<Detection> {
-  const key = /(-----BEGIN [\w ]*PRIVATE KEY-----[\s\S]*?(?:-----END [\w ]*PRIVATE KEY-----|$))/dg;
+  const key =
+    /(-----BEGIN [\w ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [\w ]*PRIVATE KEY(?: BLOCK)?-----|$))/dg;
   const documentAt = containingDocument(documents);
   for (const span of captures(text, key, "credential")) {
     // Decoded strings own markers inside their documents. Carry an open key
