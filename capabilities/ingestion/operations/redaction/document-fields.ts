@@ -1,5 +1,5 @@
 import type { Node } from "jsonc-parser";
-import { unsavedContent } from "../../core/content.ts";
+import { unsavedMarker } from "../../core/content.ts";
 import { classify, type Detection } from "../../core/redaction/engine.ts";
 import {
   childField,
@@ -70,7 +70,7 @@ function fieldFor(node: Node, parent: FieldContext) {
 
 function isUnsaved(node: Node) {
   const member = memberOf(node);
-  return !!member?.labels.some((label) => unsavedContent(label, member.siblings));
+  return !!member && unsavedMarker(member.labels, member.siblings) !== undefined;
 }
 
 /** What describes a value that belongs to an object: its labels and the members beside it. */
