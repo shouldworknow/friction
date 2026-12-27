@@ -12,6 +12,9 @@ const Content = Schema.Union([Schema.String, Schema.Array(Block)]);
 const Origin = Schema.optionalKey(Schema.Struct({ kind: Schema.String }));
 
 const string = Schema.decodeUnknownSync(Schema.String);
+const toolInput = Schema.decodeUnknownSync(
+  Schema.NullOr(Schema.Record(Schema.String, Schema.Unknown)),
+);
 const response = Schema.decodeUnknownSync(
   Schema.Struct({
     id: Schema.String,
@@ -109,12 +112,14 @@ function parseResult(block: Block, at: Moment): SessionEvent {
   };
 }
 
+// Claude Code keeps two parts of an MCP result: its content and whether it's an error.
 function resultContent({ content = [], is_error: isError }: Block) {
+  const failed = isError === true;
   return feedbackContent({
-    status: "completed",
+    failed,
     result: {
       content: typeof content === "string" ? [{ type: "text", text: content }] : content,
-      ...(isError === true && { isError }),
+      ...(failed && { isError }),
     },
   });
 }
@@ -135,9 +140,13 @@ function parseBlock(
   }
   if (block.type !== "tool_use") return [];
 
-  const [prefix, server, ...tool] = string(block["name"]).split("__");
+  const [prefix, server = "", ...tool] = string(block["name"]).split("__");
   if (prefix !== "mcp") return [{ type: "worked", ...origin }];
-  const action = actionContent({ server, tool: tool.join("__"), arguments: block["input"] });
+  const action = actionContent({
+    server,
+    tool: tool.join("__"),
+    arguments: toolInput(block["input"]),
+  });
   return [{ type: "called", ...origin, id: string(block["id"]), action }];
 }
 

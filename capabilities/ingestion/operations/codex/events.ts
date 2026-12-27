@@ -5,11 +5,24 @@ import { moment, writtenTime, type Moment } from "../session/turn.ts";
 
 const string = Schema.decodeUnknownSync(Schema.String);
 const integer = Schema.decodeUnknownSync(Schema.Int);
-const object = Schema.decodeUnknownSync(Schema.Record(Schema.String, Schema.Unknown));
+const Fields = Schema.Record(Schema.String, Schema.Unknown);
+type Fields = typeof Fields.Type;
+const object = Schema.decodeUnknownSync(Fields);
 const Name = Schema.Trimmed.check(Schema.isNonEmpty());
 const name = Schema.decodeUnknownSync(Name);
 const blocks = Schema.decodeUnknownSync(Schema.Array(Schema.Unknown));
-type Fields = Record<string, unknown>;
+const mcpToolCall = Schema.decodeUnknownSync(
+  Schema.Struct({
+    id: Schema.optionalKey(Name),
+    server: Schema.String,
+    tool: Schema.String,
+    // Codex can persist null in place of oversized arguments.
+    arguments: Schema.NullOr(Fields),
+    status: Schema.Literals(["completed", "failed"]),
+    result: Schema.optionalKey(Schema.NullOr(Fields)),
+    error: Schema.optionalKey(Schema.NullOr(Fields)),
+  }),
+);
 
 const envelope = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -90,19 +103,28 @@ function parseCompletedItem(event: Fields, at: Moment): TurnEvent {
         phase: replyPhase(item["phase"]),
       };
     case "McpToolCall":
-      return {
-        type: "callCompleted",
-        at,
-        id: item["id"] === undefined ? undefined : name(item["id"]),
-        startedAt: isoTime(event["started_at_ms"]),
-        action: actionContent(item),
-        feedback: feedbackContent(item),
-      };
+      return parseCall(item, isoTime(event["started_at_ms"]), at);
     case "ContextCompaction":
       return { type: "compacted" };
     default:
       return { type: "unrecorded" };
   }
+}
+
+function parseCall(item: Fields, startedAt: string | undefined, at: Moment): TurnEvent {
+  const { id, status, result, error, ...call } = mcpToolCall(item);
+  return {
+    type: "callCompleted",
+    at,
+    id,
+    startedAt,
+    action: actionContent(call),
+    feedback: feedbackContent({
+      failed: status === "failed",
+      result: result ?? undefined,
+      error: error ?? undefined,
+    }),
+  };
 }
 
 function replyPhase(phase: unknown) {

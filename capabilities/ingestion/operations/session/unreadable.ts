@@ -2,38 +2,43 @@ import * as Schema from "effect/Schema";
 import { SessionRefused } from "../../core/errors.ts";
 import { parseLosslessJson } from "../../core/json.ts";
 
-const explanations = {
-  noHeader: () =>
-    "A Codex session has to start with a session_meta header. Check that you chose the right file.",
+type Explain = (agent: string) => string;
+
+class UnreadableLine extends Error {
+  readonly explain: Explain;
+  constructor(problem: string, explain: Explain) {
+    super(problem);
+    this.explain = explain;
+  }
+}
+
+/**
+ * Names problems, each with a fixed explanation. What throws one gives only its name, so that the
+ * explanation can't quote the session.
+ */
+export function explained<Problem extends string>(explanations: Record<Problem, Explain>) {
+  return (problem: Problem) => new UnreadableLine(problem, explanations[problem]);
+}
+
+/** Problems that a session of any agent can have. */
+export const unreadable = explained({
   notJson: (agent) =>
     `The line isn't complete JSON. If ${agent} is still writing this session, try again in a moment.`,
-  secondHeader: () => "Another session starts here. Import a file that holds a single session.",
   otherSession: () =>
     "The event belongs to another session. Import a file that holds a single session.",
-  turnEnded: () => "The event belongs to a turn that had already ended.",
-  emptyTurn: () => "The turn ended without any messages or calls.",
   noResult: () => "The call completed without a result or an error.",
   unsupported: (agent) =>
     `Friction doesn't support the format of this line. It may come from a different version of ${agent}.`,
-} satisfies Record<string, (agent: string) => string>;
-
-/** Names a problem with a fixed explanation, so that the explanation can't quote the session. */
-export class UnreadableLine extends Error {
-  readonly problem: keyof typeof explanations;
-  constructor(problem: keyof typeof explanations) {
-    super(problem);
-    this.problem = problem;
-  }
-}
+});
 
 export function atLine<T>(agent: string, line: number, read: () => T) {
   try {
     return read();
   } catch (error) {
     // Decoder failures may contain raw transcript fragments.
-    const problem = error instanceof UnreadableLine ? error.problem : "unsupported";
+    const { explain } = error instanceof UnreadableLine ? error : unreadable("unsupported");
     throw new SessionRefused({
-      message: `Can't read line ${line} of this ${agent} session. ${explanations[problem](agent)}`,
+      message: `Can't read line ${line} of this ${agent} session. ${explain(agent)}`,
     });
   }
 }
@@ -49,7 +54,7 @@ export function parseEntry(text: string) {
   try {
     entry = parseLosslessJson(text);
   } catch {
-    throw new UnreadableLine("notJson");
+    throw unreadable("notJson");
   }
   return decodeEntry(entry);
 }
