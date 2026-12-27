@@ -46,8 +46,8 @@ const prepare = Effect.fn(function* (
       })),
       comparison: null,
     },
-    ask: (onSession) =>
-      Effect.map(analyzeSessions(sessions, { ...request, question, onSession }), (findings) => ({
+    ask: (onPhase) =>
+      Effect.map(analyzeSessions(sessions, { ...request, question, onPhase }), (findings) => ({
         findings,
         result: null,
       })),

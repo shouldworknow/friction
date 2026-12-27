@@ -2,8 +2,14 @@ import {
   analystProducts,
   oldestCodex,
   sessionMinutes,
+  type AnalysisRejected,
   type AnalystFailed,
   type AnalystName,
+  type AnalystOutdated,
+  type AnalystStopped,
+  type AnalystTimedOut,
+  type AnalystUnavailable,
+  type SessionEnding,
 } from "@friction/analysis/core";
 import { longestQuestion, plainQuestion } from "@friction/investigations/core";
 import { Effect, Match } from "effect";
@@ -14,6 +20,7 @@ import { developerRequest, readResponse } from "../developer-client.ts";
 import { displayFindings } from "../investigations/findings.ts";
 import { Shown } from "../investigations/contract.ts";
 import { counted, grouped, lines, sections, text } from "../output.ts";
+import { agents } from "../setup/agents.ts";
 import { sourceFailures, sourceId } from "../sources/client.ts";
 import { notify } from "../terminal.ts";
 import { readArguments, UsageError, type Usage } from "../usage.ts";
@@ -125,10 +132,30 @@ const howToCheck = {
     "Run claude on its own to check that it works and is signed in. On Linux its sandbox also needs bubblewrap and socat",
 };
 
+function howItEnded(ending: SessionEnding) {
+  if (ending === "outputLimit") return "exceeded the output limit";
+  return `failed (${ending === "invalidOutput" ? "invalid output" : `exit ${ending.exit}`})`;
+}
+
+const analystFailures = {
+  AnalystUnavailable: ({ analyst }: AnalystUnavailable) =>
+    `${analystProducts[analyst]} isn't installed where Friction's server runs. Install it and sign in, or choose the other analyst.`,
+  AnalystOutdated: ({ analyst }: AnalystOutdated) =>
+    `${analystProducts[analyst]} is older than ${oldestCodex}, the first version Friction can keep away from your other files. Update it, or choose the other analyst.`,
+  AnalystTimedOut: ({ analyst }: AnalystTimedOut) =>
+    `${analystProducts[analyst]} didn't finish within the ${sessionMinutes} minutes that each of its two sessions gets, so Friction stopped it. Name fewer Sources or ask a narrower question.`,
+  AnalystStopped: ({ analyst }: AnalystStopped) =>
+    `Something outside Friction ended ${analystProducts[analyst]} before it finished, as the system does when memory runs out. Run the Analysis again, and name fewer Sources if it happens again.`,
+  AnalystFailed: ({ analyst, ending }: AnalystFailed) =>
+    text`${agents[analyst].name} analysis ${howItEnded(ending)}. ${howToCheck[analyst]}, then run the Analysis again.`,
+  AnalysisRejected: ({ analyst }: AnalysisRejected) =>
+    `${analystProducts[analyst]} returned an Analysis that Friction can't accept: it cites a Record it wasn't given, or doesn't have the expected form. Run the Analysis again.`,
+};
+
 function failures(settings: CliSettings, analyst: AnalystName, sourcesNamed: number) {
-  const product = analystProducts[analyst];
   return {
     ...sourceFailures(settings),
+    ...analystFailures,
     UnreadableRecord: () =>
       "This version of Friction can't read one of the saved Records. Update Friction, or analyze one Source at a time to find it, then remove that Source and import the session again.",
     NoSources: ({ workspace }: NoSources) =>
@@ -145,22 +172,10 @@ function failures(settings: CliSettings, analyst: AnalystName, sourcesNamed: num
             text`Name fewer of them`,
             text`  ${cliCommand(settings)} analyze --${analyst} <source-id>...`,
           ]),
-    AnalystUnavailable: () =>
-      `${product} isn't installed where Friction's server runs. Install it and sign in, or choose the other analyst.`,
-    AnalystOutdated: () =>
-      `${product} is older than ${oldestCodex}, the first version Friction can keep away from your other files. Update it, or choose the other analyst.`,
-    AnalystTimedOut: () =>
-      `${product} didn't finish within the ${sessionMinutes} minutes that each of its two sessions gets, so Friction stopped it. Name fewer Sources or ask a narrower question.`,
-    AnalystStopped: () =>
-      `Something outside Friction ended ${product} before it finished, as the system does when memory runs out. Run the Analysis again, and name fewer Sources if it happens again.`,
-    AnalystFailed: ({ message }: AnalystFailed) =>
-      text`${message.replace(/\.$/, "")}. ${howToCheck[analyst]}, then run the Analysis again.`,
     AnotherUnderWay: () =>
       "Another Investigation is under way in this Workspace. Wait for it, or stop it in the browser.",
     InvestigationCancelled: () =>
       "This Analysis was stopped in the browser. Nothing it found was kept.",
-    AnalysisRejected: () =>
-      `${product} returned an Analysis that Friction can't accept: it cites a Record it wasn't given, or doesn't have the expected form. Run the Analysis again.`,
   };
 }
 

@@ -2,18 +2,11 @@ import { randomUUID } from "node:crypto";
 import { inWorkspace } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import type { analyzeSessions } from "@friction/analysis";
-import {
-  AnalystFailed,
-  AnalystOutdated,
-  AnalystStopped,
-  AnalystTimedOut,
-  AnalystUnavailable,
-  type SessionFinding,
-  type SessionsComparison,
-} from "@friction/analysis/core";
+import type { AnalysisPhase, SessionFinding, SessionsComparison } from "@friction/analysis/core";
 import { logUnexpected } from "@friction/diagnostics";
-import { Cause, Deferred, Effect, Exit, Option, Ref, Schema } from "effect";
+import { Cause, Deferred, Effect, Exit, Option, Ref } from "effect";
 import { SqlError } from "effect/sql";
+import type { InvestigationCancelled } from "../core/errors.ts";
 import { type Investigation, InvestigationId, type Outcome } from "../core/investigation.ts";
 import {
   createInvestigation,
@@ -36,26 +29,45 @@ export const nextId = () => InvestigationId.make(`inv_${randomUUID()}`);
 export type Prepared = {
   readonly workspaceId: AuthorizedWorkspaceId;
   readonly about: Omit<Started, "startedAt">;
-  /** Asks the analyst, and calls `onSession` when each of its sessions starts. */
-  readonly ask: (onSession: () => void) => Effect.Effect<Discovered, AnalystError>;
+  /** Asks the analyst, and says which phase of the Analysis begins. */
+  readonly ask: (
+    onPhase: (phase: AnalysisPhase) => void,
+  ) => Effect.Effect<Discovered, AnalystError>;
 };
 
 type Ended = Exit.Exit<Discovered, AnalystError>;
 
-const ranOutOfTime = Schema.is(AnalystTimedOut);
-const neverStarted = Schema.is(Schema.Union([AnalystUnavailable, AnalystOutdated]));
+type Meaning = {
+  readonly outcome: Outcome;
+  /** Whether the Investigation is saved even if nothing was sent. Otherwise nothing remains of it. */
+  readonly savedUnsent: boolean;
+  /** Whether Ctrl+C may have caused it, which reaches Friction as well. */
+  readonly maybeSignalled: boolean;
+};
 
-const failure = (ended: Ended) =>
-  Exit.isSuccess(ended) ? Option.none() : Cause.findErrorOption(ended.cause);
+/** What each way the analyst can fail means for the Investigation. */
+const meanings = {
+  AnalystUnavailable: { outcome: "failed", savedUnsent: false, maybeSignalled: false },
+  AnalystOutdated: { outcome: "failed", savedUnsent: false, maybeSignalled: false },
+  AnalystTimedOut: { outcome: "timedOut", savedUnsent: true, maybeSignalled: false },
+  AnalystStopped: { outcome: "failed", savedUnsent: true, maybeSignalled: true },
+  AnalystFailed: { outcome: "failed", savedUnsent: true, maybeSignalled: true },
+  AnalysisRejected: { outcome: "failed", savedUnsent: true, maybeSignalled: false },
+} as const satisfies Record<AnalystError["_tag"], Meaning>;
+
+function meaningOf(ended: Ended): Meaning | undefined {
+  if (Exit.isSuccess(ended)) return undefined;
+  const failure = Option.getOrUndefined(Cause.findErrorOption(ended.cause));
+  return failure && meanings[failure["_tag"]];
+}
 
 function outcomeOf(ended: Ended): Outcome {
   if (Exit.isSuccess(ended)) return "finished";
   if (Cause.hasInterruptsOnly(ended.cause)) return "cancelled";
-  return Option.exists(failure(ended), ranOutOfTime) ? "timedOut" : "failed";
+  return meaningOf(ended)?.outcome ?? "failed";
 }
 
-// Ctrl+C reaches the analyst as well as Friction, and can end it before Friction hears of it.
-const mayBeSignalled = Schema.is(Schema.Union([AnalystStopped, AnalystFailed]));
+// Ctrl+C can end the analyst a moment before Friction hears of it.
 const signalsDiffer = "250 millis";
 
 function discovered(ended: Ended) {
@@ -71,7 +83,7 @@ function save(
   ended: Ended,
   wasSent: boolean,
 ) {
-  if (!wasSent && Option.exists(failure(ended), neverStarted))
+  if (!wasSent && meaningOf(ended)?.savedUnsent === false)
     return removeInvestigation(workspaceId, id);
   return endInvestigation(workspaceId, id, outcomeOf(ended), discovered(ended));
 }
@@ -90,21 +102,19 @@ export const run = Effect.fn(function* (
   const { findings, result } = yield* whileUnderWay(
     workspaceId,
     id,
-    ({ isFrictionStopping, noteSession }) => {
+    ({ isFrictionStopping, noteChecking }) => {
       let wasSent = false;
-      const onSession = () => {
+      const onPhase = (phase: AnalysisPhase) => {
         wasSent = true;
-        noteSession();
-        onStart?.();
+        if (phase === "checking") noteChecking();
+        else onStart?.();
       };
       return Effect.acquireUseRelease(
         inWorkspace(workspaceId, createInvestigation(workspaceId, { ...about, startedAt })),
-        () => ask(onSession),
+        () => ask(onPhase),
         (_, ended) =>
           Effect.andThen(
-            Option.exists(failure(ended), mayBeSignalled)
-              ? Effect.sleep(signalsDiffer)
-              : Effect.void,
+            meaningOf(ended)?.maybeSignalled ? Effect.sleep(signalsDiffer) : Effect.void,
             Effect.suspend(() =>
               Exit.isFailure(ended) && isFrictionStopping()
                 ? Effect.void
@@ -129,20 +139,20 @@ export const run = Effect.fn(function* (
   return investigation;
 });
 
-// The Investigation was saved before any of these, and says itself how it ended.
-const savedTags = [
-  "AnalystTimedOut",
-  "AnalystStopped",
-  "AnalystFailed",
-  "AnalysisRejected",
-  "InvestigationCancelled",
-] as const;
-type NeverStarted =
-  Effect.Error<ReturnType<typeof run>> extends infer Failure
-    ? Failure extends { readonly _tag: (typeof savedTags)[number] }
-      ? never
-      : Failure
-    : never;
+type RunError = Effect.Error<ReturnType<typeof run>>;
+type AnalystTag = keyof typeof meanings;
+type SavedTag = {
+  [Tag in AnalystTag]: (typeof meanings)[Tag]["savedUnsent"] extends true ? Tag : never;
+}[AnalystTag];
+type Saved = InvestigationCancelled | Extract<RunError, { readonly _tag: SavedTag }>;
+
+const isAnalystTag = (tag: string): tag is AnalystTag => Object.hasOwn(meanings, tag);
+
+/** Whether an Investigation was saved even if nothing was sent. It then says itself how it ended. */
+function wasSaved(error: RunError): error is Saved {
+  const tag = error["_tag"];
+  return tag === "InvestigationCancelled" || (isAnalystTag(tag) && meanings[tag].savedUnsent);
+}
 
 /**
  * Like `run`, but answers with the Investigation's ID as soon as the analyst started, and goes on
@@ -150,10 +160,10 @@ type NeverStarted =
  */
 export const start = Effect.fn(function* (prepared: Prepared) {
   const { id } = prepared.about;
-  const started = yield* Deferred.make<InvestigationId, NeverStarted>();
+  const started = yield* Deferred.make<InvestigationId, Exclude<RunError, Saved>>();
   yield* run(prepared, () => Deferred.doneUnsafe(started, Effect.succeed(id))).pipe(
     Effect.as(id),
-    Effect.catchTag(savedTags, () => Effect.succeed(id)),
+    Effect.catchIf(wasSaved, () => Effect.succeed(id)),
     logUnexpected("investigations.run", (error) => !SqlError.isSqlError(error)),
     Deferred.into(started),
     Effect.forkDetach,

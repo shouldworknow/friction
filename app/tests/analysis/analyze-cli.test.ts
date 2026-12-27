@@ -437,6 +437,47 @@ test("when the analyst fails, analyze says how, without its diagnostics", async 
   );
 });
 
+test.for([
+  {
+    how: "answers in the wrong form",
+    reply: { result: "private answer" },
+    says: "Codex analysis failed (invalid output).",
+  },
+  {
+    how: "writes too much",
+    reply: { diagnosticBytes: 16 * 1024 * 1024 + 1 },
+    says: "Codex analysis exceeded the output limit.",
+  },
+])("when the analyst $how, analyze says so", async ({ reply, says }) => {
+  const { analyze } = await projectWithSessions();
+  using _ = installedCodex(reply);
+
+  await expect(analyze("--codex")).rejects.toBe(
+    `${says} Run codex on its own to check that it works and is signed in, then run the Analysis again.`,
+  );
+});
+
+test("an analyst that the system can't run is said to have failed, with the reason", async () => {
+  const { analyze } = await projectWithSessions();
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyze-cli-"));
+  writeFileSync(join(dir.path, "codex"), "#!/bin/sh\n", { mode: 0o600 });
+  vi.stubEnv("PATH", dir.path);
+
+  await expect(analyze("--codex")).rejects.toBe(
+    "Codex analysis failed (exit EACCES). Run codex on its own to check that it works and is signed in, then run the Analysis again.",
+  );
+});
+
+test("when Claude Code fails, analyze also says what its sandbox needs", async () => {
+  const { analyze } = await projectWithSessions();
+  using _ = installClaude({ events: [], exitCode: 2 });
+  keepTools();
+
+  await expect(analyze("--claude")).rejects.toBe(
+    "Claude Code analysis failed (exit 2). Run claude on its own to check that it works and is signed in. On Linux its sandbox also needs bubblewrap and socat, then run the Analysis again.",
+  );
+});
+
 // Friction asks a Codex for its version before each session. Answering lets the session start.
 const answeringVersion = '[ "$1" = --version ] && echo codex-cli 0.180.0 && exit\n';
 
@@ -455,7 +496,7 @@ test("an analyst that something else ends isn't said to have run out of time", a
 });
 
 test("an analyst that reaches its time limit is stopped, with what to change", async () => {
-  const { analyze } = await projectWithSessions();
+  const { analyze, cli } = await projectWithSessions();
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyze-cli-"));
   const started = join(dir.path, "started");
   writeFileSync(
@@ -473,6 +514,8 @@ test("an analyst that reaches its time limit is stopped, with what to change", a
   await expect(refused).rejects.toBe(
     "Codex CLI didn't finish within the 6 minutes that each of its two sessions gets, so Friction stopped it. Name fewer Sources or ask a narrower question.",
   );
+  vi.useRealTimers();
+  expect(await cli("investigations", "list")).toMatch(/^Investigation inv_\S+ · ran out of time$/m);
 });
 
 test("an Analysis that cites a Record outside what it was given is refused", async () => {

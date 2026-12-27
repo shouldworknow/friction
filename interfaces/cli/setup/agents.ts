@@ -49,7 +49,7 @@ function configureCodex(settings: CliSettings, client: string, home = "~/.codex"
   ]);
 }
 
-export const claude: CodingAgent = {
+const claude: CodingAgent = {
   type: "claude",
   name: "Claude Code",
   configure: configureClaude,
@@ -90,3 +90,5 @@ function configureClaude(settings: CliSettings, client: string, home: string | u
     ]),
   ]);
 }
+
+export const agents = { codex, claude };

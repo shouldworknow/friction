@@ -19,11 +19,9 @@ import { SourceId, type SourceType } from "@friction/sources/core";
 import { createWorkspace, listWorkspaces, resolveWorkspace } from "@friction/workspaces";
 import { Effect, Schema } from "effect";
 import type { SqlClient, SqlError } from "effect/sql";
-import type { Agent, Asked, Problem, Tried, WebData } from "./contract.ts";
+import type { Asked, Problem, Tried, WebData } from "./contract.ts";
 import { numbered } from "./investigations.ts";
 import {
-  AnalystMissing,
-  AnalystTooOld,
   ChangeUnusable,
   explain,
   type Explained,
@@ -245,7 +243,7 @@ function analysisData({ answer }: Runners, hidden: readonly string[]) {
   /** Starts an analyst, and says what a person can do if it didn't. */
   const starting = (
     name: string,
-    [workspace, analyst]: [string, Agent],
+    workspace: string,
     start: (
       permissions: ReturnType<typeof permissionsIn>,
     ) => Effect.Effect<InvestigationId, Unusable | Effect.Error<Starting>, SqlClient.SqlClient>,
@@ -256,24 +254,22 @@ function analysisData({ answer }: Runners, hidden: readonly string[]) {
         const found = yield* resolveWorkspace(resolution, named(workspace));
         const permissions = permissionsIn(developer, found.id);
         const id = yield* start(permissions).pipe(
-          Effect.catchTags({
-            AnalystUnavailable: () => Effect.fail(new AnalystMissing({ analyst })),
-            AnalystOutdated: () => Effect.fail(new AnalystTooOld({ analyst })),
-            TooMuchToAnalyze: (refusal) => tooManyRecords(refusal, permissions.list),
-          }),
+          Effect.catchTag("TooMuchToAnalyze", (refusal) =>
+            tooManyRecords(refusal, permissions.list),
+          ),
         );
         return { id };
       }),
     );
   return {
     startInvestigation: (workspace: string, asked: Asked) =>
-      starting("startInvestigation", [workspace, asked.analyst], (permissions) =>
+      starting("startInvestigation", workspace, (permissions) =>
         Effect.flatMap(requested(asked), (request) =>
           startInvestigation(permissions, { ...request, hidden }),
         ),
       ),
     startComparison: (workspace: string, tried: Tried) =>
-      starting("startComparison", [workspace, tried.analyst], (permissions) =>
+      starting("startComparison", workspace, (permissions) =>
         Effect.flatMap(attempted(tried), (request) =>
           startComparison(permissions, { ...request, hidden }).pipe(
             Effect.catchTag("TooMuchToAnalyze", ({ characters, limit }) =>

@@ -70,9 +70,9 @@ const prepare = Effect.fn(function* (
         baselineRemoved: examined.length - baseline.size,
       },
     },
-    ask: (onSession) =>
+    ask: (onPhase) =>
       Effect.map(
-        compareSessions({ before, after }, { ...request, change, finding, onSession }),
+        compareSessions({ before, after }, { ...request, change, finding, onPhase }),
         (result) => ({ findings: [], result }),
       ),
   } satisfies Prepared;

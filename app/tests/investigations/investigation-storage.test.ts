@@ -1,4 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { existsSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
 import { PermissionRefused } from "@friction/access/core";
 import { developer, inWorkspace, withoutPermission } from "@friction/access/testing";
 import {
@@ -13,7 +17,7 @@ import { InvestigationId } from "@friction/investigations/core";
 import { SourceId } from "@friction/sources/core";
 import { Effect, Exit } from "effect";
 import { SqlClient } from "effect/sql";
-import { beforeAll, expect, test } from "vite-plus/test";
+import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import { answer, openDatabase, request, session } from "../../testing/sources.ts";
 
 let database: Awaited<ReturnType<typeof openDatabase>>;
@@ -23,6 +27,9 @@ beforeAll(async () => {
 
   return () => database[Symbol.asyncDispose]();
 }, 30_000);
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 /** What a server that stopped during an Analysis leaves: an Investigation that never ended. */
 async function leftByAStoppedServer() {
@@ -134,4 +141,38 @@ test("a server that is stopping starts no Investigation", async () => {
       listInvestigations(developer.authorize("investigations.list", workspace.id)),
     ),
   ).toEqual([]);
+});
+
+// Ctrl+C reaches the analyst as well as Friction, which can hear of the analyst's end first.
+test("an analyst that ends just before Friction stops leaves an interrupted Investigation", async () => {
+  const workspace = await database.createWorkspace();
+  await workspace.importSession(session(request, answer));
+  using dir = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+  const ending = join(dir.path, "ending");
+  writeFileSync(
+    join(dir.path, "codex"),
+    `#!/bin/sh\n[ "$1" = --version ] && echo codex-cli 0.180.0 && exit\n: > "${ending}"\nkill -9 $$\n`,
+    { mode: 0o700 },
+  );
+  vi.stubEnv("PATH", dir.path);
+  const { context, stop } = hostInvestigations();
+  const investigating = investigate(
+    {
+      investigate: developer.authorize("investigations.start", workspace.id),
+      read: developer.authorize("sources.read", workspace.id),
+    },
+    { sources: undefined, question: undefined, analyst: "codex", agentHome: undefined, hidden: [] },
+  );
+
+  const ended = database.run(Effect.exit(Effect.provide(investigating, context)));
+  await vi.waitFor(() => expect(existsSync(ending)).toBe(true), { interval: 5, timeout: 5000 });
+  await pause(100);
+  await database.run(stop);
+  await ended;
+
+  expect(
+    await database.run(
+      listInvestigations(developer.authorize("investigations.list", workspace.id)),
+    ),
+  ).toMatchObject([{ progress: "interrupted" }]);
 });

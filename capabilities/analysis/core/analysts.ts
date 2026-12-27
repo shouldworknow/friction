@@ -14,5 +14,8 @@ export const analystProducts = {
  */
 export const oldestCodex = "0.133.0";
 
-/** An Analysis takes two sessions of the analyst, a draft and a check. Each is stopped after this long. */
+/** What the analyst does in each of the two sessions that an Analysis takes, in this order. */
+export type AnalysisPhase = "drafting" | "checking";
+
+/** Each session of the analyst is stopped after this long. */
 export const sessionMinutes = 6;

@@ -21,9 +21,9 @@ const input = {
   ...findingsRequest({ request: "Save a note", reply: "Note saved" }),
 };
 
-test("the analyst compares Runs unless the Records came another way", () => {
-  const sessions = { ...input, unit: { one: "session", every: "sessions" } };
+const sessions = { ...input, ...sessionFindingsRequest(input.records) };
 
+test("the analyst compares Runs unless the Records came another way", () => {
   expect(analystPrompt(input)).toContain("For each Run, compare what the actor told");
   expect(analystPrompt(sessions)).toContain("For each session, compare what the actor told");
   expect(analystPrompt(sessions)).toContain("for the sessions it applies to");
@@ -32,8 +32,6 @@ test("the analyst compares Runs unless the Records came another way", () => {
 });
 
 test("only sessions are asked to keep what happened apart from why it matters", () => {
-  const sessions = { ...input, ...sessionFindingsRequest(input.records) };
-
   expect(analystPrompt(sessions)).toContain("Keep what the Records show apart");
   expect(analystPrompt(sessions)).not.toContain("Explain significance within the Claims");
   expect(verificationPrompt(sessions)).toContain("check the other parts of each Finding");
@@ -137,6 +135,28 @@ function installLaunchedCodex(dir: string, started: string, stopped: string) {
   );
   vi.stubEnv("PATH", `${dir}:/usr/bin:/bin`);
 }
+
+test("an Analysis says when its analyst begins to draft and to check", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  installCodex(dir.path);
+  const phases: string[] = [];
+
+  await analyze(input, analysts.codex, { onPhase: (phase) => phases.push(phase) });
+
+  expect(phases).toEqual(["drafting", "checking"]);
+});
+
+test("a phase begins only once its session has the prompt", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  installCodex(dir.path, { goneOnceDrafted: true });
+  const phases: string[] = [];
+
+  await expect(
+    analyze(input, analysts.codex, { onPhase: (phase) => phases.push(phase) }),
+  ).rejects.toMatchObject({ reason: "missing" });
+
+  expect(phases).toEqual(["drafting"]);
+});
 
 test("a session that reaches its time limit is stopped, and says that it ran out of time", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
