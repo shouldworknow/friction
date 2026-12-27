@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempDisposableSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -42,6 +43,8 @@ async function whatItReads(agent: "claude" | "codex", program?: string) {
   const names = ["notes.txt", ...secrets, linked.target];
   for (const name of names) plant(home.path, name);
   symlinkSync(join(home.path, linked.target), join(home.path, linked.name));
+  // Some password managers serve credentials through a pipe, which mustn't stop the sandbox.
+  execFileSync("mkfifo", [join(home.path, ".vault-token")]);
   vi.stubEnv("HOME", home.path);
   vi.stubEnv("CODEX_HOME", undefined);
   vi.stubEnv("CLAUDE_CONFIG_DIR", undefined);
