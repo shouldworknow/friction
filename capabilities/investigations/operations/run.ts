@@ -41,7 +41,7 @@ type Meaning = {
   readonly outcome: Outcome;
   /** Whether the Investigation is saved even if nothing was sent. Otherwise nothing remains of it. */
   readonly savedUnsent: boolean;
-  /** Whether Ctrl+C may have caused it, which reaches Friction as well. */
+  /** Whether a system that shuts down may have caused it, which signals Friction as well. */
   readonly maybeSignalled: boolean;
 };
 
@@ -67,7 +67,7 @@ function outcomeOf(ended: Ended): Outcome {
   return meaningOf(ended)?.outcome ?? "failed";
 }
 
-// Ctrl+C can end the analyst a moment before Friction hears of it.
+// A system that shuts down can end the analyst a moment before Friction hears of it.
 const signalsDiffer = "250 millis";
 
 function discovered(ended: Ended) {
