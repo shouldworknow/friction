@@ -33,6 +33,12 @@ const withoutResult = {
   interrupted: "Friction didn't save how this Comparison ended.",
 } as const satisfies Record<Investigation["progress"], string>;
 
+/** Says that a Comparison had less to compare with than its Finding's Investigation examined. */
+const baselineGone = ({ comparison }: Investigation) =>
+  comparison !== null &&
+  comparison.baselineRemoved > 0 &&
+  text`${counted(comparison.baselineRemoved, "Source")} of the Baseline had been removed before this Comparison.`;
+
 /** An Investigation's Findings, with how to open what they cite. */
 export function displayFindings(
   settings: CliSettings,
@@ -41,12 +47,13 @@ export function displayFindings(
   const { analyst, progress, sources, records, findings } = investigation;
   const gone = new Set(removed);
   const found = [...findings.map(finding(gone)), ...displayDifferences(investigation, gone)];
-  const heading = inline([
+  const about = inline([
     text`Analysis by ${analystProducts[analyst]}`,
     text`Workspace ${workspace}`,
     text`${counted(sources.length, "Source")}`,
     text`${counted(records, "Record")}`,
   ]);
+  const heading = lines([about, baselineGone(investigation)]);
   const without = investigation.comparison ? withoutResult : withoutFindings;
   if (found.length === 0) return sections([heading, text`${without[progress]}`]);
   return sections([

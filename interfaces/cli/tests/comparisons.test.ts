@@ -32,7 +32,7 @@ async function show(finding: object | null, progress = "finished") {
   const comparison = {
     change,
     finding: null,
-    baselineRemoved: 0,
+    baselineRemoved: 2,
     result: finding && { finding, others: [] },
   };
   const sources = [
@@ -98,6 +98,12 @@ test("show says how often it happened before and after, and in which Sources", a
       "   Probably.",
       `     ${after}.R3`,
     ].join("\n"),
+  );
+});
+
+test("show says how much of the Baseline is gone", async () => {
+  expect(await show(difference)).toContain(
+    "2 Sources of the Baseline had been removed before this Comparison.",
   );
 });
 
