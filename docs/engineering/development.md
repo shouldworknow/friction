@@ -128,7 +128,7 @@ Leave out routine check results, accounts of the work, temporary status and what
 
 ### Get it merged
 
-Choose **Merge when ready** to add a pull request to the merge queue, which tests it against the latest `main` before merging it. There's no need to update the branch first unless it conflicts.
+Choose **Merge when ready** to add a pull request to the merge queue, which tests it against the latest `main` before merging it. There's no need to update the branch first unless it conflicts. CI runs again on `main` only after a merge that bypassed the queue.
 
 A person authorizes every change to `main`. Agents can open and update pull requests within the agreed scope, and merge only what a person has approved. A substantive revision needs fresh approval, and so do the pull requests that depend on it.
 

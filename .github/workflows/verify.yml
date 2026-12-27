@@ -20,7 +20,31 @@ env:
   WITHOUT_STORIES: --project=unit --coverage.exclude=foundations/design-system/**
 
 jobs:
+  # The merge queue moves main to the commit it tested, so that commit needs no second run.
+  # A merge that bypasses the queue still gets every check here.
+  queue:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      passed: ${{ steps.queue.outputs.passed }}
+    steps:
+      - name: See whether the merge queue passed this commit
+        id: queue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/verify.yml/runs"
+          query="head_sha=$GITHUB_SHA&event=merge_group&status=success"
+          passed=$(gh api "$runs?$query" --jq '.total_count > 0') || passed=false
+          echo "passed=$passed" | tee -a "$GITHUB_OUTPUT"
+
   checks:
+    needs: queue
+    # Without a status function, GitHub would skip this whenever it skips the job above.
+    if: ${{ !cancelled() && needs.queue.outputs.passed != 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
@@ -44,7 +68,10 @@ jobs:
         run: vp run check:static
 
   tests:
-    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: queue
+    if: >-
+      ${{ !cancelled() && needs.queue.outputs.passed != 'true' &&
+      (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
@@ -68,6 +95,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/kingfisher
+          # scanner-rules saves the same key.
           key: kingfisher-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: kingfisher-${{ runner.os }}-${{ runner.arch }}-
 
@@ -110,10 +138,37 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  # Pull requests can read caches saved on main, but not those saved in the merge queue.
+  scanner-rules:
+    needs: queue
+    if: needs.queue.outputs.passed == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Look for the secret scanner's compiled rules
+        id: rules
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/kingfisher
+          key: kingfisher-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
+          lookup-only: true
+
+      - uses: ./.github/actions/setup
+        if: steps.rules.outputs.cache-hit != 'true'
+
+      # The cache action saves them when the job ends.
+      - name: Compile them
+        if: steps.rules.outputs.cache-hit != 'true'
+        run: vp test run --project=unit capabilities/ingestion/integrations/kingfisher.test.ts
+
   verify:
-    needs: [checks, tests]
-    # GitHub lets a skipped required check pass.
-    if: always()
+    needs: [queue, checks, tests]
+    # GitHub lets a skipped required check pass, so skip this only on main.
+    if: ${{ always() && needs.queue.outputs.passed != 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
