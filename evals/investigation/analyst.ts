@@ -1,5 +1,6 @@
 import { request, type IncomingMessage } from "node:http";
 import { json } from "node:stream/consumers";
+import { setTimeout as pause } from "node:timers/promises";
 import { SessionFindings, type SessionFinding } from "@friction/analysis/core";
 import { Schema } from "effect";
 import type { Investigator } from "./investigators/investigator.ts";
@@ -28,6 +29,21 @@ async function send({ analyses }: Workspace, body: object, signal?: AbortSignal)
     call.on("error", reject).end(JSON.stringify(body));
   });
   return { status: response.statusCode, body: await json(response) };
+}
+
+const longestToEnd = 10_000;
+
+// A Workspace has one Analysis under way at a time. When a trial reaches its limit, the server
+// takes a moment to end its Analysis, and refuses the next trial's until then. A refusal sends
+// nothing to an analyst, so asking again changes nothing about the trial.
+async function sendOnceFree(workspace: Workspace, analysis: object, limit: AbortSignal) {
+  const giveUp = Date.now() + longestToEnd;
+  let reply = await send(workspace, analysis, limit);
+  while (failureName(reply.body) === "AnotherUnderWay" && Date.now() < giveUp) {
+    await pause(50, undefined, { signal: limit });
+    reply = await send(workspace, analysis, limit);
+  }
+  return reply;
 }
 
 function chosen({ analyses, sourceIds }: Workspace) {
@@ -100,7 +116,7 @@ export async function analyzeSources(
   };
 
   const started = Date.now();
-  const reply = await send(workspace, analysis, limit).catch(() => {
+  const reply = await sendOnceFree(workspace, analysis, limit).catch(() => {
     if (limit.aborted) return undefined;
     throw new Error("The Analysis failed (no response).");
   });

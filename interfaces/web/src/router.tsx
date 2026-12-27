@@ -15,7 +15,11 @@ const nonce = createIsomorphicFn()
 
 export function getRouter() {
   const queryClient = new QueryClient({
-    defaultOptions: { queries: { staleTime: 5000, retry: false } },
+    // Friction can run on this machine, where being offline changes nothing.
+    defaultOptions: {
+      queries: { staleTime: 5000, retry: false, networkMode: "always" },
+      mutations: { networkMode: "always" },
+    },
   });
   const scripts = nonce();
   const router = createRouter({

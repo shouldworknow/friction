@@ -1,5 +1,7 @@
-import { Empty, Inline, Shell, Status, Table, Text, Time } from "@friction/design-system";
+import { Button, Empty, Inline, Shell, Status, Table, Text, Time } from "@friction/design-system";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
+import { Plus } from "lucide-react";
 import type { InvestigationSummary } from "../../contract.ts";
 import { investigationsQuery } from "../data.ts";
 import { Page } from "../page.tsx";
@@ -11,8 +13,14 @@ import { questionOf } from "./words.ts";
 export function Investigations({ workspace }: { workspace: string }) {
   const { data } = useSuspenseQuery(investigationsQuery(workspace));
   const investigations = data ?? [];
+  const asking = <NewButton workspace={workspace} />;
   return (
-    <Page workspace={workspace} within="investigations" name="Investigations">
+    <Page
+      workspace={workspace}
+      within="investigations"
+      name="Investigations"
+      actions={investigations.length > 0 && asking}
+    >
       <Shell.Main>
         {investigations.length > 0 ? (
           <InvestigationTable workspace={workspace} investigations={investigations} />
@@ -20,11 +28,25 @@ export function Investigations({ workspace }: { workspace: string }) {
           <Empty
             scene="investigations"
             title="No investigations yet"
-            description="Run friction analyze in your terminal, and a coding agent looks through your sources for what helps agents and what gets in their way."
+            description="Ask a question about your sources, and a coding agent looks for what helps agents and what gets in their way."
+            action={asking}
           />
         )}
       </Shell.Main>
     </Page>
+  );
+}
+
+function NewButton({ workspace }: { workspace: string }) {
+  const { history } = useRouter();
+  return (
+    <Button
+      size="small"
+      icon={Plus}
+      onClick={() => history.push(paths.newInvestigation(workspace))}
+    >
+      New investigation
+    </Button>
   );
 }
 

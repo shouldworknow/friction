@@ -100,6 +100,9 @@ test("a link leads to the same record and filter", async () => {
 }, 30_000);
 
 const investigations = "/workspaces/Acme/investigations";
+/** The row of a Source to choose, all of which its label covers. */
+const choiceOf = (page: Page, name: string) =>
+  page.locator("label", { has: page.getByRole("checkbox", { name: `Choose ${name}` }) });
 const evidence = (page: Page) => page.getByRole("complementary", { name: "Evidence" });
 
 test("a finding leads from its investigation to the records it cites", async () => {
@@ -171,6 +174,173 @@ test("an open page says that Friction stopped answering while it waits", async (
   await opened.page.getByText("Friction doesn’t answer").waitFor({ timeout: 25_000 });
 
   expect(await opened.page.getByText("No findings yet").count()).toBe(1);
+}, 30_000);
+
+test("a person asks a question about the sources they choose", async () => {
+  const asked: unknown[] = [];
+  const answer = inTurn([{ problem: "Choose fewer." }, { id: "looked" }]);
+  const both = [source, { ...source, id: "closed", title: "Close it.", records: 1000 }];
+  await using opened = await open(
+    {
+      sources: async () => both,
+      startInvestigation: async (_workspace, given) => {
+        asked.push(given);
+        return answer();
+      },
+    },
+    { path: investigations },
+  );
+  const { page } = opened;
+
+  await page.getByRole("button", { name: "New investigation" }).click();
+  await page.getByText("2 of 2 chosen").waitFor();
+  await page.getByText("Sends 1,012 masked records to Anthropic under your account.").waitFor();
+  await choiceOf(page, "Fix the test.").click();
+  await page.getByRole("combobox", { name: "Analyze with" }).click();
+  await page.getByRole("option", { name: "Codex" }).click();
+  await page.getByText("Sends 1,000 masked records to OpenAI under your account.").waitFor();
+  await page.getByRole("textbox", { name: "What do you want to know?" }).fill("Do they look?");
+  await page
+    .getByText("Sends your question and 1,000 masked records to OpenAI under your account.")
+    .waitFor();
+  await page.getByRole("button", { name: "Investigate" }).click();
+  await page.getByText("Choose fewer.").waitFor();
+  await page.getByRole("textbox", { name: "What do you want to know?" }).fill(" ");
+  await page.getByRole("button", { name: "Investigate" }).click();
+  await page.getByRole("link", { name: "Agents guess the names of fields" }).waitFor();
+
+  expect(asked).toEqual([
+    { question: "Do they look?", sources: ["closed"], analyst: "codex" },
+    { question: null, sources: ["closed"], analyst: "codex" },
+  ]);
+}, 30_000);
+
+test("a search chooses among the sources it finds, and keeps the others", async () => {
+  const both = [source, { ...source, id: "closed", title: "Close it." }];
+  await using opened = await open({ sources: async () => both }, { path: `${investigations}/new` });
+  const { page } = opened;
+
+  await page.getByRole("searchbox", { name: "Search sources" }).fill("close");
+  await page.getByRole("checkbox", { name: "Choose all sources found" }).click();
+  await page.getByText("1 of 2 chosen").waitFor();
+  await page.getByRole("searchbox", { name: "Search sources" }).fill("nothing");
+  await page.getByText("No source matches “nothing”").waitFor();
+  await page.getByRole("searchbox", { name: "Search sources" }).fill("");
+  await choiceOf(page, "Fix the test.").click();
+
+  await page.getByText("Choose at least one source.").waitFor();
+  expect(await page.getByRole("button", { name: "Investigate" }).isDisabled()).toBe(true);
+}, 30_000);
+
+test("an investigation that ran out of time can be changed and asked again", async () => {
+  const over = investigation({ progress: "timedOut", findings: [], analyst: "codex" });
+  await using opened = await open(
+    { investigation: async () => over },
+    { path: `${investigations}/looked` },
+  );
+  const { page } = opened;
+
+  await page.getByRole("button", { name: "Choose fewer sources" }).click();
+  await page.getByText("1 of 1 chosen").waitFor();
+
+  const question = page.getByRole("textbox", { name: "What do you want to know?" });
+  expect(await question.inputValue()).toBe("Do agents look first?");
+  expect(await page.getByRole("combobox", { name: "Analyze with" }).innerText()).toBe("Codex");
+}, 30_000);
+
+test("a person can stop an analysis on this machine while it's offline", async () => {
+  let current = investigation({ progress: "underWay", findings: [] });
+  await using opened = await open(
+    {
+      investigation: async () => current,
+      stopInvestigation: async () => {
+        current = investigation({ progress: "cancelled", findings: [] });
+      },
+    },
+    { path: `${investigations}/looked` },
+  );
+  const { page } = opened;
+
+  // What a browser tells a page as the network goes, which leaves this machine in reach.
+  await page.evaluate(() => globalThis.dispatchEvent(new Event("offline")));
+  await page.getByRole("button", { name: "Stop" }).click();
+
+  await page.getByText("This analysis was stopped").first().waitFor();
+  expect(await page.getByText("Stopping…").count()).toBe(0);
+}, 30_000);
+
+test("an investigation that started leaves a person who left the form where they are", async () => {
+  const started = Promise.withResolvers<{ id: string }>();
+  const loaded = vi.fn<WebData["investigations"]>(async () => []);
+  await using opened = await open(
+    { startInvestigation: () => started.promise, investigations: loaded },
+    { path: `${investigations}/new` },
+  );
+  const { page } = opened;
+
+  await page.getByRole("button", { name: "Investigate" }).click();
+  await page.getByRole("link", { name: "Investigations" }).first().click();
+  await page.waitForURL((url) => url.pathname === investigations);
+  await page.getByText("No investigations yet").waitFor();
+  const loadedBefore = loaded.mock.calls.length;
+  started.resolve({ id: "looked" });
+
+  await expect.poll(() => loaded.mock.calls.length).toBeGreaterThan(loadedBefore);
+  await page.waitForTimeout(300);
+  expect(new URL(page.url()).pathname).toBe(investigations);
+}, 30_000);
+
+test("a new investigation doesn't keep what an earlier one asked", async () => {
+  await using opened = await open(
+    { investigation: async () => investigation({ progress: "failed", findings: [] }) },
+    { path: `${investigations}/new?from=looked` },
+  );
+  const { page } = opened;
+  const question = page.getByRole("textbox", { name: "What do you want to know?" });
+  expect(await question.inputValue()).toBe("Do agents look first?");
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("option", { name: "New investigation" }).click();
+  await page.waitForURL((url) => url.search === "");
+
+  await expect.poll(() => question.inputValue()).toBe("");
+}, 30_000);
+
+test("a person follows an analysis and stops it", async () => {
+  const underWay = investigation({
+    progress: "underWay",
+    findings: [],
+    underWay: { lookingSeconds: 245, checkingSeconds: 70 },
+  });
+  const cancelled = investigation({ progress: "cancelled", findings: [] });
+  const outcomes = [
+    { refused: { problem: "Not now." }, next: underWay },
+    { refused: undefined, next: cancelled },
+  ];
+  let current = underWay;
+  await using opened = await open(
+    {
+      investigation: async () => current,
+      stopInvestigation: async () => {
+        const outcome = outcomes.shift();
+        assert(outcome);
+        current = outcome.next;
+        return outcome.refused;
+      },
+    },
+    { path: `${investigations}/looked` },
+  );
+  const { page } = opened;
+
+  await page.getByText("Looked for findings in 4 minutes").waitFor();
+  await page.getByText("Checking claims for 1 minute").waitFor();
+  await page.getByRole("button", { name: "Stop" }).click();
+  await page.getByText("Not now.").waitFor();
+  await page.getByRole("button", { name: "Stop" }).click();
+  await page.getByText("This analysis was stopped").first().waitFor();
+
+  expect(await page.getByRole("button", { name: "Stop" }).count()).toBe(0);
+  expect(await page.locator(":focus").innerText()).toBe("Do agents look first?");
 }, 30_000);
 
 test("a person deletes an investigation, after a failure to", async () => {

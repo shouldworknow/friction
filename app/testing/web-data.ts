@@ -31,13 +31,14 @@ export async function openWebData() {
   setup.defer(() => Effect.runPromise(Scope.close(scope, Exit.void)));
 
   const { asDeveloper } = createAccess(credentials);
+  const hidden = homes.path;
   const imports = await database.run(
     Effect.provideService(openSessionImports(), Scope.Scope, scope),
   );
-  const data = await database.run(webData({ asDeveloper, imports }));
+  const data = await database.run(webData({ asDeveloper, imports, hidden: [hidden] }));
   /** What the pages get while something is broken. */
   const failingWith = (failure: Error) =>
-    database.run(webData({ asDeveloper: () => Effect.die(failure), imports }));
+    database.run(webData({ asDeveloper: () => Effect.die(failure), imports, hidden: [hidden] }));
   const opened = setup.move();
 
   function openHomes() {
@@ -56,6 +57,8 @@ export async function openWebData() {
 
   return {
     data,
+    /** What the server keeps from an analyst. */
+    hidden,
     investigated: (workspace: string, investigation: Parameters<typeof investigated>[1]) =>
       database.run(investigated(workspace, investigation)),
     failingWith,

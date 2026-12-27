@@ -1,4 +1,6 @@
+import { sessionMinutes } from "@friction/analysis/core";
 import {
+  Button,
   Entries,
   Heading,
   Inline,
@@ -6,14 +8,16 @@ import {
   Occurrences,
   Shell,
   Stack,
+  Status,
   Table,
   Text,
   Time,
   useAnnounce,
 } from "@friction/design-system";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
-import type { Investigation as Details } from "../../contract.ts";
+import type { Agent, Investigation as Details } from "../../contract.ts";
 import { investigationQuery } from "../data.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
@@ -22,7 +26,8 @@ import { agents, count } from "../sources/words.ts";
 import { InFull } from "./in-full.tsx";
 import { InvestigationMenu } from "./delete.tsx";
 import { FailedCalls, SourceRow } from "./source-row.tsx";
-import { occurrences, questionOf } from "./words.ts";
+import { StopButton } from "./stop.tsx";
+import { occurrences, questionOf, roughly } from "./words.ts";
 
 interface InvestigationProps {
   workspace: string;
@@ -40,7 +45,9 @@ export function Investigation({ workspace, id }: InvestigationProps) {
       above={[{ label: "Investigations", href: paths.investigations(workspace) }]}
       name={questionOf(data)}
       actions={
-        data.progress !== "underWay" && (
+        data.progress === "underWay" ? (
+          <StopButton workspace={workspace} investigation={id} />
+        ) : (
           <InvestigationMenu workspace={workspace} investigation={data} />
         )
       }
@@ -48,7 +55,7 @@ export function Investigation({ workspace, id }: InvestigationProps) {
       <Shell.Main>
         <Stack gap={8}>
           <InFull name={questionOf(data)} />
-          <TellsEnd progress={data.progress} findings={data.findings.length} />
+          <TellsEnd {...data} />
           {isError && <Unanswered progress={data.progress} />}
           <Stack as="section" gap={3}>
             <Result workspace={workspace} investigation={data} />
@@ -68,19 +75,21 @@ const Unanswered = ({ progress }: Pick<Details, "progress">) =>
     </Notice>
   );
 
+function howItEnded(analyst: Agent, progress: Details["progress"], findings: number) {
+  if (progress === "underWay") return "";
+  if (progress !== "finished") return stopped(analyst)[progress].title;
+  return `The analysis finished with ${findings === 0 ? "no findings" : count(findings, "finding")}`;
+}
+
 /** Says how the analysis ended to someone who waited here for it. */
-function TellsEnd({ progress, findings }: { progress: Details["progress"]; findings: number }) {
+function TellsEnd({ analyst, progress, findings }: Details) {
   const announce = useAnnounce();
+  const end = howItEnded(analyst, progress, findings.length);
   const before = useRef(progress);
   useEffect(() => {
-    if (before.current === "underWay" && progress !== "underWay")
-      announce(
-        findings > 0
-          ? `The analysis finished with ${count(findings, "finding")}`
-          : "The analysis ended without findings",
-      );
+    if (before.current === "underWay" && progress !== "underWay") announce(end);
     before.current = progress;
-  }, [announce, progress, findings]);
+  }, [announce, progress, end]);
   return null;
 }
 
@@ -138,7 +147,7 @@ const Analyzed = ({ analyst, sources, startedAt }: Details) => (
   </>
 );
 
-function WithoutFindings({ investigation }: PartProps) {
+function WithoutFindings({ workspace, investigation }: PartProps) {
   const { analyst, progress, sources, startedAt } = investigation;
   const agent = agents[analyst];
   if (progress === "finished")
@@ -150,6 +159,11 @@ function WithoutFindings({ investigation }: PartProps) {
         <Text variant="supporting" as="p">
           Nothing in these sources seemed worth your attention. Others might show more.
         </Text>
+        <Inline>
+          <AskAgain workspace={workspace} from={investigation.id}>
+            Choose other sources
+          </AskAgain>
+        </Inline>
       </>
     );
   if (progress === "underWay")
@@ -158,45 +172,105 @@ function WithoutFindings({ investigation }: PartProps) {
         <Headed name="No findings yet">
           {agent} is analyzing {count(sources.length, "source")}
         </Headed>
+        <Course underWay={investigation.underWay} />
         <Text variant="supporting" as="p">
           You can leave this page, but stopping Friction ends the analysis.
         </Text>
       </>
     );
-  const { title, tone, advice } = stopped(agent)[progress];
+  const { title, tone, advice, next } = stopped(analyst)[progress];
   return (
     <>
       <Headed name="No findings">
         {agent} started <Time value={startedAt} shows="relative" />
       </Headed>
-      <Notice tone={tone} title={title}>
+      <Notice
+        tone={tone}
+        title={title}
+        action={
+          <AskAgain workspace={workspace} from={investigation.id}>
+            {next}
+          </AskAgain>
+        }
+      >
         {advice}
       </Notice>
     </>
   );
 }
 
-const stopped = (agent: string) =>
+/** Leads to a new investigation that asks the same, to change before it starts. */
+function AskAgain({
+  workspace,
+  from,
+  children,
+}: {
+  workspace: string;
+  from: string;
+  children: string;
+}) {
+  const { history } = useRouter();
+  return (
+    <Button onClick={() => history.push(paths.newInvestigation(workspace, from))}>
+      {children}
+    </Button>
+  );
+}
+
+/** What the analyst did and is doing. */
+function Course({ underWay }: Pick<Details, "underWay">) {
+  if (!underWay) return null;
+  const { lookingSeconds, checkingSeconds } = underWay;
+  if (checkingSeconds === null)
+    return (
+      <Status kind="active" progress={1} detail={`for ${roughly(lookingSeconds)}`}>
+        Looking for findings
+      </Status>
+    );
+  return (
+    <Stack gap={2}>
+      <Status kind="done" detail={`in ${roughly(lookingSeconds)}`}>
+        Looked for findings
+      </Status>
+      <Status kind="active" progress={2} detail={`for ${roughly(checkingSeconds)}`}>
+        Checking claims
+      </Status>
+    </Stack>
+  );
+}
+
+// Friction keeps why an analyst failed to itself, because it can quote Records.
+const howToCheck = {
+  codex: "Check that Codex works in your terminal and is signed in, then try again.",
+  claude:
+    "Check that Claude Code works in your terminal and is signed in, then try again. On Linux its sandbox also needs bubblewrap and socat.",
+};
+
+const stopped = (analyst: Agent) =>
   ({
     timedOut: {
       tone: "warning",
-      title: `${agent} ran out of time`,
-      advice: "Fewer sources or a narrower question can help.",
+      title: `${agents[analyst]} ran out of time`,
+      advice: `It has ${sessionMinutes} minutes to look for findings and ${sessionMinutes} to check them. A narrower question can help too.`,
+      next: "Choose fewer sources",
     },
     failed: {
       tone: "error",
-      title: `${agent} couldn’t finish`,
-      advice: `Check that ${agent} works in your terminal, then try again.`,
+      title: `${agents[analyst]} couldn’t finish`,
+      advice: howToCheck[analyst],
+      next: "Try again",
     },
     interrupted: {
       tone: "warning",
       title: "Friction stopped before the analysis finished",
       advice: "Nothing it found by then was kept.",
+      next: "Try again",
     },
     cancelled: {
       tone: "neutral",
       title: "This analysis was stopped",
       advice: "Nothing it found by then was kept.",
+      next: "Try again",
     },
   }) as const;
 

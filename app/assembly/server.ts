@@ -63,7 +63,7 @@ export const start = Effect.fn("Friction.start")(function* (
   const imports = yield* openSessionImports();
   const browsers = browserAccess();
   const data = yield* Effect.provide(
-    webData({ asDeveloper: access.asDeveloper, imports }),
+    webData({ asDeveloper: access.asDeveloper, imports, hidden: [dataRoot] }),
     services,
   );
   const pages = yield* dev ? pagesFromSource(port) : builtPages();

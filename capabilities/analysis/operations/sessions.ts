@@ -80,6 +80,8 @@ type Request = {
   readonly agentHome: string | undefined;
   /** Files of the caller's own that the analyst must not read. */
   readonly hidden: readonly string[];
+  /** Hears when the analyst starts to look for Findings, and again when it starts to check them. */
+  readonly onSession?: (() => void) | undefined;
 };
 
 /**
@@ -88,12 +90,17 @@ type Request = {
  */
 export const analyzeSessions = Effect.fn(function* (
   sessions: readonly ImportedSession[],
-  { question, analyst, agentHome, hidden }: Request,
+  { question, analyst, agentHome, hidden, onSession }: Request,
 ) {
   const input = sessionsAnalysis(sessions, question);
   const { analysis } = yield* Effect.tryPromise({
     try: (signal) =>
-      analyze(input, analysts[analyst], { signIn: { home: agentHome }, hidden, signal }),
+      analyze(input, analysts[analyst], {
+        signIn: { home: agentHome },
+        hidden,
+        signal,
+        onStart: onSession,
+      }),
     catch: (error) => (error instanceof Error ? error : new Error("The analyst failed.")),
   }).pipe(Effect.catch(refused));
   return analysis.findings;

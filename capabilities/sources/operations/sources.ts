@@ -74,9 +74,10 @@ function measured<Source extends { characters: string }>(source: Source) {
 
 type Overview = Effect.Success<ReturnType<typeof loadOverviews>>[number];
 
-function summary({ id, type, startedAt, servers, calls, failedCalls, firstRequest }: Overview) {
+function summary(overview: Overview) {
+  const { id, type, recordCount, startedAt, servers, calls, failedCalls, firstRequest } = overview;
   const title = firstRequest === null ? null : titleFrom(firstRequest);
-  return { id, title, agent: type, servers, calls, failedCalls, startedAt };
+  return { id, title, agent: type, records: recordCount, servers, calls, failedCalls, startedAt };
 }
 
 /** Every Source as a person recognizes it, the session that started last first. */
@@ -149,10 +150,11 @@ export const readWholeSources = Effect.fn(function* (
   maxCharacters: number,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.read");
+  const wanted = ids && [...new Set(ids)];
+  if (wanted?.length === 0) return [];
   return yield* readingWorkspace(
     workspaceId,
     Effect.gen(function* () {
-      const wanted = ids && [...new Set(ids)];
       const chosen = (yield* volumes(workspaceId, wanted)).map(measured);
       if (wanted && chosen.length !== wanted.length)
         return yield* Effect.fail(new SourcesUnavailable());

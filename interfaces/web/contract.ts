@@ -20,6 +20,10 @@ export interface WebData {
   /** The latest first. */
   investigations: (workspace: string) => Promise<InvestigationSummary[] | undefined>;
   investigation: (workspace: string, investigation: string) => Promise<Investigation | undefined>;
+  /** Has the analyst look in these Sources, and answers once it started. */
+  startInvestigation: (workspace: string, asked: Asked) => Promise<{ id: string } | Problem>;
+  /** Stops the analyst, unless it's done already. */
+  stopInvestigation: (workspace: string, investigation: string) => Promise<Problem | undefined>;
   /** Deletes it with its Findings, unless it's gone already. */
   deleteInvestigation: (workspace: string, investigation: string) => Promise<Problem | undefined>;
 
@@ -55,6 +59,7 @@ export interface SourceSummary {
   /** The start of the first request. */
   title: string | null;
   agent: Agent;
+  records: number;
   servers: string[];
   calls: number;
   failedCalls: number;
@@ -76,6 +81,13 @@ interface AboutInvestigation {
   startedAt: string;
 }
 
+/** What a person wants to know, and who should look where. */
+export interface Asked {
+  question: string | null;
+  sources: string[];
+  analyst: Agent;
+}
+
 export interface InvestigationSummary extends AboutInvestigation {
   sources: number;
   findings: number;
@@ -85,6 +97,8 @@ export interface Investigation extends AboutInvestigation {
   /** What it examined, in the order that citations number them, or nothing for a removed Source. */
   sources: { id: string; summary: SourceSummary | null }[];
   findings: Finding[];
+  /** How long the analyst has been looking, and then checking. Nothing once it's done. */
+  underWay: { lookingSeconds: number; checkingSeconds: number | null } | null;
 }
 
 export interface Finding {

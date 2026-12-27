@@ -33,7 +33,7 @@ export function Sources({ workspace, children }: { workspace: string; children: 
   );
 }
 
-function ImportButton({ workspace }: { workspace: string }) {
+export function ImportButton({ workspace }: { workspace: string }) {
   const { history } = useRouter();
   return (
     <Button size="small" icon={Plus} onClick={() => history.push(paths.sessions(workspace))}>

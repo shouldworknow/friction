@@ -1,0 +1,28 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { investigationQuery, investigationsQuery, sourcesQuery } from "../data.ts";
+import { NewInvestigation } from "../investigations/new.tsx";
+
+export const Route = createFileRoute("/workspaces/$workspace/investigations_/new")({
+  validateSearch: ({ from }: { [name: string]: unknown }) =>
+    typeof from === "string" ? { from } : {},
+  loaderDeps: ({ search }) => search,
+  loader: async ({ context: { queryClient }, params: { workspace }, deps: { from } }) => {
+    const [earlier] = await Promise.all([
+      from === undefined ? null : queryClient.query(investigationQuery(workspace, from)),
+      queryClient.query(sourcesQuery(workspace)),
+      queryClient.query(investigationsQuery(workspace)),
+    ]);
+    if (!earlier) return {};
+    const { question, analyst } = earlier;
+    return { from: { question, analyst, sources: earlier.sources.map(({ id }) => id) } };
+  },
+  head: () => ({ meta: [{ title: "New investigation | Friction" }] }),
+  component: () => (
+    <NewInvestigation
+      // Another starting point is another form, or it would keep what was written before.
+      key={Route.useSearch().from ?? ""}
+      workspace={Route.useParams().workspace}
+      from={Route.useLoaderData().from}
+    />
+  ),
+});

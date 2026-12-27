@@ -7,6 +7,16 @@ export const InvestigationId = Schema.String.check(
 ).pipe(Schema.brand("InvestigationId"));
 export type InvestigationId = typeof InvestigationId.Type;
 
+export const longestQuestion = 2000;
+// PostgreSQL can't keep a NUL in text, and no question needs another control character.
+export const plainQuestion = /^[\P{Cc}\s]*$/u;
+/** What someone wants to know, in their words. */
+export const Question = Schema.String.check(
+  Schema.isPattern(/\S/),
+  Schema.isPattern(plainQuestion),
+  Schema.isMaxLength(longestQuestion),
+);
+
 const outcomes = ["finished", "timedOut", "cancelled", "failed"] as const;
 /** How an Investigation ended. Only a finished one has an Analysis, which can hold no Findings. */
 export type Outcome = (typeof outcomes)[number];
@@ -44,6 +54,8 @@ export const Investigation = Schema.Struct({
    */
   sources: Schema.Array(Schema.Struct({ id: SourceId, records: count })),
   findings: SessionFindings,
+  /** When the analyst began to check what it had found. Nothing before, or once it ended. */
+  checkingSince: Schema.NullOr(Schema.String),
 });
 export type Investigation = typeof Investigation.Type;
 

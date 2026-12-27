@@ -624,7 +624,7 @@ export const SearchingKeepsWhatIsChosen: StoryObj = {
   },
 };
 
-export const EnterInTheSearchLeavesTheFormAlone: StoryObj<{ onSubmit: () => void }> = {
+export const EnterLeavesTheFormAlone: StoryObj<{ onSubmit: () => void }> = {
   args: { onSubmit: fn((event?: Event) => event?.preventDefault()) },
   render: ({ onSubmit }) => (
     <form onSubmit={onSubmit}>
@@ -634,6 +634,10 @@ export const EnterInTheSearchLeavesTheFormAlone: StoryObj<{ onSubmit: () => void
   ),
   play: async ({ args, canvas, userEvent }) => {
     await userEvent.type(canvas.getByRole("searchbox"), "release{Enter}");
+    for (const box of canvas.getAllByRole("checkbox")) {
+      box.focus();
+      await userEvent.keyboard("{Enter}");
+    }
 
     await expect(args.onSubmit).not.toHaveBeenCalled();
   },

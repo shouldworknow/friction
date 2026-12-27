@@ -15,6 +15,9 @@ export const paths = {
     `${sources(workspace)}/import/${part(session)}`,
   investigations,
   investigation: (workspace: string, id: string) => `${investigations(workspace)}/${id}`,
+  /** Where a person asks, starting from what another Investigation asked, if any. */
+  newInvestigation: (workspace: string, from?: string) =>
+    `${investigations(workspace)}/new${from === undefined ? "" : `?from=${from}`}`,
   /** Counts the Investigation's Findings from 1. */
   finding: (workspace: string, id: string, finding: number) =>
     `${investigations(workspace)}/${id}/findings/${finding}`,

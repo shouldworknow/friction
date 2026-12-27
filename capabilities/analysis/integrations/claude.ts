@@ -32,7 +32,8 @@ function invokeClaude(cwd: string, prompt: string, schema: object, control: Sess
     JSON.stringify(schema),
   ];
   const env = { HOME, PATH, CLAUDE_CONFIG_DIR: sessionHome(control, CLAUDE_CONFIG_DIR) };
-  return runAnalystProcess(claude, { args, cwd, env, prompt, signal: control.signal });
+  const { signal, onStart } = control;
+  return runAnalystProcess(claude, { args, cwd, env, prompt, signal, onStart });
 }
 
 const answer = Schema.Struct({

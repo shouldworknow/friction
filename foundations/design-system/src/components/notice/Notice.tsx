@@ -59,11 +59,13 @@ export function Notice({ tone = "neutral", title, children, action }: NoticeProp
       <span className={styles.icon}>
         <Icon icon={icon} label={label} />
       </span>
-      <div className={styles.content}>
-        <p className={styles.title}>{title}</p>
-        {children != null && <div className={styles.description}>{children}</div>}
+      <div className={styles.body}>
+        <div className={styles.content}>
+          <p className={styles.title}>{title}</p>
+          {children != null && <div className={styles.description}>{children}</div>}
+        </div>
+        {action && <div className={styles.action}>{action}</div>}
       </div>
-      {action && <div className={styles.action}>{action}</div>}
     </div>
   );
 }

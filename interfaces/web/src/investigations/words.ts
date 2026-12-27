@@ -1,4 +1,5 @@
-import type { CitedSource, Claim, Finding, Investigation } from "../../contract.ts";
+import type { CitedSource, Claim, Finding, Investigation, SourceSummary } from "../../contract.ts";
+import { count, sourceName } from "../sources/words.ts";
 
 /** An Investigation is known by its question. This is the one an analyst gets without any. */
 export const questionOf = ({ question }: { question: string | null }) =>
@@ -67,6 +68,32 @@ export const sourceLabel = ({ source }: Pick<CitedSource, "source">) => ({
   name: `Source ${source}`,
 });
 
+/** The Sources whose name or MCP servers hold every word of a search. */
+export function matching(sources: readonly SourceSummary[], query: string) {
+  const words = query.toLowerCase().split(/\s+/);
+  return sources.filter((source) => {
+    const text = [sourceName(source), ...source.servers].join(" ").toLowerCase();
+    return words.every((word) => text.includes(word));
+  });
+}
+
+export function howMany(ids: readonly string[], chosen: ReadonlySet<string>) {
+  const some = ids.filter((id) => chosen.has(id)).length;
+  if (some === 0) return "none";
+  return some === ids.length ? "all" : "some";
+}
+
+export function withChoice(chosen: ReadonlySet<string>, ids: readonly string[], on: boolean) {
+  const others = [...chosen].filter((id) => !ids.includes(id));
+  return new Set(on ? [...others, ...ids] : others);
+}
+
+/** How long something took or has been going, as a person would say it. */
+export function roughly(seconds: number) {
+  if (seconds < 60) return "under a minute";
+  return count(Math.floor(seconds / 60), "minute");
+}
+
 /** The Source that citations count from 1. */
 export const sourceAt = (investigation: Investigation, number: number) =>
   investigation.sources[number - 1]?.id ?? "";
@@ -76,7 +103,7 @@ export const isRemoved = ({ sources }: Investigation, number: number) =>
   sources[number - 1]?.summary === null;
 
 const spelled = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
-const inWords = (count: number) => spelled[count] ?? `${count}`;
+const inWords = (amount: number) => spelled[amount] ?? `${amount}`;
 const capitalized = (words: string) => words.charAt(0).toUpperCase() + words.slice(1);
 const listed = new Intl.ListFormat("en-GB");
 

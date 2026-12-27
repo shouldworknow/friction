@@ -3,7 +3,7 @@ import { defineStrictSlotRecipe } from "../../theme/strict.ts";
 export const notice = defineStrictSlotRecipe({
   className: "notice",
   description: "Tells a person something about the page or what they did, and what they can do.",
-  slots: ["root", "icon", "content", "title", "description", "action"],
+  slots: ["root", "icon", "body", "content", "title", "description", "action"],
   base: {
     root: {
       display: "flex",
@@ -18,7 +18,16 @@ export const notice = defineStrictSlotRecipe({
       color: "text.default",
     },
     icon: { display: "flex", alignItems: "center", height: "line" },
-    content: { display: "flex", flexDirection: "column", gap: "1", flex: "1", minWidth: "0" },
+    // The action moves below the words once there isn't room for both.
+    body: { display: "flex", flexWrap: "wrap", gap: "3", flex: "1", minWidth: "0" },
+    content: {
+      display: "flex",
+      flexDirection: "column",
+      gap: "1",
+      flexGrow: "1",
+      flexBasis: "1/2",
+      minWidth: "0",
+    },
     title: { textStyle: "label.14" },
     description: { color: "text.muted" },
     action: { display: "flex", gap: "2", flexShrink: "0", alignSelf: "center" },

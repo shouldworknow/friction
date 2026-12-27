@@ -69,7 +69,7 @@ function request(settings: CliSettings, body: InvestigationsRequest, unavailable
       ...workspaceFailures(settings),
       InvestigationMissing: ({ workspace }: InvestigationMissing) => missing(settings, workspace),
       InvestigationUnderWay: () =>
-        "This Investigation is still under way. Wait for it, or stop the command that started it.",
+        "This Investigation is still under way. Wait for it, or stop it in the browser.",
       UnreadableInvestigation: () =>
         "This version of Friction can't read this Investigation's Findings. Update Friction, or delete the Investigation.",
     }),
