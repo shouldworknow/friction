@@ -6,6 +6,8 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
+import { once } from "node:events";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Schema } from "effect";
@@ -51,6 +53,22 @@ function installAnalyst(command: "codex" | "claude", script: string) {
   return {
     left: (name: string) => readFileSync(join(left, name), "utf8"),
     has: (name: string) => existsSync(join(left, name)),
+  };
+}
+
+/** A server that gives each request the next of these replies. */
+async function answeringInTurn(replies: { status: number; body: object }[]) {
+  const server = createServer((_, response) => {
+    const reply = replies.shift();
+    response.writeHead(reply?.status ?? 500).end(JSON.stringify(reply?.body));
+  });
+  await once(server.listen(0, "127.0.0.1"), "listening");
+  const { port } = Schema.decodeUnknownSync(Schema.Struct({ port: Schema.Int }))(server.address());
+  return {
+    url: `http://127.0.0.1:${port}/api/analyses`,
+    [Symbol.asyncDispose]: async () => {
+      await once(server.close(), "close");
+    },
   };
 }
 
@@ -178,6 +196,21 @@ test("reaching the limit stops the analyst", async () => {
   expect(await trial).toMatchObject({ condition: "analyze", timedOut: true });
   await vi.waitFor(() => expect(analyst.has("stopped")).toBe(true), 20_000);
 }, 60_000);
+
+// The server hears that a trial gave up only after the trial did, and then saves how it ended.
+test("a trial waits for the one before it to end", async () => {
+  const underWay = { status: 409, body: { failure: { _tag: "AnotherUnderWay" } } };
+  const { sourceIds, records } = workspace;
+  const investigation = { sources: sourceIds, records: records.length, findings: [] };
+  const replies = [underWay, underWay, { status: 200, body: { investigation } }];
+  await using server = await answeringInTurn(replies);
+  const analyses = { ...workspace.analyses, url: server.url };
+
+  const trial = await analyzeSources(codex, question, { ...workspace, analyses }, within(30_000));
+
+  expect(trial).toMatchObject({ answer: "Found nothing worth bringing to your attention." });
+  expect(replies).toEqual([]);
+});
 
 // A session that is stopped at the command's own limit ends the same way as one that is killed.
 test("an analyst stopped at the command's own session limit is a timeout too", async () => {
