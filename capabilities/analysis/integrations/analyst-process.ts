@@ -1,5 +1,6 @@
 import { execFile, type ChildProcess } from "node:child_process";
-import { mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { existsSync, mkdirSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -82,6 +83,29 @@ function processFailure({ name, product }: Analyst, error: unknown) {
   return new SessionFailure(`${name} analysis failed (ended by ${signal})`, "stopped");
 }
 
+// Claude Code keeps sockets in its temporary directory, and their paths can't exceed 104 characters.
+const shortName = (bytes: number) => randomBytes(bytes).toString("base64url");
+
+/**
+ * A new directory for one session, which no other session can find. Analyses can run at the same
+ * time as the same user, and an agent's sandbox can't hide the directory of one that starts later.
+ * So the name can't be guessed, and the directory around it can't be listed, not even while it's
+ * made or removed. A session can't change that, because it can only read.
+ */
+export function privateDirectory(prefix: string) {
+  const around = join(tmpdir(), `${prefix}${shortName(6)}`);
+  const path = join(around, shortName(12));
+  mkdirSync(around, { mode: 0o300 });
+  mkdirSync(path, { mode: 0o700 });
+  return {
+    path,
+    [Symbol.dispose]: () => {
+      rmSync(path, { recursive: true, force: true });
+      if (existsSync(around)) rmdirSync(around);
+    },
+  };
+}
+
 /** The JSON files a session may read, by name. */
 export type Files = Readonly<Record<string, unknown>>;
 
@@ -104,7 +128,7 @@ export async function runAnalystProcess(
   { args, cwd, env, prompt, signal, onStart }: Invocation,
 ) {
   // A read-only session can still write temporary files, which a parallel Analysis must not find.
-  using scratch = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-tmp-"));
+  using scratch = privateDirectory("friction-analysis-tmp-");
   const command = execute(analyst.command, args, {
     cwd,
     env: { ...env, TMPDIR: scratch.path },

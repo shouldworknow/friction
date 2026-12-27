@@ -398,14 +398,17 @@ test("a Source from another Workspace is missing, and no analyst starts", async 
   expect(codex.invocations()).toEqual([]);
 });
 
-// The data directory holds the developer credential and every Workspace's Records.
-test("the analyst can't read Friction's own data", async () => {
+// The data directory holds the developer credential and every Workspace's Records. The database
+// lets in whoever reaches its socket.
+test("the analyst can't read Friction's own data or reach its database", async () => {
   const { analyze } = await projectWithSessions();
   using codex = installedCodex();
 
   await analyze("--codex");
 
-  expect(hiddenFromCodex(session(codex.invocation()).args)).toContain(settings.dataRoot);
+  const hidden = hiddenFromCodex(session(codex.invocation()).args);
+  expect(hidden).toContain(settings.dataRoot);
+  expect(hidden).toContainEqual(expect.stringMatching(/^\/tmp\/friction-pg-/));
 });
 
 test("a Codex CLI too old to keep away from other files is refused, with what to do", async () => {

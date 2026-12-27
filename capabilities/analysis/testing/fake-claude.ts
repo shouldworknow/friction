@@ -19,6 +19,7 @@ const invocation = Schema.Struct({
   home: Schema.optionalKey(Schema.String),
   temporary: Schema.String,
   temporaryFiles: Schema.Array(Schema.String),
+  around: Schema.Array(Schema.String),
 });
 
 type Reply = {
@@ -57,6 +58,7 @@ fs.writeFileSync(__dirname + (verifying ? "/verification.json" : "/invocation.js
   home: process.env.CLAUDE_CONFIG_DIR,
   temporary: process.env.TMPDIR,
   temporaryFiles: fs.readdirSync(process.env.TMPDIR),
+  around: ["..", process.env.TMPDIR + "/.."].map(path => (fs.statSync(path).mode & 0o777).toString(8)),
 }));
 const events = verifying && reply.verified ? reply.verified : reply.events;
 for (const event of events) console.log(JSON.stringify(event));

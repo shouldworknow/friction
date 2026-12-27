@@ -55,7 +55,7 @@ export const start = Effect.fn("Friction.start")(function* (
   dev: boolean = false,
   registrations: Registrations = sourceRegistrations,
 ) {
-  const { database, secret, stopped } = yield* openInstallation(dataRoot, dev);
+  const { database, files, secret, stopped } = yield* openInstallation(dataRoot, dev);
   const investigations = hostInvestigations();
   const services = Context.merge(database, investigations.context);
   const credentials = serverCredentials(dataRoot, secret);
@@ -63,7 +63,7 @@ export const start = Effect.fn("Friction.start")(function* (
   const imports = yield* openSessionImports();
   const browsers = browserAccess();
   const data = yield* Effect.provide(
-    webData({ asDeveloper: access.asDeveloper, imports, hidden: [dataRoot] }),
+    webData({ asDeveloper: access.asDeveloper, imports, hidden: files }),
     services,
   );
   const pages = yield* dev ? pagesFromSource(port) : builtPages();
@@ -73,7 +73,7 @@ export const start = Effect.fn("Friction.start")(function* (
       authenticate: access.authenticateDeveloper,
       imports,
       letBrowserIn: () => ({ name: browsers.name, ticket: browsers.issueTicket() }),
-      dataRoot,
+      hidden: files,
     }),
     mcpRoutes({
       name: dev ? "friction_dev" : "friction",

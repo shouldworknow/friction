@@ -1,26 +1,19 @@
-# Tests of an analyst's sandbox check its arguments, never the sandbox
+# CI never runs the analysts' real sandboxes
 
-The analyst tests replace Codex CLI and Claude Code with stand-ins that
+Most analyst tests replace Codex CLI and Claude Code with stand-ins that
 record how they were started. They can show that Friction asked for a
 sandbox. They can't show that the sandbox does what the arguments suggest.
 
-Hiding files from the Codex analyst showed the gap twice. `--sandbox
-read-only` let a command read every file, which nothing in the tests or the
-flag's name said. And with a permissions profile added beside the flag,
-Codex let the flag win and read the denied paths without an error. A test
-that checked for the profile's arguments would have passed either way.
+That gap has mattered three times. `--sandbox read-only` let Codex read every
+file. With a permissions profile added beside that flag, Codex let the flag
+win without an error. And hiding a path that is a link kept Codex from
+starting on Linux, which would have broken analysis for anyone who links to
+their `~/.claude`.
 
-What settled both was running the real program with only its model replaced.
-A wrapper named `codex` pointed it at a local server that answered as the
-model would and asked for one command, `cat` on a marker file in each hidden
-place. A second wrapper did the same for `claude`. Friction's own analyst
-code then ran against both, and the next request showed what each command
-had been able to read. No allowance was spent. The same run showed that
-Claude Code keeps its file tools inside the working directory, so only its
-shell needed paths hidden.
+[A test](../../capabilities/analysis/tests/sandbox.test.ts) now runs the real
+programs with only their model replaced, and spends no allowance. It skips an
+agent that isn't installed, so CI skips both. A new release of either could
+change what its sandbox allows, and nobody would know until a developer who has
+that release runs the tests. Nobody has run it on macOS yet.
 
-The servers and wrappers were written for the occasion and thrown away, so
-the next change to an analyst's arguments is again checked only by
-stand-ins. A kept version of this check could run where the real programs
-are installed and skip elsewhere. It would also catch a new release of
-either agent changing what its sandbox allows.
+Installing both in a scheduled CI job would close this.
