@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
-import { mkdtempDisposableSync } from "node:fs";
+import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { installCodex } from "@friction/analysis/testing";
 import { assert, afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import { installEndlessAnalyst } from "../../testing/analyses.ts";
@@ -173,14 +174,32 @@ test("an analyst that can't start leaves nothing, and says what to do", async ()
 
   installCodex(dir.path, { version: "codex-cli 0.1.0" });
   expect(await start()).toMatchObject({
-    problem: matching(/Codex CLI away from your other files\. Update it to/),
+    problem:
+      "Friction can’t keep this version of Codex CLI away from your other files. Update it to 0.133.0 or newer, or choose the other one.",
   });
   vi.stubEnv("PATH", dir.path);
   expect(
     await data.startInvestigation(workspace.name, { ...asked, analyst: "claude" }),
-  ).toMatchObject({ problem: matching(/^Claude Code isn’t installed where Friction runs/) });
+  ).toMatchObject({
+    problem:
+      "Claude Code isn’t installed where Friction runs. Install it and sign in, or choose the other one.",
+  });
 
   expect(await data.investigations(workspace.name)).toEqual([]);
+});
+
+test("an analyst that fails before anything was sent still leaves an Investigation", async () => {
+  using dir = mkdtempDisposableSync(`${tmpdir()}/friction-codex-`);
+  // Friction asks for the version first.
+  writeFileSync(join(dir.path, "codex"), "#!/bin/sh\nexit 3\n", { mode: 0o700 });
+  vi.stubEnv("PATH", dir.path);
+  const { workspace, start } = await openWorkspace();
+
+  const id = idOf(await start());
+
+  expect(await server.data.investigation(workspace.name, id)).toMatchObject({
+    progress: "failed",
+  });
 });
 
 test.for([
