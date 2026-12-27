@@ -1,4 +1,4 @@
-import type { Access, Developer, DeveloperAuthorization } from "@friction/access";
+import type { AsDeveloper, DeveloperAuthorization, DeveloperPermissions } from "@friction/access";
 import type { TooMuchToAnalyze } from "@friction/analysis/core";
 import type { PermissionRefused } from "@friction/access/core";
 import { agentHome, customHome, homeVariable } from "@friction/agent-home";
@@ -40,7 +40,7 @@ import {
 
 interface Options {
   /** Gives each call the developer's authority. The caller lets the browser in first. */
-  asDeveloper: Access["asDeveloper"];
+  asDeveloper: AsDeveloper;
   imports: Imports;
   /** Files of the server's own that no analyst may read. */
   hidden: readonly string[];
@@ -48,7 +48,7 @@ interface Options {
 type Imports = Effect.Success<ReturnType<typeof openSessionImports>>;
 type Unexpected = NoSuchAddition | PermissionRefused | SqlError.SqlError | Schema.SchemaError;
 type Operation<A> = (
-  developer: Developer,
+  developer: DeveloperPermissions,
 ) => Effect.Effect<A, Explained | Unexpected, SqlClient.SqlClient>;
 
 const recordsAtOnce = 20;
@@ -58,11 +58,11 @@ const isQuestion = Schema.is(Question);
 const isChange = Schema.is(Change);
 
 const named = (name: string) => ({ type: "name", name }) as const;
-const authorizeImport = (developer: Developer) => (id: string) =>
+const authorizeImport = (developer: DeveloperPermissions) => (id: string) =>
   developer.authorize("ingestion.importSession", id);
 
 /** A Workspace that a page's address names, or nothing when there's none. */
-const find = (developer: Developer, name: string) =>
+const find = (developer: DeveloperPermissions, name: string) =>
   resolveWorkspace(developer.installation("workspaces.resolve"), named(name)).pipe(
     Effect.catchTag(["WorkspaceUnknown", "InvalidWorkspaceName"], () => Effect.succeed(undefined)),
   );
@@ -234,7 +234,7 @@ const tooManyRecords = Effect.fn(function* (
   return yield* Effect.fail(new TooManyRecords({ characters, limit, sources, largest }));
 });
 
-const permissionsIn = (developer: Developer, workspaceId: string) => ({
+const permissionsIn = (developer: DeveloperPermissions, workspaceId: string) => ({
   read: developer.authorize("sources.read", workspaceId),
   list: developer.authorize("sources.list", workspaceId),
   investigate: developer.authorize("investigations.start", workspaceId),
