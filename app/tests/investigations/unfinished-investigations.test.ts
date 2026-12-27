@@ -1,0 +1,140 @@
+import { mkdtempDisposableSync } from "node:fs";
+import { inspect } from "node:util";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { completed, installCodex } from "@friction/analysis/testing";
+import { prepareScanner } from "@friction/ingestion/testing";
+import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { afterEach, beforeAll, beforeEach, expect, test, vi } from "vite-plus/test";
+import { analysisUnderWay } from "../../testing/analyses.ts";
+import { runAsOwner } from "../../testing/database.ts";
+import { transcript } from "../../testing/imports.ts";
+import { runtime } from "../../testing/mcp.ts";
+import { save } from "../../testing/sessions.ts";
+
+beforeAll(async () => {
+  await prepareScanner();
+}, 90_000);
+
+let output: string[];
+beforeEach(() => {
+  output = [];
+  vi.spyOn(process.stderr, "write").mockReturnValue(true);
+  vi.spyOn(console, "log").mockImplementation((...line) => void output.push(inspect(line)));
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+const idIn = (listed: string) => /inv_[\w-]+/.exec(listed)?.[0] ?? "none";
+const inHarbor = ["--workspace", "Harbor"] as const;
+
+/** An installation with one Source, which can stop and start again, and be changed meanwhile. */
+async function openInstallation() {
+  const data = mkdtempDisposableSync(join(tmpdir(), "friction-unfinished-"));
+  const serve = () => runtime(data.path);
+  await using first = await serve();
+  await first.run("workspace", "create", "Harbor");
+  const session = join(data.path, "session.jsonl");
+  const source = await save(first, session, transcript("Plan the cycle"));
+  return {
+    source,
+    serve,
+    changeAsOwner: (change: string) =>
+      runAsOwner(
+        join(data.path, "postgres"),
+        Effect.flatMap(SqlClient.SqlClient, (sql) => sql.unsafe(change)),
+      ),
+    /** Has a stand-in for Codex find that the agent planned at once. */
+    analyze: async (server: Awaited<ReturnType<typeof runtime>>, findsAnything = true) => {
+      const finding = {
+        title: "The agent planned at once",
+        summary: "It happened in one session.",
+        whatHappened: [{ statement: "It answered.", evidence: [`${source}.R2`] }],
+        exceptions: [],
+        whyItMatters: "It saved time.",
+        whatMightHelp: null,
+      };
+      using codex = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+      const path = process.env["PATH"] ?? "";
+      installCodex(codex.path, {
+        events: JSON.stringify(completed),
+        result: JSON.stringify({ findings: [finding].slice(findsAnything ? 0 : 1) }),
+      });
+      vi.stubEnv("PATH", `${process.env["PATH"] ?? ""}:${path}`);
+      return await server.run("analyze", "--codex", ...inHarbor);
+    },
+    [Symbol.dispose]: () => data.remove(),
+  };
+}
+
+test("stopping Friction ends an Analysis at once, which then counts as interrupted", async () => {
+  using installation = await openInstallation();
+  {
+    await using server = await installation.serve();
+    using _ = await analysisUnderWay(server.settings, "Harbor");
+    const stopping = performance.now();
+    await server[Symbol.asyncDispose]();
+    expect(performance.now() - stopping).toBeLessThan(10_000);
+  }
+
+  await using restarted = await installation.serve();
+
+  expect(await restarted.run("investigations", "list", ...inHarbor)).toMatch(
+    /^Investigation inv_\S+ · interrupted$/m,
+  );
+}, 40_000);
+
+test("Findings that couldn't be saved are still shown, with a warning to keep a copy", async () => {
+  using installation = await openInstallation();
+  await installation.changeAsOwner(
+    "alter table investigation_findings add constraint nothing_fits check (false)",
+  );
+  await using server = await installation.serve();
+
+  const analyzed = await installation.analyze(server);
+
+  expect(analyzed).toContain("1. The agent planned at once\n");
+  expect(analyzed).toMatch(/\n\nFriction couldn't save these Findings\. Keep a copy.*$/);
+  expect(output.join("\n")).toContain("investigations.save failed unexpectedly");
+  expect(output.join("\n")).not.toContain("planned at once");
+  const listed = await server.run("investigations", "list", ...inHarbor);
+  expect(listed).toContain("· interrupted\n");
+  expect(await server.run("investigations", "show", idIn(listed), ...inHarbor)).toContain(
+    "Friction didn't save how this Investigation ended",
+  );
+}, 40_000);
+
+test("an Analysis that found nothing says so, even if it couldn't be saved", async () => {
+  using installation = await openInstallation();
+  await installation.changeAsOwner(
+    "alter table investigations add constraint never_ends check (outcome is null)",
+  );
+  await using server = await installation.serve();
+
+  expect(await installation.analyze(server, false)).toMatch(
+    /found nothing worth bringing to your attention\.\n\nFriction couldn't save this Investigation\.$/,
+  );
+}, 40_000);
+
+test("an Investigation that this version can't read can still be listed and deleted", async () => {
+  using installation = await openInstallation();
+  {
+    await using server = await installation.serve();
+    await installation.analyze(server);
+  }
+  await installation.changeAsOwner(`update investigation_findings set finding = '{"other": 1}'`);
+  await using server = await installation.serve();
+  const listed = await server.run("investigations", "list", ...inHarbor);
+  const id = idIn(listed);
+
+  await expect(server.run("investigations", "show", id, ...inHarbor)).rejects.toContain(
+    "can't read this Investigation's Findings",
+  );
+  // It gets as far as asking, which only a terminal can answer.
+  await expect(server.run("investigations", "delete", id, ...inHarbor)).rejects.toContain(
+    "requires an interactive terminal",
+  );
+}, 40_000);

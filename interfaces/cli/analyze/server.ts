@@ -1,5 +1,6 @@
 import type { Developer } from "@friction/access";
-import { analyzeSessions, planSessionsAnalysis } from "@friction/analysis";
+import { planSessionsAnalysis } from "@friction/analysis";
+import { investigate } from "@friction/investigations";
 import { resolveWorkspace } from "@friction/workspaces";
 import { Effect } from "effect";
 import { SourceMissing } from "../sources/contract.ts";
@@ -12,15 +13,18 @@ export const manageAnalyses = (hidden: readonly string[]) =>
       developer.installation("workspaces.resolve"),
       request.selection,
     );
-    const permission = developer.authorize("sources.read", workspaceId);
-    const { sources } = request;
+    const read = developer.authorize("sources.read", workspaceId);
     const outcome = Effect.gen(function* () {
-      if (request.action === "plan") return yield* planSessionsAnalysis(permission, sources);
-      const { question, analyst, agentHome } = request;
-      return yield* analyzeSessions(permission, { sources, question, analyst, agentHome, hidden });
+      if (request.action === "plan")
+        return { workspace, ...(yield* planSessionsAnalysis(read, request.sources)) };
+      const { sources, question, analyst, agentHome } = request;
+      const investigation = yield* investigate(
+        { read, investigate: developer.authorize("investigations.start", workspaceId) },
+        { sources, question, analyst, agentHome, hidden },
+      );
+      return { workspace, investigation };
     });
     return yield* outcome.pipe(
-      Effect.map((result) => ({ workspace, ...result })),
       Effect.catchTags({
         SourcesUnavailable: () => Effect.fail(new SourceMissing({ workspace })),
         NothingToAnalyze: () => Effect.fail(new NoSources({ workspace })),

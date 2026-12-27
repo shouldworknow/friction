@@ -1,5 +1,6 @@
 import { createAccess } from "@friction/access/assembly";
 import { openSessionImports } from "@friction/ingestion";
+import { hostInvestigations } from "@friction/investigations";
 import { sourceInstructions, sourceTools, sourceHandlers } from "@friction/sources/ai";
 import { McpServer } from "effect/ai";
 import { createServer } from "node:http";
@@ -55,13 +56,15 @@ export const start = Effect.fn("Friction.start")(function* (
   registrations: Registrations = sourceRegistrations,
 ) {
   const { database, secret, stopped } = yield* openInstallation(dataRoot, dev);
+  const investigations = hostInvestigations();
+  const services = Context.merge(database, investigations.context);
   const credentials = serverCredentials(dataRoot, secret);
   const access = createAccess(credentials);
   const imports = yield* openSessionImports();
   const browsers = browserAccess();
   const data = yield* Effect.provide(
     webData({ asDeveloper: access.asDeveloper, imports }),
-    database,
+    services,
   );
   const pages = yield* dev ? pagesFromSource(port) : builtPages();
   const routes = Layer.mergeAll(
@@ -89,8 +92,10 @@ export const start = Effect.fn("Friction.start")(function* (
       openCommand: `vp run friction ${dev ? "--dev " : ""}open`,
     }),
   );
-  const url = yield* Effect.provide(listen(routes, port), database);
+  const url = yield* Effect.provide(listen(routes, port), services);
   yield* publishAddress(credentials, url);
+  // The server waits for its open requests when it closes, and an analyst can take minutes.
+  yield* Effect.addFinalizer(() => investigations.stop);
   return {
     url,
     prepareImports: imports.prepare,

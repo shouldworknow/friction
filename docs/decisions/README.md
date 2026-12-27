@@ -31,3 +31,4 @@ Decisions 1 to 12 and 17 were made before the repository existed, and their date
 18. [Run the analyst in Codex CLI or Claude Code](0018-coding-agent-analysts.md)
 19. [Let a browser in with a link that works once](0019-browser-access.md)
 20. [Render the web application with React](0020-react-renderer.md)
+21. [Keep Findings when their Sources are removed](0021-saved-investigations.md)

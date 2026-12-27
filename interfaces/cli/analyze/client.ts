@@ -4,15 +4,15 @@ import {
   sessionMinutes,
   type AnalystFailed,
   type AnalystName,
-  type SessionFinding,
 } from "@friction/analysis/core";
-import { parseRecordRef } from "@friction/sources/core";
 import { Effect, Match } from "effect";
 import { customHome } from "@friction/agent-home";
 import { unresolvedHome } from "../agent-home.ts";
 import { cliCommand, parseOptions, shellQuote, type CliSettings } from "../commands.ts";
 import { developerRequest, readResponse } from "../developer-client.ts";
-import { grouped, lines, sections, text } from "../output.ts";
+import { displayFindings } from "../investigations/findings.ts";
+import { Shown } from "../investigations/contract.ts";
+import { counted, grouped, lines, sections, text } from "../output.ts";
 import { sourceFailures, sourceId } from "../sources/client.ts";
 import { notify } from "../terminal.ts";
 import { readArguments, UsageError, type Usage } from "../usage.ts";
@@ -21,8 +21,8 @@ import {
   AnalysesFailure,
   analysesPath,
   type AnalysesRequest,
-  Analyzed,
   longestQuestion,
+  plainQuestion,
   mostSources,
   type NoSources,
   type TooMuchToAnalyze,
@@ -51,6 +51,8 @@ function asked(question: string | undefined) {
   if (question.trim() === "") throw new UsageError("Missing value for --question.");
   if (question.length > longestQuestion)
     throw new UsageError(`Ask in at most ${longestQuestion} characters.`);
+  if (!plainQuestion.test(question))
+    throw new UsageError("Ask without control characters. Line breaks and tabs are fine.");
   return question;
 }
 
@@ -83,58 +85,26 @@ function parse(args: readonly string[]) {
   };
 }
 
-const counted = (count: number, one: string) => `${count} ${count === 1 ? one : `${one}s`}`;
+const unsaved = {
+  some: "Friction couldn't save these Findings. Keep a copy of what you need.",
+  none: "Friction couldn't save this Investigation.",
+};
 
-type Analysis = typeof Analyzed.Type;
-
-// The analyst wrote these words after reading recorded text, so none of them is trusted.
-const prose = (indent: string, said: string) =>
-  lines(said.split("\n").map((line) => text`${indent}${line}`));
-
-// A Claim about every turn cites dozens of Records. One line per Source keeps the Claims in view.
-function citations(evidence: readonly string[]) {
-  const positions = new Map<string, Set<number>>();
-  const others = new Set<string>();
-  for (const ref of evidence) {
-    const cited = parseRecordRef(ref);
-    if (!cited) others.add(ref);
-    else positions.set(cited.id, (positions.get(cited.id) ?? new Set()).add(cited.position));
-  }
-  return [
-    ...[...positions].map(([id, cited]) => {
-      const [first, ...rest] = [...cited].toSorted((a, b) => a - b);
-      return text`     ${id}.R${first ?? ""}${rest.map((position) => ` R${position}`).join("")}`;
-    }),
-    ...[...others].map((ref) => text`     ${ref}`),
-  ];
-}
-
-const claims = (made: SessionFinding["whatHappened"]) =>
-  made.flatMap(({ statement, evidence }) => [prose("   ", statement), ...citations(evidence)]);
-
-function finding(found: SessionFinding, index: number) {
-  const { title, whatHappened, exceptions, whyItMatters, whatMightHelp } = found;
+function display(settings: CliSettings, { workspace, investigation }: typeof Shown.Type) {
+  const isSaved = investigation.progress === "finished";
+  // The analyst did finish, or there would be no answer.
+  const answered = {
+    workspace,
+    investigation: { ...investigation, progress: "finished" as const },
+  };
   return sections([
-    lines([text`${index + 1}. ${title.replaceAll("\n", " ")}`, ...claims(whatHappened)]),
-    exceptions.length > 0 && lines([text`   Exceptions`, ...claims(exceptions)]),
-    lines([text`   Why it matters (interpretation)`, prose("   ", whyItMatters)]),
-    whatMightHelp !== null &&
-      lines([text`   What might help (suggestion)`, prose("   ", whatMightHelp)]),
-  ]);
-}
-
-function display(settings: CliSettings, analysis: Analysis) {
-  const { workspace, analyst, sources, records, findings } = analysis;
-  const heading = text`Analysis by ${analyst} · Workspace ${workspace} · ${counted(sources, "Source")} · ${counted(records, "Record")}`;
-  if (findings.length === 0)
-    return sections([heading, text`The analyst found nothing worth bringing to your attention.`]);
-  return sections([
-    heading,
-    ...findings.map(finding),
-    lines([
-      text`Open the Records that a line cites with`,
-      text`  ${cliCommand(settings)} sources show <source-id>.R<position> [R<position>...] --workspace=${shellQuote(workspace)}`,
-    ]),
+    displayFindings(settings, answered),
+    isSaved
+      ? lines([
+          text`Saved. Show it again with`,
+          text`  ${cliCommand(settings)} investigations show ${investigation.id} --workspace=${shellQuote(workspace)}`,
+        ])
+      : text`${unsaved[investigation.findings.length > 0 ? "some" : "none"]}`,
   ]);
 }
 
@@ -232,5 +202,5 @@ export const analyzeCommand = Effect.fn(function* (
     timeoutMs: longestMinutes * 60_000,
     overdue: tookTooLong,
   });
-  return display(settings, yield* readResponse(Analyzed, response));
+  return display(settings, yield* readResponse(Shown, response));
 });

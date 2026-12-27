@@ -7,7 +7,13 @@ import type { SavedTrial } from "./results.ts";
 import type { Workspace } from "./workspace.ts";
 
 const Extent = Schema.Struct({ sources: Schema.Int, records: Schema.Int });
-const Analyzed = Schema.Struct({ ...Extent.fields, findings: SessionFindings });
+const Analyzed = Schema.Struct({
+  investigation: Schema.Struct({
+    sources: Schema.Array(Schema.Unknown),
+    records: Schema.Int,
+    findings: SessionFindings,
+  }),
+});
 const Refused = Schema.Struct({ failure: Schema.Struct({ _tag: Schema.String }) });
 const failureName = (body: unknown) =>
   Schema.is(Refused)(body) ? body.failure["_tag"] : "unknown";
@@ -105,7 +111,9 @@ export async function analyzeSources(
   }
   if (reply.status !== 200) throw new Error(`The Analysis failed (${failureName(reply.body)}).`);
 
-  const { findings, ...examined } = Schema.decodeUnknownSync(Analyzed)(reply.body);
+  const { investigation } = Schema.decodeUnknownSync(Analyzed)(reply.body);
+  const { sources, records, findings } = investigation;
+  const examined = { sources: sources.length, records };
   requireWholeCase(examined, workspace);
   return { condition, elapsedMs, answer: answerText(findings), sent, examined, findings };
 }

@@ -37,7 +37,8 @@ function tooMuch({ sources }: SourcesTooLarge) {
   });
 }
 
-const chosenSessions = Effect.fn(function* (permission: Permission, sources: Chosen) {
+/** What the named Sources hold, or every Source of the Workspace, for `analyzeSessions`. */
+export const sessionsToAnalyze = Effect.fn(function* (permission: Permission, sources: Chosen) {
   const sessions = yield* readWholeSources(permission, sources, mostCharacters).pipe(
     Effect.catchTag("SourcesTooLarge", (refusal) => Effect.fail(tooMuch(refusal))),
   );
@@ -52,7 +53,7 @@ function extent(sessions: readonly ImportedSession[]) {
 
 /** What an Analysis of these Sources would send to its analyst. Nothing is sent yet. */
 export const planSessionsAnalysis = Effect.fn(function* (permission: Permission, sources: Chosen) {
-  return extent(yield* chosenSessions(permission, sources));
+  return extent(yield* sessionsToAnalyze(permission, sources));
 });
 
 const sessionFailures = {
@@ -73,7 +74,6 @@ function refused(error: Error): Effect.Effect<never, Refusal> {
 }
 
 type Request = {
-  readonly sources: Chosen;
   readonly question: string | undefined;
   readonly analyst: AnalystName;
   /** Where the developer's coding agent keeps its sign-in, unless that is its default home. */
@@ -86,18 +86,15 @@ type Request = {
  * Sends the masked Records of imported sessions to the analyst under the developer's own
  * account, and returns its checked Findings. Nothing is saved. Stops the analyst if interrupted.
  */
-export const analyzeSessions = Effect.fn(function* (permission: Permission, request: Request) {
-  const sessions = yield* chosenSessions(permission, request.sources);
-  const input = sessionsAnalysis(sessions, request.question);
-  const analyst = analysts[request.analyst];
+export const analyzeSessions = Effect.fn(function* (
+  sessions: readonly ImportedSession[],
+  { question, analyst, agentHome, hidden }: Request,
+) {
+  const input = sessionsAnalysis(sessions, question);
   const { analysis } = yield* Effect.tryPromise({
     try: (signal) =>
-      analyze(input, analyst, {
-        signIn: { home: request.agentHome },
-        hidden: request.hidden,
-        signal,
-      }),
+      analyze(input, analysts[analyst], { signIn: { home: agentHome }, hidden, signal }),
     catch: (error) => (error instanceof Error ? error : new Error("The analyst failed.")),
   }).pipe(Effect.catch(refused));
-  return { ...extent(sessions), analyst: analyst.product, findings: analysis.findings };
+  return analysis.findings;
 });

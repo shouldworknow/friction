@@ -1,4 +1,4 @@
-export { analystProducts, oldestCodex, sessionMinutes, type AnalystName } from "./analysts.ts";
+export { analystProducts, AnalystName, oldestCodex, sessionMinutes } from "./analysts.ts";
 export { SessionFindings, type SessionFinding } from "./session-findings.ts";
 export {
   AnalysisRejected,
