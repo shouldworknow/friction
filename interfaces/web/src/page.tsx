@@ -1,6 +1,7 @@
 import {
   type Breadcrumb,
   Breadcrumbs,
+  conceptIcons,
   type Command,
   CommandPalette,
   CommandPaletteTrigger,
@@ -12,13 +13,18 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { FileText, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
-import { sourcesQuery, workspacesQuery } from "./data.ts";
+import { investigationsQuery, sourcesQuery, workspacesQuery } from "./data.ts";
+import { questionOf } from "./investigations/words.ts";
 import { LatestNews } from "./news.tsx";
 import { paths } from "./paths.ts";
 import { sourceName } from "./sources/words.ts";
 
+type Part = "investigations" | "sources";
+
 interface PageProps {
   workspace: string;
+  /** The part of the Workspace it belongs to, which the navigation marks. */
+  within?: Part;
   /** The page's name, which the top bar shows. */
   name: string;
   above?: Breadcrumb[];
@@ -27,10 +33,17 @@ interface PageProps {
 }
 
 /** A page of a Workspace, beside its navigation. */
-export function Page({ workspace, name, above = [], actions, children }: PageProps) {
+export function Page({
+  workspace,
+  within = "sources",
+  name,
+  above = [],
+  actions,
+  children,
+}: PageProps) {
   return (
     <Shell.Root
-      sidebar={<Sidebar workspace={workspace} />}
+      sidebar={<Sidebar workspace={workspace} within={within} />}
       header={
         <Shell.Header actions={actions}>
           <Breadcrumbs trail={above} current={name} />
@@ -43,7 +56,7 @@ export function Page({ workspace, name, above = [], actions, children }: PagePro
   );
 }
 
-function Sidebar({ workspace }: { workspace: string }) {
+function Sidebar({ workspace, within }: { workspace: string; within: Part }) {
   const { data: workspaces } = useSuspenseQuery(workspacesQuery);
   const [searching, setSearching] = useState(false);
   const others = workspaces.filter(({ name }) => name !== workspace);
@@ -66,7 +79,18 @@ function Sidebar({ workspace }: { workspace: string }) {
       >
         <Navigation.Root label={workspace}>
           <Navigation.List>
-            <Navigation.Item href={paths.sources(workspace)} icon={FileText} current>
+            <Navigation.Item
+              href={paths.investigations(workspace)}
+              icon={conceptIcons.Investigation}
+              current={within === "investigations"}
+            >
+              Investigations
+            </Navigation.Item>
+            <Navigation.Item
+              href={paths.sources(workspace)}
+              icon={FileText}
+              current={within === "sources"}
+            >
               Sources
             </Navigation.Item>
           </Navigation.List>
@@ -86,12 +110,19 @@ interface PaletteProps {
 function Palette({ workspace, open, onOpenChange }: PaletteProps) {
   const { history } = useRouter();
   const { data: sources } = useQuery({ ...sourcesQuery(workspace), enabled: open });
+  const { data: investigations } = useQuery({ ...investigationsQuery(workspace), enabled: open });
   const go = (path: string) => () => history.push(path);
   const found = (sources ?? []).map((source): Command => ({
     id: source.id,
     label: sourceName(source),
     icon: FileText,
     onSelect: go(paths.source(workspace, source.id)),
+  }));
+  const asked = (investigations ?? []).map((investigation): Command => ({
+    id: investigation.id,
+    label: questionOf(investigation),
+    icon: conceptIcons.Investigation,
+    onSelect: go(paths.investigation(workspace, investigation.id)),
   }));
   const actions: Command[] = [
     {
@@ -106,9 +137,10 @@ function Palette({ workspace, open, onOpenChange }: PaletteProps) {
       open={open}
       onOpenChange={onOpenChange}
       label="Search"
-      placeholder="Search sources and actions"
+      placeholder="Search investigations, sources and actions"
       groups={[
         { label: "Actions", commands: actions },
+        { label: "Investigations", commands: asked },
         { label: "Sources", commands: found },
       ]}
     />

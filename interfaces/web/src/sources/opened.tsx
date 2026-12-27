@@ -11,6 +11,7 @@ import {
 } from "@friction/design-system";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import type { ReactNode } from "react";
 import type { Moment, Problem, RecordContent } from "../../contract.ts";
 import type { recordsQuery, reviewedRecordsQuery } from "../data.ts";
 
@@ -18,12 +19,15 @@ import type { recordsQuery, reviewedRecordsQuery } from "../data.ts";
 export const recordsOf = (moment: Moment) =>
   moment.kind === "call" ? [moment.position, moment.feedbackPosition] : [moment.position];
 
-interface OpenedProps {
+interface Steps {
+  onPrevious: (() => void) | undefined;
+  onNext: (() => void) | undefined;
+}
+
+interface OpenedProps extends Steps {
   moment: Moment;
   /** Loads what `recordsOf` names. */
   records: ReturnType<typeof recordsQuery | typeof reviewedRecordsQuery>;
-  onPrevious: (() => void) | undefined;
-  onNext: (() => void) | undefined;
 }
 
 interface Loaded {
@@ -31,39 +35,59 @@ interface Loaded {
   problem?: string;
 }
 
-function loaded(data: RecordContent[] | Problem | undefined): Loaded {
-  if (data === undefined) return {};
+function loaded(data: RecordContent[] | Problem | undefined, hasFailed: boolean): Loaded {
+  if (data === undefined) return hasFailed ? { problem: "Couldn’t load this record." } : {};
   return "problem" in data ? data : { contents: data };
 }
 
 /** The Record a person chose, in full, beside the timeline. */
-export function Opened({ moment, records, onPrevious, onNext }: OpenedProps) {
+export function Opened({ moment, records, ...steps }: OpenedProps) {
   return (
     <Shell.Pane label="Record">
       <Stack gap={3}>
-        <Inline justify="between">
-          <Inline gap={3}>
-            <Heading level={2} size={14}>
-              {moment.kind === "call" ? moment.tool : "Message"}
-            </Heading>
-            {moment.kind === "call" && <Outcome failed={moment.failed} />}
-          </Inline>
-          <Inline gap={1}>
-            <Step icon={ChevronUp} label="Previous record" onStep={onPrevious} />
-            <Step icon={ChevronDown} label="Next record" onStep={onNext} />
-          </Inline>
-        </Inline>
+        <OpenedHeader what="record" {...steps}>
+          <MomentName moment={moment} />
+        </OpenedHeader>
         <Contents records={records} />
       </Stack>
     </Shell.Pane>
   );
 }
 
-function Contents({ records }: Pick<OpenedProps, "records">) {
+interface OpenedHeaderProps extends Steps {
+  /** What the buttons step through, such as "record". */
+  what: string;
+  /** Names what's open. */
+  children: ReactNode;
+}
+
+export const OpenedHeader = ({ what, onPrevious, onNext, children }: OpenedHeaderProps) => (
+  <Inline justify="between">
+    {children}
+    <Inline gap={1}>
+      <Step icon={ChevronUp} label={`Previous ${what}`} onStep={onPrevious} />
+      <Step icon={ChevronDown} label={`Next ${what}`} onStep={onNext} />
+    </Inline>
+  </Inline>
+);
+
+export const MomentName = ({ moment }: Pick<OpenedProps, "moment">) => (
+  <Inline gap={3}>
+    <Heading level={2} size={14}>
+      {moment.kind === "call" ? moment.tool : "Message"}
+    </Heading>
+    {moment.kind === "call" && <Outcome failed={moment.failed} />}
+  </Inline>
+);
+
+interface ContentsProps extends Pick<OpenedProps, "records"> {
+  /** What citations call the Source, where Records of several are shown. */
+  source?: { label: string; name: string };
+}
+
+export function Contents({ records, source }: ContentsProps) {
   const { data, isError, refetch } = useQuery(records);
-  const { contents, problem }: Loaded = isError
-    ? { problem: "Couldn’t load this record." }
-    : loaded(data);
+  const { contents, problem } = loaded(data, isError);
   if (problem !== undefined)
     return (
       <Inline justify="between">
@@ -72,7 +96,9 @@ function Contents({ records }: Pick<OpenedProps, "records">) {
       </Inline>
     );
   if (!contents) return <Skeleton label="Loading the record" rows={3} />;
-  return contents.map((record) => <Content key={record.position} record={record} />);
+  return contents.map((record) => (
+    <Content key={record.position} record={record} origin={originOf(record, source)} />
+  ));
 }
 
 const Outcome = ({ failed }: { failed: boolean }) =>
@@ -96,12 +122,18 @@ const labels: { [Kind in RecordContent["kind"]]: string } = {
   omission: "Not imported",
 };
 
+const originOf = ({ position }: RecordContent, source: ContentsProps["source"]) =>
+  source
+    ? { label: `${source.label} R${position}`, name: `${source.name}, record ${position}` }
+    : { label: `R${position}`, name: `Record ${position}` };
+
 function Content({
-  record: { position, kind, format, content, truncated },
+  record: { kind, format, content, truncated },
+  origin,
 }: {
   record: RecordContent;
+  origin: ReturnType<typeof originOf>;
 }) {
-  const origin = { label: `R${position}`, name: `Record ${position}` };
   return (
     <Stack gap={2}>
       <Record label={labels[kind]} origin={origin} {...(format === "json" && { format })}>

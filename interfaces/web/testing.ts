@@ -5,6 +5,7 @@ import { HttpRouter, HttpServer } from "effect/http";
 import type { Page } from "playwright";
 import { vi } from "vite-plus/test";
 import type {
+  Investigation,
   Moment,
   RecordContent,
   Review,
@@ -89,6 +90,39 @@ export const review = (overrides: Partial<Review> = {}): Review => ({
   ...overrides,
 });
 
+/** Two of three Sources show its one Finding, and the third is gone. */
+export const investigation = (overrides: Partial<Investigation> = {}): Investigation => ({
+  id: "looked",
+  question: "Do agents look first?",
+  analyst: "claude",
+  progress: "finished",
+  startedAt: at(0),
+  sources: [
+    { id: "fixed", summary: source },
+    { id: "gone", summary: null },
+    { id: "closed", summary: { ...source, id: "closed", title: "Close it.", failedCalls: 0 } },
+  ],
+  findings: [
+    {
+      title: "Agents guess the names of fields",
+      summary: "Two agents guessed before they looked.",
+      whatHappened: [
+        {
+          statement: "Two agents guessed a field.",
+          cited: [
+            { source: 1, records: [3, 4] },
+            { source: 2, records: [6] },
+          ],
+        },
+      ],
+      exceptions: [{ statement: "One looked first.", cited: [{ source: 3, records: [5] }] }],
+      whyItMatters: "Each guess costs a call.",
+      whatMightHelp: "Name the fields in the error.",
+    },
+  ],
+  ...overrides,
+});
+
 const contents = async (positions: number[]) =>
   positions.map((position): RecordContent => ({
     position,
@@ -103,8 +137,15 @@ export const sampleData = (overrides: Partial<WebData> = {}): WebData => ({
   workspaces: async () => [{ id: "acme", name: "Acme" }],
   createWorkspace: async (name) => ({ id: name, name }),
   sources: async () => [source],
-  source: async (_workspace, id) => (id === source.id ? { ...source, moments } : undefined),
+  source: async (_workspace, id) =>
+    ["fixed", "closed"].includes(id) ? { ...source, id, moments } : undefined,
   records: async (_workspace, _source, positions) => contents(positions),
+  investigations: async () => {
+    const { sources, findings, ...about } = investigation();
+    return [{ ...about, sources: sources.length, findings: findings.length }];
+  },
+  investigation: async (_workspace, id) => (id === "looked" ? investigation() : undefined),
+  deleteInvestigation: async () => undefined,
   sessions: async (_workspace, search) => ({
     sessions: [session()].filter(({ title }) => title?.includes(search)),
     unfinished: false,

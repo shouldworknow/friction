@@ -4,12 +4,19 @@ import { agentHome, homeVariable } from "@friction/agent-home";
 import { logUnexpected } from "@friction/diagnostics";
 import type { openSessionImports } from "@friction/ingestion";
 import type { NoSuchAddition } from "@friction/ingestion/core";
+import {
+  deleteInvestigation,
+  listInvestigations,
+  readInvestigation,
+} from "@friction/investigations";
+import { InvestigationId } from "@friction/investigations/core";
 import { readRecordsAt, sourceSummaries, sourceTimeline } from "@friction/sources";
 import { SourceId, type SourceType } from "@friction/sources/core";
 import { createWorkspace, listWorkspaces, resolveWorkspace } from "@friction/workspaces";
 import { Effect, Schema } from "effect";
 import type { SqlClient, SqlError } from "effect/sql";
 import type { Problem, WebData } from "./contract.ts";
+import { numbered } from "./investigations.ts";
 import {
   explain,
   type Explained,
@@ -33,6 +40,7 @@ type Operation<A> = (
 
 const recordsAtOnce = 20;
 const isSourceId = Schema.is(SourceId);
+const isInvestigationId = Schema.is(InvestigationId);
 
 const named = (name: string) => ({ type: "name", name }) as const;
 const authorizeImport = (developer: Developer) => (id: string) =>
@@ -75,6 +83,7 @@ export const webData = Effect.fn(function* ({ asDeveloper, imports }: Options) {
   const data: WebData = {
     ...workspaceData(runners),
     ...sourceData(runners),
+    ...investigationData(runners),
     ...sessionData(runners, imports),
     ...reviewData(runners, imports),
   };
@@ -133,6 +142,40 @@ function sourceData({ read }: Runners) {
           if (!found || !isSourceId(source)) return [];
           const permission = developer.authorize("sources.read", found.id);
           return yield* readRecordsAt(permission, source, opened(positions));
+        }),
+      ),
+  };
+}
+
+function investigationData({ read, answer }: Runners) {
+  return {
+    investigations: (workspace: string) =>
+      read("investigations", (developer) =>
+        Effect.gen(function* () {
+          const found = yield* find(developer, workspace);
+          if (!found) return undefined;
+          return yield* listInvestigations(developer.authorize("investigations.list", found.id));
+        }),
+      ),
+    investigation: (workspace: string, id: string) =>
+      read("investigation", (developer) =>
+        Effect.gen(function* () {
+          const found = yield* find(developer, workspace);
+          if (!found || !isInvestigationId(id)) return undefined;
+          const permission = developer.authorize("investigations.read", found.id);
+          const investigation = yield* readInvestigation(permission, id);
+          if (!investigation) return undefined;
+          const present = yield* sourceSummaries(developer.authorize("sources.list", found.id));
+          return numbered(investigation, present);
+        }),
+      ),
+    deleteInvestigation: (workspace: string, id: string) =>
+      answer("deleteInvestigation", (developer) =>
+        Effect.gen(function* () {
+          const found = yield* find(developer, workspace);
+          if (!found || !isInvestigationId(id)) return undefined;
+          yield* deleteInvestigation(developer.authorize("investigations.delete", found.id), id);
+          return undefined;
         }),
       ),
   };
