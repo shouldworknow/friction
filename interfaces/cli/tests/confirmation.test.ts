@@ -130,6 +130,16 @@ async function disclosureWarning(ref: string) {
   return prompts[0];
 }
 
+test("a removal says when Friction couldn't check what still cites the Source", async () => {
+  const removed = { removed: id, deleted: 0, remaining: null };
+  const { output } = await run(removeSource, [removal, removed], "remove");
+
+  expect(output()).toMatch(
+    /^Removed src_.*\nFriction couldn't check whether Findings still cite it\./,
+  );
+  expect(output()).toMatch(/ investigations list --workspace='The developer'\\''s team'$/);
+});
+
 test("a disclosure warning gives the command that shows the cited Record", async () => {
   const warning = await disclosureWarning(`${id}.R37`);
 

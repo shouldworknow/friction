@@ -63,10 +63,10 @@ export const SourcePage = Schema.NonEmptyArray(
 );
 export const Removed = Schema.Struct({
   removed: SourceId,
-  /** How many of the Investigations it was asked to delete are gone. */
+  /** How many Investigations it deleted. */
   deleted: Schema.Int,
-  /** Those whose Findings still cite the Source. */
-  remaining: Schema.Array(CitingFindings),
+  /** Those whose Findings still cite the Source. Nothing when Friction couldn't check. */
+  remaining: Schema.NullOr(Schema.Array(CitingFindings)),
 });
 export const SourcesResponse = Schema.Union([Catalog, Removal, Details, SourcePage, Removed]);
 

@@ -304,7 +304,7 @@ test("removing a Source says which Findings about it came too late to be named",
   });
 
   expect(output).toMatch(
-    /, and deleted 1 Investigation\.\n1 Investigation with Findings about it is still there\. To delete one, run\n/,
+    /, and deleted 1 Investigation\.\n1 Investigation with Findings about it wasn't deleted\. To delete one, run\n/,
   );
   expect(output).toContain(`investigations delete ${late.join()} --workspace='${workspace}'`);
 });
@@ -327,18 +327,20 @@ test("a Source can be removed while an analyst works on it", async () => {
   const { asked } = await removing(project, source, "remove");
   writeFileSync(removed, "");
 
-  expect(asked).toContain("What it finds about this Source would stay too.");
+  expect(asked).toContain("If it examines this Source, what it finds would stay.");
   expect(await analyzing).toContain(`     ${source}.R2 (Source removed)\n`);
 });
 
 test("a long title of a Finding is cut short", async () => {
   const project = await projectWithSession();
   const { cli, source } = project;
-  await saved(cli, [{ ...planned(source), title: "Planned ".repeat(1000) }]);
+  await saved(cli, [
+    { ...planned(source), title: `${"Planned ".repeat(12)}abc${"🗓️".repeat(500)}` },
+  ]);
 
   const { asked } = await removing(project, source, "");
 
-  expect(asked).toMatch(/\n {2}Planned [Planed ]{1,92}… · inv_/);
+  expect(asked).toMatch(/\n {2}(?:Planned ){12}abc🗓️… · inv_/u);
 });
 
 test("a Source that no Finding cites is removed without mention of any", async () => {

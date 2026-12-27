@@ -55,7 +55,11 @@ export const manageSources = Effect.fn(function* (
       ),
     );
     const deleted = deletions.filter(Boolean).length;
-    return { removed: id, deleted, remaining: yield* citing(id) };
+    const remaining = yield* citing(id).pipe(
+      logUnexpected("investigations.read", () => false),
+      Effect.orElseSucceed(() => null),
+    );
+    return { removed: id, deleted, remaining };
   });
 
   const show = Effect.fn(function* ({ id, position, through }: Request<"show">) {

@@ -161,7 +161,9 @@ const longestTitle = 100;
 
 function titled(title: string) {
   const line = title.replaceAll(/\s+/g, " ");
-  return line.length > longestTitle ? `${line.slice(0, longestTitle).trimEnd()}…` : line;
+  const characters = Array.from(new Intl.Segmenter().segment(line), ({ segment }) => segment);
+  if (characters.length <= longestTitle) return line;
+  return `${characters.slice(0, longestTitle).join("").trimEnd()}…`;
 }
 
 /** Names the Findings that nobody could check any more, and offers to delete them too. */
@@ -187,7 +189,7 @@ const removalQuestion = (removal: typeof Removal.Type) =>
     text`The original transcript and copies in other Workspaces will stay intact.`,
     removal.investigations.length > 0 && affected(removal.investigations),
     removal.isUnderWay &&
-      text`An Investigation is under way. What it finds about this Source would stay too.\n`,
+      text`An Investigation is under way. If it examines this Source, what it finds would stay.\n`,
     text`Type remove to delete ${removal.source.id} from Workspace ${removal.workspace} · [Enter] cancel\n`,
   ]);
 
@@ -198,11 +200,16 @@ function stayed(
   { remaining }: typeof Removed.Type,
   expected: readonly string[],
 ) {
+  if (!remaining)
+    return lines([
+      text`Friction couldn't check whether Findings still cite it. To look for them, run`,
+      text`  ${cliCommand(settings)} investigations list --workspace=${shellQuote(workspace)}`,
+    ]);
   const [first, ...others] = remaining.filter(({ id }) => !expected.includes(id));
   if (!first) return undefined;
   const count = 1 + others.length;
   return lines([
-    text`${counted(count, "Investigation")} with Findings about it ${count === 1 ? "is" : "are"} still there. To delete one, run`,
+    text`${counted(count, "Investigation")} with Findings about it ${count === 1 ? "wasn't" : "weren't"} deleted. To delete one, run`,
     ...[first, ...others.slice(0, mostNamed - 1)].map(
       ({ id }) =>
         text`  ${cliCommand(settings)} investigations delete ${id} --workspace=${shellQuote(workspace)}`,

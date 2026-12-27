@@ -133,7 +133,7 @@ test("a Source goes even if an Investigation can't be deleted with it, and says 
   );
 
   expect(removed).toMatch(/^Removed src_\S+ and 2 Records from Workspace Harbor\.\n/);
-  expect(removed).toContain("1 Investigation with Findings about it is still there.");
+  expect(removed).toContain("1 Investigation with Findings about it wasn't deleted.");
   expect(removed).toMatch(new RegExp(` investigations delete ${id} --workspace='Harbor'$`));
   expect(await server.run("sources", "list", ...inHarbor)).not.toContain(installation.source);
 }, 40_000);
