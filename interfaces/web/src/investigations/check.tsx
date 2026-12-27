@@ -11,12 +11,13 @@ import {
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { type SubmitEvent, useState } from "react";
 import type { Finding, Investigation, SourceSummary, Tried } from "../../contract.ts";
-import { investigationQuery, sourcesQuery, startComparison } from "../data.ts";
+import { sourcesQuery } from "../sources/data.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { Missing } from "../situations.tsx";
 import { ImportButton } from "../sources/list.tsx";
 import { count, figure } from "../sources/words.ts";
+import { investigationQuery, startComparison } from "./data.ts";
 import { chosenAgain, likelyAffected, sourcesSince } from "./comparing.ts";
 import { Sending, useLastAnalyst, useStart } from "./sending.tsx";
 import { SourceChoices } from "./source-choices.tsx";

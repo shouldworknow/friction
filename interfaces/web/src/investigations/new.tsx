@@ -2,11 +2,12 @@ import { Column, Empty, Notice, Shell, Stack, TextField } from "@friction/design
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { type SubmitEvent, useState } from "react";
 import type { Asked, SourceSummary } from "../../contract.ts";
-import { sourcesQuery, startInvestigation } from "../data.ts";
+import { sourcesQuery } from "../sources/data.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { ImportButton } from "../sources/list.tsx";
 import { count } from "../sources/words.ts";
+import { startInvestigation } from "./data.ts";
 import { Sending, useLastAnalyst, useStart } from "./sending.tsx";
 import { SourceChoices } from "./source-choices.tsx";
 

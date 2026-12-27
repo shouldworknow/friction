@@ -16,10 +16,10 @@ import {
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import type { Check, Finding as Found, Investigation } from "../../contract.ts";
-import { investigationQuery } from "../data.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { Missing } from "../situations.tsx";
+import { investigationQuery } from "./data.ts";
 import { type Citations, Claims, Paragraphs } from "./claims.tsx";
 import { EffectBadge } from "./effect-badge.tsx";
 import { InFull } from "./in-full.tsx";

@@ -4,9 +4,9 @@ import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-q
 import { useRouter } from "@tanstack/react-router";
 import { useId } from "react";
 import type { Agent, Problem } from "../../contract.ts";
-import { investigationQuery, investigationsQuery } from "../data.ts";
 import { paths } from "../paths.ts";
 import { agents } from "../sources/words.ts";
+import { investigationQuery, investigationsQuery } from "./data.ts";
 
 const providers: Record<Agent, string> = { claude: "Anthropic", codex: "OpenAI" };
 const analysts = (["claude", "codex"] as const).map((value) => ({ value, label: agents[value] }));

@@ -3,10 +3,10 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import type { InvestigationSummary } from "../../contract.ts";
-import { investigationsQuery } from "../data.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { agents, count, figure } from "../sources/words.ts";
+import { investigationsQuery } from "./data.ts";
 import { EffectBadge } from "./effect-badge.tsx";
 import { nameOf } from "./words.ts";
 

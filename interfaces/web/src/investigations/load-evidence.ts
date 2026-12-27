@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Investigation } from "../../contract.ts";
-import { recordsQuery, sourceQuery } from "../data.ts";
+import { recordsQuery, sourceQuery } from "../sources/data.ts";
 import { recordsOf } from "../sources/opened.tsx";
 import { momentOf } from "./evidence.ts";
 import { type Cited, sourceAt } from "./words.ts";

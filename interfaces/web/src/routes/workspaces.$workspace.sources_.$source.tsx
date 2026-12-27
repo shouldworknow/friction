@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { recordsQuery, sourceQuery } from "../data.ts";
+import { recordsQuery, sourceQuery } from "../sources/data.ts";
 import { recordsOf } from "../sources/opened.tsx";
 import { openedMoment, readingFrom } from "../sources/reading.ts";
 import { Source } from "../sources/source.tsx";

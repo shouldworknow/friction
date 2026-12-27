@@ -13,7 +13,6 @@ import { useRouter } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 import type { Moment, Review } from "../../contract.ts";
 import { Again } from "../again.tsx";
-import { reviewedRecordsQuery, reviewQuery } from "../data.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { History } from "../sources/history.tsx";
@@ -21,6 +20,7 @@ import { Opened, recordsOf } from "../sources/opened.tsx";
 import { canOpen, isAt, openedMoment, type Reading, useReading } from "../sources/reading.ts";
 import { Happened } from "../sources/source.tsx";
 import { count, sourceName } from "../sources/words.ts";
+import { reviewedRecordsQuery, reviewQuery } from "./data.ts";
 import { changedTitle, useImport } from "./use-import.ts";
 import { importTrail } from "./trail.ts";
 

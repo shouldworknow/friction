@@ -1,6 +1,6 @@
 import { Shell, Skeleton } from "@friction/design-system";
 import { createFileRoute } from "@tanstack/react-router";
-import { reviewQuery } from "../data.ts";
+import { reviewQuery } from "../import/data.ts";
 import { ReviewSession } from "../import/review.tsx";
 import { importTrail } from "../import/trail.ts";
 import { Page } from "../page.tsx";
