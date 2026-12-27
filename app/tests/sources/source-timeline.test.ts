@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { developer } from "@friction/access/testing";
-import { readRecordsAt, sourceSummaries, sourceTimeline } from "@friction/sources";
+import { missingSources, readRecordsAt, sourceSummaries, sourceTimeline } from "@friction/sources";
 import type { SourceId } from "@friction/sources/core";
 import { beforeAll, expect, test } from "vite-plus/test";
 import {
@@ -33,6 +33,8 @@ async function openWorkspace() {
     importSession,
     summaries: (ids?: readonly SourceId[]) =>
       database.run(sourceSummaries(developer.authorize("sources.list", id), ids)),
+    missing: (ids: readonly SourceId[]) =>
+      database.run(missingSources(developer.authorize("sources.list", id), ids)),
     timeline: (source: SourceId) => database.run(sourceTimeline(read(), source)),
     records: (source: SourceId, ...positions: number[]) =>
       database.run(readRecordsAt(read(), source, positions)),
@@ -75,6 +77,14 @@ test("only the Sources that someone names are summarized", async () => {
 
   expect(await workspace.summaries([named, elsewhere])).toMatchObject([{ id: named }]);
   expect(await workspace.summaries([])).toEqual([]);
+});
+
+test("a Source of another Workspace is missing from this one", async () => {
+  const [workspace, other] = [await openWorkspace(), await openWorkspace()];
+  const present = (await workspace.importSession(session(request))).source.id;
+  const elsewhere = (await other.importSession(session(request))).source.id;
+
+  expect(await workspace.missing([elsewhere, present])).toEqual([elsewhere]);
 });
 
 test("a session that began with an interrupted turn is still recognized", async () => {
