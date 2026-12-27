@@ -159,6 +159,12 @@ describe("a private key", () => {
     ]);
   });
 
+  test("is masked across an empty block", async () => {
+    const previews = await maskSession(blocks(`${begin}\ndemo_tide`, "", `demo_sail\n${end}`));
+
+    expect(previews).toEqual([blocks("[REDACTED]", "", "[REDACTED]").input]);
+  });
+
   test("is masked around a document, but not the document after it", async () => {
     expect(await mask(`${begin}\n{"a":"demo_tide"}\n${end}\n{"b":"public"}`)).toBe(
       '[REDACTED]\n{"b":"public"}',

@@ -43,7 +43,7 @@ For ordinary text copies, four or more Unicode code points match even within ide
 
 A field, label or option is recognized by how its name ends, such as `DJANGO_SECRET_KEY`, `DB_PASS` or `PRIVATE_KEY_PEM`. A field named only `pass` stays visible, because it usually holds a result. So does `accessKey`, which React uses for keyboard shortcuts.
 
-A credential after a command option is masked, as in `--password value` or the list `["--password", "value"]`. Prose names options too, so a plain lowercase word in the middle of a line is masked only if the line reads as a command, as in `psql --password value -h host`. Inside a quoted command argument, a value ends where the next assignment begins.
+A credential after a command option is masked, as in `--password value` or the list `["--password", "value"]`. Prose names options too, so a plain lowercase word in the middle of a line is masked only if the line reads as a command, as in `psql --password example production_db`. Inside a quoted command argument, a value ends where the next assignment begins.
 
 Masking is best effort. Review the additions and the Workspace's active grants before confirming. Reimport can flag possible earlier disclosures by Record reference. It never silently edits a saved Record.
 

@@ -171,3 +171,13 @@ test("Feedback follows its Action even if the clock went backwards", async () =>
     { kind: "feedback", timestamp: at(50), actionPosition: 2 },
   ]);
 });
+
+test("events that say nothing about a call or a message leave no Record", async () => {
+  const during = await readDuringTurn(
+    event("a", "token_count"),
+    event("a", "item_started", { item: { type: "Reasoning", id: "think" } }),
+    item("a", call("find", found)),
+  );
+
+  expect(during.map(({ kind }) => kind)).toEqual(["action", "feedback"]);
+});

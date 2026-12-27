@@ -33,7 +33,9 @@ function withoutEncoding(key: string) {
 
 function isSecretKey(key: string, name: string) {
   // The accesskey attribute of HTML and React holds a keyboard shortcut.
-  if (/^access[kK]ey$/.test(key) || name.includes("public")) return false;
+  if (/^access[kK]ey$/.test(key)) return false;
+  // A public signing key isn't a secret, but PUBLIC_API_SECRET_KEY is.
+  if (/public(?:access|signing|encryption|master|auth)key$/.test(name)) return false;
   return /(?:secret|access|signing|encryption|master|auth)key$/.test(name);
 }
 
