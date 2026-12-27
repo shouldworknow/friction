@@ -46,8 +46,8 @@ interface Options {
   imports: Imports;
   /** Issues what one browser needs to be let in. */
   letBrowserIn: () => typeof OpenResponse.Type;
-  /** Where this server keeps its own data, which no analyst may read. */
-  dataRoot: string;
+  /** Where this server keeps its own files, which no analyst may read. */
+  hidden: readonly string[];
 }
 
 /** Failures that no developer can act on. The CLI needs words for any other failure. */
@@ -94,7 +94,7 @@ export function cliRoutes(options: Options) {
       request: AnalysesRequest,
       response: AnalysesResponse,
       failure: AnalysesFailure,
-      handle: manageAnalyses([options.dataRoot]),
+      handle: manageAnalyses(options.hidden),
     }),
     developerRoute(options, {
       path: investigationsPath,

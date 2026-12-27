@@ -1,8 +1,6 @@
-import { mkdtempDisposableSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { Schema } from "effect";
 import {
+  privateDirectory,
   runAnalystProcess,
   SessionFailure,
   sessionHome,
@@ -63,7 +61,7 @@ export async function runClaude(
   schema: object,
   control: SessionControl = {},
 ) {
-  using workspace = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-"));
+  using workspace = privateDirectory("friction-analysis-");
   writeFiles(workspace.path, files);
 
   const stdout = await invokeClaude(workspace.path, prompt, schema, control);

@@ -1,9 +1,10 @@
-import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempDisposableSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Schema } from "effect";
 import { afterEach, expect, test, vi } from "vite-plus/test";
 import { analyze, analysts, findingsRequest } from "../index.ts";
+import { privateDirectory } from "../integrations/analyst-process.ts";
 import { failedTurns, hiddenFromCodex, installCodex } from "../testing.ts";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -45,6 +46,20 @@ test("Codex writes temporary files where no other session can find them", async 
 
   expect(invocation).toHaveProperty("temporaryFiles", []);
   expect(invocation).toHaveProperty("temporary", expect.stringContaining("friction-analysis-tmp-"));
+});
+
+test("no other session can list the directories around Codex's own", async () => {
+  expect(await invokeCodex()).toHaveProperty("around", ["300", "300"]);
+});
+
+test("a session's directory is removed, unless something else removed it first", () => {
+  const directory = privateDirectory("analyst-test-");
+  writeFileSync(join(directory.path, "records.json"), "{}");
+
+  directory[Symbol.dispose]();
+
+  expect(existsSync(dirname(directory.path))).toBe(false);
+  expect(() => directory[Symbol.dispose]()).not.toThrow();
 });
 
 test("Codex can only read files", async () => {
@@ -110,6 +125,57 @@ test("Codex can read its own program, which its installer keeps beside the sessi
   expect(hidden).not.toContain(join(codexHome, "packages"));
   expect(hidden).not.toContain(terminalHome);
   expect(hidden).not.toContain(join(terminalHome, "packages"));
+});
+
+test("Codex can't read common credentials or an installed Friction's data", async () => {
+  vi.stubEnv("HOME", "/home/dev");
+
+  const { args } = await invokeCodex();
+
+  expect(hiddenFromCodex(args)).toEqual(
+    expect.arrayContaining([
+      "/home/dev/.ssh",
+      "/home/dev/.aws",
+      "/home/dev/.netrc",
+      "/home/dev/.local/share/friction",
+    ]),
+  );
+});
+
+// Codex can't start its sandbox on Linux if a hidden path is a link.
+test.runIf(process.platform === "linux")(
+  "links to credentials, and links in Codex's home, are hidden by what they lead to",
+  async () => {
+    using home = mkdtempDisposableSync(join(tmpdir(), "analyst-home-"));
+    const at = (path: string) => join(home.path, path);
+    mkdirSync(at("dotfiles/ssh"), { recursive: true });
+    mkdirSync(at(".codex/packages/standalone"), { recursive: true });
+    writeFileSync(at("dotfiles/config.toml"), "");
+    symlinkSync(at("dotfiles/ssh"), at(".ssh"));
+    symlinkSync(at("dotfiles/config.toml"), at(".codex/config.toml"));
+    symlinkSync(at(".codex/packages/standalone"), at(".codex/current"));
+    vi.stubEnv("HOME", home.path);
+
+    const hidden = hiddenFromCodex((await invokeCodex()).args);
+
+    expect(hidden).toEqual(
+      expect.arrayContaining([at("dotfiles/ssh"), at("dotfiles/config.toml")]),
+    );
+    expect(hidden).not.toContain(at(".ssh"));
+    expect(hidden).not.toContain(at(".codex/config.toml"));
+    expect(hidden).not.toContain(at(".codex/packages/standalone"));
+  },
+);
+
+test("a history that is thrown away doesn't hide /dev/null, which commands need", async () => {
+  using home = mkdtempDisposableSync(join(tmpdir(), "analyst-home-"));
+  symlinkSync("/dev/null", join(home.path, ".bash_history"));
+  vi.stubEnv("HOME", home.path);
+
+  const hidden = hiddenFromCodex((await invokeCodex()).args);
+
+  expect(hidden).not.toContain("/dev/null");
+  expect(hidden).not.toContain(join(home.path, ".bash_history"));
 });
 
 test("Codex can't read what the caller keeps private", async () => {

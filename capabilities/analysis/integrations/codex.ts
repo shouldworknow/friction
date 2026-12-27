@@ -1,9 +1,9 @@
-import { mkdtempDisposableSync, readFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
 import { oldestCodex } from "../core/analysts.ts";
 import {
+  privateDirectory,
   runAnalystProcess,
   SessionFailure,
   sessionHome,
@@ -107,7 +107,7 @@ export async function runCodex(
   schema: object,
   control: SessionControl = {},
 ) {
-  using workspace = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-"));
+  using workspace = privateDirectory("friction-analysis-");
   writeFiles(workspace.path, { ...files, [schemaFile]: schema });
 
   const stdout = await invokeCodex(workspace.path, prompt, control);

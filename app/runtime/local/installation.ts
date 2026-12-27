@@ -60,6 +60,10 @@ const prepareDatabase = Effect.fn(function* (dev: boolean, initialized: boolean)
   yield* migrate;
 });
 
+/**
+ * Opens the database in a data directory. `files` is where this installation keeps what only it may
+ * read. Its database lets in anyone who can reach the socket, so that counts too.
+ */
 export const openInstallation = Effect.fn(function* (dataRoot: string, dev: boolean) {
   const savedSecret = yield* prepareDirectory(dataRoot, dev);
   const cluster = clusterDirectory(dataRoot);
@@ -72,11 +76,13 @@ export const openInstallation = Effect.fn(function* (dataRoot: string, dev: bool
   yield* Effect.provide(prepareDatabase(dev, initialized), PgClient.layer(config));
   const database = yield* Layer.build(PgClient.layer(asApplication(config)));
 
-  if (savedSecret) return { database, stopped, secret: savedSecret };
+  const installation = { database, stopped, files: [dataRoot, config.host] };
+
+  if (savedSecret) return { ...installation, secret: savedSecret };
   const secret = yield* createDeveloperCredential(dataRoot, dev);
   if (!initialized)
     yield* Effect.sync(() =>
       console.warn("Recovered the missing developer credential by creating a new developer.token."),
     );
-  return { database, stopped, secret };
+  return { ...installation, secret };
 });
