@@ -287,13 +287,24 @@ test.each([
   ["the agent home that the terminal chose", "/of/the/terminal"],
   ["the default agent home if the terminal chose none", undefined],
 ])("the analyst signs in from %s, not from the server's", async (_, home) => {
-  const { cliWith, workspace } = await projectWithSessions();
+  const { cliWithHomes, workspace } = await projectWithSessions();
   using codex = codexAnswering();
   vi.stubEnv("CODEX_HOME", "/of/the/server");
 
-  await cliWith({ CODEX_HOME: home }, "analyze", "--codex", "--workspace", workspace);
+  await cliWithHomes({ CODEX_HOME: home }, "analyze", "--codex", "--workspace", workspace);
 
   expect(session(codex.invocation()).home).toBe(home);
+});
+
+test("an agent home that can't be found stops analyze before anything is sent", async () => {
+  const { cliWithHomes, workspace } = await projectWithSessions();
+  using codex = codexAnswering();
+  const homes = { CODEX_HOME: `${tmpdir()}/missing/../codex` };
+
+  await expect(cliWithHomes(homes, "analyze", "--codex", "--workspace", workspace)).rejects.toBe(
+    "Cannot resolve CODEX_HOME. Check the directory and permissions.",
+  );
+  expect(codex.invocations()).toEqual([]);
 });
 
 test("what the analyst wrote can't move the cursor", async () => {

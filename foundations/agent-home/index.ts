@@ -5,21 +5,24 @@ import { Context, Effect, Schema } from "effect";
 
 type Agent = "codex" | "claude";
 
-const homes: Record<Agent, { variable: string; directory: string }> = {
+const homes = {
   codex: { variable: "CODEX_HOME", directory: ".codex" },
   claude: { variable: "CLAUDE_CONFIG_DIR", directory: ".claude" },
-};
+} as const satisfies Record<Agent, { variable: string; directory: string }>;
 
 export const homeVariable = (agent: Agent) => homes[agent].variable;
 
+type Variables = {
+  readonly [agent in Agent as (typeof homes)[agent]["variable"]]?: string | undefined;
+};
+
 /**
- * The variables a developer set where a program runs. The terminal's can differ from the server's,
- * so a test that runs both in one process can give one of them its own.
+ * The homes a developer chose where a program runs. The terminal's can differ from the server's, so
+ * a test that runs both in one process can give one of them its own.
  */
-export const Environment = Context.Reference<Readonly<Record<string, string | undefined>>>(
-  "@friction/agent-home/Environment",
-  { defaultValue: () => process.env },
-);
+export const HomeVariables = Context.Reference<Variables>("@friction/agent-home/HomeVariables", {
+  defaultValue: () => process.env,
+});
 
 /** An agent's environment variable names a folder that can't be found. */
 export class HomeUnresolved extends Schema.TaggedError<HomeUnresolved>()("HomeUnresolved", {
@@ -29,7 +32,7 @@ export class HomeUnresolved extends Schema.TaggedError<HomeUnresolved>()("HomeUn
 /** The home the developer chose with the agent's environment variable, if any. */
 export const customHome = Effect.fn(function* (agent: Agent) {
   const variable = homeVariable(agent);
-  const home = (yield* Environment)[variable];
+  const home = (yield* HomeVariables)[variable];
   if (!home) return undefined;
   return yield* Effect.try({
     try: () => (agent === "codex" ? resolveLinks(home) : resolve(home)),
