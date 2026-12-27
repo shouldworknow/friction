@@ -5,8 +5,15 @@ export function credentialKind(label: string) {
 }
 
 export function isCredential(key: string) {
-  const name = key.toLowerCase().replaceAll(/[^a-z0-9]/g, "");
+  const name = withoutEncoding(key)
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]/g, "");
   return (
+    isSecretKey(key, name) ||
+    // On its own or in login_pass, a pass is usually a result.
+    /(?:db|database|sql|postgres|pg|mongo|redis|smtp|mail|ftp|ssh|ldap|user|admin|root)pass$/.test(
+      name,
+    ) ||
     /^(auth|jwt|cookies?|credentials?|pwd|bearer|sessionid)$/.test(name) ||
     (name.endsWith("token") && !/(page|continuation)token$/.test(name)) ||
     /-cookie$/i.test(key) ||
@@ -14,6 +21,20 @@ export function isCredential(key: string) {
       name,
     )
   );
+}
+
+// In PRIVATE_KEY_PEM, the ending says how the credential is written. A file such as token.json
+// keeps its ending, because what a list says about the file isn't a credential.
+function withoutEncoding(key: string) {
+  return key
+    .replace(/[ _-](?:value|pem|base64|b64|json)$/i, "")
+    .replace(/(?<=[a-z\d])(?:Pem|PEM|Base64|B64|Json|JSON)$/, "");
+}
+
+function isSecretKey(key: string, name: string) {
+  // The accesskey attribute of HTML and React holds a keyboard shortcut.
+  if (/^access[kK]ey$/.test(key) || name.includes("public")) return false;
+  return /(?:secret|access|signing|encryption|master|auth)key$/.test(name);
 }
 
 // A field can have several applicable labels. credentials.Cookie.value

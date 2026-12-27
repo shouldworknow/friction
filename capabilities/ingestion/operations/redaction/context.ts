@@ -38,7 +38,10 @@ export function detectContext(text: string, field: FieldContext, provider: Provi
 }
 
 export async function detectBlocks(blocks: string[], provider: ProviderScan) {
-  return projectBlocks(blocks, await inspect(blocks.join("\n"), rootField, 0, provider));
+  const text = blocks.join("\n");
+  // A credential can be split over blocks, so that the scanner recognizes it in none of them.
+  const provided = await provider(text);
+  return projectBlocks(blocks, [...provided, ...(await inspect(text, rootField, 0, provider))]);
 }
 
 async function inspect(

@@ -219,7 +219,7 @@ test("the saved Source holds exactly the Records that were reviewed", async () =
       position: index + 1,
       ref: `${sourceId}.R${index + 1}`,
       importerVersion: "2",
-      redactionVersion: "19",
+      redactionVersion: "20",
     })),
   );
 });

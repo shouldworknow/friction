@@ -7,6 +7,8 @@ describe("a credential after its label", () => {
     "auth=«demo_one» session_id=«demo_two»; API_KEY=«demo_three»&nextPageToken=abc",
     "https://host.invalid?access_token=«demo_tide»&limit=2",
     "api key: «demo_tide», private key: «demo_sail», session id: «demo_wave»",
+    "SECRET_KEY=«demo_tide» DB_PASS=«demo_sail»",
+    "Secret key: «demo_tide», AWS secret access key: «demo_sail»",
     "pre-shared key: «demo_tide», pre shared key: «demo_sail», preshared key: «demo_wave»",
     "password \t= \n «demo_tide»",
     "body {password:«demo_tide»}",
@@ -62,6 +64,26 @@ describe("a credential after its label", () => {
   });
 });
 
+test.for(["`", "*", "**"])(
+  "a long credential wrapped in %s is masked whole, and so are its copies",
+  async (wrapper) => {
+    const token = "demoTide7".repeat(200);
+    const phrase = "demo tide ".repeat(200).trim();
+
+    const previews = await maskSession(
+      text(`Copied ${token} here`),
+      text(`Session token: ${wrapper}${token}${wrapper}`),
+      text(`Password: ${wrapper}${phrase}${wrapper} now`),
+    );
+
+    expect(previews).toEqual([
+      "Copied [REDACTED] here",
+      `Session token: ${wrapper}[REDACTED]${wrapper}`,
+      `Password: ${wrapper}[REDACTED]${wrapper} now`,
+    ]);
+  },
+);
+
 test("an empty quoted value has nothing to mask", async () => {
   const input = `mysql --password "" --user public, password=''`;
 
@@ -80,6 +102,11 @@ describe("a credential after a command option", () => {
     "mysql --password «tide» && retry",
     "mysql --password «tide»\nRetry",
     "mysql --password=«tide» --user demo",
+    "psql --password «tide» production_db",
+    "Run `psql -h db.invalid --password «tide» production` again",
+    "PGUSER=demo psql --password «tide» production",
+    "cd app && login --password «tide!»",
+    "$ login --password «tide» production\nThen use --password first to log in",
   ])("is masked: %s", async (marked) => {
     const { input, masked } = example(marked);
 
@@ -98,6 +125,15 @@ describe("a credential after a command option", () => {
     "run --with-token < token.txt && run --token | cat",
     "run --max-tokens 4096 --page-token-size 20",
     "a--password demo_tide",
+    "pass --token again to retry",
+    "mysql --password prompts for the password",
+    "login --password fails sometimes",
+    "handle --token parsing errors",
+    "fix: handle --token parsing in_place",
+    "error: option --token missing max_tokens",
+    "src/cli.ts:12:  // --token overrides max_tokens",
+    "2.3.0 drops --api-key support entirely",
+    "it asked for --password twice today",
     "usage: login [--password PASSWORD] [--token YOUR_TOKEN]\n  --token string\n",
   ])("isn't confused with other uses of the option: %s", async (message) => {
     expect(await mask(message)).toBe(message);
