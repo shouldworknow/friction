@@ -5,16 +5,10 @@ import type {
 } from "@friction/workspaces/core";
 import { Effect, Match } from "effect";
 import { cliCommand, parseOptions, type CliSettings } from "../commands.ts";
-import { developerRequest, readResponse } from "../developer-client.ts";
+import { developerClient } from "../developer-client.ts";
 import { lines, text } from "../output.ts";
 import { chooseAction, noMore, readArguments, required, UsageError, type Usage } from "../usage.ts";
-import {
-  Workspace,
-  WorkspaceFailure,
-  Workspaces,
-  workspacesPath,
-  type WorkspacesRequest,
-} from "./contract.ts";
+import { type Workspace, type Workspaces, workspacesContract } from "./contract.ts";
 import { identifyProject } from "./project.ts";
 
 export const workspaceUsage: Usage = [
@@ -55,18 +49,19 @@ function parse(args: readonly string[]) {
     return { action, name: required(command, name, "a name") };
   }
   noMore(command, positionals.slice(action === "init" ? 1 : 2));
-  return { action, override };
+  return action === "list" ? { action } : { action, override };
 }
 
-function requestFor(cwd: string, command: ReturnType<typeof parse>): WorkspacesRequest {
-  if (command.action === "list") return { action: "list" };
-  if (command.action === "create") return { action: "create", name: command.name };
+type Command = Exclude<ReturnType<typeof parse>, { action: "list" }>;
+
+function requestFor(cwd: string, command: Command) {
+  if (command.action === "create") return { action: "create", name: command.name } as const;
   if (command.action === "current" && command.override !== undefined)
-    return { action: "select", name: command.override };
+    return { action: "select", name: command.override } as const;
   const { projectKey, name } = identifyProject(cwd);
-  if (command.action === "link") return { action: "link", projectKey, name: command.name };
-  if (command.action === "current") return { action: "resolve", projectKey };
-  return { action: "initialize", projectKey, name };
+  if (command.action === "link") return { action: "link", projectKey, name: command.name } as const;
+  if (command.action === "current") return { action: "resolve", projectKey } as const;
+  return { action: "initialize", projectKey, name } as const;
 }
 
 /** Explains the failures that any request for a Workspace can have. */
@@ -91,6 +86,10 @@ export function workspaceFailures(settings: CliSettings) {
   };
 }
 
+const request = developerClient(workspacesContract, (settings) =>
+  Match.valueTags(workspaceFailures(settings)),
+);
+
 function describe({ name, id }: typeof Workspace.Type) {
   return text`${name}\t${id}`;
 }
@@ -109,14 +108,8 @@ export const workspaceCommand = Effect.fn(function* (
   args: readonly string[],
 ) {
   const command = yield* readArguments(workspaceUsage, () => parse(args));
-  const request = yield* Effect.try({
-    try: () => requestFor(cwd, command),
-    catch: unknownProject,
-  });
-  const response = yield* developerRequest(settings, workspacesPath, request, {
-    failure: WorkspaceFailure,
-    explain: Match.valueTags(workspaceFailures(settings)),
-  });
-  if (request.action === "list") return list(yield* readResponse(Workspaces, response), settings);
-  return describe(yield* readResponse(Workspace, response));
+  if (command.action === "list")
+    return list(yield* request(settings, { action: "list" }), settings);
+  const asked = yield* Effect.try({ try: () => requestFor(cwd, command), catch: unknownProject });
+  return describe(yield* request(settings, asked));
 });

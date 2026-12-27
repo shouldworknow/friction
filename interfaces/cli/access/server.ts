@@ -1,36 +1,28 @@
-import type { Developer } from "@friction/access";
-import { resolveWorkspace } from "@friction/workspaces";
 import { Effect } from "effect";
-import type { AccessRequest } from "./contract.ts";
+import { workspaceRoute } from "../routes.ts";
+import { accessContract } from "./contract.ts";
 
-export const manageAccess = Effect.fn(function* (
-  request: typeof AccessRequest.Type,
-  developer: Developer,
-) {
-  const workspace = yield* resolveWorkspace(
-    developer.installation("workspaces.resolve"),
-    request.selection,
-  );
-  if (request.action === "headers") {
-    const bearer = yield* developer.bearer(
-      developer.authorize("access.bearer", workspace.id),
-      request.client,
-    );
-    return { headers: bearer ? { Authorization: bearer } : {} };
-  }
-  if (request.action === "revoke") {
-    const changed = yield* developer.revoke(
-      developer.authorize("access.revoke", workspace.id),
-      request.client,
-    );
-    return { workspace, changed, grants: [] };
-  }
-  const changed =
-    request.action === "grant" &&
-    (yield* developer.grant(developer.authorize("access.grant", workspace.id), request.client));
-  const grants = yield* developer.list(
-    developer.authorize("access.list", workspace.id),
-    request.action === "list" ? undefined : request.client,
-  );
-  return { workspace, changed, grants };
+export const accessRoute = workspaceRoute(accessContract, (developer, workspace) => {
+  const report = Effect.fn(function* (changed: boolean, client?: string) {
+    const permission = developer.authorize("access.list", workspace.id);
+    return { workspace, changed, grants: yield* developer.list(permission, client) };
+  });
+
+  return {
+    list: () => report(false),
+    grant: Effect.fn(function* ({ client }) {
+      const permission = developer.authorize("access.grant", workspace.id);
+      return yield* report(yield* developer.grant(permission, client), client);
+    }),
+    revoke: Effect.fn(function* ({ client }) {
+      const permission = developer.authorize("access.revoke", workspace.id);
+      return { workspace, changed: yield* developer.revoke(permission, client), grants: [] };
+    }),
+    status: ({ client }) => report(false, client),
+    headers: Effect.fn(function* ({ client }) {
+      const permission = developer.authorize("access.bearer", workspace.id);
+      const bearer = yield* developer.bearer(permission, client);
+      return { headers: bearer ? { Authorization: bearer } : {} };
+    }),
+  };
 });

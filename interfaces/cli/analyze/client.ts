@@ -10,22 +10,19 @@ import { Effect, Match } from "effect";
 import { customHome } from "@friction/agent-home";
 import { unresolvedHome } from "../agent-home.ts";
 import { cliCommand, parseOptions, shellQuote, type CliSettings } from "../commands.ts";
-import { developerRequest, readResponse } from "../developer-client.ts";
+import { developerClient } from "../developer-client.ts";
 import { displayFindings } from "../investigations/findings.ts";
-import { Shown } from "../investigations/contract.ts";
+import type { Shown } from "../investigations/contract.ts";
 import { counted, grouped, lines, sections, text } from "../output.ts";
 import { sourceFailures, sourceId } from "../sources/client.ts";
 import { notify } from "../terminal.ts";
 import { readArguments, UsageError, type Usage } from "../usage.ts";
 import { workspaceSelection } from "../workspaces/client.ts";
 import {
-  AnalysesFailure,
-  analysesPath,
-  type AnalysesRequest,
+  analysesContract,
   mostSources,
   type NoSources,
   type TooMuchToAnalyze,
-  Planned,
 } from "./contract.ts";
 
 export const analyzeUsage: Usage = [
@@ -181,30 +178,26 @@ export const analyzeCommand = Effect.fn(function* (
     try: () => customHome(analyst),
     catch: () => unresolvedHome(analyst),
   });
-  const explained = failures(settings, analyst, chosen.sources?.length ?? 0);
-  const send = (request: AnalysesRequest, patience?: { timeoutMs: number; overdue: string }) =>
-    developerRequest(settings, analysesPath, request, {
-      failure: AnalysesFailure,
-      explain: Match.valueTags(explained),
-      ...patience,
-    });
+  const request = developerClient(analysesContract, () =>
+    Match.valueTags(failures(settings, analyst, chosen.sources?.length ?? 0)),
+  );
 
-  const plan = yield* readResponse(Planned, yield* send({ action: "plan", selection, ...chosen }));
+  const plan = yield* request(settings, { action: "plan", selection, ...chosen });
   yield* notify(
     text`${analystProducts[analyst]} will send the ${counted(plan.records, "masked Record")} of ${counted(plan.sources, "Source")} in Workspace ${plan.workspace} to its provider under your account. An Analysis can take several minutes.`,
   );
 
-  const request = {
-    action: "analyze" as const,
-    selection,
-    ...chosen,
-    analyst,
-    ...(question !== undefined && { question }),
-    ...(home !== undefined && { agentHome: home }),
-  };
-  const response = yield* send(request, {
-    timeoutMs: longestMinutes * 60_000,
-    overdue: tookTooLong,
-  });
-  return display(settings, yield* readResponse(Shown, response));
+  const shown = yield* request(
+    settings,
+    {
+      action: "analyze",
+      selection,
+      ...chosen,
+      analyst,
+      ...(question !== undefined && { question }),
+      ...(home !== undefined && { agentHome: home }),
+    },
+    { timeoutMs: longestMinutes * 60_000, overdue: tookTooLong },
+  );
+  return display(settings, shown);
 });

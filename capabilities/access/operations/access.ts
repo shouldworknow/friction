@@ -15,7 +15,7 @@ interface Credentials extends GrantCredentials {
   verify(authorization: string | undefined): { id: string; digest: string } | undefined;
 }
 
-export type DeveloperPermissions = ReturnType<typeof authorizationRequest>["developer"];
+type DeveloperPermissions = ReturnType<typeof authorizationRequest>["developer"];
 
 export function createAccess(credentials: Credentials) {
   const grants = developerOperations(credentials);
