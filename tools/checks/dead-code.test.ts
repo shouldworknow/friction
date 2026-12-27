@@ -9,7 +9,7 @@ const check = [
   "--include-entry-exports",
   "--only-rules",
   "unused-file,unused-export,unused-type,unused-dependency,stale-suppression",
-  "--fail-on-issues",
+  "--fail-on-findings",
 ];
 
 // Run against the whole checkout. The other safeguard tests deliberately

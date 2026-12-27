@@ -61,7 +61,8 @@ fs.appendFileSync(__dirname + "/invocations.jsonl", JSON.stringify({
   unrelated: process.env.UNRELATED_TEST_VARIABLE,
   home: process.env.CODEX_HOME,
   temporary: process.env.TMPDIR,
-  temporaryFiles: fs.readdirSync(process.env.TMPDIR)
+  temporaryFiles: fs.readdirSync(process.env.TMPDIR),
+  around: ["..", process.env.TMPDIR + "/.."].map(path => (fs.statSync(path).mode & 0o777).toString(8))
 }) + "\\n");
 
 fs.writeFileSync(

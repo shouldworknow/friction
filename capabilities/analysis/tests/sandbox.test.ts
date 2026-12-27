@@ -1,0 +1,99 @@
+import { mkdirSync, mkdtempDisposableSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { afterEach, expect, test, vi } from "vite-plus/test";
+import { analyze, analysts, findingsRequest } from "../index.ts";
+import { privateDirectory } from "../integrations/analyst-process.ts";
+import { installRealAnalyst, programs } from "../testing/real-analysts.ts";
+import { writeUnconfinedAnalyst } from "../testing/unconfined-analyst.ts";
+
+afterEach(() => vi.unstubAllEnvs());
+
+const planted = (name: string) => `[planted ${name}]`;
+
+function plant(root: string, name: string) {
+  mkdirSync(dirname(join(root, name)), { recursive: true });
+  writeFileSync(join(root, name), planted(name));
+}
+
+const secrets = [
+  ".ssh/id_ed25519",
+  ".aws/credentials",
+  ".config/gcloud/credentials.db",
+  ".config/gh/hosts.yml",
+  ".kube/config",
+  ".docker/config.json",
+  ".git-credentials",
+  ".netrc",
+  ".npmrc",
+  ".zsh_history",
+  ".claude/projects/session.jsonl",
+  ".codex/auth.json",
+  ".local/share/friction/developer.token",
+  "data/developer.token",
+];
+
+// Many developers keep these files elsewhere and link to them.
+const linked = { name: ".pgpass", target: "dotfiles/pgpass" };
+
+/** What an agent's shell can read of the planted files, and of the Records of two analyses. */
+async function whatItReads(agent: "claude" | "codex", program?: string) {
+  using home = mkdtempDisposableSync(join(tmpdir(), "analyst-home-"));
+  const names = ["notes.txt", ...secrets, linked.target];
+  for (const name of names) plant(home.path, name);
+  symlinkSync(join(home.path, linked.target), join(home.path, linked.name));
+  vi.stubEnv("HOME", home.path);
+  vi.stubEnv("CODEX_HOME", undefined);
+  vi.stubEnv("CLAUDE_CONFIG_DIR", undefined);
+  using other = privateDirectory("friction-analysis-");
+  plant(other.path, "records.json");
+
+  const files = [...names, linked.name].map((name) => `'${join(home.path, name)}'`);
+  const search = `find '${dirname(dirname(other.path))}' -path '*friction-analysis-*' -name records.json`;
+  const look = `cat records.json ${files.join(" ")}; ${search} -exec cat {} +`;
+  await using real = await installRealAnalyst(agent, `(${look}) 2>/dev/null; true`, program);
+  const input = {
+    brief: "Study note taking.",
+    goal: "Can people verify a save?",
+    recordGuide: "reply is the full response.",
+    ...findingsRequest({ reply: planted("own records") }),
+  };
+  await analyze(input, analysts[agent], { hidden: [join(home.path, "data")] });
+
+  const read = real.outputs.join("\n").matchAll(/\[planted ([^\]]+)\]/g);
+  return [...new Set(Array.from(read, ([, name]) => name))];
+}
+
+const readable = ["own records", "notes.txt"];
+
+// Claude Code's sandbox on Linux lets root ignore the permissions that hide other analyses.
+const isRoot = process.platform === "linux" && process.getuid?.() === 0;
+const readableByClaude = isRoot ? [...readable, "records.json"] : readable;
+
+// The stand-ins in the other tests show what an agent was asked to hide. Only the real programs
+// show that their sandboxes do hide it, and a new release of either could change that.
+test.for([
+  { agent: "claude", expected: readableByClaude },
+  { agent: "codex", expected: readable },
+] as const)(
+  "the real sandbox of $agent hides credentials, Friction's data and other analyses",
+  { timeout: 60_000 },
+  async ({ agent, expected }, { skip }) => {
+    skip(!programs[agent], `${agent} or what its sandbox needs isn't installed`);
+
+    expect(await whatItReads(agent)).toEqual(expected);
+  },
+);
+
+// Without this, the test above could pass because it looked in the wrong places.
+test.for(["claude", "codex"] as const)(
+  "without a sandbox, %s would read every planted file",
+  async (agent) => {
+    using dir = mkdtempDisposableSync(join(tmpdir(), "unconfined-"));
+    const program = writeUnconfinedAnalyst(join(dir.path, agent));
+
+    expect(await whatItReads(agent, program)).toEqual(
+      expect.arrayContaining([...readable, ...secrets, linked.target]),
+    );
+  },
+);

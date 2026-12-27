@@ -4,25 +4,33 @@ import {
   valueAt,
   valueDetections,
   withAndWithoutPunctuation,
+  type Value,
   type ValuePosition,
 } from "./values.ts";
 
 // On a later line, a name followed by a colon and a space is the next header.
 const credentials = /(?!(?<=[\r\n]\s*)[\w-]+:(?:\s|$))[^\r\n]+/y;
 
-export function* authorization(position: ValuePosition): Generator<Detection> {
-  const { text, remaining, start } = position;
+/** Finds the credential of an authorization header, and returns the value that holds it. */
+export function* authorization(position: ValuePosition): Generator<Detection, Value | undefined> {
+  const { text, start } = position;
   const scheme = matchAt(/(?:bearer|basic)\s+/iy, text, start)?.[0] ?? "";
   const value = valueAt({ ...position, start: start + scheme.length }, credentials);
-  if (!value) return;
+  if (!value) return undefined;
   yield* valueDetections(text, value, "credential");
-  yield* foldedLines(remaining, value.after);
+  yield* foldedLines(position, value.after);
+  return value;
 }
 
-function foldedLines(text: string, start: number) {
+function* foldedLines({ remaining, progress }: ValuePosition, start: number) {
+  // A header on one of these lines is followed by the same lines, which are masked already.
+  if (start < progress.foldedUpTo) return;
   const fold = /[ \t]*(?:\r?\n)+[ \t]+([\w+./~-]+=*)[ \t]*(?=\r?\n|\(|$)/dgy;
   fold.lastIndex = start;
-  return captures(text, fold, "credential");
+  for (const line of captures(remaining, fold, "credential")) {
+    progress.foldedUpTo = line.end;
+    yield line;
+  }
 }
 
 // In prose, look for base64 padding or the username/password separator

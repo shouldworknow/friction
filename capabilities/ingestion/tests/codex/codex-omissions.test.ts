@@ -47,6 +47,7 @@ test.for([
     kept: { type: "video", data: omitted },
   },
   { block: "a block without a type", content: { data: "private" }, kept: omitted },
+  { block: "a block that isn't an object", content: "private", kept: omitted },
   {
     block: "a binary resource",
     content: { type: "resource", resource: { blob: "private", uri: "file:///tmp/item" } },

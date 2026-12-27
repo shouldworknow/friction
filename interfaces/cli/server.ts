@@ -18,8 +18,8 @@ interface Options {
   imports: Imports;
   /** Issues what one browser needs to be let in. */
   letBrowserIn: LetBrowserIn;
-  /** Where this server keeps its own data, which no analyst may read. */
-  dataRoot: string;
+  /** Where this server keeps its own files, which no analyst may read. */
+  hidden: readonly string[];
 }
 
 export function cliRoutes(options: Options) {
@@ -27,7 +27,7 @@ export function cliRoutes(options: Options) {
     developerRoute(options, workspacesRoute),
     developerRoute(options, sourcesRoute),
     developerRoute(options, recordsRoute),
-    developerRoute(options, analysesRoute([options.dataRoot])),
+    developerRoute(options, analysesRoute(options.hidden)),
     developerRoute(options, investigationsRoute),
     developerRoute(options, importRoute(options.imports)),
     developerRoute(options, accessRoute),

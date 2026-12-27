@@ -49,6 +49,59 @@ describe("a field's name", () => {
   });
 });
 
+describe("the ending of a field's name", () => {
+  test.for([
+    "secret_key",
+    "DJANGO_SECRET_KEY",
+    "awsSecretKey",
+    "ACCESS_KEY",
+    "awsAccessKey",
+    "PUBLIC_API_SECRET_KEY",
+    "PUBLIC_SITE_AUTH_KEY",
+    "REPUBLIC_SECRET_KEY",
+    "signing-key",
+    "ENCRYPTION_KEY",
+    "masterKey",
+    "TS_AUTH_KEY",
+    "DB_PASS",
+    "MYSQL_PASS",
+    "smtpPass",
+    "PRIVATE_KEY_PEM",
+    "API_KEY_VALUE",
+    "PASSWORD_BASE64",
+    "privateKeyPem",
+    "CREDENTIALS_JSON",
+  ])("in %s marks its value as a credential", async (name) => {
+    expect(await maskSession(data({ [name]: "demo_tide" }))).toEqual([
+      JSON.stringify({ [name]: "[REDACTED]" }),
+    ]);
+  });
+
+  test.for([
+    "next_page_token_value",
+    "auth.json",
+    "credentials.json",
+    "token.json",
+    "publicSigningKey",
+    "PUBLIC_KEY_PEM",
+    "primaryKey",
+    "accesskey",
+    "accessKey",
+    "pass",
+    "bypass",
+    "first_pass",
+    "login_pass",
+    "auth_pass",
+    "proxy_pass",
+    "value",
+    "base64Value",
+  ])("in %s only resembles a credential's", async (name) => {
+    const field = data({ [name]: "public" });
+
+    expect(await maskSession(field)).toEqual([field.input]);
+  });
+});
+
 test("authentication marks every value inside it as a possible credential", async () => {
   const previews = await maskSession(
     data({ authentication: { value: "demo_tide", nested: ["demo_sail"] }, id: "public" }),

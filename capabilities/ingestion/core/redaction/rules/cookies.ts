@@ -1,17 +1,43 @@
 import { requiredCapture } from "../captures.ts";
 import type { Detection } from "../engine.ts";
+import { endOf } from "../spans.ts";
 
-export function cookieHeader(text: string, offset: number, response: boolean) {
-  const body = /[^\r\n]+(?:\r?\n[ \t]+[\w-]+=[^\r\n]*)*/y;
-  body.lastIndex = offset;
-  const header = body.exec(text);
-  return header ? cookieField(header[0], response, offset) : [];
+type CookieHeader = { start: number; end: number; next: number; response: boolean };
+
+/**
+ * Masks the cookie headers of a text. Ask about them in ascending order, with where each one's
+ * text ends and where the next header begins. One inside another is already masked, so only its
+ * own values are added, unless it's the last and can be masked whole.
+ */
+export function cookieHeaders(text: string) {
+  let linesEnd = 0;
+  let maskedUpTo = 0;
+  let insideRequest = false;
+
+  return ({ start, end, next, response }: CookieHeader): Detection[] => {
+    if (start >= linesEnd) {
+      linesEnd = endOf(/(?:[^\r\n]+(?:\r?\n[ \t]+[\w-]+=[^\r\n]*)*)?/y, text, start);
+      insideRequest = false;
+    }
+    insideRequest ||= !response;
+
+    const headerEnd = Math.min(end, linesEnd);
+    const values = text.slice(start, Math.min(headerEnd, next));
+    const found = cookieValues(values, !insideRequest, start);
+    if (headerEnd <= maskedUpTo && next < headerEnd) return found;
+    maskedUpTo = Math.max(maskedUpTo, headerEnd);
+    return [...cookieMasks(text.slice(start, headerEnd), response, start), ...found];
+  };
 }
 
-export function cookieField(field: string, response: boolean, offset = 0): Detection[] {
+export function cookieField(field: string, response: boolean): Detection[] {
+  return [...cookieMasks(field, response, 0), ...cookieValues(field, response, 0)];
+}
+
+function cookieMasks(field: string, response: boolean, offset: number) {
+  if (!field) return [];
   const attributesKept = response ? maskAroundAttributes(field, offset) : undefined;
-  const masks = attributesKept ?? [credential(offset, field.length)];
-  return [...masks, ...cookieValues(field, response, offset)];
+  return attributesKept ?? [credential(offset, field.length)];
 }
 
 function credential(start: number, length: number): Detection {

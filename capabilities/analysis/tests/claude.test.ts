@@ -106,6 +106,21 @@ test("Claude Code can't read where either coding agent keeps sessions and sign-i
   );
 });
 
+test("Claude Code can't read common credentials or an installed Friction's data", async () => {
+  vi.stubEnv("HOME", "/home/dev");
+
+  const { option } = await invokeClaude();
+
+  expect(hiddenFromClaude(option("--settings"))).toEqual(
+    expect.arrayContaining([
+      "/home/dev/.ssh",
+      "/home/dev/.aws",
+      "/home/dev/.netrc",
+      "/home/dev/.local/share/friction",
+    ]),
+  );
+});
+
 test("Claude Code can't read what the caller keeps private", async () => {
   const { option } = await invokeClaude({ hidden: ["/srv/friction-data"] });
 
@@ -137,6 +152,16 @@ test("Claude Code writes temporary files where no other session can find them", 
   expect(temporary).not.toBe(cwd);
   expect(temporary).not.toBe(tmpdir());
   expect(temporaryExists).toBe(false);
+});
+
+test("Claude Code's temporary directory leaves room for the sockets of its sandbox", async () => {
+  const { temporary } = await invokeClaude();
+
+  expect(temporary.length - tmpdir().length).toBeLessThan(50);
+});
+
+test("no other session can list the directories around Claude Code's own", async () => {
+  expect(await invokeClaude()).toHaveProperty("around", ["300", "300"]);
 });
 
 test("the answer is validated like any Analysis and returned with the session's events", async () => {
