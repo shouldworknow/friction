@@ -2,7 +2,7 @@ import type { DeveloperAuthorization } from "@friction/access";
 import { readWholeSources } from "@friction/sources";
 import type { SourceId, SourcesTooLarge } from "@friction/sources/core";
 import { Effect } from "effect";
-import type { AnalystName } from "../core/analysts.ts";
+import type { AnalysisPhase, AnalystName } from "../core/analysts.ts";
 import {
   AnalysisRejected,
   AnalystFailed,
@@ -81,13 +81,13 @@ type Request = {
   readonly agentHome: string | undefined;
   /** Files of the caller's own that the analyst must not read. */
   readonly hidden: readonly string[];
-  /** Hears when the analyst starts to draft its answer, and again when it starts to check it. */
-  readonly onSession?: (() => void) | undefined;
+  /** Hears which phase of the Analysis begins. By then, its Records were sent to the analyst. */
+  readonly onPhase?: ((phase: AnalysisPhase) => void) | undefined;
 };
 
 const ask = <Analysis>(
   input: AnalysisInput<Analysis>,
-  { analyst, agentHome, hidden, onSession }: Request,
+  { analyst, agentHome, hidden, onPhase }: Request,
 ) =>
   Effect.tryPromise({
     try: (signal) =>
@@ -95,7 +95,7 @@ const ask = <Analysis>(
         signIn: { home: agentHome },
         hidden,
         signal,
-        onStart: onSession,
+        onPhase,
       }),
     catch: (error) => (error instanceof Error ? error : new Error("The analyst failed.")),
   }).pipe(

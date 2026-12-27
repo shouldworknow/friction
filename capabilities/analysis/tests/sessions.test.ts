@@ -113,6 +113,28 @@ function installEndlessCodex(dir: string, started: string) {
   vi.stubEnv("PATH", `${dir}:/usr/bin:/bin`);
 }
 
+test("an Analysis says when its analyst begins to draft and to check", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  installCodex(dir.path);
+  const phases: string[] = [];
+
+  await analyze(input, analysts.codex, { onPhase: (phase) => phases.push(phase) });
+
+  expect(phases).toEqual(["drafting", "checking"]);
+});
+
+test("a phase begins only once its session has the prompt", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
+  installCodex(dir.path, { goneOnceDrafted: true });
+  const phases: string[] = [];
+
+  await expect(
+    analyze(input, analysts.codex, { onPhase: (phase) => phases.push(phase) }),
+  ).rejects.toMatchObject({ reason: "missing" });
+
+  expect(phases).toEqual(["drafting"]);
+});
+
 test("a session that reaches its time limit is stopped, and says that it ran out of time", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
   const started = join(dir.path, "started");

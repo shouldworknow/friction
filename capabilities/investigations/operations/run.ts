@@ -3,6 +3,7 @@ import { inWorkspace } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import type { analyzeSessions } from "@friction/analysis";
 import {
+  type AnalysisPhase,
   AnalystFailed,
   AnalystOutdated,
   AnalystStopped,
@@ -36,8 +37,10 @@ export const nextId = () => InvestigationId.make(`inv_${randomUUID()}`);
 export type Prepared = {
   readonly workspaceId: AuthorizedWorkspaceId;
   readonly about: Omit<Started, "startedAt">;
-  /** Asks the analyst, and calls `onSession` when each of its sessions starts. */
-  readonly ask: (onSession: () => void) => Effect.Effect<Discovered, AnalystError>;
+  /** Asks the analyst, and says which phase of the Analysis begins. */
+  readonly ask: (
+    onPhase: (phase: AnalysisPhase) => void,
+  ) => Effect.Effect<Discovered, AnalystError>;
 };
 
 type Ended = Exit.Exit<Discovered, AnalystError>;
@@ -90,16 +93,16 @@ export const run = Effect.fn(function* (
   const { findings, result } = yield* whileUnderWay(
     workspaceId,
     id,
-    ({ isFrictionStopping, noteSession }) => {
+    ({ isFrictionStopping, noteChecking }) => {
       let wasSent = false;
-      const onSession = () => {
+      const onPhase = (phase: AnalysisPhase) => {
         wasSent = true;
-        noteSession();
-        onStart?.();
+        if (phase === "checking") noteChecking();
+        else onStart?.();
       };
       return Effect.acquireUseRelease(
         inWorkspace(workspaceId, createInvestigation(workspaceId, { ...about, startedAt })),
-        () => ask(onSession),
+        () => ask(onPhase),
         (_, ended) =>
           Effect.andThen(
             Option.exists(failure(ended), mayBeSignalled)

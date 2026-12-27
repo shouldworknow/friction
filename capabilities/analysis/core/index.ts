@@ -1,4 +1,10 @@
-export { analystProducts, AnalystName, oldestCodex, sessionMinutes } from "./analysts.ts";
+export {
+  type AnalysisPhase,
+  analystProducts,
+  AnalystName,
+  oldestCodex,
+  sessionMinutes,
+} from "./analysts.ts";
 export { countsOf, SessionsComparison, type Counts, type Difference } from "./comparison.ts";
 export type { Claim } from "./analysis.ts";
 export { SessionFindings, type SessionFinding } from "./session-findings.ts";
