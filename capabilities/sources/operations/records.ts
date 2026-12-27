@@ -7,18 +7,12 @@ import {
 } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect, Match, Schema } from "effect";
-import { InvalidFilter, SourcesUnavailable, UnreadableRecord } from "../core/errors.ts";
+import { InvalidContentOffset, SourcesUnavailable, UnreadableRecord } from "../core/errors.ts";
 import { fillPage } from "../core/page.ts";
 import { canContinueAt } from "../core/record-content.ts";
 import { pairedOnPage, present, withoutPartedPair } from "../core/record-page.ts";
 import { searchRecord } from "../core/record-search.ts";
-import {
-  type Browsing,
-  type Citing,
-  type Criteria,
-  parseRequest,
-  type ReadFilter,
-} from "../core/read-request.ts";
+import type { Browsing, Citing, Criteria } from "../core/read-request.ts";
 import {
   inCitedOrder,
   indexRecords,
@@ -33,13 +27,9 @@ import { browsedHeaders, citedHeaders, load } from "../persistence/records.ts";
 
 export const readRecords = Effect.fn(function* (
   permission: ReadAuthorization<"sources.read">,
-  filter: ReadFilter,
+  request: Browsing | Citing,
 ) {
   const workspaceId = yield* requireRead(permission, "sources.read");
-  const request = yield* Effect.fromResult(parseRequest(filter)).pipe(
-    Effect.mapError((advice) => new InvalidFilter({ advice })),
-  );
-
   return yield* readingWorkspace(
     workspaceId,
     Effect.flatMap(select(workspaceId, request), (selection) =>
@@ -48,10 +38,10 @@ export const readRecords = Effect.fn(function* (
   );
 });
 
-/** A developer's search of a Workspace. Without ranges or citations, no filter is invalid. */
+/** A developer's search of a Workspace, as an overview without context. */
 export const findRecords = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.read">,
-  criteria: Omit<Criteria, "turns" | "positions">,
+  criteria: Criteria,
   offset: number,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.read");
@@ -153,12 +143,7 @@ const checkContentOffset = Effect.fn(function* (
   if (!cited) return;
 
   const record = yield* contentOf(cited.item, yield* load(workspaceId, [cited.item]));
-  if (!canContinueAt(record, contentOffset))
-    yield* Effect.fail(
-      new InvalidFilter({
-        advice: "Use a contentOffset within the retained content at a Unicode character boundary.",
-      }),
-    );
+  if (!canContinueAt(record, contentOffset)) yield* Effect.fail(new InvalidContentOffset());
 });
 
 const presentPage = Effect.fn(function* (
