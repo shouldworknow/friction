@@ -220,7 +220,7 @@ test("an Investigation under way can't be deleted until nobody waits for it any 
 
   expect(listed).toContain(`Investigation ${id} · under way\n`);
   await expect(answer(() => "delete", "investigations", "delete", id)).rejects.toBe(
-    "This Investigation is still under way. Wait for it, or stop the command that started it.",
+    "This Investigation is still under way. Wait for it, or stop it in the browser.",
   );
 
   await analysis.leave();

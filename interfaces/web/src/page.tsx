@@ -126,6 +126,12 @@ function Palette({ workspace, open, onOpenChange }: PaletteProps) {
   }));
   const actions: Command[] = [
     {
+      id: "investigate",
+      label: "New investigation",
+      icon: Plus,
+      onSelect: go(paths.newInvestigation(workspace)),
+    },
+    {
       id: "import",
       label: "Import a session",
       icon: Plus,

@@ -5,6 +5,7 @@ import {
   type AnalystFailed,
   type AnalystName,
 } from "@friction/analysis/core";
+import { longestQuestion, plainQuestion } from "@friction/investigations/core";
 import { Effect, Match } from "effect";
 import { customHome } from "@friction/agent-home";
 import { unresolvedHome } from "../agent-home.ts";
@@ -21,8 +22,6 @@ import {
   AnalysesFailure,
   analysesPath,
   type AnalysesRequest,
-  longestQuestion,
-  plainQuestion,
   mostSources,
   type NoSources,
   type TooMuchToAnalyze,
@@ -155,6 +154,10 @@ function failures(settings: CliSettings, analyst: AnalystName, sourcesNamed: num
       `Something outside Friction ended ${product} before it finished, as the system does when memory runs out. Run the Analysis again, and name fewer Sources if it happens again.`,
     AnalystFailed: ({ message }: AnalystFailed) =>
       text`${message.replace(/\.$/, "")}. ${howToCheck[analyst]}, then run the Analysis again.`,
+    AnotherUnderWay: () =>
+      "Another Investigation is under way in this Workspace. Wait for it, or stop it in the browser.",
+    InvestigationCancelled: () =>
+      "This Analysis was stopped in the browser. Nothing it found was kept.",
     AnalysisRejected: () =>
       `${product} returned an Analysis that Friction can't accept: it cites a Record it wasn't given, or doesn't have the expected form. Run the Analysis again.`,
   };

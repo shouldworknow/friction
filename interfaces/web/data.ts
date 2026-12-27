@@ -1,6 +1,6 @@
 import type { Access, Developer } from "@friction/access";
 import type { PermissionRefused } from "@friction/access/core";
-import { agentHome, homeVariable } from "@friction/agent-home";
+import { agentHome, customHome, homeVariable } from "@friction/agent-home";
 import { logUnexpected } from "@friction/diagnostics";
 import type { openSessionImports } from "@friction/ingestion";
 import type { NoSuchAddition } from "@friction/ingestion/core";
@@ -8,20 +8,25 @@ import {
   deleteInvestigation,
   listInvestigations,
   readInvestigation,
+  startInvestigation,
+  stopInvestigation,
 } from "@friction/investigations";
-import { InvestigationId } from "@friction/investigations/core";
+import { InvestigationId, Question } from "@friction/investigations/core";
 import { readRecordsAt, sourceSummaries, sourceTimeline } from "@friction/sources";
 import { SourceId, type SourceType } from "@friction/sources/core";
 import { createWorkspace, listWorkspaces, resolveWorkspace } from "@friction/workspaces";
 import { Effect, Schema } from "effect";
 import type { SqlClient, SqlError } from "effect/sql";
-import type { Problem, WebData } from "./contract.ts";
+import type { Asked, Problem, WebData } from "./contract.ts";
 import { numbered } from "./investigations.ts";
 import {
+  AnalystMissing,
+  AnalystTooOld,
   explain,
   type Explained,
   HomeUnresolved,
   isExplained,
+  QuestionUnusable,
   reviewEnded,
   SessionDiffers,
   unexpected,
@@ -31,6 +36,8 @@ interface Options {
   /** Gives each call the developer's authority. The caller lets the browser in first. */
   asDeveloper: Access["asDeveloper"];
   imports: Imports;
+  /** Files of the server's own that no analyst may read. */
+  hidden: readonly string[];
 }
 type Imports = Effect.Success<ReturnType<typeof openSessionImports>>;
 type Unexpected = NoSuchAddition | PermissionRefused | SqlError.SqlError | Schema.SchemaError;
@@ -41,6 +48,7 @@ type Operation<A> = (
 const recordsAtOnce = 20;
 const isSourceId = Schema.is(SourceId);
 const isInvestigationId = Schema.is(InvestigationId);
+const isQuestion = Schema.is(Question);
 
 const named = (name: string) => ({ type: "name", name }) as const;
 const authorizeImport = (developer: Developer) => (id: string) =>
@@ -57,14 +65,16 @@ const opened = (positions: readonly number[]) =>
     .filter((position) => Number.isSafeInteger(position) && position > 0)
     .slice(0, recordsAtOnce);
 
-const homeOf = (agent: SourceType) =>
+const resolved = <Home>(agent: SourceType, home: (agent: SourceType) => Home) =>
   Effect.try({
-    try: () => agentHome(agent),
+    try: () => home(agent),
     catch: () => new HomeUnresolved({ variable: homeVariable(agent) }),
   });
 
+const homeOf = (agent: SourceType) => resolved(agent, agentHome);
+
 /** What the pages read and change, for a browser that was let in. */
-export const webData = Effect.fn(function* ({ asDeveloper, imports }: Options) {
+export const webData = Effect.fn(function* ({ asDeveloper, imports, hidden }: Options) {
   const services = yield* Effect.context<SqlClient.SqlClient>();
   const runners = {
     /** Rejects with a message that's safe to show. */
@@ -84,6 +94,7 @@ export const webData = Effect.fn(function* ({ asDeveloper, imports }: Options) {
     ...workspaceData(runners),
     ...sourceData(runners),
     ...investigationData(runners),
+    ...analysisData(runners, hidden),
     ...sessionData(runners, imports),
     ...reviewData(runners, imports),
   };
@@ -175,6 +186,51 @@ function investigationData({ read, answer }: Runners) {
           const found = yield* find(developer, workspace);
           if (!found || !isInvestigationId(id)) return undefined;
           yield* deleteInvestigation(developer.authorize("investigations.delete", found.id), id);
+          return undefined;
+        }),
+      ),
+  };
+}
+
+/** What a person asked, as an analyst gets it. */
+const requested = Effect.fn(function* ({ question, sources, analyst }: Asked) {
+  if (question !== null && !isQuestion(question)) return yield* Effect.fail(new QuestionUnusable());
+  return {
+    question: question ?? undefined,
+    sources: sources.filter(isSourceId),
+    analyst,
+    agentHome: yield* resolved(analyst, customHome),
+  };
+});
+
+function analysisData({ answer }: Runners, hidden: readonly string[]) {
+  return {
+    startInvestigation: (workspace: string, asked: Asked) =>
+      answer("startInvestigation", (developer) =>
+        Effect.gen(function* () {
+          const { analyst } = asked;
+          const resolution = developer.installation("workspaces.resolve");
+          const { id: workspaceId } = yield* resolveWorkspace(resolution, named(workspace));
+          const permissions = {
+            read: developer.authorize("sources.read", workspaceId),
+            investigate: developer.authorize("investigations.start", workspaceId),
+          };
+          const request = { ...(yield* requested(asked)), hidden };
+          const id = yield* startInvestigation(permissions, request).pipe(
+            Effect.catchTags({
+              AnalystUnavailable: () => Effect.fail(new AnalystMissing({ analyst })),
+              AnalystOutdated: () => Effect.fail(new AnalystTooOld({ analyst })),
+            }),
+          );
+          return { id };
+        }),
+      ),
+    stopInvestigation: (workspace: string, id: string) =>
+      answer("stopInvestigation", (developer) =>
+        Effect.gen(function* () {
+          const found = yield* find(developer, workspace);
+          if (!found || !isInvestigationId(id)) return undefined;
+          yield* stopInvestigation(developer.authorize("investigations.stop", found.id), id);
           return undefined;
         }),
       ),

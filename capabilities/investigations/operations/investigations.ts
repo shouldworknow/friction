@@ -9,7 +9,7 @@ import { InvestigationUnderWay } from "../core/errors.ts";
 import type { InvestigationId } from "../core/investigation.ts";
 import { removeInvestigation } from "../persistence/investigations.ts";
 import { load, loadSummaries } from "./load.ts";
-import { noteUnderWay } from "./under-way.ts";
+import { cancel, noteUnderWay } from "./under-way.ts";
 
 /** Every Investigation of the Workspace, the one that started last first. */
 export const listInvestigations = Effect.fn(function* (
@@ -26,6 +26,14 @@ export const readInvestigation = Effect.fn(function* (
 ) {
   const workspaceId = yield* requireDeveloper(permission, "investigations.read");
   return yield* readingWorkspace(workspaceId, load(workspaceId, yield* noteUnderWay, id));
+});
+
+/** Stops an Investigation that's under way, and keeps it as cancelled. */
+export const stopInvestigation = Effect.fn(function* (
+  permission: DeveloperAuthorization<"investigations.stop">,
+  id: InvestigationId,
+) {
+  yield* cancel(yield* requireDeveloper(permission, "investigations.stop"), id);
 });
 
 /** Deletes an Investigation with its Findings. Answers whether the Workspace had it. */

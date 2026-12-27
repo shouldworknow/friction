@@ -27,12 +27,14 @@ export class SessionFailure extends Error {
 /**
  * Whose sign-in a session uses, what it must not read, and what stops it early. Without `signIn`,
  * the session uses the agent home of this process. With it, a missing `home` means the agent's
- * default one. `hidden` adds to the files that no session may read.
+ * default one. `hidden` adds to the files that no session may read. `onStart` hears once the coding
+ * agent has started with the prompt.
  */
 export type SessionControl = {
   readonly signIn?: { readonly home: string | undefined };
   readonly hidden?: readonly string[];
   readonly signal?: AbortSignal;
+  readonly onStart?: (() => void) | undefined;
 };
 
 /** The agent home a session runs with, given the one this process has. */
@@ -94,11 +96,12 @@ type Invocation = {
   env: NodeJS.ProcessEnv;
   prompt: string;
   signal?: AbortSignal | undefined;
+  onStart?: (() => void) | undefined;
 };
 
 export async function runAnalystProcess(
   analyst: Analyst,
-  { args, cwd, env, prompt, signal }: Invocation,
+  { args, cwd, env, prompt, signal, onStart }: Invocation,
 ) {
   // A read-only session can still write temporary files, which a parallel Analysis must not find.
   using scratch = mkdtempDisposableSync(join(tmpdir(), "friction-analysis-tmp-"));
@@ -108,6 +111,7 @@ export async function runAnalystProcess(
     encoding: "utf8",
     maxBuffer: 16 * 1024 * 1024,
   });
+  if (onStart) command.child.once("spawn", onStart);
   using limit = limitTime(command.child);
   // The session ends once the process has, so its files outlive whatever still reads them.
   if (signal) stopWith(signal, command.child);

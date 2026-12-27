@@ -17,6 +17,7 @@ export function numbered(
     analyst: investigation.analyst,
     progress: investigation.progress,
     startedAt: investigation.startedAt,
+    underWay: investigation.progress === "underWay" ? course(investigation) : null,
     sources: sources.map(({ id }) => ({
       id,
       summary: present.find((source) => source.id === id) ?? null,
@@ -26,6 +27,19 @@ export function numbered(
       whatHappened: claims(finding.whatHappened),
       exceptions: claims(finding.exceptions),
     })),
+  };
+}
+
+const secondsSince = (from: string, to = Date.now()) =>
+  Math.max(0, Math.round((to - Date.parse(from)) / 1000));
+
+// Counted here, because the browser's clock can differ.
+function course({ startedAt, checkingSince }: Pick<Saved, "startedAt" | "checkingSince">) {
+  if (checkingSince === null)
+    return { lookingSeconds: secondsSince(startedAt), checkingSeconds: null };
+  return {
+    lookingSeconds: secondsSince(startedAt, Date.parse(checkingSince)),
+    checkingSeconds: secondsSince(checkingSince),
   };
 }
 

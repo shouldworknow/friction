@@ -6,6 +6,15 @@ export class InvestigationUnderWay extends Schema.TaggedError<InvestigationUnder
   {},
 ) {}
 
+/** The analyst examines one Investigation of a Workspace at a time. */
+export class AnotherUnderWay extends Schema.TaggedError<AnotherUnderWay>()("AnotherUnderWay", {}) {}
+
+/** Someone stopped the Investigation before its analyst was done. */
+export class InvestigationCancelled extends Schema.TaggedError<InvestigationCancelled>()(
+  "InvestigationCancelled",
+  {},
+) {}
+
 /** What was saved of an Investigation doesn't have the form that this version of Friction knows. */
 export class UnreadableInvestigation extends Schema.TaggedError<UnreadableInvestigation>()(
   "UnreadableInvestigation",

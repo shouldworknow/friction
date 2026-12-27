@@ -1,8 +1,19 @@
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Context, Deferred, Effect } from "effect";
+import { AnotherUnderWay, InvestigationCancelled } from "../core/errors.ts";
 import type { InvestigationId } from "../core/investigation.ts";
 
+interface Running {
+  readonly workspaceId: AuthorizedWorkspaceId;
+  /** When each session of the analyst started. The first looks for Findings, the second checks them. */
+  readonly sessions: Date[];
+  /** Ends the work early. */
+  readonly ending: Deferred.Deferred<never, InvestigationCancelled>;
+  readonly ended: Deferred.Deferred<void>;
+}
+
 interface Host {
-  readonly running: Map<InvestigationId, Deferred.Deferred<never>>;
+  readonly running: Map<InvestigationId, Running>;
   stopping: boolean;
 }
 
@@ -14,6 +25,9 @@ const CurrentHost = Context.Reference<Host>("@friction/investigations/Host", {
   defaultValue: createHost,
 });
 
+const end = ({ ending, ended }: Running) =>
+  Effect.andThen(Deferred.interrupt(ending), Deferred.await(ended));
+
 /**
  * Lets a server run Investigations until it stops. `stop` ends whatever is under way, which leaves
  * each without an outcome, and whatever would start from then on.
@@ -22,7 +36,10 @@ export function hostInvestigations() {
   const host = createHost();
   const stop = Effect.suspend(() => {
     host.stopping = true;
-    return Effect.forEach([...host.running.values()], Deferred.interrupt, { discard: true });
+    return Effect.forEach([...host.running.values()], end, {
+      concurrency: "unbounded",
+      discard: true,
+    });
   });
   return { context: Context.make(CurrentHost, host), stop };
 }
@@ -36,24 +53,68 @@ export const noteUnderWay = Effect.map(CurrentHost, ({ running }) => {
   return (id: InvestigationId) => before.has(id) || running.has(id);
 });
 
-/** Runs the work until it's done or Friction stops. It learns which, to save how it ended. */
+/** When the analyst began to check what it found, if it's still at it. */
+export const checkingSince = (id: InvestigationId) =>
+  Effect.map(CurrentHost, ({ running }) => running.get(id)?.sessions[1]);
+
+const begin = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, id: InvestigationId) {
+  const { running, stopping } = yield* CurrentHost;
+  if (stopping) return yield* Effect.interrupt;
+  if ([...running.values()].some((other) => other.workspaceId === workspaceId))
+    return yield* Effect.fail(new AnotherUnderWay());
+  const investigation: Running = {
+    workspaceId,
+    sessions: [],
+    ending: Deferred.makeUnsafe(),
+    ended: Deferred.makeUnsafe(),
+  };
+  running.set(id, investigation);
+  return investigation;
+});
+
+interface Course {
+  readonly isFrictionStopping: () => boolean;
+  /** Notes that a session of the analyst started. */
+  readonly noteSession: () => void;
+}
+
+/**
+ * Runs the work until it's done, someone cancels it or Friction stops. Refuses while another
+ * Investigation of the Workspace is under way. The work learns whether Friction stops, to save how
+ * it ended.
+ */
 export const whileUnderWay = Effect.fn(function* <A, E, R>(
+  workspaceId: AuthorizedWorkspaceId,
   id: InvestigationId,
-  work: (isFrictionStopping: () => boolean) => Effect.Effect<A, E, R>,
+  work: (course: Course) => Effect.Effect<A, E, R>,
 ) {
   const host = yield* CurrentHost;
   return yield* Effect.acquireUseRelease(
-    Effect.suspend(() => {
-      if (host.stopping) return Effect.interrupt;
-      const stopped = Deferred.makeUnsafe<never>();
-      host.running.set(id, stopped);
-      return Effect.succeed(stopped);
-    }),
-    (stopped) =>
+    begin(workspaceId, id),
+    ({ sessions, ending }) =>
       Effect.raceFirst(
-        work(() => host.stopping),
-        Deferred.await(stopped),
+        work({
+          isFrictionStopping: () => host.stopping,
+          noteSession: () => sessions.push(new Date()),
+        }),
+        Deferred.await(ending),
       ),
-    () => Effect.sync(() => host.running.delete(id)),
+    ({ ended }) =>
+      Effect.suspend(() => {
+        host.running.delete(id);
+        return Deferred.succeed(ended, undefined);
+      }),
   );
+});
+
+/** Stops the analyst, and waits until how it ended is saved. Does nothing if it isn't under way. */
+export const cancel = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  id: InvestigationId,
+) {
+  const { running } = yield* CurrentHost;
+  const investigation = running.get(id);
+  if (investigation?.workspaceId !== workspaceId) return;
+  yield* Deferred.fail(investigation.ending, new InvestigationCancelled());
+  yield* Deferred.await(investigation.ended);
 });

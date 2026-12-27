@@ -55,6 +55,7 @@ test("a Source is recognized by its first request, its calls and when it started
       id: source.id,
       title: "Plan the cycle",
       agent: "codex",
+      records: 6,
       servers: ["harbor", "orbit"],
       calls: 2,
       failedCalls: 1,

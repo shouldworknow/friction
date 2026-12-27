@@ -68,7 +68,7 @@ function recentEnough(reported: string) {
 async function invokeCodex(cwd: string, prompt: string, control: SessionControl) {
   const { HOME, PATH, CODEX_HOME } = process.env;
   const env = { HOME, PATH, CODEX_HOME: sessionHome(control, CODEX_HOME) };
-  const { signal } = control;
+  const { signal, onStart } = control;
   const version = await runAnalystProcess(codex, {
     args: ["--version"],
     cwd,
@@ -80,7 +80,7 @@ async function invokeCodex(cwd: string, prompt: string, control: SessionControl)
     throw new SessionFailure(`Codex analysis needs Codex CLI ${oldestCodex} or newer`, "outdated");
 
   const session = [...args.slice(0, -1), ...confined(unreadable(control, "codex")), "-"];
-  return runAnalystProcess(codex, { args: session, cwd, env, prompt, signal });
+  return runAnalystProcess(codex, { args: session, cwd, env, prompt, signal, onStart });
 }
 
 const completed = Schema.is(Schema.Struct({ type: Schema.Literal("turn.completed") }));

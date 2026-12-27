@@ -1,6 +1,16 @@
 import { expect, test } from "vite-plus/test";
 import type { CitedSource, Finding, Investigation } from "../../contract.ts";
-import { beforeFullStop, occurrences, paragraphs, recordsCited, sourcesCited } from "./words.ts";
+import {
+  beforeFullStop,
+  occurrences,
+  paragraphs,
+  recordsCited,
+  sourcesCited,
+  howMany,
+  matching,
+  roughly,
+  withChoice,
+} from "./words.ts";
 
 const claim = (...cited: CitedSource[]) => ({ statement: "It asked twice.", cited });
 
@@ -25,6 +35,7 @@ test("a Finding occurs in the Sources that support it, not in its exceptions", (
     progress: "finished",
     startedAt: "2026-12-26T10:00:00.000Z",
     sources,
+    underWay: null,
     findings: [finding],
   };
 
@@ -64,4 +75,39 @@ test("what an analyst wrote keeps its paragraphs, without the empty lines", () =
     "It cost a call.",
     "It can cost more.",
   ]);
+});
+
+const source = (id: string, title: string | null, servers: string[]) => {
+  const calls = { records: 4, calls: 2, failedCalls: 0 };
+  return { id, title, servers, agent: "codex" as const, startedAt: null, ...calls };
+};
+
+test.for([
+  ["", ["a", "b"]],
+  ["CYCLE plan", ["a"]],
+  ["track", ["a", "b"]],
+  ["session without", ["b"]],
+  ["cycle nothing", []],
+] as const)("searching for '%s' finds the sources with every word", ([query, found]) => {
+  const sources = [source("a", "Plan the cycle", ["tracker"]), source("b", null, ["tracker"])];
+
+  expect(matching(sources, query).map(({ id }) => id)).toEqual(found);
+});
+
+test("choosing what a search shows leaves the others as they were", () => {
+  const chosen = new Set(["a", "b"]);
+
+  expect(howMany(["b", "c"], chosen)).toBe("some");
+  expect([...withChoice(chosen, ["b", "c"], true)]).toEqual(["a", "b", "c"]);
+  expect([...withChoice(chosen, ["b", "c"], false)]).toEqual(["a"]);
+  expect(howMany(["a", "b"], chosen)).toBe("all");
+  expect(howMany([], chosen)).toBe("none");
+});
+
+test.for([
+  [59, "under a minute"],
+  [60, "1 minute"],
+  [299, "4 minutes"],
+] as const)("%s seconds are %s", ([seconds, said]) => {
+  expect(roughly(seconds)).toBe(said);
 });

@@ -1,4 +1,6 @@
+import { sessionMinutes } from "@friction/analysis/core";
 import {
+  Button,
   Entries,
   Heading,
   Inline,
@@ -6,12 +8,14 @@ import {
   Occurrences,
   Shell,
   Stack,
+  Status,
   Table,
   Text,
   Time,
   useAnnounce,
 } from "@friction/design-system";
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
 import type { Investigation as Details } from "../../contract.ts";
 import { investigationQuery } from "../data.ts";
@@ -22,7 +26,8 @@ import { agents, count } from "../sources/words.ts";
 import { InFull } from "./in-full.tsx";
 import { InvestigationMenu } from "./delete.tsx";
 import { FailedCalls, SourceRow } from "./source-row.tsx";
-import { occurrences, questionOf } from "./words.ts";
+import { StopButton } from "./stop.tsx";
+import { occurrences, questionOf, roughly } from "./words.ts";
 
 interface InvestigationProps {
   workspace: string;
@@ -40,7 +45,9 @@ export function Investigation({ workspace, id }: InvestigationProps) {
       above={[{ label: "Investigations", href: paths.investigations(workspace) }]}
       name={questionOf(data)}
       actions={
-        data.progress !== "underWay" && (
+        data.progress === "underWay" ? (
+          <StopButton workspace={workspace} investigation={id} />
+        ) : (
           <InvestigationMenu workspace={workspace} investigation={data} />
         )
       }
@@ -58,7 +65,7 @@ export function Investigation({ workspace, id }: InvestigationProps) {
             {data.findings.length > 0 ? (
               <Findings workspace={workspace} investigation={data} />
             ) : (
-              <WithoutFindings investigation={data} />
+              <WithoutFindings workspace={workspace} investigation={data} />
             )}
           </Stack>
           <SourcesExamined workspace={workspace} investigation={data} />
@@ -135,7 +142,7 @@ const Analyzed = ({ analyst, sources, startedAt }: Details) => (
   </>
 );
 
-function WithoutFindings({ investigation }: { investigation: Details }) {
+function WithoutFindings({ workspace, investigation }: PartProps) {
   const { analyst, progress, sources, startedAt } = investigation;
   const agent = agents[analyst];
   if (progress === "finished")
@@ -147,6 +154,11 @@ function WithoutFindings({ investigation }: { investigation: Details }) {
         <Text variant="supporting" as="p">
           Nothing in these sources seemed worth your attention. Others might show more.
         </Text>
+        <Inline>
+          <AskAgain workspace={workspace} from={investigation.id}>
+            Choose other sources
+          </AskAgain>
+        </Inline>
       </>
     );
   if (progress === "underWay")
@@ -155,21 +167,70 @@ function WithoutFindings({ investigation }: { investigation: Details }) {
         <Headed name="No findings yet">
           {agent} is analyzing {count(sources.length, "source")}
         </Headed>
+        <Course underWay={investigation.underWay} />
         <Text variant="supporting" as="p">
           You can leave this page, but stopping Friction ends the analysis.
         </Text>
       </>
     );
-  const { title, tone, advice } = stopped(agent)[progress];
+  const { title, tone, advice, next } = stopped(agent)[progress];
   return (
     <>
       <Headed name="No findings">
         {agent} started <Time value={startedAt} shows="relative" />
       </Headed>
-      <Notice tone={tone} title={title}>
+      <Notice
+        tone={tone}
+        title={title}
+        action={
+          <AskAgain workspace={workspace} from={investigation.id}>
+            {next}
+          </AskAgain>
+        }
+      >
         {advice}
       </Notice>
     </>
+  );
+}
+
+/** Leads to a new investigation that asks the same, to change before it starts. */
+function AskAgain({
+  workspace,
+  from,
+  children,
+}: {
+  workspace: string;
+  from: string;
+  children: string;
+}) {
+  const { history } = useRouter();
+  return (
+    <Button onClick={() => history.push(paths.newInvestigation(workspace, from))}>
+      {children}
+    </Button>
+  );
+}
+
+/** What the analyst did and is doing. */
+function Course({ underWay }: Pick<Details, "underWay">) {
+  if (!underWay) return null;
+  const { lookingSeconds, checkingSeconds } = underWay;
+  if (checkingSeconds === null)
+    return (
+      <Status kind="active" progress={1} detail={`for ${roughly(lookingSeconds)}`}>
+        Looking for findings
+      </Status>
+    );
+  return (
+    <Stack gap={2}>
+      <Status kind="done" detail={`in ${roughly(lookingSeconds)}`}>
+        Looked for findings
+      </Status>
+      <Status kind="active" progress={2} detail={`for ${roughly(checkingSeconds)}`}>
+        Checking claims
+      </Status>
+    </Stack>
   );
 }
 
@@ -178,22 +239,26 @@ const stopped = (agent: string) =>
     timedOut: {
       tone: "warning",
       title: `${agent} ran out of time`,
-      advice: "Fewer sources or a narrower question can help.",
+      advice: `It has ${sessionMinutes} minutes to look for findings and ${sessionMinutes} to check them. A narrower question can help too.`,
+      next: "Choose fewer sources",
     },
     failed: {
       tone: "error",
       title: `${agent} couldn’t finish`,
       advice: `Check that ${agent} works in your terminal, then try again.`,
+      next: "Try again",
     },
     interrupted: {
       tone: "warning",
       title: "Friction stopped before the analysis finished",
       advice: "Nothing it found by then was kept.",
+      next: "Try again",
     },
     cancelled: {
       tone: "neutral",
       title: "This analysis was stopped",
       advice: "Nothing it found by then was kept.",
+      next: "Try again",
     },
   }) as const;
 

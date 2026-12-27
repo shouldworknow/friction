@@ -1,8 +1,21 @@
 import { PreviewUnavailable, SessionRefused, SessionUnlisted } from "@friction/ingestion/core";
-import { InvestigationUnderWay, UnreadableInvestigation } from "@friction/investigations/core";
+import {
+  AnalystName,
+  analystProducts,
+  NothingToAnalyze,
+  oldestCodex,
+  TooMuchToAnalyze,
+} from "@friction/analysis/core";
+import {
+  AnotherUnderWay,
+  InvestigationUnderWay,
+  longestQuestion,
+  UnreadableInvestigation,
+} from "@friction/investigations/core";
 import {
   InvalidSource,
   RecordTooLarge,
+  SourcesUnavailable,
   StalePreview,
   UncheckedDisclosure,
   UnreadableRecord,
@@ -20,21 +33,43 @@ export class HomeUnresolved extends Schema.TaggedError<HomeUnresolved>()("HomeUn
   variable: Schema.String,
 }) {}
 
+/** The analyst's coding agent isn't installed where Friction runs. */
+export class AnalystMissing extends Schema.TaggedError<AnalystMissing>()("AnalystMissing", {
+  analyst: AnalystName,
+}) {}
+
+/** The analyst's coding agent can't be kept away from other files. */
+export class AnalystTooOld extends Schema.TaggedError<AnalystTooOld>()("AnalystTooOld", {
+  analyst: AnalystName,
+}) {}
+
+export class QuestionUnusable extends Schema.TaggedError<QuestionUnusable>()(
+  "QuestionUnusable",
+  {},
+) {}
+
 /** The session continues differently from what the Workspace has of it. */
 export class SessionDiffers extends Schema.TaggedError<SessionDiffers>()("SessionDiffers", {}) {}
 
 const Explained = Schema.Union([
+  AnalystMissing,
+  AnalystTooOld,
+  AnotherUnderWay,
   HomeUnresolved,
   InvalidSource,
   InvalidWorkspaceName,
   InvestigationUnderWay,
+  NothingToAnalyze,
   PreviewUnavailable,
   ProjectUnlinked,
+  QuestionUnusable,
   RecordTooLarge,
   SessionDiffers,
   SessionRefused,
   SessionUnlisted,
+  SourcesUnavailable,
   StalePreview,
+  TooMuchToAnalyze,
   UncheckedDisclosure,
   UnreadableInvestigation,
   UnreadableRecord,
@@ -51,23 +86,40 @@ export const unexpected =
 /** Asking for one of its records again can't help. */
 export const reviewEnded = "This review ended. Reload the page to read the session again.";
 
+const figure = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
+const millions = (characters: number) => figure.format(Math.ceil(characters / 100_000) / 10);
+
 export const explain = Match.typeTags<Explained, string>()({
+  AnalystMissing: ({ analyst }) =>
+    `${analystProducts[analyst]} isn’t installed where Friction runs. Install it and sign in, or choose the other one.`,
+  AnalystTooOld: ({ analyst }) =>
+    `Friction can’t keep this version of ${analystProducts[analyst]} away from your other files. Update it to ${oldestCodex} or newer, or choose the other one.`,
+  AnotherUnderWay: () =>
+    "Another investigation is under way in this workspace. Wait for it, or stop it first.",
   HomeUnresolved: ({ variable }) =>
     `Friction can’t find the folder that ${variable} names. Check it, then restart Friction.`,
   InvalidSource: () => "Friction can’t save this session, because its records don’t fit together.",
   InvalidWorkspaceName: ({ maxLength }) =>
     `Use a name of 1–${maxLength} characters, without control characters or a hyphen at the start.`,
-  InvestigationUnderWay: () =>
-    "It’s still under way. Wait for it, or stop the command that started it.",
+  InvestigationUnderWay: () => "It’s still under way. Wait for it, or stop it first.",
+  NothingToAnalyze: () => "Choose at least one source.",
   PreviewUnavailable: () => "This review ended before it was saved.",
   ProjectUnlinked: () => "This project has no workspace yet.",
+  QuestionUnusable: () =>
+    `Ask in at most ${figure.format(longestQuestion)} characters, without control characters.`,
   RecordTooLarge: () => "A record in this session is too large to save.",
   SessionDiffers: () =>
     "This session no longer matches what was imported from it, so nothing can be added.",
   SessionRefused: ({ message }) => message,
   SessionUnlisted: () =>
     "Friction can’t find this session any more. Look for it in the list again.",
+  SourcesUnavailable: () =>
+    "Some of these sources are gone. Reload the page to choose from those that are left.",
   StalePreview: () => "The workspace, its access or the source changed since this review began.",
+  TooMuchToAnalyze: ({ characters, limit, sources }) =>
+    sources === 1
+      ? `This source holds ${millions(characters)} million characters of records, and one analysis can examine ${millions(limit)} million.`
+      : `These sources hold ${millions(characters)} million characters of records, and one analysis can examine ${millions(limit)} million. Choose fewer.`,
   UncheckedDisclosure: () =>
     "Friction couldn’t check the saved records for credentials. Try again.",
   UnreadableInvestigation: () =>

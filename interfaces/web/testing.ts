@@ -58,6 +58,7 @@ export const source: SourceSummary = {
   id: "fixed",
   title: "Fix the test.",
   agent: "claude",
+  records: 12,
   servers: ["tracker"],
   calls: 3,
   failedCalls: 2,
@@ -102,6 +103,7 @@ export const investigation = (overrides: Partial<Investigation> = {}): Investiga
     { id: "gone", summary: null },
     { id: "closed", summary: { ...source, id: "closed", title: "Close it.", failedCalls: 0 } },
   ],
+  underWay: null,
   findings: [
     {
       title: "Agents guess the names of fields",
@@ -145,6 +147,8 @@ export const sampleData = (overrides: Partial<WebData> = {}): WebData => ({
     return [{ ...about, sources: sources.length, findings: findings.length }];
   },
   investigation: async (_workspace, id) => (id === "looked" ? investigation() : undefined),
+  startInvestigation: async () => ({ id: "looked" }),
+  stopInvestigation: async () => undefined,
   deleteInvestigation: async () => undefined,
   sessions: async (_workspace, search) => ({
     sessions: [session()].filter(({ title }) => title?.includes(search)),

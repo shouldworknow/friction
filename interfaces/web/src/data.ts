@@ -44,6 +44,21 @@ const loadInvestigation = createServerFn()
     async ({ context, data }) =>
       (await from(context).investigation(data.workspace, data.investigation)) ?? null,
   );
+const asked = {
+  question: Schema.NullOr(String),
+  sources: Schema.mutable(Schema.Array(String)),
+  analyst: Schema.Literals(["claude", "codex"]),
+};
+export const startInvestigation = createServerFn({ method: "POST" })
+  .validator(toStandardSchemaV1(Struct({ workspace: String, ...asked })))
+  .handler(({ context, data: { workspace, ...given } }) =>
+    from(context).startInvestigation(workspace, given),
+  );
+export const stopInvestigation = createServerFn({ method: "POST" })
+  .validator(oneInvestigation)
+  .handler(({ context, data }) =>
+    from(context).stopInvestigation(data.workspace, data.investigation),
+  );
 export const deleteInvestigation = createServerFn({ method: "POST" })
   .validator(oneInvestigation)
   .handler(({ context, data }) =>

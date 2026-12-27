@@ -3,6 +3,7 @@ export {
   RecordTooLarge,
   SourceSize,
   SourcesTooLarge,
+  SourcesUnavailable,
   StalePreview,
   StaleRemoval,
   UncheckedDisclosure,

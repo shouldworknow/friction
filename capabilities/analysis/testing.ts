@@ -7,6 +7,7 @@ export const completed = { type: "turn.completed", usage: { output_tokens: 42 } 
 export { answered, installClaude } from "./testing/fake-claude.ts";
 
 type Reply = {
+  neverVerifies?: boolean;
   // What the stand-in says it is. Friction refuses a Codex CLI that could ignore hidden paths.
   version?: string;
   result?: string;
@@ -42,6 +43,7 @@ if (args[0] === "--version") {
   process.exit(0);
 }
 const verifying = fs.existsSync("draft.json");
+if (verifying && reply.neverVerifies) for (;;) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
 
 fs.writeFileSync(__dirname + "/cwd", process.cwd());
 fs.appendFileSync(__dirname + "/invocations.jsonl", JSON.stringify({

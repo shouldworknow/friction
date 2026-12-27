@@ -11,8 +11,8 @@ import type { runtime } from "./mcp.ts";
 
 type Settings = Awaited<ReturnType<typeof runtime>>["settings"];
 
-/** Asks the server for an Analysis whose analyst never answers, until `leave` gives it up. */
-export async function analysisUnderWay(settings: Settings, workspace: string) {
+/** Puts a stand-in for Codex in place that never answers, and creates `started` once it's asked. */
+export function installEndlessAnalyst() {
   const dir = mkdtempDisposableSync(join(tmpdir(), "friction-analyst-"));
   const started = join(dir.path, "started");
   writeFileSync(
@@ -21,6 +21,12 @@ export async function analysisUnderWay(settings: Settings, workspace: string) {
     { mode: 0o700 },
   );
   vi.stubEnv("PATH", `${dir.path}:${process.env["PATH"] ?? ""}`);
+  return { dir, started, [Symbol.dispose]: () => dir.remove() };
+}
+
+/** Asks the server for an Analysis whose analyst never answers, until `leave` gives it up. */
+export async function analysisUnderWay(settings: Settings, workspace: string) {
+  const { dir, started } = installEndlessAnalyst();
   const leaving = new AbortController();
   const request = {
     action: "analyze",

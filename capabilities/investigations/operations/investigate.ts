@@ -11,7 +11,8 @@ import {
 } from "@friction/analysis/core";
 import { logUnexpected } from "@friction/diagnostics";
 import type { SourceId } from "@friction/sources/core";
-import { Cause, Effect, Exit, Option, Ref, Schema } from "effect";
+import { Cause, Deferred, Effect, Exit, Option, Ref, Schema } from "effect";
+import { SqlError } from "effect/sql";
 import { InvestigationId, type Investigation, type Outcome } from "../core/investigation.ts";
 import {
   createInvestigation,
@@ -64,32 +65,38 @@ const authorizedWorkspace = Effect.fn(function* ({ investigate: start, read }: P
   return yield* Effect.fail(new PermissionRefused());
 });
 
-/**
- * Has the analyst examine imported sessions, and saves the Investigation with its Findings. It is
- * saved however it ends, unless nothing could be sent. Stops the analyst if interrupted. When only
- * saving fails, it answers with the Findings all the same, as an interrupted Investigation.
- */
-export const investigate = Effect.fn(function* (
+/** Reads what the analyst gets, before anything is sent or saved. */
+const prepare = Effect.fn(function* (
   permissions: Permissions,
   { sources, question, ...request }: Request,
 ) {
   const workspaceId = yield* authorizedWorkspace(permissions);
   const sessions = yield* sessionsToAnalyze(permissions.read, sources);
-  const { analyst } = request;
-  const id = InvestigationId.make(`inv_${randomUUID()}`);
-  const startedAt = new Date();
   const about = {
-    id,
+    id: InvestigationId.make(`inv_${randomUUID()}`),
     question: question ?? null,
-    analyst,
+    analyst: request.analyst,
     sources: sessions.map((session) => ({ id: session.id, records: session.records.length })),
   };
-  const isSaved = yield* Ref.make(true);
+  return { workspaceId, sessions, about, request: { ...request, question } };
+});
+type Prepared = Effect.Success<ReturnType<typeof prepare>>;
 
-  const findings = yield* whileUnderWay(id, (isFrictionStopping) =>
-    Effect.acquireUseRelease(
+const run = Effect.fn(function* (
+  { workspaceId, sessions, about, request }: Prepared,
+  onStart?: () => void,
+) {
+  const { id } = about;
+  const startedAt = new Date();
+  const isSaved = yield* Ref.make(true);
+  const findings = yield* whileUnderWay(workspaceId, id, ({ isFrictionStopping, noteSession }) => {
+    const onSession = () => {
+      noteSession();
+      onStart?.();
+    };
+    return Effect.acquireUseRelease(
       inWorkspace(workspaceId, createInvestigation(workspaceId, { ...about, startedAt })),
-      () => analyzeSessions(sessions, { ...request, question }),
+      () => analyzeSessions(sessions, { ...request, onSession }),
       (_, ended) =>
         Effect.andThen(
           Option.exists(failure(ended), mayBeSignalled) ? Effect.sleep(signalsDiffer) : Effect.void,
@@ -102,14 +109,57 @@ export const investigate = Effect.fn(function* (
           logUnexpected("investigations.save", () => false),
           Effect.catchCause(() => Ref.set(isSaved, false)),
         ),
-    ),
-  );
+    );
+  });
   const investigation: Investigation = {
     ...about,
     progress: (yield* Ref.get(isSaved)) ? "finished" : "interrupted",
     startedAt: startedAt.toISOString(),
     records: about.sources.reduce((sum, { records }) => sum + records, 0),
     findings,
+    checkingSince: null,
   };
   return investigation;
+});
+
+/**
+ * Has the analyst examine imported sessions, and saves the Investigation with its Findings. It is
+ * saved however it ends, unless nothing could be sent. Stops the analyst if interrupted. When only
+ * saving fails, it answers with the Findings all the same, as an interrupted Investigation.
+ */
+export const investigate = Effect.fn(function* (permissions: Permissions, request: Request) {
+  return yield* run(yield* prepare(permissions, request));
+});
+
+// The Investigation was saved before any of these, and says itself how it ended.
+const savedTags = [
+  "AnalystTimedOut",
+  "AnalystStopped",
+  "AnalystFailed",
+  "AnalysisRejected",
+  "InvestigationCancelled",
+] as const;
+type NeverStarted =
+  Effect.Error<ReturnType<typeof run>> extends infer Failure
+    ? Failure extends { readonly _tag: (typeof savedTags)[number] }
+      ? never
+      : Failure
+    : never;
+
+/**
+ * Like `investigate`, but answers with the Investigation's ID as soon as the analyst started, and
+ * goes on after its caller left. Whoever reads the Investigation learns how it ended.
+ */
+export const startInvestigation = Effect.fn(function* (permissions: Permissions, request: Request) {
+  const prepared = yield* prepare(permissions, request);
+  const { id } = prepared.about;
+  const started = yield* Deferred.make<InvestigationId, NeverStarted>();
+  yield* run(prepared, () => Deferred.doneUnsafe(started, Effect.succeed(id))).pipe(
+    Effect.as(id),
+    Effect.catchTag(savedTags, () => Effect.succeed(id)),
+    logUnexpected("investigations.run", (error) => !SqlError.isSqlError(error)),
+    Deferred.into(started),
+    Effect.forkDetach,
+  );
+  return yield* Deferred.await(started);
 });

@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
+import { Button } from "../button/Button.tsx";
 import { present } from "../testing.ts";
+import { Notice } from "./Notice.tsx";
 import { Tones } from "./Notice.stories.tsx";
 
 const meta = {
@@ -36,5 +38,26 @@ export const OffersWhatAPersonCanDo: StoryObj = {
     await expect(notice(canvas, "Error")).toContainElement(
       canvas.getByRole("button", { name: "Try again" }),
     );
+  },
+};
+
+/** Beside each other, a long action would leave its words a few characters a line. */
+export const MovesItsActionBelowInANarrowSpace: StoryObj = {
+  render: () => (
+    <div style={{ width: 310 }}>
+      <Notice
+        tone="warning"
+        title="The analyst ran out of time"
+        action={<Button>Choose fewer sources</Button>}
+      >
+        A narrower question can help too.
+      </Notice>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const action = canvas.getByRole("button").getBoundingClientRect();
+    const words = canvas.getByText("A narrower question can help too.").getBoundingClientRect();
+    await expect(action.top).toBeGreaterThanOrEqual(words.bottom);
+    await expect(action.left).toBe(words.left);
   },
 };

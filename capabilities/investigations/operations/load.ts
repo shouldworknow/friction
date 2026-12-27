@@ -10,6 +10,7 @@ import {
 } from "../core/investigation.ts";
 import { examinedSources, investigations, savedFindings } from "../persistence/investigations.ts";
 import { query } from "../persistence/query.ts";
+import { checkingSince } from "./under-way.ts";
 
 type IsUnderWay = (id: InvestigationId) => boolean;
 
@@ -44,6 +45,7 @@ export const load = Effect.fn(function* (
     ...summary,
     sources: yield* examinedSources(id),
     findings,
+    checkingSince: (yield* checkingSince(id))?.toISOString() ?? null,
   };
   return investigation;
 });

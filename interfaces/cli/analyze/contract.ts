@@ -8,6 +8,7 @@ import {
   AnalystUnavailable,
   TooMuchToAnalyze,
 } from "@friction/analysis/core";
+import { AnotherUnderWay, InvestigationCancelled, Question } from "@friction/investigations/core";
 import { SourceId, UnreadableRecord } from "@friction/sources/core";
 import { Schema } from "effect";
 import { Shown } from "../investigations/contract.ts";
@@ -17,9 +18,6 @@ import { WorkspaceFailure, WorkspaceSelection } from "../workspaces/contract.ts"
 export const analysesPath = "/api/analyses";
 
 export const mostSources = 100;
-export const longestQuestion = 2000;
-// PostgreSQL can't keep a NUL in text, and no question needs another control character.
-export const plainQuestion = /^[\P{Cc}\s]*$/u;
 
 const chosen = {
   selection: WorkspaceSelection,
@@ -34,13 +32,7 @@ export const AnalysesRequest = Schema.Union([
     action: Schema.Literal("analyze"),
     ...chosen,
     analyst: AnalystName,
-    question: Schema.optionalKey(
-      Schema.String.check(
-        Schema.isPattern(/\S/),
-        Schema.isPattern(plainQuestion),
-        Schema.isMaxLength(longestQuestion),
-      ),
-    ),
+    question: Schema.optionalKey(Question),
     /** Where the terminal's coding agent keeps its sign-in. Its default home, when absent. */
     agentHome: Schema.optionalKey(Schema.NonEmptyString),
   }),
@@ -73,4 +65,6 @@ export const AnalysesFailure = Schema.Union([
   AnalystStopped,
   AnalystFailed,
   AnalysisRejected,
+  AnotherUnderWay,
+  InvestigationCancelled,
 ]);
