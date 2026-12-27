@@ -1,7 +1,7 @@
 import { truncatedPayload } from "@friction/sources/core";
 import * as Schema from "effect/Schema";
 import { Predicate } from "effect";
-import { cleanText, nonTextOmitted, redacted } from "../../core/content.ts";
+import { cleanText, nonTextOmitted, redacted, unsavedContent } from "../../core/content.ts";
 import { unreadable } from "./unreadable.ts";
 
 const string = Schema.decodeUnknownSync(Schema.String);
@@ -48,19 +48,18 @@ function capture(value: unknown): unknown {
   if (typeof value === "string") return cleanText(value);
   if (Array.isArray(value)) return value.map(capture);
   if (!Predicate.isObject(value) || JSON.isRawJSON(value)) return value;
+  const members = Object.entries(value);
   return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, captureField(value, key, item)]),
+    members.map(([key, item]) => {
+      // Only its own name describes a member here. In {"name": "blob", "value": "…"}, the value
+      // stays, although it's omitted when the same object is serialized inside a text.
+      const unsaved = unsavedContent(key, members);
+      return [key, unsaved ? unsavedMarkers[unsaved] : capture(item)];
+    }),
   );
 }
 
-function captureField(value: Fields, key: string, item: unknown) {
-  if (key === "_meta") return redacted;
-  if (/^(blob|binary|base64|image_url|input_audio)$/i.test(key)) return nonTextOmitted;
-  const type = value["type"];
-  if (key === "data" && typeof type === "string" && /^(image|audio|video)$/i.test(type))
-    return nonTextOmitted;
-  return capture(item);
-}
+const unsavedMarkers = { metadata: redacted, media: nonTextOmitted };
 
 function resultBlock(value: unknown) {
   if (!Predicate.isObject(value)) return nonTextOmitted;
