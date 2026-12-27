@@ -119,6 +119,52 @@ test("private fields are left out of JSON inside a message", async () => {
   expect(JSON.stringify(message)).not.toContain("private");
 });
 
+test.for([
+  { label: "blob", described: "an attachment", marker: omitted },
+  { label: "_meta", described: "metadata", marker: "[REDACTED]" },
+])("$described is left out when another field names it", async ({ label, marker }) => {
+  const named = {
+    byName: { name: label, value: { part: "private" } },
+    byKey: { key: label, value: 7 },
+    other: { name: "city", value: "Oslo" },
+  };
+  const kept = {
+    byName: { name: label, value: marker },
+    byKey: { key: label, value: marker },
+    other: { name: "city", value: "Oslo" },
+  };
+
+  expect(await readArguments(named)).toMatchObject({ payloadJson: JSON.stringify(kept) });
+  expect(await readFeedback({ structuredContent: named })).toMatchObject({
+    payloadJson: JSON.stringify({ structuredContent: kept }),
+  });
+});
+
+test("data is left out when another field names it, but only beside a media type", async () => {
+  const image = { type: "image", name: "data", value: "private" };
+  const table = { type: "table", name: "data", value: "3 rows" };
+
+  expect(await readArguments({ image, table })).toMatchObject({
+    payloadJson: JSON.stringify({ image: { ...image, value: omitted }, table }),
+  });
+});
+
+test("a credential in a value that is left out still masks its copies", async () => {
+  const records = await readRecords(
+    request("a", "retry demo_canary"),
+    item("a", {
+      ...call("find", found),
+      arguments: { name: "_meta", value: { password: "demo_canary" } },
+    }),
+    finish("a", "Done"),
+  );
+
+  expect(records.slice(0, 2)).toMatchObject([
+    { text: "retry [REDACTED]" },
+    { payloadJson: JSON.stringify({ name: "_meta", value: "[REDACTED]" }) },
+  ]);
+});
+
 const invoice = { data: "sample", content: [{ type: "invoice", total: 25, blob: "private" }] };
 const keptInvoice = { data: "sample", content: [{ type: "invoice", total: 25, blob: omitted }] };
 

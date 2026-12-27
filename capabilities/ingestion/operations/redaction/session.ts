@@ -5,7 +5,7 @@ import { propagate } from "./propagation.ts";
 import { extractFields, type Build, type FieldInput, type OriginalField } from "./record-fields.ts";
 import { fieldDetections } from "../../core/redaction/rules/labelled-fields.ts";
 
-export const redactionVersion = "20";
+export const redactionVersion = "21";
 
 export type Detect = (text: string) => Promise<Detection[]>;
 type Located<T> = T & { at: string; keyIndex?: number };

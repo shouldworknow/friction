@@ -1,7 +1,7 @@
 import { truncatedPayload } from "@friction/sources/core";
 import * as Schema from "effect/Schema";
 import { Predicate } from "effect";
-import { cleanText, nonTextOmitted, redacted, unsavedContent } from "../../core/content.ts";
+import { cleanText, nonTextOmitted, redacted, unsavedMarker } from "../../core/content.ts";
 import { unreadable } from "./unreadable.ts";
 
 const string = Schema.decodeUnknownSync(Schema.String);
@@ -49,17 +49,12 @@ function capture(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(capture);
   if (!Predicate.isObject(value) || JSON.isRawJSON(value)) return value;
   const members = Object.entries(value);
+  // An attachment can be large, so one with a name of its own is never inspected. Redaction leaves
+  // out a value that another member names, once it has looked for credentials to mask elsewhere.
   return Object.fromEntries(
-    members.map(([key, item]) => {
-      // Only its own name describes a member here. In {"name": "blob", "value": "…"}, the value
-      // stays, although it's omitted when the same object is serialized inside a text.
-      const unsaved = unsavedContent(key, members);
-      return [key, unsaved ? unsavedMarkers[unsaved] : capture(item)];
-    }),
+    members.map(([key, item]) => [key, unsavedMarker([key], members) ?? capture(item)]),
   );
 }
-
-const unsavedMarkers = { metadata: redacted, media: nonTextOmitted };
 
 function resultBlock(value: unknown) {
   if (!Predicate.isObject(value)) return nonTextOmitted;

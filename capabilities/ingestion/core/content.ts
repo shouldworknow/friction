@@ -15,13 +15,19 @@ export function cleanText(value: string) {
 }
 
 /**
- * What a JSON member holds that Friction doesn't save, going by a label that describes it and the
- * members of its object. The caller decides which labels describe a member.
+ * What stands in for a JSON member that Friction doesn't save, if it is one, going by the labels
+ * that describe it and the members of its object.
  */
-export function unsavedContent(label: string, members: readonly (readonly [string, unknown])[]) {
-  if (label === "_meta") return "metadata";
-  if (/^(blob|binary|base64|image_url|input_audio)$/i.test(label)) return "media";
-  return label === "data" && members.some(isMediaType) ? "media" : undefined;
+export function unsavedMarker(
+  labels: readonly string[],
+  members: readonly (readonly [string, unknown])[],
+) {
+  if (labels.includes("_meta")) return redacted;
+  const isMedia = labels.some((label) =>
+    /^(blob|binary|base64|image_url|input_audio)$/i.test(label),
+  );
+  const isMediaData = labels.includes("data") && members.some(isMediaType);
+  return isMedia || isMediaData ? nonTextOmitted : undefined;
 }
 
 function isMediaType([name, type]: readonly [string, unknown]) {
