@@ -7,13 +7,13 @@ type Scanner = Awaited<ReturnType<typeof openKingfisher>>;
 // never the per-session redaction plan. A failed initialization can be retried.
 export function credentialScanner(openScanner: () => Promise<Scanner> = openKingfisher) {
   let opening: Promise<Scanner> | undefined;
-  let ready: Scanner | undefined;
+  let compiled: Scanner | undefined;
   let closed = false;
 
   async function open() {
     const scanner = await openScanner();
     if (closed) await scanner[Symbol.asyncDispose]();
-    else ready = scanner;
+    else compiled = scanner;
     return scanner;
   }
 
@@ -27,17 +27,24 @@ export function credentialScanner(openScanner: () => Promise<Scanner> = openKing
 
   const detect = async (text: string) => (await opened()).detect(text);
 
+  /** Waits until the rules are compiled, or says why they can't be. */
+  async function ready() {
+    await opened();
+  }
+
   /** Compiles the rules ahead of the first import. It takes most of a minute on a new computer. */
   async function prepare() {
-    // `detect` tries again, and reports why it can't.
-    await opened().catch(() => undefined);
+    // `ready` and `detect` try again, and report why they can't.
+    await ready().catch(() => undefined);
   }
 
   /** Doesn't wait for rules that are still compiling, so that Friction can stop at once. */
   async function close() {
     closed = true;
-    await ready?.[Symbol.asyncDispose]();
+    await compiled?.[Symbol.asyncDispose]();
   }
 
-  return { detect, prepare, close };
+  return { detect, ready, prepare, close };
 }
+
+export type CredentialScanner = ReturnType<typeof credentialScanner>;
