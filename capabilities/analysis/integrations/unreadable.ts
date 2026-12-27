@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
-import { homedir } from "node:os";
+import { devNull, homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import type { SessionControl } from "./analyst-process.ts";
 
@@ -12,8 +12,7 @@ function resolved(path: string) {
   if (!existsSync(path)) return [path];
   const target = realpathSync(path);
   // A history that leads to /dev/null holds nothing, and commands can't work without /dev/null.
-  const found = statSync(target);
-  if (!found.isFile() && !found.isDirectory()) return [];
+  if (target === devNull) return [];
   return process.platform === "linux" ? [target] : [path, target];
 }
 
