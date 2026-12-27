@@ -1,0 +1,116 @@
+import { SourceId } from "@friction/sources/core";
+import * as Schema from "effect/Schema";
+import { checkCitations, Claims, nonBlankText } from "./analysis.ts";
+
+const Evidence = Schema.Array(nonBlankText);
+
+const about = {
+  title: nonBlankText,
+  /** What happened in one sentence, for a list. */
+  summary: nonBlankText,
+  /** When it could have happened, such as "When dates overlapped". */
+  situation: nonBlankText,
+  /** Each Source where the situation came up, before and after the Change. The others don't count. */
+  sources: Schema.Array(
+    Schema.Struct({
+      source: SourceId,
+      /** Whether what the title counts happened there. */
+      shown: Schema.Boolean,
+      /** What happened there, in a few words. */
+      note: nonBlankText,
+      evidence: Evidence.check(Schema.isMinLength(1)),
+    }),
+  ),
+  whatHappened: Claims,
+  /** How likely the Change is to be the cause, with later Records that show Actors using it. */
+  wasItTheChange: Schema.Struct({ explanation: nonBlankText, evidence: Evidence }),
+};
+
+/** Something that got better or worse. */
+const Told = Schema.Struct({
+  effect: Schema.Literals(["improvement", "regression"]),
+  ...about,
+});
+/** The Records don't show which way it went. */
+const Untold = Schema.Struct({
+  effect: Schema.Literal("unclear"),
+  ...about,
+  /** What a developer could do to find out. */
+  whatWouldSettleIt: nonBlankText,
+});
+
+/** What a Change did to a Finding, and what else differs between the Sources before and after it. */
+const SessionsComparison = Schema.Struct({
+  finding: Schema.Union([Told, Untold]),
+  /** Only what got better or worse, so nobody reads about differences that mean nothing. */
+  others: Schema.Array(Told),
+});
+export type SessionsComparison = typeof SessionsComparison.Type;
+export type Difference = SessionsComparison["finding"];
+
+/** Every Source that a Comparison examines, on either side of the Change. */
+export type Sides<Item = SourceId> = {
+  readonly before: readonly Item[];
+  readonly after: readonly Item[];
+};
+
+/** How often it happened on each side, among the Sources where it could have. */
+export function countsOf({ sources }: Pick<Difference, "sources">, { before, after }: Sides) {
+  const among = (side: readonly SourceId[]) => {
+    const met = sources.filter(({ source }) => side.includes(source));
+    const shown = met.filter((source) => source.shown);
+    return { shown: shown.length, cameUp: met.length, examined: side.length };
+  };
+  return { before: among(before), after: among(after) };
+}
+
+const strict = { onExcessProperty: "error" } as const;
+const decode = Schema.decodeUnknownSync(SessionsComparison, strict);
+
+const belongsTo = (id: string, source: SourceId) => id.startsWith(`${source}.R`);
+
+function checkSources({ title, sources }: Difference, { before, after }: Sides) {
+  const judged = new Set<SourceId>();
+  for (const { source, evidence } of sources) {
+    if (!before.includes(source) && !after.includes(source))
+      throw new Error(`Unknown Source: ${source}`);
+    if (judged.has(source)) throw new Error(`"${title}" judges ${source} more than once.`);
+    if (!evidence.every((id) => belongsTo(id, source)))
+      throw new Error(`"${title}" must cite its own Records for ${source}.`);
+    judged.add(source);
+  }
+}
+
+// An absence looks like an Improvement, and so does a small sample. These keep the analyst from
+// naming one that its own judgments don't bear out.
+function checkEffect(difference: Difference, sides: Sides) {
+  const { effect, title, wasItTheChange } = difference;
+  if (effect === "unclear") return;
+  const { before, after } = countsOf(difference, sides);
+  if (before.cameUp === 0 || after.cameUp === 0)
+    throw new Error(`"${title}" must come up both before and after the Change.`);
+  if (before.shown * after.cameUp === after.shown * before.cameUp)
+    throw new Error(`"${title}" is as common after the Change as before.`);
+  if (!wasItTheChange.evidence.some((id) => sides.after.some((source) => belongsTo(id, source))))
+    throw new Error(`"${title}" must cite a Record that shows the Change in use.`);
+}
+
+export function comparisonRequest<T extends Schema.JsonObject>(records: T, sides: Sides) {
+  function validate(value: unknown) {
+    const comparison = decode(value);
+    for (const difference of [comparison.finding, ...comparison.others]) {
+      const { sources, whatHappened, wasItTheChange } = difference;
+      const cited = [...sources, wasItTheChange].map(({ evidence }) => ({
+        statement: difference.title,
+        evidence,
+      }));
+      checkSources(difference, sides);
+      checkCitations([...whatHappened, ...cited], records);
+      checkEffect(difference, sides);
+    }
+    return comparison;
+  }
+
+  const { schema } = Schema.toJsonSchemaDocument(SessionsComparison, strict);
+  return { records, request: { kind: "compare-sessions", schema, validate } } as const;
+}

@@ -7,8 +7,10 @@ export type AnalysisInput<Analysis = AnalysisResult> = {
   /** What the Records are grouped into. Runs, unless they came another way. */
   readonly unit?: { readonly one: string; readonly every: string };
   readonly records: Schema.JsonObject;
+  /** What else the analyst reads, by file name. Data like the Records, but never Evidence. */
+  readonly context?: Readonly<Record<string, Schema.Json>>;
   readonly request: {
-    readonly kind: "discover-findings" | "assess-change" | "explain-findings";
+    readonly kind: "discover-findings" | "assess-change" | "explain-findings" | "compare-sessions";
     readonly schema: object;
     readonly validate: (value: unknown) => Analysis;
   };
