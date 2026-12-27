@@ -150,35 +150,47 @@ test("a server that is stopping starts no Investigation", async () => {
 });
 
 // Ctrl+C reaches the analyst as well as Friction, which can hear of the analyst's end first.
-test("an analyst that ends just before Friction stops leaves an interrupted Investigation", async () => {
-  const workspace = await database.createWorkspace();
-  await workspace.importSession(session(request, answer));
-  using dir = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
-  const ending = join(dir.path, "ending");
-  writeFileSync(
-    join(dir.path, "codex"),
-    `#!/bin/sh\n[ "$1" = --version ] && echo codex-cli 0.180.0 && exit\n: > "${ending}"\nkill -9 $$\n`,
-    { mode: 0o700 },
-  );
-  vi.stubEnv("PATH", dir.path);
-  const { context, stop } = hostInvestigations();
-  const investigating = investigate(
-    {
-      investigate: developer.authorize("investigations.start", workspace.id),
-      read: developer.authorize("sources.read", workspace.id),
-    },
-    { sources: undefined, question: undefined, analyst: "codex", agentHome: undefined, hidden: [] },
-  );
+test.each([
+  ["is killed", "kill -9 $$"],
+  ["exits by itself", "exit 130"],
+])(
+  "an analyst that %s just before Friction stops leaves an interrupted Investigation",
+  async (_, end) => {
+    const workspace = await database.createWorkspace();
+    await workspace.importSession(session(request, answer));
+    using dir = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+    const ending = join(dir.path, "ending");
+    writeFileSync(
+      join(dir.path, "codex"),
+      `#!/bin/sh\n[ "$1" = --version ] && echo codex-cli 0.180.0 && exit\n: > "${ending}"\n${end}\n`,
+      { mode: 0o700 },
+    );
+    vi.stubEnv("PATH", dir.path);
+    const { context, stop } = hostInvestigations();
+    const investigating = investigate(
+      {
+        investigate: developer.authorize("investigations.start", workspace.id),
+        read: developer.authorize("sources.read", workspace.id),
+      },
+      {
+        sources: undefined,
+        question: undefined,
+        analyst: "codex",
+        agentHome: undefined,
+        hidden: [],
+      },
+    );
 
-  const ended = database.run(Effect.exit(Effect.provide(investigating, context)));
-  await vi.waitFor(() => expect(existsSync(ending)).toBe(true), { interval: 5, timeout: 5000 });
-  await pause(100);
-  await database.run(stop);
-  await ended;
+    const ended = database.run(Effect.exit(Effect.provide(investigating, context)));
+    await vi.waitFor(() => expect(existsSync(ending)).toBe(true), { interval: 5, timeout: 5000 });
+    await pause(100);
+    await database.run(stop);
+    await ended;
 
-  expect(
-    await database.run(
-      listInvestigations(developer.authorize("investigations.list", workspace.id)),
-    ),
-  ).toMatchObject([{ progress: "interrupted" }]);
-});
+    expect(
+      await database.run(
+        listInvestigations(developer.authorize("investigations.list", workspace.id)),
+      ),
+    ).toMatchObject([{ progress: "interrupted" }]);
+  },
+);

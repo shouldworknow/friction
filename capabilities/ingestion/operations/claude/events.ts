@@ -114,12 +114,10 @@ function parseResult(block: Block, at: Moment): SessionEvent {
 
 // Claude Code keeps two parts of an MCP result: its content and whether it's an error.
 function resultContent({ content = [], is_error: isError }: Block) {
-  const failed = isError === true;
   return feedbackContent({
-    failed,
     result: {
       content: typeof content === "string" ? [{ type: "text", text: content }] : content,
-      ...(failed && { isError }),
+      ...(isError === true && { isError }),
     },
   });
 }

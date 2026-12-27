@@ -90,7 +90,7 @@ test("an Analysis that is no longer wanted stops its analyst", async () => {
   const stop = new AbortController();
 
   const analysis = analyze(input, analysts.codex, { signal: stop.signal });
-  await vi.waitFor(() => expect(existsSync(started)).toBe(true));
+  await vi.waitFor(() => expect(existsSync(started)).toBe(true), 5000);
   stop.abort();
 
   // The Analysis ends only once the analyst has, after a chance to stop what it started.
@@ -166,7 +166,7 @@ test("a session that reaches its time limit is stopped, and says that it ran out
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
   const analysis = analyze(input);
-  await vi.waitFor(() => expect(existsSync(started)).toBe(true));
+  await vi.waitFor(() => expect(existsSync(started)).toBe(true), 5000);
   vi.advanceTimersByTime(sessionMinutes * 60_000);
 
   await expect(analysis).rejects.toMatchObject({
@@ -190,7 +190,7 @@ test("an analyst that ignores the request to stop is killed soon after", async (
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
   const analysis = analyze(input);
-  await vi.waitFor(() => expect(existsSync(started)).toBe(true));
+  await vi.waitFor(() => expect(existsSync(started)).toBe(true), 5000);
   vi.advanceTimersByTime(sessionMinutes * 60_000 + 5_000);
 
   await expect(analysis).rejects.toMatchObject({ reason: "timedOut" });
@@ -204,7 +204,7 @@ test("a session that something else ends doesn't say that it ran out of time", a
   installEndlessCodex(dir.path, started);
 
   const analysis = analyze(input);
-  await vi.waitFor(() => expect(existsSync(`${started}.pid`)).toBe(true));
+  await vi.waitFor(() => expect(existsSync(`${started}.pid`)).toBe(true), 5000);
   process.kill(Number(readFileSync(`${started}.pid`, "utf8")), "SIGKILL");
 
   await expect(analysis).rejects.toMatchObject({

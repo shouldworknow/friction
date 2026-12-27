@@ -106,11 +106,11 @@ function responseSize(result?: Fields, error?: Fields) {
 
 /**
  * What came back from an MCP call: the server's result, an error in reaching it, or both. Either
- * can show that the call failed, even if the agent didn't mark it as `failed`.
+ * can show that the call failed, whether or not the agent marked it as `failed`.
  */
-type McpResponse = { failed: boolean; result?: Fields | undefined; error?: Fields | undefined };
+type McpResponse = { failed?: boolean; result?: Fields | undefined; error?: Fields | undefined };
 
-export function feedbackContent({ failed, result, error }: McpResponse) {
+export function feedbackContent({ failed = false, result, error }: McpResponse) {
   const hasFailed = failed || result?.["isError"] === true || !!error;
   return {
     status: hasFailed ? ("failed" as const) : ("completed" as const),

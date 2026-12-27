@@ -76,7 +76,7 @@ function discovered(ended: Ended) {
   return result ? [result.finding, ...result.others] : findings;
 }
 
-/** Saves how it ended. Nothing remains of an Investigation that sent nothing to an analyst. */
+/** Saves how it ended. Nothing remains of one whose analyst was missing or too old to start. */
 function save(
   workspaceId: AuthorizedWorkspaceId,
   id: InvestigationId,
@@ -89,8 +89,9 @@ function save(
 }
 
 /**
- * Runs a prepared Investigation to its end. It is saved however it ends, unless nothing could be
- * sent. When only saving fails, it answers all the same, as an interrupted Investigation.
+ * Runs a prepared Investigation to its end. It is saved however it ends, unless its analyst was
+ * missing or too old to start. When only saving fails, it answers all the same, as an interrupted
+ * Investigation.
  */
 export const run = Effect.fn(function* (
   { workspaceId, about, ask }: Prepared,

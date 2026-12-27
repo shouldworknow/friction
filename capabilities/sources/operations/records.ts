@@ -38,10 +38,13 @@ export const readRecords = Effect.fn(function* (
   );
 });
 
-/** A developer's search of a Workspace, as an overview without context. */
+/**
+ * A developer's search of a Workspace, as an overview without context. It takes no ranges, because
+ * one that ends before it starts would look like a search without matches.
+ */
 export const findRecords = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.read">,
-  criteria: Criteria,
+  criteria: Omit<Criteria, "turns" | "positions">,
   offset: number,
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.read");
