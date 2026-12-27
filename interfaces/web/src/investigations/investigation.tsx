@@ -17,7 +17,7 @@ import {
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
-import type { Investigation as Details } from "../../contract.ts";
+import type { Agent, Investigation as Details } from "../../contract.ts";
 import { investigationQuery } from "../data.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
@@ -55,7 +55,7 @@ export function Investigation({ workspace, id }: InvestigationProps) {
       <Shell.Main>
         <Stack gap={8}>
           <InFull name={questionOf(data)} />
-          <TellsEnd progress={data.progress} findings={data.findings.length} />
+          <TellsEnd {...data} />
           {isError && <Unanswered progress={data.progress} />}
           <Stack as="section" gap={3}>
             <Result workspace={workspace} investigation={data} />
@@ -75,19 +75,21 @@ const Unanswered = ({ progress }: Pick<Details, "progress">) =>
     </Notice>
   );
 
+function howItEnded(analyst: Agent, progress: Details["progress"], findings: number) {
+  if (progress === "underWay") return "";
+  if (progress !== "finished") return stopped(analyst)[progress].title;
+  return `The analysis finished with ${findings === 0 ? "no findings" : count(findings, "finding")}`;
+}
+
 /** Says how the analysis ended to someone who waited here for it. */
-function TellsEnd({ progress, findings }: { progress: Details["progress"]; findings: number }) {
+function TellsEnd({ analyst, progress, findings }: Details) {
   const announce = useAnnounce();
+  const end = howItEnded(analyst, progress, findings.length);
   const before = useRef(progress);
   useEffect(() => {
-    if (before.current === "underWay" && progress !== "underWay")
-      announce(
-        findings > 0
-          ? `The analysis finished with ${count(findings, "finding")}`
-          : "The analysis ended without findings",
-      );
+    if (before.current === "underWay" && progress !== "underWay") announce(end);
     before.current = progress;
-  }, [announce, progress, findings]);
+  }, [announce, progress, end]);
   return null;
 }
 
@@ -176,7 +178,7 @@ function WithoutFindings({ workspace, investigation }: PartProps) {
         </Text>
       </>
     );
-  const { title, tone, advice, next } = stopped(agent)[progress];
+  const { title, tone, advice, next } = stopped(analyst)[progress];
   return (
     <>
       <Headed name="No findings">
@@ -237,18 +239,25 @@ function Course({ underWay }: Pick<Details, "underWay">) {
   );
 }
 
-const stopped = (agent: string) =>
+// Friction keeps why an analyst failed to itself, because it can quote Records.
+const howToCheck = {
+  codex: "Check that Codex works in your terminal and is signed in, then try again.",
+  claude:
+    "Check that Claude Code works in your terminal and is signed in, then try again. On Linux its sandbox also needs bubblewrap and socat.",
+};
+
+const stopped = (analyst: Agent) =>
   ({
     timedOut: {
       tone: "warning",
-      title: `${agent} ran out of time`,
+      title: `${agents[analyst]} ran out of time`,
       advice: `It has ${sessionMinutes} minutes to look for findings and ${sessionMinutes} to check them. A narrower question can help too.`,
       next: "Choose fewer sources",
     },
     failed: {
       tone: "error",
-      title: `${agent} couldn’t finish`,
-      advice: `Check that ${agent} works in your terminal, then try again.`,
+      title: `${agents[analyst]} couldn’t finish`,
+      advice: howToCheck[analyst],
       next: "Try again",
     },
     interrupted: {

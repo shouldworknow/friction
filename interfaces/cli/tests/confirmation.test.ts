@@ -45,6 +45,7 @@ async function openServer(replies: object[]) {
     void json(request).then((body) => {
       requests.push(body);
       const reply = remaining.shift();
+      if (reply && "failure" in reply) response.statusCode = 400;
       if (reply) response.end(JSON.stringify(reply));
       else response.destroy();
     });
@@ -167,6 +168,15 @@ test("a cited Record says once why each kind of text was masked", async () => {
     "  Redaction (credential)  Credential in context",
     "  Redaction (omission)  Incomplete inspection",
   ]);
+});
+
+test.for([
+  { failure: "AnotherUnderWay", says: "Wait for it, or stop it in the browser." },
+  { failure: "InvestigationCancelled", says: "was stopped in the browser. Nothing it found was" },
+])("analyze explains $failure", async ({ failure, says }) => {
+  const { error } = await run(["analyze", "--codex"], [{ failure: { _tag: failure } }]);
+
+  expect(error()).toContain(says);
 });
 
 test("a citation past the last Record says how many Records there are", async () => {

@@ -18,6 +18,11 @@ export const Route = createFileRoute("/workspaces/$workspace/investigations_/new
   },
   head: () => ({ meta: [{ title: "New investigation | Friction" }] }),
   component: () => (
-    <NewInvestigation workspace={Route.useParams().workspace} from={Route.useLoaderData().from} />
+    <NewInvestigation
+      // Another starting point is another form, or it would keep what was written before.
+      key={Route.useSearch().from ?? ""}
+      workspace={Route.useParams().workspace}
+      from={Route.useLoaderData().from}
+    />
   ),
 });

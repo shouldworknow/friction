@@ -1,4 +1,5 @@
-import type { Access, Developer } from "@friction/access";
+import type { Access, Developer, DeveloperAuthorization } from "@friction/access";
+import type { TooMuchToAnalyze } from "@friction/analysis/core";
 import type { PermissionRefused } from "@friction/access/core";
 import { agentHome, customHome, homeVariable } from "@friction/agent-home";
 import { logUnexpected } from "@friction/diagnostics";
@@ -27,6 +28,7 @@ import {
   HomeUnresolved,
   isExplained,
   QuestionUnusable,
+  TooManyRecords,
   reviewEnded,
   SessionDiffers,
   unexpected,
@@ -203,6 +205,17 @@ const requested = Effect.fn(function* ({ question, sources, analyst }: Asked) {
   };
 });
 
+/** Names the largest Source, which only the server can tell. */
+const tooManyRecords = Effect.fn(function* (
+  { characters, limit, sources, largest: [first] }: TooMuchToAnalyze,
+  permission: DeveloperAuthorization<"sources.list">,
+) {
+  const present = yield* sourceSummaries(permission);
+  const title = present.find(({ id }) => id === first?.id)?.title ?? null;
+  const largest = { title, characters: first?.characters ?? 0 };
+  return yield* Effect.fail(new TooManyRecords({ characters, limit, sources, largest }));
+});
+
 function analysisData({ answer }: Runners, hidden: readonly string[]) {
   return {
     startInvestigation: (workspace: string, asked: Asked) =>
@@ -220,6 +233,8 @@ function analysisData({ answer }: Runners, hidden: readonly string[]) {
             Effect.catchTags({
               AnalystUnavailable: () => Effect.fail(new AnalystMissing({ analyst })),
               AnalystOutdated: () => Effect.fail(new AnalystTooOld({ analyst })),
+              TooMuchToAnalyze: (refusal) =>
+                tooManyRecords(refusal, developer.authorize("sources.list", workspaceId)),
             }),
           );
           return { id };

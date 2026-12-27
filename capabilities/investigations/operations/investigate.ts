@@ -51,9 +51,15 @@ function outcomeOf(ended: Ended): Outcome {
 const mayBeSignalled = Schema.is(Schema.Union([AnalystStopped, AnalystFailed]));
 const signalsDiffer = "250 millis";
 
-/** Saves how it ended. Nothing remains of an Investigation whose analyst couldn't start. */
-function save(workspaceId: AuthorizedWorkspaceId, id: InvestigationId, ended: Ended) {
-  if (Option.exists(failure(ended), neverStarted)) return removeInvestigation(workspaceId, id);
+/** Saves how it ended. Nothing remains of an Investigation that sent nothing to an analyst. */
+function save(
+  workspaceId: AuthorizedWorkspaceId,
+  id: InvestigationId,
+  ended: Ended,
+  wasSent: boolean,
+) {
+  if (!wasSent && Option.exists(failure(ended), neverStarted))
+    return removeInvestigation(workspaceId, id);
   const findings = Exit.isSuccess(ended) ? ended.value : [];
   return endInvestigation(workspaceId, id, outcomeOf(ended), findings);
 }
@@ -90,7 +96,9 @@ const run = Effect.fn(function* (
   const startedAt = new Date();
   const isSaved = yield* Ref.make(true);
   const findings = yield* whileUnderWay(workspaceId, id, ({ isFrictionStopping, noteSession }) => {
+    let wasSent = false;
     const onSession = () => {
+      wasSent = true;
       noteSession();
       onStart?.();
     };
@@ -103,7 +111,7 @@ const run = Effect.fn(function* (
           Effect.suspend(() =>
             Exit.isFailure(ended) && isFrictionStopping()
               ? Effect.void
-              : inWorkspace(workspaceId, save(workspaceId, id, ended)),
+              : inWorkspace(workspaceId, save(workspaceId, id, ended, wasSent)),
           ),
         ).pipe(
           logUnexpected("investigations.save", () => false),

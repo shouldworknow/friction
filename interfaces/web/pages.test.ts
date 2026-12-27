@@ -195,6 +195,9 @@ test("a person asks a question about the sources they choose", async () => {
   await page.getByRole("option", { name: "Codex" }).click();
   await page.getByText("Sends 1,000 masked records to OpenAI under your account.").waitFor();
   await page.getByRole("textbox", { name: "What do you want to know?" }).fill("Do they look?");
+  await page
+    .getByText("Sends your question and 1,000 masked records to OpenAI under your account.")
+    .waitFor();
   await page.getByRole("button", { name: "Investigate" }).click();
   await page.getByText("Choose fewer.").waitFor();
   await page.getByRole("textbox", { name: "What do you want to know?" }).fill(" ");
@@ -240,6 +243,64 @@ test("an investigation that ran out of time can be changed and asked again", asy
   expect(await page.getByRole("combobox", { name: "Analyze with" }).innerText()).toBe("Codex");
 }, 30_000);
 
+test("a person can stop an analysis on this machine while it's offline", async () => {
+  let current = investigation({ progress: "underWay", findings: [] });
+  await using opened = await open(
+    {
+      investigation: async () => current,
+      stopInvestigation: async () => {
+        current = investigation({ progress: "cancelled", findings: [] });
+      },
+    },
+    { path: `${investigations}/looked` },
+  );
+  const { page } = opened;
+
+  // What a browser tells a page as the network goes, which leaves this machine in reach.
+  await page.evaluate(() => globalThis.dispatchEvent(new Event("offline")));
+  await page.getByRole("button", { name: "Stop" }).click();
+
+  await page.getByText("This analysis was stopped").first().waitFor();
+  expect(await page.getByText("Stopping…").count()).toBe(0);
+}, 30_000);
+
+test("an investigation that started leaves a person who left the form where they are", async () => {
+  const started = Promise.withResolvers<{ id: string }>();
+  const loaded = vi.fn<WebData["investigations"]>(async () => []);
+  await using opened = await open(
+    { startInvestigation: () => started.promise, investigations: loaded },
+    { path: `${investigations}/new` },
+  );
+  const { page } = opened;
+
+  await page.getByRole("button", { name: "Investigate" }).click();
+  await page.getByRole("link", { name: "Investigations" }).first().click();
+  await page.waitForURL((url) => url.pathname === investigations);
+  await page.getByText("No investigations yet").waitFor();
+  const loadedBefore = loaded.mock.calls.length;
+  started.resolve({ id: "looked" });
+
+  await expect.poll(() => loaded.mock.calls.length).toBeGreaterThan(loadedBefore);
+  await page.waitForTimeout(300);
+  expect(new URL(page.url()).pathname).toBe(investigations);
+}, 30_000);
+
+test("a new investigation doesn't keep what an earlier one asked", async () => {
+  await using opened = await open(
+    { investigation: async () => investigation({ progress: "failed", findings: [] }) },
+    { path: `${investigations}/new?from=looked` },
+  );
+  const { page } = opened;
+  const question = page.getByRole("textbox", { name: "What do you want to know?" });
+  expect(await question.inputValue()).toBe("Do agents look first?");
+
+  await page.keyboard.press("ControlOrMeta+k");
+  await page.getByRole("option", { name: "New investigation" }).click();
+  await page.waitForURL((url) => url.search === "");
+
+  await expect.poll(() => question.inputValue()).toBe("");
+}, 30_000);
+
 test("a person follows an analysis and stops it", async () => {
   const underWay = investigation({
     progress: "underWay",
@@ -271,9 +332,10 @@ test("a person follows an analysis and stops it", async () => {
   await page.getByRole("button", { name: "Stop" }).click();
   await page.getByText("Not now.").waitFor();
   await page.getByRole("button", { name: "Stop" }).click();
-  await page.getByText("This analysis was stopped").waitFor();
+  await page.getByText("This analysis was stopped").first().waitFor();
 
   expect(await page.getByRole("button", { name: "Stop" }).count()).toBe(0);
+  expect(await page.locator(":focus").innerText()).toBe("Do agents look first?");
 }, 30_000);
 
 test("a person deletes an investigation, after a failure to", async () => {

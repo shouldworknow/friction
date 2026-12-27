@@ -8,6 +8,8 @@ export { answered, installClaude } from "./testing/fake-claude.ts";
 
 type Reply = {
   neverVerifies?: boolean;
+  // Whether it is gone once it has drafted, as while an update replaces it.
+  goneOnceDrafted?: boolean;
   // What the stand-in says it is. Friction refuses a Codex CLI that could ignore hidden paths.
   version?: string;
   result?: string;
@@ -64,6 +66,7 @@ fs.writeFileSync(
   verifying && reply.verified ? reply.verified : reply.result,
 );
 console.log(reply.events);
+if (reply.goneOnceDrafted) fs.unlinkSync(__filename);
 if (reply.diagnostic) process.stderr.write(reply.diagnostic);
 if (reply.diagnosticBytes) process.stderr.write('x'.repeat(reply.diagnosticBytes));
 process.exitCode = reply.exitCode;

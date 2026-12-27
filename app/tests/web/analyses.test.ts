@@ -128,6 +128,44 @@ test("an analyst that fails after it started leaves an Investigation that says s
   );
 });
 
+test("an Investigation stays when its analyst is gone before it checks what it found", async () => {
+  using dir = mkdtempDisposableSync(`${tmpdir()}/friction-codex-`);
+  installCodex(dir.path, { goneOnceDrafted: true });
+  const { workspace, start } = await openWorkspace();
+
+  const id = idOf(await start());
+
+  await vi.waitFor(async () =>
+    expect(await server.data.investigation(workspace.name, id)).toMatchObject({
+      progress: "failed",
+    }),
+  );
+});
+
+test("too many Records are refused, with the largest Source to leave out", async () => {
+  const { workspace, asked } = await openWorkspace();
+  const long = Array.from({ length: 30 }, () => ({
+    ...request,
+    text: "Look again. ".repeat(3500),
+  }));
+  const imported = await workspace.importSession({
+    ...session({ ...request, text: "Read everything" }, ...long),
+    externalId: randomUUID(),
+  });
+
+  const refused = await server.data.startInvestigation(workspace.name, {
+    ...asked,
+    sources: [...asked.sources, imported.source.id],
+  });
+
+  expect(refused).toEqual({
+    problem: matching(
+      /^These sources hold 1\.\d million .* Choose fewer\. The largest, “Read everything”, holds 1,\d{3},\d{3}\.$/,
+    ),
+  });
+  expect(await server.data.investigations(workspace.name)).toEqual([]);
+});
+
 test("an analyst that can't start leaves nothing, and says what to do", async () => {
   using dir = mkdtempDisposableSync(`${tmpdir()}/friction-codex-`);
   const { workspace, asked, start } = await openWorkspace();

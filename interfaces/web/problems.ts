@@ -4,7 +4,6 @@ import {
   analystProducts,
   NothingToAnalyze,
   oldestCodex,
-  TooMuchToAnalyze,
 } from "@friction/analysis/core";
 import {
   AnotherUnderWay,
@@ -43,6 +42,14 @@ export class AnalystTooOld extends Schema.TaggedError<AnalystTooOld>()("AnalystT
   analyst: AnalystName,
 }) {}
 
+/** One analysis can't take in all that the chosen Sources hold. */
+export class TooManyRecords extends Schema.TaggedError<TooManyRecords>()("TooManyRecords", {
+  characters: Schema.Int,
+  limit: Schema.Int,
+  sources: Schema.Int,
+  largest: Schema.Struct({ title: Schema.NullOr(Schema.String), characters: Schema.Int }),
+}) {}
+
 export class QuestionUnusable extends Schema.TaggedError<QuestionUnusable>()(
   "QuestionUnusable",
   {},
@@ -69,7 +76,7 @@ const Explained = Schema.Union([
   SessionUnlisted,
   SourcesUnavailable,
   StalePreview,
-  TooMuchToAnalyze,
+  TooManyRecords,
   UncheckedDisclosure,
   UnreadableInvestigation,
   UnreadableRecord,
@@ -116,10 +123,10 @@ export const explain = Match.typeTags<Explained, string>()({
   SourcesUnavailable: () =>
     "Some of these sources are gone. Reload the page to choose from those that are left.",
   StalePreview: () => "The workspace, its access or the source changed since this review began.",
-  TooMuchToAnalyze: ({ characters, limit, sources }) =>
+  TooManyRecords: ({ characters, limit, sources, largest }) =>
     sources === 1
       ? `This source holds ${millions(characters)} million characters of records, and one analysis can examine ${millions(limit)} million.`
-      : `These sources hold ${millions(characters)} million characters of records, and one analysis can examine ${millions(limit)} million. Choose fewer.`,
+      : `These sources hold ${millions(characters)} million characters of records, and one analysis can examine ${millions(limit)} million. Choose fewer. The largest${largest.title === null ? "" : `, “${largest.title}”,`} holds ${figure.format(largest.characters)}.`,
   UncheckedDisclosure: () =>
     "Friction couldn’t check the saved records for credentials. Try again.",
   UnreadableInvestigation: () =>

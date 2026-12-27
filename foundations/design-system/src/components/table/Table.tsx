@@ -1,6 +1,14 @@
 import { Checkbox as BaseCheckbox } from "@base-ui/react/checkbox";
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, Minus, Search } from "lucide-react";
-import { createContext, type ReactNode, use, useId, useLayoutEffect, useState } from "react";
+import {
+  type KeyboardEvent,
+  createContext,
+  type ReactNode,
+  use,
+  useId,
+  useLayoutEffect,
+  useState,
+} from "react";
 
 import { choice, table, tableCell } from "../../../styled-system/recipes";
 import { useApple } from "../client.ts";
@@ -164,6 +172,7 @@ function useOverflows(element: HTMLElement | null) {
  *   checkbox for every row is partly checked while only some are.
  * - In `Table.Choices`, the search is named by its words and focus on it
  *   thickens the frame's edge. The column names stay in view as rows scroll.
+ *   Enter there never submits the form around it.
  * - While the rows load, assistive technologies hear what's loading.
  * - Tab reaches each control in the rows. Beside it, while focus is on one,
  *   Up and Down, or j and k, move to the same cell in the next row or the
@@ -209,9 +218,14 @@ function Root({ caption, captionHidden = false, flush = false, children }: Table
  * nothing matches, say so in a `Message`. Its rows hold no link or control
  * beside their checkbox, which the press along the row would cover.
  */
+// Enter would submit the form around the choices, from its search or any of its boxes.
+const keepFromSubmitting = (event: KeyboardEvent) => {
+  if (event.key === "Enter") event.preventDefault();
+};
+
 function Choices({ search, query, onQueryChange, children }: TableChoicesProps) {
   return (
-    <div className={styles.choices}>
+    <div className={styles.choices} onKeyDownCapture={keepFromSubmitting}>
       <label className={styles.search}>
         <Icon icon={Search} size={16} />
         <input
@@ -220,10 +234,6 @@ function Choices({ search, query, onQueryChange, children }: TableChoicesProps) 
           placeholder={search}
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
-          onKeyDown={(event) => {
-            // Enter ends a search here. It would otherwise submit the form around it.
-            if (event.key === "Enter") event.preventDefault();
-          }}
           className={styles.searchInput}
         />
       </label>

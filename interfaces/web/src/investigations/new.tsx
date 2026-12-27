@@ -14,7 +14,7 @@ import {
 } from "@friction/design-system";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useId, useState } from "react";
 import type { Agent, Asked, SourceSummary } from "../../contract.ts";
 import { investigationsQuery, sourcesQuery, startInvestigation } from "../data.ts";
 import { Page } from "../page.tsx";
@@ -99,7 +99,7 @@ function Form({ workspace, sources, from }: FormProps) {
         <Stack gap={8}>
           <TextField
             label="What do you want to know?"
-            description="Leave it empty to look for whatever helps agents most or gets in their way."
+            description="Leave it empty to look for whatever helps agents most or gets in their way. Friction doesn’t mask it, so leave out credentials."
             multiline
             value={question}
             onValueChange={setQuestion}
@@ -120,7 +120,13 @@ function Form({ workspace, sources, from }: FormProps) {
               {problem}
             </Notice>
           )}
-          <Sending chosen={chosen} analyst={analyst} onAnalyst={setAnalyst} starting={starting} />
+          <Sending
+            hasQuestion={asQuestion(question) !== null}
+            chosen={chosen}
+            analyst={analyst}
+            onAnalyst={setAnalyst}
+            starting={starting}
+          />
         </Stack>
       </form>
     </Column>
@@ -128,6 +134,7 @@ function Form({ workspace, sources, from }: FormProps) {
 }
 
 interface SendingProps {
+  hasQuestion: boolean;
   chosen: SourceSummary[];
   analyst: Agent;
   onAnalyst: (analyst: Agent) => void;
@@ -135,9 +142,11 @@ interface SendingProps {
 }
 
 /** Says what goes to whom, right where a person sends it. */
-function Sending({ chosen, analyst, onAnalyst, starting }: SendingProps) {
+function Sending({ hasQuestion, chosen, analyst, onAnalyst, starting }: SendingProps) {
   const records = chosen.reduce((sum, source) => sum + source.records, 0);
   const isReady = chosen.length > 0;
+  const what = `${hasQuestion ? "your question and " : ""}${count(records, "masked record")}`;
+  const consequences = useId();
   return (
     <Inline justify="between" align="end" gap={5}>
       <Inline align="end" gap={5}>
@@ -147,15 +156,21 @@ function Sending({ chosen, analyst, onAnalyst, starting }: SendingProps) {
           value={analyst}
           onValueChange={(value) => onAnalyst(value ?? analyst)}
         />
-        <Text variant="caption" as="p">
+        <Text id={consequences} variant="caption" as="p">
           {isReady
-            ? `Sends ${count(records, "masked record")} to ${providers[analyst]} under your account.`
+            ? `Sends ${what} to ${providers[analyst]} under your account.`
             : "Choose at least one source."}
           <br />
           This can take up to {2 * sessionMinutes} minutes.
         </Text>
       </Inline>
-      <Button type="submit" emphasis="primary" pending={starting} disabled={!isReady}>
+      <Button
+        type="submit"
+        emphasis="primary"
+        pending={starting}
+        disabled={!isReady}
+        aria-describedby={consequences}
+      >
         Investigate
       </Button>
     </Inline>
@@ -175,11 +190,17 @@ function useStart(workspace: string) {
     onSuccess: async (started) => {
       if ("problem" in started) return;
       await queryClient.invalidateQueries({ queryKey: investigationsQuery(workspace).queryKey });
-      history.push(paths.investigation(workspace, started.id));
     },
   });
+  const start = (asked: Asked) =>
+    mutate(asked, {
+      // Only while the form is still open, so nobody who went elsewhere is taken away from there.
+      onSuccess: (started) => {
+        if ("id" in started) history.push(paths.investigation(workspace, started.id));
+      },
+    });
   return {
-    start: mutate,
+    start,
     // The page stays for a moment after it started, when another press would start one more.
     starting: isPending || hasStarted(data),
     problem: isError
