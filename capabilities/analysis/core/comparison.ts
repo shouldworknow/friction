@@ -115,7 +115,8 @@ function checkChanged(title: string, before: Counts, after: Counts) {
 }
 
 // An absence looks like an Improvement, and so does a small sample. These keep the analyst from
-// naming an effect that its own judgments don't bear out.
+// naming an effect that its own counts rule out. Which way it went stays the analyst's call: more of
+// what a Finding describes can be better.
 function checkEffect(difference: Difference, sides: Sides) {
   const { effect, title, wasItTheChange } = difference;
   if (effect === "unclear") return;
