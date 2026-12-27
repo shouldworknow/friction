@@ -33,18 +33,34 @@ async function uncompressedRollouts(home: string) {
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
-const decodeDirectory = Schema.decodeUnknownOption(
+const decodeHeader = Schema.decodeUnknownOption(
   Schema.fromJsonString(
     Schema.Struct({
       type: Schema.Literal("session_meta"),
-      payload: Schema.Struct({ cwd: Schema.String }),
+      payload: Schema.Record(Schema.String, Schema.Unknown),
     }),
   ),
 );
 
+// Each field is checked where it's read, because a session without a usable ID still started in
+// a directory, and one without a directory can still be imported.
+function headerFields(header: string) {
+  return Option.getOrUndefined(decodeHeader(header))?.payload ?? {};
+}
+
+/** The session that the header on the first line names. */
+export function codexSessionId(jsonl: string) {
+  const [header = ""] = jsonl.split("\n", 1);
+  const { id } = headerFields(header);
+  return isUUID(id) ? id.toLowerCase() : undefined;
+}
+
 const startDirectory = {
   lines: 1,
-  read: (header: string) => Option.getOrUndefined(decodeDirectory(header))?.payload.cwd,
+  read: (header: string) => {
+    const { cwd } = headerFields(header);
+    return typeof cwd === "string" ? cwd : undefined;
+  },
 };
 
 export function codexSessionsIn(home: string, directory: string) {
@@ -58,15 +74,6 @@ export function codexSessions(home: string) {
 
 export const codexDirectory = (jsonl: string) => directoryIn(jsonl, startDirectory);
 
-const decodeHeader = Schema.decodeUnknownOption(
-  Schema.fromJsonString(
-    Schema.Struct({
-      type: Schema.Literal("session_meta"),
-      payload: Schema.Struct({ id: Schema.String }),
-    }),
-  ),
-);
-
 async function readTranscript(path: string) {
   if (path.toLowerCase().endsWith(".jsonl.zst"))
     throw new SessionRefused({
@@ -78,8 +85,7 @@ async function readTranscript(path: string) {
 async function readSession(sessionId: string, codexHome: string) {
   const path = await findTranscript("Codex", sessionId, (id) => listRollouts(codexHome, id));
   const transcript = await readTranscript(path);
-  const header = decodeHeader(transcript.split("\n", 1)[0]);
-  if (Option.isNone(header) || header.value.payload.id.toLowerCase() !== sessionId.toLowerCase())
+  if (codexSessionId(transcript) !== sessionId.toLowerCase())
     throw new SessionRefused({
       message: "Codex transcript metadata does not match the selected session.",
     });
