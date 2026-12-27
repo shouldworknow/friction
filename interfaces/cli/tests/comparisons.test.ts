@@ -28,18 +28,25 @@ const difference = {
   wasItTheChange: { explanation: "Probably.", evidence: [`${after}.R3`] },
 };
 
-async function show(finding: object) {
+async function show(finding: object | null, progress = "finished") {
   const comparison = {
     change,
     finding: null,
     baselineRemoved: 0,
-    result: { finding, others: [] },
+    result: finding && { finding, others: [] },
   };
   const sources = [
     { id: before, records: 4, afterChange: false },
     { id: after, records: 5, afterChange: true },
   ];
-  const investigation = { ...about, sources, findings: [], comparison, checkingSince: null };
+  const investigation = {
+    ...about,
+    progress,
+    sources,
+    findings: [],
+    comparison,
+    checkingSince: null,
+  };
   const { output } = await run(
     ["investigations", "show", id],
     [{ workspace, investigation, removed: [before] }],
@@ -119,4 +126,16 @@ test("show says what would settle a comparison that can't tell", async () => {
   expect(shown).toContain(
     "   What would settle it (suggestion)\n   Plan a cycle right after another one.",
   );
+});
+
+test.for([
+  { progress: "timedOut", says: "The analyst ran out of time. Compare with fewer later Sources." },
+  { progress: "cancelled", says: "The analyst was stopped before it finished." },
+  { progress: "interrupted", says: "Friction didn't save how this Comparison ended." },
+])("show gives advice that fits a comparison when it is $progress", async ({ progress, says }) => {
+  const shown = await show(null, progress);
+
+  expect(shown).toContain("  Change: The error names the next free day.\n");
+  expect(shown).toContain(says);
+  expect(shown).not.toMatch(/question|Findings/);
 });

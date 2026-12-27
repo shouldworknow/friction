@@ -26,6 +26,13 @@ const withoutFindings = {
   interrupted: "Friction didn't save how this Investigation ended, so it has no Findings.",
 } as const satisfies Record<Investigation["progress"], string>;
 
+const withoutResult = {
+  ...withoutFindings,
+  timedOut: "The analyst ran out of time. Compare with fewer later Sources.",
+  cancelled: "The analyst was stopped before it finished.",
+  interrupted: "Friction didn't save how this Comparison ended.",
+} as const satisfies Record<Investigation["progress"], string>;
+
 /** An Investigation's Findings, with how to open what they cite. */
 export function displayFindings(
   settings: CliSettings,
@@ -40,7 +47,8 @@ export function displayFindings(
     text`${counted(sources.length, "Source")}`,
     text`${counted(records, "Record")}`,
   ]);
-  if (found.length === 0) return sections([heading, text`${withoutFindings[progress]}`]);
+  const without = investigation.comparison ? withoutResult : withoutFindings;
+  if (found.length === 0) return sections([heading, text`${without[progress]}`]);
   return sections([
     heading,
     ...found,
