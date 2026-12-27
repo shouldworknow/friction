@@ -3,10 +3,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import type { Review } from "../../contract.ts";
-import { cancelReview, confirmReview, keepReview, reviewQuery, reviewSession } from "../data.ts";
 import { useTellNext } from "../news.tsx";
 import { paths } from "../paths.ts";
 import { count } from "../sources/words.ts";
+import { cancelReview, confirmReview, keepReview, reviewQuery, reviewSession } from "./data.ts";
 
 const unreachable = () => ({ problem: "Friction couldn’t save it." });
 

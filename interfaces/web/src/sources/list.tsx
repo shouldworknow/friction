@@ -4,9 +4,9 @@ import { useRouter } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import type { ReactNode } from "react";
 import type { SourceSummary } from "../../contract.ts";
-import { sourcesQuery } from "../data.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
+import { sourcesQuery } from "./data.ts";
 import { agents, figure, sourceName } from "./words.ts";
 
 /** The Sources of a Workspace, latest first, with a dialog over them when one is open. */

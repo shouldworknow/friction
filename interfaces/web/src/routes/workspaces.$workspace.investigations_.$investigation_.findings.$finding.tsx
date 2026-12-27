@@ -1,5 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { investigationQuery } from "../data.ts";
+import { investigationQuery } from "../investigations/data.ts";
 import { openedEvidence, openingFrom } from "../investigations/evidence.ts";
 import { Finding } from "../investigations/finding.tsx";
 import { loadEvidence } from "../investigations/load-evidence.ts";

@@ -1,12 +1,12 @@
 import { Badge, Inline, Status, Text, Time, Timeline } from "@friction/design-system";
 import { memo, type ReactNode, useMemo } from "react";
-import type { Agent, Moment } from "../../contract.ts";
+import type { Moment, SourceType } from "../../contract.ts";
 import { agents, isFailed, since } from "./words.ts";
 
 interface HistoryProps {
   /** Names the list for screen readers. */
   label: string;
-  agent: Agent;
+  agent: SourceType;
   moments: readonly Moment[];
   onlyFailed?: boolean;
   /** The open Record. */
