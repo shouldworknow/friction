@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { sessionMinutes } from "../core/analysts.ts";
+import type { SessionEnding } from "../core/errors.ts";
 
 const execute = promisify(execFile);
 
@@ -14,11 +15,11 @@ type Analyst = { command: string; name: string; product: string };
  * `missing` means the coding agent isn't installed. `outdated` means it is too old to keep away
  * from other files. `timedOut` means it reached the time a session gets. `stopped` means something
  * else ended it first: the Analysis was no longer wanted, or the process was killed from outside,
- * as the system does when memory runs out.
+ * as the system does when memory runs out. Any other reason says how it ended by itself.
  */
 export class SessionFailure extends Error {
-  readonly reason: "missing" | "outdated" | "timedOut" | "stopped" | "failed";
-  constructor(message: string, reason: SessionFailure["reason"] = "failed") {
+  readonly reason: "missing" | "outdated" | "timedOut" | "stopped" | SessionEnding;
+  constructor(message: string, reason: SessionFailure["reason"]) {
     super(message);
     this.reason = reason;
   }
@@ -72,12 +73,12 @@ function processFailure({ name, product }: Analyst, error: unknown) {
   if (code === "ENOENT")
     return new SessionFailure(`Install ${product} to generate an analysis.`, "missing");
   if (code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") {
-    return new SessionFailure(`${name} analysis exceeded the output limit.`);
+    return new SessionFailure(`${name} analysis exceeded the output limit.`, "outputLimit");
   }
 
   // A process that a signal ended has no exit code, even if it had already refused the prompt.
   const ended = typeof code === "number" || typeof code === "string";
-  if (ended) return new SessionFailure(`${name} analysis failed (exit ${code})`);
+  if (ended) return new SessionFailure(`${name} analysis failed (exit ${code})`, { exit: code });
   const signal = error instanceof Error && "signal" in error ? String(error.signal) : "a signal";
   return new SessionFailure(`${name} analysis failed (ended by ${signal})`, "stopped");
 }

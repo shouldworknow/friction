@@ -16,5 +16,6 @@ export {
   AnalystTimedOut,
   AnalystUnavailable,
   NothingToAnalyze,
+  type SessionEnding,
   TooMuchToAnalyze,
 } from "./errors.ts";

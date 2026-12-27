@@ -58,21 +58,22 @@ export const planSessionsAnalysis = Effect.fn(function* (permission: Permission,
   return extent(yield* sessionsToAnalyze(permission, sources));
 });
 
-const sessionFailures = {
-  missing: () => new AnalystUnavailable(),
-  outdated: () => new AnalystOutdated(),
-  timedOut: () => new AnalystTimedOut(),
-  stopped: () => new AnalystStopped(),
-  failed: (message: string) => new AnalystFailed({ message }),
-};
-
-type Refusal = AnalysisRejected | ReturnType<(typeof sessionFailures)[SessionFailure["reason"]]>;
+function analystError(analyst: AnalystName, reason: SessionFailure["reason"]) {
+  if (reason === "missing") return new AnalystUnavailable({ analyst });
+  if (reason === "outdated") return new AnalystOutdated({ analyst });
+  if (reason === "timedOut") return new AnalystTimedOut({ analyst });
+  if (reason === "stopped") return new AnalystStopped({ analyst });
+  return new AnalystFailed({ analyst, ending: reason });
+}
 
 // Anything else is a fault in Friction, and its cause can quote the Records.
-function refused(error: Error): Effect.Effect<never, Refusal> {
-  if (error instanceof InvalidAnalysis) return Effect.fail(new AnalysisRejected());
+function refused(
+  analyst: AnalystName,
+  error: Error,
+): Effect.Effect<never, AnalysisRejected | ReturnType<typeof analystError>> {
+  if (error instanceof InvalidAnalysis) return Effect.fail(new AnalysisRejected({ analyst }));
   if (!(error instanceof SessionFailure)) return Effect.die(error);
-  return Effect.fail(sessionFailures[error.reason](error.message));
+  return Effect.fail(analystError(analyst, error.reason));
 }
 
 type Request = {
@@ -100,7 +101,7 @@ const ask = <Analysis>(
     catch: (error) => (error instanceof Error ? error : new Error("The analyst failed.")),
   }).pipe(
     Effect.map(({ analysis }) => analysis),
-    Effect.catch(refused),
+    Effect.catch((error) => refused(analyst, error)),
   );
 
 /**

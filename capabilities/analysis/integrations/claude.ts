@@ -10,10 +10,11 @@ import {
   type Files,
   type SessionControl,
 } from "./analyst-process.ts";
+import { analystProducts } from "../core/analysts.ts";
 import { isolatedSession, sandboxedShell } from "../core/claude-code.ts";
 import { unreadable } from "./unreadable.ts";
 
-const claude = { command: "claude", name: "Claude Code", product: "Claude Code" };
+const claude = { command: "claude", name: "Claude Code", product: analystProducts.claude };
 const model = "claude-sonnet-5-6";
 
 function invokeClaude(cwd: string, prompt: string, schema: object, control: SessionControl) {
@@ -53,7 +54,7 @@ function readOutput(stdout: string) {
     return { events, candidate };
   } catch {
     // Parsing errors can include model output or private diagnostic text.
-    throw new SessionFailure("Claude Code analysis failed (invalid output)");
+    throw new SessionFailure("Claude Code analysis failed (invalid output)", "invalidOutput");
   }
 }
 

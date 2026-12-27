@@ -1,7 +1,8 @@
 import { PreviewUnavailable, SessionRefused, SessionUnlisted } from "@friction/ingestion/core";
 import {
-  AnalystName,
   analystProducts,
+  AnalystOutdated,
+  AnalystUnavailable,
   NothingToAnalyze,
   oldestCodex,
 } from "@friction/analysis/core";
@@ -34,16 +35,6 @@ export class HomeUnresolved extends Schema.TaggedError<HomeUnresolved>()("HomeUn
   variable: Schema.String,
 }) {}
 
-/** The analyst's coding agent isn't installed where Friction runs. */
-export class AnalystMissing extends Schema.TaggedError<AnalystMissing>()("AnalystMissing", {
-  analyst: AnalystName,
-}) {}
-
-/** The analyst's coding agent can't be kept away from other files. */
-export class AnalystTooOld extends Schema.TaggedError<AnalystTooOld>()("AnalystTooOld", {
-  analyst: AnalystName,
-}) {}
-
 /** One analysis can't take in all that the chosen Sources hold. */
 export class TooManyRecords extends Schema.TaggedError<TooManyRecords>()("TooManyRecords", {
   characters: Schema.Int,
@@ -69,8 +60,8 @@ export class ChangeUnusable extends Schema.TaggedError<ChangeUnusable>()("Change
 export class SessionDiffers extends Schema.TaggedError<SessionDiffers>()("SessionDiffers", {}) {}
 
 const Explained = Schema.Union([
-  AnalystMissing,
-  AnalystTooOld,
+  AnalystOutdated,
+  AnalystUnavailable,
   AnotherUnderWay,
   BaselineRemoved,
   ChangeUnusable,
@@ -111,10 +102,10 @@ const figure = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 1 });
 const millions = (characters: number) => figure.format(Math.ceil(characters / 100_000) / 10);
 
 export const explain = Match.typeTags<Explained, string>()({
-  AnalystMissing: ({ analyst }) =>
-    `${analystProducts[analyst]} isn’t installed where Friction runs. Install it and sign in, or choose the other one.`,
-  AnalystTooOld: ({ analyst }) =>
+  AnalystOutdated: ({ analyst }) =>
     `Friction can’t keep this version of ${analystProducts[analyst]} away from your other files. Update it to ${oldestCodex} or newer, or choose the other one.`,
+  AnalystUnavailable: ({ analyst }) =>
+    `${analystProducts[analyst]} isn’t installed where Friction runs. Install it and sign in, or choose the other one.`,
   AnotherUnderWay: () =>
     "Another investigation is under way in this workspace. Wait for it, or stop it first.",
   BaselineRemoved: () =>
