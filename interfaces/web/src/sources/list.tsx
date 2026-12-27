@@ -44,7 +44,7 @@ function ImportButton({ workspace }: { workspace: string }) {
 
 function SourceTable({ workspace, sources }: { workspace: string; sources: SourceSummary[] }) {
   return (
-    <Table.Root caption="Sources" captionHidden>
+    <Table.Root caption="Sources" captionHidden flush>
       <Table.Head>
         <Table.Row>
           <Table.Header>Source</Table.Header>

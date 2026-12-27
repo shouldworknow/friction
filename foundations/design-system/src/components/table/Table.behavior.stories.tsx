@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, fn } from "storybook/test";
 
 import { RotateCcw } from "lucide-react";
 
@@ -18,7 +18,14 @@ import {
   systemColor,
   whenForced,
 } from "../testing.ts";
-import { FindingInEachRun, Loading, NoRows, RowLinks } from "./Table.stories.tsx";
+import {
+  ChoosingFromMany,
+  FindingInEachRun,
+  Loading,
+  NoRows,
+  OnAPage,
+  RowLinks,
+} from "./Table.stories.tsx";
 import { Table } from "./Table.tsx";
 
 const meta = {
@@ -548,5 +555,173 @@ export const MessageReadsAsARow: StoryObj = {
 
     await expect(rowOf(message).querySelector("svg")).toBeNull();
     await expect(textLeft(message)).toBe(textLeft(columnHeader(canvas, "Run")));
+  },
+};
+
+export const FlushWordsLineUpWithTheTextAbove: StoryObj = {
+  render: OnAPage.render,
+  play: async ({ canvas }) => {
+    const heading = canvas.getByRole("heading", { name: "Sources cited" });
+
+    await expect(textLeft(columnHeader(canvas, "Source"))).toBe(textLeft(heading));
+  },
+};
+
+export const NamesLineUpAfterTheirLabels: StoryObj = {
+  render: OnAPage.render,
+  play: async ({ canvas }) => {
+    const lefts = canvas.getAllByRole("link").map((name) => {
+      const words = document.createRange();
+      words.selectNodeContents(present(name.lastChild));
+      return words.getBoundingClientRect().left;
+    });
+
+    await expect(new Set(lefts).size).toBe(1);
+  },
+};
+
+const choice = (canvas: Canvas, title: string) =>
+  canvas.getByRole("checkbox", { name: `Choose ${title}` });
+
+export const PressAnywhereAlongARowChooses: StoryObj = {
+  render: ChoosingFromMany.render,
+  play: async ({ canvas, userEvent }) => {
+    const title = "Plan the next cycle for the web team";
+    const { right, top } = rowOf(choice(canvas, title)).getBoundingClientRect();
+
+    await userEvent.click(present(document.elementFromPoint(right - 30, top + 10)));
+
+    await expect(choice(canvas, title)).not.toBeChecked();
+  },
+};
+
+export const ColumnNamesStayInViewAsChoicesScroll: StoryObj = {
+  render: ChoosingFromMany.render,
+  play: async ({ canvas }) => {
+    const name = columnHeader(canvas, "Source");
+    const before = name.getBoundingClientRect().top;
+
+    choice(canvas, "Draft release notes for 2.4").scrollIntoView();
+
+    await expect(name.getBoundingClientRect().top).toBe(before);
+    const { left, top } = name.getBoundingClientRect();
+    await expect(document.elementFromPoint(left + 4, top + 10)).toBe(name);
+  },
+};
+
+export const SearchingKeepsWhatIsChosen: StoryObj = {
+  render: ChoosingFromMany.render,
+  play: async ({ canvas, userEvent }) => {
+    const search = canvas.getByRole("searchbox", { name: "Search sources" });
+
+    await userEvent.type(search, "release");
+    await expect(canvas.getAllByRole("rowheader")).toHaveLength(1);
+    await userEvent.clear(search);
+
+    await expect(canvas.getAllByRole("checkbox", { name: /^Choose /, checked: true })).toHaveLength(
+      9,
+    );
+  },
+};
+
+export const EnterInTheSearchLeavesTheFormAlone: StoryObj<{ onSubmit: () => void }> = {
+  args: { onSubmit: fn((event?: Event) => event?.preventDefault()) },
+  render: ({ onSubmit }) => (
+    <form onSubmit={onSubmit}>
+      {ChoosingFromMany.render()}
+      <button type="submit">Start</button>
+    </form>
+  ),
+  play: async ({ args, canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("searchbox"), "release{Enter}");
+
+    await expect(args.onSubmit).not.toHaveBeenCalled();
+  },
+};
+
+export const FocusScrollsClearOfTheColumnNames: StoryObj = {
+  render: ChoosingFromMany.render,
+  play: async ({ canvas, userEvent }) => {
+    const boxes = canvas.getAllByRole("checkbox", { name: /^Choose (?!all)/ });
+    present(boxes.at(-1)).focus();
+
+    for (const box of boxes.slice(0, -1).toReversed()) {
+      await userEvent.keyboard("{ArrowUp}");
+      await expect(box).toHaveFocus();
+      await expect(box.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+        columnHeader(canvas, "Source").getBoundingClientRect().bottom,
+      );
+    }
+  },
+};
+
+export const ColumnNamesStayBeneathWhatCoversTheTable: StoryObj = {
+  render: () => (
+    <div>
+      <div data-testid="notice" style={{ position: "sticky", top: 0, zIndex: 2, height: 90 }} />
+      <div style={{ marginBlockStart: -90 }}>{ChoosingFromMany.render()}</div>
+    </div>
+  ),
+  play: async ({ canvas }) => {
+    const { left, top } = columnHeader(canvas, "Source").getBoundingClientRect();
+
+    await expect(document.elementFromPoint(left + 4, top + 10)).toBe(canvas.getByTestId("notice"));
+  },
+};
+
+export const LongRowLabelsKeepTheirDistance: StoryObj = {
+  render: () => (
+    <Table.Root caption="Sources">
+      <Table.Body>
+        <Table.Row>
+          <Table.RowHeader label="S1000">
+            <span>Plan the next cycle</span>
+          </Table.RowHeader>
+        </Table.Row>
+      </Table.Body>
+    </Table.Root>
+  ),
+  play: async ({ canvas }) => {
+    const label = canvas.getByText("S1000");
+    const words = document.createRange();
+    words.selectNodeContents(label);
+
+    const name = canvas.getByText("Plan the next cycle").getBoundingClientRect();
+    await expect(name.left - words.getBoundingClientRect().right).toBeGreaterThanOrEqual(4);
+  },
+};
+
+export const SearchWithoutAMatchSaysSo: StoryObj = {
+  render: ChoosingFromMany.render,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(canvas.getByRole("searchbox"), "onboarding");
+
+    await expect(canvas.getByText("No source matches “onboarding”")).toBeVisible();
+    await expect(canvas.queryAllByRole("checkbox", { name: /^Choose / })).toHaveLength(1);
+  },
+};
+
+/** In a frame this narrow, the table also scrolls sideways, and so takes focus itself. */
+export const FrameShowsThatItsTableHasFocus: StoryObj = {
+  render: () => <div style={{ width: 150 }}>{ChoosingFromMany.render()}</div>,
+  play: async ({ canvas, userEvent }) => {
+    const table = await canvas.findByRole("region", { name: "Sources to look in" });
+    const frame = present(table.parentElement);
+    const edge = () => {
+      const { borderColor, outlineStyle } = getComputedStyle(frame);
+      return [borderColor, outlineStyle, getComputedStyle(frame, "::after").boxShadow];
+    };
+    const atRest = edge();
+    await userEvent.tab();
+    await settled();
+    const whileSearching = edge();
+
+    await userEvent.tab();
+
+    await settled();
+    await expect(table).toHaveFocus();
+    await expect(whileSearching).not.toEqual(atRest);
+    await expect(edge()).toEqual(whileSearching);
+    await expect(getComputedStyle(table).backgroundImage).toBe("none");
   },
 };

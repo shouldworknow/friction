@@ -8,6 +8,7 @@ import { button } from "./components/button/recipe.ts";
 import { commandPalette } from "./components/command/recipe.ts";
 import { dialog } from "./components/dialog/recipe.ts";
 import { disclosure } from "./components/disclosure/recipe.ts";
+import { entries } from "./components/entries/recipe.ts";
 import { empty } from "./components/empty/recipe.ts";
 import { figure } from "./components/figures/recipe.ts";
 import { loading, skeleton } from "./components/loading/recipe.ts";
@@ -25,7 +26,7 @@ import { progress } from "./components/progress/recipe.ts";
 import { properties } from "./components/properties/recipe.ts";
 import { scrollArea } from "./components/scroll/recipe.ts";
 import { popover } from "./components/popover/recipe.ts";
-import { inline, reading, stack } from "./components/layout/recipe.ts";
+import { column, inline, reading, stack } from "./components/layout/recipe.ts";
 import { table, tableCell } from "./components/table/recipe.ts";
 import { tabs } from "./components/tabs/recipe.ts";
 import { icon } from "./components/icon/recipe.ts";
@@ -118,6 +119,7 @@ export const friction = definePreset({
     recipes: {
       badge,
       button,
+      column,
       heading,
       icon,
       inline,
@@ -136,6 +138,7 @@ export const friction = definePreset({
       dialog,
       disclosure,
       empty,
+      entries,
       field,
       figure,
       filterBar,

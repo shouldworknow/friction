@@ -39,7 +39,7 @@ export const shown: { [card: string]: Shown } = {
   FilterBar: { without: ["Filtering", "Adding"] },
   FormSection: { without: ["Narrow"] },
   Icons: { without: ["InAThemedRegion"], bleed: true },
-  Interpretation: { names: { WhyItMatters: "An interpretation", Playground: "A hypothesis" } },
+  Interpretation: { names: { Tentative: "A hypothesis" } },
   Layout: { column: wide },
   Link: { without: ["WithoutARouter", "LeftToTheBrowser", "ThroughoutTheSystem"] },
   Loading: { column: wide },

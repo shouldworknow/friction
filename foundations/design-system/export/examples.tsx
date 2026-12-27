@@ -20,6 +20,7 @@ import {
   Disclosure,
   Duration,
   Empty,
+  Entries,
   ErrorState,
   FilterBar,
   FormSection,
@@ -194,6 +195,16 @@ export const examples: { [card: string]: ReactNode } = {
     />
   ),
   Switch: <Switch label="Record screenshots" defaultChecked />,
+  Entries: (
+    <Entries.Root label="Findings">
+      <Entries.Item
+        title="The tracker rejects overlapping dates without naming the overlap"
+        level={3}
+        href="#finding"
+        description="Three agents asked for a cycle that began on the last day of the one before."
+      />
+    </Entries.Root>
+  ),
   FormSection: (
     <FormSection title="Runs" description="How every investigation of this system runs.">
       <NumberField label="Timeout" defaultValue={30} suffix="seconds" />
@@ -494,9 +505,11 @@ export const examples: { [card: string]: ReactNode } = {
     </ScrollArea>
   ),
   Interpretation: (
-    <Interpretation title="Why it matters" level={3}>
-      Nothing in the reply gave the agents a reason to check.
-    </Interpretation>
+    <Interpretation.Root>
+      <Interpretation.Part title="Why it matters" level={3}>
+        Nothing in the reply gave the agents a reason to check.
+      </Interpretation.Part>
+    </Interpretation.Root>
   ),
   Record: (
     <Record label="Response" origin={{ label: "R2 S15", name: "Run 2, step 15" }} format="json">

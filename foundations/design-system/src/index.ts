@@ -64,6 +64,11 @@ export {
   type FilterBarRootProps,
 } from "./components/filter/FilterBar.tsx";
 export {
+  Entries,
+  type EntriesItemProps,
+  type EntriesRootProps,
+} from "./components/entries/Entries.tsx";
+export {
   Link,
   LinkProvider,
   type LinkProps,
@@ -115,6 +120,8 @@ export {
 } from "./components/breadcrumbs/Breadcrumbs.tsx";
 export { Button, type ButtonProps, type TriggerProps } from "./components/button/Button.tsx";
 export {
+  Column,
+  type ColumnProps,
   type Gap,
   Inline,
   type InlineProps,
@@ -145,6 +152,7 @@ export { ScrollArea, type ScrollAreaProps } from "./components/scroll/ScrollArea
 export {
   Table,
   type TableCellProps,
+  type TableChoicesProps,
   type TableDataProps,
   type TableHeaderProps,
   type TableLoadingProps,
@@ -173,7 +181,8 @@ export { Heading, type HeadingProps, Text, type TextProps } from "./components/t
 export { Notice, type NoticeProps, type NoticeTone } from "./components/notice/Notice.tsx";
 export {
   Interpretation,
-  type InterpretationProps,
+  type InterpretationPartProps,
+  type InterpretationRootProps,
 } from "./patterns/interpretation/Interpretation.tsx";
 export { Actor, type ActorProps } from "./patterns/actor/Actor.tsx";
 export type { ActorKind } from "./patterns/actor/kinds.ts";

@@ -23,6 +23,11 @@ const currentPage = (canvas: Canvas) =>
 
 const isShortened = (element: Element) => element.scrollWidth > element.clientWidth;
 
+async function expectOnlyLongStepShortened(canvas: Canvas) {
+  const steps = canvas.getAllByRole("link");
+  await expect(steps.map(isShortened)).toEqual([false, true]);
+}
+
 export const EachStepAboveIsALink: Story = {
   play: async ({ canvas }) => {
     await expect(canvas.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
@@ -70,22 +75,41 @@ export const FocusedStepStandsOut: Story = {
   },
 };
 
-export const CurrentPageShortensFirst: Story = {
+export const LongStepsShortenBeforeTheCurrentPage: Story = {
+  args: LongTrail.args,
+  decorators: LongTrail.decorators,
+  play: async ({ canvas }) => {
+    await expectOnlyLongStepShortened(canvas);
+    await expect(isShortened(currentPage(canvas))).toBe(false);
+  },
+};
+
+export const CurrentPageShortensOnceLongStepsHave: Story = {
+  args: LongTrail.args,
   decorators: Narrow.decorators,
   play: async ({ canvas }) => {
+    await expectOnlyLongStepShortened(canvas);
     await expect(isShortened(currentPage(canvas))).toBe(true);
-    await expect(canvas.getAllByRole("link").filter(isShortened)).toEqual([]);
     await expect(isShortened(trail(canvas))).toBe(false);
   },
 };
 
-export const StepsShortenOnceTheCurrentPageHas: Story = {
-  args: LongTrail.args,
-  decorators: LongTrail.decorators,
+export const ShortStepsShortenOnceTheCurrentPageIsAtItsLeast: Story = {
+  args: {
+    trail: [
+      { label: "Sources", href: "#sources" },
+      { label: "Import a session", href: "#import" },
+    ],
+  },
+  decorators: [
+    (Story) => (
+      <div style={{ width: 240 }}>
+        <Story />
+      </div>
+    ),
+  ],
   play: async ({ canvas, canvasElement }) => {
-    const [longStep] = canvas.getAllByRole("link");
-
-    await expect(longStep).toSatisfy(isShortened);
+    await expect(canvas.getAllByRole("link").some(isShortened)).toBe(true);
     await expect(`${currentPage(canvas).clientWidth}px`).toBe(
       resolvedLength("sizes.shortened", canvasElement),
     );

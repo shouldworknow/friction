@@ -1,6 +1,6 @@
 import { createElement } from "react";
 
-import { inline, reading, stack } from "../../../styled-system/recipes";
+import { column, inline, reading, stack } from "../../../styled-system/recipes";
 import type { Semantics } from "../contract.ts";
 import type { Gap } from "./recipe.ts";
 
@@ -22,8 +22,8 @@ export interface StackProps extends Semantics {
 }
 
 /**
- * Arranges components into a view: `Stack` vertically, `Inline` side by side
- * and `Reading` as prose. Features write styles only for arrangements these
+ * Arranges components into a view: `Stack` vertically, `Inline` side by side,
+ * `Column` centered and `Reading` as prose. Features write styles only for arrangements these
  * can't express.
  *
  * ## When to use
@@ -32,6 +32,8 @@ export interface StackProps extends Semantics {
  *   action after content at its natural width with `align="start"`.
  * - **`Inline`** for things side by side, such as context and its action,
  *   separated with `justify="between"`. They wrap when they don't fit.
+ * - **`Column`** for a page that holds one form, so its fields stay together
+ *   on a wide screen.
  * - **`Reading`** for prose, such as a finding's explanation, at a
  *   comfortable measure.
  *
@@ -92,6 +94,18 @@ export function Inline({
     ...props,
     className: inline({ gap: `${gap}` as const, align, justify }),
   });
+}
+
+export interface ColumnProps extends Semantics {
+  as?: "div" | "section";
+}
+
+/**
+ * Centers what fills a page on its own, such as a form that starts an
+ * investigation, at a width that keeps its fields together.
+ */
+export function Column({ as = "div", ...props }: ColumnProps) {
+  return createElement(as, { ...props, className: column() });
 }
 
 export interface ReadingProps extends Semantics {

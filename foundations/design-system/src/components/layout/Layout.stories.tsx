@@ -2,14 +2,15 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect } from "storybook/test";
 
 import { Button } from "../button/Button.tsx";
+import { TextField } from "../field/TextField.tsx";
 import { Text } from "../text/Text.tsx";
 import { computedStyle, resolvedLength } from "../testing.ts";
-import { Inline, Reading, Stack } from "./Layout.tsx";
+import { Column, Inline, Reading, Stack } from "./Layout.tsx";
 
 const meta = {
   title: "Components/Layout and text/Layout",
   component: Stack,
-  subcomponents: { Inline, Reading },
+  subcomponents: { Inline, Column, Reading },
 } satisfies Meta<typeof Stack>;
 
 export default meta;
@@ -107,4 +108,19 @@ export const Prose: Story = {
       "font-size": resolvedLength("fontSizes.16", canvasElement),
     });
   },
+};
+
+/** A page's one form, centered on a wide screen. */
+export const OneForm: Story = {
+  name: "One form",
+  render: () => (
+    <Column>
+      <Stack gap={5}>
+        <TextField label="What do you want to know?" multiline />
+        <Inline justify="end">
+          <Button emphasis="primary">Investigate</Button>
+        </Inline>
+      </Stack>
+    </Column>
+  ),
 };

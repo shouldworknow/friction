@@ -1,5 +1,5 @@
 import { currentItem } from "../../theme/current.ts";
-import { focusEdge, focusLink, focusTint, focusUnderline } from "../../theme/focus.ts";
+import { focusEdge, focusField, focusLink, focusTint, focusUnderline } from "../../theme/focus.ts";
 import { defineStrictRecipe, defineStrictSlotRecipe } from "../../theme/strict.ts";
 
 export const table = defineStrictSlotRecipe({
@@ -7,6 +7,10 @@ export const table = defineStrictSlotRecipe({
   description: "Values to compare across rows.",
   slots: [
     "root",
+    "choices",
+    "search",
+    "searchInput",
+    "rowLabel",
     "table",
     "caption",
     "captionHidden",
@@ -20,6 +24,62 @@ export const table = defineStrictSlotRecipe({
   ],
   base: {
     root: { overflowX: "auto", _focusVisible: focusEdge },
+    choices: {
+      position: "relative",
+      display: "flex",
+      flexDirection: "column",
+      overflow: "hidden",
+      // Its column names stay above its rows, not above what covers the page.
+      isolation: "isolate",
+      borderWidth: "thin",
+      borderStyle: "solid",
+      borderColor: "border.control",
+      borderRadius: "md",
+      background: "surface.panel",
+      "&:has([type=search]:focus-visible, > [role=region]:focus-visible)": {
+        ...focusField,
+        // The column names would cover the edge that the frame itself draws inside.
+        _after: {
+          content: '""',
+          position: "absolute",
+          inset: "0",
+          zIndex: "pinned",
+          borderRadius: "sm",
+          boxShadow: "focusField",
+          pointerEvents: "none",
+        },
+      },
+    },
+    search: {
+      display: "flex",
+      alignItems: "center",
+      gap: "2",
+      minHeight: "10",
+      paddingInline: "3",
+      color: "text.muted",
+      borderBlockEndWidth: "thin",
+      borderBlockEndStyle: "solid",
+      borderBlockEndColor: "border.default",
+    },
+    searchInput: {
+      flex: "1",
+      minWidth: "0",
+      alignSelf: "stretch",
+      padding: "0",
+      textStyle: "interface.14",
+      color: "text.default",
+      background: "transparent",
+      borderStyle: "none",
+      // The frame shows focus.
+      outlineStyle: "none",
+      _placeholder: { color: "text.muted" },
+    },
+    rowLabel: {
+      display: "inline-block",
+      minWidth: "rowLabel",
+      paddingInlineEnd: "2",
+      color: "text.muted",
+    },
     table: { width: "full", borderCollapse: "collapse", textStyle: "interface.13" },
     caption: {
       captionSide: "top",
@@ -104,7 +164,42 @@ export const table = defineStrictSlotRecipe({
       "tr:nth-of-type(3n + 3) > td > &": { width: "3/4" },
     },
   },
+  variants: {
+    flush: { true: { root: { marginInline: "-3" } } },
+    chosenFrom: {
+      true: {
+        // Focus scrolls clear of the column names.
+        root: {
+          height: "tableChoices",
+          overflowY: "auto",
+          scrollPaddingBlockStart: "10",
+          // The frame shows focus instead, because the column names would cover this edge.
+          _focusVisible: { backgroundImage: "none", _highContrast: { outlineStyle: "none" } },
+        },
+        table: {
+          // A press anywhere along a row chooses it.
+          "& tbody tr": { position: "relative" },
+          "& tbody label": { _after: { content: '""', position: "absolute", inset: "0" } },
+        },
+        // Its boxes say what's chosen. Filling most rows would only make them harder to read.
+        row: {
+          "&:has([data-row-selected])": {
+            backgroundColor: "transparent",
+            _highContrast: { outlineStyle: "none" },
+          },
+          "&:hover:not(thead > *)": { backgroundColor: "surface.hover" },
+        },
+      },
+    },
+  },
 });
+
+const header = { textStyle: "interface.12", color: "text.muted", whiteSpace: "nowrap" } as const;
+const headerLine = {
+  borderBlockEndWidth: "thin",
+  borderBlockEndStyle: "solid",
+  borderBlockEndColor: "border.default",
+} as const;
 
 export const tableCell = defineStrictRecipe({
   className: "table-cell",
@@ -112,19 +207,29 @@ export const tableCell = defineStrictRecipe({
   base: { paddingBlock: "2", paddingInline: "3", textAlign: "start" },
   variants: {
     kind: {
-      header: {
-        textStyle: "interface.12",
-        color: "text.muted",
-        borderBlockEndWidth: "thin",
-        borderBlockEndStyle: "solid",
-        borderBlockEndColor: "border.default",
-        whiteSpace: "nowrap",
+      header: { ...header, ...headerLine },
+      // Stays in view as rows scroll. A collapsed border would scroll away with them.
+      pinnedHeader: {
+        ...header,
+        position: "sticky",
+        insetBlockStart: "0",
+        zIndex: "pinned",
+        background: "surface.panel",
+        _after: {
+          content: '""',
+          position: "absolute",
+          insetInline: "0",
+          insetBlockEnd: "0",
+          ...headerLine,
+        },
       },
       rowHeader: { fontWeight: "regular" },
       data: {},
     },
     select: {
-      true: { width: "0", padding: "0", position: "relative", zIndex: "above" },
+      box: { width: "0", padding: "0" },
+      // Above the link stretched over its row.
+      boxAboveLink: { width: "0", padding: "0", position: "relative", zIndex: "above" },
     },
     align: { start: {}, end: { textAlign: "end" } },
     numeric: { true: { fontVariantNumeric: "tabular-nums" } },
