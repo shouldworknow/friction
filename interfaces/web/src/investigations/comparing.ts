@@ -60,6 +60,7 @@ export function chosenAgain(
 const nameOfTab = {
   improvements: "Improvements",
   regressions: "Regressions",
+  unchanged: "No change",
   unclear: "Can’t tell",
   sources: "Sources",
 };
@@ -75,25 +76,27 @@ export interface DifferencesTab {
 const tabFor = {
   improvement: "improvements",
   regression: "regressions",
+  unchanged: "unchanged",
   unclear: "unclear",
 } as const;
 
-/** What a change did, by whether it's for better or worse. Nobody looks for either if neither is known. */
+/**
+ * What a change did, by whether it's for better or worse. Where it did neither to the Finding, that
+ * comes first, and nobody looks for the others unless there are any.
+ */
 export function differencesTabs({ differences }: Comparison): DifferencesTab[] {
-  const having = (effect: Difference["effect"]) =>
-    differences.filter((difference) => difference.effect === effect);
   const tab = (effect: Difference["effect"]) => ({
     value: tabFor[effect],
     label: nameOfTab[tabFor[effect]],
-    differences: having(effect),
+    differences: differences.filter((difference) => difference.effect === effect),
   });
-  const unclear = tab("unclear");
-  const known = [
+  const neither = [tab("unchanged"), tab("unclear")].filter((one) => one.differences.length > 0);
+  const changed = [
     { ...tab("improvement"), change: "better" as const },
     { ...tab("regression"), change: "worse" as const },
   ];
-  if (unclear.differences.length === 0) return known;
-  return unclear.differences.length === differences.length ? [unclear] : [unclear, ...known];
+  const nothingElse = neither.length > 0 && changed.every((one) => one.differences.length === 0);
+  return nothingElse ? neither : [...neither, ...changed];
 }
 
 /** The tab that an address names, or else the one that answers for the Finding. */

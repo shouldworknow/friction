@@ -110,6 +110,7 @@ export function investigations(workspaceId: AuthorizedWorkspaceId) {
       ),
       found(sql`effect = 'improvement'`).as("improvements"),
       found(sql`effect = 'regression'`).as("regressions"),
+      found(sql`effect = 'unchanged'`).as("unchanged"),
       found(sql`effect = 'unclear'`).as("unclear"),
     ]);
 }

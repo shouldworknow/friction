@@ -12,7 +12,7 @@ import {
 } from "@friction/design-system";
 import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
-import type { Investigation as Details } from "../../contract.ts";
+import type { Difference, Investigation as Details } from "../../contract.ts";
 import { paths } from "../paths.ts";
 import { agents, count } from "../sources/words.ts";
 import { roughly } from "./words.ts";
@@ -46,17 +46,30 @@ export const Unanswered = () => (
   </Notice>
 );
 
+/** What a comparison came to, in words, by what the change did to the Finding. */
+const resultFor = {
+  unchanged: () => "no change to the finding",
+  unclear: () => "no clear answer",
+  improvement: betterAndWorse,
+  regression: betterAndWorse,
+};
+
+function betterAndWorse(differences: readonly Difference[]) {
+  const having = (effect: Difference["effect"]) =>
+    differences.filter((difference) => difference.effect === effect).length;
+  return `${count(having("improvement"), "improvement")} and ${count(having("regression"), "regression")}`;
+}
+
 /** What a finished analysis came to, in words. */
 function result({ findings, comparison }: Details) {
   if (!comparison) return findings.length === 0 ? "no findings" : count(findings.length, "finding");
-  const having = (effect: string) =>
-    comparison.differences.filter((difference) => difference.effect === effect).length;
-  if (having("unclear") > 0) return "no clear answer";
-  const parts = [
-    count(having("improvement"), "improvement"),
-    count(having("regression"), "regression"),
-  ];
-  return parts.join(" and ");
+  return compared(comparison.differences);
+}
+
+/** The first difference answers for the Finding. */
+function compared(differences: readonly Difference[]) {
+  const [answer] = differences;
+  return answer ? resultFor[answer.effect](differences) : "no clear answer";
 }
 
 function howItEnded(investigation: Details) {

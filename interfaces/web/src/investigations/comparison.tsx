@@ -122,7 +122,8 @@ interface OneDifferenceProps extends Citations {
 
 /** What differs and in how many Sources, apart from what the analyst makes of it. */
 function OneDifference({ workspace, difference, ...where }: OneDifferenceProps) {
-  const { title, before, after, whatHappened, wasItTheChange, whatWouldSettleIt } = difference;
+  const { effect, title, before, after, whatHappened, wasItTheChange, whatWouldSettleIt } =
+    difference;
   const gone = whatIsGone(citingIn([difference]), where.investigation, "this comparison");
   return (
     <Stack gap={6}>
@@ -140,7 +141,10 @@ function OneDifference({ workspace, difference, ...where }: OneDifferenceProps) 
       </Stack>
       <Reading>
         <Interpretation.Root>
-          <Interpretation.Part title="Was it the change?" level={3}>
+          <Interpretation.Part
+            title={effect === "unchanged" ? "Why nothing changed" : "Was it the change?"}
+            level={3}
+          >
             <Explanation cited={wasItTheChange.cited} {...where}>
               {wasItTheChange.explanation}
             </Explanation>

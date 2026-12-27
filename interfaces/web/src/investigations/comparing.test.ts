@@ -121,6 +121,7 @@ const comparison = (...effects: Difference["effect"][]) => ({
 test.for([
   [["improvement"], ["improvements 1", "regressions 0"], "improvements"],
   [["regression", "improvement"], ["improvements 1", "regressions 1"], "regressions"],
+  [["unchanged"], ["unchanged 1"], "unchanged"],
   [["unclear"], ["unclear 1"], "unclear"],
   [["unclear", "regression"], ["unclear 1", "improvements 0", "regressions 1"], "unclear"],
 ] as const)("%j opens on what happened to the Finding", ([effects, tabs, opened]) => {

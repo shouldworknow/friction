@@ -27,13 +27,21 @@ export const loadSummaries = Effect.fn(function* (
   const all = investigations(workspaceId);
   const rows = yield* query(id === undefined ? all : all.where("id", "=", id));
   return rows.map(
-    ({ outcome, startedAt, change, improvements, regressions, unclear, ...row }) =>
+    ({ outcome, startedAt, change, improvements, regressions, unchanged, unclear, ...row }) =>
       ({
         ...row,
         progress: progressOf(outcome, isUnderWay(row.id)),
         startedAt: startedAt.toISOString(),
         comparison:
-          change === null ? null : { change, improvements, regressions, unclear: unclear > 0 },
+          change === null
+            ? null
+            : {
+                change,
+                improvements,
+                regressions,
+                unchanged: unchanged > 0,
+                unclear: unclear > 0,
+              },
       }) satisfies InvestigationSummary,
   );
 });

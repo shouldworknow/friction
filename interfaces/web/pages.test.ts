@@ -539,6 +539,28 @@ test("a comparison that can't tell says what would settle it, and leads there", 
   expect(await change.inputValue()).toBe("The error names the field.");
 }, 30_000);
 
+test("a comparison says why a change made no difference, with nothing left to settle", async () => {
+  const same = { shown: 3, cameUp: 3, examined: 3 };
+  const unchanged = improvement({
+    effect: "unchanged",
+    title: "Agents still guess a field",
+    before: same,
+    after: same,
+  });
+  await using opened = await open(
+    { investigation: async () => comparison([unchanged]) },
+    { path: compared },
+  );
+  const { page } = opened;
+
+  expect(await page.getByRole("tab").allInnerTexts()).toEqual([
+    expect.stringMatching(/^No change\s+1/),
+    "Sources",
+  ]);
+  await heading(page, "Why nothing changed").waitFor();
+  expect(await page.getByText("What would settle it").count()).toBe(0);
+}, 30_000);
+
 test("a comparison tells someone who waits how it ended", async () => {
   const underWay = comparison([], { progress: "underWay" });
   await using opened = await open(
@@ -590,7 +612,14 @@ const listed = (id: string, change: string, came: object) => ({
   id,
   sources: 6,
   findings: 0,
-  comparison: { change, improvements: 0, regressions: 0, unclear: false, ...came },
+  comparison: {
+    change,
+    improvements: 0,
+    regressions: 0,
+    unchanged: false,
+    unclear: false,
+    ...came,
+  },
 });
 
 test("the list tells comparisons from questions by what came of them", async () => {
@@ -599,6 +628,7 @@ test("the list tells comparisons from questions by what came of them", async () 
       investigations: async () => [
         listed("a", "Named it.", { improvements: 1, regressions: 2 }),
         listed("b", "Hinted.", { unclear: true }),
+        listed("c", "Reworded.", { unchanged: true }),
       ],
     },
     { path: investigations },
@@ -607,6 +637,7 @@ test("the list tells comparisons from questions by what came of them", async () 
 
   expect(await row("Named it.").innerText()).toMatch(/1 improvement\s+2 regressions/);
   expect(await row("Hinted.").innerText()).toContain("Can’t tell");
+  expect(await row("Reworded.").innerText()).toContain("No change");
 }, 30_000);
 
 test("a comparison that ran out of time can be changed and started again", async () => {

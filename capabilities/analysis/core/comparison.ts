@@ -22,7 +22,10 @@ const about = {
     }),
   ),
   whatHappened: Claims,
-  /** How likely the Change is to be the cause, with later Records that show Actors using it. */
+  /**
+   * How likely the Change is to be the cause, or why it made no difference, with later Records that
+   * show Actors using it.
+   */
   wasItTheChange: Schema.Struct({ explanation: nonBlankText, evidence: Evidence }),
 };
 
@@ -31,6 +34,8 @@ const Told = Schema.Struct({
   effect: Schema.Literals(["improvement", "regression"]),
   ...about,
 });
+/** It happens as often as before, though Actors used the Change. */
+const Unchanged = Schema.Struct({ effect: Schema.Literal("unchanged"), ...about });
 /** The Records don't show which way it went. */
 const Untold = Schema.Struct({
   effect: Schema.Literal("unclear"),
@@ -41,7 +46,7 @@ const Untold = Schema.Struct({
 
 /** What a Change did to a Finding, and what else differs between the Sources before and after it. */
 export const SessionsComparison = Schema.Struct({
-  finding: Schema.Union([Told, Untold]),
+  finding: Schema.Union([Told, Unchanged, Untold]),
   /** Only what got better or worse, so nobody reads about differences that mean nothing. */
   others: Schema.Array(Told),
 });
@@ -88,16 +93,35 @@ function checkSources({ title, sources }: Difference, { before, after }: Sides) 
   }
 }
 
-// An absence looks like an Improvement, and so does a small sample. These keep the analyst from
-// naming one that its own judgments don't bear out.
-function checkEffect(difference: Difference, sides: Sides) {
-  const { effect, title, wasItTheChange } = difference;
-  if (effect === "unclear") return;
-  const { before, after } = countsOf(difference, sides);
+/** Fewer Sources than this on either side can agree by chance. */
+const enoughToAgree = 3;
+
+function checkUnchanged(title: string, before: Counts, after: Counts) {
+  if (Math.min(before.cameUp, after.cameUp) < enoughToAgree)
+    throw new Error(
+      `"${title}" must come up in at least ${enoughToAgree} Sources before and after the Change.`,
+    );
+  // The shares are less than one Source of the smaller side apart, compared without rounding.
+  const apart = Math.abs(before.shown * after.cameUp - after.shown * before.cameUp);
+  if (apart >= Math.max(before.cameUp, after.cameUp))
+    throw new Error(`"${title}" isn't as common after the Change as before.`);
+}
+
+function checkChanged(title: string, before: Counts, after: Counts) {
   if (before.cameUp === 0 || after.cameUp === 0)
     throw new Error(`"${title}" must come up both before and after the Change.`);
   if (before.shown * after.cameUp === after.shown * before.cameUp)
     throw new Error(`"${title}" is as common after the Change as before.`);
+}
+
+// An absence looks like an Improvement, and so does a small sample. These keep the analyst from
+// naming an effect that its own judgments don't bear out.
+function checkEffect(difference: Difference, sides: Sides) {
+  const { effect, title, wasItTheChange } = difference;
+  if (effect === "unclear") return;
+  const { before, after } = countsOf(difference, sides);
+  const check = effect === "unchanged" ? checkUnchanged : checkChanged;
+  check(title, before, after);
   if (!wasItTheChange.evidence.some((id) => sides.after.some((source) => belongsTo(id, source))))
     throw new Error(`"${title}" must cite a Record that shows the Change in use.`);
 }

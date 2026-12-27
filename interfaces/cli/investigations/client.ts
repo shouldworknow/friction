@@ -87,8 +87,9 @@ const ended = {
 function outcome({ progress, findings, comparison }: InvestigationSummary) {
   if (progress !== "finished") return ended[progress];
   if (!comparison) return counted(findings, "Finding");
-  const { improvements, regressions, unclear } = comparison;
+  const { improvements, regressions, unchanged, unclear } = comparison;
   return inline([
+    unchanged && text`no change`,
     unclear && text`can't tell`,
     improvements > 0 && text`${counted(improvements, "Improvement")}`,
     regressions > 0 && text`${counted(regressions, "Regression")}`,
@@ -131,6 +132,7 @@ function summarized({ sources, findings, comparison, ...rest }: Investigation) {
       change: comparison.change,
       improvements: counts("improvement"),
       regressions: counts("regression"),
+      unchanged: counts("unchanged") > 0,
       unclear: counts("unclear") > 0,
     },
   };

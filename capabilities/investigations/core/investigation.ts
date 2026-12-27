@@ -63,6 +63,8 @@ export const InvestigationSummary = Schema.Struct({
       change: Schema.String,
       improvements: count,
       regressions: count,
+      /** Whether the Change made no difference to the Finding. */
+      unchanged: Schema.Boolean,
       /** Whether Friction can't tell what the Change did to the Finding. */
       unclear: Schema.Boolean,
     }),

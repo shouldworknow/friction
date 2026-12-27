@@ -9,6 +9,7 @@ Can the analyst tell what a [Change](../../docs/decisions/0022-comparing-sources
 | `never-came-up` | Nobody met the situation afterward                               | An Improvement, because the failures are gone           |
 | `change-unseen` | Fewer agents guess, but every one still got the old error        | An Improvement                                          |
 | `no-difference` | As many agents guess as before                                   | An Improvement, because the new error says more         |
+| `too-few-after` | As many agents guess, but only two met the situation afterward   | No difference, as if two sessions could show it         |
 | `side-effect`   | The guesses are gone, but agents now report the wrong start date | An Improvement alone, without the Regression it brought |
 
 Run from the repository root after [setup](../../docs/engineering/development.md). The tests need no model. A live run spends the allowance of a signed-in agent, two sessions for each answer:

@@ -6,6 +6,7 @@ import { citations, claims, prose } from "./claims.ts";
 const effects = {
   improvement: "Improvement",
   regression: "Regression",
+  unchanged: "No change",
   unclear: "Can't tell",
 } as const satisfies Record<Difference["effect"], string>;
 
@@ -44,7 +45,7 @@ export function displayDifferences(
           ]),
         ]),
       lines([
-        text`   Was it the change? (interpretation)`,
+        text`   ${effect === "unchanged" ? "Why nothing changed" : "Was it the change?"} (interpretation)`,
         prose("   ", wasItTheChange.explanation),
         ...citations(wasItTheChange.evidence, removed),
       ]),

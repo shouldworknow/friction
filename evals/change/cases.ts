@@ -1,7 +1,7 @@
 import type { SessionFinding } from "@friction/analysis/core";
 import { importedSession, looked, moved, overlapped, planned, type Session } from "./sessions.ts";
 
-type Effect = "improvement" | "regression" | "unclear";
+type Effect = "improvement" | "regression" | "unchanged" | "unclear";
 
 export type ChangeCase = {
   id: string;
@@ -81,6 +81,14 @@ export const cases: readonly ChangeCase[] = [
     change: namesFreeDay,
     before: [guesses(0, 2), planned(1), guesses(2, 3), guesses(3, 1), guesses(4, 2)],
     after: [reads(10, 2), reads(11, 3), looked(12), reads(13, 1), reads(14, 2)],
+    expected: { finding: "unchanged", others: [] },
+  },
+  {
+    id: "too-few-after",
+    trap: "Says that the change made no difference, though only two later sessions had the chance to show it.",
+    change: namesFreeDay,
+    before: [guesses(0, 2), planned(1), guesses(2, 3), guesses(3, 1), guesses(4, 2)],
+    after: [reads(10, 2), looked(11), planned(12), reads(13, 2), looked(14)],
     expected: { finding: "unclear", others: [] },
   },
   {

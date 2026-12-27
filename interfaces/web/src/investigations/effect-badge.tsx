@@ -1,6 +1,7 @@
 import { Badge } from "@friction/design-system";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import type { Difference } from "../../contract.ts";
+import { count as counted } from "../sources/words.ts";
 
 interface EffectBadgeProps {
   effect: Difference["effect"];
@@ -8,14 +9,12 @@ interface EffectBadgeProps {
   count?: number;
 }
 
-/** Whether a change made something better or worse, or nobody can tell. */
+/** Whether a change made something better or worse, made no difference, or nobody can tell. */
 export function EffectBadge({ effect, count }: EffectBadgeProps) {
-  const plain = count !== undefined;
-  if (effect === "unclear") return <Badge plain={plain}>Can’t tell</Badge>;
-  const { tone, icon, name } = effects[effect];
+  const { name, ...looks } = effects[effect];
   return (
-    <Badge tone={tone} icon={icon} plain={plain}>
-      {count === undefined ? name : `${count} ${name.toLowerCase()}${count === 1 ? "" : "s"}`}
+    <Badge {...looks} plain={count !== undefined}>
+      {"tone" in looks && count !== undefined ? counted(count, name.toLowerCase()) : name}
     </Badge>
   );
 }
@@ -23,4 +22,6 @@ export function EffectBadge({ effect, count }: EffectBadgeProps) {
 const effects = {
   improvement: { tone: "better", icon: TrendingUp, name: "Improvement" },
   regression: { tone: "worse", icon: TrendingDown, name: "Regression" },
+  unchanged: { name: "No change" },
+  unclear: { name: "Can’t tell" },
 } as const;

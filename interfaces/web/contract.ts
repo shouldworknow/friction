@@ -109,6 +109,7 @@ export interface InvestigationSummary extends AboutInvestigation {
     change: string;
     improvements: number;
     regressions: number;
+    unchanged: boolean;
     unclear: boolean;
   } | null;
 }
@@ -142,7 +143,7 @@ export interface Comparison {
   differences: Difference[];
 }
 
-type Effect = "improvement" | "regression" | "unclear";
+type Effect = "improvement" | "regression" | "unchanged" | "unclear";
 
 /** Of the Sources on one side, where it could have happened and where it did. */
 interface Counts {
@@ -162,6 +163,7 @@ export interface Difference {
   /** Where the situation came up. Sources and Records count as for a Claim. */
   sources: { source: number; shown: boolean; note: string; records: number[] }[];
   whatHappened: Claim[];
+  /** Why nothing changed, where nothing did. */
   wasItTheChange: { explanation: string; cited: CitedSource[] };
   whatWouldSettleIt: string | null;
 }

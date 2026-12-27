@@ -55,7 +55,7 @@ test("list shows what a comparison checks and how it went", async () => {
         ...about,
         sources: 2,
         findings: 0,
-        comparison: { change, improvements: 1, regressions: 2, unclear: false },
+        comparison: { change, improvements: 1, regressions: 2, unchanged: false, unclear: false },
       },
     ],
   };
@@ -92,6 +92,18 @@ test("show says how often it happened before and after, and in which Sources", a
       `     ${after}.R3`,
     ].join("\n"),
   );
+});
+
+test("show says why a change made no difference", async () => {
+  const shown = await show({
+    ...difference,
+    effect: "unchanged",
+    sources: difference.sources.map((source) => ({ ...source, shown: true })),
+  });
+
+  expect(shown).toContain(`Investigation ${id} · no change\n`);
+  expect(shown).toContain("   No change · 1 of 1 before · 1 of 1 after\n");
+  expect(shown).toContain("   Why nothing changed (interpretation)\n   Probably.");
 });
 
 test("show says what would settle a comparison that can't tell", async () => {

@@ -121,6 +121,70 @@ test.for([
   );
 });
 
+/** Sources from one side of a Change, of which the first ones show what is counted. */
+const side = (from: number, cameUp: number, shown: number) =>
+  Array.from({ length: cameUp }, (_, index) => met(sourceId(from + index), index < shown));
+
+function unchanged({ before, after }: Record<"before" | "after", ReturnType<typeof side>>) {
+  const sources = [...before, ...after];
+  const [used] = after.map(({ source }) => at(source));
+  const given = comparisonRequest(
+    Object.fromEntries(sources.map(({ source }) => [at(source), {}])),
+    {
+      before: before.map(({ source }) => source),
+      after: after.map(({ source }) => source),
+    },
+  );
+  const evidence = used === undefined ? [] : [used];
+  const difference = {
+    ...improvement,
+    effect: "unchanged",
+    sources,
+    whatHappened: [{ statement: "As many failed again.", evidence }],
+    wasItTheChange: { explanation: "They read the free day and guessed anyway.", evidence },
+  };
+  return { difference, validate: given.request.validate };
+}
+
+test.for([
+  { name: "as often", before: side(1, 3, 3), after: side(5, 3, 3) },
+  { name: "nearly as often", before: side(1, 4, 3), after: side(5, 5, 4) },
+])("a Change made no difference when it happened $name after it", (sides) => {
+  const { difference, validate } = unchanged(sides);
+
+  expect(validate(answer(difference))).toEqual(answer(difference));
+});
+
+test.for([
+  { name: "before", before: side(1, 2, 2), after: side(5, 3, 3) },
+  { name: "after", before: side(1, 3, 3), after: side(5, 2, 2) },
+])("too few Sources $name a Change can't show that it made no difference", (sides) => {
+  const { difference, validate } = unchanged(sides);
+
+  expect(() => validate(answer(difference))).toThrow("at least 3 Sources before and after");
+});
+
+test("a difference that one Source could make isn't called none", () => {
+  const { difference, validate } = unchanged({ before: side(1, 4, 4), after: side(5, 4, 3) });
+
+  expect(() => validate(answer(difference))).toThrow("isn't as common after the Change as before");
+});
+
+test("a Change that nobody used can't be said to make no difference", () => {
+  const { difference, validate } = unchanged({ before: side(1, 3, 3), after: side(5, 3, 3) });
+  const wasItTheChange = { explanation: "Nobody saw it.", evidence: [] };
+
+  expect(() => validate(answer({ ...difference, wasItTheChange }))).toThrow(
+    "must cite a Record that shows the Change in use",
+  );
+});
+
+test("what stayed the same is left out of what else differs", () => {
+  const { difference, validate } = unchanged({ before: side(1, 3, 3), after: side(5, 3, 3) });
+
+  expect(() => validate(answer(difference, [difference]))).toThrow(/others/);
+});
+
 test("counts leave out the Sources where the situation didn't come up", () => {
   const sides = { before: [first, second], after: [third, fourth] };
   const sources = [met(first, true), met(third, false), met(fourth, true)];

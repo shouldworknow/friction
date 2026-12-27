@@ -68,7 +68,7 @@ const improvementIn = ({ showing, later }: Opened) => ({
 });
 
 /** Starts it with a stand-in for Codex that answers with these differences, and waits for its end. */
-async function compared({ workspace, tried }: Opened, result: object) {
+async function compared({ workspace, tried }: Pick<Opened, "workspace" | "tried">, result: object) {
   using dir = mkdtempDisposableSync(`${tmpdir()}/friction-codex-`);
   const codex = installCodex(dir.path, { result: JSON.stringify(result) });
   const started = await server.data.startComparison(workspace.name, tried);
@@ -143,7 +143,7 @@ test("a comparison is listed with the Investigations, and with the Finding that 
     {
       id,
       findings: 0,
-      comparison: { change, improvements: 1, regressions: 1, unclear: false },
+      comparison: { change, improvements: 1, regressions: 1, unchanged: false, unclear: false },
     },
     { id: investigation, findings: 1, comparison: null },
   ]);
@@ -166,6 +166,45 @@ test("a comparison is listed with the Investigations, and with the Finding that 
   });
 });
 
+test("a change that made no difference is listed as that", async () => {
+  const workspace = await server.createWorkspace();
+  const imported = async (text: string) => (await workspace.importSession(asking(text))).source.id;
+  const threeOf = async (side: string) => [
+    await imported(`${side}, first`),
+    await imported(`${side}, second`),
+    await imported(`${side}, third`),
+  ];
+  const before = await threeOf("Before");
+  const cited = before.map((source) => `${source}.R3`);
+  const { id: investigation } = await server.investigated(workspace.id, {
+    findings: [{ ...finding, whatHappened: [{ statement: "All guessed.", evidence: cited }] }],
+  });
+  const after = await threeOf("After");
+  const evidence = after.map((source) => `${source}.R3`);
+  const started = {
+    workspace,
+    tried: { investigation, finding: 1, change, after, analyst: "codex" as const },
+  };
+
+  await compared(started, {
+    finding: {
+      effect: "unchanged",
+      title: "Agents still guess",
+      summary: "All three guessed again.",
+      situation: "When dates overlapped",
+      sources: [...before, ...after].map((source) => met(source, true)),
+      whatHappened: [{ statement: "All guessed again.", evidence }],
+      wasItTheChange: { explanation: "They didn't use the free day.", evidence },
+    },
+    others: [],
+  });
+
+  expect(await server.data.investigations(workspace.name)).toMatchObject([
+    { comparison: { improvements: 0, regressions: 0, unchanged: true, unclear: false } },
+    { comparison: null },
+  ]);
+});
+
 test("a comparison that can't tell says what would settle it", async () => {
   const opened = await openWorkspace();
   const unclear = {
@@ -184,7 +223,7 @@ test("a comparison that can't tell says what would settle it", async () => {
     },
   ]);
   expect(await server.data.investigations(opened.workspace.name)).toMatchObject([
-    { comparison: { improvements: 0, regressions: 0, unclear: true } },
+    { comparison: { improvements: 0, regressions: 0, unchanged: false, unclear: true } },
     {},
   ]);
 });

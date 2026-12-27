@@ -115,10 +115,20 @@ const FindingCount = ({ findings }: Pick<InvestigationSummary, "findings">) =>
 
 type Compared = NonNullable<InvestigationSummary["comparison"]>;
 
-const Effects = ({ improvements, regressions, unclear }: Compared) => (
-  <Inline gap={2}>
-    {unclear && <EffectBadge effect="unclear" count={1} />}
-    {improvements > 0 && <EffectBadge effect="improvement" count={improvements} />}
-    {regressions > 0 && <EffectBadge effect="regression" count={regressions} />}
-  </Inline>
-);
+const Effects = ({ improvements, regressions, unchanged, unclear }: Compared) => {
+  const effects = [
+    { effect: "unchanged", count: Number(unchanged) },
+    { effect: "unclear", count: Number(unclear) },
+    { effect: "improvement", count: improvements },
+    { effect: "regression", count: regressions },
+  ] as const;
+  return (
+    <Inline gap={2}>
+      {effects
+        .filter(({ count: many }) => many > 0)
+        .map((one) => (
+          <EffectBadge key={one.effect} {...one} />
+        ))}
+    </Inline>
+  );
+};
