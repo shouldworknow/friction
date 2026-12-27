@@ -4,16 +4,8 @@ import { resolve } from "node:path";
 import { Effect, Match, Schema } from "effect";
 import { agentHome } from "@friction/agent-home";
 import { chooseAgent, unresolvedHome } from "../agent-home.ts";
-import { developerRequest, readResponse } from "../developer-client.ts";
-import {
-  ImportFailure,
-  importPath,
-  Summary,
-  Page,
-  Saved,
-  Sessions,
-  type ImportRequest,
-} from "./contract.ts";
+import { developerClient } from "../developer-client.ts";
+import { importContract, type Page, type Sessions, type Summary } from "./contract.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
 import { fields, inline, lines, type Output, sections, text } from "../output.ts";
 import { sessionLabels } from "../session-labels.ts";
@@ -22,35 +14,26 @@ import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
 import { noMore, readArguments, type Usage } from "../usage.ts";
 import { workspaceArgs, workspaceSelection, workspaceFailures } from "../workspaces/client.ts";
 
-export function sendImport(
-  settings: CliSettings,
-  body: object,
-  options: { timeoutMs: number; unavailable?: string | undefined },
-) {
-  return developerRequest(settings, importPath, body, {
-    ...options,
-    failure: ImportFailure,
-    explain: Match.valueTags({
-      ...workspaceFailures(settings),
-      InvalidSource: () => "Invalid redacted Source.",
-      NoSuchAddition: () => "No additions at that position.",
-      PreviewUnavailable: () => "This preview is unavailable or expired. Preview the import again.",
-      RecordTooLarge: () => "A Record is too large to read back safely.",
-      SessionRefused: ({ message }: SessionRefused) => text`${message}`,
-      StalePreview: () =>
-        "The Workspace, its access or the Source changed. Preview the import again.",
-      UncheckedDisclosure: () => "Cannot check saved Records for prior disclosure.",
-      UnreadableRecord: () => "Invalid saved Record.",
-    }),
-  });
-}
+type Failure = typeof importContract.failure.Type;
 
-function requestImport(settings: CliSettings, request: ImportRequest, unavailable?: string) {
-  // Reading and scanning a large session can take longer than a local API query.
-  const scansSession = ["preview", "confirm", "sessions"].includes(request.action);
-  const timeoutMs = scansSession ? 120_000 : 10_000;
-  return sendImport(settings, request, { timeoutMs, unavailable });
-}
+export const explainImport = (settings: CliSettings): ((failure: Failure) => string) =>
+  Match.valueTags({
+    ...workspaceFailures(settings),
+    InvalidSource: () => "Invalid redacted Source.",
+    NoSuchAddition: () => "No additions at that position.",
+    PreviewUnavailable: () => "This preview is unavailable or expired. Preview the import again.",
+    RecordTooLarge: () => "A Record is too large to read back safely.",
+    SessionRefused: ({ message }: SessionRefused) => text`${message}`,
+    StalePreview: () =>
+      "The Workspace, its access or the Source changed. Preview the import again.",
+    UncheckedDisclosure: () => "Cannot check saved Records for prior disclosure.",
+    UnreadableRecord: () => "Invalid saved Record.",
+  });
+
+const requestImport = developerClient(importContract, explainImport);
+
+// Reading and scanning a large session can take longer than a local API query.
+export const scanTimeoutMs = 120_000;
 
 export const importUsage: Usage = [
   [
@@ -117,14 +100,11 @@ const chooseSession = Effect.fn(function* (
   cwd: string,
 ) {
   const home = yield* Effect.try({ try: () => agentHome(type), catch: () => unresolvedHome(type) });
-  const request: ImportRequest = {
-    action: "sessions",
-    type,
-    selection,
-    agentHome: home,
-    directory: cwd,
-  };
-  const found = yield* readResponse(Sessions, yield* requestImport(settings, request));
+  const found = yield* requestImport(
+    settings,
+    { action: "sessions", type, selection, agentHome: home, directory: cwd },
+    { timeoutMs: scanTimeoutMs },
+  );
   const { sessions, workspace, older } = found;
   if (!sessions.length) return yield* Effect.fail(noneToChoose(type, cwd, home, found));
 
@@ -201,11 +181,10 @@ function conflict(summary: Preview, settings: CliSettings) {
 }
 
 const confirm = Effect.fn(function* (settings: CliSettings, previewId: string, workspace: string) {
-  const request: ImportRequest = { action: "confirm", previewId };
-  const unavailable = uncertainChange(settings, workspace);
-  const result = yield* requestImport(settings, request, unavailable);
-  const saved = yield* Schema.decodeUnknownEffect(Saved)(result).pipe(
-    Effect.mapError(() => unavailable),
+  const saved = yield* requestImport(
+    settings,
+    { action: "confirm", previewId },
+    { timeoutMs: scanTimeoutMs, unavailable: uncertainChange(settings, workspace) },
   );
   return text`Saved ${saved.added} Records to ${saved.sourceId} in Workspace ${workspace}.`;
 });
@@ -292,8 +271,7 @@ const review = Effect.fn(function* (
   let offset = 0;
   while (step === "review" || step === "next") {
     if (step === "review") offset = 0;
-    const data = yield* requestImport(settings, { action: "inspect", previewId, offset });
-    const page = yield* readResponse(Page, data);
+    const page = yield* requestImport(settings, { action: "inspect", previewId, offset });
     const screens = reviewScreens(page, offset, summary);
     offset += page.records.length;
     step = yield* showPage(screens, offset < added);
@@ -336,7 +314,10 @@ export const importCommand = Effect.fn(function* (
       ? yield* chooseSession(settings, ask ?? terminal, type, selection, cwd)
       : yield* selectTranscript(type, cwd, target);
   if (!transcript) return text`Cancelled. No Records saved.`;
-  const request: ImportRequest = { action: "preview", type, selection, transcript };
-  const data = yield* requestImport(settings, request);
-  return yield* reviewAndSave(settings, ask ?? terminal, yield* readResponse(Summary, data));
+  const summary = yield* requestImport(
+    settings,
+    { action: "preview", type, selection, transcript },
+    { timeoutMs: scanTimeoutMs },
+  );
+  return yield* reviewAndSave(settings, ask ?? terminal, summary);
 });

@@ -1,10 +1,10 @@
 import { ClientName } from "@friction/access/core";
 import { Effect, Match, Schema } from "effect";
 import { cliCommand, shellQuote, type CliSettings } from "../commands.ts";
-import { developerRequest, readResponse } from "../developer-client.ts";
+import { developerClient } from "../developer-client.ts";
 import { lines, type Output, text } from "../output.ts";
 import { workspaceArgs, workspaceFailures, workspaceSelection } from "../workspaces/client.ts";
-import { AccessFailure, accessPath, type AccessRequest, type Grant, Report } from "./contract.ts";
+import { accessContract, type Grant, type Report } from "./contract.ts";
 import { chooseAction, noMore, readArguments, required, UsageError, type Usage } from "../usage.ts";
 
 export const accessUsage: Usage = [
@@ -38,17 +38,14 @@ function parse(args: readonly string[]) {
   };
 }
 
-export function requestAccess(settings: CliSettings, request: AccessRequest) {
-  return developerRequest(settings, accessPath, request, {
-    failure: AccessFailure,
-    explain: Match.valueTags({
-      ...workspaceFailures(settings),
-      CredentialNotRemoved: () => "Access revoked. Could not remove the obsolete credential file.",
-      CredentialNotStored: () =>
-        "Could not store a private credential. Check the Friction data directory.",
-    }),
-  });
-}
+export const requestAccess = developerClient(accessContract, (settings) =>
+  Match.valueTags({
+    ...workspaceFailures(settings),
+    CredentialNotRemoved: () => "Access revoked. Could not remove the obsolete credential file.",
+    CredentialNotStored: () =>
+      "Could not store a private credential. Check the Friction data directory.",
+  }),
+);
 
 function describeGrant(settings: CliSettings, workspace: string, grant: typeof Grant.Type) {
   const { client, grantedAt, credential, lastUsedAt } = grant;
@@ -99,7 +96,6 @@ export const accessCommand = Effect.fn(function* (
 ) {
   const { name, command } = yield* readArguments(accessUsage, () => parse(args));
   const selection = yield* workspaceSelection(cwd, name);
-  const response = yield* requestAccess(settings, { ...command, selection });
-  const report = yield* readResponse(Report, response);
+  const report = yield* requestAccess(settings, { ...command, selection });
   return describe(settings, command, report);
 });

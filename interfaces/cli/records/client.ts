@@ -1,7 +1,7 @@
 import { longestSearch, parseRecordRef } from "@friction/sources/core";
 import { Effect, Match } from "effect";
 import { cliCommand, parseOptions, shellQuote, type CliSettings } from "../commands.ts";
-import { developerRequest, readResponse } from "../developer-client.ts";
+import { developerClient } from "../developer-client.ts";
 import { inline, lines, text } from "../output.ts";
 import { showPages, type Page as Shown } from "../pages.ts";
 import { message } from "../record-display.ts";
@@ -9,7 +9,7 @@ import { sourceFailures, sourceId } from "../sources/client.ts";
 import { interactiveTerminal, terminal, type Ask } from "../terminal.ts";
 import { noMore, readArguments, UsageError, type Usage } from "../usage.ts";
 import { workspaceSelection } from "../workspaces/client.ts";
-import { Found, RecordsFailure, recordsPath, type RecordsRequest } from "./contract.ts";
+import { type Found, recordsContract } from "./contract.ts";
 
 export const recordsUsage: Usage = [
   ["records [options] [--workspace <name>]", "Find Records across Sources"],
@@ -114,6 +114,14 @@ function howToOpen(settings: CliSettings, { workspace }: Page) {
   ]);
 }
 
+const request = developerClient(recordsContract, (settings) =>
+  Match.valueTags({
+    ...sourceFailures(settings),
+    UnreadableRecord: () =>
+      "This version of Friction can't read one of the saved Records. Update Friction, or add --source to find its Source, then remove that Source and import the session again.",
+  }),
+);
+
 type Read = (offset: number) => Effect.Effect<Page, string>;
 
 // Each page is a slice of a fresh search, so a Source that arrives or leaves would shift the rest.
@@ -149,18 +157,8 @@ export const recordsCommand = Effect.fn(function* (
 ) {
   const { name, criteria } = yield* readArguments(recordsUsage, () => parse(args));
   const selection = yield* workspaceSelection(cwd, name);
-  const read: Read = Effect.fn(function* (offset) {
-    const request: RecordsRequest = { action: "find", selection, ...criteria, offset };
-    const response = yield* developerRequest(settings, recordsPath, request, {
-      failure: RecordsFailure,
-      explain: Match.valueTags({
-        ...sourceFailures(settings),
-        UnreadableRecord: () =>
-          "This version of Friction can't read one of the saved Records. Update Friction, or add --source to find its Source, then remove that Source and import the session again.",
-      }),
-    });
-    return yield* readResponse(Found, response);
-  });
+  const read: Read = (offset) =>
+    request(settings, { action: "find", selection, ...criteria, offset });
 
   const first = yield* read(0);
   if (first.total === 0) return text`No Records match in Workspace ${first.workspace}.`;
