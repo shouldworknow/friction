@@ -90,20 +90,29 @@ type Request = {
   readonly onSession?: (() => void) | undefined;
 };
 
+/** Runs a session to its end. An interruption waits until the session has stopped. */
+const untilSettled = <A>(session: (signal: AbortSignal) => Promise<A>) =>
+  Effect.callback<A, Error>((resume, signal) => {
+    const settled = session(signal).then(
+      (answer) => resume(Effect.succeed(answer)),
+      (error: unknown) =>
+        resume(Effect.fail(error instanceof Error ? error : new Error("The analyst failed."))),
+    );
+    return Effect.promise(() => settled);
+  });
+
 const ask = <Analysis>(
   input: AnalysisInput<Analysis>,
   { analyst, agentHome, hidden, onSession }: Request,
 ) =>
-  Effect.tryPromise({
-    try: (signal) =>
-      analyze(input, analysts[analyst], {
-        signIn: { home: agentHome },
-        hidden,
-        signal,
-        onStart: onSession,
-      }),
-    catch: (error) => (error instanceof Error ? error : new Error("The analyst failed.")),
-  }).pipe(
+  untilSettled((signal) =>
+    analyze(input, analysts[analyst], {
+      signIn: { home: agentHome },
+      hidden,
+      signal,
+      onStart: onSession,
+    }),
+  ).pipe(
     Effect.map(({ analysis }) => analysis),
     Effect.catch(refused),
   );

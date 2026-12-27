@@ -54,7 +54,8 @@ function outcomeOf(ended: Ended): Outcome {
   return Option.exists(failure(ended), ranOutOfTime) ? "timedOut" : "failed";
 }
 
-// Ctrl+C reaches the analyst as well as Friction, and can end it before Friction hears of it.
+// A system that shuts down signals the analyst as well as Friction, and can end it before Friction
+// hears of it.
 const mayBeSignalled = Schema.is(Schema.Union([AnalystStopped, AnalystFailed]));
 const signalsDiffer = "250 millis";
 

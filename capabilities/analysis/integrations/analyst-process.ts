@@ -1,12 +1,9 @@
-import { execFile, type ChildProcess } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 import { sessionMinutes } from "../core/analysts.ts";
-
-const execute = promisify(execFile);
+import { runProgram, type Ended } from "./program.ts";
 
 type Analyst = { command: string; name: string; product: string };
 
@@ -43,44 +40,30 @@ export function sessionHome({ signIn }: SessionControl, own: string | undefined)
   return signIn ? signIn.home : own;
 }
 
-// A launcher can pass a request to stop on to the program it started, but it can't pass on a kill.
-const graceMs = 5000;
-
-function stopWith(signal: AbortSignal, child: ChildProcess) {
-  const stop = () => {
-    child.kill("SIGTERM");
-    const kill = setTimeout(() => child.kill("SIGKILL"), graceMs);
-    child.once("exit", () => clearTimeout(kill));
-  };
-  signal.addEventListener("abort", stop, { once: true });
-  child.once("exit", () => signal.removeEventListener("abort", stop));
-  if (signal.aborted) stop();
-}
-
 // Only this timer ends a session for taking too long, so a kill from anywhere else is told apart.
-function limitTime(child: ChildProcess) {
+function limitTime(stop: () => void) {
   const timer = setTimeout(() => {
     limit.reached = true;
-    child.kill("SIGKILL");
+    stop();
   }, sessionMinutes * 60_000);
   const limit = { reached: false, [Symbol.dispose]: () => clearTimeout(timer) };
   return limit;
 }
 
-// execFile embeds stderr in the message, which can include Record contents.
-function processFailure({ name, product }: Analyst, error: unknown) {
-  const code = error instanceof Error && "code" in error ? error.code : undefined;
-  if (code === "ENOENT")
-    return new SessionFailure(`Install ${product} to generate an analysis.`, "missing");
-  if (code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") {
-    return new SessionFailure(`${name} analysis exceeded the output limit.`);
+// The message never quotes stderr, which can include Record contents.
+function answerOf({ name, product }: Analyst, ended: Ended) {
+  if (ended.error) {
+    const code = "code" in ended.error ? String(ended.error.code) : "unknown";
+    return code === "ENOENT"
+      ? new SessionFailure(`Install ${product} to generate an analysis.`, "missing")
+      : new SessionFailure(`${name} analysis failed (exit ${code})`);
   }
-
-  // A process that a signal ended has no exit code, even if it had already refused the prompt.
-  const ended = typeof code === "number" || typeof code === "string";
-  if (ended) return new SessionFailure(`${name} analysis failed (exit ${code})`);
-  const signal = error instanceof Error && "signal" in error ? String(error.signal) : "a signal";
-  return new SessionFailure(`${name} analysis failed (ended by ${signal})`, "stopped");
+  if (ended.exceeded) return new SessionFailure(`${name} analysis exceeded the output limit.`);
+  if (ended.signal)
+    return new SessionFailure(`${name} analysis failed (ended by ${ended.signal})`, "stopped");
+  return ended.code === 0
+    ? ended.stdout
+    : new SessionFailure(`${name} analysis failed (exit ${ended.code})`);
 }
 
 // Claude Code keeps sockets in its temporary directory, and their paths can't exceed 104 characters.
@@ -129,28 +112,24 @@ export async function runAnalystProcess(
 ) {
   // A read-only session can still write temporary files, which a parallel Analysis must not find.
   using scratch = privateDirectory("friction-analysis-tmp-");
-  const command = execute(analyst.command, args, {
+  const { stop, ended } = runProgram(analyst.command, args, {
     cwd,
     env: { ...env, TMPDIR: scratch.path },
-    encoding: "utf8",
-    maxBuffer: 16 * 1024 * 1024,
+    input: prompt,
+    onStart,
   });
-  if (onStart) command.child.once("spawn", onStart);
-  using limit = limitTime(command.child);
+  using limit = limitTime(stop);
+  signal?.addEventListener("abort", stop, { once: true });
+  if (signal?.aborted) stop();
+
   // The session ends once the process has, so its files outlive whatever still reads them.
-  if (signal) stopWith(signal, command.child);
-
-  command.child.stdin?.on("error", () => command.child.kill()).end(prompt);
-
+  const answer = answerOf(analyst, await ended);
+  signal?.removeEventListener("abort", stop);
   // An analyst that was asked to stop can still end as if it had finished.
-  const outcome = await command.then(
-    ({ stdout }) => stdout,
-    (error: unknown) => processFailure(analyst, error),
-  );
   if (limit.reached)
     throw new SessionFailure(`${analyst.name} analysis failed (timed out)`, "timedOut");
   if (signal?.aborted)
     throw new SessionFailure(`${analyst.name} analysis failed (interrupted)`, "stopped");
-  if (outcome instanceof SessionFailure) throw outcome;
-  return outcome;
+  if (answer instanceof SessionFailure) throw answer;
+  return answer;
 }
