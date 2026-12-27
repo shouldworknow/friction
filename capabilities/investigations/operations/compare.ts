@@ -1,5 +1,5 @@
 import { type DeveloperAuthorization, readingWorkspace, requireDeveloper } from "@friction/access";
-import { type AuthorizedWorkspaceId, PermissionRefused } from "@friction/access/core";
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { compareSessions, sessionsToAnalyze } from "@friction/analysis";
 import { NothingToAnalyze } from "@friction/analysis/core";
 import type { SourceId } from "@friction/sources/core";
@@ -8,6 +8,7 @@ import { BaselineRemoved, FindingMissing } from "../core/errors.ts";
 import type { FindingRef } from "../core/investigation.ts";
 import { authorizedWorkspace, type Permissions } from "./investigate.ts";
 import { load } from "./load.ts";
+import { oneWorkspace } from "./one-workspace.ts";
 import { nextId, type Prepared, start } from "./run.ts";
 import { listRemovedSources } from "./source-removal.ts";
 import { noteUnderWay } from "./under-way.ts";
@@ -35,9 +36,10 @@ const prepare = Effect.fn(function* (
   permissions: Permissions & { readonly list: DeveloperAuthorization<"sources.list"> },
   { finding: ref, after: chosen, change, ...request }: Request,
 ) {
-  const workspaceId = yield* authorizedWorkspace(permissions);
-  if ((yield* requireDeveloper(permissions.list, "sources.list")) !== workspaceId)
-    return yield* Effect.fail(new PermissionRefused());
+  const workspaceId = yield* oneWorkspace(
+    yield* authorizedWorkspace(permissions),
+    yield* requireDeveloper(permissions.list, "sources.list"),
+  );
   const { examined, finding } = yield* checkedFinding(workspaceId, ref);
   const removed = yield* listRemovedSources(permissions.list, { sources: examined });
   // A session that went on can hold Records from after the Change. The Baseline ends where the

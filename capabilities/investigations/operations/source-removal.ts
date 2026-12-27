@@ -1,5 +1,5 @@
 import { type DeveloperAuthorization, readingWorkspace, requireDeveloper } from "@friction/access";
-import { type AuthorizedWorkspaceId, PermissionRefused } from "@friction/access/core";
+import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { logUnexpected } from "@friction/diagnostics";
 import { removeSource, sourceCatalog } from "@friction/sources";
 import type { SourceId } from "@friction/sources/core";
@@ -7,6 +7,7 @@ import { Effect, Schema } from "effect";
 import { type CitingFindings, type Investigation, InvestigationId } from "../core/investigation.ts";
 import { findingsCiting } from "../persistence/investigations.ts";
 import { deleteInvestigation, listInvestigations } from "./investigations.ts";
+import { oneWorkspace } from "./one-workspace.ts";
 
 const isTitled = Schema.is(Schema.Struct({ title: Schema.String }));
 // A Finding in a form that this version doesn't know must not keep anyone from removing a Source.
@@ -24,16 +25,6 @@ const citing = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, source: 
   }));
 });
 
-/** Permissions for different Workspaces would relate a Source to Investigations that can't cite it. */
-const forOneWorkspace = Effect.fn(function* (
-  workspaceId: AuthorizedWorkspaceId,
-  ...others: AuthorizedWorkspaceId[]
-) {
-  if (others.some((other) => other !== workspaceId))
-    return yield* Effect.fail(new PermissionRefused());
-  return workspaceId;
-});
-
 /**
  * What removing a Source would mean for Investigations: those with Findings that nobody could check
  * any more, and whether one is under way, whose Findings could come to cite the Source too.
@@ -45,7 +36,7 @@ export const reviewSourceRemoval = Effect.fn(function* (
   },
   source: SourceId,
 ) {
-  const workspaceId = yield* forOneWorkspace(
+  const workspaceId = yield* oneWorkspace(
     yield* requireDeveloper(permissions.list, "investigations.list"),
     yield* requireDeveloper(permissions.read, "investigations.read"),
   );
@@ -75,7 +66,7 @@ export const removeSourceAndInvestigations = Effect.fn(function* (
     ...expected
   }: Expected & { readonly investigations: readonly InvestigationId[] },
 ) {
-  const workspaceId = yield* forOneWorkspace(
+  const workspaceId = yield* oneWorkspace(
     yield* requireDeveloper(permissions.remove, "sources.remove"),
     yield* requireDeveloper(permissions.delete, "investigations.delete"),
     yield* requireDeveloper(permissions.read, "investigations.read"),

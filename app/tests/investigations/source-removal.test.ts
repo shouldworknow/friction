@@ -147,6 +147,17 @@ test("a review of a removal names the Findings that cite the Source", async () =
   });
 });
 
+test("a review of a removal can't mix Workspaces", async () => {
+  const workspace = await openWorkspace();
+  const elsewhere = await openWorkspace();
+
+  const mixed = { ...reviewing(workspace), list: reviewing(elsewhere).list };
+
+  await expect(database.run(reviewSourceRemoval(mixed, workspace.source))).rejects.toBeInstanceOf(
+    PermissionRefused,
+  );
+});
+
 test("a review of a removal says when an Investigation could still come to cite the Source", async () => {
   const workspace = await openWorkspace();
   await using _ = await underWay(workspace);

@@ -8,8 +8,8 @@ export type { AnalystName, Moment, SourceType };
  * What Friction's pages ask of the server. The application injects it with each request, because
  * permissions live in the server's memory and a copy bundled with the pages couldn't grant any.
  * Records are masked, and so are titles as far as a session's first request gives a credential away.
- * What can answer with a `Problem` only rejects after a failure that nobody can act on. The others
- * also reject when this version of Friction can't read what was saved. The message is safe to show.
+ * What can answer with a `Problem` does so after any failure. The others reject, with a message
+ * that's safe to show.
  */
 export interface WebData {
   workspaces: () => Promise<Workspace[]>;

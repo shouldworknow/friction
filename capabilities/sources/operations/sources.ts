@@ -166,6 +166,10 @@ export const readWholeSources = Effect.fn(function* (
   );
 });
 
+/**
+ * Removes a Source as someone reviewed it, unless it has grown since. Investigations may hold
+ * Findings that cite it, so for a person who removes one, use `removeSourceAndInvestigations`.
+ */
 export const removeSource = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.remove">,
   id: SourceId,
