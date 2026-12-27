@@ -149,6 +149,11 @@ test("evidence chosen in a narrow window comes into view", async () => {
 
   const box = await record.boundingBox();
   expect(box?.y).toBeLessThan(480);
+
+  await page.getByRole("heading", { name: "What happened" }).scrollIntoViewIfNeeded();
+  await page.getByRole("link", { name: /^Source 3, record 5|^S3 R5/ }).click();
+  await vi.waitFor(async () => expect((await record.boundingBox())?.y).toBeLessThan(480));
+  expect(await page.getByText("Agents guess the names of fields").count()).toBe(2);
 }, 30_000);
 
 test("an open page says that Friction stopped answering while it waits", async () => {

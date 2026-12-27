@@ -1,12 +1,31 @@
 import { Reading } from "@friction/design-system";
+import { useSyncExternalStore } from "react";
 
-// About what fits in the top bar beside its trail.
+const pageName = () => document.querySelector("h1");
+
+function onResize(listener: () => void) {
+  const observer = new ResizeObserver(listener);
+  const name = pageName();
+  if (name) observer.observe(name);
+  return () => observer.disconnect();
+}
+
+function isCutOff() {
+  const name = pageName();
+  return name !== null && name.scrollWidth > name.clientWidth;
+}
+
+// The server can't measure. About this much fits in the top bar of a wide window.
 const fitsInBar = 80;
 
-/** Repeats a page's name that is too long for the top bar, which cuts it off. */
-export const InFull = ({ name }: { name: string }) =>
-  name.length > fitsInBar && (
-    <Reading>
-      <p>{name}</p>
-    </Reading>
+/** Repeats a page's name where the top bar cuts it off, so that it can be read. */
+export function InFull({ name }: { name: string }) {
+  const isNeeded = useSyncExternalStore(onResize, isCutOff, () => name.length > fitsInBar);
+  return (
+    isNeeded && (
+      <Reading>
+        <p>{name}</p>
+      </Reading>
+    )
   );
+}

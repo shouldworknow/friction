@@ -50,9 +50,14 @@ export function useSteps(path: string, finding: Finding, open: Cited, shown: Mom
   return { onPrevious: stepTo(previous), onNext: stepTo(next) };
 }
 
-/** Whether so little of what follows a heading is in the window that someone could miss it. */
-const isMostlyBelow = (heading: Element) =>
-  heading.getBoundingClientRect().top > window.innerHeight / 2;
+const openCitation = "main [aria-current=true]";
+
+/** Scrolls to the evidence if so little of it is in the window that someone could miss it. */
+function showEvidence() {
+  const heading = document.querySelector("[role=complementary][aria-label=Evidence] h2");
+  if (heading && heading.getBoundingClientRect().top > window.innerHeight / 2)
+    heading.scrollIntoView({ block: "start" });
+}
 
 /**
  * Once other evidence opens, says which, and brings its citation and the evidence into view. In a
@@ -67,8 +72,16 @@ export function useShowsOpened(open: Cited) {
     if (shown.current === opened) return;
     shown.current = opened;
     announce(opened);
-    document.querySelector("main [aria-current=true]")?.scrollIntoView({ block: "nearest" });
-    const evidence = document.querySelector("[role=complementary][aria-label=Evidence] h2");
-    if (evidence && isMostlyBelow(evidence)) evidence.scrollIntoView({ block: "start" });
+    document.querySelector(openCitation)?.scrollIntoView({ block: "nearest" });
+    showEvidence();
   }, [announce, opened]);
+
+  // Choosing the citation that's already open changes nothing, but a person still wants to see it.
+  useEffect(() => {
+    const chosen = ({ target }: MouseEvent) => {
+      if (target instanceof Element && target.closest(openCitation)) showEvidence();
+    };
+    document.addEventListener("click", chosen);
+    return () => document.removeEventListener("click", chosen);
+  }, []);
 }
