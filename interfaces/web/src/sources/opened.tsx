@@ -35,8 +35,8 @@ interface Loaded {
   problem?: string;
 }
 
-function loaded(data: RecordContent[] | Problem | undefined): Loaded {
-  if (data === undefined) return {};
+function loaded(data: RecordContent[] | Problem | undefined, hasFailed: boolean): Loaded {
+  if (data === undefined) return hasFailed ? { problem: "Couldn’t load this record." } : {};
   return "problem" in data ? data : { contents: data };
 }
 
@@ -87,8 +87,7 @@ interface ContentsProps extends Pick<OpenedProps, "records"> {
 
 export function Contents({ records, source }: ContentsProps) {
   const { data, isError, refetch } = useQuery(records);
-  const { contents, problem }: Loaded =
-    isError && data === undefined ? { problem: "Couldn’t load this record." } : loaded(data);
+  const { contents, problem } = loaded(data, isError);
   if (problem !== undefined)
     return (
       <Inline justify="between">

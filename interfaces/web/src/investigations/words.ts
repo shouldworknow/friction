@@ -93,3 +93,7 @@ export function roughly(seconds: number) {
   if (seconds < 60) return "under a minute";
   return count(Math.floor(seconds / 60), "minute");
 }
+
+/** The Source that citations count from 1. */
+export const sourceAt = (investigation: Investigation, number: number) =>
+  investigation.sources[number - 1]?.id ?? "";

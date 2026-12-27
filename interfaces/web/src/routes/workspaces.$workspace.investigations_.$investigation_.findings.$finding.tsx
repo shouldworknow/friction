@@ -4,6 +4,7 @@ import type { Finding as Found, Investigation } from "../../contract.ts";
 import { investigationQuery, recordsQuery, sourceQuery } from "../data.ts";
 import { momentOf, openedEvidence, type Opening, openingFrom } from "../investigations/evidence.ts";
 import { Finding } from "../investigations/finding.tsx";
+import { sourceAt } from "../investigations/words.ts";
 import { recordsOf } from "../sources/opened.tsx";
 
 /** Has the open evidence ready with the page. The pane says what went wrong if it can't. */
@@ -16,7 +17,7 @@ async function loadEvidence(
 ) {
   const open = openedEvidence(finding, opening);
   if (!open) return;
-  const id = investigation.sources[open.source - 1]?.id ?? "";
+  const id = sourceAt(investigation, open.source);
   const source = await queryClient.query(sourceQuery(workspace, id));
   const moment = source && momentOf(source, open);
   if (moment) await queryClient.query(recordsQuery(workspace, id, recordsOf(moment)));

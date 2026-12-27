@@ -68,20 +68,26 @@ function useLastAnalyst(workspace: string) {
   return data?.[0]?.analyst ?? "claude";
 }
 
+const asQuestion = (written: string) => (written.trim() === "" ? null : written);
+
+/** What another Investigation asked, or else any question to every Source. */
+function useStartingPoint({ workspace, sources, from }: FormProps): Asked {
+  const analyst = useLastAnalyst(workspace);
+  return from ?? { question: null, analyst, sources: sources.map(({ id }) => id) };
+}
+
 function Form({ workspace, sources, from }: FormProps) {
-  const lastAnalyst = useLastAnalyst(workspace);
-  const [question, setQuestion] = useState(from?.question ?? "");
-  const [analyst, setAnalyst] = useState(from?.analyst ?? lastAnalyst);
-  const [picked, setPicked] = useState<ReadonlySet<string>>(
-    new Set(from?.sources ?? sources.map(({ id }) => id)),
-  );
+  const initially = useStartingPoint({ workspace, sources, from });
+  const [question, setQuestion] = useState(initially.question ?? "");
+  const [analyst, setAnalyst] = useState(initially.analyst);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(new Set(initially.sources));
   const { start, starting, problem } = useStart(workspace);
   const chosen = sources.filter(({ id }) => picked.has(id));
 
   const submit = (event: SubmitEvent) => {
     event.preventDefault();
     start({
-      question: question.trim() === "" ? null : question,
+      question: asQuestion(question),
       sources: chosen.map(({ id }) => id),
       analyst,
     });
@@ -156,6 +162,11 @@ function Sending({ chosen, analyst, onAnalyst, starting }: SendingProps) {
   );
 }
 
+type Started = Awaited<ReturnType<typeof startInvestigation>>;
+const hasStarted = (answer: Started | undefined) => answer !== undefined && "id" in answer;
+const refusal = (answer: Started | undefined) =>
+  answer && "problem" in answer ? answer.problem : undefined;
+
 function useStart(workspace: string) {
   const { history } = useRouter();
   const queryClient = useQueryClient();
@@ -167,13 +178,12 @@ function useStart(workspace: string) {
       history.push(paths.investigation(workspace, started.id));
     },
   });
-  const refused = data && "problem" in data ? data.problem : undefined;
   return {
     start: mutate,
     // The page stays for a moment after it started, when another press would start one more.
-    starting: isPending || (data !== undefined && "id" in data),
+    starting: isPending || hasStarted(data),
     problem: isError
       ? "Friction may have stopped or restarted. See whether the investigation is in the list before you try again."
-      : refused,
+      : refusal(data),
   };
 }
