@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { randomUUID } from "node:crypto";
 import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -7,7 +8,9 @@ import * as schema from "./schema.ts";
 import { tableOwners } from "./types.ts";
 import { PgClient } from "@effect/sql-pg";
 import { migrate } from "@friction/database/migrations";
-import { authenticate, grantAccess, withoutPermission } from "@friction/access/testing";
+import { authenticate, developer, grantAccess, withoutPermission } from "@friction/access/testing";
+import { readInvestigation } from "@friction/investigations";
+import { InvestigationId } from "@friction/investigations/core";
 import { readSource } from "@friction/sources/testing";
 import { answer, importSession, request, session } from "../testing/sources.ts";
 import { createWorkspace, initializeWorkspace, resolveWorkspace } from "../testing/workspaces.ts";
@@ -95,6 +98,43 @@ test("Sources saved before row-level security stay readable", async () => {
   const saved = await run(data.path, readSource(before.workspaceId, before.sourceId));
 
   expect(saved).toMatchObject({ records: [request, answer] });
+}, 20_000);
+
+test("Investigations saved before Comparisons stay readable", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-comparisons-"));
+  const id = InvestigationId.make(`inv_${randomUUID()}`);
+  const source = `src_${randomUUID()}`;
+  const finding = {
+    title: "Agents guess",
+    summary: "One agent guessed.",
+    whatHappened: [{ statement: "It guessed.", evidence: [`${source}.R1`] }],
+    exceptions: [],
+    whyItMatters: "It costs a call.",
+    whatMightHelp: null,
+  };
+  const permission = await runAsOwner(
+    data.path,
+    Effect.gen(function* () {
+      const harbor = yield* createWorkspace("harbor");
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`insert into investigations (id, workspace_id, analyst, started_at, ended_at, outcome)
+        values (${id}, ${harbor.id}, 'claude', now(), now(), 'finished')`;
+      yield* sql`insert into investigation_sources (investigation_id, position, source_id, records)
+        values (${id}, 1, ${source}, 3)`;
+      yield* sql`insert into investigation_findings (investigation_id, position, finding)
+        values (${id}, 1, ${JSON.stringify(finding)}::json)`;
+      return developer.authorize("investigations.read", harbor.id);
+    }),
+    migrate(history, 5),
+  );
+
+  const saved = await run(data.path, readInvestigation(permission, id));
+
+  expect(saved).toMatchObject({
+    comparison: null,
+    sources: [{ id: source, records: 3, afterChange: false }],
+    findings: [finding],
+  });
 }, 20_000);
 
 test.each([

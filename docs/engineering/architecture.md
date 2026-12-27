@@ -10,7 +10,7 @@ Agent execution works only in the [Harbor example](../../examples/harbor/README.
 
 The analyst runs in [Codex CLI or Claude Code](../decisions/0018-coding-agent-analysts.md). It analyzes Harbor's Runs. With the CLI's `analyze` it also analyzes the Sources of a Workspace, or the ones a developer names. The server runs it with the developer's own sign-in, and asks it to stop when the CLI stops waiting. Friction checks that every Claim cites Records the analyst was given.
 
-[Investigations](../../capabilities/investigations/operations/investigate.ts) saves each Analysis of a Workspace's Sources with the question, the Sources it examined and how it ended. Findings [outlive the Sources they cite](../decisions/0021-saved-investigations.md).
+[Investigations](../../capabilities/investigations/operations/investigate.ts) saves each Analysis of a Workspace's Sources with the question, the Sources it examined and how it ended. Findings [outlive the Sources they cite](../decisions/0021-saved-investigations.md). A [Comparison](../decisions/0022-comparing-sources.md) is an Investigation that checks what a Change did to a Finding.
 
 In the web application, built with [TanStack](../decisions/0008-web-application.md) and [React](../decisions/0020-react-renderer.md), a developer imports sessions, follows what happened in each, starts an Investigation and reads its Findings beside the Records they cite. Its pages arrange the components of the [design system](../../foundations/design-system/README.md). `friction open` [lets a browser in](../decisions/0019-browser-access.md) with a link that works once.
 

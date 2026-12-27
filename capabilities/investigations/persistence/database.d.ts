@@ -5,6 +5,11 @@
 
 import type { ColumnType } from "kysely";
 
+export type Generated<T> =
+  T extends ColumnType<infer S, infer I, infer U>
+    ? ColumnType<S, I | undefined, U>
+    : ColumnType<T, T | undefined, T>;
+
 export type Int8 = ColumnType<string, bigint | number | string, bigint | number | string>;
 
 export type Json = JsonValue;
@@ -21,7 +26,16 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
+export interface InvestigationComparisons {
+  baseline_removed: Int8;
+  change: string;
+  finding_investigation_id: string | null;
+  finding_position: Int8 | null;
+  investigation_id: string;
+}
+
 export interface InvestigationFindings {
+  effect: string | null;
   finding: Json;
   investigation_id: string;
   position: Int8;
@@ -38,6 +52,7 @@ export interface Investigations {
 }
 
 export interface InvestigationSources {
+  after_change: Generated<boolean>;
   investigation_id: string;
   position: Int8;
   records: Int8;
@@ -45,6 +60,7 @@ export interface InvestigationSources {
 }
 
 export interface DB {
+  investigation_comparisons: InvestigationComparisons;
   investigation_findings: InvestigationFindings;
   investigation_sources: InvestigationSources;
   investigations: Investigations;

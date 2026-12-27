@@ -1,8 +1,11 @@
 import { Tabs as BaseTabs } from "@base-ui/react/tabs";
+import { TrendingDown, TrendingUp } from "lucide-react";
 import { type ComponentProps, createContext, useContext } from "react";
 
 import { type TabsVariant, tabs } from "../../../styled-system/recipes";
+import { Badge } from "../badge/Badge.tsx";
 import type { Contract } from "../contract.ts";
+import { formatCount, formatNumber } from "../figures/format.ts";
 
 const Styles = createContext(tabs());
 
@@ -28,6 +31,10 @@ export type TabsRootProps<Value extends string = string> = Omit<
 export type TabsListProps = Contract<ComponentProps<typeof BaseTabs.List>>;
 export type TabsTabProps = Omit<Contract<ComponentProps<typeof BaseTabs.Tab>>, "value"> & {
   value: string;
+  /** How many things its view holds, such as improvements. */
+  count?: number;
+  /** Whether what it counts is for better or worse, which colors the count unless it's zero. */
+  change?: "better" | "worse";
 };
 export type TabsPanelProps = Omit<Contract<ComponentProps<typeof BaseTabs.Panel>>, "value"> & {
   value: string;
@@ -45,12 +52,16 @@ export type TabsPanelProps = Omit<Contract<ComponentProps<typeof BaseTabs.Panel>
  * - **Segmented** to switch between parallel things of one kind, such as
  *   runs, in a compact space like the evidence pane.
  * - A disabled tab for a view that isn't available yet.
+ * - A **count** where how many things a view holds helps decide whether to
+ *   open it, such as improvements and regressions. Say with `change` which
+ *   are for better and which for worse.
  *
  * Labels stay on one line, and the list scrolls when the tabs don't fit.
  *
  * ## Avoid
  *
  * - Moving between the views of a workspace: use `Navigation`.
+ * - A count of everything a view holds, which helps nobody choose.
  * - Detail a person shows or hides in place: use a `Disclosure`.
  *
  * ## Accessibility
@@ -58,6 +69,8 @@ export type TabsPanelProps = Omit<Contract<ComponentProps<typeof BaseTabs.Panel>
  * - A tab list, with each tab naming its panel. Where a label alone doesn't
  *   say what a tab is, such as a run's number, name it with `aria-label`,
  *   and name the list too.
+ * - A count is heard with a unit, such as "Improvements (2 items)". Its
+ *   color never says alone which way things went: the label does too.
  * - Arrow keys move between tabs, looping at the ends, and Home and End go to
  *   the first and last. Enter or Space selects the focused tab.
  * - A disabled tab can be focused, but not selected.
@@ -85,9 +98,34 @@ function List(props: TabsListProps) {
   return <BaseTabs.List {...props} className={useContext(Styles).list} />;
 }
 
-function Tab(props: TabsTabProps) {
-  return <BaseTabs.Tab {...props} className={useContext(Styles).tab} />;
+function Tab({ count, change, children, ...props }: TabsTabProps) {
+  const styles = useContext(Styles);
+  return (
+    <BaseTabs.Tab {...props} className={styles.tab}>
+      {children}
+      {count !== undefined && (
+        <>
+          <TabCount count={count} change={change} />
+          <span className={styles.spoken}>{` (${formatCount(count, "item", "items")})`}</span>
+        </>
+      )}
+    </BaseTabs.Tab>
+  );
 }
+
+const ways = { better: TrendingUp, worse: TrendingDown };
+
+const TabCount = ({ count, change }: { count: number; change: "better" | "worse" | undefined }) => (
+  <span aria-hidden>
+    {change && count > 0 ? (
+      <Badge tone={change} icon={ways[change]}>
+        {formatNumber(count)}
+      </Badge>
+    ) : (
+      <Badge>{formatNumber(count)}</Badge>
+    )}
+  </span>
+);
 
 function Panel(props: TabsPanelProps) {
   return <BaseTabs.Panel {...props} className={useContext(Styles).panel} />;

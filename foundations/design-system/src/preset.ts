@@ -3,6 +3,7 @@ import base from "@pandacss/preset-base";
 
 import { announcer } from "./components/announcer/recipe.ts";
 import { badge } from "./components/badge/recipe.ts";
+import { beforeAfter } from "./components/before-after/recipe.ts";
 import { breadcrumbs } from "./components/breadcrumbs/recipe.ts";
 import { button } from "./components/button/recipe.ts";
 import { commandPalette } from "./components/command/recipe.ts";
@@ -129,6 +130,7 @@ export const friction = definePreset({
       text,
     },
     slotRecipes: {
+      beforeAfter,
       actor,
       announcer,
       breadcrumbs,

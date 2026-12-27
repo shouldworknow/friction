@@ -22,6 +22,8 @@ export interface WebData {
   investigation: (workspace: string, investigation: string) => Promise<Investigation | undefined>;
   /** Has the analyst look in these Sources, and answers once it started. */
   startInvestigation: (workspace: string, asked: Asked) => Promise<{ id: string } | Problem>;
+  /** Has the analyst check what a change did to a Finding. Answers like `startInvestigation`. */
+  startComparison: (workspace: string, tried: Tried) => Promise<{ id: string } | Problem>;
   /** Stops the analyst, unless it's done already. */
   stopInvestigation: (workspace: string, investigation: string) => Promise<Problem | undefined>;
   /** Deletes it with its Findings, unless it's gone already. */
@@ -88,17 +90,93 @@ export interface Asked {
   analyst: Agent;
 }
 
+/** What a person changed to do something about a Finding, and where to look for its effect. */
+export interface Tried {
+  investigation: string;
+  /** Counts the Investigation's Findings from 1. */
+  finding: number;
+  change: string;
+  /** Sources from after the change. */
+  after: string[];
+  analyst: Agent;
+}
+
 export interface InvestigationSummary extends AboutInvestigation {
   sources: number;
   findings: number;
+  /** What it checks instead of a question, and how that went. */
+  comparison: {
+    change: string;
+    improvements: number;
+    regressions: number;
+    unchanged: boolean;
+    unclear: boolean;
+  } | null;
 }
 
 export interface Investigation extends AboutInvestigation {
   /** What it examined, in the order that citations number them, or nothing for a removed Source. */
-  sources: { id: string; summary: SourceSummary | null }[];
+  sources: {
+    id: string;
+    /** How many of its Records were examined. It may have more by now. */
+    records: number;
+    summary: SourceSummary | null;
+    afterChange: boolean;
+  }[];
+  /** Nothing for a comparison, which has differences instead. */
   findings: Finding[];
+  comparison: Comparison | null;
+  /** The comparisons that check one of its Findings, the first one first. */
+  checks: Check[];
   /** How long the analyst has been looking, and then checking. Nothing once it's done. */
   underWay: { lookingSeconds: number; checkingSeconds: number | null } | null;
+}
+
+/** What a change did. Its Investigation names the Sources from before and after it. */
+export interface Comparison {
+  change: string;
+  /** The Finding it was meant to address, unless that was deleted. */
+  finding: { investigation: string; number: number } | null;
+  /** How many Sources from before were removed before it started. */
+  baselineRemoved: number;
+  /** The one about the Finding first. Nothing unless it finished. */
+  differences: Difference[];
+}
+
+type Effect = "improvement" | "regression" | "unchanged" | "unclear";
+
+/** Of the Sources on one side, where it could have happened and where it did. */
+interface Counts {
+  shown: number;
+  cameUp: number;
+  examined: number;
+}
+
+export interface Difference {
+  effect: Effect;
+  title: string;
+  summary: string;
+  /** When it could have happened, such as "When dates overlapped". */
+  situation: string;
+  before: Counts;
+  after: Counts;
+  /** Where the situation came up. Sources and Records count as for a Claim. */
+  sources: { source: number; shown: boolean; note: string; records: number[] }[];
+  whatHappened: Claim[];
+  /** Why nothing changed, where nothing did. */
+  wasItTheChange: { explanation: string; cited: CitedSource[] };
+  whatWouldSettleIt: string | null;
+}
+
+/** A comparison as the Finding that it checks shows it. */
+export interface Check {
+  id: string;
+  finding: number;
+  change: string;
+  progress: Progress;
+  startedAt: string;
+  /** What it says about the Finding. Nothing unless it finished. */
+  difference: Pick<Difference, "effect" | "title" | "before" | "after"> | null;
 }
 
 export interface Finding {

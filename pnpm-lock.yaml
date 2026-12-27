@@ -655,6 +655,9 @@ importers:
       '@friction/harbor':
         specifier: workspace:*
         version: link:../examples/harbor
+      '@friction/sources':
+        specifier: workspace:*
+        version: link:../capabilities/sources
       effect:
         specifier: 'catalog:'
         version: 4.2.1

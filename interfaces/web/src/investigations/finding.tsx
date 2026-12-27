@@ -1,5 +1,8 @@
 import {
-  Citation,
+  BeforeAfter,
+  Button,
+  conceptIcons,
+  Entries,
   Heading,
   Inline,
   Interpretation,
@@ -11,28 +14,19 @@ import {
   Table,
 } from "@friction/design-system";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Fragment } from "react";
-import type { Claim, Finding as Found, Investigation } from "../../contract.ts";
+import { useRouter } from "@tanstack/react-router";
+import type { Check, Finding as Found, Investigation } from "../../contract.ts";
 import { investigationQuery } from "../data.ts";
 import { Page } from "../page.tsx";
-import { paths, withEvidence } from "../paths.ts";
+import { paths } from "../paths.ts";
 import { Missing } from "../situations.tsx";
+import { type Citations, Claims, Paragraphs } from "./claims.tsx";
+import { EffectBadge } from "./effect-badge.tsx";
 import { InFull } from "./in-full.tsx";
 import { EvidencePane } from "./evidence-pane.tsx";
 import { openedEvidence, type Opening } from "./evidence.ts";
 import { SourceRow } from "./source-row.tsx";
-import {
-  beforeFullStop,
-  type Cited,
-  isRemoved,
-  isSame,
-  occurrences,
-  paragraphs,
-  questionOf,
-  sourceLabel,
-  sourcesCited,
-  whatIsGone,
-} from "./words.ts";
+import { nameOf, occurrences, sourcesCited, whatIsGone } from "./words.ts";
 
 interface FindingProps {
   workspace: string;
@@ -49,15 +43,23 @@ export function Finding({ workspace, investigation: id, number, opening }: Findi
   if (!investigation || !finding) return <Missing />;
   const path = paths.finding(workspace, id, number);
   const open = openedEvidence(finding, opening);
+  const checks = investigation.checks.filter((check) => check.finding === number);
   return (
     <Page
       workspace={workspace}
       within="investigations"
       above={[
         { label: "Investigations", href: paths.investigations(workspace) },
-        { label: questionOf(investigation), href: paths.investigation(workspace, id) },
+        { label: nameOf(investigation), href: paths.investigation(workspace, id) },
       ]}
       name={finding.title}
+      actions={
+        <CheckButton
+          workspace={workspace}
+          finding={{ investigation: id, number }}
+          checks={checks}
+        />
+      }
     >
       <Shell.Main>
         <Stack gap={8}>
@@ -65,6 +67,7 @@ export function Finding({ workspace, investigation: id, number, opening }: Findi
           <Gone finding={finding} investigation={investigation} />
           <WhatHappened investigation={investigation} finding={finding} path={path} open={open} />
           <Interpreted {...finding} />
+          <WhatWasTried workspace={workspace} checks={checks} />
           <SourcesCited workspace={workspace} investigation={investigation} finding={finding} />
         </Stack>
       </Shell.Main>
@@ -72,7 +75,7 @@ export function Finding({ workspace, investigation: id, number, opening }: Findi
         <EvidencePane
           workspace={workspace}
           investigation={investigation}
-          finding={finding}
+          citing={finding}
           path={path}
           open={open}
         />
@@ -102,19 +105,64 @@ const Interpreted = ({ whyItMatters, whatMightHelp }: Found) => (
   </Reading>
 );
 
-const Paragraphs = ({ children }: { children: string }) => (
-  <Stack gap={3}>
-    {paragraphs(children).map((paragraph) => (
-      <p key={paragraph}>{paragraph}</p>
-    ))}
-  </Stack>
-);
+interface CheckButtonProps {
+  workspace: string;
+  finding: { investigation: string; number: number };
+  checks: Check[];
+}
 
-interface WhatHappenedProps {
-  investigation: Investigation;
+function CheckButton({ workspace, finding, checks }: CheckButtonProps) {
+  const { history } = useRouter();
+  return (
+    <Button
+      size="small"
+      icon={conceptIcons.Comparison}
+      onClick={() => history.push(paths.check(workspace, finding))}
+    >
+      {checks.length === 0 ? "Check a change" : "Check another change"}
+    </Button>
+  );
+}
+
+const withoutResult = {
+  finished: "",
+  underWay: "The comparison is under way.",
+  timedOut: "The comparison ran out of time.",
+  failed: "The comparison failed.",
+  interrupted: "The comparison was interrupted.",
+  cancelled: "The comparison was stopped.",
+};
+
+/** The changes that a person checked against this Finding, and what each did to it. */
+const WhatWasTried = ({ workspace, checks }: { workspace: string; checks: Check[] }) =>
+  checks.length > 0 && (
+    <Stack as="section" gap={3}>
+      <Heading level={2} size={16}>
+        What was tried
+      </Heading>
+      <Entries.Root label="What was tried">
+        {checks.map(({ id, change, progress, difference }) => (
+          <Entries.Item
+            key={id}
+            level={3}
+            title={change}
+            href={paths.investigation(workspace, id)}
+            description={difference?.title ?? withoutResult[progress]}
+          >
+            {difference && (
+              <Stack gap={2} align="start">
+                <EffectBadge effect={difference.effect} />
+                <BeforeAfter before={difference.before} after={difference.after} />
+              </Stack>
+            )}
+          </Entries.Item>
+        ))}
+      </Entries.Root>
+    </Stack>
+  );
+
+interface WhatHappenedProps extends Citations {
   finding: Found;
-  path: string;
-  open: Cited | undefined;
 }
 
 const WhatHappened = ({ finding, ...where }: WhatHappenedProps) => (
@@ -144,48 +192,6 @@ const WhatHappened = ({ finding, ...where }: WhatHappenedProps) => (
     </Reading>
   </Stack>
 );
-
-interface ClaimsProps extends Omit<WhatHappenedProps, "finding"> {
-  claims: Claim[];
-}
-
-const Claims = ({ claims, ...where }: ClaimsProps) => (
-  <Stack gap={3}>
-    {claims.map((claim) => (
-      <Statement key={claim.statement} claim={claim} {...where} />
-    ))}
-  </Stack>
-);
-
-interface StatementProps extends Omit<WhatHappenedProps, "finding"> {
-  claim: Claim;
-}
-
-function Statement({ claim, investigation, path, open }: StatementProps) {
-  const { statement, cited } = claim;
-  const { said, stop } = beforeFullStop(statement);
-  return (
-    <p>
-      {said}
-      {cited.map(({ source, records }) => (
-        <Fragment key={source}>
-          {" "}
-          <Citation
-            source={sourceLabel({ source })}
-            removed={isRemoved(investigation, source)}
-            evidence={records.map((record) => ({
-              label: `R${record}`,
-              name: `record ${record}`,
-              href: withEvidence(path, { source, record }),
-              current: open !== undefined && isSame(open)({ source, record }),
-            }))}
-          />
-        </Fragment>
-      ))}
-      {stop}
-    </p>
-  );
-}
 
 interface SourcesCitedProps {
   workspace: string;

@@ -5,6 +5,7 @@
   "devDependencies": {
     "@friction/analysis": "workspace:*",
     "@friction/harbor": "workspace:*",
+    "@friction/sources": "workspace:*",
     "effect": "catalog:"
   }
 }

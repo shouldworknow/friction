@@ -74,6 +74,29 @@ export const Segmented = {
   },
 } satisfies Story;
 
+/**
+ * A count beside a label says how many things a view holds. What went better
+ * or worse takes the colors and shapes of a change, and none stays neutral.
+ */
+export const Counts = {
+  render: () => (
+    <Tabs.Root defaultValue="improvements">
+      <Tabs.List aria-label="What the change did">
+        <Tabs.Tab value="improvements" count={2} change="better">
+          Improvements
+        </Tabs.Tab>
+        <Tabs.Tab value="regressions" count={0} change="worse">
+          Regressions
+        </Tabs.Tab>
+        <Tabs.Tab value="sources">Sources</Tabs.Tab>
+      </Tabs.List>
+      <Tabs.Panel value="improvements">
+        Fewer agents tried again after picking overlapping dates.
+      </Tabs.Panel>
+    </Tabs.Root>
+  ),
+} satisfies Story;
+
 /** Keyboard focus tints a tab and underlines its label, and marks a panel's leading edge. */
 export const KeyboardFocus: Story = {
   name: "Keyboard focus",

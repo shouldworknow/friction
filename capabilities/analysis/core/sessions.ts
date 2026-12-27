@@ -1,6 +1,7 @@
 import type { RedactedRecord, SourceId } from "@friction/sources/core";
 import type * as Schema from "effect/Schema";
 import type { AnalysisInput } from "./analysis.ts";
+import { comparisonRequest, type SessionsComparison, type Sides } from "./comparison.ts";
 import { sessionFindingsRequest, type SessionFinding } from "./session-findings.ts";
 
 /** A Source that holds one coding agent's session, with each Record under the ref that cites it. */
@@ -26,17 +27,42 @@ function brief(sessions: readonly ImportedSession[]) {
     : `Analyze ${sessions.length} imported sessions of coding agents for a developer of the software they used through MCP.`;
 }
 
-/** What the analyst is asked about imported sessions. They happened anyway, so they aren't Runs. */
-export function sessionsAnalysis(sessions: readonly ImportedSession[], question?: string) {
+function recordsOf(sessions: readonly ImportedSession[]) {
   const records: Record<string, Schema.Json> = {};
   for (const session of sessions)
     for (const { ref, record } of session.records) records[ref] = { ...record };
+  return records;
+}
 
+/** What the analyst is asked about imported sessions. They happened anyway, so they aren't Runs. */
+export function sessionsAnalysis(sessions: readonly ImportedSession[], question?: string) {
   return {
     brief: brief(sessions),
     goal: question ?? defaultGoal,
     recordGuide,
     unit: { one: "session", every: "sessions" },
-    ...sessionFindingsRequest(records),
+    ...sessionFindingsRequest(recordsOf(sessions)),
   } satisfies AnalysisInput<{ findings: readonly SessionFinding[] }>;
+}
+
+/** What a developer changed, and the Finding they hoped to do something about. */
+export type Checked = { readonly finding: SessionFinding; readonly change: string };
+
+const idsOf = (sessions: readonly ImportedSession[]) => sessions.map(({ id }) => id);
+
+/** What the analyst is asked about sessions from before and after a Change. */
+export function sessionsComparison(
+  { before, after }: Sides<ImportedSession>,
+  { finding, change }: Checked,
+) {
+  const sides = { before: idsOf(before), after: idsOf(after) };
+
+  return {
+    brief: `Compare ${before.length} imported sessions of coding agents from before a change with ${after.length} from after it, for the developer who made the change to the software the agents used through MCP.`,
+    goal: "Find out what the change did to the Finding it was meant to address, and what else got better or worse with it.",
+    recordGuide,
+    unit: { one: "session", every: "sessions" },
+    context: { "change.json": { change, finding, ...sides } },
+    ...comparisonRequest(recordsOf([...before, ...after]), sides),
+  } satisfies AnalysisInput<SessionsComparison>;
 }

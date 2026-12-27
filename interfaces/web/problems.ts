@@ -7,6 +7,8 @@ import {
 } from "@friction/analysis/core";
 import {
   AnotherUnderWay,
+  BaselineRemoved,
+  FindingMissing,
   InvestigationUnderWay,
   longestQuestion,
   UnreadableInvestigation,
@@ -50,10 +52,18 @@ export class TooManyRecords extends Schema.TaggedError<TooManyRecords>()("TooMan
   largest: Schema.Struct({ title: Schema.NullOr(Schema.String), characters: Schema.Int }),
 }) {}
 
+/** One analysis can't take in the Sources from before and after a change. */
+export class TooManyToCompare extends Schema.TaggedError<TooManyToCompare>()("TooManyToCompare", {
+  characters: Schema.Int,
+  limit: Schema.Int,
+}) {}
+
 export class QuestionUnusable extends Schema.TaggedError<QuestionUnusable>()(
   "QuestionUnusable",
   {},
 ) {}
+
+export class ChangeUnusable extends Schema.TaggedError<ChangeUnusable>()("ChangeUnusable", {}) {}
 
 /** The session continues differently from what the Workspace has of it. */
 export class SessionDiffers extends Schema.TaggedError<SessionDiffers>()("SessionDiffers", {}) {}
@@ -62,6 +72,9 @@ const Explained = Schema.Union([
   AnalystMissing,
   AnalystTooOld,
   AnotherUnderWay,
+  BaselineRemoved,
+  ChangeUnusable,
+  FindingMissing,
   HomeUnresolved,
   InvalidSource,
   InvalidWorkspaceName,
@@ -77,6 +90,7 @@ const Explained = Schema.Union([
   SourcesUnavailable,
   StalePreview,
   TooManyRecords,
+  TooManyToCompare,
   UncheckedDisclosure,
   UnreadableInvestigation,
   UnreadableRecord,
@@ -103,6 +117,11 @@ export const explain = Match.typeTags<Explained, string>()({
     `Friction can’t keep this version of ${analystProducts[analyst]} away from your other files. Update it to ${oldestCodex} or newer, or choose the other one.`,
   AnotherUnderWay: () =>
     "Another investigation is under way in this workspace. Wait for it, or stop it first.",
+  BaselineRemoved: () =>
+    "Every source from before the change was removed, so there’s nothing to compare with.",
+  ChangeUnusable: () =>
+    `Describe the change in at most ${figure.format(longestQuestion)} characters, without control characters.`,
+  FindingMissing: () => "This finding is gone. Its investigation may have been deleted.",
   HomeUnresolved: ({ variable }) =>
     `Friction can’t find the folder that ${variable} names. Check it, then restart Friction.`,
   InvalidSource: () => "Friction can’t save this session, because its records don’t fit together.",
@@ -127,6 +146,8 @@ export const explain = Match.typeTags<Explained, string>()({
     sources === 1
       ? `This source holds ${millions(characters)} million characters of records, and one analysis can examine ${millions(limit)} million.`
       : `These sources hold ${millions(characters)} million characters of records, and one analysis can examine ${millions(limit)} million. Choose fewer. The largest${largest.title === null ? "" : `, “${largest.title}”,`} holds ${figure.format(largest.characters)} characters.`,
+  TooManyToCompare: ({ characters, limit }) =>
+    `Together these sources hold ${millions(characters)} million characters of records, and one analysis can examine ${millions(limit)} million. Choose fewer from after the change. If that isn’t enough, investigate again with fewer sources, because all of those from before count.`,
   UncheckedDisclosure: () =>
     "Friction couldn’t check the saved records for credentials. Try again.",
   UnreadableInvestigation: () =>

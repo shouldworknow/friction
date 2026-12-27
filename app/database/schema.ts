@@ -6,5 +6,9 @@ import { workspaces } from "@friction/workspaces/schema";
 export * from "@friction/workspaces/schema";
 export const workspaceGrants = defineWorkspaceGrants(workspaces.id);
 export const { workspaceSources, sourceRecords } = defineSourceTables(workspaces.id);
-export const { investigations, investigationSources, investigationFindings } =
-  defineInvestigationTables(workspaces.id);
+export const {
+  investigations,
+  investigationSources,
+  investigationFindings,
+  investigationComparisons,
+} = defineInvestigationTables(workspaces.id);

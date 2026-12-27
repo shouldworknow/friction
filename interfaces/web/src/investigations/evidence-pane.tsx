@@ -10,28 +10,28 @@ import {
 } from "@friction/design-system";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import type { Finding, Investigation, Moment, SourceTimeline } from "../../contract.ts";
+import type { Investigation, Moment, SourceTimeline } from "../../contract.ts";
 import { recordsQuery, sourceQuery } from "../data.ts";
 import { paths, withRecord } from "../paths.ts";
 import { Contents, MomentName, OpenedHeader, recordsOf } from "../sources/opened.tsx";
 import { sourceName } from "../sources/words.ts";
 import { momentOf, useShowsOpened, useSteps } from "./evidence.ts";
-import { type Cited, sourceAt, sourceLabel } from "./words.ts";
+import { type Cited, type Citing, sourceAt, sourceLabel } from "./words.ts";
 
 interface EvidencePaneProps {
   workspace: string;
   investigation: Investigation;
-  finding: Finding;
+  citing: Citing;
   path: string;
   open: Cited;
 }
 
-/** A Record that the Finding cites, in full, with the call or response it belongs to. */
-export function EvidencePane({ workspace, investigation, finding, path, open }: EvidencePaneProps) {
+/** A cited Record, in full, with the call or response it belongs to. */
+export function EvidencePane({ workspace, investigation, citing, path, open }: EvidencePaneProps) {
   const id = sourceAt(investigation, open.source);
   const { data: source, isError, refetch } = useQuery(sourceQuery(workspace, id));
   const moment = source ? momentOf(source, open) : undefined;
-  const steps = useSteps(path, finding, open, moment);
+  const steps = useSteps(path, citing, open, moment);
   useShowsOpened(open);
   return (
     <Shell.Pane label="Evidence">

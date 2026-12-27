@@ -1,12 +1,12 @@
 import { useAnnounce } from "@friction/design-system";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
-import type { Finding, Moment, SourceTimeline } from "../../contract.ts";
+import type { Moment, SourceTimeline } from "../../contract.ts";
 import { withEvidence } from "../paths.ts";
 import { isAt } from "../sources/reading.ts";
-import { type Cited, isSame, recordsCited, sourceLabel } from "./words.ts";
+import { type Cited, type Citing, isSame, recordsCited, sourceLabel } from "./words.ts";
 
-/** What the address says about a Finding: the Record open beside it. */
+/** What the address says about a page that cites Records: the one open beside it. */
 export type Opening = Partial<Cited>;
 
 const position = (given: unknown) => {
@@ -20,8 +20,8 @@ export function openingFrom({ source, record }: { [name: string]: unknown }): Op
 }
 
 /** The cited Record that the address names, or else the first one. */
-export function openedEvidence(finding: Finding, { source = 0, record = 0 }: Opening) {
-  const cited = recordsCited(finding);
+export function openedEvidence(citing: Citing, { source = 0, record = 0 }: Opening) {
+  const cited = recordsCited(citing);
   return cited.find(isSame({ source, record })) ?? cited[0];
 }
 
@@ -30,8 +30,8 @@ export const momentOf = (timeline: SourceTimeline, { record }: Cited) =>
   timeline.moments.find(isAt(record));
 
 /** The evidence before and after the open one, past whatever is already shown with it. */
-export function evidenceAround(finding: Finding, open: Cited, shown: Moment | undefined) {
-  const cited = recordsCited(finding);
+export function evidenceAround(citing: Citing, open: Cited, shown: Moment | undefined) {
+  const cited = recordsCited(citing);
   const at = cited.findIndex(isSame(open));
   const isShown = (other: Cited) =>
     other.source === open.source && shown !== undefined && isAt(other.record)(shown);
@@ -42,9 +42,9 @@ export function evidenceAround(finding: Finding, open: Cited, shown: Moment | un
 }
 
 /** Steps through the evidence, whose place is in the address. */
-export function useSteps(path: string, finding: Finding, open: Cited, shown: Moment | undefined) {
+export function useSteps(path: string, citing: Citing, open: Cited, shown: Moment | undefined) {
   const navigate = useNavigate();
-  const { previous, next } = evidenceAround(finding, open, shown);
+  const { previous, next } = evidenceAround(citing, open, shown);
   const stepTo = (cited: Cited | undefined) =>
     cited && (() => void navigate({ to: withEvidence(path, cited), replace: true }));
   return { onPrevious: stepTo(previous), onNext: stepTo(next) };
@@ -61,7 +61,7 @@ function showEvidence() {
 
 /**
  * Once other evidence opens, says which, and brings its citation and the evidence into view. In a
- * narrow window the evidence is below the Finding, where it would open unseen.
+ * narrow window the evidence is below what cites it, where it would open unseen.
  */
 export function useShowsOpened(open: Cited) {
   const announce = useAnnounce();
