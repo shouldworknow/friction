@@ -1,8 +1,9 @@
 export {
   sourceCatalog,
+  missingSources,
   readSourcePage,
   readRecordsAt,
-  readWholeSources,
+  readSources,
   removeSource,
   sourceSummaries,
   sourceTimeline,

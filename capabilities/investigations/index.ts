@@ -3,9 +3,9 @@ export { investigate, startInvestigation } from "./operations/investigate.ts";
 export { hostInvestigations } from "./operations/under-way.ts";
 export {
   deleteInvestigation,
-  listComparisons,
   listInvestigations,
   readInvestigation,
+  readInvestigationAndChecks,
   stopInvestigation,
 } from "./operations/investigations.ts";
 export {

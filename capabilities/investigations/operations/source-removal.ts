@@ -1,7 +1,7 @@
 import { type DeveloperAuthorization, readingWorkspace, requireDeveloper } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { logUnexpected } from "@friction/diagnostics";
-import { removeSource, sourceCatalog } from "@friction/sources";
+import { missingSources, removeSource } from "@friction/sources";
 import type { SourceId } from "@friction/sources/core";
 import { Effect, Schema } from "effect";
 import { type CitingFindings, type Investigation, InvestigationId } from "../core/investigation.ts";
@@ -91,6 +91,8 @@ export const listRemovedSources = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.list">,
   { sources }: Pick<Investigation, "sources">,
 ) {
-  const present = new Set((yield* sourceCatalog(permission)).map(({ id }) => id));
-  return sources.map(({ id }) => id).filter((id) => !present.has(id));
+  return yield* missingSources(
+    permission,
+    sources.map(({ id }) => id),
+  );
 });

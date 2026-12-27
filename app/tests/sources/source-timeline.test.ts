@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { developer } from "@friction/access/testing";
 import { readRecordsAt, sourceSummaries, sourceTimeline } from "@friction/sources";
 import type { SourceId } from "@friction/sources/core";
@@ -30,7 +31,8 @@ async function openWorkspace() {
   const read = () => developer.authorize("sources.read", id);
   return {
     importSession,
-    summaries: () => database.run(sourceSummaries(developer.authorize("sources.list", id))),
+    summaries: (ids?: readonly SourceId[]) =>
+      database.run(sourceSummaries(developer.authorize("sources.list", id), ids)),
     timeline: (source: SourceId) => database.run(sourceTimeline(read(), source)),
     records: (source: SourceId, ...positions: number[]) =>
       database.run(readRecordsAt(read(), source, positions)),
@@ -62,6 +64,17 @@ test("a Source is recognized by its first request, its calls and when it started
       startedAt: started,
     },
   ]);
+});
+
+test("only the Sources that someone names are summarized", async () => {
+  const [workspace, other] = [await openWorkspace(), await openWorkspace()];
+  const imported = async ({ importSession }: typeof workspace) =>
+    (await importSession({ ...session(request, answer), externalId: randomUUID() })).source.id;
+  const [named, _unnamed] = [await imported(workspace), await imported(workspace)];
+  const elsewhere = await imported(other);
+
+  expect(await workspace.summaries([named, elsewhere])).toMatchObject([{ id: named }]);
+  expect(await workspace.summaries([])).toEqual([]);
 });
 
 test("a session that began with an interrupted turn is still recognized", async () => {

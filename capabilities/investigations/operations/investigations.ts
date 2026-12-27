@@ -28,8 +28,11 @@ export const readInvestigation = Effect.fn(function* (
   return yield* readingWorkspace(workspaceId, load(workspaceId, yield* noteUnderWay, id));
 });
 
-/** The Comparisons that check a Finding of this Investigation, the one that started first first. */
-export const listComparisons = Effect.fn(function* (
+/**
+ * An Investigation as `readInvestigation` answers with it, and the Comparisons that check one of its
+ * Findings, the one that started first first.
+ */
+export const readInvestigationAndChecks = Effect.fn(function* (
   permission: DeveloperAuthorization<"investigations.read">,
   id: InvestigationId,
 ) {
@@ -38,10 +41,12 @@ export const listComparisons = Effect.fn(function* (
   return yield* readingWorkspace(
     workspaceId,
     Effect.gen(function* () {
-      const found = yield* Effect.forEach(yield* comparisonsFrom(id), (comparison) =>
+      const investigation = yield* load(workspaceId, isUnderWay, id);
+      if (!investigation) return undefined;
+      const checks = yield* Effect.forEach(yield* comparisonsFrom(id), (comparison) =>
         load(workspaceId, isUnderWay, comparison.id),
       );
-      return found.filter((comparison) => comparison !== undefined);
+      return { investigation, checks: checks.filter((check) => check !== undefined) };
     }),
   );
 });

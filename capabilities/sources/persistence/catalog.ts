@@ -19,10 +19,37 @@ export function summaries(workspaceId: AuthorizedWorkspaceId) {
 // A sum is a bigint, which arrives as text.
 const characters = sql<string>`sum(length(record::text))`.as("characters");
 
+/** The last position to count in each Source that doesn't count in full. */
+export type Ends = ReadonlyMap<SourceId, number>;
+
 /** How much each of these Sources holds, or every Source, measured as the text of its Records. */
-export function volumes(workspaceId: AuthorizedWorkspaceId, ids?: readonly SourceId[]) {
-  const sizes = summaries(workspaceId).select(characters).orderBy("id");
+export function volumes(
+  workspaceId: AuthorizedWorkspaceId,
+  ids: readonly SourceId[] | undefined,
+  ends: Ends,
+) {
+  const sizes = summaries(workspaceId)
+    .select(characters)
+    .orderBy("id")
+    .where((eb) =>
+      eb.and(
+        [...ends].map(([id, end]) =>
+          eb.or([eb("id", "!=", id), eb("position", "<=", String(end))]),
+        ),
+      ),
+    );
   return query(ids ? sizes.where("id", "in", ids) : sizes);
+}
+
+/** Which of these Sources the Workspace has. */
+export function existing(workspaceId: AuthorizedWorkspaceId, ids: readonly SourceId[]) {
+  return query(
+    db
+      .selectFrom("workspace_sources")
+      .where("workspace_id", "=", workspaceId)
+      .where("id", "in", ids)
+      .select("id"),
+  );
 }
 
 // Session timestamps are normalized to UTC ISO strings on import. Aggregate only
@@ -46,16 +73,18 @@ export function loadCatalog(workspaceId: AuthorizedWorkspaceId, id?: SourceId) {
 const count = (condition: RawBuilder<boolean>) =>
   sql<number>`(count(*) filter (where ${condition}))::int`;
 
-/** What a person recognizes each session by, latest first. */
-export function loadOverviews(workspaceId: AuthorizedWorkspaceId, id?: SourceId) {
+/** What a person recognizes each session by, latest first. Every Source unless some are named. */
+export function loadOverviews(workspaceId: AuthorizedWorkspaceId, ids?: readonly SourceId[]) {
   const overviews = catalogQuery(workspaceId).select([
     count(sql`record->>'kind' = 'action'`).as("calls"),
     count(sql`record->>'kind' = 'feedback' and record->>'status' = 'failed'`).as("failedCalls"),
     sql<string | null>`(array_agg(left(record->>'text', 1000) order by position)
  filter (where record->>'kind' = 'request'))[1]`.as("firstRequest"),
   ]);
-  if (id !== undefined) return query(overviews.where("id", "=", id));
-  return query(overviews.orderBy(sql`min(record->>'timestamp') desc nulls last`).orderBy("id"));
+  const latestFirst = overviews
+    .orderBy(sql`min(record->>'timestamp') desc nulls last`)
+    .orderBy("id");
+  return query(ids ? latestFirst.where("id", "in", ids) : latestFirst);
 }
 
 // Feedback can arrive out of order. Resolve its Action by Source and
