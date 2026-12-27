@@ -4,7 +4,6 @@ import type { PermissionRefused } from "@friction/access/core";
 import { agentHome, customHome, homeVariable } from "@friction/agent-home";
 import { logUnexpected } from "@friction/diagnostics";
 import type { openSessionImports } from "@friction/ingestion";
-import type { NoSuchAddition } from "@friction/ingestion/core";
 import {
   deleteInvestigation,
   listComparisons,
@@ -46,7 +45,7 @@ interface Options {
   hidden: readonly string[];
 }
 type Imports = Effect.Success<ReturnType<typeof openSessionImports>>;
-type Unexpected = NoSuchAddition | PermissionRefused | SqlError.SqlError | Schema.SchemaError;
+type Unexpected = PermissionRefused | SqlError.SqlError | Schema.SchemaError;
 type Operation<A> = (
   developer: Developer,
 ) => Effect.Effect<A, Explained | Unexpected, SqlClient.SqlClient>;
@@ -333,11 +332,11 @@ function sessionData({ answer }: Runners, { everywhere }: Imports) {
   };
 }
 
-function reviewData({ read, answer }: Runners, { everywhere, review: handle }: Imports) {
+function reviewData({ read, answer }: Runners, { reviews }: Imports) {
   return {
     reviewedRecords: (previewId: string, positions: number[]) =>
       answer("reviewedRecords", (developer) =>
-        everywhere
+        reviews
           .read(authorizeImport(developer), previewId, opened(positions))
           .pipe(
             Effect.catchTag("PreviewUnavailable", () => Effect.succeed({ problem: reviewEnded })),
@@ -345,23 +344,22 @@ function reviewData({ read, answer }: Runners, { everywhere, review: handle }: I
       ),
     keepReview: (previewId: string) =>
       read("keepReview", (developer) =>
-        handle(authorizeImport(developer), { action: "continue", previewId }).pipe(
+        reviews.keepOpen(authorizeImport(developer), previewId).pipe(
           Effect.as(true),
           Effect.catchTag("PreviewUnavailable", () => Effect.succeed(false)),
         ),
       ),
     confirm: (previewId: string) =>
       answer("confirm", (developer) =>
-        everywhere
+        reviews
           .confirm(authorizeImport(developer), previewId)
           .pipe(Effect.map(({ sourceId, added }) => ({ source: sourceId, added }))),
       ),
     cancel: (previewId: string) =>
       read("cancel", (developer) =>
-        handle(authorizeImport(developer), { action: "cancel", previewId }).pipe(
-          Effect.catchTag("PreviewUnavailable", () => Effect.void),
-          Effect.asVoid,
-        ),
+        reviews
+          .cancel(authorizeImport(developer), previewId)
+          .pipe(Effect.catchTag("PreviewUnavailable", () => Effect.void)),
       ),
   };
 }
