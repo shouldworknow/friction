@@ -14,13 +14,8 @@ import {
   TooMuchToAnalyze,
 } from "../core/errors.ts";
 import type { AnalysisInput } from "../core/analysis.ts";
-import type { Sides } from "../core/comparison.ts";
-import {
-  sessionsAnalysis,
-  sessionsComparison,
-  type Checked,
-  type ImportedSession,
-} from "../core/sessions.ts";
+import type { Checked, Sides } from "../core/comparison.ts";
+import { sessionsAnalysis, sessionsComparison, type ImportedSession } from "../core/sessions.ts";
 import { SessionFailure } from "../integrations/analyst-process.ts";
 import { analysts } from "./analysts.ts";
 import { analyze, InvalidAnalysis } from "./analyze.ts";

@@ -20,9 +20,9 @@ const input = {
   ...findingsRequest({ request: "Save a note", reply: "Note saved" }),
 };
 
-test("the analyst compares Runs unless the Records came another way", () => {
-  const sessions = { ...input, unit: { one: "session", every: "sessions" } };
+const sessions = { ...input, ...sessionFindingsRequest(input.records) };
 
+test("the analyst compares Runs unless the Records came another way", () => {
   expect(analystPrompt(input)).toContain("For each Run, compare what the actor told");
   expect(analystPrompt(sessions)).toContain("For each session, compare what the actor told");
   expect(analystPrompt(sessions)).toContain("for the sessions it applies to");
@@ -31,8 +31,6 @@ test("the analyst compares Runs unless the Records came another way", () => {
 });
 
 test("only sessions are asked to keep what happened apart from why it matters", () => {
-  const sessions = { ...input, ...sessionFindingsRequest(input.records) };
-
   expect(analystPrompt(sessions)).toContain("Keep what the Records show apart");
   expect(analystPrompt(sessions)).not.toContain("Explain significance within the Claims");
   expect(verificationPrompt(sessions)).toContain("check the other parts of each Finding");
