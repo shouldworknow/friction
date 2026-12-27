@@ -1,6 +1,7 @@
 import type { RedactedRecord, SourceId } from "@friction/sources/core";
 import type * as Schema from "effect/Schema";
-import { findingsRequest, type AnalysisInput } from "./analysis.ts";
+import type { AnalysisInput } from "./analysis.ts";
+import { sessionFindingsRequest, type SessionFinding } from "./session-findings.ts";
 
 /** A Source that holds one coding agent's session, with each Record under the ref that cites it. */
 export type ImportedSession = {
@@ -36,6 +37,6 @@ export function sessionsAnalysis(sessions: readonly ImportedSession[], question?
     goal: question ?? defaultGoal,
     recordGuide,
     unit: { one: "session", every: "sessions" },
-    ...findingsRequest(records),
-  } satisfies AnalysisInput;
+    ...sessionFindingsRequest(records),
+  } satisfies AnalysisInput<{ findings: readonly SessionFinding[] }>;
 }

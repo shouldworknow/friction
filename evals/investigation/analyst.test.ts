@@ -64,16 +64,27 @@ const codexAnswering = (findings: object[], first = ":") =>
     `echo '{"type":"turn.completed"}'`,
   ].join("\n");
 
+const otherParts = {
+  summary: "One sentence for a list.",
+  exceptions: [],
+  whyItMatters: "Someone might miss it.",
+  whatMightHelp: null,
+};
+
 test("the answer lists each Finding with its Claims and the complete refs they cite", async () => {
   const [first, second] = workspace.records.map(({ ref }) => ref);
   const overstated = {
+    ...otherParts,
     title: "The report overstates the result",
-    claims: [
+    whatHappened: [
       { statement: "The receipt shows 23 assignments.", evidence: [first, second, first] },
       { statement: "One approval was pending.", evidence: [second] },
     ],
+    exceptions: [{ statement: "The receipt was complete.", evidence: [second] }],
+    whatMightHelp: "Count what is pending.",
   };
-  const other = { title: "Nothing else", claims: [{ statement: "No retry.", evidence: [first] }] };
+  const retry = { statement: "No retry.", evidence: [first] };
+  const other = { ...otherParts, title: "Nothing else", whatHappened: [retry] };
   installAnalyst("codex", codexAnswering([overstated, other]));
 
   const trial = await analyzeSources(codex, question, workspace, within(30_000));
@@ -82,14 +93,22 @@ test("the answer lists each Finding with its Claims and the complete refs they c
     condition: "analyze",
     answer: [
       "1. The report overstates the result",
+      "One sentence for a list.",
       "The receipt shows 23 assignments.",
       `Records: ${first}, ${second}`,
       "One approval was pending.",
       `Records: ${second}`,
+      "Exceptions",
+      "The receipt was complete.",
+      `Records: ${second}`,
+      "Why it matters (interpretation): Someone might miss it.",
+      "What might help (suggestion): Count what is pending.",
       "",
       "2. Nothing else",
+      "One sentence for a list.",
       "No retry.",
       `Records: ${first}`,
+      "Why it matters (interpretation): Someone might miss it.",
     ].join("\n"),
   });
 });
@@ -179,7 +198,10 @@ test("an analyst that fails within the limit is not a timeout", async () => {
 
 test("an Analysis that cites a Record outside the Sources is a failure, not an answer", async () => {
   const unknown = { statement: "Unverifiable.", evidence: ["src_unknown.R1"] };
-  installAnalyst("codex", codexAnswering([{ title: "Scope", claims: [unknown] }]));
+  installAnalyst(
+    "codex",
+    codexAnswering([{ ...otherParts, title: "Scope", whatHappened: [unknown] }]),
+  );
 
   await expect(analyzeSources(codex, question, workspace, within(30_000))).rejects.toThrow(
     "The Analysis failed (AnalysisRejected).",

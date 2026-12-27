@@ -107,7 +107,7 @@ const outputs: Record<Command, Output> = {
 // The analyst of the analyze condition runs in the local server, with the Records in a file. It
 // cites the first Record it was given.
 const citing = `"$(/bin/grep -o -m 1 'src_[A-Za-z0-9_-]*\\.R1' records.json)"`;
-const finding = `{"findings":[{"title":"One Finding","claims":[{"statement":"One Claim.","evidence":["%s"]}]}]}`;
+const finding = `{"findings":[{"title":"One Finding","summary":"One sentence.","whatHappened":[{"statement":"One Claim.","evidence":["%s"]}],"exceptions":[],"whyItMatters":"It costs time.","whatMightHelp":null}]}`;
 const analysts: Record<Command, string> = {
   codex: `printf '${finding}' ${citing} > analysis.json\n  echo '{"type":"turn.completed"}'`,
   claude: `printf '{"type":"result","subtype":"success","is_error":false,"structured_output":${finding}}\\n' ${citing}`,
@@ -216,7 +216,9 @@ describe.each(["codex", "claude"] as const)("a live %s run", (command) => {
     const [analysis, ...lookups] = Object.values(blindAnswers(run.dir, caseId)).toSorted();
 
     expect(Object.keys(blindAnswers(run.dir, caseId))).toEqual(["1A", "1B", "1C", "1D", "1E"]);
-    expect(analysis).toMatch(/^1\. One Finding\nOne Claim\.\nRecords: src_[\w-]+\.R1$/);
+    expect(analysis).toMatch(
+      /^1\. One Finding\nOne sentence\.\nOne Claim\.\nRecords: src_[\w-]+\.R1\nWhy it matters \(interpretation\): It costs time\.$/,
+    );
     expect(lookups).toEqual(["One lookup.", "One lookup.", "One lookup.", "One lookup."]);
   });
 

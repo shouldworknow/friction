@@ -1,18 +1,16 @@
 import { request, type IncomingMessage } from "node:http";
 import { json } from "node:stream/consumers";
-import { Findings } from "@friction/analysis/core";
+import { SessionFindings, type SessionFinding } from "@friction/analysis/core";
 import { Schema } from "effect";
 import type { Investigator } from "./investigators/investigator.ts";
 import type { SavedTrial } from "./results.ts";
 import type { Workspace } from "./workspace.ts";
 
 const Extent = Schema.Struct({ sources: Schema.Int, records: Schema.Int });
-const Analyzed = Schema.Struct({ ...Extent.fields, findings: Findings });
+const Analyzed = Schema.Struct({ ...Extent.fields, findings: SessionFindings });
 const Refused = Schema.Struct({ failure: Schema.Struct({ _tag: Schema.String }) });
 const failureName = (body: unknown) =>
   Schema.is(Refused)(body) ? body.failure["_tag"] : "unknown";
-
-type Findings = typeof Findings.Type;
 
 // The request the analyze command sends to the local server. fetch would give up after five
 // minutes without a response, and an Analysis can take longer.
@@ -47,16 +45,23 @@ export async function planAnalysis(workspace: Workspace) {
 
 // Complete refs beside each Claim, as the reviewer and the citation counts need them. The command
 // itself prints one line per Source, with only the first ref of each written out.
-function answerText(findings: Findings) {
+const claims = (made: SessionFinding["whatHappened"]) =>
+  made.flatMap(({ statement, evidence }) => [
+    statement,
+    `Records: ${[...new Set(evidence)].join(", ")}`,
+  ]);
+
+function answerText(findings: readonly SessionFinding[]) {
   if (findings.length === 0) return "Found nothing worth bringing to your attention.";
   return findings
-    .map(({ title, claims }, index) =>
+    .map(({ title, summary, whatHappened, exceptions, whyItMatters, whatMightHelp }, index) =>
       [
         `${index + 1}. ${title}`,
-        ...claims.flatMap(({ statement, evidence }) => [
-          statement,
-          `Records: ${[...new Set(evidence)].join(", ")}`,
-        ]),
+        summary,
+        ...claims(whatHappened),
+        ...(exceptions.length > 0 ? ["Exceptions", ...claims(exceptions)] : []),
+        `Why it matters (interpretation): ${whyItMatters}`,
+        ...(whatMightHelp === null ? [] : [`What might help (suggestion): ${whatMightHelp}`]),
       ].join("\n"),
     )
     .join("\n\n");
