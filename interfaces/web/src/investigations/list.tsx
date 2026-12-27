@@ -7,7 +7,8 @@ import { investigationsQuery } from "../data.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { agents, count, figure } from "../sources/words.ts";
-import { questionOf } from "./words.ts";
+import { EffectBadge } from "./effect-badge.tsx";
+import { nameOf } from "./words.ts";
 
 /** The Investigations of a Workspace, latest first. */
 export function Investigations({ workspace }: { workspace: string }) {
@@ -59,8 +60,8 @@ const InvestigationTable = ({ workspace, investigations }: InvestigationTablePro
   <Table.Root caption="Investigations" captionHidden flush>
     <Table.Head>
       <Table.Row>
-        <Table.Header>Question</Table.Header>
-        <Table.Header>Findings</Table.Header>
+        <Table.Header>Question or change</Table.Header>
+        <Table.Header>Result</Table.Header>
         <Table.Header align="end">Sources</Table.Header>
         <Table.Header>Analyzed by</Table.Header>
         <Table.Header align="end">Started</Table.Header>
@@ -70,7 +71,7 @@ const InvestigationTable = ({ workspace, investigations }: InvestigationTablePro
       {investigations.map((investigation) => (
         <Table.Row key={investigation.id}>
           <Table.RowHeader href={paths.investigation(workspace, investigation.id)}>
-            {questionOf(investigation)}
+            {nameOf(investigation)}
           </Table.RowHeader>
           <Table.Cell>
             <Outcome {...investigation} />
@@ -95,10 +96,10 @@ const without = {
   interrupted: { kind: "attention", says: "Interrupted" },
 } as const;
 
-/** How many Findings there are, or why there are none. */
-function Outcome({ progress, findings }: InvestigationSummary) {
-  if (findings > 0) return count(findings, "finding");
-  if (progress === "finished") return <Text variant="supporting">None</Text>;
+/** What came of it, or why nothing did. */
+function Outcome({ progress, findings, comparison }: InvestigationSummary) {
+  if (progress === "finished")
+    return comparison ? <Effects {...comparison} /> : <FindingCount findings={findings} />;
   if (progress === "cancelled") return <Text variant="supporting">Stopped</Text>;
   const { kind, says } = without[progress];
   // A row of its own centers it with the words of the other cells.
@@ -108,3 +109,16 @@ function Outcome({ progress, findings }: InvestigationSummary) {
     </Inline>
   );
 }
+
+const FindingCount = ({ findings }: Pick<InvestigationSummary, "findings">) =>
+  findings > 0 ? count(findings, "finding") : <Text variant="supporting">None</Text>;
+
+type Compared = NonNullable<InvestigationSummary["comparison"]>;
+
+const Effects = ({ improvements, regressions, unclear }: Compared) => (
+  <Inline gap={2}>
+    {unclear && <EffectBadge effect="unclear" count={1} />}
+    {improvements > 0 && <EffectBadge effect="improvement" count={improvements} />}
+    {regressions > 0 && <EffectBadge effect="regression" count={regressions} />}
+  </Inline>
+);

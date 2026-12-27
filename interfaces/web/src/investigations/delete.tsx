@@ -16,14 +16,15 @@ interface InvestigationMenuProps {
 /** What a person can do with a whole Investigation. */
 export function InvestigationMenu({ workspace, investigation }: InvestigationMenuProps) {
   const [asking, setAsking] = useState(false);
-  const { remove, removing, problem, forget } = useDelete(workspace, investigation.id);
+  const it = investigation.comparison ? "comparison" : "investigation";
+  const { remove, removing, problem, forget } = useDelete(workspace, investigation);
   return (
     <>
       <Menu.Root>
         <Menu.Trigger icon={Ellipsis} label="More actions" />
         <Menu.Popup>
           <Menu.Item icon={Trash2} onClick={() => setAsking(true)}>
-            Delete investigation
+            Delete {it}
           </Menu.Item>
         </Menu.Popup>
       </Menu.Root>
@@ -33,14 +34,14 @@ export function InvestigationMenu({ workspace, investigation }: InvestigationMen
           setAsking(open);
           forget();
         }}
-        title="Delete this investigation?"
+        title={`Delete this ${it}?`}
         description={`${goesWithIt(investigation)} You can’t undo this.`}
-        confirm={removing ? "Deleting…" : "Delete investigation"}
+        confirm={removing ? "Deleting…" : `Delete ${it}`}
         onConfirm={remove}
         pending={removing}
       >
         {problem !== undefined && (
-          <Notice tone="error" title="Couldn’t delete the investigation">
+          <Notice tone="error" title={`Couldn’t delete the ${it}`}>
             {problem}
           </Notice>
         )}
@@ -49,13 +50,14 @@ export function InvestigationMenu({ workspace, investigation }: InvestigationMen
   );
 }
 
-function goesWithIt({ findings }: Investigation) {
+function goesWithIt({ findings, comparison }: Investigation) {
+  if (comparison) return "What it found goes with it. The sources it compared stay.";
   if (findings.length === 0) return "The sources it examined stay.";
   const them = findings.length === 1 ? "Its finding goes" : `Its ${findings.length} findings go`;
   return `${them} with it. The sources it examined stay.`;
 }
 
-function useDelete(workspace: string, investigation: string) {
+function useDelete(workspace: string, { id: investigation, comparison }: Investigation) {
   const { history } = useRouter();
   const queryClient = useQueryClient();
   const tellNext = useTellNext();
@@ -64,7 +66,9 @@ function useDelete(workspace: string, investigation: string) {
     onSuccess: async (refused) => {
       if (refused) return;
       await queryClient.invalidateQueries({ queryKey: investigationsQuery(workspace).queryKey });
-      tellNext("Investigation deleted");
+      // Its Finding lists what was tried, and a comparison names the Finding that it checked.
+      await queryClient.invalidateQueries({ queryKey: ["investigation", workspace] });
+      tellNext(comparison ? "Comparison deleted" : "Investigation deleted");
       history.push(paths.investigations(workspace));
       // Going back must not show what is gone.
       queryClient.removeQueries({

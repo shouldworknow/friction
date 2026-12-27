@@ -54,6 +54,22 @@ export const startInvestigation = createServerFn({ method: "POST" })
   .handler(({ context, data: { workspace, ...given } }) =>
     from(context).startInvestigation(workspace, given),
   );
+export const startComparison = createServerFn({ method: "POST" })
+  .validator(
+    toStandardSchemaV1(
+      Struct({
+        workspace: String,
+        investigation: String,
+        finding: Int,
+        change: String,
+        after: Schema.mutable(Schema.Array(String)),
+        analyst: asked.analyst,
+      }),
+    ),
+  )
+  .handler(({ context, data: { workspace, ...given } }) =>
+    from(context).startComparison(workspace, given),
+  );
 export const stopInvestigation = createServerFn({ method: "POST" })
   .validator(oneInvestigation)
   .handler(({ context, data }) =>
@@ -127,7 +143,8 @@ export const investigationQuery = (workspace: string, investigation: string) =>
   queryOptions({
     queryKey: ["investigation", workspace, investigation],
     queryFn: () => loadInvestigation({ data: { workspace, investigation } }),
-    refetchInterval: ({ state: { data } }) => data?.progress === "underWay" && soon,
+    refetchInterval: ({ state: { data } }) =>
+      [data, ...(data?.checks ?? [])].some((one) => one?.progress === "underWay") && soon,
   });
 
 export const sessionsQuery = (workspace: string, search: string) =>

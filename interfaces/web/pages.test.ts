@@ -1,8 +1,10 @@
 import { type Browser, chromium, type Page } from "playwright";
 import { assert, beforeAll, expect, test, vi } from "vite-plus/test";
-import type { WebData, Workspace } from "./contract.ts";
+import type { Investigation, WebData, Workspace } from "./contract.ts";
 import { pagesFromSource } from "./pages.ts";
 import {
+  comparison,
+  improvement,
   investigation,
   moments,
   review,
@@ -386,6 +388,246 @@ test("a page of an investigation under way shows its findings once there are any
   await page.getByText("No findings yet").waitFor();
   expect(await page.getByRole("button", { name: "More actions" }).count()).toBe(0);
   await page.getByRole("link", { name: "Agents guess the names of fields" }).waitFor();
+}, 30_000);
+
+const oneOf = (saved: Investigation[]) => async (_workspace: string, id: string) =>
+  saved.find((one) => one.id === id);
+const compared = `${investigations}/compared`;
+const tab = (page: Page, name: string | RegExp) => page.getByRole("tab", { name });
+const heading = (page: Page, name: string) => page.getByRole("heading", { name });
+
+const on = (day: number) => `2026-12-${day}T09:00:00.000Z`;
+/** A Finding's Workspace after a session from after the change, and two that say nothing of it. */
+const sinceTheFinding = async () => [
+  { ...source, id: "next", title: "Find it again.", startedAt: on(27) },
+  { ...source, id: "elsewhere", title: "Sort the list.", servers: ["shop"], startedAt: on(28) },
+  { ...source, id: "earlier", title: "Before all that.", startedAt: on(20) },
+  source,
+];
+
+test("a person checks a change from its finding", async () => {
+  const tried: unknown[] = [];
+  const answer = inTurn([{ problem: "Not now." }, { id: "compared" }]);
+  await using opened = await open(
+    {
+      sources: sinceTheFinding,
+      startComparison: async (_workspace, given) => {
+        tried.push(given);
+        return answer();
+      },
+    },
+    { path: `${investigations}/looked/findings/1` },
+  );
+  const { page } = opened;
+
+  await page.getByRole("button", { name: "Check a change" }).click();
+  // Another server's session can't show what the change did, and an earlier one isn't offered.
+  await page.getByText("1 of 2 chosen").waitFor();
+  expect(await page.getByText("Before all that.").count()).toBe(0);
+  await page.getByText("The 2 left of the 3 that the investigation examined").waitFor();
+  await page.getByText("Say what you changed.").waitFor();
+  expect(await page.getByRole("button", { name: "Compare" }).isDisabled()).toBe(true);
+
+  await page.getByRole("textbox", { name: "What did you change?" }).fill("The error names it.");
+  // 12 and 10 Records examined before, and 12 later ones.
+  await page
+    .getByText(
+      "Sends the finding, what you changed and 34 masked records to Anthropic under your account.",
+    )
+    .waitFor();
+  await page.getByRole("button", { name: "Compare" }).click();
+  await page.getByText("Not now.").waitFor();
+  await page.getByRole("button", { name: "Compare" }).click();
+  await heading(page, "Fewer agents guess a field").waitFor();
+
+  const given = { investigation: "looked", finding: 1, change: "The error names it." };
+  const once = { ...given, after: ["next"], analyst: "claude" };
+  expect(tried).toEqual([once, once]);
+}, 30_000);
+
+test("without a later source, a change can't be checked yet", async () => {
+  await using opened = await open(
+    { sources: async () => [source] },
+    { path: `${investigations}/looked/findings/1/check` },
+  );
+
+  await opened.page.getByText("No sources from after the change yet").waitFor();
+  await opened.page.getByRole("button", { name: "Import a session" }).click();
+
+  await expect.poll(() => new URL(opened.page.url()).pathname).toBe(choose);
+}, 30_000);
+
+test("a comparison opens on what the change did to the finding, beside its evidence", async () => {
+  await using opened = await open({}, { path: compared });
+  const { page } = opened;
+  await evidence(page).getByText("Content of 4").waitFor();
+
+  expect(await page.getByRole("tab").allInnerTexts()).toEqual([
+    expect.stringMatching(/^Improvements\s+1/),
+    expect.stringMatching(/^Regressions\s+1/),
+    "Sources",
+  ]);
+  expect(await page.getByRole("tabpanel").innerText()).toMatch(
+    /Fewer agents guess a field\s+2 of 2 before[\s,]+1 of 2 after\s+One used the field that the error named \(S4 R3, R4\)\.\s+Friction’s interpretation\s+Was it the change\?\s+Probably\. It repeated the name \(S4 R9\)\./,
+  );
+  const trail = page.getByRole("navigation", { name: "Breadcrumb" });
+  const findingLink = trail.getByRole("link", { name: "Agents guess the names of fields" });
+  expect(await findingLink.getAttribute("href")).toBe(`${investigations}/looked/findings/1`);
+  expect(await page.title()).toBe("The error names the field. | Friction");
+}, 30_000);
+
+test("a person moves between what a change improved, what it made worse and its sources", async () => {
+  await using opened = await open({}, { path: compared });
+  const { page } = opened;
+
+  await tab(page, /^Regressions/).click();
+  await evidence(page).getByText("Content of 5").waitFor();
+  await page.getByRole("button", { name: "Next evidence" }).click();
+  await evidence(page).getByText("Content of 9").waitFor();
+  await page.reload();
+  await heading(page, "More agents skip the search").waitFor();
+  await evidence(page).getByText("Content of 9").waitFor();
+  await tab(page, "Sources").click();
+
+  await page.getByRole("table", { name: "3 from after the change" }).waitFor();
+  expect(await evidence(page).count()).toBe(0);
+  const row = (name: RegExp) => page.getByRole("row", { name });
+  expect(await row(/^S4/).innerText()).toMatch(/Find it again\..*Used the named field/s);
+  expect(await row(/^S6/).innerText()).toMatch(/Close the rest\..*Didn’t come up/s);
+  expect(await row(/^S2/).innerText()).toMatch(/Removed source.*Guessed once/s);
+}, 30_000);
+
+test("a comparison without a regression says so", async () => {
+  await using opened = await open(
+    { investigation: async () => comparison([improvement()]) },
+    { path: compared },
+  );
+
+  await tab(opened.page, "Regressions (0 items)").click();
+
+  await heading(opened.page, "No regressions").waitFor();
+  expect(await evidence(opened.page).count()).toBe(0);
+}, 30_000);
+
+const unclear = improvement({
+  effect: "unclear",
+  title: "No field was unknown after the change",
+  after: { shown: 0, cameUp: 0, examined: 3 },
+  whatWouldSettleIt: "Import a session that searches by a rare field.",
+});
+
+test("a comparison that can't tell says what would settle it, and leads there", async () => {
+  const saved = [comparison([unclear]), investigation()];
+  await using opened = await open(
+    {
+      sources: sinceTheFinding,
+      investigation: oneOf(saved),
+    },
+    { path: compared },
+  );
+  const { page } = opened;
+
+  expect(await page.getByRole("tab").allInnerTexts()).toEqual([
+    expect.stringMatching(/^Can’t tell\s+1/),
+    "Sources",
+  ]);
+  await page.getByText("never came up after").waitFor();
+  await page.getByText("Import a session that searches by a rare field.").waitFor();
+  await page.getByRole("button", { name: "Compare with other sources" }).click();
+
+  const change = page.getByRole("textbox", { name: "What did you change?" });
+  expect(await change.inputValue()).toBe("The error names the field.");
+}, 30_000);
+
+test("a comparison tells someone who waits how it ended", async () => {
+  const underWay = comparison([], { progress: "underWay" });
+  await using opened = await open(
+    { investigation: inTurn([underWay, investigation(), underWay, comparison(), comparison()]) },
+    { path: compared },
+  );
+  const { page } = opened;
+
+  await page.getByText("No result yet").waitFor();
+  await tab(page, /^Improvements/).waitFor();
+
+  const said = page.getByText("The analysis finished with 1 improvement and 1 regression");
+  expect(await said.count()).toBe(1);
+}, 30_000);
+
+test("a finding shows what was tried", async () => {
+  const about = { finding: 1, startedAt: on(27) };
+  const difference = improvement();
+  const checks = [
+    { ...about, id: "compared", change: "Named the field.", progress: "finished", difference },
+    { ...about, id: "late", change: "Added a hint.", progress: "timedOut", difference: null },
+    {
+      ...about,
+      id: "else",
+      finding: 2,
+      change: "Not this one.",
+      progress: "failed",
+      difference: null,
+    },
+  ] as const;
+  await using opened = await open(
+    { investigation: async () => investigation({ checks: [...checks] }) },
+    { path: `${investigations}/looked/findings/1` },
+  );
+  const { page } = opened;
+
+  await page.getByRole("button", { name: "Check another change" }).waitFor();
+  const entries = await lines(page, "What was tried").allInnerTexts();
+  expect(entries).toEqual([
+    expect.stringMatching(/Named the field\.\s+Fewer agents guess.*Improvement.*2 of 2 before/s),
+    expect.stringMatching(/Added a hint\.\s+.*ran out of time/s),
+  ]);
+  const link = page.getByRole("link", { name: "Named the field." });
+  expect(await link.getAttribute("href")).toBe(compared);
+}, 30_000);
+
+const listed = (id: string, change: string, came: object) => ({
+  ...comparison(),
+  id,
+  sources: 6,
+  findings: 0,
+  comparison: { change, improvements: 0, regressions: 0, unclear: false, ...came },
+});
+
+test("the list tells comparisons from questions by what came of them", async () => {
+  await using opened = await open(
+    {
+      investigations: async () => [
+        listed("a", "Named it.", { improvements: 1, regressions: 2 }),
+        listed("b", "Hinted.", { unclear: true }),
+      ],
+    },
+    { path: investigations },
+  );
+  const row = (name: string) => opened.page.getByRole("row", { name });
+
+  expect(await row("Named it.").innerText()).toMatch(/1 improvement\s+2 regressions/);
+  expect(await row("Hinted.").innerText()).toContain("Can’t tell");
+}, 30_000);
+
+test("a comparison that ran out of time can be changed and started again", async () => {
+  const over = comparison([], { progress: "timedOut", analyst: "codex" });
+  const saved = [over, investigation()];
+  await using opened = await open(
+    {
+      sources: sinceTheFinding,
+      investigation: oneOf(saved),
+    },
+    { path: compared },
+  );
+  const { page } = opened;
+
+  await page.getByText("No result", { exact: true }).waitFor();
+  await page.getByRole("table", { name: "3 from after the change" }).waitFor();
+  await page.getByRole("link", { name: "Agents guess the names of fields" }).waitFor();
+  await page.getByRole("button", { name: "Choose fewer sources" }).click();
+
+  await page.getByText("1 of 2 chosen").waitFor();
+  expect(await page.getByRole("combobox", { name: "Compare with" }).innerText()).toBe("Codex");
 }, 30_000);
 
 const withoutFindings = [

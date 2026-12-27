@@ -115,7 +115,13 @@ export interface InvestigationSummary extends AboutInvestigation {
 
 export interface Investigation extends AboutInvestigation {
   /** What it examined, in the order that citations number them, or nothing for a removed Source. */
-  sources: { id: string; summary: SourceSummary | null; afterChange: boolean }[];
+  sources: {
+    id: string;
+    /** How many of its Records were examined. It may have more by now. */
+    records: number;
+    summary: SourceSummary | null;
+    afterChange: boolean;
+  }[];
   /** Nothing for a comparison, which has differences instead. */
   findings: Finding[];
   comparison: Comparison | null;

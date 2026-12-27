@@ -5,6 +5,7 @@ import { HttpRouter, HttpServer } from "effect/http";
 import type { Page } from "playwright";
 import { vi } from "vite-plus/test";
 import type {
+  Difference,
   Investigation,
   Moment,
   RecordContent,
@@ -99,10 +100,11 @@ export const investigation = (overrides: Partial<Investigation> = {}): Investiga
   progress: "finished",
   startedAt: at(0),
   sources: [
-    { id: "fixed", summary: source, afterChange: false },
-    { id: "gone", summary: null, afterChange: false },
+    { id: "fixed", records: 12, summary: source, afterChange: false },
+    { id: "gone", records: 7, summary: null, afterChange: false },
     {
       id: "closed",
+      records: 10,
       summary: { ...source, id: "closed", title: "Close it.", failedCalls: 0 },
       afterChange: false,
     },
@@ -131,6 +133,73 @@ export const investigation = (overrides: Partial<Investigation> = {}): Investiga
   ...overrides,
 });
 
+/** Fewer agents guess after a change: two of the two that could have, and then one of two. */
+export const improvement = (overrides: Partial<Difference> = {}): Difference => ({
+  effect: "improvement",
+  title: "Fewer agents guess a field",
+  summary: "One of two guessed, down from both.",
+  situation: "When a field was unknown",
+  before: { shown: 2, cameUp: 2, examined: 3 },
+  after: { shown: 1, cameUp: 2, examined: 3 },
+  sources: [
+    { source: 1, shown: true, note: "Guessed twice", records: [3] },
+    { source: 2, shown: true, note: "Guessed once", records: [6] },
+    { source: 4, shown: false, note: "Used the named field", records: [3] },
+    { source: 5, shown: true, note: "Guessed once", records: [9] },
+  ],
+  whatHappened: [
+    {
+      statement: "One used the field that the error named.",
+      cited: [{ source: 4, records: [3, 4] }],
+    },
+  ],
+  wasItTheChange: {
+    explanation: "Probably. It repeated the name.",
+    cited: [{ source: 4, records: [9] }],
+  },
+  whatWouldSettleIt: null,
+  ...overrides,
+});
+
+const regression = improvement({
+  effect: "regression",
+  title: "More agents skip the search",
+  before: { shown: 0, cameUp: 2, examined: 3 },
+  after: { shown: 2, cameUp: 2, examined: 3 },
+  whatHappened: [{ statement: "Two never searched.", cited: [{ source: 5, records: [5] }] }],
+});
+
+const later = (id: string, title: string) => ({
+  id,
+  records: 12,
+  summary: { ...source, id, title },
+  afterChange: true,
+});
+
+/** Checks what a change did to the Finding of `investigation`, against three later Sources. */
+export const comparison = (
+  differences: Difference[] = [improvement(), regression],
+  overrides: Partial<Investigation> = {},
+): Investigation => ({
+  ...investigation(),
+  id: "compared",
+  question: null,
+  sources: [
+    ...investigation().sources,
+    later("next", "Find it again."),
+    later("last", "Sort the list."),
+    later("other", "Close the rest."),
+  ],
+  findings: [],
+  comparison: {
+    change: "The error names the field.",
+    finding: { investigation: "looked", number: 1 },
+    baselineRemoved: 0,
+    differences,
+  },
+  ...overrides,
+});
+
 const contents = async (positions: number[]) =>
   positions.map((position): RecordContent => ({
     position,
@@ -146,13 +215,14 @@ export const sampleData = (overrides: Partial<WebData> = {}): WebData => ({
   createWorkspace: async (name) => ({ id: name, name }),
   sources: async () => [source],
   source: async (_workspace, id) =>
-    ["fixed", "closed"].includes(id) ? { ...source, id, moments } : undefined,
+    ["fixed", "closed", "next", "last"].includes(id) ? { ...source, id, moments } : undefined,
   records: async (_workspace, _source, positions) => contents(positions),
   investigations: async () => {
     const { sources, findings, ...about } = investigation();
     return [{ ...about, sources: sources.length, findings: findings.length, comparison: null }];
   },
-  investigation: async (_workspace, id) => (id === "looked" ? investigation() : undefined),
+  investigation: async (_workspace, id) =>
+    [investigation(), comparison()].find((saved) => saved.id === id),
   startInvestigation: async () => ({ id: "looked" }),
   startComparison: async () => ({ id: "compared" }),
   stopInvestigation: async () => undefined,

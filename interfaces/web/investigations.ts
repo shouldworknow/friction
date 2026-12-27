@@ -27,8 +27,9 @@ export function numbered(
     progress: investigation.progress,
     startedAt: investigation.startedAt,
     underWay: investigation.progress === "underWay" ? course(investigation) : null,
-    sources: sources.map(({ id, afterChange }) => ({
+    sources: sources.map(({ id, records, afterChange }) => ({
       id,
+      records,
       afterChange,
       summary: present.find((source) => source.id === id) ?? null,
     })),
