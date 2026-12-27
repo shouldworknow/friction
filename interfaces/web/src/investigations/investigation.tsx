@@ -9,15 +9,17 @@ import {
   Table,
   Text,
   Time,
+  useAnnounce,
 } from "@friction/design-system";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import type { Investigation as Details } from "../../contract.ts";
 import { investigationQuery } from "../data.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { Missing } from "../situations.tsx";
 import { agents, count } from "../sources/words.ts";
+import { InFull } from "./in-full.tsx";
 import { InvestigationMenu } from "./delete.tsx";
 import { FailedCalls, SourceRow } from "./source-row.tsx";
 import { occurrences, questionOf } from "./words.ts";
@@ -29,7 +31,7 @@ interface InvestigationProps {
 
 /** What an analyst found, and in which Sources it looked. */
 export function Investigation({ workspace, id }: InvestigationProps) {
-  const { data } = useSuspenseQuery(investigationQuery(workspace, id));
+  const { data, isError } = useSuspenseQuery(investigationQuery(workspace, id));
   if (!data) return <Missing />;
   return (
     <Page
@@ -45,6 +47,13 @@ export function Investigation({ workspace, id }: InvestigationProps) {
     >
       <Shell.Main>
         <Stack gap={8}>
+          <InFull name={questionOf(data)} />
+          <TellsEnd progress={data.progress} findings={data.findings.length} />
+          {isError && data.progress === "underWay" && (
+            <Notice tone="warning" title="Friction doesn’t answer">
+              It may have stopped, which ends the analysis. Look at the terminal that runs it.
+            </Notice>
+          )}
           <Stack as="section" gap={3}>
             {data.findings.length > 0 ? (
               <Findings workspace={workspace} investigation={data} />
@@ -57,6 +66,22 @@ export function Investigation({ workspace, id }: InvestigationProps) {
       </Shell.Main>
     </Page>
   );
+}
+
+/** Says how the analysis ended to someone who waited here for it. */
+function TellsEnd({ progress, findings }: { progress: Details["progress"]; findings: number }) {
+  const announce = useAnnounce();
+  const before = useRef(progress);
+  useEffect(() => {
+    if (before.current === "underWay" && progress !== "underWay")
+      announce(
+        findings > 0
+          ? `The analysis finished with ${count(findings, "finding")}`
+          : "The analysis ended without findings",
+      );
+    before.current = progress;
+  }, [announce, progress, findings]);
+  return null;
 }
 
 interface PartProps {

@@ -24,16 +24,19 @@ interface Options {
   path?: string;
   pages?: Parameters<typeof servePages>[1];
   timeout?: number;
+  viewport?: { width: number; height: number };
 }
 
 /** Opens the pages over this data, as `friction open` would. */
 async function open(
   overrides: Partial<WebData> = {},
-  { path = "", pages, timeout = 15_000 }: Options = {},
+  { path = "", pages, timeout = 15_000, viewport }: Options = {},
 ) {
   await using setup = new AsyncDisposableStack();
   const server = setup.use(await servePages(sampleData(overrides), pages));
-  const context = setup.adopt(await browser.newContext(), (opened) => opened.close());
+  const context = setup.adopt(await browser.newContext(viewport && { viewport }), (opened) =>
+    opened.close(),
+  );
   const page = await context.newPage();
   page.setDefaultTimeout(timeout);
   await page.goto(server.link());
@@ -109,7 +112,7 @@ test("a finding leads from its investigation to the records it cites", async () 
 
   expect(await page.title()).toBe("Agents guess the names of fields | Friction");
   expect(await page.getByRole("main").innerText()).toMatch(
-    /Two agents guessed a field \(S1 R3, R4\) \(S2 R6\)\..*One looked first \(S3 R5\)\./s,
+    /Two agents guessed a field \(S1 R3, R4\) \(S2 R6\)\..*Exception\s+One looked first \(S3 R5\)\./s,
   );
   expect(await page.getByRole("row", { name: /^S3/ }).innerText()).toMatch(/Close it.*Exception/s);
   const from = evidence(page).getByRole("link", { name: "Fix the test." });
@@ -133,6 +136,33 @@ test("a person steps through the evidence, past a source that's gone", async () 
   await evidence(page).getByText("Content of 3").waitFor();
 }, 30_000);
 
+test("evidence chosen in a narrow window comes into view", async () => {
+  await using opened = await open(
+    {},
+    { path: `${investigations}/looked/findings/1`, viewport: { width: 390, height: 500 } },
+  );
+  const { page } = opened;
+  const record = evidence(page).getByText("S3 R5");
+
+  await page.getByRole("link", { name: /^Source 3, record 5|^S3 R5/ }).click();
+  await record.waitFor();
+
+  const box = await record.boundingBox();
+  expect(box?.y).toBeLessThan(480);
+}, 30_000);
+
+test("an open page says that Friction stopped answering while it waits", async () => {
+  const underWay = investigation({ progress: "underWay", findings: [] });
+  await using opened = await open(
+    { investigation: inTurn([underWay, underWay]) },
+    { path: `${investigations}/looked` },
+  );
+
+  await opened.page.getByText("Friction doesn’t answer").waitFor({ timeout: 25_000 });
+
+  expect(await opened.page.getByText("No findings yet").count()).toBe(1);
+}, 30_000);
+
 test("a person deletes an investigation, after a failure to", async () => {
   const deleted: string[] = [];
   const problems = [{ problem: "It’s still under way." }];
@@ -142,6 +172,7 @@ test("a person deletes an investigation, after a failure to", async () => {
         deleted.push(id);
         return problems.shift();
       },
+      investigation: async () => [investigation()][Math.max(0, deleted.length - 1)],
     },
     { path: `${investigations}/looked` },
   );
@@ -158,6 +189,10 @@ test("a person deletes an investigation, after a failure to", async () => {
 
   expect(new URL(page.url()).pathname).toBe(investigations);
   expect(deleted).toEqual(["looked", "looked"]);
+  expect(await page.locator(":focus").innerText()).toBe("Investigations");
+
+  await page.goBack();
+  await page.getByText("This page isn’t here").waitFor();
 }, 30_000);
 
 test("a page of an investigation under way shows its findings once there are any", async () => {

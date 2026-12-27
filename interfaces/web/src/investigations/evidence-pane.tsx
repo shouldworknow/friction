@@ -15,7 +15,7 @@ import { recordsQuery, sourceQuery } from "../data.ts";
 import { paths, withRecord } from "../paths.ts";
 import { Contents, MomentName, OpenedHeader, recordsOf } from "../sources/opened.tsx";
 import { sourceName } from "../sources/words.ts";
-import { momentOf, useSteps } from "./evidence.ts";
+import { momentOf, useShowsOpened, useSteps } from "./evidence.ts";
 import { type Cited, sourceLabel } from "./words.ts";
 
 interface EvidencePaneProps {
@@ -33,6 +33,7 @@ export function EvidencePane({ workspace, investigation, finding, path, open }: 
   const moment = source ? momentOf(source, open) : undefined;
   const steps = useSteps(path, finding, open, moment);
   const { label } = sourceLabel(open);
+  useShowsOpened(open);
   return (
     <Shell.Pane label="Evidence">
       <Stack gap={3}>
@@ -45,7 +46,7 @@ export function EvidencePane({ workspace, investigation, finding, path, open }: 
             </Heading>
           )}
         </OpenedHeader>
-        {isError ? (
+        {isError && source === undefined ? (
           <Unloaded onRetry={() => void refetch()} />
         ) : (
           <Shown source={source} open={open} workspace={workspace}>

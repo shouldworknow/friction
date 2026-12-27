@@ -4,7 +4,7 @@ import { useRouter } from "@tanstack/react-router";
 import { Ellipsis, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { Investigation } from "../../contract.ts";
-import { deleteInvestigation, investigationsQuery } from "../data.ts";
+import { deleteInvestigation, investigationQuery, investigationsQuery } from "../data.ts";
 import { useTellNext } from "../news.tsx";
 import { paths } from "../paths.ts";
 
@@ -66,6 +66,10 @@ function useDelete(workspace: string, investigation: string) {
       await queryClient.invalidateQueries({ queryKey: investigationsQuery(workspace).queryKey });
       tellNext("Investigation deleted");
       history.push(paths.investigations(workspace));
+      // Going back must not show what is gone.
+      queryClient.removeQueries({
+        queryKey: investigationQuery(workspace, investigation).queryKey,
+      });
     },
   });
   return {

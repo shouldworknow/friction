@@ -58,6 +58,10 @@ export function beforeFullStop(statement: string) {
     : { said, stop: "" };
 }
 
+/** What the analyst wrote, by paragraph. */
+export const paragraphs = (written: string) =>
+  written.split("\n").filter((paragraph) => paragraph.trim() !== "");
+
 export const sourceLabel = ({ source }: Pick<CitedSource, "source">) => ({
   label: `S${source}`,
   name: `Source ${source}`,

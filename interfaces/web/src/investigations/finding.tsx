@@ -16,6 +16,7 @@ import { investigationQuery } from "../data.ts";
 import { Page } from "../page.tsx";
 import { paths, withEvidence } from "../paths.ts";
 import { Missing } from "../situations.tsx";
+import { InFull } from "./in-full.tsx";
 import { EvidencePane } from "./evidence-pane.tsx";
 import { openedEvidence, type Opening } from "./evidence.ts";
 import { SourceRow } from "./source-row.tsx";
@@ -24,6 +25,7 @@ import {
   type Cited,
   isSame,
   occurrences,
+  paragraphs,
   questionOf,
   sourceLabel,
   sourcesCited,
@@ -56,15 +58,16 @@ export function Finding({ workspace, investigation: id, number, opening }: Findi
     >
       <Shell.Main>
         <Stack gap={8}>
+          <InFull name={finding.title} />
           <WhatHappened investigation={investigation} finding={finding} path={path} open={open} />
           <Reading>
             <Interpretation.Root>
               <Interpretation.Part title="Why it matters" level={2}>
-                {finding.whyItMatters}
+                <Paragraphs>{finding.whyItMatters}</Paragraphs>
               </Interpretation.Part>
               {finding.whatMightHelp !== null && (
                 <Interpretation.Part title="What might help" level={2}>
-                  {finding.whatMightHelp}
+                  <Paragraphs>{finding.whatMightHelp}</Paragraphs>
                 </Interpretation.Part>
               )}
             </Interpretation.Root>
@@ -84,6 +87,14 @@ export function Finding({ workspace, investigation: id, number, opening }: Findi
     </Page>
   );
 }
+
+const Paragraphs = ({ children }: { children: string }) => (
+  <Stack gap={3}>
+    {paragraphs(children).map((paragraph) => (
+      <p key={paragraph}>{paragraph}</p>
+    ))}
+  </Stack>
+);
 
 interface WhatHappenedProps {
   investigation: Investigation;
@@ -105,12 +116,30 @@ const WhatHappened = ({ investigation, finding, path, open }: WhatHappenedProps)
       />
     </Inline>
     <Reading>
-      <Stack gap={3}>
-        {[...finding.whatHappened, ...finding.exceptions].map((claim) => (
-          <Statement key={claim.statement} claim={claim} path={path} open={open} />
-        ))}
+      <Stack gap={5}>
+        <Claims claims={finding.whatHappened} path={path} open={open} />
+        {finding.exceptions.length > 0 && (
+          <Stack gap={2}>
+            <Heading level={3} size={14}>
+              {finding.exceptions.length === 1 ? "Exception" : "Exceptions"}
+            </Heading>
+            <Claims claims={finding.exceptions} path={path} open={open} />
+          </Stack>
+        )}
       </Stack>
     </Reading>
+  </Stack>
+);
+
+interface ClaimsProps extends Pick<WhatHappenedProps, "path" | "open"> {
+  claims: Claim[];
+}
+
+const Claims = ({ claims, path, open }: ClaimsProps) => (
+  <Stack gap={3}>
+    {claims.map((claim) => (
+      <Statement key={claim.statement} claim={claim} path={path} open={open} />
+    ))}
   </Stack>
 );
 

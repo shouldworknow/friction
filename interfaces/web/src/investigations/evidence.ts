@@ -1,8 +1,10 @@
+import { useAnnounce } from "@friction/design-system";
 import { useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 import type { Finding, Moment, SourceTimeline } from "../../contract.ts";
 import { withEvidence } from "../paths.ts";
 import { isAt } from "../sources/reading.ts";
-import { type Cited, isSame, recordsCited } from "./words.ts";
+import { type Cited, isSame, recordsCited, sourceLabel } from "./words.ts";
 
 /** What the address says about a Finding: the Record open beside it. */
 export type Opening = Partial<Cited>;
@@ -46,4 +48,27 @@ export function useSteps(path: string, finding: Finding, open: Cited, shown: Mom
   const stepTo = (cited: Cited | undefined) =>
     cited && (() => void navigate({ to: withEvidence(path, cited), replace: true }));
   return { onPrevious: stepTo(previous), onNext: stepTo(next) };
+}
+
+/** Whether so little of what follows a heading is in the window that someone could miss it. */
+const isMostlyBelow = (heading: Element) =>
+  heading.getBoundingClientRect().top > window.innerHeight / 2;
+
+/**
+ * Once other evidence opens, says which, and brings its citation and the evidence into view. In a
+ * narrow window the evidence is below the Finding, where it would open unseen.
+ */
+export function useShowsOpened(open: Cited) {
+  const announce = useAnnounce();
+  const { name } = sourceLabel(open);
+  const opened = `${name}, record ${open.record}`;
+  const shown = useRef(opened);
+  useEffect(() => {
+    if (shown.current === opened) return;
+    shown.current = opened;
+    announce(opened);
+    document.querySelector("main [aria-current=true]")?.scrollIntoView({ block: "nearest" });
+    const evidence = document.querySelector("[role=complementary][aria-label=Evidence] h2");
+    if (evidence && isMostlyBelow(evidence)) evidence.scrollIntoView({ block: "start" });
+  }, [announce, opened]);
 }

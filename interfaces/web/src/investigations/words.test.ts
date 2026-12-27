@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import type { CitedSource, Finding, Investigation } from "../../contract.ts";
-import { beforeFullStop, occurrences, recordsCited, sourcesCited } from "./words.ts";
+import { beforeFullStop, occurrences, paragraphs, recordsCited, sourcesCited } from "./words.ts";
 
 const claim = (...cited: CitedSource[]) => ({ statement: "It asked twice.", cited });
 
@@ -57,4 +57,11 @@ test.for([
   ["It waited...", "It waited...", ""],
 ])("citations of %s come before its full stop", ([statement, said, stop]) => {
   expect(beforeFullStop(String(statement))).toEqual({ said, stop });
+});
+
+test("what an analyst wrote keeps its paragraphs, without the empty lines", () => {
+  expect(paragraphs("It cost a call.\n\nIt can cost more.\n")).toEqual([
+    "It cost a call.",
+    "It can cost more.",
+  ]);
 });
