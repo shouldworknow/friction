@@ -106,7 +106,7 @@ test("a grant is listed with its client, its dates and the state of its credenti
 
   const grants = await list();
 
-  const grantedAt = grants?.[0]?.grantedAt;
+  const grantedAt = grants[0]?.grantedAt;
   expect(grantedAt).toMatch(isoDate);
   expect(grants).toEqual([{ client: "codex", grantedAt, lastUsedAt: null, credential: "ready" }]);
 });
@@ -147,7 +147,7 @@ test("only a successful read counts as use, and only for its own grant", async (
   await read(granted, workspaceId);
   const grants = await list();
   expect(grants).toMatchObject([{ client: "another", lastUsedAt: null }, { client: "codex" }]);
-  expect(grants?.[1]?.lastUsedAt).toMatch(isoDate);
+  expect(grants[1]?.lastUsedAt).toMatch(isoDate);
 });
 
 test("a grant can be revoked once, which ends its access", async () => {

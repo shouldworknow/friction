@@ -178,10 +178,15 @@ function developerRoute<Input extends { action: string }, Output, Failure>(
   return HttpRouter.add("POST", endpoint, (request) =>
     Effect.gen(function* () {
       if (!acceptRequest(request)) return refuse(403, "Invalid local request.");
-      const answered = yield* authenticate(request.headers["authorization"], (developer) =>
+      return yield* authenticate(request.headers["authorization"], (developer) =>
         answer(request, developer),
       );
-      return answered ?? refuse(401, "Developer credential required.");
-    }),
+    }).pipe(
+      Effect.catchTag("DeveloperNotAuthenticated", () =>
+        Effect.succeed(refuse(401, "Developer credential required.")),
+      ),
+      // The router's own types would let an unhandled failure through.
+      Effect.satisfiesErrorType<never>(),
+    ),
   );
 }

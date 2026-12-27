@@ -5,7 +5,7 @@ import {
   type authorizationRequest,
   type ReadAuthorization,
 } from "./authorization.ts";
-import { AccessDenied } from "../core/errors.ts";
+import { AccessDenied, DeveloperNotAuthenticated } from "../core/errors.ts";
 import { inWorkspace } from "./isolation.ts";
 import { authenticate, recordAccess } from "../persistence/grants.ts";
 import { developerOperations, type GrantCredentials } from "./grants.ts";
@@ -34,7 +34,8 @@ export function createAccess(credentials: Credentials) {
     authorization: string | undefined,
     operation: (developer: Developer) => Effect.Effect<A, E, R>,
   ) {
-    if (!credentials.verifyDeveloper(authorization)) return undefined;
+    if (!credentials.verifyDeveloper(authorization))
+      return yield* Effect.fail(new DeveloperNotAuthenticated());
     return yield* asDeveloper((permissions) => operation({ ...grants, ...permissions }));
   });
 

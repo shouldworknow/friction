@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import { assert, expect, test } from "vite-plus/test";
 import { requireDeveloper, requireInstallation, requireRead } from "../index.ts";
-import { PermissionRefused } from "../core/errors.ts";
+import { DeveloperNotAuthenticated, PermissionRefused } from "../core/errors.ts";
 import { createAccess, type Developer } from "../operations/access.ts";
 import { authorizeRead, developer, withTestPermissions } from "../testing.ts";
 
@@ -64,6 +64,18 @@ test("a permission works only in its own request", async () => {
 
   expect(elsewhere).toBeInstanceOf(PermissionRefused);
   expect(afterwards).toBe("harbor");
+});
+
+test("nothing runs for a refused developer credential", async () => {
+  const refused = access.authenticateDeveloper("wrong", () => Effect.die("The operation ran."));
+
+  await expect(Effect.runPromise(refused)).rejects.toBeInstanceOf(DeveloperNotAuthenticated);
+});
+
+test("an operation without an answer isn't a refused credential", async () => {
+  const answered = Effect.runPromise(access.authenticateDeveloper("local", () => Effect.void));
+
+  await expect(answered).resolves.toBeUndefined();
 });
 
 const reading = authorizeRead("harbor", "sources.read");
