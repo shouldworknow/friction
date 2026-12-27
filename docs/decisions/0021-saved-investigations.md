@@ -15,7 +15,7 @@ Run the analyst inside Friction's server for now. Save the Investigation when it
 ## Consequences
 
 - Friction masks Records, but not the question or the Findings. The analyst sees only masked Records of the Sources, though it can read [other files on the machine](0018-coding-agent-analysts.md).
-- Removing a Source doesn't remove what Findings say about it. The interfaces should name those Findings and offer to delete them.
+- Removing a Source doesn't remove what Findings say about it. `sources remove` names those Findings and offers to delete their Investigations. Afterwards, a Finding says which part can't be checked.
 - Importing a removed session again creates a new Source, so old refs never lead to it.
 - Only the server that runs an analyst knows that it's under way. That holds while [one server uses a database](../engineering/codebase.md#workspace-data-and-access).
 - Temporal can later replace how an Investigation runs without changing what is saved.

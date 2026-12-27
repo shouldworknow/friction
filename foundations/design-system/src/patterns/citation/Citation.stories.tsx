@@ -43,3 +43,18 @@ export const InAStatement = {
     </Reading>
   ),
 } satisfies Story;
+
+/** A source that's gone leaves its citation struck through, with nothing to open. */
+export const ASourceThatsGone = {
+  name: "A source that’s gone",
+  args: { source: run2, evidence: [step(14)], removed: true },
+  render: () => (
+    <Reading>
+      <p>
+        Agents asked for a cycle from 4 to 15 January{" "}
+        <Citation source={{ label: "R1", name: "Run 1" }} evidence={[step(9)]} />{" "}
+        <Citation source={run2} evidence={[step(14), step(15)]} removed />.
+      </p>
+    </Reading>
+  ),
+} satisfies Story;

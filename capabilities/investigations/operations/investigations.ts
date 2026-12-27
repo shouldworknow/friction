@@ -4,10 +4,11 @@ import {
   requireDeveloper,
   type DeveloperAuthorization,
 } from "@friction/access";
-import { Effect } from "effect";
+import type { SourceId } from "@friction/sources/core";
+import { Effect, Schema } from "effect";
 import { InvestigationUnderWay } from "../core/errors.ts";
-import type { InvestigationId } from "../core/investigation.ts";
-import { removeInvestigation } from "../persistence/investigations.ts";
+import { type CitingFindings, InvestigationId } from "../core/investigation.ts";
+import { findingsCiting, removeInvestigation } from "../persistence/investigations.ts";
 import { load, loadSummaries } from "./load.ts";
 import { noteUnderWay } from "./under-way.ts";
 
@@ -26,6 +27,29 @@ export const readInvestigation = Effect.fn(function* (
 ) {
   const workspaceId = yield* requireDeveloper(permission, "investigations.read");
   return yield* readingWorkspace(workspaceId, load(workspaceId, yield* noteUnderWay, id));
+});
+
+const isTitled = Schema.is(Schema.Struct({ title: Schema.String }));
+// A Finding in a form that this version doesn't know must not keep anyone from removing a Source.
+const titleOf = (finding: unknown) =>
+  isTitled(finding) ? finding.title : "A Finding that this version of Friction can't read";
+
+/**
+ * The Findings that cite a Source, by Investigation, the one that started last first. Each comes
+ * with how many Findings the Investigation holds.
+ */
+export const listFindingsCiting = Effect.fn(function* (
+  permission: DeveloperAuthorization<"investigations.read">,
+  source: SourceId,
+) {
+  const workspaceId = yield* requireDeveloper(permission, "investigations.read");
+  const rows = yield* readingWorkspace(workspaceId, findingsCiting(workspaceId, source));
+  const byInvestigation = Map.groupBy(rows, ({ investigation }) => investigation);
+  return [...byInvestigation].map(([id, citing]): CitingFindings => ({
+    id: InvestigationId.make(id),
+    findings: citing[0]?.together ?? 0,
+    citing: citing.map(({ finding }) => titleOf(finding)),
+  }));
 });
 
 /** Deletes an Investigation with its Findings. Answers whether the Workspace had it. */

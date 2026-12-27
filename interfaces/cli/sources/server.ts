@@ -1,4 +1,5 @@
 import type { Developer } from "@friction/access";
+import { deleteInvestigation, listFindingsCiting } from "@friction/investigations";
 import { resolveWorkspace } from "@friction/workspaces";
 import { removeSource, sourceCatalog, readSourcePage } from "@friction/sources";
 import { fillPage, type SourceId } from "@friction/sources/core";
@@ -19,16 +20,30 @@ export const manageSources = Effect.fn(function* (
   const catalog = (id?: SourceId) =>
     sourceCatalog(developer.authorize("sources.list", workspaceId), id);
 
-  const describe = Effect.fn(function* ({ id }: Request<"describe">) {
+  const describe = Effect.fn(function* ({ id }: Pick<Request<"describe">, "id">) {
     const [source] = yield* catalog(id);
     if (!source) return yield* Effect.fail(missing);
     return { workspace, source };
   });
 
-  const remove = Effect.fn(function* ({ id, selection, recordCount }: Request<"remove">) {
+  const reviewRemoval = Effect.fn(function* ({ id }: Request<"reviewRemoval">) {
+    const permission = developer.authorize("investigations.read", workspaceId);
+    const described = yield* describe({ id });
+    return { ...described, investigations: yield* listFindingsCiting(permission, id) };
+  });
+
+  const remove = Effect.fn(function* (removal: Request<"remove">) {
+    const { id, selection, recordCount, investigations } = removal;
     const permission = developer.authorize("sources.remove", workspaceId);
     const removed = yield* removeSource(permission, id, { selection, recordCount });
     if (!removed) return yield* Effect.fail(missing);
+    const deletion = developer.authorize("investigations.delete", workspaceId);
+    yield* Effect.forEach(investigations, (one) =>
+      // Those with Findings are done, so none that a person was asked about is under way.
+      Effect.catchTag(deleteInvestigation(deletion, one), "InvestigationUnderWay", () =>
+        Effect.succeed(false),
+      ),
+    );
     return { removed: id };
   });
 
@@ -43,6 +58,7 @@ export const manageSources = Effect.fn(function* (
     Match.discriminatorsExhaustive("action")({
       list: () => Effect.map(catalog(), (sources) => ({ workspace, sources })),
       describe,
+      reviewRemoval,
       remove,
       show,
     }),

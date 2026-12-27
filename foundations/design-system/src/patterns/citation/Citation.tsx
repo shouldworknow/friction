@@ -25,6 +25,8 @@ export interface CitationProps {
   source?: { label: string; name: string };
   /** What it cites: one piece, or several of one source, such as steps of a run. */
   evidence: readonly CitedEvidence[];
+  /** Whether the source is gone, so that nothing it cites can be opened any more. */
+  removed?: boolean;
 }
 
 /**
@@ -39,6 +41,8 @@ export interface CitationProps {
  * - Several pieces of one source, such as steps of one run, in one citation,
  *   with the `source` named once, before the first.
  * - **Current** for the evidence shown beside the statement.
+ * - **Removed** once its source is gone, so a statement still shows what it
+ *   rested on. Say near the statement what that means for it, in a `Notice`.
  *
  * Give each piece's label briefly, such as "S14", and its name in full, such
  * as "step 14", and the source's the same way, such as "R2" and "Run 2".
@@ -59,8 +63,30 @@ export interface CitationProps {
  *   hidden from assistive technologies, which hear the name on the link.
  * - Focus tints and underlines it. The current one is filled, outlined in
  *   forced colors, and marked as current for assistive technologies.
+ * - A removed one is struck through and says "removed" after it to assistive
+ *   technologies, in full, such as "Run 2, step 14, removed".
  */
-export function Citation({ source, evidence }: CitationProps) {
+export function Citation({ removed = false, ...cited }: CitationProps) {
+  return removed ? <Removed {...cited} /> : <Links {...cited} />;
+}
+
+type PartProps = Pick<CitationProps, "source" | "evidence">;
+
+function Removed({ source, evidence }: PartProps) {
+  const written = (of: "label" | "name", before = "", between = " ") =>
+    `${before}${before && between}${evidence.map((piece) => piece[of]).join(", ")}`;
+  return (
+    <span
+      role="img"
+      aria-label={`${written("name", source?.name, ", ")}, removed`}
+      className={styles.removed}
+    >
+      ({written("label", source?.label)})
+    </span>
+  );
+}
+
+function Links({ source, evidence }: PartProps) {
   const follow = useFollow();
   const last = evidence.length - 1;
   return (
