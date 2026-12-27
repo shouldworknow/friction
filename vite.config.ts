@@ -107,6 +107,12 @@ export default defineConfig({
         rules: { "no-restricted-globals": "off" },
       },
       {
+        // Coverage doesn't measure components, so the complexity check at the end of CI allows them
+        // about this much. Say so in the editor.
+        files: ["interfaces/web/src/**/*.tsx"],
+        rules: { complexity: ["error", 4] },
+      },
+      {
         // Styles and words in the interface.
         files: ["foundations/design-system/**", "**/*.tsx"],
         rules: { "design-system/semantic-tokens": "error", "design-system/no-middle-dot": "error" },
