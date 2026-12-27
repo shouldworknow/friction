@@ -1,4 +1,4 @@
-import { homeVariable } from "@friction/agent-home";
+import type { HomeUnresolved } from "@friction/agent-home";
 import { SourceType } from "@friction/sources/core";
 import { choose, required } from "./usage.ts";
 
@@ -7,6 +7,5 @@ export function chooseAgent(command: string, given: string | undefined) {
   return choose("agent", required(command, given, "codex or claude"), SourceType.literals);
 }
 
-export function unresolvedHome(agent: SourceType) {
-  return `Cannot resolve ${homeVariable(agent)}. Check the directory and permissions.`;
-}
+export const unresolvedHome = ({ variable }: HomeUnresolved) =>
+  `Cannot resolve ${variable}. Check the directory and permissions.`;

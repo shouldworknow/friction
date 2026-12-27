@@ -283,16 +283,17 @@ test("before the analyst starts, analyze says what leaves the machine and for wh
   expect(startedBefore).toEqual([0]);
 });
 
-// The server and this CLI share a process here. Only the CLI resolves the path, which tells
-// the home it sends apart from the one the server has.
-test("the analyst signs in from the agent home that the terminal chose", async () => {
-  const { analyze } = await projectWithSessions();
+test.each([
+  ["the agent home that the terminal chose", "/of/the/terminal"],
+  ["the default agent home if the terminal chose none", undefined],
+])("the analyst signs in from %s, not from the server's", async (_, home) => {
+  const { cliWith, workspace } = await projectWithSessions();
   using codex = codexAnswering();
-  vi.stubEnv("CODEX_HOME", "relative/codex");
+  vi.stubEnv("CODEX_HOME", "/of/the/server");
 
-  await analyze("--codex");
+  await cliWith({ CODEX_HOME: home }, "analyze", "--codex", "--workspace", workspace);
 
-  expect(session(codex.invocation()).home).toBe(resolve("relative/codex"));
+  expect(session(codex.invocation()).home).toBe(home);
 });
 
 test("what the analyst wrote can't move the cursor", async () => {

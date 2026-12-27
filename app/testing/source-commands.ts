@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { Environment } from "@friction/agent-home";
 import { execute } from "@friction/cli";
 import { requestSources } from "@friction/cli/testing";
 import { Effect } from "effect";
@@ -34,6 +35,11 @@ export async function openCli() {
       workspace,
       transcriptPath,
       cli,
+      /** Runs a command in a terminal with these variables. The server keeps those of the process. */
+      cliWith: (environment: Record<string, string | undefined>, ...args: string[]) =>
+        Effect.runPromise(
+          Effect.provideService(execute(settings, directory, args), Environment, environment),
+        ),
       importSession: (transcript: string) => save(server, transcriptPath, transcript, workspace),
       answering: (answer: (prompt: string) => string | Promise<string>, ...args: string[]) =>
         Effect.runPromise(

@@ -55,10 +55,10 @@ function parse(args: readonly string[]) {
 function selectTranscript(type: SourceType, cwd: string, target: string) {
   const isSession = Schema.is(Schema.String.check(Schema.isUUID()))(target);
   if (!isSession) return Effect.succeed({ path: resolve(cwd, target) });
-  return Effect.try({
-    try: () => ({ sessionId: target, agentHome: agentHome(type) }),
-    catch: () => unresolvedHome(type),
-  });
+  return agentHome(type).pipe(
+    Effect.map((home) => ({ sessionId: target, agentHome: home })),
+    Effect.mapError(unresolvedHome),
+  );
 }
 
 type Found = typeof Sessions.Type;
@@ -99,7 +99,7 @@ const chooseSession = Effect.fn(function* (
   selection: Effect.Success<ReturnType<typeof workspaceSelection>>,
   cwd: string,
 ) {
-  const home = yield* Effect.try({ try: () => agentHome(type), catch: () => unresolvedHome(type) });
+  const home = yield* Effect.mapError(agentHome(type), unresolvedHome);
   const found = yield* requestImport(
     settings,
     { action: "sessions", type, selection, agentHome: home, directory: cwd },

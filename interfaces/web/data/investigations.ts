@@ -1,5 +1,5 @@
 import type { DeveloperAuthorization, DeveloperPermissions } from "@friction/access";
-import { customHome } from "@friction/agent-home";
+import { customHome, type HomeUnresolved } from "@friction/agent-home";
 import type { TooMuchToAnalyze } from "@friction/analysis/core";
 import {
   deleteInvestigation,
@@ -17,16 +17,9 @@ import { resolveWorkspace } from "@friction/workspaces";
 import { Effect, Schema } from "effect";
 import type { SqlClient } from "effect/sql";
 import type { Asked, Tried } from "../contract.ts";
-import { resolved } from "./agent-home.ts";
 import { numbered } from "./numbered.ts";
 import { findWorkspace, named, type Runners } from "./operations.ts";
-import {
-  ChangeUnusable,
-  type HomeUnresolved,
-  QuestionUnusable,
-  TooManyRecords,
-  TooManyToCompare,
-} from "./problems.ts";
+import { ChangeUnusable, QuestionUnusable, TooManyRecords, TooManyToCompare } from "./problems.ts";
 
 const isSourceId = Schema.is(SourceId);
 const isInvestigationId = Schema.is(InvestigationId);
@@ -79,7 +72,7 @@ const requested = Effect.fn(function* ({ question, sources, analyst }: Asked) {
     question: question ?? undefined,
     sources: sources.filter(isSourceId),
     analyst,
-    agentHome: yield* resolved(analyst, customHome),
+    agentHome: yield* customHome(analyst),
   };
 });
 
@@ -92,7 +85,7 @@ const attempted = Effect.fn(function* ({ investigation, finding, change, after, 
     change,
     after: after.filter(isSourceId),
     analyst,
-    agentHome: yield* resolved(analyst, customHome),
+    agentHome: yield* customHome(analyst),
   };
 });
 
