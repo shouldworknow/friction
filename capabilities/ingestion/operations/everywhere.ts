@@ -7,12 +7,12 @@ import { Effect } from "effect";
 import { SessionUnlisted } from "../core/errors.ts";
 import { authorizeSelection, type AuthorizeImport } from "./authorization.ts";
 import { formats, type PrepareImport } from "./prepare.ts";
-import type { Detect } from "./redaction/index.ts";
+import type { CredentialScanner } from "./redaction/index.ts";
 import { sessionsEverywhere, type AgentHomes } from "./session/everywhere.ts";
 
 /** Imports for someone who isn't in the directory where the agent ran, such as in a browser. */
-export function importsFromEverywhere(detect: Detect, prepare: PrepareImport) {
-  const everywhere = sessionsEverywhere(formats, detect);
+export function importsFromEverywhere(scanner: CredentialScanner, prepare: PrepareImport) {
+  const everywhere = sessionsEverywhere(formats, scanner);
 
   /** The latest sessions of every agent, and which of them the Workspace has already. */
   const list = Effect.fn(function* (

@@ -56,7 +56,7 @@ export const openSessionImports = Effect.fn(function* () {
     prepare: Effect.promise(scanner.prepare),
     preview,
     sessions,
-    everywhere: importsFromEverywhere(scanner.detect, prepare),
+    everywhere: importsFromEverywhere(scanner, prepare),
     reviews,
   };
 });
