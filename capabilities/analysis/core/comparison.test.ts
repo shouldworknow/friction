@@ -2,8 +2,8 @@ import { SourceId } from "@friction/sources/core";
 import { expect, test } from "vite-plus/test";
 import { comparisonRequest, countsOf, type Difference } from "./comparison.ts";
 
-const sourceId = (digit: number) =>
-  SourceId.make(`src_00000000-0000-4000-8000-00000000000${digit}`);
+const sourceId = (number: number) =>
+  SourceId.make(`src_00000000-0000-4000-8000-${String(number).padStart(12, "0")}`);
 const first = sourceId(1);
 const second = sourceId(2);
 const third = sourceId(3);
@@ -149,6 +149,7 @@ function unchanged({ before, after }: Record<"before" | "after", ReturnType<type
 test.for([
   { name: "as often", before: side(1, 3, 3), after: side(5, 3, 3) },
   { name: "nearly as often", before: side(1, 4, 3), after: side(5, 5, 4) },
+  { name: "as near to it as three Sources allow", before: side(1, 9, 4), after: side(10, 3, 1) },
 ])("a Change made no difference when it happened $name after it", (sides) => {
   const { difference, validate } = unchanged(sides);
 
@@ -164,8 +165,29 @@ test.for([
   expect(() => validate(answer(difference))).toThrow("at least 3 Sources before and after");
 });
 
-test("a difference that one Source could make isn't called none", () => {
-  const { difference, validate } = unchanged({ before: side(1, 4, 4), after: side(5, 4, 3) });
+test.for([
+  { name: "one Source fewer", before: side(1, 4, 4), after: side(5, 4, 3) },
+  {
+    name: "a third of a large side, and all of a small one",
+    before: side(1, 9, 3),
+    after: side(10, 3, 3),
+  },
+  {
+    name: "more than the nearest count of the small side",
+    before: side(1, 9, 5),
+    after: side(10, 3, 1),
+  },
+])("shares that differ aren't called the same: $name", (sides) => {
+  const { difference, validate } = unchanged(sides);
+
+  expect(() => validate(answer(difference))).toThrow("isn't as common after the Change as before");
+});
+
+test.for([
+  { name: "disappeared", before: side(1, 9, 1), after: side(10, 3, 0) },
+  { name: "first appeared", before: side(1, 3, 0), after: side(4, 9, 1) },
+])("something that $name after a Change isn't called unchanged", (sides) => {
+  const { difference, validate } = unchanged(sides);
 
   expect(() => validate(answer(difference))).toThrow("isn't as common after the Change as before");
 });

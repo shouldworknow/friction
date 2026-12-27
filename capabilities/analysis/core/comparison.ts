@@ -101,9 +101,12 @@ function checkUnchanged(title: string, before: Counts, after: Counts) {
     throw new Error(
       `"${title}" must come up in at least ${enoughToAgree} Sources before and after the Change.`,
     );
-  // The shares are less than one Source of the smaller side apart, compared without rounding.
+  // One Source more or fewer on the smaller side would bring the shares no closer. They are
+  // multiplied out to compare them without rounding.
   const apart = Math.abs(before.shown * after.cameUp - after.shown * before.cameUp);
-  if (apart >= Math.max(before.cameUp, after.cameUp))
+  const isNearest = 2 * apart < Math.max(before.cameUp, after.cameUp);
+  const cameOrWent = (before.shown === 0) !== (after.shown === 0);
+  if (!isNearest || cameOrWent)
     throw new Error(`"${title}" isn't as common after the Change as before.`);
 }
 

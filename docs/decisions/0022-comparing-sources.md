@@ -10,7 +10,7 @@ A Finding says what might help, but Friction can't yet show whether a Change did
 
 Start a Comparison from a Finding. The developer describes the Change and chooses later Sources. The Baseline is every Source the Finding's Investigation examined, because the ones that show the Finding would make almost any Change look like an Improvement.
 
-Name an Improvement or a Regression only when the situation came up both before and after, and the Records show Actors using what changed. Say that a Change made no difference to the Finding only when the Records show it in use, the situation came up in at least three Sources on each side, and the shares are less than one Source apart. Otherwise, say that Friction can't tell. Count only the Sources where the situation came up.
+Name an Improvement or a Regression only when the situation came up both before and after, and the Records show Actors using what changed. Say that a Change made no difference to the Finding only when the Records show it in use, the situation came up in at least three Sources on each side, and it still happens in the same share of them, or as near to it as the number of Sources on the smaller side allows. Otherwise, say that Friction can't tell. Count only the Sources where the situation came up.
 
 Answer for the Finding first, then report other differences that matter to the Actor or the developer. Treat the Comparison as an Investigation with a Baseline: list it with the others and link it from its Finding.
 
