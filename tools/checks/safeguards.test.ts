@@ -194,22 +194,31 @@ function copies(code: string) {
 test("verification rejects duplicates at both minimums", () => {
   const result = verifyWorkspace({ ...covered, ...copies(duplicate) });
   assert.strictEqual(result.status, 1, result.output);
-  expect(result.output).toContain("Duplicates (1 clone group)");
+  expect(result.output).toContain("Duplication (1 clone group)");
   expect(result.output).toContain("examples/harbor/fee.ts");
 });
 
-const dupes = ["exec", "fallow", "dupes", "--fail-on-issues"];
+const duplication = ["exec", "fallow", "duplication", "--fail-on-findings"];
 
 test.each([
   ["49 tokens", duplicate.replace("-1", "1")],
   ["four lines", duplicate.replace("\n  return", " return")],
 ])("duplication permits %s", (_, code) => {
-  const result = runInWorkspace(dupes, copies(code));
+  const result = runInWorkspace(duplication, copies(code));
   assert.strictEqual(result.status, 0, result.output);
 });
 
+test("duplication rejects the same block in test helpers", () => {
+  const result = runInWorkspace(duplication, {
+    "app/testing/fee.ts": duplicate,
+    "app/tests/fee.ts": duplicate,
+  });
+  assert.strictEqual(result.status, 1, result.output);
+  expect(result.output).toContain("app/tests/fee.ts");
+});
+
 test("duplication permits the same block in test files", () => {
-  const result = runInWorkspace(dupes, {
+  const result = runInWorkspace(duplication, {
     "tools/fee.test.ts": duplicate,
     "examples/harbor/fee.test.ts": duplicate,
   });

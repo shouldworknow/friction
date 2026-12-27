@@ -20,7 +20,7 @@ import { count, figure } from "../sources/words.ts";
 import { chosenAgain, likelyAffected, sourcesSince } from "./comparing.ts";
 import { Sending, useLastAnalyst, useStart } from "./sending.tsx";
 import { SourceChoices } from "./source-choices.tsx";
-import { nameOf, sourcesCited } from "./words.ts";
+import { findingAt, nameOf, sourcesCited } from "./words.ts";
 
 interface CheckProps {
   workspace: string;
@@ -35,7 +35,7 @@ interface CheckProps {
 export function Check({ workspace, investigation: id, number, from }: CheckProps) {
   const { data: investigation } = useSuspenseQuery(investigationQuery(workspace, id));
   const { data: sources } = useSuspenseQuery(sourcesQuery(workspace));
-  const finding = investigation?.findings[number - 1];
+  const finding = findingAt(investigation, number);
   if (!investigation || !finding) return <Missing />;
   const later = sourcesSince(investigation, finding, sources ?? []);
   const about = { workspace, investigation, finding, number, later, from };

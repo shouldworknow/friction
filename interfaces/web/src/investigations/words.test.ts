@@ -2,6 +2,7 @@ import { expect, test } from "vite-plus/test";
 import type { CitedSource, Finding, Investigation, SourceSummary } from "../../contract.ts";
 import {
   beforeFullStop,
+  findingAt,
   occurrences,
   paragraphs,
   recordsCited,
@@ -55,6 +56,12 @@ const investigation = (...removed: number[]): Investigation => ({
   comparison: null,
   checks: [],
   findings: [finding],
+});
+
+test("an Investigation's Findings count from 1", () => {
+  expect(findingAt(investigation(), 1)).toBe(finding);
+  expect(findingAt(investigation(), 2)).toBeUndefined();
+  expect(findingAt(null, 1)).toBeUndefined();
 });
 
 test("a Finding occurs in the Sources that support it, not in its exceptions", () => {

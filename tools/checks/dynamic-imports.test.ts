@@ -30,7 +30,9 @@ function findImportCycles() {
 }
 
 function filesWithPossibleDynamicImports() {
-  const { files } = z.object({ files: z.array(z.string()) }).parse(fallow("list", "--files"));
+  const { files } = z
+    .object({ files: z.array(z.string()) })
+    .parse(fallow("project", "info", "--files"));
 
   // A comment can separate the import keyword from the opening parenthesis.
   const possibleDynamicImport = /\bimport\s*(?:\(|\/[/*])/;

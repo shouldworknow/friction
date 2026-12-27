@@ -3,6 +3,7 @@ import { investigationQuery } from "../data.ts";
 import { openedEvidence, openingFrom } from "../investigations/evidence.ts";
 import { Finding } from "../investigations/finding.tsx";
 import { loadEvidence } from "../investigations/load-evidence.ts";
+import { findingAt } from "../investigations/words.ts";
 
 export const Route = createFileRoute(
   "/workspaces/$workspace/investigations_/$investigation_/findings/$finding",
@@ -12,7 +13,7 @@ export const Route = createFileRoute(
   loader: async ({ context: { queryClient }, params, deps }) => {
     const { workspace, investigation: id } = params;
     const investigation = await queryClient.query(investigationQuery(workspace, id));
-    const finding = investigation?.findings[Number(params.finding) - 1];
+    const finding = findingAt(investigation, Number(params.finding));
     if (!investigation || !finding) {
       notFound({ throw: true });
       return undefined;
