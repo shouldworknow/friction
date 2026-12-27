@@ -43,6 +43,8 @@ export type BadgeProps = BadgeTone & {
  *   isn't an outcome, so these have colors of their own.
  * - **An icon** where a shape helps tell kinds apart, such as a person from
  *   an AI agent.
+ * - A count, only where another component sets it beside its label, as `Tabs`
+ *   does.
  * - **Plain**, without its tint, in dense views such as a table, where tints
  *   pile up.
  *

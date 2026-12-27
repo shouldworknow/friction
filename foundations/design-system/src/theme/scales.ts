@@ -130,6 +130,10 @@ export const scales = defineTokens({
       value: "8rem",
       description: "The least a shortened name shows before the names around it give way.",
     },
+    deepTrail: {
+      value: "19rem",
+      description: "The least that a page's name and two steps above it take in a header.",
+    },
   },
   radii: {
     none: { value: "0", description: "Tables, the shell's lines and drawings." },

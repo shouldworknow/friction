@@ -13,7 +13,7 @@ import {
   systemColor,
   whenForced,
 } from "../testing.ts";
-import { Narrow, Segmented, ViewsOfAFinding } from "./Tabs.stories.tsx";
+import { Counts, Narrow, Segmented, ViewsOfAFinding } from "./Tabs.stories.tsx";
 
 const meta = {
   title: "Components/Navigation/Tabs",
@@ -164,6 +164,26 @@ const lineCount = (element: HTMLElement) => {
   const text = document.createRange();
   text.selectNodeContents(element);
   return new Set([...text.getClientRects()].map((line) => line.top)).size;
+};
+
+export const CountsAreHeardWithAUnit: StoryObj = {
+  render: Counts.render,
+  play: async ({ canvas }) => {
+    const names = ["Improvements (2 items)", "Regressions (0 items)", "Sources"];
+    for (const name of names) await expect(tab(canvas, name)).toBeVisible();
+  },
+};
+
+export const NoneIsNeitherBetterNorWorse: StoryObj = {
+  render: Counts.render,
+  play: async ({ canvas, canvasElement }) => {
+    const color = (count: string) => getComputedStyle(canvas.getByText(count)).color;
+    const inTheme = (role: Parameters<typeof resolvedColor>[0]) =>
+      whenForced(systemColor("CanvasText"), resolvedColor(role, canvasElement));
+
+    await expect(color("2")).toBe(inTheme("change.better"));
+    await expect(color("0")).toBe(inTheme("text.muted"));
+  },
 };
 
 export const LabelsStayOnOneLine: StoryObj = {
