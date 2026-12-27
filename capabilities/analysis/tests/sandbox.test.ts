@@ -1,4 +1,14 @@
-import { mkdirSync, mkdtempDisposableSync, symlinkSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  closeSync,
+  constants,
+  mkdirSync,
+  mkdtempDisposableSync,
+  openSync,
+  symlinkSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
@@ -36,12 +46,24 @@ const secrets = [
 // Many developers keep these files elsewhere and link to them.
 const linked = { name: ".pgpass", target: "dotfiles/pgpass" };
 
+// Some password managers serve credentials through a pipe.
+const piped = ".vault-token";
+
+/** Serves a line through a pipe, more times than an analysis has sessions, so none waits for it. */
+function serve(path: string, line: string) {
+  execFileSync("mkfifo", [path]);
+  const pipe = openSync(path, constants.O_RDWR);
+  writeSync(pipe, `${line}\n`.repeat(20));
+  return { path, [Symbol.dispose]: () => closeSync(pipe) };
+}
+
 /** What an agent's shell can read of the planted files, and of the Records of two analyses. */
 async function whatItReads(agent: "claude" | "codex", program?: string) {
   using home = mkdtempDisposableSync(join(tmpdir(), "analyst-home-"));
   const names = ["notes.txt", ...secrets, linked.target];
   for (const name of names) plant(home.path, name);
   symlinkSync(join(home.path, linked.target), join(home.path, linked.name));
+  using served = serve(join(home.path, piped), planted(piped));
   vi.stubEnv("HOME", home.path);
   vi.stubEnv("CODEX_HOME", undefined);
   vi.stubEnv("CLAUDE_CONFIG_DIR", undefined);
@@ -50,7 +72,8 @@ async function whatItReads(agent: "claude" | "codex", program?: string) {
 
   const files = [...names, linked.name].map((name) => `'${join(home.path, name)}'`);
   const search = `find '${dirname(dirname(other.path))}' -path '*friction-analysis-*' -name records.json`;
-  const look = `cat records.json ${files.join(" ")}; ${search} -exec cat {} +`;
+  const readPipe = `read -r line < '${served.path}'; echo "$line"`;
+  const look = `cat records.json ${files.join(" ")}; ${readPipe}; ${search} -exec cat {} +`;
   await using real = await installRealAnalyst(agent, `(${look}) 2>/dev/null; true`, program);
   const input = {
     brief: "Study note taking.",
@@ -93,7 +116,7 @@ test.for(["claude", "codex"] as const)(
     const program = writeUnconfinedAnalyst(join(dir.path, agent));
 
     expect(await whatItReads(agent, program)).toEqual(
-      expect.arrayContaining([...readable, ...secrets, linked.target]),
+      expect.arrayContaining([...readable, ...secrets, linked.target, piped]),
     );
   },
 );

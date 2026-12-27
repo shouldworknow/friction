@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempDisposableSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -167,13 +168,15 @@ test.runIf(process.platform === "linux")(
   },
 );
 
-test("a history that is thrown away doesn't hide /dev/null, which commands need", async () => {
+test("a pipe that serves credentials is hidden, but not /dev/null, which commands need", async () => {
   using home = mkdtempDisposableSync(join(tmpdir(), "analyst-home-"));
+  execFileSync("mkfifo", [join(home.path, ".netrc")]);
   symlinkSync("/dev/null", join(home.path, ".bash_history"));
   vi.stubEnv("HOME", home.path);
 
   const hidden = hiddenFromCodex((await invokeCodex()).args);
 
+  expect(hidden).toContain(join(home.path, ".netrc"));
   expect(hidden).not.toContain("/dev/null");
   expect(hidden).not.toContain(join(home.path, ".bash_history"));
 });
