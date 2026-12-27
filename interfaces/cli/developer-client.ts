@@ -67,6 +67,9 @@ function unreachable(settings: CliSettings) {
   ]);
 }
 
+const unreadable =
+  "Could not read the response from Friction. The server and this CLI may be different versions. Restart the server and retry.";
+
 interface Expectations {
   timeoutMs?: number;
   /** What to say when nobody knows what became of the request. */
@@ -81,11 +84,7 @@ export const developerRequest = Effect.fn(function* <Failure>(
   { path, failure }: Pick<Contract<Actions, Failure>, "path" | "failure">,
   body: object,
   explain: (error: Failure) => string,
-  {
-    timeoutMs = 10_000,
-    unavailable = unreachable(settings),
-    overdue = unavailable,
-  }: Expectations = {},
+  { timeoutMs = 10_000, unavailable, overdue = unavailable }: Expectations = {},
 ) {
   // Nothing was sent yet, so a problem here can't have changed anything.
   const authorization = yield* settings.authorization;
@@ -95,7 +94,7 @@ export const developerRequest = Effect.fn(function* <Failure>(
   const deadline = AbortSignal.timeout(timeoutMs);
   const reply = yield* Effect.tryPromise({
     try: () => post({ port, path, authorization, body, deadline }),
-    catch: () => (deadline.aborted ? overdue : unavailable),
+    catch: () => (deadline.aborted ? overdue : unavailable) ?? unreachable(settings),
   });
   if (reply.status === 200) return reply.json;
   if (reply.status === 401)
@@ -107,13 +106,10 @@ export const developerRequest = Effect.fn(function* <Failure>(
     Schema.Struct({ error: Schema.String }),
   ]);
   const refused = yield* Schema.decodeUnknownEffect(refusal)(reply.json).pipe(
-    Effect.mapError(() => unavailable),
+    Effect.mapError(() => unavailable ?? unreadable),
   );
   return yield* Effect.fail("failure" in refused ? explain(refused.failure) : refused.error);
 });
-
-const unreadable =
-  "Could not read the response from Friction. The server and this CLI may be different versions. Restart the server and retry.";
 
 /** Sends the requests of one area, and reads the answer to each. */
 export function developerClient<A extends Actions<keyof A>, Failure>(

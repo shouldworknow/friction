@@ -9,10 +9,11 @@ A reviewer of the change that saves Investigations noticed this. It was there
 before that change. We stopped a real server 38 times, but with a stand-in that
 obeys the signal. We don't know whether Codex or Claude Code ever ignore it.
 
-The kill has a gap of its own. npm installs Codex as a launcher that passes
-SIGTERM on to the real program, but nothing can pass on SIGKILL. With a launcher
-like that around a program that ignores SIGTERM, only the launcher died. The
-program kept Friction's pipe open, so the session ended only when the program
+The kill has a gap of its own. npm installs Codex with a launcher. Recent releases
+replace it with the real program, if Node is new enough to allow that. Otherwise
+the launcher stays and passes SIGTERM on, but nothing can pass on SIGKILL. With a
+launcher like that around a program that ignores SIGTERM, only the launcher died.
+The program kept Friction's pipe open, so the session ended only when the program
 did, long after its time limit.
 
 Waiting for the analyst before exiting would close it, at the price of a stop

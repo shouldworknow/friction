@@ -232,6 +232,16 @@ test("the CLI refuses a response over 8 MB", async () => {
   await expect(server.run("workspace", "list")).rejects.toContain("Cannot reach Friction");
 });
 
+test("a refusal the CLI can't read points to the server's version", async () => {
+  await using server = await openServer((_request, response) => {
+    response.writeHead(400).end(JSON.stringify({ failure: { _tag: "FromAnotherVersion" } }));
+  });
+
+  await expect(server.run("workspace", "list")).rejects.toMatch(
+    /different versions.*Restart the server/s,
+  );
+});
+
 /** Makes each wait for the server last a moment, however long the CLI asked for. */
 function waitBriefly() {
   const timeout = AbortSignal.timeout.bind(AbortSignal);
