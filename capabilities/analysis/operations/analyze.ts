@@ -21,6 +21,7 @@ export async function analyze<Analysis>(
   control?: SessionControl,
 ) {
   const { records, request } = input;
+  const evidence = { ...input.context, "records.json": records };
   const started = performance.now();
 
   async function session(prompt: string, files: Files) {
@@ -29,9 +30,9 @@ export async function analyze<Analysis>(
   }
 
   // Only the checked answer must be valid, so the check can repair a draft that cites an unknown Record.
-  const draft = await session(analystPrompt(input), { "records.json": records });
+  const draft = await session(analystPrompt(input), evidence);
   const { candidate, ...verification } = await session(verificationPrompt(input), {
-    "records.json": records,
+    ...evidence,
     "draft.json": draft.candidate,
   });
   const analysis = accept(request.validate, candidate);

@@ -47,9 +47,13 @@ const investigation = (...removed: number[]): Investigation => ({
   startedAt: "2026-12-26T10:00:00.000Z",
   sources: [1, 2, 3, 4].map((number) => ({
     id: `src_${number}`,
+    records: 4,
     summary: removed.includes(number) ? null : summary,
+    afterChange: false,
   })),
   underWay: null,
+  comparison: null,
+  checks: [],
   findings: [finding],
 });
 

@@ -1,15 +1,26 @@
 import type { CitedSource, Claim, Finding, Investigation, SourceSummary } from "../../contract.ts";
 import { count, sourceName } from "../sources/words.ts";
 
-/** An Investigation is known by its question. This is the one an analyst gets without any. */
-export const questionOf = ({ question }: { question: string | null }) =>
-  question ?? "What helps agents, and what gets in their way?";
+interface Named {
+  question: string | null;
+  comparison: { change: string } | null;
+}
+
+/**
+ * An Investigation is known by the change that it checks, or by its question. Without either, by
+ * what an analyst is asked then.
+ */
+export const nameOf = ({ question, comparison }: Named) =>
+  comparison?.change ?? question ?? "What helps agents, and what gets in their way?";
+
+/** What cites Records: a Finding, or the differences that a change made. */
+export type Citing = Pick<Finding, "whatHappened" | "exceptions">;
 
 /** Tells where Records are cited, without naming one twice. */
 const citedIn = (claims: readonly Claim[]) => claims.flatMap(({ cited }) => cited);
 
 /** For each Source of the Investigation, in order, whether it shows what the Finding says. */
-export function occurrences({ whatHappened }: Finding, { sources }: Investigation) {
+export function occurrences({ whatHappened }: Citing, { sources }: Investigation) {
   const showing = new Set(citedIn(whatHappened).map(({ source }) => source));
   return sources.map((_, index) => showing.has(index + 1));
 }
@@ -21,7 +32,7 @@ const evidence = {
 };
 
 /** The Sources that a Finding cites, in order, each with what it shows. */
-export function sourcesCited({ whatHappened, exceptions }: Finding) {
+export function sourcesCited({ whatHappened, exceptions }: Citing) {
   const supporting = new Set(citedIn(whatHappened).map(({ source }) => source));
   const excepting = new Set(citedIn(exceptions).map(({ source }) => source));
   return [...new Set([...supporting, ...excepting])]
@@ -32,14 +43,14 @@ export function sourcesCited({ whatHappened, exceptions }: Finding) {
     });
 }
 
-/** One Record that a Finding cites. */
+/** One cited Record. */
 export interface Cited {
   source: number;
   record: number;
 }
 
-/** Every Record that a Finding cites, as its Claims do, each once. */
-export function recordsCited({ whatHappened, exceptions }: Finding): Cited[] {
+/** Every cited Record, in the order of the Claims, each once. */
+export function recordsCited({ whatHappened, exceptions }: Citing): Cited[] {
   const all = citedIn([...whatHappened, ...exceptions]).flatMap(({ source, records }) =>
     records.map((record) => ({ source, record })),
   );
@@ -108,21 +119,21 @@ const capitalized = (words: string) => words.charAt(0).toUpperCase() + words.sli
 const listed = new Intl.ListFormat("en-GB");
 
 /** What nobody can check any more because Sources were removed, if any were. */
-export function whatIsGone(finding: Finding, investigation: Investigation) {
-  const cited = sourcesCited(finding).map(({ source }) => source);
+export function whatIsGone(citing: Citing, investigation: Investigation, what = "this finding") {
+  const cited = sourcesCited(citing).map(({ source }) => source);
   const gone = cited.filter((source) => isRemoved(investigation, source));
   if (gone.length === 0) return undefined;
   if (gone.length === cited.length)
     return {
       title:
         gone.length === 1 ? "The only cited source was removed" : "Every cited source was removed",
-      meaning: "What this finding says can’t be checked any more.",
+      meaning: `What ${what} says can’t be checked any more.`,
     };
   return {
     title:
       gone.length === 1
         ? `One of the ${inWords(cited.length)} cited sources was removed`
         : `${capitalized(inWords(gone.length))} of the ${inWords(cited.length)} cited sources were removed`,
-    meaning: `What this finding says about ${listed.format(gone.map((source) => sourceLabel({ source }).label))} can’t be checked any more.`,
+    meaning: `What ${what} says about ${listed.format(gone.map((source) => sourceLabel({ source }).label))} can’t be checked any more.`,
   };
 }

@@ -1,38 +1,10 @@
 import { analystProducts, type SessionFinding } from "@friction/analysis/core";
 import type { Investigation } from "@friction/investigations/core";
-import { parseRecordRef } from "@friction/sources/core";
 import { cliCommand, shellQuote, type CliSettings } from "../commands.ts";
 import { counted, inline, lines, sections, text } from "../output.ts";
+import { displayDifferences } from "./comparison.ts";
+import { claims, prose } from "./claims.ts";
 import type { Shown } from "./contract.ts";
-
-// The analyst wrote these words after reading recorded text, so none of them is trusted.
-const prose = (indent: string, said: string) =>
-  lines(said.split("\n").map((line) => text`${indent}${line}`));
-
-// A Claim about every turn cites dozens of Records. One line per Source keeps the Claims in view.
-function citations(evidence: readonly string[], removed: ReadonlySet<string>) {
-  const positions = new Map<string, Set<number>>();
-  const unread = new Set<string>();
-  for (const ref of evidence) {
-    const cited = parseRecordRef(ref);
-    if (!cited) unread.add(ref);
-    else positions.set(cited.id, (positions.get(cited.id) ?? new Set()).add(cited.position));
-  }
-  return [
-    ...[...positions].map(([id, cited]) => {
-      const [first, ...rest] = [...cited].toSorted((a, b) => a - b);
-      const others = rest.map((position) => ` R${position}`).join("");
-      return text`     ${id}.R${first ?? ""}${others}${removed.has(id) ? " (Source removed)" : ""}`;
-    }),
-    ...[...unread].map((ref) => text`     ${ref}`),
-  ];
-}
-
-const claims = (made: SessionFinding["whatHappened"], removed: ReadonlySet<string>) =>
-  made.flatMap(({ statement, evidence }) => [
-    prose("   ", statement),
-    ...citations(evidence, removed),
-  ]);
 
 const finding = (removed: ReadonlySet<string>) => (found: SessionFinding, index: number) => {
   const { title, whatHappened, exceptions, whyItMatters, whatMightHelp } = found;
@@ -54,22 +26,39 @@ const withoutFindings = {
   interrupted: "Friction didn't save how this Investigation ended, so it has no Findings.",
 } as const satisfies Record<Investigation["progress"], string>;
 
+const withoutResult = {
+  ...withoutFindings,
+  timedOut: "The analyst ran out of time. Compare with fewer later Sources.",
+  cancelled: "The analyst was stopped before it finished.",
+  interrupted: "Friction didn't save how this Comparison ended.",
+} as const satisfies Record<Investigation["progress"], string>;
+
+/** Says that a Comparison had less to compare with than its Finding's Investigation examined. */
+const baselineGone = ({ comparison }: Investigation) =>
+  comparison !== null &&
+  comparison.baselineRemoved > 0 &&
+  text`${counted(comparison.baselineRemoved, "Source")} of the Baseline had been removed before this Comparison.`;
+
 /** An Investigation's Findings, with how to open what they cite. */
 export function displayFindings(
   settings: CliSettings,
   { workspace, investigation, removed }: typeof Shown.Type,
 ) {
   const { analyst, progress, sources, records, findings } = investigation;
-  const heading = inline([
+  const gone = new Set(removed);
+  const found = [...findings.map(finding(gone)), ...displayDifferences(investigation, gone)];
+  const about = inline([
     text`Analysis by ${analystProducts[analyst]}`,
     text`Workspace ${workspace}`,
     text`${counted(sources.length, "Source")}`,
     text`${counted(records, "Record")}`,
   ]);
-  if (findings.length === 0) return sections([heading, text`${withoutFindings[progress]}`]);
+  const heading = lines([about, baselineGone(investigation)]);
+  const without = investigation.comparison ? withoutResult : withoutFindings;
+  if (found.length === 0) return sections([heading, text`${without[progress]}`]);
   return sections([
     heading,
-    ...findings.map(finding(new Set(removed))),
+    ...found,
     lines([
       text`Open the Records that a line cites with`,
       text`  ${cliCommand(settings)} sources show <source-id>.R<position> [R<position>...] --workspace=${shellQuote(workspace)}`,

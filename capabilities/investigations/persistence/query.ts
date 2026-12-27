@@ -1,5 +1,5 @@
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
-import type { AnalystName } from "@friction/analysis/core";
+import type { AnalystName, Difference } from "@friction/analysis/core";
 import { createDatabase } from "@friction/database";
 import type { SourceId } from "@friction/sources/core";
 import type { InvestigationId, Outcome } from "../core/investigation.ts";
@@ -18,8 +18,16 @@ type Tables = {
     investigation_id: InvestigationId;
     source_id: SourceId;
   };
-  investigation_findings: Omit<DB["investigation_findings"], "investigation_id"> & {
+  investigation_comparisons: Omit<
+    DB["investigation_comparisons"],
+    "investigation_id" | "finding_investigation_id"
+  > & {
     investigation_id: InvestigationId;
+    finding_investigation_id: InvestigationId | null;
+  };
+  investigation_findings: Omit<DB["investigation_findings"], "investigation_id" | "effect"> & {
+    investigation_id: InvestigationId;
+    effect: Difference["effect"] | null;
   };
 };
 

@@ -6,6 +6,7 @@ export {
   useAnnounce,
 } from "./components/announcer/Announcer.tsx";
 export { Badge, type BadgeProps } from "./components/badge/Badge.tsx";
+export { BeforeAfter, type BeforeAfterProps } from "./components/before-after/BeforeAfter.tsx";
 export {
   type Command,
   type CommandGroup,

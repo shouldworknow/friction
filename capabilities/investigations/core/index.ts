@@ -1,10 +1,13 @@
 export {
   AnotherUnderWay,
+  BaselineRemoved,
+  FindingMissing,
   InvestigationCancelled,
   InvestigationUnderWay,
   UnreadableInvestigation,
 } from "./errors.ts";
 export {
+  Change,
   CitingFindings,
   Investigation,
   InvestigationId,

@@ -14,7 +14,7 @@ import { useRouter } from "@tanstack/react-router";
 import { FileText, Plus } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { investigationsQuery, sourcesQuery, workspacesQuery } from "./data.ts";
-import { questionOf } from "./investigations/words.ts";
+import { nameOf } from "./investigations/words.ts";
 import { LatestNews } from "./news.tsx";
 import { paths } from "./paths.ts";
 import { sourceName } from "./sources/words.ts";
@@ -120,7 +120,7 @@ function Palette({ workspace, open, onOpenChange }: PaletteProps) {
   }));
   const asked = (investigations ?? []).map((investigation): Command => ({
     id: investigation.id,
-    label: questionOf(investigation),
+    label: nameOf(investigation),
     icon: conceptIcons.Investigation,
     onSelect: go(paths.investigation(workspace, investigation.id)),
   }));

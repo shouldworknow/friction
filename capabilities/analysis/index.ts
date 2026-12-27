@@ -1,6 +1,11 @@
 export { analyze } from "./operations/analyze.ts";
 export { analysts } from "./operations/analysts.ts";
-export { analyzeSessions, planSessionsAnalysis, sessionsToAnalyze } from "./operations/sessions.ts";
+export {
+  analyzeSessions,
+  compareSessions,
+  planSessionsAnalysis,
+  sessionsToAnalyze,
+} from "./operations/sessions.ts";
 export { isolatedSession, sandboxedShell } from "./core/claude-code.ts";
 export {
   assessesChange,
@@ -14,3 +19,4 @@ export {
   type Claim,
   type Finding,
 } from "./core/analysis.ts";
+export type { ImportedSession } from "./core/sessions.ts";

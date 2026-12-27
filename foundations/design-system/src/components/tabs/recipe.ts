@@ -5,7 +5,7 @@ import { focusEdge, focusTint, focusUnderline, insetRing } from "../../theme/foc
 export const tabs = defineStrictSlotRecipe({
   className: "tabs",
   description: "Views of related content, one at a time.",
-  slots: ["root", "list", "tab", "panel"],
+  slots: ["root", "list", "tab", "spoken", "panel"],
   base: {
     root: { display: "flex", flexDirection: "column", gap: "4" },
     list: {
@@ -16,6 +16,7 @@ export const tabs = defineStrictSlotRecipe({
       display: "inline-flex",
       alignItems: "center",
       justifyContent: "center",
+      gap: "2",
       flexShrink: "0",
       paddingInline: "2",
       color: "text.muted",
@@ -29,6 +30,7 @@ export const tabs = defineStrictSlotRecipe({
       _selected: { color: "text.default" },
       _disabled: { cursor: "not-allowed", opacity: "disabled" },
     },
+    spoken: { srOnly: true },
     panel: {
       paddingInline: "2",
       _focusVisible: focusEdge,

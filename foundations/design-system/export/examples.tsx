@@ -5,6 +5,7 @@ import {
   Actor,
   Announcer,
   Badge,
+  BeforeAfter,
   Breadcrumbs,
   Button,
   Checkbox,
@@ -450,6 +451,7 @@ export const examples: { [card: string]: ReactNode } = {
       <FilterBar.Filter field="Strength" value="Strong" onRemove={remove} />
     </FilterBar.Root>
   ),
+  BeforeAfter: <BeforeAfter before={{ shown: 3, cameUp: 3 }} after={{ shown: 1, cameUp: 4 }} />,
   Badge: (
     <Badge tone="interpretation" tentative>
       Hypothesis

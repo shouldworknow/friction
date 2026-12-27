@@ -21,13 +21,23 @@ export const paths = {
   /** Counts the Investigation's Findings from 1. */
   finding: (workspace: string, id: string, finding: number) =>
     `${investigations(workspace)}/${id}/findings/${finding}`,
+  /** Where a person checks what a change did to a Finding, starting from an earlier check, if any. */
+  check: (
+    workspace: string,
+    { investigation, number }: { investigation: string; number: number },
+    from?: string,
+  ) =>
+    `${investigations(workspace)}/${investigation}/findings/${number}/check${from === undefined ? "" : `?from=${from}`}`,
+  /** One of a comparison's tabs. */
+  tab: (workspace: string, id: string, tab: string) =>
+    `${investigations(workspace)}/${id}?tab=${tab}`,
 };
 
-/** A Finding's page with a Record that it cites open. */
+/** A page with a Record that it cites open. */
 export const withEvidence = (
   path: string,
   { source, record }: { source: number; record: number },
-) => `${path}?source=${source}&record=${record}`;
+) => `${path}${path.includes("?") ? "&" : "?"}source=${source}&record=${record}`;
 
 /** The same page with another Record open. */
 export const withRecord = (path: string, record: number, failed: boolean) =>

@@ -7,28 +7,32 @@ import type { openSessionImports } from "@friction/ingestion";
 import type { NoSuchAddition } from "@friction/ingestion/core";
 import {
   deleteInvestigation,
+  listComparisons,
   listInvestigations,
   readInvestigation,
+  startComparison,
   startInvestigation,
   stopInvestigation,
 } from "@friction/investigations";
-import { InvestigationId, Question } from "@friction/investigations/core";
+import { Change, FindingMissing, InvestigationId, Question } from "@friction/investigations/core";
 import { readRecordsAt, sourceSummaries, sourceTimeline } from "@friction/sources";
 import { SourceId, type SourceType } from "@friction/sources/core";
 import { createWorkspace, listWorkspaces, resolveWorkspace } from "@friction/workspaces";
 import { Effect, Schema } from "effect";
 import type { SqlClient, SqlError } from "effect/sql";
-import type { Asked, Problem, WebData } from "./contract.ts";
+import type { Agent, Asked, Problem, Tried, WebData } from "./contract.ts";
 import { numbered } from "./investigations.ts";
 import {
   AnalystMissing,
   AnalystTooOld,
+  ChangeUnusable,
   explain,
   type Explained,
   HomeUnresolved,
   isExplained,
   QuestionUnusable,
   TooManyRecords,
+  TooManyToCompare,
   reviewEnded,
   SessionDiffers,
   unexpected,
@@ -51,6 +55,7 @@ const recordsAtOnce = 20;
 const isSourceId = Schema.is(SourceId);
 const isInvestigationId = Schema.is(InvestigationId);
 const isQuestion = Schema.is(Question);
+const isChange = Schema.is(Change);
 
 const named = (name: string) => ({ type: "name", name }) as const;
 const authorizeImport = (developer: Developer) => (id: string) =>
@@ -179,7 +184,7 @@ function investigationData({ read, answer }: Runners) {
           const investigation = yield* readInvestigation(permission, id);
           if (!investigation) return undefined;
           const present = yield* sourceSummaries(developer.authorize("sources.list", found.id));
-          return numbered(investigation, present);
+          return numbered(investigation, present, yield* listComparisons(permission, id));
         }),
       ),
     deleteInvestigation: (workspace: string, id: string) =>
@@ -205,6 +210,19 @@ const requested = Effect.fn(function* ({ question, sources, analyst }: Asked) {
   };
 });
 
+/** What a person changed, as an analyst gets it. */
+const attempted = Effect.fn(function* ({ investigation, finding, change, after, analyst }: Tried) {
+  if (!isChange(change)) return yield* Effect.fail(new ChangeUnusable());
+  if (!isInvestigationId(investigation)) return yield* Effect.fail(new FindingMissing());
+  return {
+    finding: { investigation, number: finding },
+    change,
+    after: after.filter(isSourceId),
+    analyst,
+    agentHome: yield* resolved(analyst, customHome),
+  };
+});
+
 /** Names the largest Source, which only the server can tell. */
 const tooManyRecords = Effect.fn(function* (
   { characters, limit, sources, largest: [first] }: TooMuchToAnalyze,
@@ -216,29 +234,54 @@ const tooManyRecords = Effect.fn(function* (
   return yield* Effect.fail(new TooManyRecords({ characters, limit, sources, largest }));
 });
 
+const permissionsIn = (developer: Developer, workspaceId: string) => ({
+  read: developer.authorize("sources.read", workspaceId),
+  list: developer.authorize("sources.list", workspaceId),
+  investigate: developer.authorize("investigations.start", workspaceId),
+});
+type Starting = ReturnType<typeof startComparison> | ReturnType<typeof startInvestigation>;
+type Unusable = ChangeUnusable | HomeUnresolved | QuestionUnusable | TooManyToCompare;
+
 function analysisData({ answer }: Runners, hidden: readonly string[]) {
+  /** Starts an analyst, and says what a person can do if it didn't. */
+  const starting = (
+    name: string,
+    [workspace, analyst]: [string, Agent],
+    start: (
+      permissions: ReturnType<typeof permissionsIn>,
+    ) => Effect.Effect<InvestigationId, Unusable | Effect.Error<Starting>, SqlClient.SqlClient>,
+  ) =>
+    answer(name, (developer) =>
+      Effect.gen(function* () {
+        const resolution = developer.installation("workspaces.resolve");
+        const found = yield* resolveWorkspace(resolution, named(workspace));
+        const permissions = permissionsIn(developer, found.id);
+        const id = yield* start(permissions).pipe(
+          Effect.catchTags({
+            AnalystUnavailable: () => Effect.fail(new AnalystMissing({ analyst })),
+            AnalystOutdated: () => Effect.fail(new AnalystTooOld({ analyst })),
+            TooMuchToAnalyze: (refusal) => tooManyRecords(refusal, permissions.list),
+          }),
+        );
+        return { id };
+      }),
+    );
   return {
     startInvestigation: (workspace: string, asked: Asked) =>
-      answer("startInvestigation", (developer) =>
-        Effect.gen(function* () {
-          const { analyst } = asked;
-          const resolution = developer.installation("workspaces.resolve");
-          const { id: workspaceId } = yield* resolveWorkspace(resolution, named(workspace));
-          const permissions = {
-            read: developer.authorize("sources.read", workspaceId),
-            investigate: developer.authorize("investigations.start", workspaceId),
-          };
-          const request = { ...(yield* requested(asked)), hidden };
-          const id = yield* startInvestigation(permissions, request).pipe(
-            Effect.catchTags({
-              AnalystUnavailable: () => Effect.fail(new AnalystMissing({ analyst })),
-              AnalystOutdated: () => Effect.fail(new AnalystTooOld({ analyst })),
-              TooMuchToAnalyze: (refusal) =>
-                tooManyRecords(refusal, developer.authorize("sources.list", workspaceId)),
-            }),
-          );
-          return { id };
-        }),
+      starting("startInvestigation", [workspace, asked.analyst], (permissions) =>
+        Effect.flatMap(requested(asked), (request) =>
+          startInvestigation(permissions, { ...request, hidden }),
+        ),
+      ),
+    startComparison: (workspace: string, tried: Tried) =>
+      starting("startComparison", [workspace, tried.analyst], (permissions) =>
+        Effect.flatMap(attempted(tried), (request) =>
+          startComparison(permissions, { ...request, hidden }).pipe(
+            Effect.catchTag("TooMuchToAnalyze", ({ characters, limit }) =>
+              Effect.fail(new TooManyToCompare({ characters, limit })),
+            ),
+          ),
+        ),
       ),
     stopInvestigation: (workspace: string, id: string) =>
       answer("stopInvestigation", (developer) =>

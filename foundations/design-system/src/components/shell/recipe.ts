@@ -106,7 +106,13 @@ export const shell = defineStrictSlotRecipe({
       _sidebarBeside: { paddingInlineStart: "10" },
       _paneBeside: { paddingInlineStart: "8" },
     },
-    start: { flexGrow: "1", flexBasis: "shortened", minWidth: "0" },
+    start: {
+      flexGrow: "1",
+      flexBasis: "shortened",
+      minWidth: "0",
+      // Actions move beneath a deep trail before they would cover it.
+      "&:has(li:nth-child(3))": { flexBasis: "deepTrail" },
+    },
     end: { display: "flex", alignItems: "center", gap: "2", flexShrink: "0" },
     content: {
       flex: "1",

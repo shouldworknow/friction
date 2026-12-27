@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, waitFor, within } from "storybook/test";
 
+import { Breadcrumbs } from "../breadcrumbs/Breadcrumbs.tsx";
+import { Button } from "../button/Button.tsx";
 import { Dialog } from "../dialog/Dialog.tsx";
 import { listedShortcuts } from "../shortcut/testing.tsx";
 import {
@@ -191,6 +193,33 @@ export const ActionsMoveBeneathTheBreadcrumbs: StoryObj = {
 
     await expect(box(longestAction(canvas)).top).toBeGreaterThanOrEqual(box(trail).bottom);
     await expect(trail.scrollWidth).toBe(trail.clientWidth);
+  },
+};
+
+const longSteps = [
+  { label: "Investigations", href: "#investigations" },
+  { label: "What gets in agents’ way when they plan?", href: "#investigation" },
+];
+
+export const AnActionNeverCoversADeepTrail: StoryObj = {
+  decorators: Narrow.decorators,
+  render: () => (
+    <Shell.Root
+      sidebar={null}
+      header={
+        <Shell.Header actions={<Button size="small">Check a change</Button>}>
+          <Breadcrumbs trail={longSteps} current="Agents guess at the dates that are free" />
+        </Shell.Header>
+      }
+    >
+      <Shell.Main>Content</Shell.Main>
+    </Shell.Root>
+  ),
+  play: async ({ canvas }) => {
+    const trail = breadcrumbs(canvas);
+
+    await expect(trail.scrollWidth).toBe(trail.clientWidth);
+    await expect(box(canvas.getByRole("button")).top).toBeGreaterThanOrEqual(box(trail).bottom);
   },
 };
 

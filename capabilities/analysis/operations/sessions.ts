@@ -13,7 +13,14 @@ import {
   NothingToAnalyze,
   TooMuchToAnalyze,
 } from "../core/errors.ts";
-import { sessionsAnalysis, type ImportedSession } from "../core/sessions.ts";
+import type { AnalysisInput } from "../core/analysis.ts";
+import type { Sides } from "../core/comparison.ts";
+import {
+  sessionsAnalysis,
+  sessionsComparison,
+  type Checked,
+  type ImportedSession,
+} from "../core/sessions.ts";
 import { SessionFailure } from "../integrations/analyst-process.ts";
 import { analysts } from "./analysts.ts";
 import { analyze, InvalidAnalysis } from "./analyze.ts";
@@ -74,26 +81,20 @@ function refused(error: Error): Effect.Effect<never, Refusal> {
 }
 
 type Request = {
-  readonly question: string | undefined;
   readonly analyst: AnalystName;
   /** Where the developer's coding agent keeps its sign-in, unless that is its default home. */
   readonly agentHome: string | undefined;
   /** Files of the caller's own that the analyst must not read. */
   readonly hidden: readonly string[];
-  /** Hears when the analyst starts to look for Findings, and again when it starts to check them. */
+  /** Hears when the analyst starts to draft its answer, and again when it starts to check it. */
   readonly onSession?: (() => void) | undefined;
 };
 
-/**
- * Sends the masked Records of imported sessions to the analyst under the developer's own
- * account, and returns its checked Findings. Nothing is saved. Stops the analyst if interrupted.
- */
-export const analyzeSessions = Effect.fn(function* (
-  sessions: readonly ImportedSession[],
-  { question, analyst, agentHome, hidden, onSession }: Request,
-) {
-  const input = sessionsAnalysis(sessions, question);
-  const { analysis } = yield* Effect.tryPromise({
+const ask = <Analysis>(
+  input: AnalysisInput<Analysis>,
+  { analyst, agentHome, hidden, onSession }: Request,
+) =>
+  Effect.tryPromise({
     try: (signal) =>
       analyze(input, analysts[analyst], {
         signIn: { home: agentHome },
@@ -102,6 +103,26 @@ export const analyzeSessions = Effect.fn(function* (
         onStart: onSession,
       }),
     catch: (error) => (error instanceof Error ? error : new Error("The analyst failed.")),
-  }).pipe(Effect.catch(refused));
-  return analysis.findings;
+  }).pipe(
+    Effect.map(({ analysis }) => analysis),
+    Effect.catch(refused),
+  );
+
+/**
+ * Sends the masked Records of imported sessions to the analyst under the developer's own
+ * account, and returns its checked Findings. Nothing is saved. Stops the analyst if interrupted.
+ */
+export const analyzeSessions = Effect.fn(function* (
+  sessions: readonly ImportedSession[],
+  { question, ...request }: Request & { readonly question: string | undefined },
+) {
+  return (yield* ask(sessionsAnalysis(sessions, question), request)).findings;
+});
+
+/** Like `analyzeSessions`, but asks what a Change did to a Finding, and what else differs. */
+export const compareSessions = Effect.fn(function* (
+  sessions: Sides<ImportedSession>,
+  { finding, change, ...request }: Request & Checked,
+) {
+  return yield* ask(sessionsComparison(sessions, { finding, change }), request);
 });

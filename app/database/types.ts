@@ -3,6 +3,7 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import * as workspaces from "@friction/workspaces/schema";
 import {
+  investigationComparisons,
   investigationFindings,
   investigations,
   investigationSources,
@@ -17,7 +18,12 @@ export const tableOwners = {
   workspaces: Object.values(workspaces),
   access: [workspaceGrants],
   sources: [workspaceSources, sourceRecords],
-  investigations: [investigations, investigationSources, investigationFindings],
+  investigations: [
+    investigations,
+    investigationSources,
+    investigationFindings,
+    investigationComparisons,
+  ],
 };
 
 export async function* databaseTypes(url: string) {
