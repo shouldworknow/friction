@@ -66,3 +66,7 @@ export const sourceLabel = ({ source }: Pick<CitedSource, "source">) => ({
   label: `S${source}`,
   name: `Source ${source}`,
 });
+
+/** The Source that citations count from 1. */
+export const sourceAt = (investigation: Investigation, number: number) =>
+  investigation.sources[number - 1]?.id ?? "";

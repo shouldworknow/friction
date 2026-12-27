@@ -49,17 +49,9 @@ export function Investigation({ workspace, id }: InvestigationProps) {
         <Stack gap={8}>
           <InFull name={questionOf(data)} />
           <TellsEnd progress={data.progress} findings={data.findings.length} />
-          {isError && data.progress === "underWay" && (
-            <Notice tone="warning" title="Friction doesn’t answer">
-              It may have stopped, which ends the analysis. Look at the terminal that runs it.
-            </Notice>
-          )}
+          {isError && <Unanswered progress={data.progress} />}
           <Stack as="section" gap={3}>
-            {data.findings.length > 0 ? (
-              <Findings workspace={workspace} investigation={data} />
-            ) : (
-              <WithoutFindings investigation={data} />
-            )}
+            <Result workspace={workspace} investigation={data} />
           </Stack>
           <SourcesExamined workspace={workspace} investigation={data} />
         </Stack>
@@ -67,6 +59,14 @@ export function Investigation({ workspace, id }: InvestigationProps) {
     </Page>
   );
 }
+
+/** Warns someone who waits here that Friction may be gone, and the analysis with it. */
+const Unanswered = ({ progress }: Pick<Details, "progress">) =>
+  progress === "underWay" && (
+    <Notice tone="warning" title="Friction doesn’t answer">
+      It may have stopped, which ends the analysis. Look at the terminal that runs it.
+    </Notice>
+  );
 
 /** Says how the analysis ended to someone who waited here for it. */
 function TellsEnd({ progress, findings }: { progress: Details["progress"]; findings: number }) {
@@ -88,6 +88,9 @@ interface PartProps {
   workspace: string;
   investigation: Details;
 }
+
+const Result = (part: PartProps) =>
+  part.investigation.findings.length > 0 ? <Findings {...part} /> : <WithoutFindings {...part} />;
 
 function Findings({ workspace, investigation }: PartProps) {
   const { id, findings } = investigation;
@@ -135,7 +138,7 @@ const Analyzed = ({ analyst, sources, startedAt }: Details) => (
   </>
 );
 
-function WithoutFindings({ investigation }: { investigation: Details }) {
+function WithoutFindings({ investigation }: PartProps) {
   const { analyst, progress, sources, startedAt } = investigation;
   const agent = agents[analyst];
   if (progress === "finished")

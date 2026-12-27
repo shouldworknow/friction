@@ -60,18 +60,7 @@ export function Finding({ workspace, investigation: id, number, opening }: Findi
         <Stack gap={8}>
           <InFull name={finding.title} />
           <WhatHappened investigation={investigation} finding={finding} path={path} open={open} />
-          <Reading>
-            <Interpretation.Root>
-              <Interpretation.Part title="Why it matters" level={2}>
-                <Paragraphs>{finding.whyItMatters}</Paragraphs>
-              </Interpretation.Part>
-              {finding.whatMightHelp !== null && (
-                <Interpretation.Part title="What might help" level={2}>
-                  <Paragraphs>{finding.whatMightHelp}</Paragraphs>
-                </Interpretation.Part>
-              )}
-            </Interpretation.Root>
-          </Reading>
+          <Interpreted {...finding} />
           <SourcesCited workspace={workspace} investigation={investigation} finding={finding} />
         </Stack>
       </Shell.Main>
@@ -87,6 +76,21 @@ export function Finding({ workspace, investigation: id, number, opening }: Findi
     </Page>
   );
 }
+
+const Interpreted = ({ whyItMatters, whatMightHelp }: Found) => (
+  <Reading>
+    <Interpretation.Root>
+      <Interpretation.Part title="Why it matters" level={2}>
+        <Paragraphs>{whyItMatters}</Paragraphs>
+      </Interpretation.Part>
+      {whatMightHelp !== null && (
+        <Interpretation.Part title="What might help" level={2}>
+          <Paragraphs>{whatMightHelp}</Paragraphs>
+        </Interpretation.Part>
+      )}
+    </Interpretation.Root>
+  </Reading>
+);
 
 const Paragraphs = ({ children }: { children: string }) => (
   <Stack gap={3}>
