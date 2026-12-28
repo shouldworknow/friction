@@ -22,7 +22,7 @@ export const analysesRoute = (hidden: readonly string[]) =>
           Effect.catchTags(refusals),
         ),
       analyze: Effect.fn(function* ({ sources, question, analyst, agentHome }) {
-        const investigation = yield* investigate(
+        const { investigation, isSaved } = yield* investigate(
           { read, investigate: developer.authorize("investigations.start", workspaceId) },
           { sources, question, analyst, agentHome, hidden },
         ).pipe(Effect.catchTags(refusals));
@@ -34,7 +34,7 @@ export const analysesRoute = (hidden: readonly string[]) =>
           logUnexpected("sources.list", () => false),
           Effect.orElseSucceed(() => []),
         );
-        return { workspace, investigation, removed };
+        return { workspace, investigation, removed, isSaved };
       }),
     };
   });

@@ -1,0 +1,84 @@
+import type {
+  AnalysisRejected,
+  AnalystFailed,
+  AnalystOutdated,
+  AnalystStopped,
+  AnalystTimedOut,
+  AnalystUnavailable,
+  Difference,
+  SessionFinding,
+  SessionsComparison,
+} from "@friction/analysis/core";
+import * as Result from "effect/Result";
+import type { Outcome } from "./investigation.ts";
+
+/** Why an analyst can't start at all. */
+export type NeverStarted = AnalystOutdated | AnalystUnavailable;
+export type AnalystError =
+  | NeverStarted
+  | AnalysisRejected
+  | AnalystFailed
+  | AnalystStopped
+  | AnalystTimedOut;
+
+export type Discovered = {
+  readonly findings: readonly SessionFinding[];
+  /** What a Comparison found instead. */
+  readonly result: SessionsComparison | null;
+};
+
+/**
+ * What came of asking the analyst. It's called off when someone stops the Investigation, when
+ * nobody waits for it any more and when Friction stops. A fault is a bug in Friction.
+ */
+export type Answer = Result.Result<Discovered, Unanswered>;
+type Unanswered = AnalystError | { readonly _tag: "CalledOff" | "Fault" };
+
+/** What becomes of an Investigation once its analyst is done. */
+export type Ending =
+  /** Nothing remains of it, because its analyst never started. */
+  | { readonly kind: "discarded"; readonly because: NeverStarted }
+  /** It stays without an outcome, which shows that it was interrupted. */
+  | { readonly kind: "leftOpen" }
+  | {
+      readonly kind: "ended";
+      readonly outcome: Outcome;
+      readonly findings: readonly (Difference | SessionFinding)[];
+    };
+
+const withoutAnswer = {
+  AnalysisRejected: "failed",
+  AnalystFailed: "failed",
+  AnalystOutdated: "failed",
+  AnalystStopped: "failed",
+  AnalystTimedOut: "timedOut",
+  AnalystUnavailable: "failed",
+  CalledOff: "cancelled",
+  Fault: "failed",
+} as const satisfies Record<Unanswered["_tag"], Outcome>;
+
+/** Decides how an Investigation ends. `wasSent` says whether its analyst was given any Records. */
+export function endingOf(
+  answer: Answer,
+  { wasSent, isFrictionStopping }: { wasSent: boolean; isFrictionStopping: boolean },
+): Ending {
+  if (Result.isSuccess(answer)) {
+    const { findings, result } = answer.success;
+    const found = result ? [result.finding, ...result.others] : findings;
+    return { kind: "ended", outcome: "finished", findings: found };
+  }
+  if (isFrictionStopping) return { kind: "leftOpen" };
+
+  const { failure } = answer;
+  const tag = failure["_tag"];
+  if (!wasSent && (tag === "AnalystOutdated" || tag === "AnalystUnavailable"))
+    return { kind: "discarded", because: failure };
+  return { kind: "ended", outcome: withoutAnswer[tag], findings: [] };
+}
+
+/** Whether a system that shuts down may have ended the analyst, which stops Friction as well. */
+export function mayBeShutdown(answer: Answer) {
+  if (Result.isSuccess(answer)) return false;
+  const tag = answer.failure["_tag"];
+  return tag === "AnalystStopped" || tag === "AnalystFailed";
+}

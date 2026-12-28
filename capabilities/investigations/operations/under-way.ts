@@ -72,8 +72,12 @@ const begin = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, id: Inves
   return investigation;
 });
 
+// A system that shuts down can end the analyst a moment before Friction hears of it.
+const signalsDiffer = "250 millis";
+
 interface Course {
-  readonly isFrictionStopping: () => boolean;
+  /** Whether Friction is stopping. `awaitWord` first gives it the time to hear of a shutdown. */
+  readonly isFrictionStopping: (options: { awaitWord: boolean }) => Effect.Effect<boolean>;
   /** Notes that the analyst begins to check what it found. */
   readonly noteChecking: () => void;
 }
@@ -94,7 +98,11 @@ export const whileUnderWay = Effect.fn(function* <A, E, R>(
     (investigation) =>
       Effect.raceFirst(
         work({
-          isFrictionStopping: () => host.stopping,
+          isFrictionStopping: ({ awaitWord }) =>
+            Effect.andThen(
+              awaitWord ? Effect.sleep(signalsDiffer) : Effect.void,
+              Effect.sync(() => host.stopping),
+            ),
           noteChecking: () => {
             investigation.checkingSince = new Date();
           },

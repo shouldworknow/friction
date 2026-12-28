@@ -80,7 +80,7 @@ export function investigated(workspace: string, { question, sources, findings }:
           read: developer.authorize("sources.read", workspace),
         },
         { sources, question, analyst: "codex", agentHome: dir.path, hidden: [] },
-      ),
+      ).pipe(Effect.map(({ investigation }) => investigation)),
     ({ dir, path }) =>
       Effect.sync(() => {
         vi.stubEnv("PATH", path);
