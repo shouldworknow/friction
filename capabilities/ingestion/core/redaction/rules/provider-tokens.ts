@@ -18,7 +18,7 @@ const prefixed = new RegExp(`(${formats.map(({ source }) => source).join("|")})`
 // These have no prefix. Code can put a type, a default or a line break between label and token.
 const labelled = [
   /\b(?:CLOUDFLARE|CF)_(?:API_TOKEN|API_KEY|TOKEN|AUTH_KEY)\b["']?\s*[=:].{0,20}?\b([\w-]{40})\b/dgis,
-  /algolia[ \t\w.-]{0,20}[\s'"]{0,3}[=:>|,][=>|\s"'`]{0,7}([a-z0-9]{32})(?![\w-])/dgi,
+  /algolia[ \t\w.-]{0,20}[\s'"?]{0,3}[=:>|,][=:>|\s"'`]{0,7}([a-z0-9]{32})(?![\w-])/dgi,
 ];
 
 export function* providerTokens(text: string): Generator<Detection> {

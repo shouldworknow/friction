@@ -7,7 +7,7 @@ import { documents, nestingLimit } from "./embedded.ts";
 import { assignments } from "../../core/redaction/rules/assignments.ts";
 import { basicTokens, bearerTokens } from "../../core/redaction/rules/authorization.ts";
 import { commandOptions } from "../../core/redaction/rules/command-options.ts";
-import { curlLogins } from "../../core/redaction/rules/curl-logins.ts";
+import { curlCredentials } from "../../core/redaction/rules/curl.ts";
 import { fieldDetections } from "../../core/redaction/rules/labelled-fields.ts";
 import { invitationCodes } from "../../core/redaction/rules/invitations.ts";
 import { isRequestCookie, labelAwaitingValue } from "../../core/redaction/rules/labels.ts";
@@ -25,7 +25,6 @@ const proseRules: Rule[] = [
   invitationCodes,
   assignments,
   commandOptions,
-  curlLogins,
   basicTokens,
   linkLogins,
   bearerTokens,
@@ -94,7 +93,10 @@ async function inspectParts(text: string, field: FieldContext, scan: Scan) {
     ranges.push({ start, end });
     cursor = end;
   }
-  found.push(inspectProse(cursor, text.length), [...privateKeys(text, ranges)]);
+  found.push(inspectProse(cursor, text.length), [
+    ...privateKeys(text, ranges),
+    ...curlCredentials(text, ranges),
+  ]);
   return found.flat();
 }
 

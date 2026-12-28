@@ -72,6 +72,8 @@ test.each([
   `'CLOUDFLARE_AUTH_KEY' => '«${cloudflare}»'`,
   `cloudflare_api_token: >-\n  «${cloudflare}»`,
   `algolia: "«${algolia}»"`,
+  `ALGOLIA ?= «${algolia}»`,
+  `algolia ::= «${algolia}»`,
   `new Algolia admin => '«${algolia}»'`,
 ])("a token without a prefix is recognized by its label: %s", async (marked) => {
   const { input, secret } = example(marked);

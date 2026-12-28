@@ -29,6 +29,15 @@ test.each([
   `curl ${url} \`\n  -u «svc:my-secret-pw»`,
   `curl ${url}\n  -u «svc:my-secret-pw»`,
   `curl -H "X-Id: $(uuidgen)" -H X-Day:$(date +%F) -u «svc:my-secret-pw»`,
+  `curl -d '{"id":"'"$ID"'"}' -u «svc:my-secret-pw»`,
+  `curl -d '{"q":"it'\\''s"}' -u «svc:my-secret-pw»`,
+  `curl "$BASE"'/x' -u «svc:my-secret-pw»`,
+  `curl ${url}/"$ID" -u «svc:my-secret-pw»`,
+  `curl -H "X: $(jq -r ".a" f)" -u «svc:my-secret-pw»`,
+  `curl ${url}?t=$(echo $(cat f)) -u «svc:my-secret-pw»`,
+  `curl ${url}?t=\`date\` -u «svc:my-secret-pw»`,
+  `curl -d @<(jq -n '{a:1}') -u «svc:my-secret-pw»`,
+  `curl -d "$(cat <<'EOF'\n{"a": "b"}\nEOF\n)" -u «svc:my-secret-pw»`,
   `curl -A curl/8 ${url} -u «svc:my-secret-pw»`,
 ])("whatever comes before the login doesn't hide it: %s", async (marked) => {
   const { input, masked } = example(marked);
@@ -70,11 +79,36 @@ test.each([
   expect(await mask(command)).toBe(command);
 });
 
-test.each([";", " &&", " |", " &", "\n"])(
-  "an option of the command after %j isn't curl's",
-  async (separator) => {
-    const command = `curl -O ${url}${separator} docker run -u 1000:1000 app`;
+test("a user and group aren't a login", async () => {
+  const command = `curl -O ${url} && docker run -u 1000:1000 app`;
 
+  expect(await mask(command)).toBe(command);
+});
+
+test("an option long after a curl command isn't curl's", async () => {
+  const session = `curl ${url}\n${"Compiled a file\n".repeat(20)}chown -u svc:staff-group`;
+
+  expect(await mask(session)).toBe(session);
+});
+
+test.each([
+  `curl -H "X-Functions-Key: «test_9f8e7d6c»" ${url}`,
+  `curl -s ${url} --header 'x-acme-key: «my-secret-value»'`,
+  `curl -H "Key: «fake-1a2b3c»" ${url}`,
+  `curl -d '{"id":"'"$ID"'"}' -H \\"X-Key: «my-secret-value»\\"`,
+])("the key in a header of a curl command is masked: %s", async (marked) => {
+  const { input, masked } = example(marked);
+
+  expect(await mask(input)).toBe(masked);
+});
+
+test.each([
+  `curl -H "X-Acme-Key: $ACME_KEY" ${url}`,
+  `curl -H "Accept: application/json" ${url}`,
+  `Send -H "X-Acme-Key: my-secret-value"`,
+])(
+  "a header without a key of its own, or outside of a command, stays visible: %s",
+  async (command) => {
     expect(await mask(command)).toBe(command);
   },
 );

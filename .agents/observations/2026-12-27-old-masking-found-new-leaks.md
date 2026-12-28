@@ -27,9 +27,12 @@ Comparing 29,000 texts made from the patterns of the scanner's own rules took te
 seconds per version. Realistic tokens, with the value that a rule depends on far
 away, then showed the same problem for Artifactory and Supabase.
 
-It took three reviews to find every loss, because each comparison only held the
-forms that its author had thought of. What settled it was joining random pieces of
-commands, code and tokens, and masking them with the code of `main` as well as the old
-scanner. Masking 2,400 real documentation and source files then showed that the new
-rules hide nothing else. This is the second time a throwaway script found what the
-kept tests missed.
+It took four reviews to find every loss that mattered, because each comparison only held
+the forms that its author had thought of. Joining random pieces of commands, code and
+tokens found more, and so did masking them with the code of `main` as well as the old
+scanner. Masking 2,400 real documentation and source files showed that the new rules hide
+nothing else. This is the second time a throwaway script found what the kept tests missed.
+
+One rule read `curl` commands as a shell would, and stopped at syntax it didn't know, so
+any credential after that stayed visible. A rule that only looks for what it masks, and
+ignores the rest, was shorter and missed nothing.
