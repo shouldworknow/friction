@@ -17,6 +17,18 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+export \\w+=(?<currentValue>\\S+)"
       ]
+    },
+    {
+      "customType": "regex",
+      "description": "The image of the browser that screenshots come from",
+      "managerFilePatterns": ["/^tools/reference-browser/reference-browser\\.ts$/"],
+      "matchStrings": [
+        "version: \"(?<version>[^\"]+)\",\\s+digest: \"(?<currentDigest>sha256:[a-f0-9]{64})\""
+      ],
+      "datasourceTemplate": "docker",
+      "depNameTemplate": "mcr.microsoft.com/playwright",
+      "currentValueTemplate": "v{{{version}}}-noble",
+      "autoReplaceStringTemplate": "version: \"{{{replace '^v|-noble$' '' newValue}}}\",\n  digest: \"{{{newDigest}}}\""
     }
   ],
   "packageRules": [
@@ -35,6 +47,17 @@
       "description": "Vite+ needs matching Vitest packages, and a new checksum in setup if its installer changed",
       "matchPackageNames": ["vite-plus", "@vitest/browser-playwright", "@vitest/coverage-v8"],
       "groupName": "Vite+"
+    },
+    {
+      "description": "The reference browser only starts with the image of the same Playwright",
+      "matchPackageNames": ["playwright", "mcr.microsoft.com/playwright"],
+      "groupName": "Playwright"
+    },
+    {
+      "description": "This override follows Drizzle Kit's own esbuild, so only a security update may propose it",
+      "matchDepNames": ["@esbuild-kit/core-utils@3.3.2>esbuild"],
+      "groupName": null,
+      "dependencyDashboardApproval": true
     }
   ]
 }

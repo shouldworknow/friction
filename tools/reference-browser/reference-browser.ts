@@ -15,7 +15,8 @@ import { z } from "zod";
  * containers from using that tunnel.
  */
 
-// Update with Playwright, from `docker buildx imagetools inspect` of the tag.
+// Renovate updates this with Playwright, and finds it by the shape of these two lines.
+// By hand, take the digest from `docker buildx imagetools inspect` of the tag.
 export const image = {
   version: "1.63.0",
   digest: "sha256:eff16c30e6f3f4af0a03fa4b706120d5e9b0891c344a27d64559aff5900a4a27",
