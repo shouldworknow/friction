@@ -91,6 +91,7 @@ test.each([
   ["escaped lines", String.raw`first\n[token]\tlast`],
   ["a template", "{[token]}"],
   ["a color code", "\u001b[32m[token]\u001b[0m or \u001b[1;31m[token] again"],
+  ["grep's colors", "\u001b[01;31m\u001b[K[token]\u001b[m\u001b[K:12"],
   ["another script", "[token]—then [token]を使う 🪁 [token]\u00a0again"],
 ])("a credential in %s is masked, and what surrounds it stays", async (_place, template) => {
   for (const token of [openAIKey, anthropicKey, githubToken]) {

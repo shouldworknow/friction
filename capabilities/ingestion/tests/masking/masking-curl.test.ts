@@ -128,6 +128,7 @@ test.each([
   `["curl", "-u", "svc", "${url}"]`,
   `["curl", "-H", "X-Acme-Key: undefined", "-H", "Accept: text/html"]`,
   `["docker", "run", "-u", "app:staff-group"]`,
+  `{"name":"curl","notes":["Release 8\\n-url: fixed\\n+url: ok\\nMore notes"]}`,
   `spawn("curl",["-u",user,"-H","Accept: x"],{timeout:5000})`,
 ])("a list without a login of its own stays visible: %s", async (command) => {
   expect(await mask(command)).toBe(command);

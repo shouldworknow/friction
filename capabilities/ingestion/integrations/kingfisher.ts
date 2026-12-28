@@ -53,7 +53,7 @@ async function scan(scanner: DetectionScanner, text: string) {
   return toDetections(bytes, await scanner.scan(bytes));
 }
 
-const codes = /[^ -~]\[[\d;]*m|\\[nrt]|%[\dA-F]{2}/; // Colors, escaped lines and encoded characters
+const codes = /[^ -~]\[[\d;]*[mK]|\\[nrt]|%[\dA-F]{2}/; // Colors, escaped lines and encoded characters
 const markup = /(?<=[\w-])(?:[*<>|}&/#%(~$+\\]|[^ -~\t\r\n])/; // Also links and other scripts
 
 // Most rules only match a credential before whitespace or a quote, and after a character that can't

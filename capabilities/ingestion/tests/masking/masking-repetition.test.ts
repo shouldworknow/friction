@@ -36,6 +36,12 @@ describe("text that repeats itself doesn't hold up the server", () => {
     expect(preview).not.toContain("demo_tide");
   });
 
+  test.each(["curl -u", '"-u",'])("such as spaces after %s", async (option) => {
+    const input = `${option}${" ".repeat(200_000)}`;
+
+    expect(await mask(input)).toBe(input);
+  });
+
   test("such as dots in a password", async () => {
     const preview = await mask(`curl -u svc:${".".repeat(80_000)}x`);
 

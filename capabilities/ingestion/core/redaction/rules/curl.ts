@@ -10,7 +10,7 @@ const separator = String.raw`(?:["'](?:,\s*|[ \t]+)|["']?\r?\n[ \t]*-[ \t]+|=|[ 
 
 // A name has a limited length, so that a long list without a login isn't read again and again.
 const loginOption = "(?:-[fgijklnoqrsvz]*u|--user)";
-const login = String.raw`${loginOption}${separator}(?:${[
+const login = String.raw`${loginOption}${separator}(?!\s)(?:${[
   String.raw`\\"(?<escaped>[^":\r\n]*:[^"\r\n]*?)\\"`,
   String.raw`[bfru]{0,2}"(?<double>[^":\r\n]*:(?:\\.|[^"\\\r\n])+)"`,
   String.raw`[bfru]{0,2}'(?<single>[^':\r\n]*:[^'\r\n]+)'`,
@@ -51,9 +51,9 @@ export function* curlCredentials(text: string, documents: DocumentRange[]): Gene
 }
 
 const itemParts = new RegExp(
-  `(?:${[
-    String.raw`(?:^${loginOption}\n|\n(?:-[fgijklnoqrsvz]*u|--user=))(?<login>[^:\n]*:.+)$`,
-    String.raw`(?:^(?:-H|--header)\n|\n(?:-H|--header=))${headerKey}`,
+  `^(?:${[
+    String.raw`(?:${loginOption}\n|[^\n]*\n(?:-[fgijklnoqrsvz]*u|--user=))(?<login>[^:\n]*:.+)$`,
+    String.raw`(?:(?:-H|--header)\n|[^\n]*\n(?:-H|--header=))${headerKey}`,
   ].join("|")})`,
   "dis",
 );
