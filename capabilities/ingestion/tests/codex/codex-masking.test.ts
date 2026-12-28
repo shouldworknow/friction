@@ -65,7 +65,7 @@ test("a masked Record gives each reason once and nothing else about the value", 
       type: "codex",
       externalId: sessionId,
       importerVersion: "2",
-      redactionVersion: "22",
+      redactionVersion: "23",
       records: [
         {
           kind: "request",

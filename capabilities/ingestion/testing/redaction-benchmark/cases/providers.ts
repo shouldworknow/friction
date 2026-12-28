@@ -6,24 +6,21 @@ type Format = {
   prefix: string;
   length: number;
   lettersOnly?: boolean;
-  // Known leak. The scanner misses these in Markdown, HTML and links.
-  visibleInMarkup?: true;
 };
 
 const formats: Format[] = [
   { provider: "github", prefix: "ghp_", length: 36 },
   { provider: "gitlab", prefix: "glpat-", length: 20 },
   { provider: "npm", prefix: "npm_", length: 36 },
-  { provider: "stripe", prefix: "sk_live_", length: 24, visibleInMarkup: true },
-  { provider: "google", prefix: "AIza", length: 35, visibleInMarkup: true },
+  { provider: "stripe", prefix: "sk_live_", length: 24 },
+  { provider: "google", prefix: "AIza", length: 35 },
   { provider: "slack", prefix: "xoxb-123456789012-1234567890123-", length: 24 },
-  { provider: "sendgrid", prefix: "SG.", length: 43, visibleInMarkup: true },
-  { provider: "huggingface", prefix: "hf_", length: 34, lettersOnly: true, visibleInMarkup: true },
+  { provider: "sendgrid", prefix: "SG.", length: 43 },
+  { provider: "huggingface", prefix: "hf_", length: 34, lettersOnly: true },
 ];
 
 type Sentence = { opening: string; ending: string; variant: string };
 const returned = "The service returned ";
-const maskedInMarkup = formats.filter(({ visibleInMarkup }) => !visibleInMarkup);
 
 export const providers = probes(formats, { opening: returned, ending: " today.", variant: "" });
 export const punctuation = probes(formats, {
@@ -32,9 +29,9 @@ export const punctuation = probes(formats, {
   variant: "-period",
 });
 export const markup = [
-  ...probes(maskedInMarkup, { opening: `${returned}**`, ending: "** today.", variant: "-bold" }),
-  ...probes(maskedInMarkup, { opening: `${returned}<b>`, ending: "</b> today.", variant: "-html" }),
-  ...probes(maskedInMarkup, { opening: "GET /", ending: "/status?v=2", variant: "-link" }),
+  ...probes(formats, { opening: `${returned}**`, ending: "** today.", variant: "-bold" }),
+  ...probes(formats, { opening: `${returned}<b>`, ending: "</b> today.", variant: "-html" }),
+  ...probes(formats, { opening: "GET /", ending: "/status?v=2", variant: "-link" }),
 ];
 
 function probes(from: Format[], sentence: Sentence) {

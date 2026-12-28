@@ -12,7 +12,9 @@ export async function openKingfisher({ maxInputBytes = 64 * 1024 * 1024 } = {}) 
       return [{ kind: "uninspectable", start: 0, end: text.length }];
     try {
       const detections = await scan(scanner, text);
-      return [...detections, ...(await scanBeforePunctuation(scanner, text))];
+      for (const pattern of surroundings)
+        detections.push(...(await scanWithout(pattern, scanner, text)));
+      return detections;
     } catch {
       throw new ScannerError("Credential scan failed");
     }
@@ -51,16 +53,26 @@ async function scan(scanner: DetectionScanner, text: string) {
   return toDetections(bytes, await scanner.scan(bytes));
 }
 
-// Some rules only match a credential that whitespace follows, so scan again with spaces in
-// place of punctuation. Keep only what the spaces revealed.
-async function scanBeforePunctuation(scanner: DetectionScanner, text: string) {
-  const spaced = text.replace(/(?<=[\w-])(?:[,\]]|[.!?;:](?![\w-]))/g, " ");
+const codes = /[^ -~]\[[\d;]*[mK]|\\[nrt]|%[\dA-F]{2}/; // Colors, escaped lines and encoded characters
+const markup = /(?<=[\w-])(?:[*<>|}&/#%(~$+\\]|[^ -~\t\r\n])/; // Also links and other scripts
+
+// Most rules only match a credential before whitespace or a quote, and after a character that can't
+// belong to it. A credential can contain some of what surrounds others, such as a slash, so a scan
+// for one group leaves the other in place.
+const surroundings = [
+  /(?<=[\w-])(?:[,\]]|[.!?;:](?![\w-]))/g, // Punctuation
+  new RegExp(`${codes.source}|${markup.source}`, "gi"),
+];
+
+// Scan again with spaces in place of what surrounds a credential. Keep only what they revealed.
+async function scanWithout(pattern: RegExp, scanner: DetectionScanner, text: string) {
+  const spaced = text.replace(pattern, (found) => " ".repeat(found.length));
   if (spaced === text) return [];
 
   const detections = await scan(scanner, spaced);
   return detections.filter(({ start, end }) => {
-    const endsAtPunctuation = text[end] !== spaced[end];
-    return endsAtPunctuation && text.slice(start, end) === spaced.slice(start, end);
+    const isRevealed = [start - 1, end].some((at) => text[at] !== spaced[at]);
+    return isRevealed && text.slice(start, end) === spaced.slice(start, end);
   });
 }
 

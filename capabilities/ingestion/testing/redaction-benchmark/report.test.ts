@@ -70,7 +70,10 @@ async function runSuites(...args: string[]) {
 
 beforeAll(prepareScanner, 90_000);
 
-test("the contextual suites run by default and pass", async () => {
+// Each of these opens the scanner again, which takes seconds.
+const timeout = 30_000;
+
+test("the contextual suites run by default and pass", { timeout }, async () => {
   const { output, suites, exitCode } = await runSuites();
 
   expect(suites).toEqual(["Curated", "Generated (seed 702)"]);
@@ -79,7 +82,7 @@ test("the contextual suites run by default and pass", async () => {
   expect(exitCode).toBe(0);
 });
 
-test("the provider suites run on their own and pass", async () => {
+test("the provider suites run on their own and pass", { timeout }, async () => {
   const { output, suites, exitCode } = await runSuites("--providers");
 
   expect(suites).toEqual(["Provider probes", "Provider punctuation", "Provider markup"]);
@@ -87,11 +90,15 @@ test("the provider suites run on their own and pass", async () => {
   expect(exitCode).toBe(0);
 });
 
-test("the previously exercised cases run on their own, unchanged, and pass", async () => {
-  const { output, suites, exitCode } = await runSuites("--exercised");
+test(
+  "the previously exercised cases run on their own, unchanged, and pass",
+  { timeout },
+  async () => {
+    const { output, suites, exitCode } = await runSuites("--exercised");
 
-  expect(suites).toEqual(["Previously exercised", "Previously exercised (extended)"]);
-  expect(output).toContain("7 cases, revision 4c4baba06b06, hard checks PASS");
-  expect(output).toContain("6 cases, revision 97fc108c018d, hard checks PASS");
-  expect(exitCode).toBe(0);
-});
+    expect(suites).toEqual(["Previously exercised", "Previously exercised (extended)"]);
+    expect(output).toContain("7 cases, revision 4c4baba06b06, hard checks PASS");
+    expect(output).toContain("6 cases, revision 97fc108c018d, hard checks PASS");
+    expect(exitCode).toBe(0);
+  },
+);

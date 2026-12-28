@@ -36,3 +36,8 @@ nothing else. This is the second time a throwaway script found what the kept tes
 One rule read `curl` commands as a shell would, and stopped at syntax it didn't know, so
 any credential after that stayed visible. A rule that only looks for what it masks, and
 ignores the rest, was shorter and missed nothing.
+
+Reviews then listed six providers whose tokens stayed visible in markup. Reading the
+scanner's rules instead of adding six formats showed that 362 of its 601 rules share one
+limit: they only match before whitespace or a quote. One more pass of a scan that Friction
+already repeated for punctuation covered them all.

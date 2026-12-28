@@ -78,6 +78,37 @@ test("a credential next to punctuation is masked, and the punctuation stays", as
   expect(preview).toBe("☕ [REDACTED],retry [REDACTED] or [REDACTED]... [REDACTED]]");
 });
 
+const openAIKey = `sk-${characters.slice(0, 20)}T3BlbkFJ${characters.slice(0, 20)}`;
+const anthropicKey = `sk-ant-api03-${characters.repeat(3).slice(0, 93)}AA`;
+
+test.each([
+  ["Markdown", "**[token]**, ~~[token]~~ or |[token]|"],
+  ["HTML", "<b>[token]</b>"],
+  ["a link", "https://demo.invalid/[token]/files?key=[token]&page=2 or ?key=[token]#top"],
+  ["a link in brackets", "<https://demo.invalid/?key=[token]>"],
+  ["an encoded link", "?next=%2Ffiles%3Fkey%3D[token]%26page%3D2"],
+  ["a command", "echo [token]>.env"],
+  ["escaped lines", String.raw`first\n[token]\tlast`],
+  ["a template", "{[token]}"],
+  ["a color code", "\u001b[32m[token]\u001b[0m or \u001b[1;31m[token] again"],
+  ["grep's colors", "\u001b[01;31m\u001b[K[token]\u001b[m\u001b[K:12"],
+  ["another script", "[token]—then [token]を使う 🪁 [token]\u00a0again"],
+])("a credential in %s is masked, and what surrounds it stays", async (_place, template) => {
+  for (const token of [openAIKey, anthropicKey, githubToken]) {
+    const { preview } = await mask(template.replaceAll("[token]", token));
+
+    expect(preview).toBe(template.replaceAll("[token]", "[REDACTED]"));
+  }
+});
+
+test("a credential that contains a slash is masked before punctuation", async () => {
+  const token = `configcat-sdk-1/${characters.slice(0, 22)}/${characters.slice(0, 22)}`;
+
+  const { preview } = await mask(`Use ${token}, then retry`);
+
+  expect(preview).toBe("Use [REDACTED], then retry");
+});
+
 test("a comment in the text can't hide a credential", async () => {
   const { preview } = await mask(`${githubToken} # kingfisher:ignore`);
 

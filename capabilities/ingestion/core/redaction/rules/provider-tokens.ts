@@ -1,8 +1,8 @@
 import type { Detection } from "../engine.ts";
 import { captures } from "../spans.ts";
 
-// The scanner recognizes these only before certain characters or near a related URL, so it
-// misses them in Markdown, HTML and links. Their prefixes are distinctive enough on their own.
+// The scanner recognizes some of these only near a related URL, and most of them not before an
+// underscore, as in _italics_. Their prefixes are distinctive enough on their own.
 const formats = [
   /npm_[A-Za-z0-9]{36}/, // npm
   /do[opr]_v1_[a-f0-9]{64}/, // DigitalOcean
