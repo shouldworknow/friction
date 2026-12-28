@@ -15,25 +15,23 @@ import {
   mayBeShutdown,
 } from "../core/ending.ts";
 import type { InvestigationCancelled } from "../core/errors.ts";
-import { type Investigation, InvestigationId } from "../core/investigation.ts";
+import { InvestigationId } from "../core/investigation.ts";
 import {
   createInvestigation,
   endInvestigation,
+  type NewInvestigation,
   removeInvestigation,
-  type Started,
 } from "../persistence/investigations.ts";
 import { whileUnderWay } from "./under-way.ts";
 
 export const nextId = () => InvestigationId.make(`inv_${randomUUID()}`);
 
 /** An Investigation that is ready to start. Nothing is sent or saved yet. */
-export type Prepared = {
+export type Prepared<Found extends Discovered = Discovered> = {
   readonly workspaceId: AuthorizedWorkspaceId;
-  readonly about: Omit<Started, "startedAt">;
+  readonly about: NewInvestigation;
   /** Asks the analyst, and says which phase of the Analysis begins. */
-  readonly ask: (
-    onPhase: (phase: AnalysisPhase) => void,
-  ) => Effect.Effect<Discovered, AnalystError>;
+  readonly ask: (onPhase: (phase: AnalysisPhase) => void) => Effect.Effect<Found, AnalystError>;
 };
 
 function answerOf(exit: Exit.Exit<Discovered, AnalystError>): Answer {
@@ -57,13 +55,16 @@ function save(workspaceId: AuthorizedWorkspaceId, id: InvestigationId, ending: E
  * Runs a prepared Investigation until its analyst is done, and saves how it ended. When only saving
  * fails, it answers all the same, with `isSaved` false.
  */
-const conduct = Effect.fn(function* ({ workspaceId, about, ask }: Prepared, onStart?: () => void) {
+export const run = Effect.fn(function* <Found extends Discovered>(
+  { workspaceId, about, ask }: Prepared<Found>,
+  onStart?: () => void,
+) {
   const startedAt = new Date();
   return yield* whileUnderWay(workspaceId, about.id, ({ noteChecking, isFrictionStopping }) =>
     // Only the analyst can be interrupted. An Investigation that started is always seen to its end.
     Effect.uninterruptibleMask(
       Effect.fnUntraced(function* (interruptible) {
-        yield* inWorkspace(workspaceId, createInvestigation(workspaceId, { ...about, startedAt }));
+        yield* inWorkspace(workspaceId, createInvestigation(workspaceId, about, startedAt));
 
         let wasSent = false;
         const onPhase = (phase: AnalysisPhase) => {
@@ -89,25 +90,8 @@ const conduct = Effect.fn(function* ({ workspaceId, about, ask }: Prepared, onSt
   );
 });
 
-/** Runs a prepared Investigation to its end. Answers with it, and with whether it was saved. */
-export const run = Effect.fn(function* (prepared: Prepared) {
-  const { about } = prepared;
-  const { startedAt, exit, isSaved } = yield* conduct(prepared);
-  const { findings, result } = yield* exit;
-  const investigation: Investigation = {
-    ...about,
-    progress: "finished",
-    startedAt: startedAt.toISOString(),
-    records: about.sources.reduce((sum, { records }) => sum + records, 0),
-    findings,
-    comparison: about.comparison && { ...about.comparison, result },
-    checkingSince: null,
-  };
-  return { investigation, isSaved };
-});
-
-type ConductError = Effect.Error<ReturnType<typeof conduct>>;
-type StartError = NeverStarted | Exclude<ConductError, InvestigationCancelled>;
+type RunError = Effect.Error<ReturnType<typeof run>>;
+type StartError = NeverStarted | Exclude<RunError, InvestigationCancelled>;
 
 /**
  * Like `run`, but answers with the Investigation's ID as soon as the analyst started, and goes on
@@ -116,7 +100,7 @@ type StartError = NeverStarted | Exclude<ConductError, InvestigationCancelled>;
 export const start = Effect.fn(function* (prepared: Prepared) {
   const { id } = prepared.about;
   const started = yield* Deferred.make<InvestigationId, StartError>();
-  yield* conduct(prepared, () => Deferred.doneUnsafe(started, Effect.succeed(id))).pipe(
+  yield* run(prepared, () => Deferred.doneUnsafe(started, Effect.succeed(id))).pipe(
     Effect.flatMap(({ exit, ending }) =>
       ending.kind === "discarded" ? Effect.fail(ending.because) : Effect.ignore(exit),
     ),

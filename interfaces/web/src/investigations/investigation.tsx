@@ -9,7 +9,8 @@ import {
   Time,
 } from "@friction/design-system";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import type { Investigation as Details } from "../../contract.ts";
+import type { ReactNode } from "react";
+import type { Investigation as Details, QuestionInvestigation } from "../../contract.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { Missing } from "../situations.tsx";
@@ -61,38 +62,56 @@ export function Investigation({ workspace, id, opening }: InvestigationProps) {
   );
 }
 
-interface BodyProps extends PartProps {
+interface BodyProps {
+  workspace: string;
+  investigation: Details;
   opening: InvestigationProps["opening"];
   /** Whether Friction stopped answering while the analysis was under way. */
   isUnanswered: boolean;
 }
 
-function Body({ opening, isUnanswered, ...part }: BodyProps) {
-  const { comparison, progress } = part.investigation;
-  if (comparison && progress === "finished")
-    return <Compared {...part} comparison={comparison} opening={opening} />;
+function Body({ workspace, investigation, opening, isUnanswered }: BodyProps) {
+  const about = { name: nameOf(investigation), isUnanswered };
+  if (investigation.kind === "question") {
+    const part = { workspace, investigation };
+    return (
+      <ResultAndSources
+        {...about}
+        result={<Result {...part} />}
+        sources={<SourcesExamined {...part} />}
+      />
+    );
+  }
+  if (investigation.progress === "finished")
+    return <Compared workspace={workspace} comparison={investigation} opening={opening} />;
   return (
-    <Shell.Main>
-      <Stack gap={8}>
-        <InFull name={nameOf(part.investigation)} />
-        {isUnanswered && <Unanswered />}
-        <Stack as="section" gap={3}>
-          <Result {...part} />
-        </Stack>
-        <Sources {...part} />
-      </Stack>
-    </Shell.Main>
+    <ResultAndSources
+      {...about}
+      result={<WithoutResult workspace={workspace} investigation={investigation} />}
+      sources={<SourcesCompared workspace={workspace} comparison={investigation} />}
+    />
   );
 }
 
-const Sources = (part: PartProps) => {
-  const { comparison } = part.investigation;
-  return comparison ? (
-    <SourcesCompared {...part} comparison={comparison} />
-  ) : (
-    <SourcesExamined {...part} />
-  );
-};
+interface ResultAndSourcesProps {
+  name: string;
+  isUnanswered: boolean;
+  result: ReactNode;
+  sources: ReactNode;
+}
+
+const ResultAndSources = ({ name, isUnanswered, result, sources }: ResultAndSourcesProps) => (
+  <Shell.Main>
+    <Stack gap={8}>
+      <InFull name={name} />
+      {isUnanswered && <Unanswered />}
+      <Stack as="section" gap={3}>
+        {result}
+      </Stack>
+      {sources}
+    </Stack>
+  </Shell.Main>
+);
 
 /** Leads back to the Finding that a comparison checks, while there is one. */
 function useTrail(workspace: string, investigation: Details | null) {
@@ -107,11 +126,11 @@ function useTrail(workspace: string, investigation: Details | null) {
 
 const none = { investigation: "", number: 0 };
 const findingChecked = (investigation: Details | null) =>
-  investigation?.comparison?.finding ?? none;
+  investigation?.kind === "comparison" ? (investigation.finding ?? none) : none;
 
 interface PartProps {
   workspace: string;
-  investigation: Details;
+  investigation: QuestionInvestigation;
 }
 
 const Result = (part: PartProps) =>

@@ -10,11 +10,13 @@ export {
 export {
   Change,
   CitingFindings,
+  type Comparison,
   Investigation,
   InvestigationId,
   InvestigationSummary,
   longestQuestion,
   plainQuestion,
   Question,
+  QuestionInvestigation,
 } from "./investigation.ts";
 export { startedNoLaterThan } from "./started.ts";

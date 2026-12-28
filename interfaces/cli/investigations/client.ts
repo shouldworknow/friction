@@ -73,23 +73,30 @@ const ended = {
   interrupted: "interrupted",
 } as const satisfies Record<Exclude<Investigation["progress"], "finished">, string>;
 
-function outcome({ progress, findings, comparison }: InvestigationSummary) {
-  if (progress !== "finished") return ended[progress];
-  if (!comparison) return counted(findings, "Finding");
-  const { improvements, regressions, unchanged, unclear } = comparison;
-  return inline([
-    unchanged && text`no change`,
-    unclear && text`can't tell`,
-    improvements > 0 && text`${counted(improvements, "Improvement")}`,
-    regressions > 0 && text`${counted(regressions, "Regression")}`,
-  ]);
+/** What someone wants to know, and what a finished Analysis came to. */
+function told(investigation: InvestigationSummary) {
+  if (investigation.kind === "question")
+    return {
+      about: investigation.question,
+      result: counted(investigation.findings, "Finding"),
+    };
+  const { change, improvements, regressions, unchanged, unclear } = investigation;
+  return {
+    about: `Change: ${change}`,
+    result: inline([
+      unchanged && text`no change`,
+      unclear && text`can't tell`,
+      improvements > 0 && text`${counted(improvements, "Improvement")}`,
+      regressions > 0 && text`${counted(regressions, "Regression")}`,
+    ]),
+  };
 }
 
 function describe(investigation: InvestigationSummary) {
-  const { id, question, analyst, startedAt, sources, records, comparison } = investigation;
-  const about = comparison ? `Change: ${comparison.change}` : question;
+  const { id, analyst, progress, startedAt, sources, records } = investigation;
+  const { about, result } = told(investigation);
   return lines([
-    text`Investigation ${id} · ${outcome(investigation)}`,
+    text`Investigation ${id} · ${progress === "finished" ? result : ended[progress]}`,
     indent(
       lines([
         about !== null && text`${about.trim().replaceAll(/\s+/g, " ")}`,
@@ -109,21 +116,20 @@ function list({ workspace, investigations }: typeof Listed.Type) {
   return sections([text`Workspace ${workspace}`, ...investigations.map(describe)]);
 }
 
-function summarized({ sources, findings, comparison, ...rest }: Investigation) {
-  const result = comparison?.result;
+function summarized(investigation: Investigation): InvestigationSummary {
+  const sources = investigation.sources.length;
+  if (investigation.kind === "question")
+    return { ...investigation, sources, findings: investigation.findings.length };
+  const { result } = investigation;
   const effects = result ? [result.finding, ...result.others].map(({ effect }) => effect) : [];
   const counts = (wanted: string) => effects.filter((effect) => effect === wanted).length;
   return {
-    ...rest,
-    sources: sources.length,
-    findings: findings.length,
-    comparison: comparison && {
-      change: comparison.change,
-      improvements: counts("improvement"),
-      regressions: counts("regression"),
-      unchanged: counts("unchanged") > 0,
-      unclear: counts("unclear") > 0,
-    },
+    ...investigation,
+    sources,
+    improvements: counts("improvement"),
+    regressions: counts("regression"),
+    unchanged: counts("unchanged") > 0,
+    unclear: counts("unclear") > 0,
   };
 }
 

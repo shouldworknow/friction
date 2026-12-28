@@ -19,7 +19,7 @@ import { roughly } from "./words.ts";
 
 /** What sets an Investigation that looks for Findings apart from one that checks a change. */
 const wordsFor = {
-  findings: {
+  question: {
     none: "No findings",
     noneYet: "No findings yet",
     does: "is analyzing",
@@ -36,8 +36,6 @@ const wordsFor = {
     minutes: `It has ${sessionMinutes} minutes to compare the sources and ${sessionMinutes} to check what it says.`,
   },
 };
-const wordsOf = ({ comparison }: Pick<Details, "comparison">) =>
-  wordsFor[comparison ? "comparison" : "findings"];
 
 /** Warns someone who waits here that Friction may be gone, and the analysis with it. */
 export const Unanswered = () => (
@@ -61,9 +59,10 @@ function betterAndWorse(differences: readonly Difference[]) {
 }
 
 /** What a finished analysis came to, in words. */
-function result({ findings, comparison }: Details) {
-  if (!comparison) return findings.length === 0 ? "no findings" : count(findings.length, "finding");
-  return compared(comparison.differences);
+function result(investigation: Details) {
+  if (investigation.kind === "comparison") return compared(investigation.differences);
+  const { length } = investigation.findings;
+  return length === 0 ? "no findings" : count(length, "finding");
 }
 
 /** The first difference answers for the Finding. */
@@ -109,8 +108,8 @@ interface WithoutResultProps {
 
 /** Why there's nothing to show of an analysis that hasn't finished. */
 export function WithoutResult({ workspace, investigation }: WithoutResultProps) {
-  const { analyst, progress, sources, startedAt } = investigation;
-  const words = wordsOf(investigation);
+  const { kind, analyst, progress, sources, startedAt } = investigation;
+  const words = wordsFor[kind];
   if (progress === "finished") return null;
   if (progress === "underWay")
     return (
@@ -146,9 +145,10 @@ export function WithoutResult({ workspace, investigation }: WithoutResultProps) 
 }
 
 /** The form that asked for it, unless its Finding is gone. */
-function formOf(workspace: string, { id, comparison }: Details) {
-  if (!comparison) return paths.newInvestigation(workspace, id);
-  return comparison.finding && paths.check(workspace, comparison.finding, id);
+function formOf(workspace: string, investigation: Details) {
+  const { kind, id } = investigation;
+  if (kind === "question") return paths.newInvestigation(workspace, id);
+  return investigation.finding && paths.check(workspace, investigation.finding, id);
 }
 
 /** Leads to a form that holds what was asked, to change before it starts. */
@@ -164,8 +164,8 @@ export function AskAgain({
 
 /** What the analyst did and is doing. */
 function Course({ investigation }: { investigation: Details }) {
-  const { underWay } = investigation;
-  const words = wordsOf(investigation);
+  const { kind, underWay } = investigation;
+  const words = wordsFor[kind];
   if (!underWay) return null;
   const { lookingSeconds, checkingSeconds } = underWay;
   if (checkingSeconds === null)
@@ -193,12 +193,12 @@ const howToCheck = {
     "Check that Claude Code works in your terminal and is signed in, then try again. On Linux its sandbox also needs bubblewrap and socat.",
 };
 
-const stopped = ({ analyst, ...about }: Pick<Details, "analyst" | "comparison">) =>
+const stopped = ({ analyst, kind }: Pick<Details, "analyst" | "kind">) =>
   ({
     timedOut: {
       tone: "warning",
       title: `${agents[analyst]} ran out of time`,
-      advice: wordsOf(about).minutes,
+      advice: wordsFor[kind].minutes,
       next: "Choose fewer sources",
     },
     failed: {

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdtempDisposableSync } from "node:fs";
 import { inspect } from "node:util";
 import { tmpdir } from "node:os";
@@ -191,4 +192,55 @@ test("an Investigation that this version can't read can still be listed and dele
   await expect(server.run("investigations", "delete", id, ...inHarbor)).rejects.toContain(
     "requires an interactive terminal",
   );
+}, 40_000);
+
+test("a Comparison is listed and shown apart from the question whose Finding it checks", async () => {
+  using installation = await openInstallation();
+  {
+    await using server = await installation.serve();
+    await installation.analyze(server);
+  }
+  const { source } = installation;
+  const [comparison, later] = [`inv_${randomUUID()}`, `src_${randomUUID()}`];
+  const difference = {
+    effect: "improvement",
+    title: "The agent looks first",
+    summary: "It looked once.",
+    situation: "When it planned",
+    sources: [
+      { source, shown: true, note: "Planned at once", evidence: [`${source}.R2`] },
+      { source: later, shown: false, note: "Looked first", evidence: [`${later}.R2`] },
+    ],
+    whatHappened: [{ statement: "It looked.", evidence: [`${later}.R2`] }],
+    wasItTheChange: { explanation: "Probably.", evidence: [`${later}.R2`] },
+  };
+  // As a Comparison would be saved, whose later Source was removed since.
+  await installation.changeAsOwner(`
+    with question as (select id, workspace_id, started_at from investigations),
+    started as (
+      insert into investigations (id, workspace_id, analyst, started_at, ended_at, outcome)
+      select '${comparison}', workspace_id, 'codex', started_at + interval '1 second', now(), 'finished'
+      from question
+    ),
+    examined as (
+      insert into investigation_sources (investigation_id, position, source_id, records, after_change)
+      values ('${comparison}', 1, '${source}', 2, false), ('${comparison}', 2, '${later}', 3, true)
+    ),
+    checked as (
+      insert into investigation_comparisons
+      select '${comparison}', 'Told it to look.', id, 1, 0 from question
+    )
+    insert into investigation_findings (investigation_id, position, finding, effect)
+    values ('${comparison}', 1, '${JSON.stringify(difference)}', 'improvement')`);
+  await using server = await installation.serve();
+
+  const listed = await server.run("investigations", "list", ...inHarbor);
+  const shown = await server.run("investigations", "show", comparison, ...inHarbor);
+
+  const headline = `Investigation ${comparison} · 1 Improvement\n  Change: Told it to look.\n`;
+  expect(listed).toContain(headline);
+  expect(listed).toMatch(/\n\nInvestigation inv_\S+ · 1 Finding\n {2}Codex CLI/);
+  expect(shown).toContain(headline);
+  expect(shown).toContain("   Improvement · 1 of 1 before · 0 of 1 after\n");
+  expect(shown).toContain(`   After: Looked first\n     ${later}.R2 (Source removed)\n`);
 }, 40_000);

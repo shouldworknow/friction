@@ -61,6 +61,66 @@ test("an Investigation that a stopped server left is interrupted, and can be del
   expect(await database.run(deleteInvestigation(removal, id))).toBe(false);
 });
 
+const saving = (workspaceId: string, save: Effect.Effect<unknown, unknown, SqlClient.SqlClient>) =>
+  database.run(inWorkspace(withoutPermission(workspaceId), save));
+
+/** Saves an Investigation as a Comparison. */
+const asComparison = (id: InvestigationId) =>
+  Effect.flatMap(
+    SqlClient.SqlClient,
+    (sql) => sql`insert into investigation_comparisons (investigation_id, change, baseline_removed)
+      values (${id}, 'The error names the free day.', 0)`,
+  );
+
+test("a Comparison that finished without a result is still read as one", async () => {
+  const workspace = await database.createWorkspace();
+  const id = InvestigationId.make(`inv_${randomUUID()}`);
+  const finished = Effect.flatMap(
+    SqlClient.SqlClient,
+    (sql) => sql`insert into investigations
+      (id, workspace_id, question, analyst, started_at, ended_at, outcome)
+      values (${id}, ${workspace.id}, 'Do they look?', 'claude', now(), now(), 'finished')`,
+  );
+  await saving(workspace.id, finished);
+  await saving(workspace.id, asComparison(id));
+
+  const change = "The error names the free day.";
+  const none = { improvements: 0, regressions: 0, unchanged: false, unclear: false };
+  expect(
+    await database.run(
+      listInvestigations(developer.authorize("investigations.list", workspace.id)),
+    ),
+  ).toMatchObject([{ id, kind: "comparison", progress: "finished", change, ...none }]);
+  expect(
+    await database.run(
+      readInvestigation(developer.authorize("investigations.read", workspace.id), id),
+    ),
+  ).toMatchObject({
+    id,
+    progress: "finished",
+    kind: "comparison",
+    change,
+    finding: null,
+    result: null,
+  });
+});
+
+test("a Comparison whose result has another form can't be read", async () => {
+  const { workspace, id } = await leftByAStoppedServer();
+  await saving(workspace.id, asComparison(id));
+  await saving(
+    workspace.id,
+    Effect.flatMap(
+      SqlClient.SqlClient,
+      (sql) => sql`insert into investigation_findings (investigation_id, position, finding)
+        values (${id}, 1, '{"title": "Agents guess"}')`,
+    ),
+  );
+  const reading = readInvestigation(developer.authorize("investigations.read", workspace.id), id);
+
+  await expect(database.run(reading)).rejects.toMatchObject({ _tag: "UnreadableInvestigation" });
+});
+
 test("a Finding counts as citing a Source even if this version can't read it", async () => {
   const { workspace, id } = await leftByAStoppedServer();
   const source = SourceId.make(`src_${randomUUID()}`);

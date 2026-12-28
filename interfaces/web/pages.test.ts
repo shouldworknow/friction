@@ -1,6 +1,6 @@
 import { type Browser, chromium, type Page } from "playwright";
 import { assert, beforeAll, expect, test, vi } from "vite-plus/test";
-import type { Investigation, WebData, Workspace } from "./contract.ts";
+import type { ComparisonSummary, Investigation, WebData, Workspace } from "./contract.ts";
 import { pagesFromSource } from "./pages.ts";
 import {
   comparison,
@@ -635,20 +635,17 @@ test("a finding shows what was tried", async () => {
   expect(await link.getAttribute("href")).toBe(compared);
 }, 30_000);
 
-const listed = (id: string, change: string, came: object) => ({
-  ...comparison(),
-  id,
-  sources: 6,
-  findings: 0,
-  comparison: {
-    change,
-    improvements: 0,
-    regressions: 0,
-    unchanged: false,
-    unclear: false,
-    ...came,
-  },
-});
+/** A comparison whose Finding was deleted since, and two of whose Sources were gone before. */
+const withoutItsFinding = { finding: null, baselineRemoved: 2 };
+
+const listed = (
+  id: string,
+  change: string,
+  came: Partial<ComparisonSummary>,
+): ComparisonSummary => {
+  const none = { improvements: 0, regressions: 0, unchanged: false, unclear: false };
+  return { ...comparison(), id, change, sources: 6, ...none, ...came };
+};
 
 test("the list tells comparisons from questions by what came of them", async () => {
   await using opened = await open(
@@ -666,6 +663,45 @@ test("the list tells comparisons from questions by what came of them", async () 
   expect(await row("Named it.").innerText()).toMatch(/1 improvement\s+2 regressions/);
   expect(await row("Hinted.").innerText()).toContain("Can’t tell");
   expect(await row("Reworded.").innerText()).toContain("No change");
+}, 30_000);
+
+const unfinished = [
+  { progress: "underWay", says: "Under way" },
+  { progress: "timedOut", says: "Ran out of time" },
+  { progress: "failed", says: "Failed" },
+  { progress: "interrupted", says: "Interrupted" },
+  { progress: "cancelled", says: "Stopped" },
+] as const;
+
+test("the list says what came of a question, and why nothing came of either kind", async () => {
+  const asked = { ...investigation(), sources: 3 };
+  await using opened = await open(
+    {
+      investigations: async () => [
+        { ...asked, id: "found", question: "What was found?", findings: 2 },
+        { ...asked, id: "none", question: null, findings: 0 },
+        ...unfinished.flatMap(({ progress }) => [
+          {
+            ...asked,
+            id: `asked-${progress}`,
+            question: `Asked: ${progress}`,
+            findings: 0,
+            progress,
+          },
+          { ...listed(`tried-${progress}`, `Tried: ${progress}`, {}), progress },
+        ]),
+      ],
+    },
+    { path: investigations },
+  );
+  const row = (name: string) => opened.page.getByRole("row", { name });
+
+  expect(await row("What was found?").innerText()).toMatch(/2 findings\s+3\s+Claude Code/);
+  expect(await row("What helps agents, and what gets in their way?").innerText()).toContain("None");
+  for (const { progress, says } of unfinished) {
+    expect(await row(`Asked: ${progress}`).innerText()).toContain(says);
+    expect(await row(`Tried: ${progress}`).innerText()).toContain(says);
+  }
 }, 30_000);
 
 test("a comparison that ran out of time can be changed and started again", async () => {
@@ -688,6 +724,138 @@ test("a comparison that ran out of time can be changed and started again", async
   await page.getByText("1 of 2 chosen").waitFor();
   expect(await page.getByRole("combobox", { name: "Compare with" }).innerText()).toBe("Codex");
 }, 30_000);
+
+const withoutResult = [
+  {
+    progress: "timedOut",
+    says: "Claude Code ran out of time",
+    advice: "to compare the sources and",
+  },
+  { progress: "failed", says: "Claude Code couldn’t finish", advice: "is signed in" },
+  {
+    progress: "interrupted",
+    says: "Friction stopped before the analysis finished",
+    advice: "Nothing it found",
+  },
+  { progress: "cancelled", says: "This analysis was stopped", advice: "Nothing it found" },
+] as const;
+test.for(withoutResult)(
+  "a comparison that $progress says so, beside what it compared",
+  { timeout: 30_000 },
+  async ({ progress, says, advice }) => {
+    await using opened = await open(
+      { investigation: async () => comparison([], { progress }) },
+      { path: compared },
+    );
+    const { page } = opened;
+
+    await page.getByText(says).waitFor();
+    await page.getByText(advice).waitFor();
+    await page.getByText("No result", { exact: true }).waitFor();
+    expect(await page.getByRole("table").count()).toBe(2);
+    await page.getByRole("table", { name: "3 from after the change" }).waitFor();
+    await page.getByRole("table", { name: "3 from before" }).waitFor();
+  },
+);
+
+test("a person follows a comparison", async () => {
+  const underWay = { lookingSeconds: 245, checkingSeconds: null };
+  const looking = comparison([], { progress: "underWay", underWay });
+  const checking = { ...looking, underWay: { lookingSeconds: 245, checkingSeconds: 70 } };
+  let current = looking;
+  await using opened = await open({ investigation: async () => current }, { path: compared });
+  const { page } = opened;
+
+  await page.getByText("Claude Code is comparing 6 sources").waitFor();
+  await page.getByText("Comparing the sources for 4 minutes").waitFor();
+  current = checking;
+  await page.getByText("Compared the sources in 4 minutes").waitFor();
+  await page.getByText("Checking claims for 1 minute").waitFor();
+  expect(await page.getByText("No result yet").count()).toBe(1);
+}, 30_000);
+
+test("a comparison whose finding was deleted leads only to the investigations", async () => {
+  await using opened = await open(
+    { investigation: async () => comparison([], { ...withoutItsFinding, progress: "timedOut" }) },
+    { path: compared },
+  );
+  const { page } = opened;
+  const trail = page.getByRole("navigation", { name: "Breadcrumb" });
+
+  await page.getByText("Claude Code ran out of time").waitFor();
+  expect(await trail.getByRole("link").allInnerTexts()).toEqual(["Investigations"]);
+  // Nobody can start it again without the Finding.
+  expect(await page.getByRole("button", { name: "Choose fewer sources" }).count()).toBe(0);
+}, 30_000);
+
+test("a comparison says how many sources from before were gone when it started", async () => {
+  await using opened = await open(
+    { investigation: async () => comparison(undefined, withoutItsFinding) },
+    { path: `${compared}?tab=sources` },
+  );
+
+  const gone = opened.page.getByText("2 more had been removed before this comparison.");
+  await expect.poll(() => gone.count()).toBe(1);
+}, 30_000);
+
+test("a person deletes a comparison", async () => {
+  await using opened = await open({}, { path: compared });
+  const { page } = opened;
+
+  await page.getByRole("button", { name: "More actions" }).click();
+  await page.getByRole("menuitem", { name: "Delete comparison" }).click();
+  await heading(page, "Delete this comparison?").waitFor();
+  await page.getByText("What it found goes with it. The sources it compared stay.").waitFor();
+  await page.getByRole("button", { name: "Delete comparison" }).click();
+  await page.getByText("Comparison deleted").waitFor();
+
+  expect(new URL(page.url()).pathname).toBe(investigations);
+}, 30_000);
+
+test("a comparison has no findings to open", async () => {
+  await using opened = await open({}, { path: `${compared}/findings/1` });
+
+  await expect.poll(() => opened.page.getByText("This page isn’t here").count()).toBe(1);
+}, 30_000);
+
+test("an investigation shows every source it examined, and which was removed", async () => {
+  await using opened = await open({}, { path: `${investigations}/looked` });
+  const { page } = opened;
+
+  await page.getByRole("table", { name: "3 sources" }).waitFor();
+  const rows = await page.getByRole("row").allInnerTexts();
+  expect(rows).toEqual([
+    expect.stringMatching(/Source\s+Agent\s+Failed MCP calls/),
+    expect.stringMatching(/S1\s*Fix the test\.\s+Claude Code\s+2 of 3/),
+    expect.stringMatching(/S2\s*Removed source/),
+    expect.stringMatching(/S3\s*Close it\.\s+Claude Code\s+None/),
+  ]);
+}, 30_000);
+
+test.for([
+  { ended: investigation(), says: "The analysis finished with 1 finding" },
+  { ended: investigation({ findings: [] }), says: "The analysis finished with no findings" },
+  { ended: comparison([unclear]), says: "The analysis finished with no clear answer" },
+  {
+    ended: comparison([improvement({ effect: "unchanged" })]),
+    says: "The analysis finished with no change to the finding",
+  },
+  { ended: comparison([], { progress: "failed" }), says: "Claude Code couldn’t finish" },
+])("someone who waits hears: $says", { timeout: 30_000 }, async ({ ended, says }) => {
+  let current: Investigation = { ...ended, progress: "underWay" };
+  await using opened = await open(
+    { investigation: async () => current },
+    { path: `${investigations}/${ended.id}` },
+  );
+  const { page } = opened;
+
+  await page.getByRole("button", { name: "Stop" }).waitFor();
+  current = ended;
+
+  const told = page.getByRole("status").getByText(says);
+  await told.waitFor({ state: "attached" });
+  expect(await told.count()).toBe(1);
+});
 
 const withoutFindings = [
   { progress: "timedOut", says: "Claude Code ran out of time" },

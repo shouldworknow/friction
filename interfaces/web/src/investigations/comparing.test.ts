@@ -48,6 +48,7 @@ const examined = (summaries: (SourceSummary | null)[], afterChange = false) =>
   }));
 
 const investigation = (sources: Investigation["sources"]): Investigation => ({
+  kind: "question",
   id: "inv_1",
   question: null,
   analyst: "claude",
@@ -55,7 +56,6 @@ const investigation = (sources: Investigation["sources"]): Investigation => ({
   startedAt: "2026-12-26T10:00:00.000Z",
   sources,
   underWay: null,
-  comparison: null,
   checks: [],
   findings: [finding],
 });
@@ -91,12 +91,12 @@ test("a change likely shows where an agent used the Finding's MCP server", () =>
 
 test("comparing again keeps what was chosen, and adds only what came since", () => {
   const sources = [
-    ...before.sources,
+    ...examined([source("a", 10), source("b", 12), source("c", 20)]),
     ...examined([source("chosen", 21), source("last", 23)], true),
   ];
   const likely = [source("left-out", 22), source("last", 23), source("new", 24)];
 
-  expect([...chosenAgain(investigation(sources), likely)]).toEqual(["chosen", "last", "new"]);
+  expect([...chosenAgain({ sources }, likely)]).toEqual(["chosen", "last", "new"]);
 });
 
 const difference = (effect: Difference["effect"], record: number): Difference => ({

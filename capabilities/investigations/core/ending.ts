@@ -21,11 +21,10 @@ export type AnalystError =
   | AnalystStopped
   | AnalystTimedOut;
 
-export type Discovered = {
-  readonly findings: readonly SessionFinding[];
-  /** What a Comparison found instead. */
-  readonly result: SessionsComparison | null;
-};
+/** What the analyst answered, to a question or for a Comparison. */
+export type Discovered =
+  | { readonly findings: readonly SessionFinding[] }
+  | { readonly result: SessionsComparison };
 
 /**
  * What came of asking the analyst. It's called off when someone stops the Investigation, when
@@ -57,15 +56,19 @@ const withoutAnswer = {
   Fault: "failed",
 } as const satisfies Record<Unanswered["_tag"], Outcome>;
 
+/** A Comparison saves the Finding's difference first, and what else differs after it. */
+const savedAs = (discovered: Discovered) =>
+  "findings" in discovered
+    ? discovered.findings
+    : [discovered.result.finding, ...discovered.result.others];
+
 /** Decides how an Investigation ends. `wasSent` says whether its analyst was given any Records. */
 export function endingOf(
   answer: Answer,
   { wasSent, isFrictionStopping }: { wasSent: boolean; isFrictionStopping: boolean },
 ): Ending {
   if (Result.isSuccess(answer)) {
-    const { findings, result } = answer.success;
-    const found = result ? [result.finding, ...result.others] : findings;
-    return { kind: "ended", outcome: "finished", findings: found };
+    return { kind: "ended", outcome: "finished", findings: savedAs(answer.success) };
   }
   if (isFrictionStopping) return { kind: "leftOpen" };
 

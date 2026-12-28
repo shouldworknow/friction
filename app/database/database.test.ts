@@ -131,8 +131,9 @@ test("Investigations saved before Comparisons stay readable", async () => {
   const saved = await run(data.path, readInvestigation(permission, id));
 
   expect(saved).toMatchObject({
-    comparison: null,
-    sources: [{ id: source, records: 3, afterChange: false }],
+    kind: "question",
+    question: null,
+    sources: [{ id: source, records: 3 }],
     findings: [finding],
   });
 }, 20_000);

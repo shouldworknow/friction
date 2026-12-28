@@ -11,7 +11,7 @@ import {
   Text,
 } from "@friction/design-system";
 import { useNavigate } from "@tanstack/react-router";
-import type { Comparison, Difference, Investigation } from "../../contract.ts";
+import type { Comparison, Difference } from "../../contract.ts";
 import { paths } from "../paths.ts";
 import { figure } from "../sources/words.ts";
 import { type Citations, Claims, Explanation, Paragraphs } from "./claims.tsx";
@@ -31,19 +31,22 @@ import { whatIsGone } from "./words.ts";
 
 interface ComparedProps {
   workspace: string;
-  investigation: Investigation;
   comparison: Comparison;
   opening: Opening & { tab?: string };
 }
 
 /** What a change did, for better and for worse, beside the Records that show it. */
-export function Compared({ workspace, investigation, comparison, opening }: ComparedProps) {
+export function Compared({ workspace, comparison, opening }: ComparedProps) {
   const navigate = useNavigate();
   const tabs = differencesTabs(comparison);
   const value = openedTab(comparison, opening.tab);
-  const at = (tab: string) => paths.tab(workspace, investigation.id, tab);
+  const at = (tab: string) => paths.tab(workspace, comparison.id, tab);
   const citing = citingInTab(comparison, opening.tab);
-  const where = { investigation, path: at(value), open: openedEvidence(citing, opening) };
+  const where = {
+    investigation: comparison,
+    path: at(value),
+    open: openedEvidence(citing, opening),
+  };
   return (
     <>
       <Shell.Main>
@@ -67,11 +70,7 @@ export function Compared({ workspace, investigation, comparison, opening }: Comp
               </Tabs.Panel>
             ))}
             <Tabs.Panel value="sources">
-              <SourcesCompared
-                workspace={workspace}
-                investigation={investigation}
-                comparison={comparison}
-              />
+              <SourcesCompared workspace={workspace} comparison={comparison} />
             </Tabs.Panel>
           </Tabs.Root>
         </Stack>
@@ -79,7 +78,7 @@ export function Compared({ workspace, investigation, comparison, opening }: Comp
       {where.open && (
         <EvidencePane
           workspace={workspace}
-          investigation={investigation}
+          investigation={comparison}
           citing={citing}
           path={where.path}
           open={where.open}
@@ -172,13 +171,14 @@ function OneDifference({ workspace, difference, ...where }: OneDifferenceProps) 
 type SourcesComparedProps = Omit<ComparedProps, "opening">;
 
 /** Every Source on both sides, with what happened in it where the Finding could have shown. */
-export function SourcesCompared({ comparison, ...where }: SourcesComparedProps) {
+export function SourcesCompared({ workspace, comparison }: SourcesComparedProps) {
   const [answer] = comparison.differences;
+  const where = { workspace, comparison, answer };
   return (
     <Stack gap={8}>
-      <OneSide after answer={answer} {...where} />
+      <OneSide after {...where} />
       <Stack gap={2}>
-        <OneSide after={false} answer={answer} {...where} />
+        <OneSide after={false} {...where} />
         {comparison.baselineRemoved > 0 && (
           <Text variant="supporting" as="p">
             {figure(comparison.baselineRemoved)} more had been removed before this comparison.
@@ -189,14 +189,14 @@ export function SourcesCompared({ comparison, ...where }: SourcesComparedProps) 
   );
 }
 
-interface OneSideProps extends Omit<SourcesComparedProps, "comparison"> {
+interface OneSideProps extends SourcesComparedProps {
   after: boolean;
   /** What the change did to the Finding, once that is known. */
   answer: Difference | undefined;
 }
 
-function OneSide({ workspace, investigation, after, answer }: OneSideProps) {
-  const numbered = investigation.sources
+function OneSide({ workspace, comparison, after, answer }: OneSideProps) {
+  const numbered = comparison.sources
     .map((source, index) => ({ ...source, number: index + 1 }))
     .filter(({ afterChange }) => afterChange === after);
   return (

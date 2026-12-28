@@ -7,7 +7,6 @@ const before = `src_${uuid}1`;
 const after = `src_${uuid}2`;
 const about = {
   id,
-  question: null,
   analyst: "claude",
   progress: "finished",
   startedAt: "2026-12-27T10:00:00.000Z",
@@ -29,22 +28,19 @@ const difference = {
 };
 
 async function show(finding: object | null, progress = "finished") {
-  const comparison = {
-    change,
-    finding: null,
-    baselineRemoved: 2,
-    result: finding && { finding, others: [] },
-  };
   const sources = [
     { id: before, records: 4, afterChange: false },
     { id: after, records: 5, afterChange: true },
   ];
   const investigation = {
     ...about,
+    kind: "comparison",
+    change,
+    finding: null,
     progress,
     sources,
-    findings: [],
-    comparison,
+    baselineRemoved: 2,
+    result: finding && { finding, others: [] },
     checkingSince: null,
   };
   const { output } = await run(
@@ -61,8 +57,12 @@ test("list shows what a comparison checks and how it went", async () => {
       {
         ...about,
         sources: 2,
-        findings: 0,
-        comparison: { change, improvements: 1, regressions: 2, unchanged: false, unclear: false },
+        kind: "comparison",
+        change,
+        improvements: 1,
+        regressions: 2,
+        unchanged: false,
+        unclear: false,
       },
     ],
   };
@@ -74,6 +74,38 @@ test("list shows what a comparison checks and how it went", async () => {
       `Investigation ${id} · 1 Improvement · 2 Regressions`,
       "  Change: The error names the next free day.",
     ].join("\n"),
+  );
+});
+
+test.for([
+  [{ unchanged: true, regressions: 1 }, "finished", "no change · 1 Regression"],
+  [{ unclear: true }, "finished", "can't tell"],
+  [{}, "timedOut", "ran out of time"],
+  [{}, "underWay", "under way"],
+] as const)("list shows a comparison with %j that is %s", async ([came, progress, says]) => {
+  const none = { improvements: 0, regressions: 0, unchanged: false, unclear: false };
+  const comparison = { ...about, kind: "comparison", change, ...none, ...came };
+  const investigations = [{ ...comparison, progress, sources: 2 }];
+
+  const { output } = await run(["investigations", "list"], [{ workspace, investigations }]);
+
+  expect(output()).toContain(
+    `Investigation ${id} · ${says}\n  Change: The error names the next free day.\n`,
+  );
+});
+
+test("delete names the change that a comparison checks", async () => {
+  const came = { improvements: 1, regressions: 0, unchanged: false, unclear: false };
+  const investigations = [{ ...about, kind: "comparison", change, sources: 2, ...came }];
+
+  const { prompts } = await run(
+    ["investigations", "delete", id],
+    [{ workspace, investigations }, { deleted: id }],
+    "delete",
+  );
+
+  expect(prompts[0]).toContain(
+    `Investigation ${id} · 1 Improvement\n  Change: The error names the next free day.\n`,
   );
 });
 
@@ -138,10 +170,36 @@ test.for([
   { progress: "timedOut", says: "The analyst ran out of time. Compare with fewer later Sources." },
   { progress: "cancelled", says: "The analyst was stopped before it finished." },
   { progress: "interrupted", says: "Friction didn't save how this Comparison ended." },
+  { progress: "failed", says: "The analyst ended without an answer that Friction can use." },
+  { progress: "underWay", says: "The analyst is still at work." },
 ])("show gives advice that fits a comparison when it is $progress", async ({ progress, says }) => {
   const shown = await show(null, progress);
 
   expect(shown).toContain("  Change: The error names the next free day.\n");
   expect(shown).toContain(says);
   expect(shown).not.toMatch(/question|Findings/);
+});
+
+test.for([
+  {
+    progress: "timedOut",
+    says: "The analyst ran out of time. Name fewer Sources or ask a narrower question.",
+  },
+  {
+    progress: "cancelled",
+    says: "The analyst was stopped before it finished, so there are no Findings.",
+  },
+  { progress: "underWay", says: "The analyst is still at work." },
+])("show gives advice that fits a question when it is $progress", async ({ progress, says }) => {
+  const sources = [{ id: before, records: 4 }];
+  const asked = { kind: "question", question: "Do they look?", findings: [], checkingSince: null };
+  const investigation = { ...about, ...asked, progress, sources };
+
+  const { output } = await run(
+    ["investigations", "show", id],
+    [{ workspace, investigation, removed: [] }],
+  );
+
+  expect(output()).toContain("\n  Do they look?\n");
+  expect(output()).toContain(says);
 });

@@ -14,8 +14,10 @@ export const Route = createFileRoute("/workspaces/$workspace/investigations_/new
       queryClient.query(investigationsQuery(workspace)),
     ]);
     if (!earlier) return {};
-    const { question, analyst } = earlier;
-    return { from: { question, analyst, sources: earlier.sources.map(({ id }) => id) } };
+    const { analyst, sources } = earlier;
+    // An address can name a comparison, which asked nothing.
+    const question = earlier.kind === "question" ? earlier.question : null;
+    return { from: { question, analyst, sources: sources.map(({ id }) => id) } };
   },
   head: () => ({ meta: [{ title: "New investigation | Friction" }] }),
   component: () => (

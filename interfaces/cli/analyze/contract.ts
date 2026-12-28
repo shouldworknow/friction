@@ -8,7 +8,12 @@ import {
   AnalystUnavailable,
   TooMuchToAnalyze,
 } from "@friction/analysis/core";
-import { AnotherUnderWay, InvestigationCancelled, Question } from "@friction/investigations/core";
+import {
+  AnotherUnderWay,
+  InvestigationCancelled,
+  Question,
+  QuestionInvestigation,
+} from "@friction/investigations/core";
 import { SourceId, UnreadableRecord } from "@friction/sources/core";
 import { Schema } from "effect";
 import type { Contract } from "../contract.ts";
@@ -33,7 +38,11 @@ const Planned = Schema.Struct({
 });
 
 /** An Investigation that finished, and whether Friction could save it. */
-export const Analyzed = Schema.Struct({ ...Shown.fields, isSaved: Schema.Boolean });
+export const Analyzed = Schema.Struct({
+  ...Shown.fields,
+  investigation: QuestionInvestigation,
+  isSaved: Schema.Boolean,
+});
 
 export class NoSources extends Schema.TaggedError<NoSources>()("NoSources", {
   workspace: Schema.String,

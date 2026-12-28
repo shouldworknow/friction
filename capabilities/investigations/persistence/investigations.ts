@@ -1,33 +1,35 @@
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
-import type { AnalystName, Difference, SessionFinding } from "@friction/analysis/core";
+import type { Difference, SessionFinding } from "@friction/analysis/core";
 import { recordRefStart, type SourceId } from "@friction/sources/core";
 import { Effect } from "effect";
-import { sql, type RawBuilder } from "kysely";
-import type { FindingRef, Investigation, InvestigationId, Outcome } from "../core/investigation.ts";
+import { type InferResult, sql, type RawBuilder } from "kysely";
+import type {
+  Comparison,
+  FindingRef,
+  InvestigationId,
+  Outcome,
+  QuestionInvestigation,
+} from "../core/investigation.ts";
 import { db, query } from "./query.ts";
 
-export type Started = {
-  readonly id: InvestigationId;
-  readonly question: string | null;
-  readonly analyst: AnalystName;
-  readonly startedAt: Date;
-  readonly sources: Investigation["sources"];
-  readonly comparison: {
-    readonly change: string;
-    readonly finding: FindingRef;
-    readonly baselineRemoved: number;
-  } | null;
-};
+/** An Investigation before its analyst starts. */
+export type NewInvestigation =
+  | Pick<QuestionInvestigation, "kind" | "id" | "question" | "analyst" | "sources">
+  | (Pick<Comparison, "kind" | "id" | "change" | "analyst" | "sources" | "baselineRemoved"> & {
+      readonly finding: FindingRef;
+    });
 
 export const createInvestigation = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
-  { id, question, analyst, startedAt, sources, comparison }: Started,
+  investigation: NewInvestigation,
+  startedAt: Date,
 ) {
+  const { kind, id, analyst, sources } = investigation;
   yield* query(
     db.insertInto("investigations").values({
       id,
       workspace_id: workspaceId,
-      question,
+      question: kind === "question" ? investigation.question : null,
       analyst,
       started_at: startedAt,
     }),
@@ -39,18 +41,19 @@ export const createInvestigation = Effect.fn(function* (
         position: index + 1,
         source_id: source.id,
         records: source.records,
-        after_change: source.afterChange,
+        after_change: "afterChange" in source && source.afterChange,
       })),
     ),
   );
-  if (!comparison) return;
+  if (kind === "question") return;
+  const { change, finding, baselineRemoved } = investigation;
   yield* query(
     db.insertInto("investigation_comparisons").values({
       investigation_id: id,
-      change: comparison.change,
-      finding_investigation_id: comparison.finding.investigation,
-      finding_position: comparison.finding.number,
-      baseline_removed: comparison.baselineRemoved,
+      change,
+      finding_investigation_id: finding.investigation,
+      finding_position: finding.number,
+      baseline_removed: baselineRemoved,
     }),
   );
 });
@@ -114,6 +117,8 @@ export function investigations(workspaceId: AuthorizedWorkspaceId) {
       found(sql`effect = 'unclear'`).as("unclear"),
     ]);
 }
+
+export type Saved = InferResult<ReturnType<typeof investigations>>[number];
 
 /** What a Comparison checks, or nothing for another Investigation. */
 export function checked(id: InvestigationId) {

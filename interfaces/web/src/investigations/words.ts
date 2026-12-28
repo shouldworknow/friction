@@ -1,17 +1,21 @@
-import type { CitedSource, Claim, Finding, Investigation, SourceSummary } from "../../contract.ts";
+import type {
+  CitedSource,
+  Claim,
+  Finding,
+  Investigation,
+  InvestigationSummary,
+  SourceSummary,
+} from "../../contract.ts";
 import { count, sourceName } from "../sources/words.ts";
 
-interface Named {
-  question: string | null;
-  comparison: { change: string } | null;
-}
-
 /**
- * An Investigation is known by the change that it checks, or by its question. Without either, by
- * what an analyst is asked then.
+ * An Investigation is known by the change that it checks, or by its question. Without one, by what
+ * an analyst is asked then.
  */
-export const nameOf = ({ question, comparison }: Named) =>
-  comparison?.change ?? question ?? "What helps agents, and what gets in their way?";
+export const nameOf = (investigation: Investigation | InvestigationSummary) =>
+  investigation.kind === "comparison"
+    ? investigation.change
+    : (investigation.question ?? "What helps agents, and what gets in their way?");
 
 /** What cites Records: a Finding, or the differences that a change made. */
 export type Citing = Pick<Finding, "whatHappened" | "exceptions">;
@@ -107,7 +111,7 @@ export function roughly(seconds: number) {
 
 /** The Finding that an Investigation counts from 1, if both are there. */
 export const findingAt = (investigation: Investigation | null | undefined, number: number) =>
-  investigation?.findings[number - 1];
+  investigation?.kind === "question" ? investigation.findings[number - 1] : undefined;
 
 /** The Source that citations count from 1. */
 export const sourceAt = (investigation: Investigation, number: number) =>

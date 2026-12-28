@@ -29,7 +29,8 @@ const checkedFinding = Effect.fn(function* (
     workspaceId,
     load(workspaceId, yield* noteUnderWay, id),
   );
-  const finding = investigation?.findings[number - 1];
+  const finding =
+    investigation?.kind === "question" ? investigation.findings[number - 1] : undefined;
   if (!investigation || !finding) return yield* Effect.fail(new FindingMissing());
   return { examined: investigation.sources, finding };
 });
@@ -83,20 +84,18 @@ const prepare = Effect.fn(function* (
   return {
     workspaceId,
     about: {
+      kind: "comparison",
       id: nextId(),
-      question: null,
+      change,
+      finding: ref,
       analyst: request.analyst,
       sources: [...examines(before, false), ...examines(after, true)],
-      comparison: {
-        change,
-        finding: ref,
-        baselineRemoved: removed.length,
-      },
+      baselineRemoved: removed.length,
     },
     ask: (onPhase) =>
       Effect.map(
         compareSessions({ before, after }, { ...request, change, finding, onPhase }),
-        (result) => ({ findings: [], result }),
+        (result) => ({ result }),
       ),
   } satisfies Prepared;
 });
