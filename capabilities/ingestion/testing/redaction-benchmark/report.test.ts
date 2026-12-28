@@ -82,8 +82,8 @@ test("the contextual suites run by default and pass", async () => {
 test("the provider suites run on their own and pass", async () => {
   const { output, suites, exitCode } = await runSuites("--providers");
 
-  expect(suites).toEqual(["Provider probes", "Provider punctuation"]);
-  expect(output.match(/hard checks PASS/g)).toHaveLength(2);
+  expect(suites).toEqual(["Provider probes", "Provider punctuation", "Provider markup"]);
+  expect(output.match(/hard checks PASS/g)).toHaveLength(3);
   expect(exitCode).toBe(0);
 });
 

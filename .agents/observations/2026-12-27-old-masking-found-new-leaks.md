@@ -16,3 +16,14 @@ the generator only made short ones. A reviewer with a fresh view found it.
 The script compared a copy of the previous commit with the working tree and was
 thrown away. A kept version would suit any change to the rules that is meant to
 leave the results alone.
+
+The next day, the same comparison would have caught a scanner upgrade. Kingfisher
+1.1.5 passed every test and benchmark, and its pull request said that nothing had
+regressed. The fresh agent that wrote its brief compared the two versions and found
+npm, DigitalOcean and Heroku tokens left visible in bold text, HTML and links. The
+probes only tried a space or a period after a token.
+
+Comparing 29,000 texts made from the patterns of the scanner's own rules took ten
+seconds per version. Realistic tokens, with the value that a rule depends on far
+away, then showed the same problem for Artifactory and Supabase. This is the second
+time a throwaway script found what the kept tests missed.

@@ -4,7 +4,7 @@ The [regression tests](regression.test.ts) and benchmark run the [session redact
 
 ## Run the regression tests
 
-From the repository root, run `vp test run capabilities/ingestion/testing/redaction-benchmark/regression.test.ts`. These tests also run during `vp run verify`. They check every annotation in the curated cases, seeded variations, [provider probes](cases/providers.ts) and punctuation variants. The [dataset tests](cases/dataset.test.ts) validate annotations and family isolation without sending the holdout to the scanner.
+From the repository root, run `vp test run capabilities/ingestion/testing/redaction-benchmark/regression.test.ts`. These tests also run during `vp run verify`. They check every annotation in the curated cases, seeded variations, [provider probes](cases/providers.ts) and their variants in punctuation and markup. The [dataset tests](cases/dataset.test.ts) validate annotations and family isolation without sending the holdout to the scanner.
 
 ## Inspect a report
 

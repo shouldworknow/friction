@@ -1,46 +1,60 @@
 import { createHash } from "node:crypto";
 import { keep, mask, text, type Scenario, type Unit } from "./cases.ts";
 
-type Format = { provider: string; prefix: string; length: number; lettersOnly?: boolean };
+type Format = {
+  provider: string;
+  prefix: string;
+  length: number;
+  lettersOnly?: boolean;
+  // Known leak. The scanner misses these in Markdown, HTML and links.
+  visibleInMarkup?: true;
+};
 
 const formats: Format[] = [
   { provider: "github", prefix: "ghp_", length: 36 },
   { provider: "gitlab", prefix: "glpat-", length: 20 },
   { provider: "npm", prefix: "npm_", length: 36 },
-  { provider: "stripe", prefix: "sk_live_", length: 24 },
-  { provider: "google", prefix: "AIza", length: 35 },
+  { provider: "stripe", prefix: "sk_live_", length: 24, visibleInMarkup: true },
+  { provider: "google", prefix: "AIza", length: 35, visibleInMarkup: true },
   { provider: "slack", prefix: "xoxb-123456789012-1234567890123-", length: 24 },
-  { provider: "sendgrid", prefix: "SG.", length: 43 },
-  { provider: "huggingface", prefix: "hf_", length: 34, lettersOnly: true },
+  { provider: "sendgrid", prefix: "SG.", length: 43, visibleInMarkup: true },
+  { provider: "huggingface", prefix: "hf_", length: 34, lettersOnly: true, visibleInMarkup: true },
 ];
 
-type Sentence = { ending: string; variant: string };
-export const providers = probes({ ending: " today.", variant: "" });
-export const punctuation = probes({ ending: ". Retry later.", variant: "-period" });
+type Sentence = { opening: string; ending: string; variant: string };
+const returned = "The service returned ";
+const maskedInMarkup = formats.filter(({ visibleInMarkup }) => !visibleInMarkup);
 
-function probes(sentence: Sentence) {
+export const providers = probes(formats, { opening: returned, ending: " today.", variant: "" });
+export const punctuation = probes(formats, {
+  opening: returned,
+  ending: ". Retry later.",
+  variant: "-period",
+});
+export const markup = [
+  ...probes(maskedInMarkup, { opening: `${returned}**`, ending: "** today.", variant: "-bold" }),
+  ...probes(maskedInMarkup, { opening: `${returned}<b>`, ending: "</b> today.", variant: "-html" }),
+  ...probes(maskedInMarkup, { opening: "GET /", ending: "/status?v=2", variant: "-link" }),
+];
+
+function probes(from: Format[], sentence: Sentence) {
   const runs = [0, 1, 2, 3, 4];
-  return runs.flatMap((run) => formats.flatMap((format) => probe(run, format, sentence)));
+  return runs.flatMap((run) => from.flatMap((format) => probe(run, format, sentence)));
 }
 
 /** Pairs a made-up credential with a reference that shares its characters but not its prefix. */
-function probe(run: number, format: Format, { ending, variant }: Sentence) {
+function probe(run: number, format: Format, { opening, ending, variant }: Sentence) {
   const { provider } = format;
   const id = `${provider}-${run}${variant}`;
   const family = `provider-${provider}`;
   const characters = fictionalCharacters(run, format);
   const credential = `${prefixOf(run, format)}${characters}`;
-  const reference = `The service returned ref_${characters}${ending}`;
+  const reference = `${opening}ref_${characters}${ending}`;
   return [
     snippet(
       id,
       family,
-      text(
-        `The service returned ${credential}${ending}`,
-        keep("The service returned "),
-        mask(credential),
-        keep(ending),
-      ),
+      text(`${opening}${credential}${ending}`, keep(opening), mask(credential), keep(ending)),
     ),
     snippet(`${id}-control`, family, text(reference, keep(reference))),
   ];

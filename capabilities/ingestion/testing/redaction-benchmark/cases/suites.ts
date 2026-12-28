@@ -3,7 +3,7 @@ import { exercised, extended } from "./exercised.ts";
 import { holdout } from "./holdout.ts";
 import { curated } from "./curated.ts";
 import { generate, seed } from "./generate.ts";
-import { providers, punctuation } from "./providers.ts";
+import { markup, providers, punctuation } from "./providers.ts";
 
 export const contextualSuites = [
   { name: "Curated", cases: curated },
@@ -13,6 +13,7 @@ export const contextualSuites = [
 export const providerSuites = [
   { name: "Provider probes", cases: providers },
   { name: "Provider punctuation", cases: punctuation },
+  { name: "Provider markup", cases: markup },
 ];
 
 export const exercisedSuites = [

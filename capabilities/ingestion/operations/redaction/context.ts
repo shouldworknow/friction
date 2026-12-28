@@ -14,11 +14,13 @@ import { linkLogins, linkSignatures } from "../../core/redaction/rules/links.ts"
 import { passcodes } from "../../core/redaction/rules/passcodes.ts";
 import { emails, homeDirectories } from "../../core/redaction/rules/personal.ts";
 import { privateKeys } from "../../core/redaction/rules/private-keys.ts";
+import { providerTokens } from "../../core/redaction/rules/provider-tokens.ts";
 import { shift } from "../../core/redaction/spans.ts";
 
 type Rule = (text: string, remaining: string) => Iterable<Detection>;
 
 const proseRules: Rule[] = [
+  providerTokens,
   invitationCodes,
   assignments,
   commandOptions,

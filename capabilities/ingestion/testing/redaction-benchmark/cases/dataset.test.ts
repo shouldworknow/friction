@@ -5,10 +5,10 @@ import { exercised, extended } from "./exercised.ts";
 import { generate, seed } from "./generate.ts";
 import { holdout } from "./holdout.ts";
 import { validate } from "../inspect.ts";
-import { providers, punctuation } from "./providers.ts";
+import { markup, providers, punctuation } from "./providers.ts";
 
 const generated = generate(seed);
-const regressions = [...curated, ...generated, ...providers, ...punctuation];
+const regressions = [...curated, ...generated, ...providers, ...punctuation, ...markup];
 const previous = [...exercised, ...extended];
 const all = [...regressions, ...previous, ...holdout];
 
