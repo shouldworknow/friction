@@ -67,9 +67,19 @@ function* copiesWithin(
   }
 }
 
+/** Finds where a value occurs. One cut off within a character occurs in the whole character. */
 function* occurrences(text: string, value: string) {
-  for (let start = text.indexOf(value); start !== -1; start = text.indexOf(value, start + 1))
-    yield { start, end: start + value.length };
+  for (let at = text.indexOf(value); at !== -1; at = text.indexOf(value, at + 1)) {
+    const end = at + value.length;
+    yield {
+      start: splitsCharacter(text, at) ? at - 1 : at,
+      end: splitsCharacter(text, end) ? end + 1 : end,
+    };
+  }
+}
+
+function splitsCharacter(text: string, offset: number) {
+  return offset > 0 && (text.codePointAt(offset - 1) ?? 0) > 0xffff;
 }
 
 function isWholeWord(text: string, start: number, end: number) {

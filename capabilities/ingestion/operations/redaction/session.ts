@@ -10,7 +10,7 @@ import {
   type OriginalField,
 } from "./record-fields.ts";
 
-export const redactionVersion = "24";
+export const redactionVersion = "25";
 
 export type Detect = (text: string) => Promise<Detection[]>;
 type Located<T> = T & { at: string; keyIndex?: number };
