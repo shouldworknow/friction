@@ -1,6 +1,6 @@
 import { classify, type Detection } from "../../core/redaction/engine.ts";
 import { decodeNested } from "./json-strings.ts";
-import type { OriginalField } from "./record-fields.ts";
+import type { InspectedField } from "./record-fields.ts";
 import { signatureCopies } from "../../core/redaction/rules/links.ts";
 import { passcodeCopies } from "../../core/redaction/rules/passcodes.ts";
 
@@ -10,7 +10,7 @@ export type KnownSecrets = Map<string, Secret>;
 
 export const confirmedAnywhere: Secret = { kind: "credential-copy", matches: "anywhere" };
 
-export function knownSecrets(fields: OriginalField[]) {
+export function knownSecrets(fields: InspectedField[]) {
   const known: KnownSecrets = new Map();
   for (const field of fields) {
     for (const { value, secret } of secretsIn(field)) {
@@ -26,7 +26,7 @@ export function copyKind(detection: Detection): CopyKind | undefined {
   return decision.possible ? "possible-copy" : "credential-copy";
 }
 
-function* secretsIn({ text, detections }: OriginalField) {
+function* secretsIn({ original, detections }: InspectedField) {
   // An enclosing credential also confirms any suspected values inside it.
   let confirmedUntil = 0;
   for (const detection of detections.toSorted(enclosingFirst)) {
@@ -36,7 +36,7 @@ function* secretsIn({ text, detections }: OriginalField) {
     if (ownKind === "credential-copy") confirmedUntil = Math.max(confirmedUntil, end);
 
     const kind = end <= confirmedUntil ? "credential-copy" : ownKind;
-    const value = decodeNested(text.slice(start, end), jsonDepth);
+    const value = decodeNested(original.text.slice(start, end), jsonDepth);
     if (detection.kind === "passcode") yield* anywhere(passcodeCopies(value));
     else if (detection.kind === "url-signature") yield* anywhere(signatureCopies(value));
     else yield { value, secret: { kind, matches: matchesFor(value) } };

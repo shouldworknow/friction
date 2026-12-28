@@ -239,6 +239,7 @@ const findSplitToken: Detect = async (value) =>
     start,
     end: start + "demo\ntide".length,
   }));
+const findWholeToken: Detect = async (value) => (value === "demo_tide" ? findToken(value) : []);
 const failOnToken: Detect = async (value) => {
   if (value.includes("demo_tide")) throw new Error("Credential scan failed");
   return [];
@@ -256,6 +257,12 @@ test("what the scanner finds only across blocks is masked in each of them", asyn
   const { fields } = await redactSession([blocks("Saw demo", "tide there")], findSplitToken);
 
   expect(fields[0]?.preview).toBe(blocks("Saw [REDACTED]", "[REDACTED] there").input);
+});
+
+test("what the scanner finds only in a block on its own is masked there", async () => {
+  const { fields } = await redactSession([blocks("Saw", "demo_tide")], findWholeToken);
+
+  expect(fields[0]?.preview).toBe(blocks("Saw", "[REDACTED]").input);
 });
 
 test("a scanner that fails on decoded text stops the import", async () => {
