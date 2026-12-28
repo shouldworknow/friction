@@ -99,6 +99,18 @@ test("the summary averages time for the analyze condition and leaves tool calls 
   });
 });
 
+test("the summary leaves the averages blank for a condition without answers", () => {
+  const timeouts = [{ group: 1, condition: "mcp", elapsedMs: 120_000 }] as const;
+
+  expect(summarize([], timeouts)[conditions.indexOf("mcp")]).toMatchObject({
+    answers: 0,
+    timedOut: 1,
+    meanSeconds: "",
+    meanInput: "",
+    meanOutput: "",
+  });
+});
+
 test("the summary adds up checklist facts and Sources", () => {
   const answers = [
     ...mcpAnswer({ checklist: { stated: 2, facts: 3, cited: 1, sources: 4, missed: ["one"] } }),

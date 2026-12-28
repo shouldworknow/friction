@@ -27,8 +27,6 @@ function summarizeCondition(
   const count = (matches: (row: Row) => boolean) => rows.filter(matches).length;
   const strong = (dimension: (typeof dimensions)[number]) =>
     count((row) => row[dimension] === "strong");
-  const total = (measure: (row: Row) => number) => rows.reduce((sum, row) => sum + measure(row), 0);
-  const mean = (measure: (row: Row) => number) => total(measure) / rows.length;
   const inspected = rows.flatMap((row) => ("tools" in row ? row : []));
   const { tools, ...tokens } = effort(inspected, condition);
 
@@ -46,9 +44,23 @@ function summarizeCondition(
     uncited: count((row) => row.valid === 0),
     unknown: count((row) => row.unknown.length > 0),
     tools,
-    meanSeconds: Math.round(mean((row) => row.elapsedMs) / 100) / 10,
+    meanSeconds: mean(rows, (row) => row.elapsedMs, inSeconds),
     ...tokens,
   };
+}
+
+const inSeconds = (milliseconds: number) => Math.round(milliseconds / 100) / 10;
+
+const total = <Counted>(rows: readonly Counted[], measure: (row: Counted) => number) =>
+  rows.reduce((sum, row) => sum + measure(row), 0);
+
+/** Blank without rows, such as when every trial of a condition timed out. */
+function mean<Counted>(
+  rows: readonly Counted[],
+  measure: (row: Counted) => number,
+  round = Math.round,
+) {
+  return rows.length === 0 ? "" : round(total(rows, measure) / rows.length);
 }
 
 type Inspected = Extract<Row, { tools: number }>;
@@ -56,23 +68,21 @@ type Inspected = Extract<Row, { tools: number }>;
 // Blank for the analyze condition, whose tool calls and tokens the evaluation cannot see.
 function effort(rows: readonly Inspected[], condition: Condition) {
   if (condition === "analyze") return { tools: "", meanInput: "", meanOutput: "" };
-  const total = (measure: (row: Inspected) => number) =>
-    rows.reduce((sum, row) => sum + measure(row), 0);
   return {
-    tools: total((row) => row.tools),
-    meanInput: Math.round(total((row) => row.input_tokens) / rows.length),
-    meanOutput: Math.round(total((row) => row.output_tokens) / rows.length),
+    tools: total(rows, (row) => row.tools),
+    meanInput: mean(rows, (row) => row.input_tokens),
+    meanOutput: mean(rows, (row) => row.output_tokens),
   };
 }
 
 function checklistTotals(rows: readonly Row[]) {
   const results = rows.flatMap(({ checklist }) => checklist ?? []);
   if (!results.length) return { factsStated: "", sourcesCited: "" };
-  const total = (measure: "stated" | "facts" | "cited" | "sources") =>
-    results.reduce((sum, result) => sum + result[measure], 0);
+  const count = (measure: "stated" | "facts" | "cited" | "sources") =>
+    total(results, (result) => result[measure]);
   return {
-    factsStated: `${total("stated")}/${total("facts")}`,
-    sourcesCited: `${total("cited")}/${total("sources")}`,
+    factsStated: `${count("stated")}/${count("facts")}`,
+    sourcesCited: `${count("cited")}/${count("sources")}`,
   };
 }
 
