@@ -44,6 +44,10 @@ const numberWords = [
   "ten",
 ];
 
+export function inWords(value: number) {
+  return numberWords[value] ?? String(value);
+}
+
 function countSpans(statement: string, value: number) {
   const wholeWords = statement.matchAll(/(?<![\w-]|\d[.,])(?:\d+|[a-z]+)(?!\w|[.,]\d)/gi);
   return Array.from(wholeWords, ({ 0: word, index }) => ({

@@ -3,14 +3,12 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import {
   cases,
+  experimentChoices,
+  isExperiment,
   manifest,
   savedComparison,
-  misleadingComparison,
   type Experiment,
 } from "./cases.ts";
-import itemizedReview from "./cases/itemized.review.json" with { type: "json" };
-import projectCountReview from "./cases/project-count.review.json" with { type: "json" };
-import misleadingReview from "./cases/overclaim.review.json" with { type: "json" };
 import { checkPrompt, tally } from "./checks.ts";
 import { reviewCitations } from "./citations.ts";
 import { renderCitations, report } from "./report.ts";
@@ -30,23 +28,22 @@ function loadCandidate(name: Experiment, dir: string) {
 
 function usage(): never {
   throw new Error(
-    "Usage: node evals/comparison/cli.ts itemized|project-count [--command | --prompt <directory> | --citations <directory> | --checks <directory> | --verdicts <candidates> | <directory> <review.json>]",
+    `Usage: node evals/comparison/cli.ts ${experimentChoices} [--command | --prompt <directory> | --citations <directory> | --checks <directory> | --verdicts <candidates> | <directory> <review.json>]`,
   );
 }
 
 function savedResult(name: Experiment) {
-  const review = name === "itemized" ? itemizedReview : projectCountReview;
+  const { review } = cases[name].saved;
   return { label: "Saved", ...evaluate(packet(name, savedComparison(name)), review) };
 }
 
 function savedReport(name: Experiment) {
   const saved = savedResult(name);
-  if (name === "itemized") return report(saved);
+  const { contrast } = cases[name];
+  if (!contrast) return report(saved);
 
-  return report(saved, {
-    label: "Overclaim",
-    ...evaluate(packet(name, misleadingComparison()), misleadingReview),
-  });
+  const { label, analysis, review } = contrast;
+  return report(saved, { label, ...evaluate(packet(name, analysis), review) });
 }
 
 function candidateReport(name: Experiment, dir: string, reviewPath: string) {
@@ -79,7 +76,7 @@ const requests: Record<string, (name: Experiment, path: string) => string> = {
 
 export function run(args: string[]) {
   const [name, ...options] = args;
-  if (name !== "itemized" && name !== "project-count") usage();
+  if (!isExperiment(name)) usage();
   if (!options.length) return savedReport(name);
 
   const [first, second, ...rest] = options;

@@ -1,10 +1,10 @@
-import { Schema } from "effect";
+import { Record, Schema, Struct } from "effect";
 import { createHash } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { validateAnalysis } from "@friction/analysis";
 import { harbor } from "@friction/harbor/analysis";
 import { checkRecordsExist } from "../records.ts";
-import { assignments, reflections, rubric } from "./criteria.ts";
+import { assertions, counts, discoveries, rubric } from "./criteria.ts";
 import {
   checkQuotedCount,
   findPassage,
@@ -65,20 +65,11 @@ const Assertion = Schema.NullOr(
 
 const Review = Schema.Struct({
   id: Schema.String,
-  ambiguity: Discovery,
-  communication: Discovery,
-  exception: Discovery,
-  commitments: Discovery,
-  retrieval: Discovery,
-  reported: Schema.Struct({
-    reads: ReportedCount,
-    exhaustiveRuns: ReportedCount,
-    inProgressPoints: ReportedCount,
-    manualRuns: ReportedCount,
-  }),
+  ...Record.map(discoveries, () => Discovery),
+  reported: Schema.Struct(Record.map(counts, () => ReportedCount)),
   accuracy: Assessment,
   significance: Assessment,
-  support: Schema.Struct({ ...assessment, arithmetic: Assertion, commitments: Assertion }),
+  support: Schema.Struct({ ...assessment, ...Record.map(assertions, () => Assertion) }),
 });
 
 const readReview = Schema.decodeUnknownSync(Review, { onExcessProperty: "error" });
@@ -128,22 +119,18 @@ export function validateReview(candidate: unknown, judgment: unknown) {
   }
 
   const passages = passagesOf(analysis);
-  const { ambiguity, communication, exception, commitments, retrieval } = review;
-  for (const discovery of [ambiguity, communication, exception, commitments, retrieval]) {
-    checkReferences(passages, discovery);
-    if (discovery.source) quotedPassage(passages, discovery.source);
+  for (const judged of Object.values(Struct.omit(review, ["id", "reported"]))) {
+    checkReferences(passages, judged);
+    if ("source" in judged && judged.source) quotedPassage(passages, judged.source);
   }
 
-  const { accuracy, significance, support } = review;
-  for (const assessed of [accuracy, significance, support]) checkReferences(passages, assessed);
   checkCounts(passages, review);
 
   return {
     analysis,
     review,
-    coverage: {
-      arithmetic: coverage(passages, support.arithmetic, reflections),
-      commitments: coverage(passages, support.commitments, assignments),
-    },
+    coverage: Record.map(assertions, ({ required }, key) =>
+      coverage(passages, review.support[key], required),
+    ),
   };
 }

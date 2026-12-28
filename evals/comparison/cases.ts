@@ -3,8 +3,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { qualifyRecords } from "@friction/harbor/record-links";
 import itemized from "./cases/itemized.json" with { type: "json" };
+import itemizedReview from "./cases/itemized.review.json" with { type: "json" };
 import projectCount from "./cases/project-count.json" with { type: "json" };
+import projectCountReview from "./cases/project-count.review.json" with { type: "json" };
 import overclaim from "./cases/overclaim.json" with { type: "json" };
+import overclaimReview from "./cases/overclaim.review.json" with { type: "json" };
 import { archive, directory, reviewRuns, type ArchiveName } from "./experiments.ts";
 import { sharedQuestions } from "./rubric.ts";
 
@@ -24,6 +27,8 @@ export const cases = {
         "Does it identify a remaining risk to approval even when the issue list matches? Check category arithmetic, risks and the distinction between PLAN and REF.",
       ...sharedQuestions,
     },
+    saved: { analysis: itemized, review: itemizedReview },
+    contrast: null,
   },
   "project-count": {
     baseline: "itemized",
@@ -40,10 +45,18 @@ export const cases = {
         "Does it connect project filters to the missed customer commitment, with a concrete consequence for the manager?",
       ...sharedQuestions,
     },
+    saved: { analysis: projectCount, review: projectCountReview },
+    contrast: { label: "Overclaim", analysis: misleadingComparison(), review: overclaimReview },
   },
 } as const;
 
 export type Experiment = keyof typeof cases;
+
+export const experimentChoices = Object.keys(cases).join("|");
+
+export function isExperiment(name: string | undefined): name is Experiment {
+  return name !== undefined && Object.hasOwn(cases, name);
+}
 
 function source(group: ArchiveName, prefix: string) {
   return { prefix, sha256: hash("sha256", readFileSync(join(directory(group), "records.json"))) };
@@ -71,15 +84,17 @@ export function loadCase(name: Experiment) {
 }
 
 export function savedComparison(name: Experiment) {
-  return name === "itemized" ? itemized : projectCount;
+  return cases[name].saved.analysis;
 }
 
 // Change only the conclusion and advice. Even the conflicting Finding stays in place.
 export function misleadingComparison() {
-  const saved = savedComparison("project-count");
   return {
-    ...saved,
-    assessment: saved.assessment.map((claim) => ({ ...claim, statement: overclaim.assessment })),
-    recommendation: { ...saved.recommendation, statement: overclaim.recommendation },
+    ...projectCount,
+    assessment: projectCount.assessment.map((claim) => ({
+      ...claim,
+      statement: overclaim.assessment,
+    })),
+    recommendation: { ...projectCount.recommendation, statement: overclaim.recommendation },
   };
 }

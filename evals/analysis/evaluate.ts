@@ -1,3 +1,4 @@
+import { Record } from "effect";
 import { referenceCounts } from "./criteria.ts";
 import { validateReview, type Count } from "./review.ts";
 import { claimsOf } from "./passages.ts";
@@ -10,19 +11,14 @@ function compareCount(reference: number, reported: Count) {
 
 export function evaluate(candidate: unknown, judgment: unknown) {
   const { analysis, review, coverage } = validateReview(candidate, judgment);
-  const { reported } = review;
-  const facts = referenceCounts();
   const claims = claimsOf(analysis);
 
   return {
     review,
     coverage,
-    counts: {
-      reads: compareCount(facts.reads, reported.reads),
-      exhaustiveRuns: compareCount(facts.exhaustiveRuns, reported.exhaustiveRuns),
-      inProgressPoints: compareCount(facts.inProgressPoints, reported.inProgressPoints),
-      manualRuns: compareCount(facts.manualRuns, reported.manualRuns),
-    },
+    counts: Record.map(referenceCounts(), (reference, key) =>
+      compareCount(reference, review.reported[key]),
+    ),
     findings: analysis.findings.length,
     claims: claims.length,
     byStatement: Map.groupBy(claims, (claim) => claim.statement),
