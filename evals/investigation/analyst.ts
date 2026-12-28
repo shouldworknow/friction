@@ -1,7 +1,11 @@
 import { request, type IncomingMessage } from "node:http";
 import { json } from "node:stream/consumers";
 import { setTimeout as pause } from "node:timers/promises";
-import { SessionFindings, type SessionFinding } from "@friction/analysis/core";
+import {
+  SessionFindings,
+  type AnalystTimedOut,
+  type SessionFinding,
+} from "@friction/analysis/core";
 import { Schema } from "effect";
 import type { Investigator } from "./investigators/investigator.ts";
 import type { SavedTrial } from "./results.ts";
@@ -90,7 +94,8 @@ function answerText(findings: readonly SessionFinding[]) {
 }
 
 // The analyst reached the six minutes that the command gives each of its two sessions.
-const stoppedByCommand = (body: unknown) => failureName(body) === "AnalystStopped";
+const timedOutByCommand = (body: unknown) =>
+  failureName(body) === ("AnalystTimedOut" satisfies AnalystTimedOut["_tag"]);
 
 /**
  * Answers the question with the Findings of Friction's analyze command over the case's Sources.
@@ -122,7 +127,7 @@ export async function analyzeSources(
   });
   const elapsedMs = Date.now() - started;
 
-  if (reply === undefined || stoppedByCommand(reply.body)) {
+  if (reply === undefined || timedOutByCommand(reply.body)) {
     return { condition, elapsedMs, timedOut: true };
   }
   if (reply.status !== 200) throw new Error(`The Analysis failed (${failureName(reply.body)}).`);
