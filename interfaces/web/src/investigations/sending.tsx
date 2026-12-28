@@ -1,4 +1,4 @@
-import { sessionMinutes } from "@friction/analysis/core";
+import { analysisMinutes } from "@friction/analysis/core";
 import { Button, Inline, Select, Text } from "@friction/design-system";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
@@ -46,7 +46,7 @@ export function Sending({ what, missing, analyst, onAnalyst, starting, ...names 
         <Text id={consequences} variant="caption" as="p">
           {missing ?? `Sends ${what} to ${providers[analyst]} under your account.`}
           <br />
-          This can take up to {2 * sessionMinutes} minutes.
+          This can take up to {analysisMinutes} minutes.
         </Text>
       </Inline>
       <Button

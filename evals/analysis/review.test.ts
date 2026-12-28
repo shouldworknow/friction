@@ -72,6 +72,27 @@ test("a reviewer can't cite an unknown Record as evidence", () => {
   expect(() => validateReview(candidate, { ...review, accuracy })).toThrow("R6.PLAN");
 });
 
+const discoveries = [
+  "ambiguity",
+  "communication",
+  "exception",
+  "commitments",
+  "retrieval",
+] as const;
+
+test.each(discoveries)("the source of %s has to be in the Analysis", (discovery) => {
+  const found = { ...assessed, status: "found", source: { ref: "F1.C1", quote: "Nine points" } };
+  expect(() => validateReview(candidate, { ...review, [discovery]: found })).toThrow(/quote/i);
+});
+
+test.each([...discoveries, "accuracy", "significance", "support"] as const)(
+  "the reason for %s can't mention an unknown Record",
+  (criterion) => {
+    const judged = { ...review[criterion], reason: "See R8.PLAN." };
+    expect(() => validateReview(candidate, { ...review, [criterion]: judged })).toThrow("R8.PLAN");
+  },
+);
+
 test.each(["F1.C2", "R8.PLAN", "D999", "R2.L999-1000"])(
   "a reason can't mention %s, which doesn't exist",
   (ref) => {

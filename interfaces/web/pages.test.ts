@@ -539,6 +539,34 @@ test("a comparison that can't tell says what would settle it, and leads there", 
   expect(await change.inputValue()).toBe("The error names the field.");
 }, 30_000);
 
+// Records added to a session since can show that it started earlier than it seemed.
+test("comparing again leaves out a source that turned out to start too early", async () => {
+  const tried: unknown[] = [];
+  const saved = [comparison([unclear]), investigation()];
+  await using opened = await open(
+    {
+      sources: async () => [
+        { ...source, id: "next", title: "Find it again.", startedAt: on(27) },
+        { ...source, id: "last", title: "Sort the list.", startedAt: on(20) },
+        source,
+      ],
+      investigation: oneOf(saved),
+      startComparison: async (_workspace, given) => {
+        tried.push(given);
+        return { id: "compared" };
+      },
+    },
+    { path: compared },
+  );
+  const { page } = opened;
+
+  await page.getByRole("button", { name: "Compare with other sources" }).click();
+  await page.getByText("1 of 1 chosen").waitFor();
+  await page.getByRole("button", { name: "Compare" }).click();
+
+  await expect.poll(() => tried).toMatchObject([{ after: ["next"] }]);
+}, 30_000);
+
 test("a comparison says why a change made no difference, with nothing left to settle", async () => {
   const same = { shown: 3, cameUp: 3, examined: 3 };
   const unchanged = improvement({

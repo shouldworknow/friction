@@ -7,8 +7,11 @@ export type SourceId = typeof SourceId.Type;
 
 export type Citation = { readonly id: SourceId; readonly position: number };
 
+/** What the refs of a Source's Records start with, and those of no other Source. */
+export const recordRefStart = (sourceId: SourceId) => `${sourceId}.R`;
+
 export function recordRef(sourceId: SourceId, position: number | string) {
-  return `${sourceId}.R${position}`;
+  return `${recordRefStart(sourceId)}${position}`;
 }
 
 export function parseRecordRef(ref: string): Citation | undefined {

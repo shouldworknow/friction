@@ -1,10 +1,8 @@
-import { Predicate } from "effect";
-import { parse } from "jsonc-parser";
 import { shorten } from "../core/characters.ts";
 import type { Moment } from "../core/moment.ts";
 import { truncatedStart } from "../core/payload.ts";
 import { matchRecord, type RedactedRecord, type TimelineRecord } from "../core/source.ts";
-import { joinedText } from "./disclosure.ts";
+import { errorMessage, joinedText } from "./feedback.ts";
 
 const messageLength = 600;
 const errorLength = 240;
@@ -69,13 +67,6 @@ function message({ text, truncated }: { text: string; truncated?: true }) {
 function errorIn(feedback: FailedFeedback) {
   const answer = oneLine(joinedText(feedback)) || oneLine(errorMessage(feedback));
   return answer ? shorten(answer, errorLength) : null;
-}
-
-function errorMessage(feedback: FailedFeedback) {
-  const payload: unknown = parse(truncatedStart(feedback)?.text ?? feedback.payloadJson);
-  if (!Predicate.isObject(payload)) return "";
-  const error = Predicate.isObject(payload["error"]) ? payload["error"] : payload;
-  return typeof error["message"] === "string" ? error["message"] : "";
 }
 
 const text = (content: string) => ({ format: "text" as const, content });

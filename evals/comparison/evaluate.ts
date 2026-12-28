@@ -1,7 +1,7 @@
 import { hash } from "node:crypto";
 import { changeAssessmentRequest, type Claim } from "@friction/analysis";
 import { harbor } from "@friction/harbor/analysis";
-import { Schema } from "effect";
+import { Record, Schema } from "effect";
 import { checkRecordsExist } from "../records.ts";
 import { reviewCitations } from "./citations.ts";
 import { loadCase, type Experiment } from "./cases.ts";
@@ -72,18 +72,10 @@ const Judgment = Schema.Union([
   Schema.Struct({ ...justification, status: Schema.Literal("missed"), source: Schema.Null }),
 ]);
 
-const readReview = Schema.decodeUnknownSync(
-  Schema.Struct({
-    id: text,
-    outcome: Judgment,
-    timing: Judgment,
-    discovery: Judgment,
-    decision: Judgment,
-    accuracy: Judgment,
-    support: Judgment,
-  }),
-  strict,
-);
+function readReview({ questions }: ReviewPacket, value: unknown) {
+  const Review = Schema.Struct({ id: text, ...Record.map(questions, () => Judgment) });
+  return Schema.decodeUnknownSync(Review, strict)(value);
+}
 
 function checkReferences(input: ReviewPacket, entry: typeof Judgment.Type) {
   const { source, evidence, reason } = entry;
@@ -102,7 +94,7 @@ function checkReferences(input: ReviewPacket, entry: typeof Judgment.Type) {
 }
 
 export function evaluate(input: ReviewPacket, value: unknown) {
-  const { id, ...review } = readReview(value);
+  const { id, ...review } = readReview(input, value);
   if (id !== input.id) {
     throw new Error("Review belongs to a different input. Request a fresh review.");
   }

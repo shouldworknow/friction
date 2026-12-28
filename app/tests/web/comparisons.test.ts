@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { installCodex } from "@friction/analysis/testing";
+import type { SourceId } from "@friction/sources/core";
 import { assert, afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import { answer, lookup, lookupResult, request, session } from "../../testing/sources.ts";
 import { openWebData } from "../../testing/web-data.ts";
@@ -27,8 +28,13 @@ const finding = {
   whatMightHelp: "Say which day is free.",
 };
 
-const asking = (text: string) => ({
-  ...session({ ...request, text }, lookup, lookupResult, answer),
+const asking = (text: string, startedAt: string | null = null) => ({
+  ...session(
+    { ...request, text, ...(startedAt !== null && { timestamp: startedAt }) },
+    lookup,
+    lookupResult,
+    answer,
+  ),
   externalId: randomUUID(),
 });
 
@@ -55,7 +61,7 @@ const met = (source: string, shown: boolean) => ({
   note: shown ? "Guessed twice" : "Used the free day",
   evidence: [`${source}.R3`],
 });
-const improvementIn = ({ showing, later }: Opened) => ({
+const improvementIn = ({ showing, later }: Pick<Opened, "showing" | "later">) => ({
   effect: "improvement",
   title: "Fewer agents guess",
   summary: "None guessed, down from one.",
@@ -378,6 +384,97 @@ test("a Source from before the Change can't also come from after it", async () =
   const refused = await server.data.startComparison(workspace.name, { ...tried, after: [showing] });
 
   expect(refused).toEqual({ problem: matching(/^Choose at least one source/) });
+});
+
+const showingStart = "2026-12-20T10:00:00.000Z";
+
+/**
+ * An Investigation of two Sources with dates, the later of which doesn't show its Finding, and what
+ * a person asks for with Sources that started at these times.
+ */
+async function openDated(starts: readonly (string | null)[]) {
+  const workspace = await server.createWorkspace();
+  const imported = async (startedAt: string | null) =>
+    (await workspace.importSession(asking("Plan the cycle", startedAt))).source.id;
+  const showing = await imported(showingStart);
+  const other = await imported("2026-12-25T10:00:00.000Z");
+  const guessed = { statement: "It guessed.", evidence: [`${showing}.R3`] };
+  const exception = { statement: "It looked first.", evidence: [`${other}.R3`] };
+  const { id: investigation } = await server.investigated(workspace.id, {
+    findings: [{ ...finding, whatHappened: [guessed], exceptions: [exception] }],
+  });
+  const after: SourceId[] = [];
+  for (const startedAt of starts) after.push(await imported(startedAt));
+  const tried = { investigation, finding: 1, change, after, analyst: "codex" as const };
+  return { workspace, showing, tried };
+}
+
+const tooEarly =
+  /^Some of these sources didn’t start after the ones that show the finding.* Reload the page/;
+
+test.for([
+  ["before the ones that show the Finding", ["2026-12-20T09:59:59.999Z"]],
+  ["along with them", [showingStart]],
+  ["before them in another time zone", ["2026-12-20T11:30:00+02:00"]],
+  ["before them, among later ones", ["2026-12-21T10:00:00Z", "2026-12-19T10:00:00Z", null]],
+] as const)("Sources that started %s are refused before anything is sent", async ([, starts]) => {
+  const { workspace, tried } = await openDated(starts);
+  using dir = mkdtempDisposableSync(`${tmpdir()}/friction-codex-`);
+  const codex = installCodex(dir.path);
+
+  const refused = await server.data.startComparison(workspace.name, tried);
+
+  expect(refused).toEqual({ problem: matching(tooEarly) });
+  expect(codex.invocations()).toEqual([]);
+  expect(await server.data.investigations(workspace.name)).toHaveLength(1);
+});
+
+// The Source that started on the 25th was examined, but it doesn't show the Finding.
+test("Sources that started later, or at an unknown time, are compared", async () => {
+  const opened = await openDated(["2026-12-20T10:00:00.001Z", "2026-12-20T09:00:00-05:00", null]);
+  const { showing, tried } = opened;
+  const [later] = tried.after;
+  assert(later);
+
+  const { shown } = await compared(opened, {
+    finding: improvementIn({ showing, later }),
+    others: [],
+  });
+
+  const compares = shown.sources.filter(({ afterChange }) => afterChange).map(({ id }) => id);
+  expect(new Set(compares)).toEqual(new Set(tried.after));
+});
+
+test("once the Sources that show the Finding are gone, an earlier one can be compared", async () => {
+  const opened = await openDated(["2026-12-19T10:00:00.000Z"]);
+  await opened.workspace.remove({ id: opened.showing, recordCount: 4 });
+  const [earlier] = opened.tried.after;
+  assert(earlier);
+  const unclear = {
+    ...improvementIn({ showing: opened.showing, later: earlier }),
+    effect: "unclear",
+    sources: [met(earlier, false)],
+    whatHappened: [{ statement: "One used the free day.", evidence: [`${earlier}.R3`] }],
+    whatWouldSettleIt: "Have an agent plan another cycle.",
+  };
+
+  const { shown } = await compared(opened, { finding: unclear, others: [] });
+
+  expect(shown).toMatchObject({ progress: "finished", baselineRemoved: 1 });
+});
+
+test("when a Source of another Workspace started isn't revealed", async () => {
+  const { workspace, tried } = await openDated([]);
+  const elsewhere = await server.createWorkspace();
+  const early = asking("Plan the cycle", "2026-12-19T10:00:00.000Z");
+  const { source } = await elsewhere.importSession(early);
+
+  const refused = await server.data.startComparison(workspace.name, {
+    ...tried,
+    after: [source.id],
+  });
+
+  expect(refused).toEqual({ problem: matching(/^Some of these sources are gone/) });
 });
 
 test("too many Records are refused, without asking for fewer from before the Change", async () => {

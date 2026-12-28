@@ -17,6 +17,8 @@ export { failedPayload, textBlocks, truncatedPayload } from "./payload.ts";
 export {
   matchRecord,
   parseRecordRef,
+  recordRef,
+  recordRefStart,
   RedactedRecord,
   type RedactionCategory,
   SourceId,

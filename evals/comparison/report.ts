@@ -1,3 +1,4 @@
+import { Record } from "effect";
 import type { evaluate } from "./evaluate.ts";
 
 type Result = ReturnType<typeof evaluate> & { label: string };
@@ -33,18 +34,17 @@ function renderOutcomes({ outcomes }: Result) {
   ].join("\n");
 }
 
-const criteria = ["outcome", "timing", "discovery", "decision", "accuracy", "support"] as const;
-type Criterion = (typeof criteria)[number];
+type Question = keyof Result["questions"];
 
-function renderSummary(results: Result[]) {
+function renderSummary(questions: Question[], results: Result[]) {
   return [
     row(["Question", ...results.map((result) => result.label)]),
     row(["---", ...results.map(() => "---")]),
-    ...criteria.map((key) => row([key, ...results.map((result) => result.review[key].status)])),
+    ...questions.map((key) => row([key, ...results.map((result) => result.review[key].status)])),
   ].join("\n");
 }
 
-function renderJudgment({ label, review }: Result, key: Criterion) {
+function renderJudgment({ label, review }: Result, key: Question) {
   const { status, source, reason, evidence } = review[key];
   const quote = source ? ` · ${source.ref} “${source.quote}”` : "";
 
@@ -59,7 +59,8 @@ function renderJudgment({ label, review }: Result, key: Criterion) {
 
 export function report(saved: Result, candidate?: Result) {
   const results = candidate ? [saved, candidate] : [saved];
-  const details = criteria.flatMap((key) => [
+  const questions = Record.keys(saved.questions);
+  const details = questions.flatMap((key) => [
     `## ${saved.questions[key]}`,
     ...results.map((result) => renderJudgment(result, key)),
   ]);
@@ -69,7 +70,7 @@ export function report(saved: Result, candidate?: Result) {
     saved.change,
     renderOutcomes(saved),
     "Independent reviewer judgments are advisory. Check the reasons and counterexamples before acting.",
-    renderSummary(results),
+    renderSummary(questions, results),
     ...details,
     ...results.map(renderCitations),
   ].join("\n\n");

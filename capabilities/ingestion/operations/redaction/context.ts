@@ -6,6 +6,7 @@ import {
 } from "../../core/redaction/fields.ts";
 import { projectBlocks } from "./blocks.ts";
 import type { Scan } from "./document-fields.ts";
+import type { InspectedField, OriginalField } from "./record-fields.ts";
 import type { DocumentRange } from "../../core/redaction/document-ranges.ts";
 import { documents, nestingLimit } from "./embedded.ts";
 import { assignments } from "../../core/redaction/rules/assignments.ts";
@@ -40,15 +41,32 @@ const proseRules: Rule[] = [
 
 type ProviderScan = (text: string) => Promise<Detection[]>;
 
-export function detectContext(text: string, field: FieldContext, provider: ProviderScan) {
-  return inspect(text, field, 0, provider);
+/** Finds credentials in the fields of one scope. Only this module runs the credential scanner. */
+export async function inspectScope(
+  fields: OriginalField[],
+  provider: ProviderScan,
+): Promise<InspectedField[]> {
+  const [first, ...rest] = fields;
+  if (first && !rest.length) return [inspected(first, await detectAlone(first, provider))];
+
+  // A credential can be split over blocks, so that the scanner recognizes it in none of them.
+  const blocks = fields.map((field) => field.text);
+  const together = projectBlocks(blocks, await inspect(blocks.join("\n"), rootField, 0, provider));
+  const found: InspectedField[] = [];
+  for (const [index, field] of fields.entries()) {
+    const shared = together[index];
+    if (!shared) throw new Error("Missing detections for a text block");
+    found.push(inspected(field, [...(await provider(field.text)), ...shared]));
+  }
+  return found;
 }
 
-export async function detectBlocks(blocks: string[], provider: ProviderScan) {
-  const text = blocks.join("\n");
-  // A credential can be split over blocks, so that the scanner recognizes it in none of them.
-  const provided = await provider(text);
-  return projectBlocks(blocks, [...provided, ...(await inspect(text, rootField, 0, provider))]);
+function inspected(original: OriginalField, detections: Detection[]): InspectedField {
+  return { original, detections: [...original.inCommand, ...detections] };
+}
+
+function detectAlone({ text, context, scalar }: OriginalField, provider: ProviderScan) {
+  return scalar ? fieldDetections(text, context) : inspect(text, context, 0, provider);
 }
 
 async function inspect(
@@ -61,7 +79,7 @@ async function inspect(
   const labelled = fieldDetections(text, field);
   if (depth > nestingLimit)
     return [...labelled, { kind: "uninspectable", start: 0, end: text.length }];
-  const provided = depth ? await provider(text) : [];
+  const provided = await provider(text);
   const scan: Scan = {
     text: (value, member) => inspect(value, member, depth + 1, provider),
     number: fieldDetections,

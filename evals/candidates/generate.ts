@@ -3,10 +3,10 @@ import { join } from "node:path";
 import { analysts, analyze } from "@friction/analysis";
 import { harbor } from "@friction/harbor/analysis";
 import { liveComparison } from "@friction/harbor/live-comparison";
-import { cases, type Experiment } from "../comparison/cases.ts";
+import { cases, experimentChoices, isExperiment, type Experiment } from "../comparison/cases.ts";
 import { directory } from "../comparison/experiments.ts";
 
-const usage = "Usage: node evals/candidates/generate.ts analysis|itemized|project-count [1-5]";
+const usage = `Usage: node evals/candidates/generate.ts analysis|${experimentChoices} [1-5]`;
 
 function comparison(name: Experiment) {
   const { baseline, change, intent } = cases[name];
@@ -18,8 +18,7 @@ function plan(args: string[]) {
   const [name, count = "1", ...extra] = args;
   if (extra.length || !/^[1-5]$/.test(count)) throw new Error(usage);
   if (name === "analysis") return { input: harbor, count: Number(count) };
-  if (name === "itemized" || name === "project-count")
-    return { input: comparison(name), count: Number(count) };
+  if (isExperiment(name)) return { input: comparison(name), count: Number(count) };
   throw new Error(usage);
 }
 
