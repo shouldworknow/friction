@@ -1,5 +1,5 @@
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
-import { Context, Deferred, Effect } from "effect";
+import { Context, Deferred, Effect, Fiber } from "effect";
 import { AnotherUnderWay, InvestigationCancelled } from "../core/errors.ts";
 import type { InvestigationId } from "../core/investigation.ts";
 
@@ -7,7 +7,7 @@ interface Running {
   readonly workspaceId: AuthorizedWorkspaceId;
   /** When the analyst began to check what it found. */
   checkingSince: Date | undefined;
-  /** Ends the work early. */
+  /** Calls off the analyst. */
   readonly ending: Deferred.Deferred<never, InvestigationCancelled>;
   readonly ended: Deferred.Deferred<void>;
 }
@@ -75,17 +75,30 @@ const begin = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, id: Inves
 // A system that shuts down can end the analyst a moment before Friction hears of it.
 const signalsDiffer = "250 millis";
 
-interface Course {
+export interface Course {
+  /** Has the analyst work until it's done, or until someone cancels or Friction stops. */
+  readonly untilCalledOff: <A, E, R>(
+    analyst: Effect.Effect<A, E, R>,
+  ) => Effect.Effect<A, E | InvestigationCancelled, R>;
   /** Whether Friction is stopping. `awaitWord` first gives it the time to hear of a shutdown. */
   readonly isFrictionStopping: (options: { awaitWord: boolean }) => Effect.Effect<boolean>;
   /** Notes that the analyst begins to check what it found. */
   readonly noteChecking: () => void;
 }
 
+/** Stops the analyst when the Investigation is called off, and waits until it has stopped. */
+const untilEnding =
+  ({ ending }: Running): Course["untilCalledOff"] =>
+  (analyst) =>
+    Effect.acquireUseRelease(
+      Effect.forkChild(analyst),
+      (working) => Effect.raceFirst(Fiber.join(working), Deferred.await(ending)),
+      Fiber.interrupt,
+    );
+
 /**
- * Runs the work until it's done, someone cancels it or Friction stops. Refuses while another
- * Investigation of the Workspace is under way. The work learns whether Friction stops, to save how
- * it ended.
+ * Runs the work of an Investigation. Refuses while another one of the Workspace is under way.
+ * Calling it off stops only the analyst. The work goes on, to save how the Investigation ended.
  */
 export const whileUnderWay = Effect.fn(function* <A, E, R>(
   workspaceId: AuthorizedWorkspaceId,
@@ -96,19 +109,17 @@ export const whileUnderWay = Effect.fn(function* <A, E, R>(
   return yield* Effect.acquireUseRelease(
     begin(workspaceId, id),
     (investigation) =>
-      Effect.raceFirst(
-        work({
-          isFrictionStopping: ({ awaitWord }) =>
-            Effect.andThen(
-              awaitWord ? Effect.sleep(signalsDiffer) : Effect.void,
-              Effect.sync(() => host.stopping),
-            ),
-          noteChecking: () => {
-            investigation.checkingSince = new Date();
-          },
-        }),
-        Deferred.await(investigation.ending),
-      ),
+      work({
+        untilCalledOff: untilEnding(investigation),
+        isFrictionStopping: ({ awaitWord }) =>
+          Effect.andThen(
+            awaitWord ? Effect.sleep(signalsDiffer) : Effect.void,
+            Effect.sync(() => host.stopping),
+          ),
+        noteChecking: () => {
+          investigation.checkingSince = new Date();
+        },
+      }),
     ({ ended }) =>
       Effect.suspend(() => {
         host.running.delete(id);

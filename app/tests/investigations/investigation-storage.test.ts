@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { PermissionRefused } from "@friction/access/core";
 import { developer, inWorkspace, withoutPermission } from "@friction/access/testing";
+import { completed, installCodex } from "@friction/analysis/testing";
 import {
   deleteInvestigation,
   hostInvestigations,
@@ -235,6 +236,77 @@ test("whoever waits for an Investigation hears that someone stopped it", async (
   expect(await database.run(list)).toMatchObject([{ id: underWay.id, progress: "cancelled" }]);
 });
 
+/** Keeps an Investigation from being changed until it's released. */
+async function heldBack(workspaceId: string, id: InvestigationId) {
+  const [held, release] = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
+  const holding = saving(
+    workspaceId,
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* sql`select from investigations where id = ${id} for update`;
+      held.resolve();
+      yield* Effect.promise(() => release.promise);
+    }),
+  );
+  await Promise.race([held.promise, holding]);
+  return {
+    release: () => {
+      release.resolve();
+      return holding;
+    },
+  };
+}
+
+const waitingForALock = Effect.flatMap(
+  SqlClient.SqlClient,
+  (sql) => sql`select from pg_stat_activity where wait_event_type = 'Lock'`,
+);
+
+test("an Investigation that is stopped while its Findings are being saved has finished", async () => {
+  const workspace = await database.createWorkspace();
+  await workspace.importSession(session(request, answer));
+  using dir = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+  const mayAnswer = join(dir.path, "may-answer");
+  installCodex(dir.path, {
+    waitsFor: mayAnswer,
+    events: JSON.stringify(completed),
+    result: JSON.stringify({ findings: [] }),
+  });
+  const list = listInvestigations(developer.authorize("investigations.list", workspace.id));
+
+  const waiting = database.run(
+    investigate(
+      {
+        investigate: developer.authorize("investigations.start", workspace.id),
+        read: developer.authorize("sources.read", workspace.id),
+      },
+      {
+        sources: undefined,
+        question: undefined,
+        analyst: "codex",
+        agentHome: undefined,
+        hidden: [],
+      },
+    ),
+  );
+  const { id } = await vi.waitFor(async () => {
+    const [underWay] = await database.run(list);
+    assert(underWay);
+    return underWay;
+  });
+  const row = await heldBack(workspace.id, id);
+  writeFileSync(mayAnswer, "");
+  await vi.waitFor(async () => expect(await database.run(waitingForALock)).toHaveLength(1), 5000);
+  const stopping = developer.authorize("investigations.stop", workspace.id);
+  const stopped = database.run(stopInvestigation(stopping, id));
+  await pause(100);
+  await row.release();
+
+  expect(await waiting).toMatchObject({ investigation: { id, findings: [] }, isSaved: true });
+  await stopped;
+  expect(await database.run(list)).toMatchObject([{ id, progress: "finished" }]);
+});
+
 // Ctrl+C reaches the analyst as well as Friction, which can hear of the analyst's end first.
 test.each([
   ["is killed", "kill -9 $$"],
@@ -271,8 +343,8 @@ test.each([
     await vi.waitFor(() => expect(existsSync(ending)).toBe(true), { interval: 5, timeout: 5000 });
     await pause(100);
     await database.run(stop);
-    await ended;
 
+    expect(Exit.hasInterrupts(await ended)).toBe(true);
     expect(
       await database.run(
         listInvestigations(developer.authorize("investigations.list", workspace.id)),

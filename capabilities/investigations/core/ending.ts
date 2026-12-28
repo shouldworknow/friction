@@ -10,6 +10,7 @@ import type {
   SessionsComparison,
 } from "@friction/analysis/core";
 import * as Result from "effect/Result";
+import type { InvestigationCancelled } from "./errors.ts";
 import type { Outcome } from "./investigation.ts";
 
 /** Why an analyst can't start at all. */
@@ -27,11 +28,11 @@ export type Discovered =
   | { readonly result: SessionsComparison };
 
 /**
- * What came of asking the analyst. It's called off when someone stops the Investigation, when
+ * What came of asking the analyst. Someone can cancel the Investigation. It's called off when
  * nobody waits for it any more and when Friction stops. A fault is a bug in Friction.
  */
 export type Answer = Result.Result<Discovered, Unanswered>;
-type Unanswered = AnalystError | { readonly _tag: "CalledOff" | "Fault" };
+type Unanswered = AnalystError | InvestigationCancelled | { readonly _tag: "CalledOff" | "Fault" };
 
 /** What becomes of an Investigation once its analyst is done. */
 export type Ending =
@@ -54,6 +55,7 @@ const withoutAnswer = {
   AnalystUnavailable: "failed",
   CalledOff: "cancelled",
   Fault: "failed",
+  InvestigationCancelled: "cancelled",
 } as const satisfies Record<Unanswered["_tag"], Outcome>;
 
 /** A Comparison saves the Finding's difference first, and what else differs after it. */
