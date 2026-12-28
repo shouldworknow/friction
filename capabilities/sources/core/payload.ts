@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import { jsonString, type Passage } from "./json-passages.ts";
 
-type Payload = { readonly payloadJson: string; readonly truncated?: true };
+export type Payload = { readonly payloadJson: string; readonly truncated?: true };
 
 /** Keeps the start of a payload that's too long to save whole. */
 export const truncatedPayload = (start: string) =>
@@ -18,6 +18,17 @@ export function truncatedStart({ payloadJson, truncated }: Payload): Passage | u
 /** Keeps both parts of Feedback that holds a result and an error. */
 export const failedPayload = (resultJson: string, errorJson: string) =>
   `{"result":${resultJson},"error":${errorJson}}`;
+
+const isObject = Schema.is(Schema.Record(Schema.String, Schema.Unknown));
+
+/** The result and the error in parsed Feedback. Feedback with only one of them holds it unwrapped. */
+export function feedbackParts(payload: unknown) {
+  if (!isObject(payload)) return {};
+  return {
+    result: "content" in payload ? payload : payload["result"],
+    error: isObject(payload["error"]) ? payload["error"] : payload,
+  };
+}
 
 const isResult = Schema.is(Schema.Struct({ content: Schema.Array(Schema.Unknown) }));
 const isTextBlock = Schema.is(

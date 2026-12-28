@@ -1,6 +1,6 @@
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import type { AnalystName, Difference, SessionFinding } from "@friction/analysis/core";
-import type { SourceId } from "@friction/sources/core";
+import { recordRefStart, type SourceId } from "@friction/sources/core";
 import { Effect } from "effect";
 import { sql, type RawBuilder } from "kysely";
 import type { FindingRef, Investigation, InvestigationId, Outcome } from "../core/investigation.ts";
@@ -175,7 +175,7 @@ export function findingsCiting(workspaceId: AuthorizedWorkspaceId, source: Sourc
       .innerJoin("investigations", "investigations.id", "investigation_id")
       .where("workspace_id", "=", workspaceId)
       // Read as text, so that a Finding in a form this version doesn't know counts too.
-      .where(sql<boolean>`strpos(finding::text, ${`${source}.R`}) > 0`)
+      .where(sql<boolean>`strpos(finding::text, ${recordRefStart(source)}) > 0`)
       .orderBy("started_at", "desc")
       .orderBy("investigation_id")
       .orderBy("position")
