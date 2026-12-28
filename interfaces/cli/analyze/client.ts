@@ -189,10 +189,7 @@ export const analyzeCommand = Effect.fn(function* (
 ) {
   const { name, analyst, chosen, question } = yield* readArguments(analyzeUsage, () => parse(args));
   const selection = yield* workspaceSelection(cwd, name);
-  const home = yield* Effect.try({
-    try: () => customHome(analyst),
-    catch: () => unresolvedHome(analyst),
-  });
+  const home = yield* Effect.mapError(customHome(analyst), unresolvedHome);
   const request = developerClient(analysesContract, () =>
     Match.valueTags(failures(settings, analyst, chosen.sources?.length ?? 0)),
   );

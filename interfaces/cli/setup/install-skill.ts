@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { isDeepStrictEqual } from "node:util";
 import { Effect } from "effect";
 import { agentHome } from "@friction/agent-home";
+import { unresolvedHome } from "../agent-home.ts";
 import type { CodingAgent } from "./agents.ts";
 
 const name = "friction-investigate";
@@ -130,13 +131,18 @@ function install(agent: CodingAgent, bundle: string, root: string) {
   return result;
 }
 
-export function installSkill(agent: CodingAgent, bundle: string, home = agentHome(agent.type)) {
-  const root = join(home, "skills");
-  return Effect.try({
+export const installSkill = Effect.fn(function* (
+  agent: CodingAgent,
+  bundle: string,
+  home?: string,
+) {
+  const chosen = home ?? (yield* Effect.mapError(agentHome(agent.type), unresolvedHome));
+  const root = join(chosen, "skills");
+  return yield* Effect.try({
     try: () => `${install(agent, bundle, root)}. ${agent.useSkill}`,
     catch: (error) =>
       error instanceof InstallError
         ? error.message
         : `Could not install the Investigation skill at ${join(root, name)}. Check the directory and permissions.`,
   });
-}
+});

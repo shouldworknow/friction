@@ -1,9 +1,7 @@
 import type { DeveloperPermissions } from "@friction/access";
 import { agentHome } from "@friction/agent-home";
 import type { openSessionImports } from "@friction/ingestion";
-import type { SourceType } from "@friction/sources/core";
 import { Effect } from "effect";
-import { resolved } from "./agent-home.ts";
 import { named, type Runners } from "./operations.ts";
 import { reviewEnded, SessionDiffers } from "./problems.ts";
 import { opened } from "./sources.ts";
@@ -12,8 +10,6 @@ export type Imports = Effect.Success<ReturnType<typeof openSessionImports>>;
 
 const authorizeImport = (developer: DeveloperPermissions) => (id: string) =>
   developer.authorize("ingestion.importSession", id);
-
-const homeOf = (agent: SourceType) => resolved(agent, agentHome);
 
 export const importData = (runners: Runners, imports: Imports) => ({
   ...sessionData(runners, imports),
@@ -25,7 +21,10 @@ function sessionData({ answer }: Runners, { everywhere }: Imports) {
     sessions: (workspace: string, search: string) =>
       answer("sessions", (developer) =>
         Effect.gen(function* () {
-          const homes = yield* Effect.all({ claude: homeOf("claude"), codex: homeOf("codex") });
+          const homes = yield* Effect.all({
+            claude: agentHome("claude"),
+            codex: agentHome("codex"),
+          });
           const resolution = developer.installation("workspaces.resolve");
           const authorize = authorizeImport(developer);
           return yield* everywhere.list(resolution, authorize, named(workspace), homes, search);

@@ -83,10 +83,7 @@ export const setupCommand = Effect.fn(function* (settings: CliSettings, args: re
     return yield* Effect.fail(
       `Set ${settings.variables.port} to the actual port printed by the server, then repeat setup.`,
     );
-  const home = yield* Effect.try({
-    try: () => customHome(agent.type),
-    catch: () => unresolvedHome(agent.type),
-  });
+  const home = yield* Effect.mapError(customHome(agent.type), unresolvedHome);
   const skill = install
     ? trustedLines(yield* installSkill(agent, settings.skillBundle, home))
     : offerSkill(agent, settings, client, home);

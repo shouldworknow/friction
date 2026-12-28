@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdirSync, mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { HomeVariables } from "@friction/agent-home";
 import { execute } from "@friction/cli";
 import { requestSources } from "@friction/cli/testing";
 import { Effect } from "effect";
@@ -34,6 +35,11 @@ export async function openCli() {
       workspace,
       transcriptPath,
       cli,
+      /** Runs a command in a terminal that chose these agent homes. The server has the process's. */
+      cliWithHomes: (homes: typeof HomeVariables.Service, ...args: string[]) =>
+        Effect.runPromise(
+          Effect.provideService(execute(settings, directory, args), HomeVariables, homes),
+        ),
       importSession: (transcript: string) => save(server, transcriptPath, transcript, workspace),
       answering: (answer: (prompt: string) => string | Promise<string>, ...args: string[]) =>
         Effect.runPromise(

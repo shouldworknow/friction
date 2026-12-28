@@ -23,6 +23,7 @@
     "effect": "catalog:"
   },
   "devDependencies": {
+    "@friction/agent-home": "workspace:*",
     "@friction/analysis": "workspace:*",
     "@friction/ingestion": "workspace:*",
     "@friction/investigations": "workspace:*",

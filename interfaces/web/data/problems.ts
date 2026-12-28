@@ -1,3 +1,4 @@
+import { HomeUnresolved } from "@friction/agent-home";
 import { PreviewUnavailable, SessionRefused, SessionUnlisted } from "@friction/ingestion/core";
 import {
   analystProducts,
@@ -29,11 +30,6 @@ import {
   WorkspaceUnknown,
 } from "@friction/workspaces/core";
 import { Match, Schema } from "effect";
-
-/** An agent's environment variable names a folder that can't be found. */
-export class HomeUnresolved extends Schema.TaggedError<HomeUnresolved>()("HomeUnresolved", {
-  variable: Schema.String,
-}) {}
 
 /** One analysis can't take in all that the chosen Sources hold. */
 export class TooManyRecords extends Schema.TaggedError<TooManyRecords>()("TooManyRecords", {
