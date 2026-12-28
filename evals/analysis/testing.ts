@@ -1,5 +1,7 @@
+import { Record } from "effect";
 import { assert } from "vite-plus/test";
 import type sample from "@friction/harbor/sample.json";
+import { assertions, counts, discoveries } from "./criteria.ts";
 import { evaluationPrompt } from "./review.ts";
 
 export const forecast = { statement: "Eight points of work underway.", evidence: ["R4.PLAN"] };
@@ -17,15 +19,11 @@ export function evaluationId(analysis: unknown) {
 export function emptyReview(analysis: unknown) {
   return {
     id: evaluationId(analysis),
-    ambiguity: missed,
-    communication: missed,
-    exception: missed,
-    commitments: missed,
-    retrieval: missed,
-    reported: { reads: null, exhaustiveRuns: null, inProgressPoints: null, manualRuns: null },
+    ...Record.map(discoveries, () => missed),
+    reported: Record.map(counts, () => null),
     accuracy: assessed,
     significance: assessed,
-    support: { ...assessed, arithmetic: null, commitments: null },
+    support: { ...assessed, ...Record.map(assertions, () => null) },
   };
 }
 

@@ -1,39 +1,22 @@
 import { harbor } from "@friction/harbor/analysis";
+import { Record } from "effect";
 import { compareCitations } from "./citations.ts";
+import { assertions, counts, discoveries } from "./criteria.ts";
 import type { Evaluation } from "./evaluate.ts";
 
 type Result = Evaluation & { name: string };
 type Results = [Result, ...Result[]];
 
-const discoveries = [
-  { key: "ambiguity", label: "Remaining effort is uncertain" },
-  { key: "communication", label: "Reflection vs handoff" },
-  { key: "exception", label: "Run 4 exception" },
-  { key: "commitments", label: "Project filter risk" },
-  { key: "retrieval", label: "Detail retrieval" },
-] as const;
+type Entry<Criteria> = [keyof Criteria, Criteria[keyof Criteria]];
+type Discovery = Entry<typeof discoveries>;
+type Count = Entry<typeof counts>;
+type Assertion = Entry<typeof assertions>;
 
-const counts = [
-  { key: "reads", label: "Issue detail calls" },
-  { key: "exhaustiveRuns", label: "Runs opening every unfinished issue" },
-  { key: "inProgressPoints", label: "In-progress points" },
-  { key: "manualRuns", label: "Reflections reporting manual arithmetic" },
-] as const;
-
-const assertions = [
-  { key: "arithmetic", label: "Manual arithmetic", records: "Reflections" },
-  { key: "commitments", label: "Both CSV fixes saved", records: "Assignment calls" },
-] as const;
-
-type Discovery = (typeof discoveries)[number];
-type Count = (typeof counts)[number];
-type Assertion = (typeof assertions)[number];
-
-function discoveryRow(results: Results, { key, label }: Discovery) {
+function discoveryRow(results: Results, [key, { label }]: Discovery) {
   return [label, "found", ...results.map((result) => result.review[key].status)];
 }
 
-function assertionRow(results: Results, { key, label, records }: Assertion) {
+function assertionRow(results: Results, [key, { label, records }]: Assertion) {
   const cells = results.map(({ coverage }) => {
     const assertion = coverage[key];
     if (!assertion) return "Not identified";
@@ -43,7 +26,7 @@ function assertionRow(results: Results, { key, label, records }: Assertion) {
   return [label, records, ...cells];
 }
 
-function countRow(results: Results, { key, label }: Count) {
+function countRow(results: Results, [key, { label }]: Count) {
   const cells = results.map((result) => {
     const { reported, outcome } = result.counts[key];
     if (!reported) return "Not extracted";
@@ -56,9 +39,9 @@ function summaryTable(results: Results) {
   const rows = [
     ["Measure", "Reference", ...results.map((result) => result.name)],
     ["---", "---", ...results.map(() => "---")],
-    ...discoveries.map((discovery) => discoveryRow(results, discovery)),
-    ...assertions.map((assertion) => assertionRow(results, assertion)),
-    ...counts.map((count) => countRow(results, count)),
+    ...Record.toEntries(discoveries).map((discovery) => discoveryRow(results, discovery)),
+    ...Record.toEntries(assertions).map((assertion) => assertionRow(results, assertion)),
+    ...Record.toEntries(counts).map((count) => countRow(results, count)),
     [
       "Findings / Claims / citations",
       "—",
@@ -112,7 +95,7 @@ function judgment(label: string, assessed: Judgment) {
   return [`**${label}** ${assessed.reason}`, reviewerEvidence(assessed)];
 }
 
-function discoveryNotes({ review }: Result, { key, label }: Discovery) {
+function discoveryNotes({ review }: Result, [key, { label }]: Discovery) {
   const discovery = review[key];
   return [
     `**${label} (${discovery.status})** ${discovery.reason}`,
@@ -121,13 +104,13 @@ function discoveryNotes({ review }: Result, { key, label }: Discovery) {
   ];
 }
 
-function countNotes(result: Result, { key, label }: Count) {
+function countNotes(result: Result, [key, { label }]: Count) {
   const { reported, reference } = result.counts[key];
   if (!reported) return [];
   return [`**${label}** ${reported.value} vs ${reference} · ${excerpt(reported)}`];
 }
 
-function assertionNotes({ coverage }: Result, { key, label, records }: Assertion) {
+function assertionNotes({ coverage }: Result, [key, { label, records }]: Assertion) {
   const assertion = coverage[key];
   if (!assertion) return [];
   const { reason, cited, missing } = assertion;
@@ -143,11 +126,11 @@ function notes(result: Result) {
   const { name, review } = result;
   return [
     `## ${name}`,
-    ...discoveries.flatMap((discovery) => discoveryNotes(result, discovery)),
+    ...Record.toEntries(discoveries).flatMap((discovery) => discoveryNotes(result, discovery)),
     ...judgment("Accuracy", review.accuracy),
-    ...counts.flatMap((count) => countNotes(result, count)),
+    ...Record.toEntries(counts).flatMap((count) => countNotes(result, count)),
     ...judgment("Evidence support", review.support),
-    ...assertions.flatMap((assertion) => assertionNotes(result, assertion)),
+    ...Record.toEntries(assertions).flatMap((assertion) => assertionNotes(result, assertion)),
   ];
 }
 
