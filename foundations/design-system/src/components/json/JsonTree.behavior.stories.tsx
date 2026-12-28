@@ -104,6 +104,18 @@ export const PreviewShortensALongString: Story = {
   },
 };
 
+const manyLines = String.raw`{"files": {"first": {"path": "C:\\new\\file.txt", "log": "One\nTwo"}}}`;
+
+export const PreviewShortensAStringToItsFirstLine: Story = {
+  args: { node: present(parseJson(manyLines)) },
+  play: async ({ canvas }) => {
+    // The path has a backslash before an n, and no line break.
+    await expect(wordsShown(row(canvas, "first:"))).toBe(
+      String.raw`first:{path: "C:\\new\\file.txt", log: "One…}`,
+    );
+  },
+};
+
 export const JsonInAStringShowsAsATree: Story = {
   args: Strings.args,
   play: async ({ canvas, userEvent }) => {

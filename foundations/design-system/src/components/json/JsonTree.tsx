@@ -251,7 +251,10 @@ function briefly(node: JsonNode): string {
 }
 
 function brief(source: string): string {
-  const firstLine = source.split("\\n", 1)[0] ?? "";
+  // Takes escapes whole, since the n in "C:\\new" follows a backslash and isn't a line break.
+  // Only the start can show, and a pattern could overflow the stack on a long string.
+  const start = source.slice(0, previewLimit.characters + 1);
+  const firstLine = /^(?:[^\\]|\\[^n])*/u.exec(start)?.[0] ?? "";
   return firstLine.length > previewLimit.characters || firstLine !== source
     ? `${firstLine.slice(0, previewLimit.characters - 1)}…`
     : source;
