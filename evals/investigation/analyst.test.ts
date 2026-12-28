@@ -10,6 +10,7 @@ import { once } from "node:events";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { AnalystTimedOut } from "@friction/analysis/core";
 import { Schema } from "effect";
 import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import { analyzeSources, planAnalysis } from "./analyst.ts";
@@ -212,13 +213,23 @@ test("a trial waits for the one before it to end", async () => {
   expect(replies).toEqual([]);
 });
 
-// A session that is stopped at the command's own limit ends the same way as one that is killed.
+// The server gives a session six minutes, so it stands in for one that reached them.
 test("an analyst stopped at the command's own session limit is a timeout too", async () => {
-  installAnalyst("codex", "kill -9 $$");
+  const failure = Schema.encodeSync(AnalystTimedOut)(new AnalystTimedOut({ analyst: "codex" }));
+  await using server = await answeringInTurn([{ status: 502, body: { failure } }]);
+  const analyses = { ...workspace.analyses, url: server.url };
 
-  const trial = await analyzeSources(codex, question, workspace, within(30_000));
+  const trial = await analyzeSources(codex, question, { ...workspace, analyses }, within(30_000));
 
   expect(trial).toMatchObject({ condition: "analyze", timedOut: true });
+});
+
+test("an analyst that something else killed is a failure, not a timeout", async () => {
+  installAnalyst("codex", "kill -9 $$");
+
+  await expect(analyzeSources(codex, question, workspace, within(30_000))).rejects.toThrow(
+    "The Analysis failed (AnalystStopped).",
+  );
 });
 
 test("an analyst that fails within the limit is not a timeout", async () => {
