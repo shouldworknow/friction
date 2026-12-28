@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 
 install_vite_plus() {
   # Pin the official installer independently of the workspace's vite-plus package.
+  # renovate: datasource=npm depName=vite-plus
   export VP_VERSION=1.11.1
   export VP_SETUP_NODE_VERSION="$(cat .node-version)"
   export VP_NODE_MANAGER=yes VP_PM_MANAGER=yes

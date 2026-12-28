@@ -40,7 +40,7 @@ export function verifyVitePlusPins(root: string) {
   const vitePlus = catalogPin(root, "vite-plus");
   if (installer !== vitePlus) {
     throw new Error(
-      `[toolchain/vite-plus-pin] setup pins Vite+ ${installer}, but pnpm-workspace.yaml pins vite-plus ${vitePlus}. Update both pins and the installer checksum in setup. Run \`vp exec node tools/setup/verify-setup.ts\`.`,
+      `[toolchain/vite-plus-pin] setup pins Vite+ ${installer}, but pnpm-workspace.yaml pins vite-plus ${vitePlus}. Update both pins, and the checksum in setup if the installer changed. Run \`vp exec node tools/setup/verify-setup.ts\`.`,
     );
   }
 
