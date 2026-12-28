@@ -62,7 +62,7 @@ function* copiesWithin(
     for (const { start, end } of occurrences(text, value)) {
       if (splitsDocument(start, end)) continue;
       if (matches === "whole-word" && !isWholeWord(text, start, end)) continue;
-      yield { kind, start, end };
+      yield { kind, ...wholeCharacters(text, start, end) };
     }
   }
 }
@@ -70,6 +70,18 @@ function* copiesWithin(
 function* occurrences(text: string, value: string) {
   for (let start = text.indexOf(value); start !== -1; start = text.indexOf(value, start + 1))
     yield { start, end: start + value.length };
+}
+
+/** Widens a range that starts or ends within a character, as a value that was cut off can. */
+function wholeCharacters(text: string, start: number, end: number) {
+  return {
+    start: splitsCharacter(text, start) ? start - 1 : start,
+    end: splitsCharacter(text, end) ? end + 1 : end,
+  };
+}
+
+function splitsCharacter(text: string, offset: number) {
+  return offset > 0 && (text.codePointAt(offset - 1) ?? 0) > 0xffff;
 }
 
 function isWholeWord(text: string, start: number, end: number) {

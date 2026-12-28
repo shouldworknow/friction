@@ -68,6 +68,39 @@ describe("a copy of a credential", () => {
   });
 });
 
+// Text that was cut off can end in half of a character, or start with one.
+describe("a copy of a credential that holds half of a character", () => {
+  const [firstHalf, secondHalf] = ["🧭".slice(0, 1), "🧭".slice(1)];
+
+  test("is masked with the whole character", async () => {
+    const previews = await maskSession(
+      data({ password: `demo_tide${firstHalf}`, token: `${secondHalf}demo_sail` }),
+      text("Saw demo_tide🧭 and 🧭demo_sail."),
+      text(encoded("demo_tide🧭 today")),
+      text(String.raw`{"note":"demo_tide\ud83e\udded today"}`),
+    );
+
+    expect(previews.slice(1)).toEqual([
+      "Saw [REDACTED] and [REDACTED].",
+      encoded("[REDACTED] today"),
+      '{"note":"[REDACTED] today"}',
+    ]);
+  });
+
+  test("is masked before more text even if it's short, because it ends within the character", async () => {
+    const previews = await maskSession(
+      data({ password: `ab${firstHalf}`, token: `${secondHalf}cd` }),
+      text("Saw ab🧭x and x🧭cd, not xab🧭 or 🧭cdx."),
+      text(String.raw`{"note":"ab\ud83e\uddedx"}`),
+    );
+
+    expect(previews.slice(1)).toEqual([
+      "Saw [REDACTED]x and x[REDACTED], not xab🧭 or 🧭cdx.",
+      '{"note":"[REDACTED]x"}',
+    ]);
+  });
+});
+
 describe("a copy of a number", () => {
   test("has to be the whole number", async () => {
     const previews = await maskSession(
