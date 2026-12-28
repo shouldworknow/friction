@@ -9,11 +9,13 @@ import { agents, sourceName } from "../sources/words.ts";
 import { sessionsQuery } from "./data.ts";
 
 interface Found {
-  sessions?: SessionSummary[];
+  sessions: SessionSummary[];
   problem?: string;
-  unfinished?: boolean;
-  older?: boolean;
+  unfinished: boolean;
+  older: boolean;
 }
+
+const nothing: Found = { sessions: [], unfinished: false, older: false };
 
 const unreachable = {
   problem: "Friction may have stopped or restarted. Open it from your terminal.",
@@ -28,8 +30,8 @@ function useSessions(workspace: string, search: string) {
   const { data, isError, isFetching } = useQuery(
     sessionsQuery(workspace, useDeferredValue(search.trim())),
   );
-  const found: Found = { ...data, ...(isError && unreachable) };
-  const { sessions = [], problem, unfinished = false, older = false } = found;
+  const found: Found = { ...nothing, ...data, ...(isError && unreachable) };
+  const { sessions, problem, unfinished, older } = found;
   const hasNone = sessions.length === 0 && !isFetching && !unfinished;
   return { sessions, problem, older, hasNone, ...waiting(data === undefined, hasNone) };
 }

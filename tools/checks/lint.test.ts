@@ -218,6 +218,23 @@ export const unrelated = cva;
 export const attribute = <div className={card} />;
 `,
   },
+  "branches in a page": {
+    rule: "eslint(complexity)",
+    file: "interfaces/web/src/label.tsx",
+    rejected: `export function label(count: number) {
+  if (count < 0) return "unknown";
+  if (count === 0) return "none";
+  if (count === 1) return "one";
+  return count > 9 ? "many" : "some";
+}
+`,
+    accepted: `export function label(count: number) {
+  if (count < 0) return "unknown";
+  if (count === 0) return "none";
+  return count > 9 ? "many" : "some";
+}
+`,
+  },
   "suppression without a reason": {
     rule: "friction(suppression-reason)",
     rejected: `// oxlint-disable-next-line eqeqeq\nexport const equal = (a: unknown, b: unknown) => a == b;\n`,
