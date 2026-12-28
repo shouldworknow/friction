@@ -11,7 +11,8 @@ test.each([
   `curl --user "«svc:my secret; pw»" ${url}`,
   `curl --user='«svc:my-secret-pw»' ${url}`,
   `curl -u «svc:"my secret pw"» ${url}`,
-  `curl -u ":«my-secret-pw»" ${url}`.replace(":«", "«:"),
+  `curl -u "«:my-secret-pw»" ${url}`,
+  `curl -u «svc:Password» ${url}`,
 ])("the login of a curl command is masked however it's written: %s", async (marked) => {
   const { input, masked } = example(marked);
 
@@ -38,6 +39,8 @@ test.each([
   `curl ${url}?t=\`date\` -u «svc:my-secret-pw»`,
   `curl -d @<(jq -n '{a:1}') -u «svc:my-secret-pw»`,
   `curl -d "$(cat <<'EOF'\n{"a": "b"}\nEOF\n)" -u «svc:my-secret-pw»`,
+  `curl -H "Accept: text/html" {{baseUrl}}/items -u «svc:my-secret-pw» -H "X-Trace: 1"`,
+  `curl -H "Accept: text/html" [::1]:80 -u «svc:my-secret-pw» -d "x"`,
   `curl -A curl/8 ${url} -u «svc:my-secret-pw»`,
 ])("whatever comes before the login doesn't hide it: %s", async (marked) => {
   const { input, masked } = example(marked);
@@ -79,9 +82,10 @@ test.each([
   expect(await mask(command)).toBe(command);
 });
 
-test("a user and group aren't a login", async () => {
-  const command = `curl -O ${url} && docker run -u 1000:1000 app`;
-
+test.each([
+  `curl -O ${url} && docker run -u 1000:1000 app`,
+  `curl -O ${url} && date -u +%Y-%m-%dT%H:%M:%SZ`,
+])("another command's option isn't a login: %s", async (command) => {
   expect(await mask(command)).toBe(command);
 });
 
@@ -104,6 +108,9 @@ test.each([
 
 test.each([
   `curl -H "X-Acme-Key: $ACME_KEY" ${url}`,
+  `curl -H "X-Acme-Key: undefined" ${url}`,
+  `curl -H "X-Acme-Key: YOUR_KEY" ${url}`,
+  `curl -H "X-Acme-Key: xxxxxxxxxxxx" ${url}`,
   `curl -H "Accept: application/json" ${url}`,
   `Send -H "X-Acme-Key: my-secret-value"`,
 ])(

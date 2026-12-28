@@ -26,13 +26,17 @@ const maxLines = 10;
 export function* curlCredentials(text: string, documents: DocumentRange[]): Generator<Detection> {
   const documentAt = containingDocument(documents);
   let lines = maxLines;
+  let command: DocumentRange | undefined;
   for (const { groups, indices } of text.matchAll(parts)) {
     const found = Object.entries(requiredCapture(groups)).find(([, value]) => value);
     const [name, value] = requiredCapture(found);
     const [start] = requiredCapture(indices?.groups?.[name]);
-    if (name === "curl") lines = 0;
+    const document = documentAt(start);
+    // A document that holds the whole command is inspected on its own.
+    const isInspected = document !== undefined && document === command;
+    if (name === "curl") [lines, command] = [0, document];
     else if (name === "line") lines++;
-    else if (lines < maxLines && !documentAt(start) && !isPlaceholder(name, value))
+    else if (lines < maxLines && !isInspected && !isPlaceholder(name, value))
       yield* detections(text, start, value);
   }
 }
@@ -44,14 +48,23 @@ function detections(text: string, start: number, value: string) {
 }
 
 function isPlaceholder(name: string, value: string) {
-  if (name === "key") return false;
+  // Words such as "undefined" or "YOUR_KEY" repeat too much to be a key. The scanner has this limit.
+  if (name === "key") return entropy(value) <= 2.75;
   const password = value
     .slice(value.indexOf(":") + 1)
     .replace(/^["']|(?<!["'.,\\])["'.,\\]+$/g, "");
   return (
-    /^\d+:\d+$/.test(value) ||
-    /^(?:|\$(?:|\w+|[{(].*)|<.*>|\[.*\]|\{\{.*\}\}|\*+|x+|pass(?:word)?|pwd|test|token|change(?:it|me)|\/\/.*)$/is.test(
+    // The user and group of another command, or the format of a date.
+    /^(?:\d+:\d+$|\+%)/.test(value) ||
+    /^(?:|\$(?:|\w+|[{(].*)|<.*>|\[.*\]|\{\{.*\}\}|\*+|x+|pass(?:word)?|pwd|test|token|change(?:it|me)|\/\/.*)$/s.test(
       password,
     )
   );
+}
+
+function entropy(value: string) {
+  const counts = new Map<string, number>();
+  for (const character of value) counts.set(character, (counts.get(character) ?? 0) + 1);
+  const shares = [...counts.values()].map((count) => count / value.length);
+  return -shares.reduce((sum, share) => sum + share * Math.log2(share), 0);
 }
