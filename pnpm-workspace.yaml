@@ -20,7 +20,7 @@ catalog:
   "@embedded-postgres/darwin-x64": 18.7.0-beta.19
   "@embedded-postgres/linux-arm64": 18.7.0-beta.19
   "@embedded-postgres/linux-x64": 18.7.0-beta.19
-  "@fontsource/ibm-plex-mono": 5.3.2
+  "@fontsource/ibm-plex-mono": 6.0.0
   "@fontsource/ibm-plex-sans": 5.3.1
   "@modelcontextprotocol/sdk": 1.32.3
   "@oxlint/plugins": 1.99.0
