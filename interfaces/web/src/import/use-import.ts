@@ -79,10 +79,13 @@ export function useImport(workspace: string, session: string, review: Review) {
   const save = async () => {
     setSaving(true);
     const saved = await attempt();
-    setSaving(false);
     setProblem(problemIn(saved));
-    if (saved === undefined || "problem" in saved) return;
+    if (saved === undefined || "problem" in saved) {
+      setSaving(false);
+      return;
+    }
 
+    // It stays pending until the Source shows, since another press would import it again.
     await Promise.all(
       ["sources", "source", "sessions"].map((key) =>
         queryClient.invalidateQueries({ queryKey: [key, workspace] }),
