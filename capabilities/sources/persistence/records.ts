@@ -113,19 +113,27 @@ export const load = Effect.fn(function* (
 
 type Range = { readonly from: number; readonly to: number; readonly limit?: number };
 
-/** Reads what a Source holds, in order. */
+function within(records: ReturnType<typeof workspaceRecords>, { from, to, limit }: Range) {
+  const inRange = records.where("position", ">=", String(from)).where("position", "<=", String(to));
+  return limit === undefined ? inRange : inRange.limit(limit);
+}
+
+/** Reads what a Source holds in a range or at some positions, in order. */
 export const savedRecords = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   id: SourceId,
-  range: Range,
+  wanted: Range | readonly number[],
 ) {
-  const saved = workspaceRecords(workspaceId)
-    .select(["position", "record", "importer_version", "redaction_version"])
-    .where("source_id", "=", id)
-    .where("position", ">=", String(range.from))
-    .where("position", "<=", String(range.to))
-    .orderBy("position");
-  const rows = yield* query(range.limit === undefined ? saved : saved.limit(range.limit));
+  const records = workspaceRecords(workspaceId).where("source_id", "=", id);
+  const chosen =
+    "from" in wanted
+      ? within(records, wanted)
+      : records.where("position", "in", wanted.map(String));
+  const rows = yield* query(
+    chosen
+      .select(["position", "record", "importer_version", "redaction_version"])
+      .orderBy("position"),
+  );
 
   return yield* Effect.forEach(rows, (row) =>
     Effect.map(decode(RedactedRecord, row.record), (record) => ({

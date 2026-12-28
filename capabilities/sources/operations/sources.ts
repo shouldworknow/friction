@@ -15,6 +15,8 @@ import { SourcesTooLarge, SourcesUnavailable, StaleRemoval } from "../core/error
 import type { SourceId } from "../core/source.ts";
 import {
   discover,
+  existing,
+  type Ends,
   loadCatalog,
   loadOverviews,
   recordedServers,
@@ -72,13 +74,30 @@ function summary(overview: Overview) {
   return { id, title, agent: type, records: recordCount, servers, calls, failedCalls, startedAt };
 }
 
-/** Every Source as a person recognizes it, the session that started last first. */
+/**
+ * Sources as a person recognizes them, the session that started last first. Every Source of the
+ * Workspace, unless some are named.
+ */
 export const sourceSummaries = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.list">,
+  ids?: readonly SourceId[],
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.list");
-  const overviews = yield* readingWorkspace(workspaceId, loadOverviews(workspaceId));
+  if (ids?.length === 0) return [];
+  const overviews = yield* readingWorkspace(workspaceId, loadOverviews(workspaceId, ids));
   return overviews.map(summary);
+});
+
+/** Which of these Sources the Workspace doesn't have, or has no more, in the order given. */
+export const missingSources = Effect.fn(function* (
+  permission: DeveloperAuthorization<"sources.list">,
+  ids: readonly SourceId[],
+) {
+  const workspaceId = yield* requireDeveloper(permission, "sources.list");
+  if (ids.length === 0) return [];
+  const found = yield* readingWorkspace(workspaceId, existing(workspaceId, ids));
+  const present = new Set(found.map(({ id }) => id));
+  return ids.filter((id) => !present.has(id));
 });
 
 /** A Source and what happened in its session, or nothing when the Workspace doesn't have it. */
@@ -90,7 +109,7 @@ export const sourceTimeline = Effect.fn(function* (
   return yield* readingWorkspace(
     workspaceId,
     Effect.gen(function* () {
-      const [overview] = yield* loadOverviews(workspaceId, id);
+      const [overview] = yield* loadOverviews(workspaceId, [id]);
       if (!overview) return undefined;
       return {
         ...summary(overview),
@@ -107,16 +126,9 @@ export const readRecordsAt = Effect.fn(function* (
   positions: readonly number[],
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.read");
-  const saved = yield* readingWorkspace(
-    workspaceId,
-    Effect.forEach(new Set(positions), (position) =>
-      savedRecords(workspaceId, id, { from: position, to: position }),
-    ),
-  );
-  return saved
-    .flat()
-    .toSorted((first, second) => first.position - second.position)
-    .map(({ position, record }) => readableContent(position, record));
+  if (positions.length === 0) return [];
+  const saved = yield* readingWorkspace(workspaceId, savedRecords(workspaceId, id, positions));
+  return saved.map(({ position, record }) => readableContent(position, record));
 });
 
 // Positions are immutable. Bound a read by the last position seen when the
@@ -133,13 +145,14 @@ export const readSourcePage = Effect.fn(function* (
 });
 
 /**
- * Everything the named Sources hold, or every Source of the Workspace when none is named.
- * Refuses more than `maxCharacters` of Records, so a caller never loads what it can't use.
+ * What the named Sources hold, or every Source of the Workspace when none is named. A Source is
+ * read up to its position in `ends`, or in full without one. Refuses more than `maxCharacters` of
+ * Records, so a caller never loads what it can't use.
  */
-export const readWholeSources = Effect.fn(function* (
+export const readSources = Effect.fn(function* (
   permission: DeveloperAuthorization<"sources.read">,
   ids: readonly SourceId[] | undefined,
-  maxCharacters: number,
+  { maxCharacters, ends = new Map() }: { maxCharacters: number; ends?: Ends | undefined },
 ) {
   const workspaceId = yield* requireDeveloper(permission, "sources.read");
   const wanted = ids && [...new Set(ids)];
@@ -147,7 +160,7 @@ export const readWholeSources = Effect.fn(function* (
   return yield* readingWorkspace(
     workspaceId,
     Effect.gen(function* () {
-      const chosen = (yield* volumes(workspaceId, wanted)).map(measured);
+      const chosen = (yield* volumes(workspaceId, wanted, ends)).map(measured);
       if (wanted && chosen.length !== wanted.length)
         return yield* Effect.fail(new SourcesUnavailable());
       const total = chosen.reduce((sum, source) => sum + source.characters, 0);
@@ -158,9 +171,11 @@ export const readWholeSources = Effect.fn(function* (
           }),
         );
 
-      const everything = { from: 1, to: Number.MAX_SAFE_INTEGER };
       return yield* Effect.forEach(chosen, ({ id }) =>
-        Effect.map(savedRecords(workspaceId, id, everything), (records) => ({ id, records })),
+        Effect.map(
+          savedRecords(workspaceId, id, { from: 1, to: ends.get(id) ?? Number.MAX_SAFE_INTEGER }),
+          (records) => ({ id, records }),
+        ),
       );
     }),
   );

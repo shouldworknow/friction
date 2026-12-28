@@ -1,5 +1,5 @@
 import type { DeveloperAuthorization } from "@friction/access";
-import { readWholeSources } from "@friction/sources";
+import { readSources } from "@friction/sources";
 import type { SourceId, SourcesTooLarge } from "@friction/sources/core";
 import { Effect } from "effect";
 import type { AnalysisPhase, AnalystName } from "../core/analysts.ts";
@@ -39,11 +39,19 @@ function tooMuch({ sources }: SourcesTooLarge) {
   });
 }
 
-/** What the named Sources hold, or every Source of the Workspace, for `analyzeSessions`. */
-export const sessionsToAnalyze = Effect.fn(function* (permission: Permission, sources: Chosen) {
-  const sessions = yield* readWholeSources(permission, sources, mostCharacters).pipe(
-    Effect.catchTag("SourcesTooLarge", (refusal) => Effect.fail(tooMuch(refusal))),
-  );
+/**
+ * What the named Sources hold, or every Source of the Workspace, for `analyzeSessions`. A Source
+ * counts up to its position in `ends`, or in full without one.
+ */
+export const sessionsToAnalyze = Effect.fn(function* (
+  permission: Permission,
+  sources: Chosen,
+  ends?: ReadonlyMap<SourceId, number>,
+) {
+  const sessions = yield* readSources(permission, sources, {
+    maxCharacters: mostCharacters,
+    ends,
+  }).pipe(Effect.catchTag("SourcesTooLarge", (refusal) => Effect.fail(tooMuch(refusal))));
   if (sessions.length === 0) return yield* Effect.fail(new NothingToAnalyze());
   return sessions;
 });

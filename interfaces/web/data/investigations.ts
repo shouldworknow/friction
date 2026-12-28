@@ -3,9 +3,8 @@ import { customHome } from "@friction/agent-home";
 import type { TooMuchToAnalyze } from "@friction/analysis/core";
 import {
   deleteInvestigation,
-  listComparisons,
   listInvestigations,
-  readInvestigation,
+  readInvestigationAndChecks,
   startComparison,
   startInvestigation,
   stopInvestigation,
@@ -54,10 +53,13 @@ function savedData({ read, answer }: Runners) {
           const found = yield* findWorkspace(developer, workspace);
           if (!found || !isInvestigationId(id)) return undefined;
           const permission = developer.authorize("investigations.read", found.id);
-          const investigation = yield* readInvestigation(permission, id);
-          if (!investigation) return undefined;
-          const present = yield* sourceSummaries(developer.authorize("sources.list", found.id));
-          return numbered(investigation, present, yield* listComparisons(permission, id));
+          const saved = yield* readInvestigationAndChecks(permission, id);
+          if (!saved) return undefined;
+          const present = yield* sourceSummaries(
+            developer.authorize("sources.list", found.id),
+            saved.investigation.sources.map((source) => source.id),
+          );
+          return numbered(saved.investigation, present, saved.checks);
         }),
       ),
     deleteInvestigation: (workspace: string, id: string) =>
@@ -101,9 +103,8 @@ const tooManyRecords = Effect.fn(function* (
   { characters, limit, sources, largest: [first] }: TooMuchToAnalyze,
   permission: DeveloperAuthorization<"sources.list">,
 ) {
-  const present = yield* sourceSummaries(permission);
-  const title = present.find(({ id }) => id === first?.id)?.title ?? null;
-  const largest = { title, characters: first?.characters ?? 0 };
+  const [source] = yield* sourceSummaries(permission, first ? [first.id] : []);
+  const largest = { title: source?.title ?? null, characters: first?.characters ?? 0 };
   return yield* Effect.fail(new TooManyRecords({ characters, limit, sources, largest }));
 });
 

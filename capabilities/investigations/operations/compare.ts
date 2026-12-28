@@ -51,11 +51,12 @@ const prepare = Effect.fn(function* (
 
   const later = chosen.filter((id) => !baseline.has(id));
   if (later.length === 0) return yield* Effect.fail(new NothingToAnalyze());
-  const sessions = yield* sessionsToAnalyze(permissions.read, [...baseline.keys(), ...later]);
-  const before = sessions.flatMap(({ id, records }) => {
-    const until = baseline.get(id);
-    return until === undefined ? [] : [{ id, records: records.slice(0, until) }];
-  });
+  const sessions = yield* sessionsToAnalyze(
+    permissions.read,
+    [...baseline.keys(), ...later],
+    baseline,
+  );
+  const before = sessions.filter(({ id }) => baseline.has(id));
   const after = sessions.filter(({ id }) => !baseline.has(id));
   const examines = (side: typeof before, afterChange: boolean) =>
     side.map(({ id, records }) => ({ id, records: records.length, afterChange }));

@@ -245,6 +245,22 @@ test("the Baseline ends where the Investigation did", async () => {
   expect(sent).not.toHaveProperty(["records", `${showing}.R5`]);
 });
 
+test("a session that went on counts only as far as the Baseline goes", async () => {
+  const opened = await openWorkspace();
+  const { workspace, shows, later } = opened;
+  const more = Array.from({ length: 30 }, () => ({
+    ...request,
+    turn: 2,
+    text: "Look again. ".repeat(3500),
+  }));
+  await workspace.importSession({ ...shows, records: [...shows.records, ...more] });
+
+  const { shown } = await compared(opened, { finding: improvementIn(opened), others: [] });
+
+  expect(shown.progress).toBe("finished");
+  expect(shown.sources).toMatchObject([{ records: 4 }, { records: 4 }, { id: later }]);
+});
+
 test("a comparison goes on without the Sources that were removed, and says how many", async () => {
   const opened = await openWorkspace();
   await opened.workspace.remove({ id: opened.other, recordCount: 4 });
