@@ -25,5 +25,11 @@ probes only tried a space or a period after a token.
 
 Comparing 29,000 texts made from the patterns of the scanner's own rules took ten
 seconds per version. Realistic tokens, with the value that a rule depends on far
-away, then showed the same problem for Artifactory and Supabase. This is the second
-time a throwaway script found what the kept tests missed.
+away, then showed the same problem for Artifactory and Supabase.
+
+It took three reviews to find every loss, because each comparison only held the
+forms that its author had thought of. What settled it was joining random pieces of
+commands, code and tokens, and masking them with the code of `main` as well as the old
+scanner. Masking 2,400 real documentation and source files then showed that the new
+rules hide nothing else. This is the second time a throwaway script found what the
+kept tests missed.

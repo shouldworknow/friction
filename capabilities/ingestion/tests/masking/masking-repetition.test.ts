@@ -24,6 +24,9 @@ describe("text that repeats itself doesn't hold up the server", () => {
     ["authorization: Bearer **", 60_000],
     ["authorization=\n\t", 45_000],
     ["--password *", 48_000],
+    ['curl "', 80_000],
+    ["curl:", 80_000],
+    [" -u'curl ", 80_000],
   ] as const)("such as %j", async ([repeated, length]) => {
     const preview = await mask(`${repeated.repeat(length / repeated.length)}\npassword=demo_tide`);
 

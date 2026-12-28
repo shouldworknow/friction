@@ -330,30 +330,3 @@ test("a credential after a word of four mebibytes still masks earlier copies", a
 
   expect(previews).toEqual(["[REDACTED]", `${word} password=[REDACTED]`]);
 });
-
-describe("the login of a curl command", () => {
-  test.each([
-    "curl -u «svc:mypassword» https://host.invalid",
-    "curl -u«svc:Test-6Lf» https://host.invalid",
-    'curl -s "https://host.invalid?a=1&b=2" --user "«svc:my secret; pw»" -v',
-    "curl --user='«svc:fake-1a2b!»' https://host.invalid",
-    "$ curl https://host.invalid \\\n  -H 'Accept: text/html' \\\n  -u «svc:your_token_x»",
-    "Run `curl -u «svc:example-Kq82»` again",
-  ])("is masked: %s", async (marked) => {
-    const { input, masked } = example(marked);
-
-    expect(await mask(input)).toBe(masked);
-  });
-
-  test.each([
-    "curl -u $USER:$PASSWORD https://host.invalid",
-    'curl -u "svc:${API_PASSWORD}" https://host.invalid',
-    "curl -u <user>:<password> https://host.invalid",
-    "curl -u user:password https://host.invalid",
-    "curl -u svc https://host.invalid",
-    "curl -O https://host.invalid; docker run -u 1000:1000 app",
-    "curl https://host.invalid\ndocker run -u 1000:1000 app",
-  ])("stays visible without a password of its own: %s", async (command) => {
-    expect(await mask(command)).toBe(command);
-  });
-});

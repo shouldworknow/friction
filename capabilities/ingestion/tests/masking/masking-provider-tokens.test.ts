@@ -1,7 +1,7 @@
 import { hash } from "node:crypto";
 import { describe, expect, test } from "vite-plus/test";
 import { redactSession } from "../../operations/redaction/index.ts";
-import { data, findNothing, mask, maskSession, text } from "../../testing/masking.ts";
+import { data, example, findNothing, mask, maskSession, text } from "../../testing/masking.ts";
 
 // Deriving these from a hash keeps anything that looks like a real credential out of the repository.
 const hex = hash("sha512", "friction synthetic token", "hex");
@@ -15,6 +15,8 @@ const tokens = {
   Heroku: `HRKU-${alphanumeric.slice(0, 60)}`,
   Artifactory: `AKCp${alphanumeric.slice(0, 69)}`,
   "Artifactory reference": `cmVmdGtu${alphanumeric.slice(0, 56)}`,
+  "Slack app": `xapp-1-${alphanumeric.slice(0, 11)}-1234567890123-${hex.slice(0, 64)}`,
+  "Slack configuration": `xoxe.xoxp-1-${alphanumeric.repeat(3).slice(0, 166)}`,
   Supabase: `sb_secret_${alphanumeric.slice(0, 22)}_${alphanumeric.slice(0, 8)}`,
 };
 
@@ -57,5 +59,28 @@ test.each([
   "Set npm_config_registry, npm_lifecycle_event, dop_v1_ and HRKU-1234 (sb_secret_)",
   "Rename sb_secret_key_rotation_for_production_database to sb_secret_rotation",
 ])("text that only starts like a token stays visible: %s", async (message) => {
+  expect(await mask(message)).toBe(message);
+});
+
+const cloudflare = alphanumeric.slice(0, 40);
+const algolia = hex.slice(0, 32);
+
+test.each([
+  `CF_API_TOKEN = env.TOKEN || "«${cloudflare}»"`,
+  `CLOUDFLARE_API_KEY: string = "«${cloudflare}»"`,
+  `CF_TOKEN := "«${cloudflare}»"`,
+  `'CLOUDFLARE_AUTH_KEY' => '«${cloudflare}»'`,
+  `cloudflare_api_token: >-\n  «${cloudflare}»`,
+  `algolia: "«${algolia}»"`,
+  `new Algolia admin => '«${algolia}»'`,
+])("a token without a prefix is recognized by its label: %s", async (marked) => {
+  const { input, secret } = example(marked);
+
+  expect(await mask(input)).not.toContain(secret);
+});
+
+test("an identifier or a hash with another label stays visible", async () => {
+  const message = `CF_ACCOUNT_ID: ${algolia}, commit ${hex.slice(0, 40)}, Algolia index 7`;
+
   expect(await mask(message)).toBe(message);
 });
