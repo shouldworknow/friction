@@ -1,11 +1,13 @@
 import { type DeveloperAuthorization, readingWorkspace, requireDeveloper } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { compareSessions, sessionsToAnalyze } from "@friction/analysis";
-import { NothingToAnalyze } from "@friction/analysis/core";
-import type { SourceId } from "@friction/sources/core";
+import { NothingToAnalyze, type SessionFinding } from "@friction/analysis/core";
+import { sourceSummaries } from "@friction/sources";
+import { parseRecordRef, type SourceId } from "@friction/sources/core";
 import { Effect } from "effect";
-import { BaselineRemoved, FindingMissing } from "../core/errors.ts";
+import { BaselineRemoved, FindingMissing, SourcesTooEarly } from "../core/errors.ts";
 import type { FindingRef } from "../core/investigation.ts";
+import { startedNoLaterThan } from "../core/started.ts";
 import { authorizedWorkspace, type Permissions } from "./investigate.ts";
 import { load } from "./load.ts";
 import { oneWorkspace } from "./one-workspace.ts";
@@ -32,6 +34,22 @@ const checkedFinding = Effect.fn(function* (
   return { examined: investigation.sources, finding };
 });
 
+/** Whether any of these Sources started too early to show what a Change did to the Finding. */
+const someTooEarly = Effect.fn(function* (
+  permission: DeveloperAuthorization<"sources.list">,
+  { whatHappened }: SessionFinding,
+  { baseline, later }: { baseline: readonly SourceId[]; later: readonly SourceId[] },
+) {
+  const cited = new Set(
+    whatHappened.flatMap(({ evidence }) => evidence.map((ref) => parseRecordRef(ref)?.id)),
+  );
+  const showing = yield* sourceSummaries(
+    permission,
+    baseline.filter((id) => cited.has(id)),
+  );
+  return (yield* sourceSummaries(permission, later)).some(startedNoLaterThan(showing));
+});
+
 const prepare = Effect.fn(function* (
   permissions: Permissions & { readonly list: DeveloperAuthorization<"sources.list"> },
   { finding: ref, after: chosen, change, ...request }: Request,
@@ -51,6 +69,8 @@ const prepare = Effect.fn(function* (
 
   const later = chosen.filter((id) => !baseline.has(id));
   if (later.length === 0) return yield* Effect.fail(new NothingToAnalyze());
+  if (yield* someTooEarly(permissions.list, finding, { baseline: [...baseline.keys()], later }))
+    return yield* Effect.fail(new SourcesTooEarly());
   const sessions = yield* sessionsToAnalyze(
     permissions.read,
     [...baseline.keys(), ...later],

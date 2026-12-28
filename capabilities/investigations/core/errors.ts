@@ -21,6 +21,9 @@ export class FindingMissing extends Schema.TaggedError<FindingMissing>()("Findin
 /** Every Source that the Finding's Investigation examined has been removed. */
 export class BaselineRemoved extends Schema.TaggedError<BaselineRemoved>()("BaselineRemoved", {}) {}
 
+/** Some Sources started too early to show what a Change did to the Finding. */
+export class SourcesTooEarly extends Schema.TaggedError<SourcesTooEarly>()("SourcesTooEarly", {}) {}
+
 /** What was saved of an Investigation doesn't have the form that this version of Friction knows. */
 export class UnreadableInvestigation extends Schema.TaggedError<UnreadableInvestigation>()(
   "UnreadableInvestigation",

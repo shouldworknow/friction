@@ -1,3 +1,4 @@
+import { startedNoLaterThan } from "@friction/investigations/core";
 import type {
   Comparison,
   Difference,
@@ -14,12 +15,6 @@ const showing = ({ sources }: Investigation, { whatHappened }: Finding) =>
     ({ source }) => sources[source - 1]?.summary ?? [],
   );
 
-const startOf = ({ startedAt }: Pick<SourceSummary, "startedAt">) =>
-  startedAt === null ? Number.NaN : Date.parse(startedAt);
-
-const latest = (sources: readonly SourceSummary[]) =>
-  Math.max(...sources.map(startOf).filter((start) => !Number.isNaN(start)));
-
 /**
  * The Sources that can come from after a change that addresses a Finding: those that its
  * Investigation didn't examine and that didn't start before the ones that show it.
@@ -30,8 +25,8 @@ export function sourcesSince(
   all: readonly SourceSummary[],
 ) {
   const examined = new Set(investigation.sources.map(({ id }) => id));
-  const since = latest(showing(investigation, finding));
-  return all.filter((source) => !examined.has(source.id) && !(startOf(source) <= since));
+  const isTooEarly = startedNoLaterThan(showing(investigation, finding));
+  return all.filter((source) => !examined.has(source.id) && !isTooEarly(source));
 }
 
 /** Of these Sources, those in which an agent used an MCP server that the Finding is about. */
@@ -52,8 +47,8 @@ export function chosenAgain(
   likely: readonly SourceSummary[],
 ): ReadonlySet<string> {
   const after = sources.filter(({ afterChange }) => afterChange);
-  const until = latest(after.flatMap(({ summary }) => summary ?? []));
-  const newer = likely.filter((source) => startOf(source) > until);
+  const isOlder = startedNoLaterThan(after.flatMap(({ summary }) => summary ?? []));
+  const newer = likely.filter((source) => source.startedAt !== null && !isOlder(source));
   return new Set([...after, ...newer].map(({ id }) => id));
 }
 
