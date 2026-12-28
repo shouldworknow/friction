@@ -19,7 +19,6 @@ import { unresolvedHome } from "../agent-home.ts";
 import { cliCommand, parseOptions, shellQuote, type CliSettings } from "../commands.ts";
 import { developerClient } from "../developer-client.ts";
 import { displayFindings } from "../investigations/findings.ts";
-import type { Shown } from "../investigations/contract.ts";
 import { counted, grouped, lines, sections, text } from "../output.ts";
 import { agents } from "../setup/agents.ts";
 import { sourceFailures, sourceId } from "../sources/client.ts";
@@ -28,6 +27,7 @@ import { readArguments, UsageError, type Usage } from "../usage.ts";
 import { workspaceSelection } from "../workspaces/client.ts";
 import {
   analysesContract,
+  type Analyzed,
   mostSources,
   type NoSources,
   type TooMuchToAnalyze,
@@ -94,16 +94,10 @@ const unsaved = {
   none: "Friction couldn't save this Investigation.",
 };
 
-function display(settings: CliSettings, { workspace, investigation, removed }: typeof Shown.Type) {
-  const isSaved = investigation.progress === "finished";
-  // The analyst did finish, or there would be no answer.
-  const answered = {
-    workspace,
-    removed,
-    investigation: { ...investigation, progress: "finished" as const },
-  };
+function display(settings: CliSettings, analyzed: typeof Analyzed.Type) {
+  const { workspace, investigation, isSaved } = analyzed;
   return sections([
-    displayFindings(settings, answered),
+    displayFindings(settings, analyzed),
     isSaved
       ? lines([
           text`Saved. Show it again with`,

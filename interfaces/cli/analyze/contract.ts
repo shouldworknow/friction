@@ -32,6 +32,9 @@ const Planned = Schema.Struct({
   records: positive,
 });
 
+/** An Investigation that finished, and whether Friction could save it. */
+export const Analyzed = Schema.Struct({ ...Shown.fields, isSaved: Schema.Boolean });
+
 export class NoSources extends Schema.TaggedError<NoSources>()("NoSources", {
   workspace: Schema.String,
 }) {}
@@ -66,7 +69,7 @@ export const analysesContract = {
         /** Where the terminal's coding agent keeps its sign-in. Its default home, when absent. */
         agentHome: Schema.optionalKey(Schema.NonEmptyString),
       }),
-      response: Shown,
+      response: Analyzed,
     },
   },
   failure: AnalysesFailure,

@@ -32,6 +32,15 @@ afterEach(() => {
 const idIn = (listed: string) => /inv_[\w-]+/.exec(listed)?.[0] ?? "none";
 const inHarbor = ["--workspace", "Harbor"] as const;
 
+/** Puts a stand-in for Codex on the PATH, and keeps the tools that Friction itself needs. */
+function installedCodex(reply: Parameters<typeof installCodex>[1]) {
+  const dir = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+  const path = process.env["PATH"] ?? "";
+  installCodex(dir.path, reply);
+  vi.stubEnv("PATH", `${process.env["PATH"] ?? ""}:${path}`);
+  return dir;
+}
+
 /** An installation with one Source, which can stop and start again, and be changed meanwhile. */
 async function openInstallation() {
   const data = mkdtempDisposableSync(join(tmpdir(), "friction-unfinished-"));
@@ -58,13 +67,10 @@ async function openInstallation() {
         whyItMatters: "It saved time.",
         whatMightHelp: null,
       };
-      using codex = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
-      const path = process.env["PATH"] ?? "";
-      installCodex(codex.path, {
+      using _ = installedCodex({
         events: JSON.stringify(completed),
         result: JSON.stringify({ findings: [finding].slice(findsAnything ? 0 : 1) }),
       });
-      vi.stubEnv("PATH", `${process.env["PATH"] ?? ""}:${path}`);
       return await server.run("analyze", "--codex", ...inHarbor);
     },
     [Symbol.dispose]: () => data.remove(),
@@ -119,6 +125,35 @@ test("an Analysis that found nothing says so, even if it couldn't be saved", asy
     /found nothing worth bringing to your attention\.\n\nFriction couldn't save this Investigation\.$/,
   );
 }, 40_000);
+
+test.for([
+  {
+    ending: "fails",
+    broken: "alter table investigations add constraint never_ends check (outcome is null)",
+    reply: { exitCode: 2 },
+    says: "Codex analysis failed (exit 2).",
+  },
+  {
+    ending: "can't start",
+    broken: "revoke delete on investigations from friction_app",
+    reply: { version: "codex-cli 0.100.0" },
+    says: "Codex CLI is older than",
+  },
+])(
+  "an analyst that $ending is explained even if that couldn't be saved",
+  { timeout: 40_000 },
+  async ({ broken, reply, says }) => {
+    using installation = await openInstallation();
+    await installation.changeAsOwner(broken);
+    await using server = await installation.serve();
+    using _ = installedCodex(reply);
+
+    await expect(server.run("analyze", "--codex", ...inHarbor)).rejects.toContain(says);
+
+    expect(output.join("\n")).toContain("investigations.save failed unexpectedly");
+    expect(await server.run("investigations", "list", ...inHarbor)).toContain("· interrupted\n");
+  },
+);
 
 test("a Source goes even if an Investigation can't be deleted with it, and says which stayed", async () => {
   using installation = await openInstallation();

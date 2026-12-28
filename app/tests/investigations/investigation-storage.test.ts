@@ -12,12 +12,14 @@ import {
   listInvestigations,
   readInvestigation,
   reviewSourceRemoval,
+  stopInvestigation,
 } from "@friction/investigations";
 import { InvestigationId } from "@friction/investigations/core";
 import { SourceId } from "@friction/sources/core";
 import { Effect, Exit } from "effect";
 import { SqlClient } from "effect/sql";
-import { afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
+import { afterEach, assert, beforeAll, expect, test, vi } from "vite-plus/test";
+import { installEndlessAnalyst } from "../../testing/analyses.ts";
 import { answer, openDatabase, request, session } from "../../testing/sources.ts";
 
 let database: Awaited<ReturnType<typeof openDatabase>>;
@@ -147,6 +149,30 @@ test("a server that is stopping starts no Investigation", async () => {
       listInvestigations(developer.authorize("investigations.list", workspace.id)),
     ),
   ).toEqual([]);
+});
+
+test("whoever waits for an Investigation hears that someone stopped it", async () => {
+  const workspace = await database.createWorkspace();
+  await workspace.importSession(session(request, answer));
+  using analyst = installEndlessAnalyst();
+  const list = listInvestigations(developer.authorize("investigations.list", workspace.id));
+  const investigating = investigate(
+    {
+      investigate: developer.authorize("investigations.start", workspace.id),
+      read: developer.authorize("sources.read", workspace.id),
+    },
+    { sources: undefined, question: undefined, analyst: "codex", agentHome: undefined, hidden: [] },
+  );
+
+  const waiting = database.run(Effect.flip(investigating));
+  await vi.waitFor(() => expect(existsSync(analyst.started)).toBe(true), 5000);
+  const [underWay] = await database.run(list);
+  assert(underWay);
+  const stopping = developer.authorize("investigations.stop", workspace.id);
+  await database.run(stopInvestigation(stopping, underWay.id));
+
+  expect(await waiting).toHaveProperty("_tag", "InvestigationCancelled");
+  expect(await database.run(list)).toMatchObject([{ id: underWay.id, progress: "cancelled" }]);
 });
 
 // Ctrl+C reaches the analyst as well as Friction, which can hear of the analyst's end first.

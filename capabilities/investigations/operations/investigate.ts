@@ -58,7 +58,7 @@ const prepare = Effect.fn(function* (
 /**
  * Has the analyst examine imported sessions, and saves the Investigation with its Findings. It is
  * saved however it ends, unless nothing could be sent. Stops the analyst if interrupted. When only
- * saving fails, it answers with the Findings all the same, as an interrupted Investigation.
+ * saving fails, it answers with the Investigation all the same, and `isSaved` is false.
  */
 export const investigate = Effect.fn(function* (permissions: Permissions, request: Request) {
   return yield* run(yield* prepare(permissions, request));
