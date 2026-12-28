@@ -1,17 +1,24 @@
 import { requiredCapture } from "../captures.ts";
 import { containingDocument, type DocumentRange } from "../document-ranges.ts";
 import type { Detection } from "../engine.ts";
+import { shift } from "../spans.ts";
 import { withAndWithoutPunctuation } from "./values.ts";
 
-const login = String.raw`(?:-[fgijklnoqrsvz]*u|--user)(?:=|[ \t]*)(?:${[
+// In a list, as in ["curl", "-u", "name:password"], the option and its value have quotes of their own.
+const separator = String.raw`(?:["'],\s*|=|[ \t]*)`;
+
+// A name has a limited length, so that a long list without a login isn't read again and again.
+const loginOption = "(?:-[fgijklnoqrsvz]*u|--user)";
+const login = String.raw`${loginOption}${separator}(?:${[
   String.raw`\\"(?<escaped>[^":\r\n]*:[^"\r\n]*?)\\"`,
   String.raw`"(?<double>[^":\r\n]*:(?:\\.|[^"\\\r\n])+)"`,
   String.raw`'(?<single>[^':\r\n]*:[^'\r\n]+)'`,
-  String.raw`["']?(?<bare>(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"'\x60;|&<>():])*:(?:"(?:\\.|[^"\\\r\n])+"|'[^'\r\n]+'|[^\s"'\x60;|&<>()]+))`,
+  String.raw`["']?(?<bare>(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"'\x60;|&<>():]){0,500}:(?:"(?:\\.|[^"\\\r\n])+"|'[^'\r\n]+'|[^\s"'\x60;|&<>()]+))`,
 ].join("|")})`;
-const header = String.raw`(?:-H|--header)(?:=|[ \t]*)(?:\\?["'])?(?:X-(?:[a-z]+-)?)?(?:Api-?)?(?:Key|Token):[ \t]*(?<key>[\w=~@.+/-]{8,})`;
+const headerKey = String.raw`(?:X-(?:[a-z]+-)?)?(?:Api-?)?(?:Key|Token):[ \t]*(?<key>[\w=~@.+/-]{8,})`;
+const header = String.raw`(?:-H|--header)${separator}(?:\\?["'])?${headerKey}`;
 const parts = new RegExp(
-  String.raw`(?<curl>\bcurl\b)|(?<line>\r?\n)|(?<=\s)(?:${login}|${header})`,
+  String.raw`(?<curl>\bcurl\b)|(?<line>\r?\n)|(?<=[\s"'])(?:${login}|${header})`,
   "dgi",
 );
 
@@ -39,6 +46,43 @@ export function* curlCredentials(text: string, documents: DocumentRange[]): Gene
     else if (lines < maxLines && !isInspected && !isPlaceholder(name, value))
       yield* detections(text, start, value);
   }
+}
+
+const itemParts = new RegExp(
+  `(?:${[
+    String.raw`(?:^${loginOption}\n|\n(?:-[fgijklnoqrsvz]*u|--user=))(?<login>[^:\n]*:.+)$`,
+    String.raw`(?:^(?:-H|--header)\n|\n(?:-H|--header=))${headerKey}`,
+  ].join("|")})`,
+  "dis",
+);
+
+export function isCurl(value: unknown) {
+  return typeof value === "string" && /(?:^|[\\/])curl(?:\.exe)?$/.test(value);
+}
+
+/**
+ * Finds the same in each item of a parsed list, such as `["curl", "-u", "name:password"]`. The
+ * command can also be beside its arguments, as in `{"command": "curl", "args": ["-u", …]}`.
+ */
+export function curlItems(items: readonly unknown[], areArguments = false): Detection[][] {
+  let followsCurl = areArguments;
+  let option = "";
+  return items.map((item) => {
+    const text = typeof item === "string" ? item : "";
+    const found = followsCurl ? itemDetections(option, text) : [];
+    followsCurl ||= isCurl(item);
+    option = /^--?[a-z]+$/i.test(text) ? text : "";
+    return found;
+  });
+}
+
+function itemDetections(option: string, item: string): Detection[] {
+  const { groups = {}, indices } = itemParts.exec(`${option}\n${item}`) ?? {};
+  return Object.entries(groups).flatMap(([name, value]: [string, string?]) => {
+    if (value === undefined || isPlaceholder(name, value)) return [];
+    const [start, end] = requiredCapture(indices?.groups?.[name]);
+    return shift([{ kind: "credential", start, end }], -(option.length + 1));
+  });
 }
 
 function detections(text: string, start: number, value: string) {

@@ -10,6 +10,7 @@ import {
   type FieldContext,
 } from "../../core/redaction/fields.ts";
 import { itemField } from "../../core/redaction/rules/command-options.ts";
+import { curlItems, isCurl } from "../../core/redaction/rules/curl.ts";
 
 declare const JSON: typeof globalThis.JSON & { isRawJSON(value: unknown): boolean };
 
@@ -20,6 +21,13 @@ export type OriginalField = {
   context: FieldContext;
   scalar?: boolean;
   detections: Detection[];
+};
+
+type Place = {
+  kind?: "text" | "block" | "number";
+  besideCurl?: boolean;
+  /** What the command that the value belongs to says about it. */
+  inCommand?: Detection[] | undefined;
 };
 
 type Render = (field: OriginalField, at: string, keyIndex?: number) => string;
@@ -33,25 +41,31 @@ export function extractFields(input: FieldInput, scopes: OriginalField[][]) {
   const blockFields: OriginalField[] = [];
   if (blocks.size) scopes.push(blockFields);
 
-  function leaf(text: string, context: FieldContext, kind: "text" | "block" | "number" = "text") {
-    const field: OriginalField = { text, context, scalar: kind === "number", detections: [] };
+  function leaf(text: string, context: FieldContext, { kind, inCommand = [] }: Place = {}) {
+    const field: OriginalField = {
+      text,
+      context,
+      scalar: kind === "number",
+      detections: inCommand,
+    };
     if (kind === "block") blockFields.push(field);
     else scopes.push([field]);
     return (render: Render, at: string) => render(field, at);
   }
 
-  function visit(value: unknown, context = rootField, block = false): Build {
-    if (typeof value === "string") return leaf(value, context, block ? "block" : "text");
+  function visit(value: unknown, context = rootField, place: Place = {}): Build {
+    if (typeof value === "string") return leaf(value, context, place);
     if (value === null || typeof value === "boolean") return () => value;
     if (Array.isArray(value)) {
+      const inCommand = curlItems(value, place.besideCurl);
       const items = value.map((item, i) =>
-        visit(item, itemField(context, value[i - 1], itemText(item))),
+        visit(item, itemField(context, value[i - 1], itemText(item)), { inCommand: inCommand[i] }),
       );
       return (render, at) => items.map((build, i) => build(render, `${at}/${i}`));
     }
     if (!Predicate.isObject(value) || JSON.isRawJSON(value)) {
       const text = JSON.stringify(value);
-      const number = leaf(text, context, "number");
+      const number = leaf(text, context, { kind: "number" });
       return (render, at) => {
         const preview = number(render, at);
         return preview === text ? value : preview;
@@ -63,16 +77,14 @@ export function extractFields(input: FieldInput, scopes: OriginalField[][]) {
   function visitObject(value: Record<string, unknown>, context: FieldContext) {
     const members: Member[] = [];
     const entries = Object.entries(value);
+    const besideCurl = Object.values(value).some(isCurl);
     for (const [name, item] of entries) {
       // Even an omitted key can identify a credential copied elsewhere in the session.
       const cleaned = cleanText(name);
       if (cleaned !== name) leaf(name, rootField);
       const labels = memberLabels(name, entries);
-      const build = visit(
-        item,
-        childField(context, ...labels),
-        name === "text" && blocks.has(value),
-      );
+      const kind = name === "text" && blocks.has(value) ? "block" : "text";
+      const build = visit(item, childField(context, ...labels), { kind, besideCurl });
       // What a member's own name says was left out before.
       const described = labels.filter((label) => label !== name);
       const marker = unsavedMarker(described, entries);

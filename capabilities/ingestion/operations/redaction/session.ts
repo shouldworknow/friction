@@ -5,7 +5,7 @@ import { propagate } from "./propagation.ts";
 import { extractFields, type Build, type FieldInput, type OriginalField } from "./record-fields.ts";
 import { fieldDetections } from "../../core/redaction/rules/labelled-fields.ts";
 
-export const redactionVersion = "22";
+export const redactionVersion = "23";
 
 export type Detect = (text: string) => Promise<Detection[]>;
 type Located<T> = T & { at: string; keyIndex?: number };
@@ -41,7 +41,7 @@ async function identify(fields: OriginalField[], detect: Detect) {
     }
     const providers = await detect(text);
     const spans = blocks?.[index] ?? (await detectContext(text, context, detect));
-    field.detections = [...providers, ...spans];
+    field.detections = [...field.detections, ...providers, ...spans];
   }
 }
 

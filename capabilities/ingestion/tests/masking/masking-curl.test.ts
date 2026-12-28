@@ -1,5 +1,6 @@
 import { expect, test } from "vite-plus/test";
-import { data, example, mask, maskSession } from "../../testing/masking.ts";
+import { redactSession } from "../../operations/redaction/index.ts";
+import { data, example, findNothing, mask, maskSession } from "../../testing/masking.ts";
 
 const url = "https://host.invalid";
 
@@ -79,6 +80,49 @@ test.each([
   `curl -u svc ${url}`,
   `curl -u`,
 ])("a login without a password of its own stays visible: %s", async (command) => {
+  expect(await mask(command)).toBe(command);
+});
+
+const listed = [
+  `["curl", "-s", "${url}", "-u", "«svc:my-secret-pw»"]`,
+  `["curl","--user","«svc:Zk8vQ2mL9xRt4»","${url}"]`,
+  `["/usr/bin/curl", "-u«svc:my-secret-pw»", "--user=«dev:my-secret-pw»"]`,
+  `{"command": [\n  "curl",\n  "-u",\n  "«svc:my \\"secret\\" pw»"\n]}`,
+  `["curl", "-H", "X-Acme-Key: «my-secret-value»", "--header=X-Key: «my-secret-key»"]`,
+  `{"command": "curl", "args": ["-u", "«svc:my-secret-pw»", "-H", 1]}`,
+];
+
+test.each([
+  ...listed,
+  `subprocess.run(['curl', '-u', '«svc:my-secret-pw»', url])`,
+  `subprocess.run(("curl", "-u", "«svc:my-secret-pw»"), check=True)`,
+  `execFile("curl", ["-u", "«svc:my-secret-pw»", url])`,
+])("the login of a curl command given as a list is masked: %s", async (marked) => {
+  const { input, masked } = example(marked);
+
+  expect(await mask(input)).toBe(masked);
+});
+
+test.each(listed)("the login of such a list is masked in a tool's input: %s", async (marked) => {
+  const { input, masked } = example(marked);
+
+  expect(await maskSession({ kind: "data", input })).toEqual([JSON.stringify(JSON.parse(masked))]);
+});
+
+test("a key that an item repeats is recognized where the header has it", async () => {
+  const list = ["curl", "-H", "X-Key: 1a-2b-3c-4d (not x1a-2b-3c-4d)"];
+
+  const { fields } = await redactSession([data(list)], findNothing);
+
+  expect(fields[0]?.redactions[0]).toMatchObject({ start: 7, reason: "Credential in context" });
+});
+
+test.each([
+  `["curl", "-u", "$USER:$PASSWORD", "${url}"]`,
+  `["curl", "-u", "svc", "${url}"]`,
+  `["curl", "-H", "X-Acme-Key: undefined", "-H", "Accept: text/html"]`,
+  `["docker", "run", "-u", "app:staff-group"]`,
+])("a list without a login of its own stays visible: %s", async (command) => {
   expect(await mask(command)).toBe(command);
 });
 

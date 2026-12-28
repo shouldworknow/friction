@@ -12,7 +12,8 @@ export async function openKingfisher({ maxInputBytes = 64 * 1024 * 1024 } = {}) 
       return [{ kind: "uninspectable", start: 0, end: text.length }];
     try {
       const detections = await scan(scanner, text);
-      return [...detections, ...(await scanBeforePunctuation(scanner, text))];
+      for (const ending of endings) detections.push(...(await scanBefore(ending, scanner, text)));
+      return detections;
     } catch {
       throw new ScannerError("Credential scan failed");
     }
@@ -51,16 +52,22 @@ async function scan(scanner: DetectionScanner, text: string) {
   return toDetections(bytes, await scanner.scan(bytes));
 }
 
-// Some rules only match a credential that whitespace follows, so scan again with spaces in
-// place of punctuation. Keep only what the spaces revealed.
-async function scanBeforePunctuation(scanner: DetectionScanner, text: string) {
-  const spaced = text.replace(/(?<=[\w-])(?:[,\]]|[.!?;:](?![\w-]))/g, " ");
+// Most rules only match a credential before whitespace or a quote. A credential can contain some of
+// these characters, such as a slash, so a scan for one group leaves the other in place.
+const endings = [
+  /(?<=[\w-])(?:[,\]]|[.!?;:](?![\w-]))/g, // Punctuation
+  /(?<=[\w-])(?:[*<|}&/]|[^ -~\s])/g, // Markdown, HTML, links, color codes and other scripts
+];
+
+// Scan again with spaces in place of what ends a credential. Keep only what the spaces revealed.
+async function scanBefore(ending: RegExp, scanner: DetectionScanner, text: string) {
+  const spaced = text.replace(ending, " ");
   if (spaced === text) return [];
 
   const detections = await scan(scanner, spaced);
   return detections.filter(({ start, end }) => {
-    const endsAtPunctuation = text[end] !== spaced[end];
-    return endsAtPunctuation && text.slice(start, end) === spaced.slice(start, end);
+    const isRevealed = text[end] !== spaced[end];
+    return isRevealed && text.slice(start, end) === spaced.slice(start, end);
   });
 }
 
