@@ -19,6 +19,9 @@ const retained = (record: RedactedRecord) =>
     omission: ({ reason }) => reason,
   });
 
+/** How much of a Record's content the compact view shows, in characters. */
+export const longestCompactContent = 200;
+
 export function presentContent(
   record: RedactedRecord,
   view: View,
@@ -40,9 +43,8 @@ function overview(record: RedactedRecord): Presentation {
 
 // A summary of a short call hides the values that tell two attempts apart. Show it as written.
 function start(content: string): Presentation {
-  const limit = 200;
-  if (content.length <= limit) return { content };
-  return { content: shorten(content, limit), shortened: true };
+  if (content.length <= longestCompactContent) return { content };
+  return { content: shorten(content, longestCompactContent), shortened: true };
 }
 
 function full(content: string, contentOffset: number): Presentation {

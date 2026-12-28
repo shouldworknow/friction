@@ -25,6 +25,9 @@ import {
 import { type RedactedRecord, SourceId } from "../core/source.ts";
 import { browsedHeaders, citedHeaders, load } from "../persistence/records.ts";
 
+/** How many Records fit on a page of the compact view, which may end sooner if they are long. */
+export const longestCompactPage = 100;
+
 export const readRecords = Effect.fn(function* (
   permission: ReadAuthorization<"sources.read">,
   request: Browsing | Citing,
@@ -64,7 +67,7 @@ const readPage = Effect.fn(function* (
   { selected, matchCount, ...known }: Selection,
 ) {
   const { offset, view } = request;
-  const longest = view === "compact" ? 100 : 20;
+  const longest = view === "compact" ? longestCompactPage : 20;
   const records = yield* presentPage(
     workspaceId,
     selected.slice(offset, offset + longest),

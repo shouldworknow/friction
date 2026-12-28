@@ -1,7 +1,9 @@
 import { Advice } from "@friction/access";
 import { Result, Schema } from "effect";
 import { type Browsing, type Citing, Criteria } from "../core/read-request.ts";
+import { longestCompactContent } from "../core/record-content.ts";
 import { type Citation, parseRecordRef } from "../core/source.ts";
+import { longestCompactPage } from "../operations/records.ts";
 
 const nonNegative = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const text = Schema.Trimmed.check(Schema.isNonEmpty());
@@ -53,8 +55,7 @@ export const ReadFilter = Schema.Struct({
   ),
   view: Schema.optionalKey(
     Schema.Literals(["overview", "compact", "full"]).annotate({
-      description:
-        "overview shortens long content and is the default when browsing. compact is for reading many Records: up to 100 on a page, each with the first 200 characters of its content and without sourceId, position and timestamp. A call's two halves give counterpartRef unless they sit side by side on the page, and matched appears only when false. full is the default with refs.",
+      description: `overview shortens long content and is the default when browsing. compact is for reading many Records: up to ${longestCompactPage} on a page, each with the first ${longestCompactContent} characters of its content and without sourceId, position and timestamp. A call's two halves give counterpartRef unless they sit side by side on the page, and matched appears only when false. full is the default with refs.`,
     }),
   ),
   contentOffset: Schema.optionalKey(
