@@ -36,14 +36,20 @@ const count = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 
 const about = {
   id: InvestigationId,
-  /** What someone asked. Nothing when they asked for whatever helps or gets in the way. */
-  question: Schema.NullOr(Schema.String),
   analyst: AnalystName,
   progress: Progress,
   startedAt: Schema.String,
   /** How many Records the analyst was given. */
   records: count,
 };
+/** What someone wants to know. */
+const asked = {
+  kind: Schema.Literal("question"),
+  /** Nothing when they asked for whatever helps or gets in the way. */
+  question: Schema.NullOr(Schema.String),
+};
+/** What someone changed to do something about a Finding. */
+const tried = { kind: Schema.Literal("comparison"), change: Schema.String };
 
 /** Names a Finding by its Investigation, which numbers its Findings from 1. */
 const FindingRef = Schema.Struct({
@@ -52,57 +58,57 @@ const FindingRef = Schema.Struct({
 });
 export type FindingRef = typeof FindingRef.Type;
 
-/** An Investigation as a list shows it, with how many Sources it examined and Findings it has. */
-export const InvestigationSummary = Schema.Struct({
-  ...about,
-  sources: count,
-  findings: count,
-  /** What it checks and how that went, if it's a Comparison. */
-  comparison: Schema.NullOr(
-    Schema.Struct({
-      change: Schema.String,
-      improvements: count,
-      regressions: count,
-      /** Whether the Change made no difference to the Finding. */
-      unchanged: Schema.Boolean,
-      /** Whether Friction can't tell what the Change did to the Finding. */
-      unclear: Schema.Boolean,
-    }),
-  ),
-});
+/** An Investigation as a list shows it, with how many Sources it examined and what came of it. */
+export const InvestigationSummary = Schema.Union([
+  Schema.Struct({ ...asked, ...about, sources: count, findings: count }),
+  Schema.Struct({
+    ...tried,
+    ...about,
+    sources: count,
+    improvements: count,
+    regressions: count,
+    /** Whether the Change made no difference to the Finding. */
+    unchanged: Schema.Boolean,
+    /** Whether Friction can't tell what the Change did to the Finding. */
+    unclear: Schema.Boolean,
+  }),
+]);
 export type InvestigationSummary = typeof InvestigationSummary.Type;
 
+const inFull = {
+  ...about,
+  /** When the analyst began to check what it had found. Nothing before, or once it ended. */
+  checkingSince: Schema.NullOr(Schema.String),
+};
+/** With how many Records it held then. It may have been removed since, or hold more. */
+const examined = { id: SourceId, records: count };
+
+/** An Investigation that looks for Findings in its Sources, which are in order. */
+export const QuestionInvestigation = Schema.Struct({
+  ...asked,
+  ...inFull,
+  sources: Schema.Array(Schema.Struct(examined)),
+  findings: SessionFindings,
+});
+export type QuestionInvestigation = typeof QuestionInvestigation.Type;
+
+/** An Investigation that checks what a Change did to a Finding, against a Baseline. */
 const Comparison = Schema.Struct({
-  change: Schema.String,
+  ...tried,
+  ...inFull,
   /** The Finding it checks. Nothing once that was deleted. */
   finding: Schema.NullOr(FindingRef),
+  /** In order. Those from before the Change are its Baseline. */
+  sources: Schema.Array(Schema.Struct({ ...examined, afterChange: Schema.Boolean })),
   /** How many Sources of the Baseline had been removed before it started. */
   baselineRemoved: count,
   /** Nothing unless it finished. */
   result: Schema.NullOr(SessionsComparison),
 });
+export type Comparison = typeof Comparison.Type;
 
-export const Investigation = Schema.Struct({
-  ...about,
-  /**
-   * What it examined, in order, with how many Records each Source held then. A Source may have been
-   * removed since, or hold more Records.
-   */
-  sources: Schema.Array(
-    Schema.Struct({
-      id: SourceId,
-      records: count,
-      /** In a Comparison, whether it comes from after the Change. The others are its Baseline. */
-      afterChange: Schema.Boolean,
-    }),
-  ),
-  /** Empty for a Comparison, which has a result instead. */
-  findings: SessionFindings,
-  /** What a Change did to a Finding, if that's what someone wanted to know. */
-  comparison: Schema.NullOr(Comparison),
-  /** When the analyst began to check what it had found. Nothing before, or once it ended. */
-  checkingSince: Schema.NullOr(Schema.String),
-});
+/** What someone wants to know is either a question or what a Change did. */
+export const Investigation = Schema.Union([QuestionInvestigation, Comparison]);
 export type Investigation = typeof Investigation.Type;
 
 /** What an Investigation says about one of its Sources. */

@@ -7,7 +7,6 @@ const before = `src_${uuid}1`;
 const after = `src_${uuid}2`;
 const about = {
   id,
-  question: null,
   analyst: "claude",
   progress: "finished",
   startedAt: "2026-12-27T10:00:00.000Z",
@@ -29,22 +28,19 @@ const difference = {
 };
 
 async function show(finding: object | null, progress = "finished") {
-  const comparison = {
-    change,
-    finding: null,
-    baselineRemoved: 2,
-    result: finding && { finding, others: [] },
-  };
   const sources = [
     { id: before, records: 4, afterChange: false },
     { id: after, records: 5, afterChange: true },
   ];
   const investigation = {
     ...about,
+    kind: "comparison",
+    change,
+    finding: null,
     progress,
     sources,
-    findings: [],
-    comparison,
+    baselineRemoved: 2,
+    result: finding && { finding, others: [] },
     checkingSince: null,
   };
   const { output } = await run(
@@ -61,8 +57,12 @@ test("list shows what a comparison checks and how it went", async () => {
       {
         ...about,
         sources: 2,
-        findings: 0,
-        comparison: { change, improvements: 1, regressions: 2, unchanged: false, unclear: false },
+        kind: "comparison",
+        change,
+        improvements: 1,
+        regressions: 2,
+        unchanged: false,
+        unclear: false,
       },
     ],
   };
@@ -84,8 +84,8 @@ test.for([
   [{}, "underWay", "under way"],
 ] as const)("list shows a comparison with %j that is %s", async ([came, progress, says]) => {
   const none = { improvements: 0, regressions: 0, unchanged: false, unclear: false };
-  const comparison = { change, ...none, ...came };
-  const investigations = [{ ...about, progress, sources: 2, findings: 0, comparison }];
+  const comparison = { ...about, kind: "comparison", change, ...none, ...came };
+  const investigations = [{ ...comparison, progress, sources: 2 }];
 
   const { output } = await run(["investigations", "list"], [{ workspace, investigations }]);
 
@@ -96,8 +96,7 @@ test.for([
 
 test("delete names the change that a comparison checks", async () => {
   const came = { improvements: 1, regressions: 0, unchanged: false, unclear: false };
-  const comparison = { change, ...came };
-  const investigations = [{ ...about, sources: 2, findings: 0, comparison }];
+  const investigations = [{ ...about, kind: "comparison", change, sources: 2, ...came }];
 
   const { prompts } = await run(
     ["investigations", "delete", id],
@@ -192,8 +191,8 @@ test.for([
   },
   { progress: "underWay", says: "The analyst is still at work." },
 ])("show gives advice that fits a question when it is $progress", async ({ progress, says }) => {
-  const sources = [{ id: before, records: 4, afterChange: false }];
-  const asked = { question: "Do they look?", findings: [], comparison: null, checkingSince: null };
+  const sources = [{ id: before, records: 4 }];
+  const asked = { kind: "question", question: "Do they look?", findings: [], checkingSince: null };
   const investigation = { ...about, ...asked, progress, sources };
 
   const { output } = await run(

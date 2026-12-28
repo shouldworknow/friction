@@ -95,8 +95,9 @@ function useStartingPoint({ workspace, investigation, finding, later, from }: Fo
   const likely = likelyAffected(investigation, finding, later);
   if (!from)
     return { change: "", analyst: lastAnalyst, picked: new Set(likely.map(({ id }) => id)) };
-  const change = from.comparison?.change ?? "";
-  return { change, analyst: from.analyst, picked: chosenAgain(from, likely) };
+  // An address can name a question, which changed nothing.
+  const { change, sources } = from.kind === "comparison" ? from : { change: "", sources: [] };
+  return { change, analyst: from.analyst, picked: chosenAgain({ sources }, likely) };
 }
 
 const isWritten = (change: string) => change.trim() !== "";

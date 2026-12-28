@@ -44,7 +44,7 @@ const maybeShutdownAfter = (failure: Extract<Answer, { failure: unknown }>["fail
   mayBeShutdown(Result.fail(failure));
 
 test("an Investigation whose analyst answered is finished, with its Findings", () => {
-  const answer = Result.succeed({ findings: [finding], result: null });
+  const answer = Result.succeed({ findings: [finding] });
 
   expect(endingOf(answer, sent)).toEqual({
     kind: "ended",
@@ -56,7 +56,7 @@ test("an Investigation whose analyst answered is finished, with its Findings", (
 test("a Comparison keeps the Finding's difference first, then the others", () => {
   const result = { finding: improvement, others: [regression] };
 
-  expect(endingOf(Result.succeed({ findings: [], result }), sent)).toMatchObject({
+  expect(endingOf(Result.succeed({ result }), sent)).toMatchObject({
     findings: [improvement, regression],
   });
 });
@@ -88,7 +88,7 @@ test.for([unavailable, outdated])(
 
 test("an Investigation that Friction cuts short stays open, but an answer still counts", () => {
   const stopping = { wasSent: false, isFrictionStopping: true };
-  const answer = Result.succeed({ findings: [finding], result: null });
+  const answer = Result.succeed({ findings: [finding] });
 
   for (const failure of [{ _tag: "CalledOff" }, failed, unavailable] as const)
     expect(endingOf(Result.fail(failure), stopping)).toEqual({ kind: "leftOpen" });
@@ -100,5 +100,5 @@ test("only an analyst that broke off may have been ended by a shutdown", () => {
   expect(
     [unavailable, outdated, timedOut, { _tag: "CalledOff" } as const].map(maybeShutdownAfter),
   ).toEqual(Array(4).fill(false));
-  expect(mayBeShutdown(Result.succeed({ findings: [], result: null }))).toBe(false);
+  expect(mayBeShutdown(Result.succeed({ findings: [] }))).toBe(false);
 });

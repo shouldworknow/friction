@@ -1,6 +1,6 @@
 import { type Browser, chromium, type Page } from "playwright";
 import { assert, beforeAll, expect, test, vi } from "vite-plus/test";
-import type { Investigation, WebData, Workspace } from "./contract.ts";
+import type { ComparisonSummary, Investigation, WebData, Workspace } from "./contract.ts";
 import { pagesFromSource } from "./pages.ts";
 import {
   comparison,
@@ -608,30 +608,16 @@ test("a finding shows what was tried", async () => {
 }, 30_000);
 
 /** A comparison whose Finding was deleted since, and two of whose Sources were gone before. */
-const withoutItsFinding = (overrides: Partial<Investigation>) => {
-  const change = "The error names the field.";
-  const { comparison: came } = comparison(overrides.progress ? [] : undefined);
-  const differences = came?.differences ?? [];
-  return comparison([], {
-    ...overrides,
-    comparison: { change, finding: null, baselineRemoved: 2, differences },
-  });
-};
+const withoutItsFinding = { finding: null, baselineRemoved: 2 };
 
-const listed = (id: string, change: string, came: object) => ({
-  ...comparison(),
-  id,
-  sources: 6,
-  findings: 0,
-  comparison: {
-    change,
-    improvements: 0,
-    regressions: 0,
-    unchanged: false,
-    unclear: false,
-    ...came,
-  },
-});
+const listed = (
+  id: string,
+  change: string,
+  came: Partial<ComparisonSummary>,
+): ComparisonSummary => {
+  const none = { improvements: 0, regressions: 0, unchanged: false, unclear: false };
+  return { ...comparison(), id, change, sources: 6, ...none, ...came };
+};
 
 test("the list tells comparisons from questions by what came of them", async () => {
   await using opened = await open(
@@ -660,7 +646,7 @@ const unfinished = [
 ] as const;
 
 test("the list says what came of a question, and why nothing came of either kind", async () => {
-  const asked = { ...investigation(), sources: 3, comparison: null };
+  const asked = { ...investigation(), sources: 3 };
   await using opened = await open(
     {
       investigations: async () => [
@@ -762,7 +748,7 @@ test("a person follows a comparison", async () => {
 
 test("a comparison whose finding was deleted leads only to the investigations", async () => {
   await using opened = await open(
-    { investigation: async () => withoutItsFinding({ progress: "timedOut" }) },
+    { investigation: async () => comparison([], { ...withoutItsFinding, progress: "timedOut" }) },
     { path: compared },
   );
   const { page } = opened;
@@ -776,7 +762,7 @@ test("a comparison whose finding was deleted leads only to the investigations", 
 
 test("a comparison says how many sources from before were gone when it started", async () => {
   await using opened = await open(
-    { investigation: async () => withoutItsFinding({}) },
+    { investigation: async () => comparison(undefined, withoutItsFinding) },
     { path: `${compared}?tab=sources` },
   );
 

@@ -1,5 +1,5 @@
 import { countsOf, type Counts, type Difference } from "@friction/analysis/core";
-import type { Investigation } from "@friction/investigations/core";
+import type { Comparison } from "@friction/investigations/core";
 import { inline, lines, sections, text } from "../output.ts";
 import { citations, claims, prose } from "./claims.ts";
 
@@ -13,12 +13,9 @@ const effects = {
 const share = ({ shown, cameUp }: Counts) =>
   cameUp === 0 ? "never came up" : `${shown} of ${cameUp}`;
 
-/** What a Change did, one difference at a time. Nothing for another Investigation. */
-export function displayDifferences(
-  { sources, comparison }: Investigation,
-  removed: ReadonlySet<string>,
-) {
-  if (!comparison?.result) return [];
+/** What a Change did, one difference at a time. */
+export function displayDifferences({ sources, result }: Comparison, removed: ReadonlySet<string>) {
+  if (!result) return [];
   const side = (after: boolean) =>
     sources.filter(({ afterChange }) => afterChange === after).map(({ id }) => id);
   const sides = { before: side(false), after: side(true) };
@@ -56,5 +53,5 @@ export function displayDifferences(
         ]),
     ]);
   };
-  return [comparison.result.finding, ...comparison.result.others].map(display);
+  return [result.finding, ...result.others].map(display);
 }

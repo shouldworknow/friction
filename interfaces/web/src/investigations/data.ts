@@ -69,6 +69,8 @@ export const investigationQuery = (workspace: string, investigation: string) =>
   queryOptions({
     queryKey: ["investigation", workspace, investigation],
     queryFn: () => loadInvestigation({ data: { workspace, investigation } }),
-    refetchInterval: ({ state: { data } }) =>
-      [data, ...(data?.checks ?? [])].some((one) => one?.progress === "underWay") && soon,
+    refetchInterval: ({ state: { data } }) => {
+      const checks = data?.kind === "question" ? data.checks : [];
+      return [data, ...checks].some((one) => one?.progress === "underWay") && soon;
+    },
   });

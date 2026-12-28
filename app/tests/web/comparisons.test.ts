@@ -78,7 +78,7 @@ async function compared({ workspace, tried }: Pick<Opened, "workspace" | "tried"
     expect(investigation).toMatchObject({ underWay: null });
     return investigation;
   });
-  assert(shown);
+  assert(shown?.kind === "comparison");
   return { id: started.id, shown, sent: codex.invocation() };
 }
 
@@ -97,36 +97,33 @@ test("a comparison checks a Finding against every Source its Investigation exami
   expect(shown.sources.map(({ afterChange }) => afterChange)).toEqual([false, false, true]);
   const before = examined.indexOf(showing) + 1;
   expect(shown).toMatchObject({
-    question: null,
+    kind: "comparison",
     progress: "finished",
-    findings: [],
-    comparison: {
-      change,
-      finding: { investigation, number: 1 },
-      baselineRemoved: 0,
-      differences: [
-        {
-          effect: "improvement",
-          before: { shown: 1, cameUp: 1, examined: 2 },
-          after: { shown: 0, cameUp: 1, examined: 1 },
-          sources: [
-            { source: before, shown: true, note: "Guessed twice", records: [3] },
-            { source: 3, shown: false, records: [3] },
-          ],
-          whatHappened: [
-            {
-              cited: [
-                { source: 3, records: [3] },
-                { source: before, records: [3] },
-              ],
-            },
-          ],
-          wasItTheChange: { explanation: "Probably.", cited: [{ source: 3, records: [3] }] },
-          whatWouldSettleIt: null,
-        },
-        { effect: "regression", title: "Wrong dates" },
-      ],
-    },
+    change,
+    finding: { investigation, number: 1 },
+    baselineRemoved: 0,
+    differences: [
+      {
+        effect: "improvement",
+        before: { shown: 1, cameUp: 1, examined: 2 },
+        after: { shown: 0, cameUp: 1, examined: 1 },
+        sources: [
+          { source: before, shown: true, note: "Guessed twice", records: [3] },
+          { source: 3, shown: false, records: [3] },
+        ],
+        whatHappened: [
+          {
+            cited: [
+              { source: 3, records: [3] },
+              { source: before, records: [3] },
+            ],
+          },
+        ],
+        wasItTheChange: { explanation: "Probably.", cited: [{ source: 3, records: [3] }] },
+        whatWouldSettleIt: null,
+      },
+      { effect: "regression", title: "Wrong dates" },
+    ],
   });
   expect(examined[2]).toBe(later);
 });
@@ -142,13 +139,17 @@ test("a comparison is listed with the Investigations, and with the Finding that 
   expect(await server.data.investigations(workspace.name)).toMatchObject([
     {
       id,
-      findings: 0,
-      comparison: { change, improvements: 1, regressions: 1, unchanged: false, unclear: false },
+      kind: "comparison",
+      change,
+      improvements: 1,
+      regressions: 1,
+      unchanged: false,
+      unclear: false,
     },
-    { id: investigation, findings: 1, comparison: null },
+    { id: investigation, kind: "question", findings: 1 },
   ]);
   expect(await server.data.investigation(workspace.name, investigation)).toMatchObject({
-    comparison: null,
+    kind: "question",
     checks: [
       {
         id,
@@ -200,8 +201,8 @@ test("a change that made no difference is listed as that", async () => {
   });
 
   expect(await server.data.investigations(workspace.name)).toMatchObject([
-    { comparison: { improvements: 0, regressions: 0, unchanged: true, unclear: false } },
-    { comparison: null },
+    { kind: "comparison", improvements: 0, regressions: 0, unchanged: true, unclear: false },
+    { kind: "question" },
   ]);
 });
 
@@ -216,14 +217,14 @@ test("a comparison that can't tell says what would settle it", async () => {
 
   const { shown } = await compared(opened, { finding: unclear, others: [] });
 
-  expect(shown.comparison?.differences).toMatchObject([
+  expect(shown.differences).toMatchObject([
     {
       after: { shown: 0, cameUp: 0, examined: 1 },
       whatWouldSettleIt: "Have an agent plan a cycle right after another one.",
     },
   ]);
   expect(await server.data.investigations(opened.workspace.name)).toMatchObject([
-    { comparison: { improvements: 0, regressions: 0, unchanged: false, unclear: true } },
+    { kind: "comparison", improvements: 0, regressions: 0, unchanged: false, unclear: true },
     {},
   ]);
 });
@@ -267,7 +268,7 @@ test("a comparison goes on without the Sources that were removed, and says how m
 
   const { shown } = await compared(opened, { finding: improvementIn(opened), others: [] });
 
-  expect(shown.comparison?.baselineRemoved).toBe(1);
+  expect(shown.baselineRemoved).toBe(1);
   expect(shown.sources).toHaveLength(2);
 });
 
@@ -280,7 +281,10 @@ test("a comparison outlives the Finding that it checks", async () => {
   expect(await data.deleteInvestigation(name, opened.investigation)).toBeUndefined();
 
   expect(await data.investigation(name, id)).toMatchObject({
-    comparison: { change, finding: null, differences: [{ title: "Fewer agents guess" }] },
+    kind: "comparison",
+    change,
+    finding: null,
+    differences: [{ title: "Fewer agents guess" }],
   });
 });
 
@@ -295,11 +299,14 @@ test("a comparison whose analyst failed keeps what it checked, and its Finding s
     expect(await server.data.investigation(workspace.name, started.id)).toMatchObject({
       progress: "failed",
       sources: [{ afterChange: false }, { afterChange: false }, { id: later, afterChange: true }],
-      comparison: { change, finding: { investigation, number: 1 }, differences: [] },
+      kind: "comparison",
+      change,
+      finding: { investigation, number: 1 },
+      differences: [],
     }),
   );
   expect(await server.data.investigations(workspace.name)).toMatchObject([
-    { id: started.id, progress: "failed", comparison: { change } },
+    { id: started.id, kind: "comparison", progress: "failed", change },
     { id: investigation },
   ]);
   expect(await server.data.investigation(workspace.name, investigation)).toMatchObject({

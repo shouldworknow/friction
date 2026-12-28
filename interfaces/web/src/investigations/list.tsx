@@ -2,7 +2,7 @@ import { Button, Empty, Inline, Shell, Status, Table, Text, Time } from "@fricti
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
-import type { InvestigationSummary } from "../../contract.ts";
+import type { ComparisonSummary, InvestigationSummary } from "../../contract.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { agents, count, figure } from "../sources/words.ts";
@@ -74,7 +74,7 @@ const InvestigationTable = ({ workspace, investigations }: InvestigationTablePro
             {nameOf(investigation)}
           </Table.RowHeader>
           <Table.Cell>
-            <Outcome {...investigation} />
+            <Outcome investigation={investigation} />
           </Table.Cell>
           <Table.Cell align="end" numeric>
             {figure(investigation.sources)}
@@ -97,9 +97,14 @@ const without = {
 } as const;
 
 /** What came of it, or why nothing did. */
-function Outcome({ progress, findings, comparison }: InvestigationSummary) {
+function Outcome({ investigation }: { investigation: InvestigationSummary }) {
+  const { progress } = investigation;
   if (progress === "finished")
-    return comparison ? <Effects {...comparison} /> : <FindingCount findings={findings} />;
+    return investigation.kind === "comparison" ? (
+      <Effects {...investigation} />
+    ) : (
+      <FindingCount {...investigation} />
+    );
   if (progress === "cancelled") return <Text variant="supporting">Stopped</Text>;
   const { kind, says } = without[progress];
   // A row of its own centers it with the words of the other cells.
@@ -110,12 +115,10 @@ function Outcome({ progress, findings, comparison }: InvestigationSummary) {
   );
 }
 
-const FindingCount = ({ findings }: Pick<InvestigationSummary, "findings">) =>
+const FindingCount = ({ findings }: { findings: number }) =>
   findings > 0 ? count(findings, "finding") : <Text variant="supporting">None</Text>;
 
-type Compared = NonNullable<InvestigationSummary["comparison"]>;
-
-const Effects = ({ improvements, regressions, unchanged, unclear }: Compared) => {
+const Effects = ({ improvements, regressions, unchanged, unclear }: ComparisonSummary) => {
   const effects = [
     { effect: "unchanged", count: Number(unchanged) },
     { effect: "unclear", count: Number(unclear) },

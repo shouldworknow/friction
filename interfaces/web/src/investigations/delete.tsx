@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { Ellipsis, Trash2 } from "lucide-react";
 import { useState } from "react";
-import type { Investigation } from "../../contract.ts";
+import type { Investigation, QuestionInvestigation } from "../../contract.ts";
 import { useTellNext } from "../news.tsx";
 import { paths } from "../paths.ts";
 import { deleteInvestigation, investigationQuery, investigationsQuery } from "./data.ts";
@@ -16,8 +16,8 @@ interface InvestigationMenuProps {
 /** What a person can do with a whole Investigation. */
 export function InvestigationMenu({ workspace, investigation }: InvestigationMenuProps) {
   const [asking, setAsking] = useState(false);
-  const it = investigation.comparison ? "comparison" : "investigation";
-  const { remove, removing, problem, forget } = useDelete(workspace, investigation);
+  const { it, goesWithIt, deleted } = wordsFor(investigation);
+  const { remove, removing, problem, forget } = useDelete(workspace, investigation.id, deleted);
   return (
     <>
       <Menu.Root>
@@ -35,7 +35,7 @@ export function InvestigationMenu({ workspace, investigation }: InvestigationMen
           forget();
         }}
         title={`Delete this ${it}?`}
-        description={`${goesWithIt(investigation)} You can’t undo this.`}
+        description={`${goesWithIt} You can’t undo this.`}
         confirm={removing ? "Deleting…" : `Delete ${it}`}
         onConfirm={remove}
         pending={removing}
@@ -50,14 +50,27 @@ export function InvestigationMenu({ workspace, investigation }: InvestigationMen
   );
 }
 
-function goesWithIt({ findings, comparison }: Investigation) {
-  if (comparison) return "What it found goes with it. The sources it compared stay.";
+function wordsFor(investigation: Investigation) {
+  if (investigation.kind === "comparison")
+    return {
+      it: "comparison",
+      goesWithIt: "What it found goes with it. The sources it compared stay.",
+      deleted: "Comparison deleted",
+    };
+  return {
+    it: "investigation",
+    goesWithIt: findingsGo(investigation),
+    deleted: "Investigation deleted",
+  };
+}
+
+function findingsGo({ findings }: QuestionInvestigation) {
   if (findings.length === 0) return "The sources it examined stay.";
   const them = findings.length === 1 ? "Its finding goes" : `Its ${findings.length} findings go`;
   return `${them} with it. The sources it examined stay.`;
 }
 
-function useDelete(workspace: string, { id: investigation, comparison }: Investigation) {
+function useDelete(workspace: string, investigation: string, deleted: string) {
   const { history } = useRouter();
   const queryClient = useQueryClient();
   const tellNext = useTellNext();
@@ -68,7 +81,7 @@ function useDelete(workspace: string, { id: investigation, comparison }: Investi
       await queryClient.invalidateQueries({ queryKey: investigationsQuery(workspace).queryKey });
       // Its Finding lists what was tried, and a comparison names the Finding that it checked.
       await queryClient.invalidateQueries({ queryKey: ["investigation", workspace] });
-      tellNext(comparison ? "Comparison deleted" : "Investigation deleted");
+      tellNext(deleted);
       history.push(paths.investigations(workspace));
       // Going back must not show what is gone.
       queryClient.removeQueries({

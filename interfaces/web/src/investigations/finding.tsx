@@ -15,7 +15,12 @@ import {
 } from "@friction/design-system";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
-import type { Check, Finding as Found, Investigation } from "../../contract.ts";
+import type {
+  Check,
+  Finding as Found,
+  Investigation,
+  QuestionInvestigation,
+} from "../../contract.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { Missing } from "../situations.tsx";
@@ -36,11 +41,22 @@ interface FindingProps {
   opening: Opening;
 }
 
-/** What happened, apart from what Friction makes of it, beside the Records that show it. */
-export function Finding({ workspace, investigation: id, number, opening }: FindingProps) {
+export function Finding({ investigation: id, ...where }: FindingProps) {
+  const { workspace, number } = where;
   const { data: investigation } = useSuspenseQuery(investigationQuery(workspace, id));
   const finding = findingAt(investigation, number);
-  if (!investigation || !finding) return <Missing />;
+  if (investigation?.kind !== "question" || !finding) return <Missing />;
+  return <FindingPage {...where} investigation={investigation} finding={finding} />;
+}
+
+interface FindingPageProps extends Omit<FindingProps, "investigation"> {
+  investigation: QuestionInvestigation;
+  finding: Found;
+}
+
+/** What happened, apart from what Friction makes of it, beside the Records that show it. */
+function FindingPage({ workspace, investigation, finding, number, opening }: FindingPageProps) {
+  const { id } = investigation;
   const path = paths.finding(workspace, id, number);
   const open = openedEvidence(finding, opening);
   const checks = investigation.checks.filter((check) => check.finding === number);

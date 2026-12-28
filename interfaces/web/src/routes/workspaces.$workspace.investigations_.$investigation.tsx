@@ -15,10 +15,9 @@ async function loadComparison(
   investigation: Details,
   opening: Opening & { tab?: string },
 ) {
-  const { comparison } = investigation;
-  if (!comparison) return;
-  const { finding } = comparison;
-  const open = openedEvidence(citingInTab(comparison, opening.tab), opening);
+  if (investigation.kind !== "comparison") return;
+  const { finding } = investigation;
+  const open = openedEvidence(citingInTab(investigation, opening.tab), opening);
   await Promise.all([
     finding && queryClient.query(investigationQuery(workspace, finding.investigation)),
     loadEvidence(queryClient, workspace, investigation, open),

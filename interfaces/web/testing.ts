@@ -5,9 +5,10 @@ import { HttpRouter, HttpServer } from "effect/http";
 import type { Page } from "playwright";
 import { vi } from "vite-plus/test";
 import type {
+  Comparison,
   Difference,
-  Investigation,
   Moment,
+  QuestionInvestigation,
   RecordContent,
   Review,
   SessionSummary,
@@ -92,24 +93,25 @@ export const review = (overrides: Partial<Review> = {}): Review => ({
 });
 
 /** Two of three Sources show its one Finding, and the third is gone. */
-export const investigation = (overrides: Partial<Investigation> = {}): Investigation => ({
+export const investigation = (
+  overrides: Partial<QuestionInvestigation> = {},
+): QuestionInvestigation => ({
+  kind: "question",
   id: "looked",
   question: "Do agents look first?",
   analyst: "claude",
   progress: "finished",
   startedAt: at(0),
   sources: [
-    { id: "fixed", records: 12, summary: source, afterChange: false },
-    { id: "gone", records: 7, summary: null, afterChange: false },
+    { id: "fixed", records: 12, summary: source },
+    { id: "gone", records: 7, summary: null },
     {
       id: "closed",
       records: 10,
       summary: { ...source, id: "closed", title: "Close it.", failedCalls: 0 },
-      afterChange: false,
     },
   ],
   underWay: null,
-  comparison: null,
   checks: [],
   findings: [
     {
@@ -178,24 +180,24 @@ const later = (id: string, title: string) => ({
 /** Checks what a change did to the Finding of `investigation`, against three later Sources. */
 export const comparison = (
   differences: Difference[] = [improvement(), regression],
-  overrides: Partial<Investigation> = {},
-): Investigation => ({
-  ...investigation(),
+  overrides: Partial<Comparison> = {},
+): Comparison => ({
+  kind: "comparison",
   id: "compared",
-  question: null,
+  change: "The error names the field.",
+  finding: { investigation: "looked", number: 1 },
+  analyst: "claude",
+  progress: "finished",
+  startedAt: at(0),
   sources: [
-    ...investigation().sources,
+    ...investigation().sources.map((before) => ({ ...before, afterChange: false })),
     later("next", "Find it again."),
     later("last", "Sort the list."),
     later("other", "Close the rest."),
   ],
-  findings: [],
-  comparison: {
-    change: "The error names the field.",
-    finding: { investigation: "looked", number: 1 },
-    baselineRemoved: 0,
-    differences,
-  },
+  baselineRemoved: 0,
+  underWay: null,
+  differences,
   ...overrides,
 });
 
@@ -218,7 +220,7 @@ export const sampleData = (overrides: Partial<WebData> = {}): WebData => ({
   records: async (_workspace, _source, positions) => contents(positions),
   investigations: async () => {
     const { sources, findings, ...about } = investigation();
-    return [{ ...about, sources: sources.length, findings: findings.length, comparison: null }];
+    return [{ ...about, sources: sources.length, findings: findings.length }];
   },
   investigation: async (_workspace, id) =>
     [investigation(), comparison()].find((saved) => saved.id === id),

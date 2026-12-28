@@ -90,7 +90,7 @@ test("a Comparison that finished without a result is still read as one", async (
     await database.run(
       listInvestigations(developer.authorize("investigations.list", workspace.id)),
     ),
-  ).toMatchObject([{ id, progress: "finished", comparison: { change, ...none } }]);
+  ).toMatchObject([{ id, kind: "comparison", progress: "finished", change, ...none }]);
   expect(
     await database.run(
       readInvestigation(developer.authorize("investigations.read", workspace.id), id),
@@ -98,7 +98,10 @@ test("a Comparison that finished without a result is still read as one", async (
   ).toMatchObject({
     id,
     progress: "finished",
-    comparison: { change, finding: null, result: null },
+    kind: "comparison",
+    change,
+    finding: null,
+    result: null,
   });
 });
 

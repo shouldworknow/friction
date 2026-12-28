@@ -48,7 +48,7 @@ export function likelyAffected(
 
 /** Those that an earlier comparison took, and any that came since. */
 export function chosenAgain(
-  { sources }: Investigation,
+  { sources }: Pick<Comparison, "sources">,
   likely: readonly SourceSummary[],
 ): ReadonlySet<string> {
   const after = sources.filter(({ afterChange }) => afterChange);
@@ -80,11 +80,13 @@ const tabFor = {
   unclear: "unclear",
 } as const;
 
+type Compared = Pick<Comparison, "differences">;
+
 /**
  * What a change did, by whether it's for better or worse. Where it did neither to the Finding, that
  * comes first, and nobody looks for the others unless there are any.
  */
-export function differencesTabs({ differences }: Comparison): DifferencesTab[] {
+export function differencesTabs({ differences }: Compared): DifferencesTab[] {
   const tab = (effect: Difference["effect"]) => ({
     value: tabFor[effect],
     label: nameOfTab[tabFor[effect]],
@@ -100,14 +102,14 @@ export function differencesTabs({ differences }: Comparison): DifferencesTab[] {
 }
 
 /** The tab that an address names, or else the one that answers for the Finding. */
-export function openedTab(comparison: Comparison, asked: string | undefined): TabName {
+export function openedTab(comparison: Compared, asked: string | undefined): TabName {
   const [answer] = comparison.differences;
   const tabs = [...differencesTabs(comparison).map(({ value }) => value), "sources" as const];
   return tabs.find((value) => value === asked) ?? (answer ? tabFor[answer.effect] : "sources");
 }
 
 /** What the open tab cites. */
-export const citingInTab = (comparison: Comparison, asked: string | undefined) => {
+export const citingInTab = (comparison: Compared, asked: string | undefined) => {
   const opened = openedTab(comparison, asked);
   const tab = differencesTabs(comparison).find(({ value }) => value === opened);
   return citingIn(tab ? tab.differences : []);

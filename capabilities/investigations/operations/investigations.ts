@@ -46,7 +46,7 @@ export const readInvestigationAndChecks = Effect.fn(function* (
       const checks = yield* Effect.forEach(yield* comparisonsFrom(id), (comparison) =>
         load(workspaceId, isUnderWay, comparison.id),
       );
-      return { investigation, checks: checks.filter((check) => check !== undefined) };
+      return { investigation, checks: checks.filter((check) => check?.kind === "comparison") };
     }),
   );
 });

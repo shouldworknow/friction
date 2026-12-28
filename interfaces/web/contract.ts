@@ -77,11 +77,20 @@ type Progress = Saved["progress"];
 
 interface AboutInvestigation {
   id: string;
-  /** Nothing when a person asked for whatever helps agents or gets in their way. */
-  question: string | null;
   analyst: AnalystName;
   progress: Progress;
   startedAt: string;
+}
+
+interface AboutQuestion extends AboutInvestigation {
+  kind: "question";
+  /** Nothing when a person asked for whatever helps agents or gets in their way. */
+  question: string | null;
+}
+
+interface AboutComparison extends AboutInvestigation {
+  kind: "comparison";
+  change: string;
 }
 
 /** What a person wants to know, and who should look where. */
@@ -102,40 +111,45 @@ export interface Tried {
   analyst: AnalystName;
 }
 
-export interface InvestigationSummary extends AboutInvestigation {
+interface QuestionSummary extends AboutQuestion {
   sources: number;
   findings: number;
-  /** What it checks instead of a question, and how that went. */
-  comparison: {
-    change: string;
-    improvements: number;
-    regressions: number;
-    unchanged: boolean;
-    unclear: boolean;
-  } | null;
 }
 
-export interface Investigation extends AboutInvestigation {
-  /** What it examined, in the order that citations number them, or nothing for a removed Source. */
-  sources: {
-    id: string;
-    /** How many of its Records were examined. It may have more by now. */
-    records: number;
-    summary: SourceSummary | null;
-    afterChange: boolean;
-  }[];
-  /** Nothing for a comparison, which has differences instead. */
-  findings: Finding[];
-  comparison: Comparison | null;
-  /** The comparisons that check one of its Findings, the first one first. */
-  checks: Check[];
+export interface ComparisonSummary extends AboutComparison {
+  sources: number;
+  improvements: number;
+  regressions: number;
+  unchanged: boolean;
+  unclear: boolean;
+}
+
+export type InvestigationSummary = QuestionSummary | ComparisonSummary;
+
+interface ExaminedSource {
+  id: string;
+  /** How many of its Records were examined. It may have more by now. */
+  records: number;
+  /** Nothing once the Source was removed. */
+  summary: SourceSummary | null;
+}
+
+interface InFull<Examined extends ExaminedSource> {
+  /** What it examined, in the order that citations number them. */
+  sources: Examined[];
   /** How long the analyst has been looking, and then checking. Nothing once it's done. */
   underWay: { lookingSeconds: number; checkingSeconds: number | null } | null;
 }
 
-/** What a change did. Its Investigation names the Sources from before and after it. */
-export interface Comparison {
-  change: string;
+export interface QuestionInvestigation extends AboutQuestion, InFull<ExaminedSource> {
+  findings: Finding[];
+  /** The comparisons that check one of its Findings, the first one first. */
+  checks: Check[];
+}
+
+/** What a change did, against the Sources from before it. */
+export interface Comparison
+  extends AboutComparison, InFull<ExaminedSource & { afterChange: boolean }> {
   /** The Finding it was meant to address, unless that was deleted. */
   finding: { investigation: string; number: number } | null;
   /** How many Sources from before were removed before it started. */
@@ -143,6 +157,8 @@ export interface Comparison {
   /** The one about the Finding first. Nothing unless it finished. */
   differences: Difference[];
 }
+
+export type Investigation = QuestionInvestigation | Comparison;
 
 type Effect = "improvement" | "regression" | "unchanged" | "unclear";
 

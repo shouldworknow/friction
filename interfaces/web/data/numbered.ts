@@ -1,69 +1,77 @@
 import { countsOf, type Difference as Differs } from "@friction/analysis/core";
-import type { Investigation as Saved } from "@friction/investigations/core";
+import type {
+  Comparison as SavedComparison,
+  Investigation as Saved,
+  QuestionInvestigation,
+} from "@friction/investigations/core";
 import { parseRecordRef } from "@friction/sources/core";
 import type {
   Check,
   CitedSource,
   Claim,
-  Comparison,
   Difference,
   Investigation,
   SourceSummary,
 } from "../contract.ts";
 
-type Claims = Saved["findings"][number]["whatHappened"];
+type Claims = QuestionInvestigation["findings"][number]["whatHappened"];
+type Sources = Saved["sources"];
 
 /** An Investigation as its pages show it: Claims cite its Sources by number, as people do. */
 export function numbered(
-  { sources, findings, comparison, ...investigation }: Saved,
+  investigation: Saved,
   present: readonly SourceSummary[],
-  checks: readonly Saved[],
+  checks: readonly SavedComparison[],
 ): Investigation {
-  const claims = claimsCiting(sources);
+  const { id, analyst, progress, startedAt } = investigation;
+  const underWay = progress === "underWay" ? course(investigation) : null;
+  const about = { id, analyst, progress, startedAt, underWay };
+  const summarized = <Source extends { id: string }>(source: Source) => ({
+    ...source,
+    summary: present.find(({ id: found }) => found === source.id) ?? null,
+  });
+  if (investigation.kind === "question") {
+    const { kind, question, sources, findings } = investigation;
+    const claims = claimsCiting(sources);
+    return {
+      ...about,
+      kind,
+      question,
+      sources: sources.map(summarized),
+      findings: findings.map((finding) => ({
+        ...finding,
+        whatHappened: claims(finding.whatHappened),
+        exceptions: claims(finding.exceptions),
+      })),
+      checks: checks.flatMap(checkOf),
+    };
+  }
+  const { kind, change, finding, sources, baselineRemoved, result } = investigation;
+  const differences = result ? [result.finding, ...result.others] : [];
   return {
-    id: investigation.id,
-    question: investigation.question,
-    analyst: investigation.analyst,
-    progress: investigation.progress,
-    startedAt: investigation.startedAt,
-    underWay: investigation.progress === "underWay" ? course(investigation) : null,
-    sources: sources.map(({ id, records, afterChange }) => ({
-      id,
-      records,
-      afterChange,
-      summary: present.find((source) => source.id === id) ?? null,
-    })),
-    findings: findings.map((finding) => ({
-      ...finding,
-      whatHappened: claims(finding.whatHappened),
-      exceptions: claims(finding.exceptions),
-    })),
-    comparison: comparison && compared(comparison, sources),
-    checks: checks.flatMap(checkOf),
+    ...about,
+    kind,
+    change,
+    finding,
+    sources: sources.map(summarized),
+    baselineRemoved,
+    differences: differences.map(differenceIn(sources)),
   };
 }
 
 const claimsCiting =
-  (sources: Saved["sources"]) =>
+  (sources: Sources) =>
   (made: Claims): Claim[] =>
     made.map(({ statement, evidence }) => ({ statement, cited: citedIn(sources, evidence) }));
 
-function compared(
-  { result, ...comparison }: NonNullable<Saved["comparison"]>,
-  sources: Saved["sources"],
-): Comparison {
-  const differences = result ? [result.finding, ...result.others] : [];
-  return { ...comparison, differences: differences.map(differenceIn(sources)) };
-}
-
-function countsIn(sources: Saved["sources"], difference: Differs) {
+function countsIn(sources: SavedComparison["sources"], difference: Differs) {
   const side = (after: boolean) =>
     sources.filter(({ afterChange }) => afterChange === after).map(({ id }) => id);
   return countsOf(difference, { before: side(false), after: side(true) });
 }
 
 const differenceIn =
-  (sources: Saved["sources"]) =>
+  (sources: SavedComparison["sources"]) =>
   (difference: Differs): Difference => ({
     effect: difference.effect,
     title: difference.title,
@@ -85,9 +93,9 @@ const differenceIn =
   });
 
 /** A Comparison from the point of view of the Finding that it checks. */
-function checkOf({ id, progress, startedAt, sources, comparison }: Saved): Check[] {
-  if (!comparison?.finding) return [];
-  const { change, finding, result } = comparison;
+function checkOf(comparison: SavedComparison): Check[] {
+  const { id, progress, startedAt, sources, change, finding, result } = comparison;
+  if (!finding) return [];
   const difference = result && {
     effect: result.finding.effect,
     title: result.finding.title,
@@ -110,7 +118,7 @@ function course({ startedAt, checkingSince }: Pick<Saved, "startedAt" | "checkin
 }
 
 /** The Sources in the order that a Claim first cites them, each with its Records in order. */
-function citedIn(sources: Saved["sources"], evidence: readonly string[]): CitedSource[] {
+function citedIn(sources: Sources, evidence: readonly string[]): CitedSource[] {
   const cited = new Map<number, Set<number>>();
   for (const ref of evidence) {
     const record = parseRecordRef(ref);
