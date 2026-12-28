@@ -10,6 +10,8 @@ const alphanumeric = hash("sha512", "friction synthetic token", "base64").replac
 const tokens = {
   npm: `npm_${alphanumeric.slice(0, 36)}`,
   DigitalOcean: `dop_v1_${hex.slice(0, 64)}`,
+  "DigitalOcean OAuth": `doo_v1_${hex.slice(0, 64)}`,
+  "DigitalOcean refresh": `dor_v1_${hex.slice(0, 64)}`,
   Heroku: `HRKU-${alphanumeric.slice(0, 60)}`,
   Artifactory: `AKCp${alphanumeric.slice(0, 69)}`,
   "Artifactory reference": `cmVmdGtu${alphanumeric.slice(0, 56)}`,
@@ -51,9 +53,9 @@ test("a token is a recognized credential, not a possible one", async () => {
   ]);
 });
 
-test("text that only starts like a token stays visible", async () => {
-  const message =
-    "Set npm_config_registry, npm_lifecycle_event, dop_v1_ and HRKU-1234 (sb_secret_)";
-
+test.each([
+  "Set npm_config_registry, npm_lifecycle_event, dop_v1_ and HRKU-1234 (sb_secret_)",
+  "Rename sb_secret_key_rotation_for_production_database to sb_secret_rotation",
+])("text that only starts like a token stays visible: %s", async (message) => {
   expect(await mask(message)).toBe(message);
 });
