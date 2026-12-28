@@ -20,14 +20,17 @@ export type OriginalField = {
   text: string;
   context: FieldContext;
   scalar?: boolean;
-  detections: Detection[];
+  /** What the command that the text belongs to says about it. */
+  inCommand: Detection[];
 };
+
+/** A field that was inspected for credentials, even if none were found. */
+export type InspectedField = { original: OriginalField; detections: Detection[] };
 
 type Place = {
   kind?: "text" | "block" | "number";
   besideCurl?: boolean;
-  /** What the command that the value belongs to says about it. */
-  inCommand?: Detection[] | undefined;
+  inCommand?: OriginalField["inCommand"] | undefined;
 };
 
 type Render = (field: OriginalField, at: string, keyIndex?: number) => string;
@@ -42,12 +45,7 @@ export function extractFields(input: FieldInput, scopes: OriginalField[][]) {
   if (blocks.size) scopes.push(blockFields);
 
   function leaf(text: string, context: FieldContext, { kind, inCommand = [] }: Place = {}) {
-    const field: OriginalField = {
-      text,
-      context,
-      scalar: kind === "number",
-      detections: inCommand,
-    };
+    const field: OriginalField = { text, context, scalar: kind === "number", inCommand };
     if (kind === "block") blockFields.push(field);
     else scopes.push([field]);
     return (render: Render, at: string) => render(field, at);
