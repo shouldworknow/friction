@@ -149,4 +149,4 @@ Don't run agents or CI on outside contributions without a maintainer's approval.
 - **Setup and hooks:** commit your changes, then run `./tools/setup/test-setup.sh`. It needs network access.
 - **Lint and Effect rules:** add code the rule should reject and accept to `tools/checks/lint.test.ts` or `tools/checks/effect.test.ts`.
 - **Documentation:** `vp test run tools/docs/docs.test.ts` checks links, anchors, observation names and the length of `AGENTS.md`. Every page in `docs/` must be reachable from `README.md` or `AGENTS.md`.
-- **Vite+:** update `vite-plus`, then match `@vitest/coverage-v8` and `@vitest/browser-playwright` in the [catalog](../../pnpm-workspace.yaml) to the Vitest version from `vp --version`. Update `VP_VERSION` and `checksum` in [`setup`](../../setup).
+- **Vite+:** update `vite-plus`, then match `@vitest/coverage-v8` and `@vitest/browser-playwright` in the [catalog](../../pnpm-workspace.yaml) to the Vitest version from `vp --version`. Update `VP_VERSION` in [`setup`](../../setup), and `checksum` if the installer changed. Renovate updates `VP_VERSION` but not `checksum`.

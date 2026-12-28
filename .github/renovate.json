@@ -11,6 +11,14 @@
   },
   "customManagers": [
     {
+      "description": "Update versions in setup that have a renovate comment above them",
+      "customType": "regex",
+      "managerFilePatterns": ["/^setup$/"],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)\\s+export \\w+=(?<currentValue>\\S+)"
+      ]
+    },
+    {
       "customType": "regex",
       "description": "The image of the browser that screenshots come from",
       "managerFilePatterns": ["/^tools/reference-browser/reference-browser\\.ts$/"],
@@ -36,8 +44,8 @@
       "schedule": ["* 0-5 * * 1"]
     },
     {
-      "description": "Vite+ updates also need a new version and checksum in setup",
-      "matchPackageNames": ["vite-plus", "@vitest/coverage-v8"],
+      "description": "Vite+ needs matching Vitest packages, and a new checksum in setup if its installer changed",
+      "matchPackageNames": ["vite-plus", "@vitest/browser-playwright", "@vitest/coverage-v8"],
       "groupName": "Vite+"
     },
     {
