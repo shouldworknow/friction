@@ -13,6 +13,7 @@ import {
   FindingMissing,
   InvestigationUnderWay,
   longestQuestion,
+  SourcesTooEarly,
   UnreadableInvestigation,
 } from "@friction/investigations/core";
 import {
@@ -74,6 +75,7 @@ const Explained = Schema.Union([
   SessionDiffers,
   SessionRefused,
   SessionUnlisted,
+  SourcesTooEarly,
   SourcesUnavailable,
   StalePreview,
   TooManyRecords,
@@ -126,6 +128,8 @@ export const explain = Match.typeTags<Explained, string>()({
   SessionRefused: ({ message }) => message,
   SessionUnlisted: () =>
     "Friction can’t find this session any more. Look for it in the list again.",
+  SourcesTooEarly: () =>
+    "Some of these sources didn’t start after the ones that show the finding, so they can’t show what the change did. Reload the page to choose from the others.",
   SourcesUnavailable: () =>
     "Some of these sources are gone. Reload the page to choose from those that are left.",
   StalePreview: () => "The workspace, its access or the source changed since this review began.",

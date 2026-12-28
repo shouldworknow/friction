@@ -4,6 +4,7 @@ export {
   FindingMissing,
   InvestigationCancelled,
   InvestigationUnderWay,
+  SourcesTooEarly,
   UnreadableInvestigation,
 } from "./errors.ts";
 export {
@@ -16,3 +17,4 @@ export {
   plainQuestion,
   Question,
 } from "./investigation.ts";
+export { startedNoLaterThan } from "./started.ts";
