@@ -1,5 +1,9 @@
 import type { Detection } from "../../core/redaction/engine.ts";
-import { rootField, type FieldContext } from "../../core/redaction/fields.ts";
+import {
+  isNamedAsCookieHeader,
+  rootField,
+  type FieldContext,
+} from "../../core/redaction/fields.ts";
 import { projectBlocks } from "./blocks.ts";
 import type { Scan } from "./document-fields.ts";
 import type { DocumentRange } from "../../core/redaction/document-ranges.ts";
@@ -10,7 +14,7 @@ import { commandOptions } from "../../core/redaction/rules/command-options.ts";
 import { curlCredentials } from "../../core/redaction/rules/curl.ts";
 import { fieldDetections } from "../../core/redaction/rules/labelled-fields.ts";
 import { invitationCodes } from "../../core/redaction/rules/invitations.ts";
-import { isRequestCookie, labelAwaitingValue } from "../../core/redaction/rules/labels.ts";
+import { labelAwaitingValue } from "../../core/redaction/rules/labels.ts";
 import { linkLogins, linkSignatures } from "../../core/redaction/rules/links.ts";
 import { passcodes } from "../../core/redaction/rules/passcodes.ts";
 import { emails, homeDirectories } from "../../core/redaction/rules/personal.ts";
@@ -67,7 +71,7 @@ async function inspect(
 
 async function inspectParts(text: string, field: FieldContext, scan: Scan) {
   // Request cookie pairs already have their own rules for short values.
-  const rules = field.some(isRequestCookie) ? [linkSignatures] : proseRules;
+  const rules = field.some(isNamedAsCookieHeader) ? [linkSignatures] : proseRules;
   function inspectProse(start: number, end: number) {
     const prose = text.slice(start, end);
     const remaining = text.slice(start);

@@ -1,8 +1,9 @@
 import { cookieHeaders } from "./cookies.ts";
 import type { Detection } from "../engine.ts";
+import { cookieKind, isCookieSetting } from "../fields.ts";
 import { endOf, type Kind } from "../spans.ts";
 import { authorization } from "./authorization.ts";
-import { credentialLabels, isAuthorization, isCookieHeader, isResponseCookie } from "./labels.ts";
+import { credentialLabels, isAuthorization, isCookieHeader } from "./labels.ts";
 import {
   startReading,
   valueAt,
@@ -27,7 +28,7 @@ export function* assignments(text: string, remaining: string): Generator<Detecti
     if (separator === ":" && isAuthorization(label)) continue;
 
     const value = assignedValue(values.own(position));
-    if (!value) continue;
+    if (!value || isCookieSetting(label, text.slice(value.start, value.end))) continue;
     values.note(value);
     yield* valueDetections(text, value, kind);
     if (isArgument && quoted.closes) yield* wholeArgument(position, value, kind);
@@ -49,7 +50,7 @@ function headers(text: string, labels: readonly Label[]) {
       authorizations.note(yield* authorization(authorizations.own(position)));
     }
     if (opensCookieHeader(current)) {
-      const response = isResponseCookie(current.label);
+      const response = cookieKind(current.label) === "response";
       const next = nextCookies[index] ?? text.length;
       yield* cookieHeader({ start: current.start, end: position.text.length, next, response });
     }

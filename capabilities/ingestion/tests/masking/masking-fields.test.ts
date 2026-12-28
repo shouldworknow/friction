@@ -71,6 +71,12 @@ describe("the ending of a field's name", () => {
     "PASSWORD_BASE64",
     "privateKeyPem",
     "CREDENTIALS_JSON",
+    "SESSION_COOKIE",
+    "session_cookie",
+    "sessionCookie",
+    "secure-cookie",
+    "session_cookies",
+    "SESSION_COOKIE_VALUE",
   ])("in %s marks its value as a credential", async (name) => {
     expect(await maskSession(data({ [name]: "demo_tide" }))).toEqual([
       JSON.stringify({ [name]: "[REDACTED]" }),
@@ -95,6 +101,10 @@ describe("the ending of a field's name", () => {
     "proxy_pass",
     "value",
     "base64Value",
+    "accept_cookies",
+    "third_party_cookies",
+    "num_cookies",
+    "session_cookie_name",
   ])("in %s only resembles a credential's", async (name) => {
     const field = data({ [name]: "public" });
 
