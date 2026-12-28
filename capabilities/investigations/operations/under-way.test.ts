@@ -3,16 +3,16 @@ import { withoutPermission } from "@friction/access/testing";
 import { Effect, Fiber } from "effect";
 import { expect, test } from "vite-plus/test";
 import { InvestigationId } from "../core/investigation.ts";
-import { cancel, hostInvestigations, whileUnderWay } from "./under-way.ts";
+import { cancel, type Course, hostInvestigations, whileUnderWay } from "./under-way.ts";
 
 const workspace = withoutPermission("harbor");
 const first = InvestigationId.make(`inv_${randomUUID()}`);
 const second = InvestigationId.make(`inv_${randomUUID()}`);
 
-/** Work that takes a moment to stop, as an analyst does. */
+/** Has an analyst work that takes a moment to stop. */
 function slowToStop() {
   const work = { started: Promise.withResolvers<void>(), stopped: false };
-  const run = () =>
+  const run = ({ untilCalledOff }: Course) =>
     Effect.sync(() => work.started.resolve()).pipe(
       Effect.andThen(Effect.never),
       Effect.onInterrupt(() =>
@@ -21,6 +21,7 @@ function slowToStop() {
           Effect.sync(() => void (work.stopped = true)),
         ),
       ),
+      untilCalledOff,
     );
   return { work, run };
 }

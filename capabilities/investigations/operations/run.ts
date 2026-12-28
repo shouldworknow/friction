@@ -34,7 +34,7 @@ export type Prepared<Found extends Discovered = Discovered> = {
   readonly ask: (onPhase: (phase: AnalysisPhase) => void) => Effect.Effect<Found, AnalystError>;
 };
 
-function answerOf(exit: Exit.Exit<Discovered, AnalystError>): Answer {
+function answerOf(exit: Exit.Exit<Discovered, AnalystError | InvestigationCancelled>): Answer {
   if (Exit.isSuccess(exit)) return Result.succeed(exit.value);
   if (Cause.hasInterruptsOnly(exit.cause)) return Result.fail({ _tag: "CalledOff" });
   const error = Cause.findErrorOption(exit.cause);
@@ -60,7 +60,7 @@ export const run = Effect.fn(function* <Found extends Discovered>(
   onStart?: () => void,
 ) {
   const startedAt = new Date();
-  return yield* whileUnderWay(workspaceId, about.id, ({ noteChecking, isFrictionStopping }) =>
+  return yield* whileUnderWay(workspaceId, about.id, (course) =>
     // Only the analyst can be interrupted. An Investigation that started is always seen to its end.
     Effect.uninterruptibleMask(
       Effect.fnUntraced(function* (interruptible) {
@@ -69,15 +69,17 @@ export const run = Effect.fn(function* <Found extends Discovered>(
         let wasSent = false;
         const onPhase = (phase: AnalysisPhase) => {
           wasSent = true;
-          if (phase === "checking") noteChecking();
+          if (phase === "checking") course.noteChecking();
           else onStart?.();
         };
-        const exit = yield* Effect.exit(interruptible(ask(onPhase)));
+        const exit = yield* Effect.exit(interruptible(course.untilCalledOff(ask(onPhase))));
 
         const answer = answerOf(exit);
         const ending = endingOf(answer, {
           wasSent,
-          isFrictionStopping: yield* isFrictionStopping({ awaitWord: mayBeShutdown(answer) }),
+          isFrictionStopping: yield* course.isFrictionStopping({
+            awaitWord: mayBeShutdown(answer),
+          }),
         });
         const isSaved = yield* save(workspaceId, about.id, ending).pipe(
           Effect.as(true),
@@ -91,7 +93,7 @@ export const run = Effect.fn(function* <Found extends Discovered>(
 });
 
 type RunError = Effect.Error<ReturnType<typeof run>>;
-type StartError = NeverStarted | Exclude<RunError, InvestigationCancelled>;
+type StartError = NeverStarted | RunError;
 
 /**
  * Like `run`, but answers with the Investigation's ID as soon as the analyst started, and goes on
@@ -104,7 +106,6 @@ export const start = Effect.fn(function* (prepared: Prepared) {
     Effect.flatMap(({ exit, ending }) =>
       ending.kind === "discarded" ? Effect.fail(ending.because) : Effect.ignore(exit),
     ),
-    Effect.catchTag("InvestigationCancelled", () => Effect.void),
     Effect.as(id),
     logUnexpected("investigations.run", (error) => !SqlError.isSqlError(error)),
     Deferred.into(started),

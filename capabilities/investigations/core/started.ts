@@ -1,7 +1,7 @@
 /** A Source with when its session started, if its Records say so. */
 type Dated = { readonly startedAt: string | null };
 
-/** Dates can be from different time zones, so only the instants compare. */
+/** An instant can be written in more than one way, so dates have to be read to compare them. */
 const startOf = ({ startedAt }: Dated) => (startedAt === null ? Number.NaN : Date.parse(startedAt));
 
 /**
