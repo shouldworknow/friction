@@ -15,6 +15,7 @@ describe("a request's cookies", () => {
     '"Cookie:" «sid=demo_tide»',
     "**Cookie:** «sid=demo_tide; role=basic»",
     "X-Forwarded-Cookie: «sid=demo_tide; role=basic»",
+    "Reset-Cookie: «a=demo_tide; Path=/private»",
     "No Cookie:",
   ])("are masked whole: %j", async (marked) => {
     const { input, masked } = example(marked);
@@ -33,6 +34,45 @@ describe("a request's cookies", () => {
       "Request completed after transaction [REDACTED]",
     ]);
   });
+});
+
+test.for([
+  "SESSION_COOKIE=«demo_tide» node server.ts",
+  "session_cookie: «demo_tide»",
+  'const sessionCookie = "«demo_tide»";',
+  "session-cookies: «demo_tide»",
+  "request --session-cookie «demo_tide1»",
+])("a variable or option that holds a cookie is masked: %s", async (marked) => {
+  const { input, masked } = example(marked);
+
+  expect(await mask(input)).toBe(masked);
+});
+
+test.for([
+  "SESSION_SECURE_COOKIE=true",
+  "const hasCookie = false",
+  "same_site_cookie=Lax",
+  "session.use_only_cookies = 1",
+  "block_third_party_cookies=blocked",
+  "sessionCookie: string",
+  'Result: {"num_cookies":3,"session_cookie":{"secure":"true","maxAge":86400}} done',
+  "wget --no-cookies https://h.example.test/a",
+  "wget --keep-session-cookies https://h.example.test/a",
+])("a setting about cookies stays visible, here and elsewhere: %s", async (setting) => {
+  const elsewhere = "true, false, Lax, 1, 3, 86400, blocked, string, https://h.example.test/a";
+
+  expect(await maskSession(text(setting), text(elsewhere))).toEqual([setting, elsewhere]);
+});
+
+test.for<[string, unknown]>([
+  ["session_cookie", "Bearer demo_tide"],
+  ["session_cookie", "token='demo_tide'"],
+  ["Set-Cookie", "Bearer demo_tide"],
+  ["session-cookies", { output: "Authorization: Bearer demo_tide" }],
+])("a secret inside the %s field is protected without the rest: %j", async ([name, value]) => {
+  const previews = await maskSession(data({ [name]: value }), text("Then demo_tide"));
+
+  expect(previews[1]).toBe("Then [REDACTED]");
 });
 
 describe("a response's cookies", () => {
@@ -94,6 +134,7 @@ test.for<[string, unknown, string]>([
   ["set_cookie", `sid=demo_tide; ${attributes}`, `[REDACTED]; ${attributes}`],
   ["setCookie", "sid=demo_tide; Secure", "[REDACTED]; Secure"],
   ["X-Forwarded-Cookie", "sid=demo_tide; role=basic", "[REDACTED]"],
+  ["session_cookie", "sid=demo_tide; role=basic", "[REDACTED]"],
 ])("a value in the %s field is protected without its name", async ([name, cookie, masked]) => {
   const previews = await maskSession(data({ [name]: cookie }), text("Then demo_tide"));
 

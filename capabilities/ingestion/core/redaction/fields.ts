@@ -5,22 +5,56 @@ export function credentialKind(label: string) {
 }
 
 export function isCredential(key: string) {
-  const name = withoutEncoding(key)
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]/g, "");
+  const name = lettersAndDigits(withoutEncoding(key));
   return (
     isSecretKey(key, name) ||
+    holdsCookies(name) ||
     // On its own or in login_pass, a pass is usually a result.
     /(?:db|database|sql|postgres|pg|mongo|redis|smtp|mail|ftp|ssh|ldap|user|admin|root)pass$/.test(
       name,
     ) ||
-    /^(auth|jwt|cookies?|credentials?|pwd|bearer|sessionid)$/.test(name) ||
+    /^(auth|jwt|credentials?|pwd|bearer|sessionid)$/.test(name) ||
     (name.endsWith("token") && !/(page|continuation)token$/.test(name)) ||
-    /-cookie$/i.test(key) ||
-    /(authorization|setcookie|password|passwd|passphrase|apikey|privatekey|presharedkey|secret|secretaccesskey|accesskeyid)$/.test(
+    /(authorization|password|passwd|passphrase|apikey|privatekey|presharedkey|secret|secretaccesskey|accesskeyid)$/.test(
       name,
     )
   );
+}
+
+// The plural mostly belongs to a setting or count, as in use_only_cookies, or to an option such as
+// --no-cookies.
+function holdsCookies(name: string) {
+  return /cookie$|^(?:auth|login|session)?cookies$/.test(name);
+}
+
+/** Whether a field's name says that it holds the cookies a request sends or a response sets. */
+export function cookieKind(label: string) {
+  if (/(?:^|[^a-z\d])set[-_ ]?cookie$/i.test(label) || /[a-z\d]SetCookie$/.test(label))
+    return "response";
+  // A field such as x-cookies could be a header, while an option such as --no-cookies isn't.
+  const couldBeHeader = /-cookies$/i.test(label);
+  return holdsCookies(lettersAndDigits(label)) || couldBeHeader ? "request" : undefined;
+}
+
+/** Whether a field is named like a request's cookie header, which holds nothing but cookies. */
+export function isNamedAsCookieHeader(label: string) {
+  return /^cookies?$|(?<!set)-cookie$/i.test(label);
+}
+
+/**
+ * Whether a value such as true, Lax or 3600 only sets something about cookies. Masking it would
+ * mask it in the whole session.
+ */
+export function isCookieSetting(label: string, value: string) {
+  if (cookieKind(label) !== "request" || isNamedAsCookieHeader(label)) return false;
+  return cookieSetting.test(value);
+}
+
+const cookieSetting =
+  /^\s*(?:true|false|on|off|yes|no|enabled|disabled|null|none|nil|undefined|lax|strict|string|boolean|\d{1,7})\s*$/i;
+
+function lettersAndDigits(key: string) {
+  return key.toLowerCase().replaceAll(/[^a-z0-9]/g, "");
 }
 
 // In PRIVATE_KEY_PEM, the ending says how the credential is written. A file such as token.json

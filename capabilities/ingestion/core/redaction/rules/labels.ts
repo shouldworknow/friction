@@ -6,17 +6,9 @@ export function isAuthorization(label: string) {
   return /authorization$/i.test(label);
 }
 
-export function isRequestCookie(label: string) {
-  return !isResponseCookie(label) && /(?:^|-)cookies?$/i.test(label);
-}
-
-export function isResponseCookie(label: string) {
-  return /set[-_]?cookie$/i.test(label);
-}
-
 /** Whether a header holds cookies. In prose, "cookies:" can introduce an ordinary sentence. */
 export function isCookieHeader(name: string) {
-  return /^(?:set[-_])?cookie$/i.test(name);
+  return /(?:^|-)(?:set[-_])?cookie$/i.test(name);
 }
 
 const delimiterPattern = "(?<delimiter>(?<!`)`+|\\*{1,3}|_{1,3})";
@@ -35,7 +27,7 @@ const assignmentLabel = new RegExp(
 export function* credentialLabels(text: string) {
   for (const match of text.matchAll(assignmentLabel)) {
     const parts = requiredCapture(match.groups);
-    const label = withoutCookiePrefix(requiredCapture(parts["name"]));
+    const label = requiredCapture(parts["name"]);
     const kind = credentialKind(label);
     if (!kind) continue;
 
@@ -52,10 +44,6 @@ export function* credentialLabels(text: string) {
 // Whether a quote before this position follows an option, as in curl -H "X-API-Key: value".
 function opensArgument(text: string, start: number) {
   return /(?<![\w-])--?[\w-]+[ =]?["']$/.test(text.slice(Math.max(0, start - 40), start));
-}
-
-function withoutCookiePrefix(name: string) {
-  return /\b(?:set[-_])?cookie$/i.exec(name)?.[0] ?? name;
 }
 
 // A quote around the label alone ("password": "value") does not wrap the assignment.

@@ -41,3 +41,9 @@ Reviews then listed six providers whose tokens stayed visible in markup. Reading
 scanner's rules instead of adding six formats showed that 362 of its 601 rules share one
 limit: they only match before whitespace or a quote. One more pass of a scan that Friction
 already repeated for punctuation covered them all.
+
+The same comparison passed a change to cookie names that did leak. In 1.2 million texts, it
+only looked for each value where it was written. A secret inside a field that is now masked
+whole was no longer known on its own, so its copies in other Records stayed visible. A fresh
+reviewer added one Record per value that repeats it, and found hundreds of cases a minute.
+A comparison has to repeat every value somewhere else in the session.

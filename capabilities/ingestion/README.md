@@ -41,7 +41,7 @@ The [session redactor](operations/redaction/session.ts) looks for copies before 
 
 For ordinary text copies, four or more Unicode code points match even within identifiers. Shorter copies need identifier boundaries. Short punctuation or whitespace values must fill a field. Numeric JSON values match exactly. Signed URLs and one-time passcodes have additional handling. These rules limit accidental masking of useful Evidence and can leave some copies visible.
 
-A field, label or option is recognized by how its name ends, such as `DJANGO_SECRET_KEY`, `DB_PASS` or `PRIVATE_KEY_PEM`. A field named only `pass` stays visible, because it usually holds a result. So does `accessKey`, which React uses for keyboard shortcuts.
+A field, label or option is recognized by how its name ends, such as `DJANGO_SECRET_KEY`, `DB_PASS`, `SESSION_COOKIE` or `PRIVATE_KEY_PEM`. A field named only `pass` stays visible, because it usually holds a result. So does `accessKey`, which React uses for keyboard shortcuts. A setting such as `secure_cookie=true` or `use_only_cookies` stays visible too.
 
 A credential after a command option is masked, as in `--password value` or the list `["--password", "value"]`. Prose names options too, so a plain lowercase word in the middle of a line is masked only if the line reads as a command, as in `psql --password example production_db`. Inside a quoted command argument, a value ends where the next assignment begins.
 
