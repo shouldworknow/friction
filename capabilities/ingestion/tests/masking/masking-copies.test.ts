@@ -87,13 +87,17 @@ describe("a copy of a credential that holds half of a character", () => {
     ]);
   });
 
-  test("still has to be a whole word if it's short", async () => {
+  test("is masked before more text even if it's short, because it ends within the character", async () => {
     const previews = await maskSession(
-      data({ password: `ab${firstHalf}` }),
-      text("Saw ab🧭, not ab🧭c."),
+      data({ password: `ab${firstHalf}`, token: `${secondHalf}cd` }),
+      text("Saw ab🧭x and x🧭cd, not xab🧭 or 🧭cdx."),
+      text(String.raw`{"note":"ab\ud83e\uddedx"}`),
     );
 
-    expect(previews[1]).toBe("Saw [REDACTED], not ab🧭c.");
+    expect(previews.slice(1)).toEqual([
+      "Saw [REDACTED]x and x[REDACTED], not xab🧭 or 🧭cdx.",
+      '{"note":"[REDACTED]x"}',
+    ]);
   });
 });
 
