@@ -13,6 +13,9 @@ test.each([
   `curl --user='«svc:my-secret-pw»' ${url}`,
   `curl -u «svc:"my secret pw"» ${url}`,
   `curl -u "«:my-secret-pw»" ${url}`,
+  `curl "-u" "«svc:my-secret-pw»" ${url}`,
+  `curl '-u' '«svc:my-secret-pw»' ${url}`,
+  `curl "-u" «svc:my-secret-pw» ${url}`,
   `curl -u «svc:Password» ${url}`,
 ])("the login of a curl command is masked however it's written: %s", async (marked) => {
   const { input, masked } = example(marked);
@@ -97,6 +100,9 @@ test.each([
   `subprocess.run(['curl', '-u', '«svc:my-secret-pw»', url])`,
   `subprocess.run(("curl", "-u", "«svc:my-secret-pw»"), check=True)`,
   `execFile("curl", ["-u", "«svc:my-secret-pw»", url])`,
+  `run(["curl", "-u", f"«svc:my-secret-pw»", url])`,
+  `command:\n  - curl\n  - -u\n  - «svc:my-secret-pw»\n  - ${url}`,
+  `command:\n  - "curl"\n  - "--user"\n  - "«svc:my-secret-pw»"`,
 ])("the login of a curl command given as a list is masked: %s", async (marked) => {
   const { input, masked } = example(marked);
 
@@ -122,6 +128,7 @@ test.each([
   `["curl", "-u", "svc", "${url}"]`,
   `["curl", "-H", "X-Acme-Key: undefined", "-H", "Accept: text/html"]`,
   `["docker", "run", "-u", "app:staff-group"]`,
+  `spawn("curl",["-u",user,"-H","Accept: x"],{timeout:5000})`,
 ])("a list without a login of its own stays visible: %s", async (command) => {
   expect(await mask(command)).toBe(command);
 });

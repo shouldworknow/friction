@@ -4,16 +4,18 @@ import type { Detection } from "../engine.ts";
 import { shift } from "../spans.ts";
 import { withAndWithoutPunctuation } from "./values.ts";
 
-// In a list, as in ["curl", "-u", "name:password"], the option and its value have quotes of their own.
-const separator = String.raw`(?:["'],\s*|=|[ \t]*)`;
+// The option and its value can have quotes of their own, as in ["curl", "-u", "name:password"], or
+// be items of a YAML list.
+const separator = String.raw`(?:["'](?:,\s*|[ \t]+)|["']?\r?\n[ \t]*-[ \t]+|=|[ \t]*)`;
 
 // A name has a limited length, so that a long list without a login isn't read again and again.
 const loginOption = "(?:-[fgijklnoqrsvz]*u|--user)";
 const login = String.raw`${loginOption}${separator}(?:${[
   String.raw`\\"(?<escaped>[^":\r\n]*:[^"\r\n]*?)\\"`,
-  String.raw`"(?<double>[^":\r\n]*:(?:\\.|[^"\\\r\n])+)"`,
-  String.raw`'(?<single>[^':\r\n]*:[^'\r\n]+)'`,
-  String.raw`["']?(?<bare>(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"'\x60;|&<>():]){0,500}:(?:"(?:\\.|[^"\\\r\n])+"|'[^'\r\n]+'|[^\s"'\x60;|&<>()]+))`,
+  String.raw`[bfru]{0,2}"(?<double>[^":\r\n]*:(?:\\.|[^"\\\r\n])+)"`,
+  String.raw`[bfru]{0,2}'(?<single>[^':\r\n]*:[^'\r\n]+)'`,
+  // Not a variable in a list, nor what follows the quote that closes the option.
+  String.raw`(?<!,\s*)(?!["'][\s,)\]])["']?(?<bare>(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s"'\x60;|&<>():]){0,500}:(?:"(?:\\.|[^"\\\r\n])+"|'[^'\r\n]+'|[^\s"'\x60;|&<>()]+))`,
 ].join("|")})`;
 const headerKey = String.raw`(?:X-(?:[a-z]+-)?)?(?:Api-?)?(?:Key|Token):[ \t]*(?<key>[\w=~@.+/-]{8,})`;
 const header = String.raw`(?:-H|--header)${separator}(?:\\?["'])?${headerKey}`;

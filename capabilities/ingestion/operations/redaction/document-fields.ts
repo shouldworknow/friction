@@ -31,7 +31,7 @@ export async function inspectFields(json: string, root: Node, scan: Scan, contex
           ? hiddenString(node)
           : encodedSpans(json, node.offset + 1, await scan.text(node.value, field)),
       );
-    if (node.type === "array") found.push(commandDetections(json, node));
+    found.push(commandDetections(json, node));
     for (const [index, child] of (node.children ?? []).entries())
       stack.push({ node: child, parent: childContext(node, index, field), hidden });
   }
@@ -57,6 +57,7 @@ function hiddenString({ offset, length }: Node): Detection[] {
 }
 
 function commandDetections(json: string, list: Node) {
+  if (list.type !== "array") return [];
   const children = list.children ?? [];
   const areArguments = memberOf(list)?.siblings.some(([, value]) => isCurl(value));
   const items = curlItems(

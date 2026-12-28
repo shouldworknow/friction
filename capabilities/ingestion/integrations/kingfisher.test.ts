@@ -82,12 +82,16 @@ const openAIKey = `sk-${characters.slice(0, 20)}T3BlbkFJ${characters.slice(0, 20
 const anthropicKey = `sk-ant-api03-${characters.repeat(3).slice(0, 93)}AA`;
 
 test.each([
-  ["Markdown", "**[token]** or |[token]|"],
+  ["Markdown", "**[token]**, ~~[token]~~ or |[token]|"],
   ["HTML", "<b>[token]</b>"],
-  ["a link", "https://demo.invalid/[token]/files?key=[token]&page=2"],
+  ["a link", "https://demo.invalid/[token]/files?key=[token]&page=2 or ?key=[token]#top"],
+  ["a link in brackets", "<https://demo.invalid/?key=[token]>"],
+  ["an encoded link", "?next=%2Ffiles%3Fkey%3D[token]%26page%3D2"],
+  ["a command", "echo [token]>.env"],
+  ["escaped lines", String.raw`first\n[token]\tlast`],
   ["a template", "{[token]}"],
-  ["a color code", "\u001b[32m [token]\u001b[0m"],
-  ["another script", "[token]—then [token]を使う 🪁"],
+  ["a color code", "\u001b[32m[token]\u001b[0m or \u001b[1;31m[token] again"],
+  ["another script", "[token]—then [token]を使う 🪁 [token]\u00a0again"],
 ])("a credential in %s is masked, and what surrounds it stays", async (_place, template) => {
   for (const token of [openAIKey, anthropicKey, githubToken]) {
     const { preview } = await mask(template.replaceAll("[token]", token));
