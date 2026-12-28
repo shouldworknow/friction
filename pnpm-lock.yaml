@@ -310,8 +310,8 @@ catalogs:
       specifier: 3.3.1
       version: 3.3.1
     kingfisher-secret-scanner:
-      specifier: 1.1.3
-      version: 1.1.3
+      specifier: 1.1.5
+      version: 1.1.5
     kysely:
       specifier: 0.29.10
       version: 0.29.10
@@ -576,7 +576,7 @@ importers:
         version: 3.3.1
       kingfisher-secret-scanner:
         specifier: 'catalog:'
-        version: 1.1.3
+        version: 1.1.5
 
   capabilities/investigations:
     dependencies:
@@ -4337,46 +4337,46 @@ packages:
   keyv@5.6.0:
     resolution: {integrity: sha512-CYDD3SOtsHtyXeEORYRx2qBtpDJFjRTGXUtmNEMGyzYOKj1TE3tycdlho7kA1Ufx9OYWZzg52QFBGALTirzDSw==}
 
-  kingfisher-secret-scanner-darwin-arm64@1.1.3:
-    resolution: {integrity: sha512-IurhQWUZJ1XQGT7x+Vq43BsqogIBBPoUbZ87mt3Y2S/BChNdN1g7CG8XD5YnOmkxG0XK7FQo5okUcdTFQGnuOA==}
+  kingfisher-secret-scanner-darwin-arm64@1.1.5:
+    resolution: {integrity: sha512-BWvXq98fbz0tBTLTKaLJ/f2xBfLo+A/hI2Pf2IoTmKmbmf8188isWYbs7afLyuKddUvdQ3XpEkm0pRvGRToiJA==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
     cpu: [arm64]
     os: [darwin]
 
-  kingfisher-secret-scanner-darwin-x64@1.1.3:
-    resolution: {integrity: sha512-35+jvLAXx8gMSNfu7g/6eOT4ir3xvO9U9aOLESUGE1RFpMR0xCQvkpmZSaeBP0DrkMztqaI1sUKWzhamsCVR8Q==}
+  kingfisher-secret-scanner-darwin-x64@1.1.5:
+    resolution: {integrity: sha512-CPH/Pzj+cEaPvyGP6JtEKoZfizT6+7dXjYZXcq2gKKeGSDcEn9Giy9VgQy3VsVo/ROtWeDzeI8IhAOqa5U71Xw==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
     cpu: [x64]
     os: [darwin]
 
-  kingfisher-secret-scanner-linux-arm64-gnu@1.1.3:
-    resolution: {integrity: sha512-YJsmLUxnDHROuI9LvzomsQPQF/0MgCx8ibcxahCWbP/pH9A5DcwwyWPBdCCatv0bP8hQ81dRzIJdfP5kvves2A==}
+  kingfisher-secret-scanner-linux-arm64-gnu@1.1.5:
+    resolution: {integrity: sha512-t+gsKIlwOmk4SAu/JF7uFUrUVwa4UdAfdm4Og9k+X04egzCjhSZi4gfsrFoUvw/9S4Pm/qfeuwC7/OQTqvmbpw==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  kingfisher-secret-scanner-linux-x64-gnu@1.1.3:
-    resolution: {integrity: sha512-9w7SV2y0Cv7vv72pAYEyG6XAwR5yx8u9LgrxPNVp1a12sp2rujUoLvy9lcQEwGS3B0wYO97ysVL2kW9fJys1rQ==}
+  kingfisher-secret-scanner-linux-x64-gnu@1.1.5:
+    resolution: {integrity: sha512-WAFsH88T+uoAF/iW21NQ9NxrzJrZ9Tgzo/zo0S+uKSONoC9H+zvI7cMqWy5olmLJ8XMJxABx8hzNVjhOMPPotA==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  kingfisher-secret-scanner-win32-arm64-msvc@1.1.3:
-    resolution: {integrity: sha512-V90LKrvbFf/YSzA6vB7DVz0eTuRh/krplYyB+5OYHxA6+dYYZy7Pgb3WHhzvmF8Xme8QhRSNcQH2fF80ijSi1Q==}
+  kingfisher-secret-scanner-win32-arm64-msvc@1.1.5:
+    resolution: {integrity: sha512-g9CcyNfVhtxaKwRT2l4y1mMPBCs60YU4VB1yBZMgOlFsUKrofRKXH0kpmneIob3B/DN0Y5jyQuLeExsJPNyXiQ==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
     cpu: [arm64]
     os: [win32]
 
-  kingfisher-secret-scanner-win32-x64-msvc@1.1.3:
-    resolution: {integrity: sha512-Wm/kJyY9lXJs+JKh5/IED6aLVOI8OhmfQes4MTdC0Nd1G8J/gcxDBXp0PuxIHW7FBW5Mt9ac/YP1qjcRI2WjqA==}
+  kingfisher-secret-scanner-win32-x64-msvc@1.1.5:
+    resolution: {integrity: sha512-O5G6YdU/dxacL5ntmMHgToSwYYLTW9HgDhVYtZ+5JckGkPIy1jv2C2d+K28AvjHHN+FW8CS8SRQFR2CVNCoCkg==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
     cpu: [x64]
     os: [win32]
 
-  kingfisher-secret-scanner@1.1.3:
-    resolution: {integrity: sha512-2B6FSEu3M4KlFdoFTBLnX9iBATq92Kh4Yo1P8N/ivtFDf6tlYwpkFCwz9ZZ7vGJpYkPuPaMhEBBOsTc28s5oig==}
+  kingfisher-secret-scanner@1.1.5:
+    resolution: {integrity: sha512-ipICU/GPZHDhOsFpJvKSZSPnXqvKow5lIPL4GsQFe4ZRCtiJmb9uL0uJqZt08jv77ZBnuJIt0vuREdXompf3eg==}
     engines: {node: ^22.13.0 || ^24.0.0 || ^26.0.0}
 
   kysely-codegen@0.20.0:
@@ -8313,32 +8313,32 @@ snapshots:
     dependencies:
       '@keyv/serialize': 1.1.1
 
-  kingfisher-secret-scanner-darwin-arm64@1.1.3:
+  kingfisher-secret-scanner-darwin-arm64@1.1.5:
     optional: true
 
-  kingfisher-secret-scanner-darwin-x64@1.1.3:
+  kingfisher-secret-scanner-darwin-x64@1.1.5:
     optional: true
 
-  kingfisher-secret-scanner-linux-arm64-gnu@1.1.3:
+  kingfisher-secret-scanner-linux-arm64-gnu@1.1.5:
     optional: true
 
-  kingfisher-secret-scanner-linux-x64-gnu@1.1.3:
+  kingfisher-secret-scanner-linux-x64-gnu@1.1.5:
     optional: true
 
-  kingfisher-secret-scanner-win32-arm64-msvc@1.1.3:
+  kingfisher-secret-scanner-win32-arm64-msvc@1.1.5:
     optional: true
 
-  kingfisher-secret-scanner-win32-x64-msvc@1.1.3:
+  kingfisher-secret-scanner-win32-x64-msvc@1.1.5:
     optional: true
 
-  kingfisher-secret-scanner@1.1.3:
+  kingfisher-secret-scanner@1.1.5:
     optionalDependencies:
-      kingfisher-secret-scanner-darwin-arm64: 1.1.3
-      kingfisher-secret-scanner-darwin-x64: 1.1.3
-      kingfisher-secret-scanner-linux-arm64-gnu: 1.1.3
-      kingfisher-secret-scanner-linux-x64-gnu: 1.1.3
-      kingfisher-secret-scanner-win32-arm64-msvc: 1.1.3
-      kingfisher-secret-scanner-win32-x64-msvc: 1.1.3
+      kingfisher-secret-scanner-darwin-arm64: 1.1.5
+      kingfisher-secret-scanner-darwin-x64: 1.1.5
+      kingfisher-secret-scanner-linux-arm64-gnu: 1.1.5
+      kingfisher-secret-scanner-linux-x64-gnu: 1.1.5
+      kingfisher-secret-scanner-win32-arm64-msvc: 1.1.5
+      kingfisher-secret-scanner-win32-x64-msvc: 1.1.5
 
   kysely-codegen@0.20.0(kysely@0.29.10)(pg@8.23.1)(typescript@7.1.2):
     dependencies:

@@ -24,10 +24,21 @@ describe("text that repeats itself doesn't hold up the server", () => {
     ["authorization: Bearer **", 60_000],
     ["authorization=\n\t", 45_000],
     ["--password *", 48_000],
+    ['curl "', 80_000],
+    ["curl:", 80_000],
+    ["curl -u a:'.", 80_000],
+    ['curl -u "::', 80_000],
+    [" -u'curl ", 80_000],
   ] as const)("such as %j", async ([repeated, length]) => {
     const preview = await mask(`${repeated.repeat(length / repeated.length)}\npassword=demo_tide`);
 
     expect(preview).not.toContain("demo_tide");
+  });
+
+  test("such as dots in a password", async () => {
+    const preview = await mask(`curl -u svc:${".".repeat(80_000)}x`);
+
+    expect(preview).toBe("curl -u [REDACTED]");
   });
 
   test("such as the start of a link to data", async () => {

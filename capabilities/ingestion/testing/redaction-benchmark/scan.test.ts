@@ -25,7 +25,7 @@ beforeAll(async () => {
 }, 90_000);
 
 test("a scan names the versions of the masking rules and the scanner", () => {
-  expect(scan.version).toMatch(/^Friction v\d+ \/ Kingfisher 1\.1\.3$/);
+  expect(scan.version).toMatch(/^Friction v\d+ \/ Kingfisher \d+\.\d+\.\d+$/);
 });
 
 test("each session is masked on its own", () => {

@@ -7,6 +7,7 @@ import { documents, nestingLimit } from "./embedded.ts";
 import { assignments } from "../../core/redaction/rules/assignments.ts";
 import { basicTokens, bearerTokens } from "../../core/redaction/rules/authorization.ts";
 import { commandOptions } from "../../core/redaction/rules/command-options.ts";
+import { curlCredentials } from "../../core/redaction/rules/curl.ts";
 import { fieldDetections } from "../../core/redaction/rules/labelled-fields.ts";
 import { invitationCodes } from "../../core/redaction/rules/invitations.ts";
 import { isRequestCookie, labelAwaitingValue } from "../../core/redaction/rules/labels.ts";
@@ -14,11 +15,13 @@ import { linkLogins, linkSignatures } from "../../core/redaction/rules/links.ts"
 import { passcodes } from "../../core/redaction/rules/passcodes.ts";
 import { emails, homeDirectories } from "../../core/redaction/rules/personal.ts";
 import { privateKeys } from "../../core/redaction/rules/private-keys.ts";
+import { providerTokens } from "../../core/redaction/rules/provider-tokens.ts";
 import { shift } from "../../core/redaction/spans.ts";
 
 type Rule = (text: string, remaining: string) => Iterable<Detection>;
 
 const proseRules: Rule[] = [
+  providerTokens,
   invitationCodes,
   assignments,
   commandOptions,
@@ -90,7 +93,10 @@ async function inspectParts(text: string, field: FieldContext, scan: Scan) {
     ranges.push({ start, end });
     cursor = end;
   }
-  found.push(inspectProse(cursor, text.length), [...privateKeys(text, ranges)]);
+  found.push(inspectProse(cursor, text.length), [
+    ...privateKeys(text, ranges),
+    ...curlCredentials(text, ranges),
+  ]);
   return found.flat();
 }
 
