@@ -19,3 +19,6 @@ export type AnalysisPhase = "drafting" | "checking";
 
 /** Each session of the analyst is stopped after this long. */
 export const sessionMinutes = 6;
+
+/** The longest an Analysis can take, with both of its sessions at their limit. */
+export const analysisMinutes = 2 * sessionMinutes;

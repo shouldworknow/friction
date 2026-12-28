@@ -1,4 +1,5 @@
 import {
+  analysisMinutes,
   analystProducts,
   oldestCodex,
   sessionMinutes,
@@ -176,8 +177,8 @@ function failures(settings: CliSettings, analyst: AnalystName, sourcesNamed: num
   };
 }
 
-// Both sessions at their limit, and a minute to read the Records and to stop.
-const longestMinutes = 2 * sessionMinutes + 1;
+// Leaves a minute to read the Records and to stop.
+const longestMinutes = analysisMinutes + 1;
 
 // The server answered when it planned the Analysis, and it ends an Analysis that nobody waits for.
 const tookTooLong = `The Analysis didn't finish within ${longestMinutes} minutes, so the CLI stopped waiting and Friction ended it. Run it again with fewer Sources or a narrower question.`;

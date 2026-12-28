@@ -1,4 +1,4 @@
-import { SourceId } from "@friction/sources/core";
+import { recordRefStart, SourceId } from "@friction/sources/core";
 import * as Schema from "effect/Schema";
 import { checkCitations, Claims, nonBlankText } from "./analysis.ts";
 import { analysisRequest, describeParts, length, onlyJson, sessions } from "./request.ts";
@@ -78,7 +78,7 @@ export function countsOf({ sources }: Pick<Difference, "sources">, { before, aft
   return { before: among(before), after: among(after) };
 }
 
-const belongsTo = (id: string, source: SourceId) => id.startsWith(`${source}.R`);
+const belongsTo = (id: string, source: SourceId) => id.startsWith(recordRefStart(source));
 
 function checkSources({ title, sources }: Difference, { before, after }: Sides) {
   const judged = new Set<SourceId>();

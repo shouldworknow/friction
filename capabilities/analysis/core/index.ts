@@ -1,4 +1,5 @@
 export {
+  analysisMinutes,
   type AnalysisPhase,
   analystProducts,
   AnalystName,

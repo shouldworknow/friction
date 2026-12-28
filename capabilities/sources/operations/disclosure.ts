@@ -1,8 +1,7 @@
-import { Effect, Predicate } from "effect";
-import { parse } from "jsonc-parser";
+import { Effect } from "effect";
 import { UncheckedDisclosure } from "../core/errors.ts";
-import { textBlocks, truncatedStart } from "../core/payload.ts";
 import { matchRecord, type RedactedRecord } from "../core/source.ts";
+import { joinedText } from "./feedback.ts";
 
 export type MatchesCredential = (text: string) => Promise<boolean>;
 
@@ -25,13 +24,4 @@ function matchesAnyField(saved: RedactedRecord, matches: MatchesCredential) {
       (await matches(feedback.payloadJson)) || matches(joinedText(feedback)),
     omission: () => Promise.resolve(false),
   });
-}
-
-/** What the text blocks of saved Feedback say together, since text can run from one to the next. */
-export function joinedText(feedback: { payloadJson: string; truncated?: true }) {
-  // This parser reads what it can of a payload that was cut off.
-  const payload: unknown = parse(truncatedStart(feedback)?.text ?? feedback.payloadJson);
-  const hasError = Predicate.isObject(payload) && !("content" in payload);
-  const blocks = textBlocks(hasError ? payload["result"] : payload);
-  return blocks.map(({ text }) => text).join("\n");
 }

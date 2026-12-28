@@ -82,6 +82,7 @@ test.for([
     "Timed out",
   ],
   ["a result without text", { isError: true, content: [] }, null],
+  ["nothing", null, null],
   ["a long result", { content: [{ type: "text", text: "a".repeat(300) }] }, `${"a".repeat(239)}…`],
 ] as const)("a failed call shows the start of what it answered, from %s", ([, payload, error]) => {
   expect(failedWith(payload)).toMatchObject({ failed: true, error });

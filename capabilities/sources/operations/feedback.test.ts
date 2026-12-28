@@ -1,6 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import { failedPayload, truncatedPayload } from "../core/payload.ts";
-import { joinedText } from "./disclosure.ts";
+import { joinedText } from "./feedback.ts";
 
 const block = (text: string, type = "text") => ({ type, text });
 const result = JSON.stringify({ content: [block("alpha"), block("beta", "Text")] });
