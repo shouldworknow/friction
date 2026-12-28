@@ -745,6 +745,24 @@ test("an imported session leads to its source", async () => {
   await expect.poll(() => new URL(opened.page.url()).pathname).toBe(`${sources}/fixed`);
 }, 30_000);
 
+test("an imported session can't be imported again while its source loads", async () => {
+  const loaded = Promise.withResolvers<undefined>();
+  const confirm = vi.fn<WebData["confirm"]>(async () => ({ source: source.id, added: 11 }));
+  await using opened = await open(
+    { confirm, source: () => loaded.promise },
+    { path: `${choose}/new` },
+  );
+  const { page } = opened;
+
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  await expect.poll(() => confirm.mock.calls.length).toBe(1);
+  await page.waitForTimeout(300);
+  const isDisabled = await page.getByRole("button", { name: /^Import/ }).isDisabled();
+  loaded.resolve(undefined);
+
+  expect(isDisabled).toBe(true);
+}, 30_000);
+
 test("importing again after a failure saves what was reviewed", async () => {
   const saved: string[] = [];
   const reviews = [review({ id: "first" }), review({ id: "second" })];
@@ -912,6 +930,27 @@ test("a person without a workspace creates one first", async () => {
 
   await page.getByText("No sources yet").waitFor();
   expect(new URL(page.url()).pathname).toBe(sources);
+}, 30_000);
+
+test("a workspace can't be created again while its sources load", async () => {
+  const loaded = Promise.withResolvers<[]>();
+  const createWorkspace = vi.fn<WebData["createWorkspace"]>(async (name) => ({ id: name, name }));
+  await using opened = await open({
+    workspaces: async () => createWorkspace.mock.calls.map(([name]) => ({ id: name, name })),
+    createWorkspace,
+    sources: () => loaded.promise,
+  });
+  const { page } = opened;
+
+  await page.getByRole("textbox", { name: "Name" }).fill("Acme");
+  await page.keyboard.press("Enter");
+  await expect.poll(() => createWorkspace.mock.calls.length).toBe(1);
+  await page.waitForTimeout(300);
+  await page.getByRole("textbox", { name: "Name" }).press("Enter");
+  await page.waitForTimeout(300);
+  loaded.resolve([]);
+
+  expect(createWorkspace).toHaveBeenCalledTimes(1);
 }, 30_000);
 
 test("search opens a source", async () => {

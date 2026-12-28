@@ -17,11 +17,12 @@ export function FirstWorkspace() {
     const created = await createWorkspace({ data: { name } }).catch(() => ({
       problem: "Friction couldn’t create it. Try again.",
     }));
-    setCreating(false);
     if ("problem" in created) {
+      setCreating(false);
       setProblem(created.problem);
       return;
     }
+    // It stays pending until the next page shows, since another press would create it again.
     await queryClient.invalidateQueries(workspacesQuery);
     await navigate({
       to: "/workspaces/$workspace/sources",
