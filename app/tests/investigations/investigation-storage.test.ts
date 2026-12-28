@@ -343,8 +343,8 @@ test.each([
     await vi.waitFor(() => expect(existsSync(ending)).toBe(true), { interval: 5, timeout: 5000 });
     await pause(100);
     await database.run(stop);
-    await ended;
 
+    expect(Exit.hasInterrupts(await ended)).toBe(true);
     expect(
       await database.run(
         listInvestigations(developer.authorize("investigations.list", workspace.id)),

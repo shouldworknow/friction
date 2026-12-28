@@ -41,8 +41,11 @@ function answerOf(exit: Exit.Exit<Discovered, AnalystError | InvestigationCancel
   return Result.fail(Option.getOrElse(error, () => ({ _tag: "Fault" as const })));
 }
 
-function save(workspaceId: AuthorizedWorkspaceId, id: InvestigationId, ending: Ending) {
-  if (ending.kind === "leftOpen") return Effect.void;
+function save(
+  workspaceId: AuthorizedWorkspaceId,
+  id: InvestigationId,
+  ending: Exclude<Ending, { kind: "leftOpen" }>,
+) {
   return inWorkspace(
     workspaceId,
     ending.kind === "discarded"
@@ -81,6 +84,8 @@ export const run = Effect.fn(function* <Found extends Discovered>(
             awaitWord: mayBeShutdown(answer),
           }),
         });
+        // It counts as interrupted, so whoever waits is too, even if the analyst seemed to fail.
+        if (ending.kind === "leftOpen") return yield* Effect.interrupt;
         const isSaved = yield* save(workspaceId, about.id, ending).pipe(
           Effect.as(true),
           logUnexpected("investigations.save", () => false),
