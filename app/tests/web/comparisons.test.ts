@@ -284,6 +284,56 @@ test("a comparison outlives the Finding that it checks", async () => {
   });
 });
 
+test("a comparison whose analyst failed keeps what it checked, and its Finding says so", async () => {
+  const { workspace, investigation, later, tried } = await openWorkspace();
+  using dir = mkdtempDisposableSync(`${tmpdir()}/friction-codex-`);
+  installCodex(dir.path, { exitCode: 1 });
+  const started = await server.data.startComparison(workspace.name, tried);
+  assert("id" in started, JSON.stringify(started));
+
+  await vi.waitFor(async () =>
+    expect(await server.data.investigation(workspace.name, started.id)).toMatchObject({
+      progress: "failed",
+      sources: [{ afterChange: false }, { afterChange: false }, { id: later, afterChange: true }],
+      comparison: { change, finding: { investigation, number: 1 }, differences: [] },
+    }),
+  );
+  expect(await server.data.investigations(workspace.name)).toMatchObject([
+    { id: started.id, progress: "failed", comparison: { change } },
+    { id: investigation },
+  ]);
+  expect(await server.data.investigation(workspace.name, investigation)).toMatchObject({
+    checks: [{ id: started.id, finding: 1, change, progress: "failed", difference: null }],
+  });
+});
+
+test("a Source keeps its side of a comparison once it was removed", async () => {
+  const opened = await openWorkspace();
+  const { workspace, later } = opened;
+  const { id } = await compared(opened, { finding: improvementIn(opened), others: [] });
+  await workspace.remove({ id: later, recordCount: 4 });
+
+  const shown = await server.data.investigation(workspace.name, id);
+
+  expect(shown?.sources).toMatchObject([
+    { afterChange: false },
+    { afterChange: false },
+    { id: later, summary: null, afterChange: true },
+  ]);
+});
+
+test("a comparison has no Finding to check a Change against", async () => {
+  const opened = await openWorkspace();
+  const { id } = await compared(opened, { finding: improvementIn(opened), others: [] });
+
+  const refused = await server.data.startComparison(opened.workspace.name, {
+    ...opened.tried,
+    investigation: id,
+  });
+
+  expect(refused).toEqual({ problem: matching(/^This finding is gone/) });
+});
+
 const matching = (words: RegExp): unknown => expect.stringMatching(words);
 
 test.for([
