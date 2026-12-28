@@ -36,6 +36,11 @@
       "schedule": ["* 0-5 * * 1"]
     },
     {
+      "description": "A scanner update can change what is masked, so review it alone",
+      "matchPackageNames": ["kingfisher-secret-scanner"],
+      "groupName": "Kingfisher"
+    },
+    {
       "description": "Vite+ updates also need a new version and checksum in setup",
       "matchPackageNames": ["vite-plus", "@vitest/coverage-v8"],
       "groupName": "Vite+"
