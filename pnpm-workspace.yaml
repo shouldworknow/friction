@@ -21,7 +21,7 @@ catalog:
   "@embedded-postgres/linux-arm64": 18.7.0-beta.19
   "@embedded-postgres/linux-x64": 18.7.0-beta.19
   "@fontsource/ibm-plex-mono": 6.0.0
-  "@fontsource/ibm-plex-sans": 5.3.1
+  "@fontsource/ibm-plex-sans": 6.0.0
   "@modelcontextprotocol/sdk": 1.32.3
   "@oxlint/plugins": 1.99.0
   "@pandacss/dev": 2.8.0
