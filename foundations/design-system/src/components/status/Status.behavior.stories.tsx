@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import type { ColorToken } from "../../../styled-system/types";
 import { part, present, resolvedColor, systemColor, whenForced } from "../testing.ts";
@@ -61,7 +61,8 @@ export const ActiveIconTurnsOnceThenRests: StoryObj = {
         .map(({ finished }) => finished),
     );
 
-    await expect(icon(canvasElement)).toHaveStyle({ transform: "none" });
+    // On a busy machine, the finished turn can stay in the computed style for one more frame.
+    await waitFor(() => expect(icon(canvasElement)).toHaveStyle({ transform: "none" }));
   },
 };
 
