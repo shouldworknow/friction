@@ -13,7 +13,7 @@ Develop behavior incrementally through failing tests. Use tests to guide design,
 - **Green.** Write the simplest implementation that satisfies the behavior. Confirm the test passes.
 - **Refactor.** Improve the design while keeping tests green.
 
-Let each cycle inform the next. Avoid writing an entire suite of tests against an imagined implementation.
+Let each cycle inform the next. Avoid writing an entire suite of tests against an imagined implementation. When several layers must exist before anything runs, get one thin path working with a single test first.
 
 Reassess the overall design during review.
 
@@ -54,6 +54,11 @@ When extensive mocking or complicated setup is necessary, reconsider the [module
 ## Protect test quality
 
 Investigate coverage gaps for missing behavior and overlooked risks. Avoid tests that increase coverage without providing meaningful protection.
+
+When a test passes the first time it runs, or a change moves the safeguard it covers, break the rule it protects once and confirm that it fails. A test can pass for another reason:
+
+- `@ts-expect-error` accepts any type error on the line. Remove the type that the test protects and see the check fail.
+- Random IDs can happen to fall in the expected order. When a test checks an order, make every other likely order give a different result.
 
 When a test fails unexpectedly, establish whether the behavior or the expectation is wrong before changing either.
 

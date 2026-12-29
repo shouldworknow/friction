@@ -17,6 +17,8 @@ Choose checks that meaningfully exercise the affected behavior and boundaries. S
 
 Verify user-facing behavior through the interfaces people and agents actually use. Inspect the resulting experience, including relevant failure modes.
 
+Try a new flow once as a new developer would, with the real server, an empty home directory and no caches. Tests often run with warm caches, which hide a slow first use.
+
 Rely on automated checks when they exercise the behavior under representative conditions.
 
 For a bug fix, repeat the original check and compare the results before and after the change. If reproduction remains impractical, use the [diagnosis](../debugging/SKILL.md) to test the suspected mechanism. State which parts of the original failure remain unverified.
