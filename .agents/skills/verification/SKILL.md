@@ -17,7 +17,7 @@ Choose checks that meaningfully exercise the affected behavior and boundaries. S
 
 Verify user-facing behavior through the interfaces people and agents actually use. Inspect the resulting experience, including relevant failure modes.
 
-Try a new flow once as a new developer would, on the real server with a temporary, empty home and [data directory](../../../docs/engineering/development.md#run-a-development-instance). Tests often run with warm caches, which hide a slow first use.
+Try a new flow once as a new developer would, in a temporary home directory with nothing saved or cached.
 
 Rely on automated checks when they exercise the behavior under representative conditions.
 
