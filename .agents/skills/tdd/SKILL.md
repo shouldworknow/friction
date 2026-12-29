@@ -55,7 +55,7 @@ When extensive mocking or complicated setup is necessary, reconsider the [module
 
 Investigate coverage gaps for missing behavior and overlooked risks. Avoid tests that increase coverage without providing meaningful protection.
 
-If you never saw a test fail, or a change moved the safeguard it covers, break its rule once in a disposable copy and confirm that it fails. When a test checks an order, make every other likely order give a different result, since random IDs can match the expected one by chance.
+If you never saw your test fail, or your change moved the safeguard a test covers, break its rule once in a disposable copy and confirm that it fails. When a test checks an order, make every other likely order give a different result, since random IDs can match the expected one by chance.
 
 When a test fails unexpectedly, establish whether the behavior or the expectation is wrong before changing either.
 
