@@ -14,6 +14,7 @@ import {
   listInvestigations,
   readInvestigation,
   reviewSourceRemoval,
+  startComparison,
   stopInvestigation,
 } from "@friction/investigations";
 import { InvestigationId } from "@friction/investigations/core";
@@ -21,7 +22,7 @@ import { SourceId } from "@friction/sources/core";
 import { Effect, Exit } from "effect";
 import { SqlClient } from "effect/sql";
 import { afterEach, assert, beforeAll, expect, test, vi } from "vite-plus/test";
-import { installEndlessAnalyst } from "../../testing/analyses.ts";
+import { installEndlessAnalyst, investigated } from "../../testing/analyses.ts";
 import { answer, openDatabase, request, session } from "../../testing/sources.ts";
 
 let database: Awaited<ReturnType<typeof openDatabase>>;
@@ -217,6 +218,61 @@ test("an Investigation keeps the model it asked for and the version of what it t
   // Both agents get the same prompt, and what someone asks isn't part of its version.
   expect(first.prompt).toMatch(/^[0-9a-f]{16}$/);
   expect(second.prompt).toBe(first.prompt);
+});
+
+test("a Comparison keeps another prompt version than a question", async () => {
+  const workspace = await database.createWorkspace();
+  const { source } = await workspace.importSession(session(request, answer));
+  const finding = {
+    title: "Agents guess",
+    summary: "One agent guessed.",
+    whatHappened: [{ statement: "It guessed.", evidence: [`${source.id}.R2`] }],
+    exceptions: [],
+    whyItMatters: "It costs a call.",
+    whatMightHelp: null,
+  };
+  const { id } = await database.run(investigated(workspace.id, { findings: [finding] }));
+  const later = await workspace.importSession({
+    ...session(request, answer),
+    externalId: randomUUID(),
+  });
+  using dir = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+  installCodex(dir.path);
+
+  await database.run(
+    startComparison(
+      {
+        investigate: developer.authorize("investigations.start", workspace.id),
+        read: developer.authorize("sources.read", workspace.id),
+        list: developer.authorize("sources.list", workspace.id),
+      },
+      {
+        finding: { investigation: id, number: 1 },
+        after: [later.source.id],
+        change: "The error names the free day.",
+        analyst: "codex",
+        agentHome: undefined,
+        hidden: [],
+      },
+    ),
+  );
+  const list = listInvestigations(developer.authorize("investigations.list", workspace.id));
+  await vi.waitFor(
+    async () =>
+      expect(await database.run(list)).not.toContainEqual(
+        expect.objectContaining({ progress: "underWay" }),
+      ),
+    5000,
+  );
+
+  const versions = Effect.flatMap(
+    SqlClient.SqlClient,
+    (sql) =>
+      sql`select distinct prompt_version from investigations where prompt_version is not null`,
+  );
+  expect(await database.run(inWorkspace(withoutPermission(workspace.id), versions))).toHaveLength(
+    2,
+  );
 });
 
 test("permission to read an Investigation doesn't allow deleting it", async () => {
