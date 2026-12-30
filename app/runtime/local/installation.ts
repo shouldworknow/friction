@@ -50,19 +50,21 @@ const explainWait = Effect.sync(() =>
   console.warn("Upgrading what Friction has saved. This can take a few minutes."),
 ).pipe(Effect.delay("2 seconds"));
 
-const migrate = Effect.raceFirst(migrateDatabase, Effect.andThen(explainWait, Effect.never)).pipe(
-  Effect.mapError((error) =>
-    error instanceof Migrator.MigrationError && error.kind === "BadState"
-      ? error.message
-      : "Cannot migrate the Friction database. Check the data directory and retry.",
-  ),
+const upgradeDatabase = Effect.raceFirst(
+  migrateDatabase,
+  Effect.andThen(explainWait, Effect.never),
 );
+
+const explainMigration = (error: Effect.Error<typeof migrateDatabase>) =>
+  error instanceof Migrator.MigrationError && error.kind === "BadState"
+    ? error.message
+    : "Cannot migrate the Friction database. Check the data directory and its free disk space, then retry.";
 
 const prepareDatabase = Effect.fn(function* (dev: boolean, initialized: boolean) {
   // An existing database without a recorded environment isn't ours to claim.
   if (initialized) yield* recordEnvironment(environmentFor(dev));
   yield* verifyEnvironment(dev);
-  yield* migrate;
+  yield* Effect.mapError(initialized ? migrateDatabase : upgradeDatabase, explainMigration);
 });
 
 /**

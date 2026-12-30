@@ -13,7 +13,7 @@ import {
 } from "./schema.ts";
 import { getTableColumns, getTableName } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { Cli } from "kysely-codegen";
+import { Cli, ColumnTypeNode, RawExpressionNode } from "kysely-codegen";
 
 export const tableOwners = {
   workspaces: Object.values(workspaces),
@@ -30,6 +30,9 @@ export const tableOwners = {
 // The driver reads a bigint as text too.
 const readAsText = new Set(["PgText", "PgBigInt53"]);
 
+const text = new RawExpressionNode("string");
+const never = new RawExpressionNode("never");
+
 /** PostgreSQL refuses a value for a column that it derives, so writing one shouldn't compile. */
 function derivedColumns(tables: PgTable[]) {
   const derived = tables.flatMap((table) =>
@@ -38,10 +41,9 @@ function derivedColumns(tables: PgTable[]) {
   return Object.fromEntries(
     derived.map((column) => {
       if (!readAsText.has(column.columnType)) throw new Error(`Say how ${column.name} is read.`);
-      const selected = column.notNull ? "string" : "string | null";
       return [
         `${getTableName(column.table)}.${column.name}`,
-        `ColumnType<${selected}, never, never>`,
+        new ColumnTypeNode(text, never, never),
       ];
     }),
   );
