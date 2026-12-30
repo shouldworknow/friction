@@ -33,7 +33,10 @@ const readAsText = new Set(["PgText", "PgBigInt53"]);
 const text = new RawExpressionNode("string");
 const never = new RawExpressionNode("never");
 
-/** PostgreSQL refuses a value for a column that it derives, so writing one shouldn't compile. */
+/**
+ * PostgreSQL refuses a value for a column that it derives, so writing one shouldn't compile. Null
+ * still does for a column that can be empty, because the generator adds it outside this type.
+ */
 function derivedColumns(tables: PgTable[]) {
   const derived = tables.flatMap((table) =>
     Object.values(getTableColumns(table)).filter((column) => column.generated !== undefined),
