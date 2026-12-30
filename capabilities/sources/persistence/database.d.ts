@@ -19,7 +19,10 @@ export type JsonPrimitive = boolean | number | string | null;
 
 export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 
+export type Timestamp = ColumnType<Date, Date | string, Date | string>;
+
 export interface SourceRecords {
+  imported_at: Timestamp | null;
   importer_version: string;
   position: Int8;
   record: Json;

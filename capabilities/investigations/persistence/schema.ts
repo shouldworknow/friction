@@ -1,3 +1,4 @@
+import type { Difference } from "@friction/analysis/core";
 import { actingWorkspace, workspacePolicy } from "@friction/database/isolation";
 import { sql } from "drizzle-orm";
 import {
@@ -15,8 +16,17 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { Outcome } from "../core/investigation.ts";
 
 type WorkspaceId = AnyPgColumn<{ dataType: "string"; columnType: "PgUUID" }>;
+
+const column = ({ name }: AnyPgColumn) => sql.identifier(name);
+
+/** Takes an object, so that a value the type gains doesn't compile until it's listed. */
+function oneOf<Value extends string>(of: AnyPgColumn, values: Record<Value, true>) {
+  const listed = Object.keys(values).map((value) => `'${value}'`);
+  return sql`${column(of)} in (${sql.raw(listed.join(", "))})`;
+}
 
 function defineInvestigations(workspaceId: WorkspaceId) {
   return pgTable(
@@ -28,6 +38,9 @@ function defineInvestigations(workspaceId: WorkspaceId) {
         .references(() => workspaceId),
       question: text(),
       analyst: text().notNull(),
+      /** How it was analyzed. Nothing for an Investigation from before Friction kept this. */
+      model: text(),
+      promptVersion: text("prompt_version"),
       startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
       endedAt: timestamp("ended_at", { withTimezone: true }),
       outcome: text(),
@@ -36,7 +49,16 @@ function defineInvestigations(workspaceId: WorkspaceId) {
       index().on(investigation.workspaceId, investigation.startedAt),
       check(
         "investigations_outcome_when_ended",
-        sql`(${sql.identifier(investigation.endedAt.name)} is null) = (${sql.identifier(investigation.outcome.name)} is null)`,
+        sql`(${column(investigation.endedAt)} is null) = (${column(investigation.outcome)} is null)`,
+      ),
+      check(
+        "investigations_outcome_known",
+        oneOf<Outcome>(investigation.outcome, {
+          finished: true,
+          timedOut: true,
+          cancelled: true,
+          failed: true,
+        }),
       ),
       workspacePolicy(sql`${investigation.workspaceId} = ${actingWorkspace}`),
     ],
@@ -48,9 +70,13 @@ type Investigations = ReturnType<typeof defineInvestigations>;
 /** What ties a table to the Investigations, whose Workspace decides who sees its rows. */
 function partOf(investigations: Investigations) {
   // The subquery sees only the acting Workspace's Investigations.
-  const belongs = (investigationId: AnyPgColumn) =>
+  const own = (investigationId: AnyPgColumn) =>
+    sql`${investigationId} in (select ${investigations.id} from ${investigations})`;
+  /** A row can also name another Investigation, which must be of the same Workspace. */
+  const belongs = (investigationId: AnyPgColumn, named?: AnyPgColumn) =>
     workspacePolicy(
-      sql`${investigationId} in (select ${investigations.id} from ${investigations})`,
+      own(investigationId),
+      named && sql`${own(investigationId)} and (${named} is null or ${own(named)})`,
     );
   const investigationId = () =>
     text("investigation_id")
@@ -73,6 +99,16 @@ function defineFindings(investigations: Investigations) {
     },
     (finding) => [
       primaryKey({ columns: [finding.investigationId, finding.position] }),
+      check("investigation_findings_position_positive", sql`${column(finding.position)} > 0`),
+      check(
+        "investigation_findings_effect_known",
+        oneOf<Difference["effect"]>(finding.effect, {
+          improvement: true,
+          regression: true,
+          unchanged: true,
+          unclear: true,
+        }),
+      ),
       belongs(finding.investigationId),
     ],
   );
@@ -104,7 +140,16 @@ function defineComparisons(
         comparison.findingInvestigationId,
         comparison.findingPosition,
       ),
-      belongs(comparison.investigationId),
+      check(
+        "investigation_comparisons_finding_whole",
+        sql`(${column(comparison.findingInvestigationId)} is null) = (${column(comparison.findingPosition)} is null)`,
+      ),
+      check(
+        "investigation_comparisons_baseline_removed_count",
+        sql`${column(comparison.baselineRemoved)} >= 0`,
+      ),
+      // A foreign key finds the Findings of every Workspace.
+      belongs(comparison.investigationId, comparison.findingInvestigationId),
     ],
   );
 }
@@ -128,6 +173,8 @@ export function defineInvestigationTables(workspaceId: WorkspaceId) {
     (source) => [
       primaryKey({ columns: [source.investigationId, source.position] }),
       unique().on(source.investigationId, source.sourceId),
+      check("investigation_sources_position_positive", sql`${column(source.position)} > 0`),
+      check("investigation_sources_records_count", sql`${column(source.records)} >= 0`),
       belongs(source.investigationId),
     ],
   );

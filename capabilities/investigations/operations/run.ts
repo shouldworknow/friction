@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { inWorkspace } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
+import { analysisMethod } from "@friction/analysis";
 import type { AnalysisPhase } from "@friction/analysis/core";
 import { logUnexpected } from "@friction/diagnostics";
 import { Cause, Deferred, Effect, Exit, Option, Result } from "effect";
@@ -67,7 +68,11 @@ export const run = Effect.fn(function* <Found extends Discovered>(
     // Only the analyst can be interrupted. An Investigation that started is always seen to its end.
     Effect.uninterruptibleMask(
       Effect.fnUntraced(function* (interruptible) {
-        yield* inWorkspace(workspaceId, createInvestigation(workspaceId, about, startedAt));
+        const method = analysisMethod(about.analyst, about.kind);
+        yield* inWorkspace(
+          workspaceId,
+          createInvestigation(workspaceId, about, { startedAt, ...method }),
+        );
 
         let wasSent = false;
         const onPhase = (phase: AnalysisPhase) => {

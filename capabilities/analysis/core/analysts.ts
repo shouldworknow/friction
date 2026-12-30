@@ -14,6 +14,14 @@ export const analystProducts = {
  */
 export const oldestCodex = "0.133.0";
 
+/** How an Analysis is made, besides the analyst, the Records and what someone asks. */
+export type AnalysisMethod = {
+  /** The model that Friction asks the analyst to use. */
+  readonly model: string;
+  /** Changes with what Friction tells the analyst and the form of the answer. */
+  readonly promptVersion: string;
+};
+
 /** What the analyst does in each of the two sessions that an Analysis takes, in this order. */
 export type AnalysisPhase = "drafting" | "checking";
 

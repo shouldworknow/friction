@@ -45,7 +45,9 @@ export interface Investigations {
   analyst: string;
   ended_at: Timestamp | null;
   id: string;
+  model: string | null;
   outcome: string | null;
+  prompt_version: string | null;
   question: string | null;
   started_at: Timestamp;
   workspace_id: string;

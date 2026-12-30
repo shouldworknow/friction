@@ -13,14 +13,14 @@ import { isolatedSession, sandboxedShell } from "../core/claude-code.ts";
 import { unreadable } from "./unreadable.ts";
 
 const claude = { command: "claude", name: "Claude Code", product: analystProducts.claude };
-const model = "claude-sonnet-5-6";
+export const claudeModel = "claude-sonnet-5-6";
 
 function invokeClaude(cwd: string, prompt: string, schema: object, control: SessionControl) {
   const { HOME, PATH, CLAUDE_CONFIG_DIR } = process.env;
   const args = [
     ...isolatedSession,
     "--model",
-    model,
+    claudeModel,
     "--effort",
     "medium",
     // --restricted keeps the file tools inside the directory. The shell needs paths hidden from it.

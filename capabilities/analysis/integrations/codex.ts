@@ -17,12 +17,12 @@ const schemaFile = "analysis.schema.json";
 const resultFile = "analysis.json";
 
 // Codex's everyday model, the counterpart of the one Claude Code analyzes with.
-const model = "gpt-6.2-sol";
+export const codexModel = "gpt-6.2-sol";
 
 const args = [
   "exec",
   "--model",
-  model,
+  codexModel,
   "--ephemeral",
   "--ignore-user-config",
   "--skip-git-repo-check",

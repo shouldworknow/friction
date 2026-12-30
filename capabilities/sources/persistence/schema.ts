@@ -8,6 +8,7 @@ import {
   pgTable,
   primaryKey,
   text,
+  timestamp,
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -27,6 +28,11 @@ export function defineSourceTables(
     },
     (source) => [
       unique().on(source.workspaceId, source.type, source.externalId),
+      // Another spelling of a session's ID would import it twice.
+      check(
+        "workspace_sources_external_id_lowercase",
+        sql`${sql.identifier(source.externalId.name)} = lower(${sql.identifier(source.externalId.name)})`,
+      ),
       workspacePolicy(sql`${source.workspaceId} = ${actingWorkspace}`),
     ],
   );
@@ -41,6 +47,8 @@ export function defineSourceTables(
       record: jsonb().notNull(),
       importerVersion: text("importer_version").notNull(),
       redactionVersion: text("redaction_version").notNull(),
+      /** Nothing for a Record that was imported before Friction kept this. */
+      importedAt: timestamp("imported_at", { withTimezone: true }),
     },
     (record) => [
       primaryKey({ columns: [record.sourceId, record.position] }),

@@ -1,5 +1,6 @@
 export { analyze } from "./operations/analyze.ts";
 export { analysts } from "./operations/analysts.ts";
+export { analysisMethod } from "./operations/method.ts";
 export {
   analyzeSessions,
   compareSessions,

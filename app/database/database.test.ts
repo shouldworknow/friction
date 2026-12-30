@@ -11,8 +11,9 @@ import { migrate } from "@friction/database/migrations";
 import { authenticate, developer, grantAccess, withoutPermission } from "@friction/access/testing";
 import { readInvestigation } from "@friction/investigations";
 import { InvestigationId } from "@friction/investigations/core";
+import { type RedactedRecord, SourceId } from "@friction/sources/core";
 import { readSource } from "@friction/sources/testing";
-import { answer, importSession, request, session } from "../testing/sources.ts";
+import { answer, request } from "../testing/sources.ts";
 import { createWorkspace, initializeWorkspace, resolveWorkspace } from "../testing/workspaces.ts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -83,14 +84,25 @@ describe("upgrading an installation from before Sources", () => {
   }, 20_000);
 });
 
+/** Saves a Source as Friction did before it kept when a Record was imported. */
+const saveSource = Effect.fn(function* (workspaceId: string, ...records: RedactedRecord[]) {
+  const sql = yield* SqlClient.SqlClient;
+  const id = SourceId.make(`src_${randomUUID()}`);
+  yield* sql`insert into workspace_sources (id, workspace_id, type, external_id)
+    values (${id}, ${workspaceId}, 'codex', ${randomUUID()})`;
+  for (const [index, record] of records.entries())
+    yield* sql`insert into source_records (source_id, position, record, importer_version, redaction_version)
+      values (${id}, ${index + 1}, ${JSON.stringify(record)}::jsonb, '1', '1')`;
+  return id;
+});
+
 test("Sources saved before row-level security stay readable", async () => {
   using data = mkdtempDisposableSync(join(tmpdir(), "friction-isolation-"));
   const before = await runAsOwner(
     data.path,
     Effect.gen(function* () {
       const harbor = yield* createWorkspace("harbor");
-      const imported = yield* importSession(harbor, session(request, answer));
-      return { workspaceId: harbor.id, sourceId: imported.source.id };
+      return { workspaceId: harbor.id, sourceId: yield* saveSource(harbor.id, request, answer) };
     }),
     migrate(history, 3),
   );
@@ -136,6 +148,32 @@ test("Investigations saved before Comparisons stay readable", async () => {
     sources: [{ id: source, records: 3 }],
     findings: [finding],
   });
+}, 20_000);
+
+test("what was saved before Friction kept these facts doesn't pretend to know them", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-provenance-"));
+  const id = `inv_${randomUUID()}`;
+  await runAsOwner(
+    data.path,
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const harbor = yield* createWorkspace("harbor");
+      yield* saveSource(harbor.id, request);
+      yield* sql`insert into investigations (id, workspace_id, analyst, started_at)
+        values (${id}, ${harbor.id}, 'claude', now())`;
+    }),
+    migrate(history, 6),
+  );
+
+  const saved = await runAsOwner(
+    data.path,
+    Effect.flatMap(
+      SqlClient.SqlClient,
+      (sql) => sql`select imported_at, model, prompt_version from source_records, investigations`,
+    ),
+  );
+
+  expect(saved).toEqual([{ imported_at: null, model: null, prompt_version: null }]);
 }, 20_000);
 
 test.each([

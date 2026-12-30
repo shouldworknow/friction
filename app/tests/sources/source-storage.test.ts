@@ -4,12 +4,13 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inspect } from "node:util";
 import { PermissionRefused } from "@friction/access/core";
-import { developer } from "@friction/access/testing";
+import { developer, inWorkspace, withoutPermission } from "@friction/access/testing";
 import { removeSource } from "@friction/sources";
 import type { RedactedRecord } from "@friction/sources/core";
 import { listSources, readSource } from "@friction/sources/testing";
 import { Effect } from "effect";
-import { beforeAll, expect, test } from "vite-plus/test";
+import { SqlClient } from "effect/sql";
+import { assert, beforeAll, expect, test } from "vite-plus/test";
 import { run } from "../../testing/database.ts";
 import { sessionId } from "../../testing/imports.ts";
 import {
@@ -32,6 +33,15 @@ beforeAll(async () => {
 
   return () => database[Symbol.asyncDispose]();
 }, 30_000);
+
+/** Runs a statement that no operation has. */
+const directly = <Row extends object>(workspaceId: string, statement: string) =>
+  database.run(
+    inWorkspace(
+      withoutPermission(workspaceId),
+      Effect.flatMap(SqlClient.SqlClient, (sql) => sql.unsafe<Row>(statement)),
+    ),
+  );
 
 const conversation = session(request, answer);
 const continued = session(request, answer, followUp);
@@ -146,6 +156,47 @@ test("a continued session adds only its new Records, with their own versions", a
   expect(await workspace.readSource(source.id)).toMatchObject({
     records: [versions, versions, { ...followUp, ...newer, position: 3, ref: `${source.id}.R3` }],
   });
+});
+
+test("each Record keeps when it was imported, however late it joined its Source", async () => {
+  const workspace = await database.createWorkspace();
+  const before = new Date();
+  await workspace.importSession(conversation);
+  const between = new Date();
+  await workspace.importSession(continued);
+  const after = new Date();
+
+  const rows = await directly<{ at: Date }>(
+    workspace.id,
+    "select imported_at as at from source_records order by position",
+  );
+  const [first, second, third] = rows.map(({ at }) => at);
+  assert.isDefined(first);
+  assert.isDefined(third);
+  expect(second).toEqual(first);
+  for (const [time, from, to] of [
+    [first, before, between],
+    [third, between, after],
+  ] as const) {
+    expect(time.getTime()).toBeGreaterThanOrEqual(from.getTime());
+    expect(time.getTime()).toBeLessThanOrEqual(to.getTime());
+  }
+});
+
+test("PostgreSQL refuses a second spelling of a session ID", async () => {
+  const workspace = await database.createWorkspace();
+  const { source } = await workspace.importSession(conversation);
+
+  const respelled = directly(
+    workspace.id,
+    `insert into workspace_sources
+      select 'src_respelled', workspace_id, type, upper(external_id) from workspace_sources`,
+  );
+
+  await expect(respelled).rejects.toMatchObject({
+    reason: { cause: { constraint: "workspace_sources_external_id_lowercase" } },
+  });
+  expect(await workspace.listSources()).toEqual([source]);
 });
 
 test.for([
