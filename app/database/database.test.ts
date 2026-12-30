@@ -12,8 +12,9 @@ import { authenticate, developer, grantAccess, withoutPermission } from "@fricti
 import { readInvestigation } from "@friction/investigations";
 import { InvestigationId } from "@friction/investigations/core";
 import { type RedactedRecord, SourceId } from "@friction/sources/core";
+import { sourceSummaries } from "@friction/sources";
 import { readSource } from "@friction/sources/testing";
-import { answer, request } from "../testing/sources.ts";
+import { answer, lookup, lookupResult, request } from "../testing/sources.ts";
 import { createWorkspace, initializeWorkspace, resolveWorkspace } from "../testing/workspaces.ts";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
@@ -174,6 +175,51 @@ test("what was saved before Friction kept these facts doesn't pretend to know th
   );
 
   expect(saved).toEqual([{ imported_at: null, model: null, prompt_version: null }]);
+}, 20_000);
+
+const at = (minute: number) => `2026-02-01T10:0${minute}:00.000Z`;
+
+test("Records saved before their facts had columns are listed as before", async () => {
+  using data = mkdtempDisposableSync(join(tmpdir(), "friction-columns-"));
+  const failed = { ...lookupResult, status: "failed", timestamp: at(2) } as const;
+  const { workspaceId, sourceId } = await runAsOwner(
+    data.path,
+    Effect.gen(function* () {
+      const harbor = yield* createWorkspace("harbor");
+      const asked = { ...request, timestamp: at(1) };
+      return {
+        workspaceId: harbor.id,
+        sourceId: yield* saveSource(harbor.id, asked, lookup, failed, answer),
+      };
+    }),
+    migrate(history, 8),
+  );
+
+  const permission = developer.authorize("sources.list", workspaceId);
+
+  expect(await run(data.path, sourceSummaries(permission))).toEqual([
+    {
+      id: sourceId,
+      title: request.text,
+      agent: "codex",
+      records: 4,
+      servers: [lookup.server],
+      calls: 1,
+      failedCalls: 1,
+      startedAt: at(1),
+    },
+  ]);
+  const kept = Effect.flatMap(
+    SqlClient.SqlClient,
+    (sql) => sql`select kind, action_position::int as action, happened_at as at
+      from source_records order by position`,
+  );
+  expect(await runAsOwner(data.path, kept)).toEqual([
+    { kind: "request", action: null, at: at(1) },
+    { kind: "action", action: null, at: null },
+    { kind: "feedback", action: 2, at: at(2) },
+    { kind: "agent", action: null, at: null },
+  ]);
 }, 20_000);
 
 test.each([

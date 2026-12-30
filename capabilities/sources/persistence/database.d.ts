@@ -22,12 +22,20 @@ export type JsonValue = JsonArray | JsonObject | JsonPrimitive;
 export type Timestamp = ColumnType<Date, Date | string, Date | string>;
 
 export interface SourceRecords {
+  action_position: ColumnType<string, never, never> | null;
+  characters: ColumnType<string, never, never>;
+  happened_at: ColumnType<string, never, never> | null;
   imported_at: Timestamp | null;
   importer_version: string;
+  kind: ColumnType<string, never, never>;
   position: Int8;
   record: Json;
   redaction_version: string;
+  server: ColumnType<string, never, never> | null;
   source_id: string;
+  status: ColumnType<string, never, never> | null;
+  tool: ColumnType<string, never, never> | null;
+  turn: ColumnType<string, never, never>;
 }
 
 export interface WorkspaceSources {

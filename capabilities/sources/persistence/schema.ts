@@ -13,6 +13,32 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+/**
+ * What finds, lists and counts Records. PostgreSQL derives these from the Record, so they can't
+ * disagree with it. Reading them from `record` would unpack its whole payload each time, and
+ * row-level security keeps JSON expressions out of index lookups.
+ */
+const facts = {
+  kind: text()
+    .generatedAlwaysAs(sql`record->>'kind'`)
+    .notNull(),
+  turn: bigint({ mode: "number" })
+    .generatedAlwaysAs(sql`(record->>'turn')::bigint`)
+    .notNull(),
+  server: text().generatedAlwaysAs(sql`record->>'server'`),
+  tool: text().generatedAlwaysAs(sql`record->>'tool'`),
+  status: text().generatedAlwaysAs(sql`record->>'status'`),
+  actionPosition: bigint("action_position", { mode: "number" }).generatedAlwaysAs(
+    sql`(record->>'actionPosition')::bigint`,
+  ),
+  // Imports write every time as UTC in one format, so its text sorts by time.
+  happenedAt: text("happened_at").generatedAlwaysAs(sql`record->>'timestamp'`),
+  /** The size of the Record as text. */
+  characters: bigint({ mode: "number" })
+    .generatedAlwaysAs(sql`length(record::text)`)
+    .notNull(),
+};
+
 export function defineSourceTables(
   workspaceId: AnyPgColumn<{ dataType: "string"; columnType: "PgUUID" }>,
 ) {
@@ -49,6 +75,7 @@ export function defineSourceTables(
       redactionVersion: text("redaction_version").notNull(),
       /** Nothing for a Record that was imported before Friction kept this. */
       importedAt: timestamp("imported_at", { withTimezone: true }),
+      ...facts,
     },
     (record) => [
       primaryKey({ columns: [record.sourceId, record.position] }),
