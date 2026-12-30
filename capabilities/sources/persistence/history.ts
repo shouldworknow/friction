@@ -89,6 +89,7 @@ export const append = Effect.fn(function* (id: SourceId, session: SourceImport, 
             record,
             importer_version: session.importerVersion,
             redaction_version: session.redactionVersion,
+            imported_at: sql<Date>`now()`,
           })),
         )
         .returning(readable),

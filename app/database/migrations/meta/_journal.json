@@ -43,6 +43,20 @@
       "when": 1798372056609,
       "tag": "0005_comparisons",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798610958212,
+      "tag": "0006_provenance_and_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798611058528,
+      "tag": "0007_validate_checks",
+      "breakpoints": true
     }
   ]
 }

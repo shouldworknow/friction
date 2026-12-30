@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { PermissionRefused } from "@friction/access/core";
 import { developer, inWorkspace, withoutPermission } from "@friction/access/testing";
-import { completed, installCodex } from "@friction/analysis/testing";
+import type { AnalystName } from "@friction/analysis/core";
+import { answered, completed, installClaude, installCodex } from "@friction/analysis/testing";
 import {
   deleteInvestigation,
   hostInvestigations,
@@ -157,6 +158,65 @@ test("a Finding counts as citing a Source even if this version can't read it", a
   ]);
   const other = await database.createWorkspace();
   expect((await database.run(review(other.id))).investigations).toEqual([]);
+});
+
+test.for([
+  "update investigations set outcome = 'lost', ended_at = now() where id = $1",
+  "insert into investigation_sources values ($1, 0, 'src_1', 1)",
+  "insert into investigation_sources values ($1, 1, 'src_1', -1)",
+  "insert into investigation_findings values ($1, 0, '{}')",
+  "insert into investigation_findings values ($1, 1, '{}', 'better')",
+  "insert into investigation_comparisons values ($1, 'A change', $1, null, 0)",
+  "insert into investigation_comparisons values ($1, 'A change', null, 1, 0)",
+  "insert into investigation_comparisons values ($1, 'A change', null, null, -1)",
+])("an Investigation can't be saved in a state it can't be in: %s", async (statement) => {
+  const { workspace, id } = await leftByAStoppedServer();
+  const save = Effect.flatMap(SqlClient.SqlClient, (sql) => sql.unsafe(statement, [id]));
+
+  const error = await database.run(Effect.flip(inWorkspace(withoutPermission(workspace.id), save)));
+
+  expect(String(error.reason.cause)).toMatch(/violates check constraint/);
+});
+
+/** Investigates a new Workspace's only Source, and looks up what was saved of how it was analyzed. */
+async function analyzedBy(analyst: AnalystName, question?: string) {
+  const workspace = await database.createWorkspace();
+  await workspace.importSession(session(request, answer));
+  await database.run(
+    investigate(
+      {
+        investigate: developer.authorize("investigations.start", workspace.id),
+        read: developer.authorize("sources.read", workspace.id),
+      },
+      { sources: undefined, question, analyst, agentHome: undefined, hidden: [] },
+    ),
+  );
+  const saved = Effect.flatMap(
+    SqlClient.SqlClient,
+    (sql) => sql<{ model: string; prompt: string }>`
+      select model, prompt_version as prompt from investigations`,
+  );
+  const [method] = await database.run(inWorkspace(withoutPermission(workspace.id), saved));
+  assert(method);
+  return method;
+}
+
+test("an Investigation keeps the model it asked for and the version of what it told it", async () => {
+  using dir = mkdtempDisposableSync(join(tmpdir(), "friction-codex-"));
+  const codex = installCodex(dir.path);
+  const first = await analyzedBy("codex");
+  expect(codex.invocation()).toMatchObject({
+    args: expect.arrayContaining(["--model", first.model]) as unknown,
+  });
+
+  using claude = installClaude({ events: [answered({ findings: [] })] });
+  const second = await analyzedBy("claude", "Did they look first?");
+  expect(claude.invocation().args).toEqual(expect.arrayContaining(["--model", second.model]));
+
+  expect(first.model).not.toBe(second.model);
+  // Both agents get the same prompt, and what someone asks isn't part of its version.
+  expect(first.prompt).toMatch(/^[0-9a-f]{16}$/);
+  expect(second.prompt).toBe(first.prompt);
 });
 
 test("permission to read an Investigation doesn't allow deleting it", async () => {

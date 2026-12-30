@@ -1,5 +1,5 @@
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
-import type { Difference, SessionFinding } from "@friction/analysis/core";
+import type { AnalysisMethod, Difference, SessionFinding } from "@friction/analysis/core";
 import { recordRefStart, type SourceId } from "@friction/sources/core";
 import { Effect } from "effect";
 import { type InferResult, sql, type RawBuilder } from "kysely";
@@ -22,7 +22,7 @@ export type NewInvestigation =
 export const createInvestigation = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   investigation: NewInvestigation,
-  startedAt: Date,
+  { startedAt, model, promptVersion }: AnalysisMethod & { readonly startedAt: Date },
 ) {
   const { kind, id, analyst, sources } = investigation;
   yield* query(
@@ -31,6 +31,8 @@ export const createInvestigation = Effect.fn(function* (
       workspace_id: workspaceId,
       question: kind === "question" ? investigation.question : null,
       analyst,
+      model,
+      prompt_version: promptVersion,
       started_at: startedAt,
     }),
   );

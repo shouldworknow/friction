@@ -45,6 +45,11 @@ async function openWorkspace() {
   await database.run(
     inside("insert into investigation_findings values ($1, 1, '{}')", [investigation]),
   );
+  await database.run(
+    inside("insert into investigation_comparisons values ($1, 'A change', null, null, 0)", [
+      investigation,
+    ]),
+  );
   return { ...workspace, source, investigation, inside };
 }
 
@@ -62,6 +67,7 @@ test("a statement without a Workspace filter reads only the acting Workspace", a
       investigations: workspace.inside("select id from investigations"),
       examined: workspace.inside("select investigation_id as id from investigation_sources"),
       findings: workspace.inside("select investigation_id as id from investigation_findings"),
+      comparisons: workspace.inside("select investigation_id as id from investigation_comparisons"),
     }),
   );
 
@@ -72,6 +78,7 @@ test("a statement without a Workspace filter reads only the acting Workspace", a
     investigations: [{ id: workspace.investigation }],
     examined: [{ id: workspace.investigation }],
     findings: [{ id: workspace.investigation }],
+    comparisons: [{ id: workspace.investigation }],
   });
 });
 
@@ -82,6 +89,7 @@ test.for([
   "investigations",
   "investigation_sources",
   "investigation_findings",
+  "investigation_comparisons",
 ])("reading %s fails until the transaction names a Workspace", async (table) => {
   await openWorkspace();
 
@@ -112,10 +120,37 @@ test("one Workspace can't add to another", async () => {
     workspace.inside("insert into investigation_findings values ($1, 9, '{}')", [
       other.investigation,
     ]),
+    workspace.inside(
+      "insert into investigation_comparisons values ($1, 'Planted', null, null, 0)",
+      [other.investigation],
+    ),
   ];
 
   for (const statement of statements)
     expect(await refusal(statement)).toMatch(/violates row-level security policy/);
+});
+
+// PostgreSQL checks a foreign key without row-level security, so it finds the other one's Finding.
+test("a Comparison can't check a Finding of another Workspace", async () => {
+  const workspace = await openWorkspace();
+  const other = await openWorkspace();
+  const investigation = `inv_${randomUUID()}`;
+  await database.run(
+    workspace.inside(
+      "insert into investigations (id, workspace_id, analyst, started_at) values ($1, $2, 'codex', now())",
+      [investigation, workspace.id],
+    ),
+  );
+  const checking = (finding: string) =>
+    workspace.inside("insert into investigation_comparisons values ($1, 'A change', $2, 1, 0)", [
+      investigation,
+      finding,
+    ]);
+
+  expect(await refusal(checking(other.investigation))).toMatch(
+    /violates row-level security policy/,
+  );
+  await database.run(checking(workspace.investigation));
 });
 
 test("one Workspace can't change or remove what belongs to another", async () => {
