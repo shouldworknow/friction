@@ -45,7 +45,12 @@ const startPostgres = (directory: string) =>
     ),
   );
 
-const migrate = migrateDatabase.pipe(
+// Without a word, a long upgrade looks like Friction is stuck.
+const explainWait = Effect.sync(() =>
+  console.warn("Upgrading what Friction has saved. This can take a few minutes."),
+).pipe(Effect.delay("2 seconds"));
+
+const migrate = Effect.raceFirst(migrateDatabase, Effect.andThen(explainWait, Effect.never)).pipe(
   Effect.mapError((error) =>
     error instanceof Migrator.MigrationError && error.kind === "BadState"
       ? error.message

@@ -32,12 +32,12 @@ function citedPositions(workspaceId: AuthorizedWorkspaceId, citations: readonly 
     )
     .select([
       "source_id",
-      sql<string>`unnest(array[position, case when record->>'kind' = 'action' then (
+      sql<string>`unnest(array[position, case when kind = 'action' then (
         select f.position from source_records as f
         where f.source_id = source_records.source_id and f.position > source_records.position
-          and f.record->>'actionPosition' = source_records.position::text
+          and f.action_position = source_records.position
         order by f.position limit 1
-      ) else (record->>'actionPosition')::bigint end])`.as("position"),
+      ) else action_position end])`.as("position"),
     ]);
 }
 
@@ -48,7 +48,7 @@ export function browsedHeaders(
   const records = workspaceRecords(workspaceId);
   if (sourceIds) return headers(records.where("source_id", "in", sourceIds));
 
-  const latestActivity = sql`max(record->>'timestamp') over (partition by source_id)`;
+  const latestActivity = sql`max(happened_at) over (partition by source_id)`;
   return headers(records.orderBy(sql`${latestActivity} desc nulls last`));
 }
 
@@ -72,12 +72,12 @@ function headers(records: ReturnType<typeof workspaceRecords>) {
       .select([
         "source_id as sourceId",
         sql<number>`position::int`.as("position"),
-        sql<number>`(record->>'turn')::int`.as("turn"),
-        sql<RedactedRecord["kind"]>`record->>'kind'`.as("kind"),
-        sql<string | null>`record->>'server'`.as("server"),
-        sql<string | null>`record->>'tool'`.as("tool"),
-        sql<"failed" | "completed" | null>`record->>'status'`.as("status"),
-        sql<number | null>`(record->>'actionPosition')::int`.as("actionPosition"),
+        sql<number>`turn::int`.as("turn"),
+        sql<RedactedRecord["kind"]>`kind`.as("kind"),
+        "server",
+        "tool",
+        sql<"failed" | "completed" | null>`status`.as("status"),
+        sql<number | null>`action_position::int`.as("actionPosition"),
       ])
       .orderBy("source_id")
       .orderBy("position"),
@@ -147,7 +147,7 @@ export const savedRecords = Effect.fn(function* (
 });
 
 // Payloads make up most of a Source, so read only those that a TimelineRecord keeps.
-const timelineRecord = sql`case when record->>'status' = 'failed'
+const timelineRecord = sql`case when status = 'failed'
  then record else record - 'payloadJson' end`.as("record");
 
 /** The whole session in order, as a timeline needs it. */
