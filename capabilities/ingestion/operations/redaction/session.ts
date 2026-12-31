@@ -23,11 +23,25 @@ export async function redactSession(inputs: readonly FieldInput[], detect: Detec
     kind: input.kind,
   }));
   const inspected: InspectedField[][] = [];
-  for (const fields of scopes) inspected.push(await inspectScope(fields, detect));
+  const detectOnce = remembering(detect);
+  for (const fields of scopes) inspected.push(await inspectScope(fields, detectOnce));
   const { known, detections } = await propagate(inspected);
   return {
     fields: builders.map(({ build, kind }) => renderField(build, kind, detections)),
     disclosure: new DisclosureCheck(known.keys()),
+  };
+}
+
+/**
+ * Most texts of a session are short names and values that repeat, and each scan has a fixed cost.
+ * Don't share this between sessions, because it holds their credentials.
+ */
+function remembering(detect: Detect): Detect {
+  const scans = new Map<string, ReturnType<Detect>>();
+  return (text) => {
+    const scan = scans.get(text) ?? detect(text);
+    scans.set(text, scan);
+    return scan;
   };
 }
 
