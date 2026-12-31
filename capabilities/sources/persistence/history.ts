@@ -2,6 +2,7 @@ import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect } from "effect";
 import { sql } from "kysely";
 import { RecordTooLarge } from "../core/errors.ts";
+import { batches } from "../core/page.ts";
 import type { RedactedRecord, SourceId, SourceImport } from "../core/source.ts";
 import { db, query } from "./query.ts";
 import { summaries } from "./catalog.ts";
@@ -50,27 +51,13 @@ export const deleteSource = Effect.fn(function* (workspaceId: AuthorizedWorkspac
   return deleted;
 });
 
-type EncodedRecord = { position: number; record: string };
-
-// Bound both the number of bind parameters and the JSON assembled per query.
-// One large Record gets its own batch.
-function* batches(records: readonly RedactedRecord[], start: number) {
-  let batch: EncodedRecord[] = [];
-  let batchBytes = 0;
-  for (const [index, value] of records.slice(start).entries()) {
-    const record = JSON.stringify(value);
-    const bytes = Buffer.byteLength(record);
-    const full = batch.length === 256 || batchBytes + bytes > 2 * 1024 * 1024;
-    if (batch.length && full) {
-      yield batch;
-      batch = [];
-      batchBytes = 0;
-    }
-    batch.push({ position: start + index + 1, record });
-    batchBytes += bytes;
-  }
-  if (batch.length) yield batch;
+// Encode a Record only once its batch needs it, so that a long session isn't held twice.
+function* encoded(records: readonly RedactedRecord[], start: number) {
+  for (const [index, record] of records.slice(start).entries())
+    yield { position: start + index + 1, record: JSON.stringify(record) };
 }
+
+const bytes = ({ record }: { record: string }) => Buffer.byteLength(record);
 
 // A PostgreSQL DataRow must fit the 16 MiB Effect driver limit. Measure
 // PostgreSQL's rendered JSONB and reserve room for identity and framing.
@@ -78,7 +65,9 @@ const readable = sql<boolean>`octet_length(record::text) + octet_length(importer
  + octet_length(redaction_version) <= ${16 * 1024 * 1024 - 1024}`.as("readable");
 
 export const append = Effect.fn(function* (id: SourceId, session: SourceImport, start: number) {
-  for (const batch of batches(session.records, start)) {
+  // Bound both the number of bind parameters and the JSON assembled per query.
+  const added = encoded(session.records, start);
+  for (const batch of batches(added, bytes, 2 * 1024 * 1024)) {
     const inserted = yield* query(
       db
         .insertInto("source_records")

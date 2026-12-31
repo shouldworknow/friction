@@ -86,7 +86,7 @@ test("search finds a call's Action and Feedback by its server", async () => {
 });
 
 test("search finds every match in a long session", async () => {
-  const requests = Array.from({ length: 30 }, (_, index) => `Refund ${index}`);
+  const requests = Array.from({ length: 30 }, (_, index) => `${preamble.repeat(4)}Refund ${index}`);
   const session = transcript(...requests).replace(sessionId, randomUUID());
   await workspace.importSession(session);
 
