@@ -225,6 +225,18 @@ test("the scanner reads each text as it was written and as it decodes", async ()
   expect(scanned).toEqual(expect.arrayContaining([`body ${document}`, "demo_tide"]));
 });
 
+test("the scanner reads a text once, however often a session repeats it", async () => {
+  const scanned: string[] = [];
+  const issue = data({ state: "open" });
+
+  await redactSession([issue, blocks(issue.input, issue.input)], async (value) => {
+    scanned.push(value);
+    return [];
+  });
+
+  expect(scanned).toEqual([...new Set(scanned)]);
+});
+
 const findToken: Detect = async (value) =>
   Array.from(value.matchAll(/demo_tide/g), ({ index: start }) => ({
     kind: "provider",
