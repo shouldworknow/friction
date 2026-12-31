@@ -51,6 +51,17 @@ test("a bug is logged with where it was thrown", () => {
 });
 
 test.for([
+  ["something other than an error", secret, "string"],
+  [
+    "an error without a stack",
+    Object.assign(new RangeError(secret), { stack: undefined }),
+    "RangeError",
+  ],
+] as const)("a bug that throws %s is logged by its kind alone", ([, thrown, error]) => {
+  expect(loggedBy(Effect.die(thrown))).toEqual([{ ...entry, error }]);
+});
+
+test.for([
   ["success", Effect.void],
   ["an expected failure", Effect.fail(new Refused())],
   ["an interruption", Effect.interrupt],
