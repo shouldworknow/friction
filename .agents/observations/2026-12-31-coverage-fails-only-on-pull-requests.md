@@ -15,6 +15,8 @@ the design system, branch coverage has settled around the 90% limit:
 passed on `main` right after #252, because that run included the stories.
 
 So a pull request can fail a required check over code it doesn't touch,
-and its author has to compare other runs to find that out. Tests for the
-least covered code outside the design system would fix today's failure.
-Comparing with the merge base would show whose change lowered it.
+and its author has to compare other runs to find that out.
+
+#256 added tests for untested rules and brought it to 90.59%. That leaves
+about 25 branches before it happens again. Comparing with the merge base
+would show whose change lowered the coverage.
