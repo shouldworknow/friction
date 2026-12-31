@@ -3,6 +3,7 @@ import type { Difference, Finding, Investigation, SourceSummary } from "../../co
 import {
   chosenAgain,
   citingIn,
+  citingInTab,
   differencesTabs,
   likelyAffected,
   openedTab,
@@ -146,4 +147,24 @@ test("the evidence of several differences is stepped through in their order", ()
     { source: 1, record: 2 },
     { source: 2, record: 2 },
   ]);
+});
+
+test("a tab steps through the evidence of its own differences", () => {
+  const compared = comparison("improvement", "regression");
+
+  expect(recordsCited(citingInTab(compared, "regressions"))).toEqual([
+    { source: 1, record: 2 },
+    { source: 2, record: 2 },
+  ]);
+  expect(recordsCited(citingInTab(compared, "sources"))).toEqual([]);
+});
+
+test("a comparison that found no differences opens on its Sources", () => {
+  expect(openedTab(comparison(), undefined)).toBe("sources");
+});
+
+test("comparing again keeps a chosen Source that was removed since", () => {
+  const sources = examined([null, source("chosen", 21)], true);
+
+  expect([...chosenAgain({ sources }, [source("new", 24)])]).toEqual(["gone-0", "chosen", "new"]);
 });

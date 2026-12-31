@@ -209,3 +209,44 @@ test.for([
 
   expect(error()).toMatch(/different versions.*Restart the server/s);
 });
+
+const citing = (...held: { findings: number; titles: string[] }[]) =>
+  held.map(({ findings, titles }, index) => ({
+    id: `inv_${String(index).padStart(8, "0")}-0000-4000-8000-000000000000`,
+    findings,
+    citing: titles,
+  }));
+
+test.for([
+  [1, "with 1 Finding.\n"],
+  [2, "with 2 Findings, 1 of which doesn't cite it.\n"],
+  [3, "with 3 Findings, 2 of which don't cite it.\n"],
+] as const)(
+  "before deleting %i Findings, a removal says how many don't cite the Source",
+  async ([findings, says]) => {
+    const investigations = citing({ findings, titles: ["Agents ask twice"] });
+    const { prompts } = await run(removeSource, [{ ...removal, investigations }]);
+
+    expect(prompts[0]).toContain(`remove all to also delete 1 Investigation ${says}`);
+  },
+);
+
+const arrived = (count: number) =>
+  citing(...Array.from({ length: count }, () => ({ findings: 1, titles: ["Agents guess"] })));
+
+test("a removal names the Investigations that came to cite the Source meanwhile", async () => {
+  const removed = { removed: id, deleted: 0, remaining: arrived(1) };
+  const { output } = await run(removeSource, [removal, removed], "remove");
+
+  expect(output()).toContain("1 Investigation with Findings about it wasn't deleted.");
+  expect(output()).toContain(`investigations delete ${arrived(1)[0]?.id} `);
+});
+
+test("a removal names ten of the Investigations left and counts the rest", async () => {
+  const removed = { removed: id, deleted: 0, remaining: arrived(12) };
+  const { output } = await run(removeSource, [removal, removed], "remove");
+
+  expect(output()).toContain("12 Investigations with Findings about it weren't deleted.");
+  expect(output().match(/investigations delete inv_/g)).toHaveLength(10);
+  expect(output()).toMatch(/ {2}and 2 more$/);
+});
