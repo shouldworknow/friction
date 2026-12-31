@@ -1,5 +1,6 @@
 import { expect, test } from "vite-plus/test";
 import type { CitedSource, Finding, Investigation, SourceSummary } from "../../contract.ts";
+import { comparison, investigation as asking } from "../../testing.ts";
 import {
   beforeFullStop,
   findingAt,
@@ -8,6 +9,7 @@ import {
   recordsCited,
   sourcesCited,
   howMany,
+  nameOf,
   matching,
   roughly,
   withChoice,
@@ -160,4 +162,12 @@ test("a Finding whose only Source was removed says so", () => {
   expect(whatIsGone(alone, investigation(1))).toMatchObject({
     title: "The only cited source was removed",
   });
+});
+
+test("an Investigation is known by its change or its question, or by what it asks without one", () => {
+  const question = "Why do agents ask twice?";
+
+  expect(nameOf(comparison())).toBe("The error names the field.");
+  expect(nameOf(asking({ question }))).toBe(question);
+  expect(nameOf(investigation())).toBe("What helps agents, and what gets in their way?");
 });
