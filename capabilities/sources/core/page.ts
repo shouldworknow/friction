@@ -12,3 +12,30 @@ export function fillPage<Item>(
   }
   return page;
 }
+
+const maxBatchLength = 256;
+
+/**
+ * Splits items so that working through them holds little in memory at once. An item over the limit
+ * gets a batch of its own, and a batch of small items ends at 256.
+ */
+export function* batches<Item>(
+  items: Iterable<Item>,
+  sizeOf: (item: Item) => number,
+  maxSize: number,
+) {
+  let batch: Item[] = [];
+  let batchSize = 0;
+  for (const item of items) {
+    const size = sizeOf(item);
+    const isFull = batch.length === maxBatchLength || batchSize + size > maxSize;
+    if (batch.length > 0 && isFull) {
+      yield batch;
+      batch = [];
+      batchSize = 0;
+    }
+    batch.push(item);
+    batchSize += size;
+  }
+  if (batch.length > 0) yield batch;
+}

@@ -78,6 +78,7 @@ function headers(records: ReturnType<typeof workspaceRecords>) {
         "tool",
         sql<"failed" | "completed" | null>`status`.as("status"),
         sql<number | null>`action_position::int`.as("actionPosition"),
+        sql<number>`characters::int`.as("characters"),
       ])
       .orderBy("source_id")
       .orderBy("position"),
@@ -93,16 +94,15 @@ export const load = Effect.fn(function* (
 ) {
   const result = new Map<string, RedactedRecord>();
   if (!items.length) return result;
+  // A condition for each Record would make PostgreSQL check them all against every Source in the
+  // Workspace.
+  const sourceIds = sql`${items.map(({ sourceId }) => sourceId)}::text[]`;
+  const positions = sql`${items.map(({ position }) => String(position))}::bigint[]`;
+  const wanted = sql`select * from unnest(${sourceIds}, ${positions})`;
   const rows = yield* query(
     workspaceRecords(workspaceId)
       .select(["source_id", "position", "record"])
-      .where((eb) =>
-        eb.or(
-          items.map(({ sourceId, position }) =>
-            eb.and({ source_id: sourceId, position: String(position) }),
-          ),
-        ),
-      ),
+      .where(sql<boolean>`(source_id, position) in (${wanted})`),
   );
   for (const row of rows) {
     const record = yield* decode(RedactedRecord, row.record);

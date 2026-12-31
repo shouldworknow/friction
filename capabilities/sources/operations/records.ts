@@ -8,7 +8,7 @@ import {
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect, Match, Schema } from "effect";
 import { InvalidContentOffset, SourcesUnavailable, UnreadableRecord } from "../core/errors.ts";
-import { fillPage } from "../core/page.ts";
+import { batches, fillPage } from "../core/page.ts";
 import { canContinueAt } from "../core/record-content.ts";
 import { pairedOnPage, present, withoutPartedPair } from "../core/record-page.ts";
 import { searchRecord } from "../core/record-search.ts";
@@ -22,7 +22,7 @@ import {
   type Selection,
   withContext,
 } from "../core/records.ts";
-import { type RedactedRecord, SourceId } from "../core/source.ts";
+import { type RedactedRecord, recordRef, SourceId } from "../core/source.ts";
 import { browsedHeaders, citedHeaders, load } from "../persistence/records.ts";
 
 /** How many Records fit on a page of the compact view, which may end sooner if they are long. */
@@ -105,7 +105,9 @@ const browse = Effect.fn(function* (
   const available = yield* Effect.fromResult(indexRecords(headers, sourceIds));
 
   const candidates = available.filter((item) => matches(item, criteria));
-  const matching = search ? yield* searchContent(workspaceId, candidates, search) : candidates;
+  const matching = search
+    ? yield* searchContent(workspaceId, candidates, sizesOf(headers), search)
+    : candidates;
   return { ...withContext(available, matching, context), ...knownNames(available, criteria) };
 });
 
@@ -119,16 +121,23 @@ const openCitations = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, r
   return selection;
 });
 
+type Headers = Effect.Success<ReturnType<typeof browsedHeaders>>;
+
+const sizesOf = (headers: Headers) =>
+  new Map(
+    headers.map((header) => [recordRef(header.sourceId, header.position), header.characters]),
+  );
+
 // Batches keep a search from holding all of a large Workspace's content at once.
 const searchContent = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   candidates: Located[],
+  sizes: ReadonlyMap<string, number>,
   search: string,
 ) {
   const matching: Located[] = [];
-  const batchSize = 12;
-  for (let start = 0; start < candidates.length; start += batchSize) {
-    const batch = candidates.slice(start, start + batchSize);
+  const maxCharacters = 1_000_000;
+  for (const batch of batches(candidates, ({ ref }) => sizes.get(ref) ?? 0, maxCharacters)) {
     const contents = yield* load(workspaceId, batch);
 
     for (const item of batch) {
