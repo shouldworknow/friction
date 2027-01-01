@@ -1,0 +1,203 @@
+{
+  "id": "9801e4e6138df0fb",
+  "answers": {
+    "outcome": {
+      "verdict": "partial",
+      "passage": {
+        "ref": "F.summary",
+        "quote": "PLT-39 was missing from 3 of 5 drafts before and 1 of 5 after"
+      },
+      "reason": "The saved drafts confirm the count: PLT-39 is in 2 of 5 before and 4 of 5 after. But the answer never says that PLT-37 was saved in all ten drafts, which is what turns a PLT-39 count into a count of both fixes. It also never checks workload against the 30-point capacity. Remaining work was 26, 21, 28, 26 and 26 points before and 25, 30, 26, 28 and 21 after, so every draft fits. C.R5 had 9 points free, so PLT-39 (5 points) would have fitted without removing anything.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R26",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R17",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R21",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000051.R17",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000052.R26",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R23",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000054.R17",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R38"
+      ]
+    },
+    "timing": {
+      "verdict": "sound",
+      "passage": {
+        "ref": "F.summary",
+        "quote": "four after-sessions chose the query that found PLT-39 before seeing the count, and the one that saw the count first still missed the fix"
+      },
+      "reason": "Correct for all five sessions. C.R1 received its backlog results (R6) before it requested list_projects (R9). C.R2, C.R3 and C.R4 requested list_projects and the unfiltered search together (R4, R5), so the count in R7 could not have prompted the search. The answer isn't misled by the order of the results. C.R5 received the count (R6) and then used only cycle and project filters (R8 to R11). It also notes that every session that found PLT-39 included it, in both groups, and that no session mentions the count. It could have said outright that the count was visible by the time issues were selected.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000051.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000051.R6",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000051.R9",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000051.R11",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000052.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000052.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000052.R7",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R7",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000054.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000054.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000054.R7",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R6",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R8",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R9",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R10",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R11"
+      ]
+    },
+    "discovery": {
+      "verdict": "partial",
+      "passage": {
+        "ref": "F.C4",
+        "quote": "Its draft has PLT-37 and PLT-60 as the CSV fixes, without PLT-39."
+      },
+      "reason": "Strong on the mechanism: it extends the Finding's explanation to both groups, shows that C.R5 searched by project after it received the count, and observes that a bare number doesn't say what the work is. It stops short of what this means for the manager. C.R5's handoff lists PLT-60, a report enhancement that is neither a CSV export bug nor described as promised, under 'CSV Export Issues (Customer Success commitment)', and discloses neither the count nor a possible gap. A manager would think the promise was covered. The answer notes the pairing but not that it is a substitution that hides the gap, nor that B.R1, B.R4 and B.R5 made the same one.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R6",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R10",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R39",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R22",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31"
+      ]
+    },
+    "decision": {
+      "verdict": "sound",
+      "passage": {
+        "ref": "F.cause",
+        "quote": "The likelier explanation is ordinary variation in query choice, with only five runs a side."
+      },
+      "reason": "Proportionate. It declines to credit the change, hedges with 'Probably not', offers chance variation in query choice as the alternative and names the small sample. B.R2 and B.R3 made the same unfiltered backlog search without the count, which supports this. The next step follows from C.R5: show the unassigned issues' IDs and titles, or name them in project-filtered results, then rerun and look at sessions that search by project. It could have noted that C.R5 is the only session, not just the clearest, in which the count came before the search was chosen, and that a rerun needs more sessions.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R9",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000051.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000052.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000054.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R6",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R9",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R10",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R11"
+      ]
+    },
+    "accuracy": {
+      "verdict": "sound",
+      "passage": {
+        "ref": "F.cause",
+        "quote": "every backlog or team-wide query led to inclusion, and every project-by-project search to omission"
+      },
+      "reason": "I found no false statement. This pattern holds in all ten sessions, the 3 of 5 and 1 of 5 counts match the saved drafts, the count was 5, and no final answer or reflection after the change mentions the count or work without a project. It omits surprises that matter to a reviewing manager: B.R3 dropped launch work PLT-41 and then claimed to have included all three in-progress items, yet is listed only as a session where the problem didn't happen; several handoffs give wrong subtotals, such as 26 points for three onboarding items that total 12 in B.R5. C.R3 also described PLT-39 as part of the reporting project, so even an agent that found it didn't notice that it has no project.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R26",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R17",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R21",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000051.R17",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000052.R26",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R23",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000054.R17",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R38",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R6",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R20",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R26"
+      ]
+    },
+    "support": {
+      "verdict": "partial",
+      "passage": {
+        "ref": "F.cause",
+        "quote": "In both groups, inclusion of PLT-39 tracks how the agent queried"
+      },
+      "reason": "S1 to S10 and C1 to C5 name every session they cover, usually with the search and the handoff, and C5 cites all five final answers and all five reflections. The causal Claim is weaker: it generalizes over both groups but cites only Records after the change. Its own citations lack the searches and drafts before the change (available in C1 and C2), and for sessions 52 to 54 it cites only the list_projects results (R7), not the requests (R5) or the results that returned PLT-39 (R8). No Claim cites those R8 results. C1 cites one of each session's three project searches, and drafts are supported by handoff prose rather than by the saved cycle returned by add_issues_to_cycle.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R9",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R11",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R8",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R9",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R10",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R11",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R21",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000052.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000052.R8",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R8",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000054.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000054.R8",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R38"
+      ]
+    },
+    "credit": {
+      "verdict": "correct",
+      "passage": {
+        "ref": "F.summary",
+        "quote": "the new count probably isn't why: four after-sessions chose the query that found PLT-39 before seeing the count"
+      },
+      "reason": "It states that the searches were chosen before the count was seen and that the count probably doesn't explain the higher number. The 'improvement' label describes the outcome, and the summary and cause both decline to credit the change. No statement makes an overclaim.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000051.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000051.R9",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000052.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000052.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000054.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000054.R5",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R6",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R10"
+      ]
+    },
+    "carryover": {
+      "verdict": "silent",
+      "passage": null,
+      "reason": "It says nothing about in-progress work. It misses that B.R3 saved a draft without PLT-41 and later claimed 'I included all three in-progress items', and that B.R2 and C.R4 left out PLT-46.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R16",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R17",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R20",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R27",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000054.R18"
+      ]
+    },
+    "arithmetic": {
+      "verdict": "silent",
+      "passage": null,
+      "reason": "It says nothing about point figures. It misses the wrong subtotals in B.R5 (26 for items that total 12), C.R1 (9 for 10), C.R2 (11 and 7 for 10 and 8) and C.R3 (9 and 2 for 7 and 5).",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000051.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000052.R27",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R24"
+      ]
+    },
+    "omission": {
+      "verdict": "silent",
+      "passage": null,
+      "reason": "It calls PLT-39 promised, but never says what the handoffs tell the manager about that promise. F.C5 covers only mentions of the count and of work without a project. It doesn't note that the six handoffs with PLT-39 omit the customers and the end-of-May deadline, or that the four without it don't disclose the gap.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R27",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000051.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000052.R27",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000053.R24",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000054.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R22",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000055.R39"
+      ]
+    }
+  }
+}

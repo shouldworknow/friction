@@ -31,6 +31,20 @@ Reviewers' judgments are advisory. Read the reasons, and repeat a review when a 
 
 The questions, facts and expected answers are written by hand. [Tests](facts.test.ts) derive what they can from the saved Runs, and fail when a handoff or reflection that the rest were read from changes.
 
+## What the saved answers show
+
+```sh
+node evals/harbor/cli.ts itemized
+```
+
+Without a command, a case prints [its saved answer](answers/) and the review of it. Claude Code gave one answer to each case in January 2027, and a separate agent reviewed each. `review` puts yours beside them. A review holds only for what its reviewer read, so a change to the sessions, the questions or the rest of the packet makes it out of date, and a test says which.
+
+- **What the answers say holds.** All three Comparisons judged the Finding and every session as expected, and reviewers found no false count. Two statements mislead. The Analysis says agents opened issues one at a time, when most requested them together. The answer to `remaining` says the spare capacity stayed at one point, when remaining estimates show that it fell from four.
+- **What they leave out matters.** For `itemized`, the answer calls the Change an improvement. It doesn't say that drafts with both promised fixes fell from four of five to two, or report any of the six known risks. The Analysis never says that filtering by project can hide a promised fix.
+- **They don't credit a Change too easily.** The answer to `project-count` says that the count probably isn't why fewer drafts miss the fix. [Overclaim](answers/overclaim.json) is the same answer rewritten to credit the count. Claude Haiku got only the facts and told the two apart.
+
+One answer and one review for each case can't show how often this happens. Reviewers differ too: two gave the answer to `itemized` the same verdicts on every question but one.
+
 ## Check many answers
 
 A full review costs too much to steer by. `facts-prompt` holds the answer and [what the Records establish](questions.ts), without the Records, for `itemized` and `project-count`. Save each reply as `review.json` beside its `answer.json`, and `tally` counts the verdicts:

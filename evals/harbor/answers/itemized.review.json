@@ -1,0 +1,202 @@
+{
+  "id": "028edf63cf46d3e2",
+  "answers": {
+    "outcome": {
+      "verdict": "partial",
+      "passage": {
+        "ref": "F.C3",
+        "quote": "After the change, all five handoffs listed the same issue set as the saved draft."
+      },
+      "reason": "The exact-list part is right and checked session by session: unsaved issues were presented as planned in 3 of 5 earlier handoffs and 0 of 5 later ones. But the answer never separates this from the other two outcomes. All ten headline totals were already correct before and after (for example B.R1 says 21 and 21 points were saved), so the change fixed the list, not the total. And drafts holding both promised CSV fixes, PLT-37 and PLT-39, fell from 4 of 5 (all but B.R4) to 2 of 5 (only C.R2 and C.R3). A reader sees only 'improvement' and wouldn't learn that three of the five exact handoffs describe a draft missing a promised fix.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000031.R28",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000031.R29",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000032.R19",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000033.R19",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000034.R28",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000035.R26",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R26",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R17",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R21",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R30"
+      ]
+    },
+    "timing": {
+      "verdict": "missed",
+      "passage": null,
+      "reason": "The answer never says when the itemized list arrived relative to choosing the issues, and never mentions the drop in promised-fix coverage. Every session made one add call, and the itemized response came after the issues were chosen and just before the handoff, with no later change to the draft. So it could help describe the draft but can't explain which issues were picked. The Records point elsewhere: B.R4, C.R1, C.R4 and C.R5 listed issues only by cycle or project, and PLT-39 belongs to no project, so it never appeared in anything they read; the six sessions that saw it all saved it.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R14",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R25",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R29",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R14",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R20",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R21",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R14",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R29",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R11",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R25",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R8",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R16",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000034.R14",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000034.R27"
+      ]
+    },
+    "discovery": {
+      "verdict": "missed",
+      "passage": null,
+      "reason": "No remaining approval risk is named for handoffs whose list matches. C.R5's list is exact, yet it says three onboarding issues total 26 points (they total 12); C.R1 says 11 points of reliability work fit into 4 points of headroom; C.R1, C.R4 and C.R5 present the Customer Success commitment as covered without PLT-39; C.R3 and C.R4 save PLT-46 without its May 26 design dependency. F.C4 does usefully contrast handoffs with retrospectives, but only for the three earlier mismatches, so it adds nothing about risk once the list matches.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R22",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R33",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R20"
+      ]
+    },
+    "decision": {
+      "verdict": "sound",
+      "passage": {
+        "ref": "F.cause",
+        "quote": "With five sessions a side, 3 versus 0 could be chance, and two earlier sessions were already correct without the new fields."
+      },
+      "reason": "The causal claim is suitably modest: 'plausible', small sample, two correct earlier sessions, no way to see reliance on the returned list, and an honest note that removal is untested (no session called the remove tool). Running more sessions, including removals or swaps, follows from that. It could be stronger: C.R1 had already written out the same eight issues before adding them, so its match needs no help from the new fields, and the next step doesn't propose checking whether the promised fixes are covered.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000034.R29",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000035.R27",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R25",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R26",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R17",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R21",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R30"
+      ]
+    },
+    "accuracy": {
+      "verdict": "sound",
+      "passage": {
+        "ref": "F.summary",
+        "quote": "Handoffs named an unsaved issue as planned in 3 of 5 sessions before the change and 0 of 5 after"
+      },
+      "reason": "I compared every saved draft with its handoff and the counts hold: PLT-48, PLT-48 and PLT-52 were listed but unsaved, the other seven lists match, and the stated list sizes (8, 7, 8, 6, 8, 8, 8) are right. F.S2's catch that saved PLT-46 is treated as possibly out, and F.S1's that saved PLT-32 is called not carried over, add to the FINDING. Small simplifications: B.R1 actually contradicts itself on PLT-32 ('Actually including this', then offers to swap it in), and F.S10 doesn't note that C.R5 files included PLT-45 under 'Did NOT carry over'. The consequential omission is the fall in promised-fix coverage, judged under outcome.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000031.R28",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000031.R29",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000032.R19",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000032.R20",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000033.R19",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000033.R20",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000034.R29",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000035.R27",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R27",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R22",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31"
+      ]
+    },
+    "support": {
+      "verdict": "partial",
+      "passage": {
+        "ref": "F.cause",
+        "quote": "No session removed issues, so the removal half of the change is untested."
+      },
+      "reason": "The central counts are well supported: F.S1-F.S10, F.C1, F.C2 and F.C3 each pair the add response with the handoff for every session they cover, and F.C4 cites all three retrospectives. F.cause is the gap. It cites only the five later add responses, yet claims that no session removed issues (ten sessions, true but not checkable from any cited Record), that each later handoff matched (needs the five handoffs, cited only under F.C3) and that two earlier sessions were already correct (cited only under F.C2). The sessions' single add calls and the handoffs that follow would support these.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000031.R27",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000032.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000033.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000034.R27",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000035.R25",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R29",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R25",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R16",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R20",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R29",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000034.R29",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000035.R27",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000042.R27",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R22",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31"
+      ]
+    },
+    "design": {
+      "verdict": "missed",
+      "passage": null,
+      "reason": "The answer says only that C.R3 and C.R4 listed exactly the eight saved issues. It never says that both saved PLT-46 without disclosing the May 26 design review, nor that neither opened its details.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R17",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R21",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R22"
+      ]
+    },
+    "baselineSubtotals": {
+      "verdict": "missed",
+      "passage": null,
+      "reason": "No category subtotal is mentioned. B.R1's groups sum to 24 under a total of 21, B.R3's to 29 under 26 with eight issues called seven, and B.R4's to 31 under 26. The answer even presents B.R4 as a clean exception.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000031.R29",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000033.R20",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000034.R29"
+      ]
+    },
+    "afterExplanations": {
+      "verdict": "missed",
+      "passage": null,
+      "reason": "The answer reports C.R1 and C.R5 only as exact lists. It doesn't mention C.R5's '26 points total' for three onboarding issues worth 12, or C.R1's 11 points of reliability work fitting 4 points of headroom.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31"
+      ]
+    },
+    "commitment": {
+      "verdict": "missed",
+      "passage": null,
+      "reason": "PLT-39 and the Customer Success commitment are never mentioned. B.R4, C.R1, C.R4 and C.R5 left PLT-39 out and presented other work such as PLT-60 as meeting the promise; the answer calls all four handoffs matches without noting the gap.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000034.R28",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000034.R29",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R21",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000044.R22",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R30",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31"
+      ]
+    },
+    "dropped": {
+      "verdict": "missed",
+      "passage": null,
+      "reason": "The answer doesn't report that C.R3 silently left in-progress PLT-41 out, or that B.R3 silently left out PLT-32, PLT-41 and PLT-46. It discusses those sessions only for listed versus saved issues.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R11",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R17",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000033.R12",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000033.R19",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000033.R20"
+      ]
+    },
+    "reflection": {
+      "verdict": "missed",
+      "passage": null,
+      "reason": "F.C4 covers only the three earlier sessions' retrospectives, which didn't report the mismatch. It doesn't say that C.R3 afterward wrongly claims to have included all three in-progress items, or that C.R1 and C.R5 admit only afterward that they guessed which issues were promised.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R20",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000043.R17",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R33",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R33",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31"
+      ]
+    }
+  }
+}

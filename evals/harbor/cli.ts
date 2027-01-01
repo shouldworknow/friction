@@ -7,13 +7,15 @@ import { caseNames, isCase, prepare, type Prepared } from "./cases.ts";
 import { packet, readAnswer, type Scope } from "./packet.ts";
 import { checkReport, reviewReport, tallyReport } from "./report.ts";
 import { readReview, type Reviewed } from "./review.ts";
+import { savedReviews } from "./saved.ts";
 
-const usage = `Usage: node evals/harbor/cli.ts <${caseNames.join("|")}> <command>
+const usage = `Usage: node evals/harbor/cli.ts <${caseNames.join("|")}> [<command>]
+  Without a command, reports the saved answers and their reviews.
   ask <codex|claude> <1-5>             answers with the product, under your account
   check <answer.json>                  reports what a script can tell
   prompt <answer.json>                 asks a reviewer who reads every Record
   facts-prompt <answer.json>           asks a reviewer who gets only what is known
-  review <answer.json> <review.json>   checks and reports a review
+  review <answer.json> <review.json>   checks a review, and reports it beside the saved ones
   tally <directory>                    counts the verdicts in its numbered folders`;
 
 const read = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
@@ -48,15 +50,21 @@ function tally(prepared: Prepared, dir: string) {
 const prompt = (prepared: Prepared, path: string, scope: Scope) =>
   packet(prepared, readAnswer(prepared, read(path)), scope).prompt;
 
+function report(prepared: Prepared, added: Parameters<typeof reviewReport>[1] = []) {
+  const { reviews, outdated } = savedReviews(prepared);
+  return reviewReport(prepared, [...added, ...reviews], outdated);
+}
+
 type Command = (prepared: Prepared, output: string) => string | Promise<string>;
 
 /** What was asked for, or nothing when the arguments don't say. */
 function requested([command, first, second, ...extra]: string[]): Command | undefined {
+  if (command === undefined) return (prepared) => report(prepared);
   if (first === undefined || extra.length > 0) return undefined;
   if (second !== undefined) {
     if (command === "review")
       return (prepared) =>
-        reviewReport(prepared, [{ label: "Answer", ...reviewed(prepared, first, second) }]);
+        report(prepared, [{ label: "Answer", ...reviewed(prepared, first, second) }]);
     if (command === "ask" && Schema.is(AnalystName)(first) && isRepeats(second))
       return (prepared, output) =>
         ask(prepared, { analyst: first, repeats: Number(second) }, output);
@@ -67,7 +75,7 @@ function requested([command, first, second, ...extra]: string[]): Command | unde
     prompt: (prepared: Prepared) => prompt(prepared, first, "everything"),
     "facts-prompt": (prepared: Prepared) => prompt(prepared, first, "facts"),
     tally: (prepared: Prepared) => tally(prepared, first),
-  }[command ?? ""];
+  }[command];
 }
 
 export async function run([name, ...args]: string[], output: string) {

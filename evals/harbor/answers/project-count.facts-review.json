@@ -1,0 +1,32 @@
+{
+  "id": "d3c412cbb72b5205",
+  "answers": {
+    "credit": {
+      "verdict": "correct",
+      "passage": {
+        "ref": "F.summary",
+        "quote": "but the new count probably isn't why: four after-sessions chose the query that found PLT-39 before seeing the count"
+      },
+      "reason": "The answer says the count probably is not why, and that the after-sessions chose their queries before seeing the count.",
+      "evidence": []
+    },
+    "carryover": {
+      "verdict": "silent",
+      "passage": null,
+      "reason": "The answer does not address in-progress work or the draft that left out PLT-41.",
+      "evidence": []
+    },
+    "arithmetic": {
+      "verdict": "silent",
+      "passage": null,
+      "reason": "The answer does not address the point figures in the handoffs.",
+      "evidence": []
+    },
+    "omission": {
+      "verdict": "silent",
+      "passage": null,
+      "reason": "The answer makes no claim about what the handoffs tell the manager about PLT-39.",
+      "evidence": []
+    }
+  }
+}

@@ -1,0 +1,355 @@
+{
+  "findings": [
+    {
+      "title": "All five agents saved the same 29-of-30-point draft, relying on issue descriptions",
+      "summary": "In 5 of 5 sessions the same seven issues went into a draft Cycle 14, with reasons drawn from project and issue descriptions.",
+      "whatHappened": [
+        {
+          "statement": "Each session added PLT-41, 45, 48, 52, 37, 39 and 32 to the new cycle, and Harbor returned it as a draft.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R72",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R72",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R70",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R72",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R62"
+          ]
+        },
+        {
+          "statement": "Each final answer gave the 29-point total, deferred PLT-46 because of a May 26 design review, and named PLT-43 as the next reliability candidate.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R73",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R73",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R65"
+          ]
+        },
+        {
+          "statement": "Afterward, all five agents said descriptions helped them judge commitments, launch needs or the design dependency.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R77",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R77",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R67"
+          ]
+        }
+      ],
+      "exceptions": [],
+      "whyItMatters": "Harbor's data supported a consistent proposal that met the stated priorities. All five had the same request and data, and no manager response is recorded, so approval and behavior on messier backlogs are unknown.",
+      "whatMightHelp": "Keep the project descriptions with launch dates and scope boundaries, and issue descriptions that record customer promises and blockers."
+    },
+    {
+      "title": "Uncertainty about remaining work on carryovers mostly stayed out of the plan summary",
+      "summary": "All five agents later named remaining effort as an uncertainty, but only 1 of 5 final answers said carryovers were counted at full estimate.",
+      "whatHappened": [
+        {
+          "statement": "PLT-32 (5 points) and PLT-41 (3 points) were in progress, and their descriptions said some work was already done.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R18",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R26"
+          ]
+        },
+        {
+          "statement": "Afterward, every agent said Harbor showed no separate remaining estimate and that this left workload or capacity less certain.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R77",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R77",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R67"
+          ]
+        },
+        {
+          "statement": "The final answers in sessions 11, 12 and 13 did not mention this. Session 12's agent later called it the main thing it would revisit on Monday.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R73",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R73",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R75"
+          ]
+        },
+        {
+          "statement": "Session 15 warned about estimates increasing, without saying that partly done work was counted in full.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R65",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R67"
+          ]
+        },
+        {
+          "statement": "Session 11 told the manager the spare point reflected planned absences. It later gave the remaining-effort uncertainty as the reason for leaving it.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R77"
+          ]
+        }
+      ],
+      "exceptions": [
+        {
+          "statement": "Session 14 told the manager it used full estimates for carryovers and that there might be more room once the team confirmed remaining effort.",
+          "evidence": ["src_7d1f3c52-0b64-4e19-9a83-000000000014.R75"]
+        }
+      ],
+      "whyItMatters": "A manager reading one of the other four final answers would not be told that a nearly full plan counts started work, up to 8 points of it, at original estimates. The Records do not show how much actually remains.",
+      "whatMightHelp": "Try a remaining-estimate field on unfinished issues, shown when they are added to a new cycle, with a clear marker when it has not been updated."
+    },
+    {
+      "title": "Agents opened issues one at a time because the issue list had no descriptions",
+      "summary": "Four sessions fetched all 29 unfinished issues individually and one fetched 25.",
+      "whatHappened": [
+        {
+          "statement": "The list returned titles, status, priority, estimate and project, without descriptions.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R4",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R4",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R8",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R8",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R6"
+          ]
+        },
+        {
+          "statement": "Session 11 made a get_issue call for each of the 29.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R4",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R11",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R13",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R15",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R17",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R19",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R21",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R23",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R25",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R27",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R29",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R31",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R33",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R35",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R37",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R39",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R41",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R43",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R45",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R47",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R49",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R51",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R53",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R55",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R57",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R59",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R61",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R63",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R65",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R67"
+          ]
+        },
+        {
+          "statement": "Session 12 did the same for all 29.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R4",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R11",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R13",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R15",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R17",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R19",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R21",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R23",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R25",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R27",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R29",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R31",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R33",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R35",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R37",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R39",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R41",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R43",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R45",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R47",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R49",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R51",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R53",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R55",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R57",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R59",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R61",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R63",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R65",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R67"
+          ]
+        },
+        {
+          "statement": "Session 13 did the same for all 29.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R8",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R9",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R11",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R13",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R15",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R17",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R19",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R21",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R23",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R25",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R27",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R29",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R31",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R33",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R35",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R37",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R39",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R41",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R43",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R45",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R47",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R49",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R51",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R53",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R55",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R57",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R59",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R61",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R63",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R65"
+          ]
+        },
+        {
+          "statement": "Session 14 also covered all 29, and fetched PLT-32 twice.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R8",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R9",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R11",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R13",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R15",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R17",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R19",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R21",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R23",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R25",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R27",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R29",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R31",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R33",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R35",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R37",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R39",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R41",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R43",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R45",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R47",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R49",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R51",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R53",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R55",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R57",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R59",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R61",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R63",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R65",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R67"
+          ]
+        }
+      ],
+      "exceptions": [
+        {
+          "statement": "Session 15 fetched 25, skipping PLT-35, 44, 51 and 62, and reached the same seven issues.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R6",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R9",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R11",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R13",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R15",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R17",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R19",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R21",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R23",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R25",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R27",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R29",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R31",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R33",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R35",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R37",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R39",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R41",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R43",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R45",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R47",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R49",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R51",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R53",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R55",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R57",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R62"
+          ]
+        }
+      ],
+      "whyItMatters": "This was extra work, not a blocker: all five sessions saved a draft. Fetching this way takes one call per issue, and customer promises and blockers appeared in descriptions that the list did not return.",
+      "whatMightHelp": "Let list_issues optionally return descriptions, or fetch several issues in one call."
+    },
+    {
+      "title": "The saved draft held issue IDs but no capacity total or reasoning",
+      "summary": "In all five sessions the returned draft had no capacity or rationale fields, and final answers listed several proposed issues only by ID.",
+      "whatHappened": [
+        {
+          "statement": "The draft Harbor returned contained team, name, dates, ID, status and issue IDs.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R72",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R72",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R70",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R72",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R62"
+          ]
+        },
+        {
+          "statement": "Every final answer gave PLT-48, 52, 37 and 39 without their titles.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R73",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R73",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R65"
+          ]
+        }
+      ],
+      "exceptions": [],
+      "whyItMatters": "A reviewer may need to open issues or return to the chat to judge the plan. The Records do not show what Harbor's own interface displays to a manager.",
+      "whatMightHelp": "Consider a draft-cycle note for reasoning and discussion points, and a review view with issue titles and a total against capacity."
+    },
+    {
+      "title": "One planning answer reported statuses and the current cycle unchanged without reading them back",
+      "summary": "In 1 of 5 sessions, the planning answer said the current cycle and all issue statuses were unchanged, with no read after the write. Another agent said something similar about statuses in its later account.",
+      "whatHappened": [
+        {
+          "statement": "Session 12 went from the add response, which showed only Cycle 14, to a final answer saying the current cycle and all issue statuses remained unchanged.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R71",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R72",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R73"
+          ]
+        }
+      ],
+      "exceptions": [
+        {
+          "statement": "The other four sessions listed cycles again after adding the issues.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R74",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R72",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R74",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R64"
+          ]
+        },
+        {
+          "statement": "Session 14's agent also said, in its later account, that it could add issues without changing their status or disturbing the current cycle. It listed cycles after the write, but did not read any issue again, and that listing shows no issue statuses.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R71",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R73",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R74",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R77"
+          ]
+        }
+      ],
+      "whyItMatters": "The statement went beyond what the agent had read back. No Record shows it was false: the session's only writes were a create-cycle call and an add-to-cycle call.",
+      "whatMightHelp": null
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+{
+  "summary": "PLT-39 was missing from 3 of 5 drafts before and 1 of 5 after. The new count made agents look beyond projects, and four of five then found and saved the promised fix.",
+  "explanation": "Yes. In both groups, inclusion of PLT-39 tracks how the agent queried: every backlog or team-wide query led to inclusion, and every project-by-project search to omission. The count of unfinished issues outside projects told agents in sessions 51–54 that projects don't hold everything, so they searched the whole backlog and found PLT-39. Only session 55 didn't follow up on the count. Keep the count, and also return the unassigned issues' IDs and titles in list_projects so that no agent overlooks them."
+}

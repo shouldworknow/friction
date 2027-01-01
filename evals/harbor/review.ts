@@ -108,13 +108,21 @@ function check(prepared: Prepared, candidate: Candidate, question: Question, jud
   return undefined;
 }
 
+/** What the reviewer got to read, if it was this answer with today's packet. */
+function scopeOf(prepared: Prepared, candidate: Candidate, id: string) {
+  const hasFacts = Object.values(prepared.questions).some(({ facts }) => facts);
+  const scopes = hasFacts ? (["everything", "facts"] as const) : (["everything"] as const);
+  return scopes.find((scope) => packet(prepared, candidate, scope).id === id);
+}
+
 /** Checks a review against the answer it is about, and adds what the script can tell. */
 export function readReview(prepared: Prepared, candidate: Candidate, value: unknown) {
   const { id, answers } = readReply(value);
-  const scope = (["everything", "facts"] as const).find(
-    (each) => packet(prepared, candidate, each).id === id,
-  );
-  if (!scope) throw new Error("This review is about another answer. Request a fresh one.");
+  const scope = scopeOf(prepared, candidate, id);
+  if (!scope)
+    throw new Error(
+      "This review is about another answer, or an older packet. Request a fresh one.",
+    );
 
   const { questions } = packet(prepared, candidate, scope);
   const asked = new Set(questions.map(([key]) => key));
