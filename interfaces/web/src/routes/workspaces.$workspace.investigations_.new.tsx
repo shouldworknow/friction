@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { investigationQuery, investigationsQuery } from "../investigations/data.ts";
 import { sourcesQuery } from "../sources/data.ts";
+import { readable } from "../readable.ts";
 import { NewInvestigation } from "../investigations/new.tsx";
 
 export const Route = createFileRoute("/workspaces/$workspace/investigations_/new")({
@@ -8,11 +9,12 @@ export const Route = createFileRoute("/workspaces/$workspace/investigations_/new
     typeof from === "string" ? { from } : {},
   loaderDeps: ({ search }) => search,
   loader: async ({ context: { queryClient }, params: { workspace }, deps: { from } }) => {
-    const [earlier] = await Promise.all([
+    const [named] = await Promise.all([
       from === undefined ? null : queryClient.query(investigationQuery(workspace, from)),
       queryClient.query(sourcesQuery(workspace)),
       queryClient.query(investigationsQuery(workspace)),
     ]);
+    const earlier = readable(named);
     if (!earlier) return {};
     const { analyst, sources } = earlier;
     // An address can name a comparison, which asked nothing.

@@ -1,6 +1,7 @@
-import { mkdtempDisposableSync, writeFileSync } from "node:fs";
+import { mkdtempDisposableSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { inspections } from "../conditions.ts";
 import { investigate, investigationPrompt, type Investigator } from "./investigator.ts";
@@ -95,6 +96,22 @@ describe("the time limit", () => {
 
     expect(trial).toMatchObject({ condition: "transcript", timedOut: true });
     expect(trial.elapsedMs).toBeGreaterThanOrEqual(200);
+  });
+
+  // What a launcher started would go on using the account.
+  test("a coding agent behind a launcher stops at the limit too", async () => {
+    using dir = mkdtempDisposableSync(join(tmpdir(), "investigator-child-"));
+    const work = join(dir.path, "work");
+    using investigator = installFake(
+      `(for _ in $(seq 100); do echo more >> "${work}"; sleep 0.05; done) & wait`,
+    );
+
+    const trial = await investigate(investigator, "transcript", question, workspace, 500);
+
+    expect(trial).toMatchObject({ timedOut: true });
+    const done = readFileSync(work, "utf8");
+    await pause(300);
+    expect(readFileSync(work, "utf8")).toBe(done);
   });
 
   test("an investigator that fails within the limit is not a timeout", async () => {

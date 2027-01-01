@@ -10,7 +10,8 @@ import {
 } from "@friction/design-system";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import type { Investigation, Moment, SourceTimeline } from "../../contract.ts";
+import type { Investigation, Moment, Problem, SourceTimeline } from "../../contract.ts";
+import { problemIn, readable } from "../readable.ts";
 import { recordsQuery, sourceQuery } from "../sources/data.ts";
 import { paths, withRecord } from "../paths.ts";
 import { Contents, MomentName, OpenedHeader, recordsOf } from "../sources/opened.tsx";
@@ -29,7 +30,8 @@ interface EvidencePaneProps {
 /** A cited Record, in full, with the call or response it belongs to. */
 export function EvidencePane({ workspace, investigation, citing, path, open }: EvidencePaneProps) {
   const id = sourceAt(investigation, open.source);
-  const { data: source, isError, refetch } = useQuery(sourceQuery(workspace, id));
+  const { data, isLoadingError, refetch } = useQuery(sourceQuery(workspace, id));
+  const source = readable(data);
   const moment = source ? momentOf(source, open) : undefined;
   const steps = useSteps(path, citing, open, moment);
   useShowsOpened(open);
@@ -43,7 +45,7 @@ export function EvidencePane({ workspace, investigation, citing, path, open }: E
           source={source}
           open={open}
           workspace={workspace}
-          hasFailed={isError}
+          problem={isLoadingError ? "Couldn’t load this evidence." : problemIn(data)}
           onRetry={() => void refetch()}
         >
           {moment && (
@@ -69,19 +71,15 @@ const EvidenceName = ({ moment, open }: { moment: Moment | undefined; open: Cite
   );
 
 interface ShownProps extends Pick<EvidencePaneProps, "workspace" | "open"> {
-  hasFailed: boolean;
+  problem: string | undefined;
   onRetry: () => void;
   source: SourceTimeline | null | undefined;
   children: ReactNode;
 }
 
-function Shown({ source, open, workspace, hasFailed, onRetry, children }: ShownProps) {
-  if (source === undefined)
-    return hasFailed ? (
-      <Unloaded onRetry={onRetry} />
-    ) : (
-      <Skeleton label="Loading the evidence" rows={3} />
-    );
+function Shown({ source, open, workspace, problem, onRetry, children }: ShownProps) {
+  if (problem !== undefined) return <Unloaded problem={problem} onRetry={onRetry} />;
+  if (source === undefined) return <Skeleton label="Loading the evidence" rows={3} />;
   if (source === null)
     return (
       <Text variant="supporting" as="p">
@@ -101,9 +99,9 @@ function Shown({ source, open, workspace, hasFailed, onRetry, children }: ShownP
   );
 }
 
-const Unloaded = ({ onRetry }: { onRetry: () => void }) => (
+const Unloaded = ({ problem, onRetry }: Problem & Pick<ShownProps, "onRetry">) => (
   <Inline justify="between">
-    <Text variant="supporting">Couldn’t load this evidence.</Text>
+    <Text variant="supporting">{problem}</Text>
     <Button onClick={onRetry}>Try again</Button>
   </Inline>
 );

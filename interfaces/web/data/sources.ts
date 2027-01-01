@@ -12,7 +12,7 @@ export const opened = (positions: readonly number[]) =>
     .filter((position) => Number.isSafeInteger(position) && position > 0)
     .slice(0, recordsAtOnce);
 
-export function sourceData({ read }: Runners) {
+export function sourceData({ read, readOrExplain }: Runners) {
   return {
     sources: (workspace: string) =>
       read("sources", (developer) =>
@@ -23,7 +23,7 @@ export function sourceData({ read }: Runners) {
         }),
       ),
     source: (workspace: string, source: string) =>
-      read("source", (developer) =>
+      readOrExplain("source", (developer) =>
         Effect.gen(function* () {
           const found = yield* findWorkspace(developer, workspace);
           if (!found || !isSourceId(source)) return undefined;
@@ -31,7 +31,7 @@ export function sourceData({ read }: Runners) {
         }),
       ),
     records: (workspace: string, source: string, positions: number[]) =>
-      read("records", (developer) =>
+      readOrExplain("records", (developer) =>
         Effect.gen(function* () {
           const found = yield* findWorkspace(developer, workspace);
           if (!found || !isSourceId(source)) return [];

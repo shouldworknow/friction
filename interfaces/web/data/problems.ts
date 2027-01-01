@@ -142,8 +142,9 @@ export const explain = Match.typeTags<Explained, string>()({
   UncheckedDisclosure: () =>
     "Friction couldn’t check the saved records for credentials. Try again.",
   UnreadableInvestigation: () =>
-    "This version of Friction can’t read what was saved of this investigation.",
-  UnreadableRecord: () => "This version of Friction can’t read one of the saved records.",
+    "This version of Friction can’t read all that was saved of this investigation and its comparisons. Update Friction.",
+  UnreadableRecord: () =>
+    "This version of Friction can’t read one of the saved records. Update Friction.",
   WorkspaceNameTaken: ({ name }) => `There’s already a workspace called “${name}”.`,
   WorkspaceUnknown: ({ name }) => `There’s no workspace called “${name}”.`,
 });

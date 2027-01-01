@@ -46,7 +46,7 @@ function sessionData({ answer }: Runners, { everywhere }: Imports) {
             digest: review.digest,
             from: review.from,
             added: review.added,
-            readers: review.clients,
+            clients: review.clients,
             exposed: review.disclosureRefs,
             moments: review.moments,
           };

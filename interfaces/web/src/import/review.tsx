@@ -203,9 +203,9 @@ const Choices = ({ confirm, save, cancel, saving }: ChoicesProps) => (
 );
 
 /** Who could read what is saved, and what was saved before that needs another look. */
-const Consequences = ({ review: { readers, exposed } }: { review: Review }) => (
+const Consequences = ({ review: { clients, exposed } }: { review: Review }) => (
   <>
-    {readers.length > 0 && ` ${named(readers)} can read what you save there.`}
+    {clients.length > 0 && ` Agents connected as ${named(clients)} can read what you save there.`}
     {exposed.length > 0 &&
       ` ${count(exposed.length, "saved record")} may show a credential that Friction now recognizes.`}
   </>

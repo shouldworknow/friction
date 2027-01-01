@@ -1,15 +1,18 @@
 import { spawnSync } from "node:child_process";
-import { readdirSync, statSync } from "node:fs";
+import { globSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const root = join(import.meta.dirname, "../..");
 const designSystem = join(root, "foundations/design-system");
-const madeFrom = [
+/** Files and directories of ours that the pages are made from. */
+export const madeFrom = [
   join(import.meta.dirname, "src"),
   join(import.meta.dirname, "nonce.ts"),
   join(import.meta.dirname, "vite.config.ts"),
   join(designSystem, "src"),
   join(designSystem, "panda.config.ts"),
+  // The pages share rules with the server, and a rule can use those of other capabilities.
+  ...globSync(join(root, "capabilities/*/core")),
   join(root, "pnpm-lock.yaml"),
 ];
 

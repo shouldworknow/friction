@@ -5,7 +5,7 @@ import { installCodex } from "@friction/analysis/testing";
 import type { SourceId } from "@friction/sources/core";
 import { assert, afterEach, beforeAll, expect, test, vi } from "vite-plus/test";
 import { answer, lookup, lookupResult, request, session } from "../../testing/sources.ts";
-import { openWebData } from "../../testing/web-data.ts";
+import { investigationIn, openWebData } from "../../testing/web-data.ts";
 
 let server: Awaited<ReturnType<typeof openWebData>>;
 
@@ -82,9 +82,9 @@ async function compared({ workspace, tried }: Pick<Opened, "workspace" | "tried"
   const shown = await vi.waitFor(async () => {
     const investigation = await server.data.investigation(workspace.name, started.id);
     expect(investigation).toMatchObject({ underWay: null });
-    return investigation;
+    return investigationIn(investigation);
   });
-  assert(shown?.kind === "comparison");
+  assert(shown.kind === "comparison");
   return { id: started.id, shown, sent: codex.invocation() };
 }
 
@@ -326,9 +326,9 @@ test("a Source keeps its side of a comparison once it was removed", async () => 
   const { id } = await compared(opened, { finding: improvementIn(opened), others: [] });
   await workspace.remove({ id: later, recordCount: 4 });
 
-  const shown = await server.data.investigation(workspace.name, id);
+  const shown = investigationIn(await server.data.investigation(workspace.name, id));
 
-  expect(shown?.sources).toMatchObject([
+  expect(shown.sources).toMatchObject([
     { afterChange: false },
     { afterChange: false },
     { id: later, summary: null, afterChange: true },

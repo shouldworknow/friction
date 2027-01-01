@@ -1,9 +1,7 @@
-import { execFile } from "node:child_process";
 import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
-import { Schema } from "effect";
+import { runCodingAgent } from "@friction/analysis";
 import { usesMcp, type Inspection } from "../conditions.ts";
 import type { InspectedTrial, SavedTrial } from "../results.ts";
 import type { Workspace } from "../workspace.ts";
@@ -85,13 +83,6 @@ function writeSourceFiles(dir: string, records: Workspace["records"]) {
   }
 }
 
-const execute = promisify(execFile);
-
-// What execFile reports when it had to stop the process at the time limit.
-const stoppedAtLimit = Schema.is(
-  Schema.Struct({ killed: Schema.Literal(true), signal: Schema.Literal("SIGKILL") }),
-);
-
 type Process = {
   args: string[];
   prompt: string;
@@ -106,21 +97,15 @@ async function runInvestigator(
   { args, prompt, cwd, scratch, token, limitMs }: Process,
 ) {
   const { HOME, PATH, [profileVariable]: profile } = process.env;
-  const job = execute(command, args, {
+  const ended = await runCodingAgent(command, args, {
     cwd,
     env: { HOME, PATH, TMPDIR: scratch, [profileVariable]: profile, [tokenVariable]: token },
-    timeout: limitMs,
-    killSignal: "SIGKILL",
-    maxBuffer: 8 * 1024 * 1024,
-    encoding: "utf8",
+    input: prompt,
+    limitMs,
   });
-  job.child.stdin?.on("error", () => job.child.kill()).end(prompt);
-
-  return job.then(
-    ({ stdout }) => stdout,
-    (error: unknown) => {
-      if (stoppedAtLimit(error)) return undefined;
-      throw new Error("The investigator failed.");
-    },
-  );
+  // An investigator that was asked to stop can still end as if it had finished.
+  if (ended.timedOut) return undefined;
+  if (ended.error || ended.exceeded || ended.code !== 0)
+    throw new Error("The investigator failed.");
+  return ended.stdout;
 }

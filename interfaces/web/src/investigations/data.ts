@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import * as Schema from "effect/Schema";
 import { from } from "../page-context.ts";
+import { readable } from "../readable.ts";
 
 const { Int, String, Struct, toStandardSchemaV1 } = Schema;
 
@@ -69,8 +70,9 @@ export const investigationQuery = (workspace: string, investigation: string) =>
   queryOptions({
     queryKey: ["investigation", workspace, investigation],
     queryFn: () => loadInvestigation({ data: { workspace, investigation } }),
-    refetchInterval: ({ state: { data } }) => {
-      const checks = data?.kind === "question" ? data.checks : [];
-      return [data, ...checks].some((one) => one?.progress === "underWay") && soon;
+    refetchInterval: ({ state }) => {
+      const shown = readable(state.data);
+      const checks = shown?.kind === "question" ? shown.checks : [];
+      return [shown, ...checks].some((one) => one?.progress === "underWay") && soon;
     },
   });

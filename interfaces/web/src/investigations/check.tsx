@@ -14,7 +14,8 @@ import type { Finding, Investigation, SourceSummary, Tried } from "../../contrac
 import { sourcesQuery } from "../sources/data.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
-import { Missing } from "../situations.tsx";
+import { readable } from "../readable.ts";
+import { NotShown } from "../situations.tsx";
 import { ImportButton } from "../sources/list.tsx";
 import { count, figure } from "../sources/words.ts";
 import { investigationQuery, startComparison } from "./data.ts";
@@ -34,10 +35,11 @@ interface CheckProps {
 
 /** Asks what a person changed, and which Sources come from after it. */
 export function Check({ workspace, investigation: id, number, from }: CheckProps) {
-  const { data: investigation } = useSuspenseQuery(investigationQuery(workspace, id));
+  const { data } = useSuspenseQuery(investigationQuery(workspace, id));
   const { data: sources } = useSuspenseQuery(sourcesQuery(workspace));
+  const investigation = readable(data);
   const finding = findingAt(investigation, number);
-  if (!investigation || !finding) return <Missing />;
+  if (!investigation || !finding) return <NotShown answer={data} />;
   const later = sourcesSince(investigation, finding, sources ?? []);
   const about = { workspace, investigation, finding, number, later, from };
   return (

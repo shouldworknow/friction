@@ -442,11 +442,7 @@ export const examples: { [card: string]: ReactNode } = {
     <FilterBar.Root
       label="Filters"
       onClear={clear}
-      menu={
-        <Menu.Popup>
-          <Menu.Item onClick={addStrength}>Strength</Menu.Item>
-        </Menu.Popup>
-      }
+      menu={<Menu.Item onClick={addStrength}>Strength</Menu.Item>}
     >
       <FilterBar.Filter field="Strength" value="Strong" onRemove={remove} />
     </FilterBar.Root>

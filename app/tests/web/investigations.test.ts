@@ -1,7 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { assert, beforeAll, expect, test } from "vite-plus/test";
+import { inWorkspace, withoutPermission } from "@friction/access/testing";
+import { Effect } from "effect";
+import { SqlClient } from "effect/sql";
+import { beforeAll, expect, test } from "vite-plus/test";
 import { answer, lookup, lookupResult, request, session } from "../../testing/sources.ts";
-import { openWebData } from "../../testing/web-data.ts";
+import { investigationIn, openWebData } from "../../testing/web-data.ts";
 
 let server: Awaited<ReturnType<typeof openWebData>>;
 
@@ -58,9 +61,8 @@ test("an Investigation is listed and shown with its Findings and what they cite"
     { ...about, sources: 2, findings: 1 },
   ]);
 
-  const shown = await data.investigation(workspace.name, id);
+  const shown = investigationIn(await data.investigation(workspace.name, id));
 
-  assert(shown);
   const titles = new Map<string, string>([
     [planning, "Plan the cycle"],
     [asking, "What is left?"],
@@ -99,9 +101,8 @@ test("a removed Source keeps its number in the Investigations that examined it",
   const { id } = await server.investigated(workspace.id, { findings: [] });
   await workspace.remove({ id: planning, recordCount: 4 });
 
-  const shown = await data.investigation(workspace.name, id);
+  const shown = investigationIn(await data.investigation(workspace.name, id));
 
-  assert(shown);
   expect(shown.sources.map(({ id: source, summary }) => [source, summary?.id])).toEqual(
     expect.arrayContaining([
       [planning, undefined],
@@ -133,4 +134,29 @@ test("an address that names no Investigation of the Workspace finds nothing", as
   expect(await data.investigation(workspace.name, "inv_other")).toBeUndefined();
   expect(await data.investigations(randomUUID())).toBeUndefined();
   expect(await data.investigation(workspace.name, id)).toMatchObject({ id });
+});
+
+test("what this version can't read says to update Friction, and not that something went wrong", async () => {
+  const { data } = server;
+  const { workspace, planning } = await openWorkspace();
+  const { id } = await server.investigated(workspace.id, { findings: [] });
+  const spoil = Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient;
+    yield* sql`insert into source_records
+      (source_id, position, record, importer_version, redaction_version)
+      values (${planning}, 5, '{"kind": "dream", "turn": 1, "line": 1}', '1', '2')`;
+    yield* sql`insert into investigation_findings (investigation_id, position, finding)
+      values (${id}, 1, '{"title": "Agents guess"}')`;
+  });
+  await server.run(inWorkspace(withoutPermission(workspace.id), spoil));
+
+  const record = {
+    problem: "This version of Friction can’t read one of the saved records. Update Friction.",
+  };
+  expect(await data.source(workspace.name, planning)).toEqual(record);
+  expect(await data.records(workspace.name, planning, [5])).toEqual(record);
+  expect(await data.investigation(workspace.name, id)).toEqual({
+    problem:
+      "This version of Friction can’t read all that was saved of this investigation and its comparisons. Update Friction.",
+  });
 });

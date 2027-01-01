@@ -6,7 +6,7 @@ import { asDeveloper } from "@friction/access/testing";
 import { openSessionImports } from "@friction/ingestion";
 import { webData } from "@friction/web";
 import { Effect, Exit, Scope } from "effect";
-import { vi } from "vite-plus/test";
+import { assert, vi } from "vite-plus/test";
 import { agents, keepSession, type Agent, type Session } from "./agent-sessions.ts";
 import { investigated } from "./analyses.ts";
 import { openDatabase } from "./sources.ts";
@@ -51,7 +51,16 @@ export async function openWebData() {
       database.run(investigated(workspace, investigation)),
     failingWith,
     openHomes,
+    run: database.run,
     createWorkspace: database.createWorkspace,
     [Symbol.asyncDispose]: () => opened.disposeAsync(),
   };
+}
+
+type Data = Awaited<ReturnType<typeof openWebData>>["data"];
+
+/** An Investigation that the pages got, for a test that expects one. */
+export function investigationIn(answer: Awaited<ReturnType<Data["investigation"]>>) {
+  assert(answer && "sources" in answer);
+  return answer;
 }

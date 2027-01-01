@@ -23,7 +23,8 @@ import type {
 } from "../../contract.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
-import { Missing } from "../situations.tsx";
+import { readable } from "../readable.ts";
+import { NotShown } from "../situations.tsx";
 import { investigationQuery } from "./data.ts";
 import { type Citations, Claims, Paragraphs } from "./claims.tsx";
 import { EffectBadge } from "./effect-badge.tsx";
@@ -43,9 +44,10 @@ interface FindingProps {
 
 export function Finding({ investigation: id, ...where }: FindingProps) {
   const { workspace, number } = where;
-  const { data: investigation } = useSuspenseQuery(investigationQuery(workspace, id));
+  const { data } = useSuspenseQuery(investigationQuery(workspace, id));
+  const investigation = readable(data);
   const finding = findingAt(investigation, number);
-  if (investigation?.kind !== "question" || !finding) return <Missing />;
+  if (investigation?.kind !== "question" || !finding) return <NotShown answer={data} />;
   return <FindingPage {...where} investigation={investigation} finding={finding} />;
 }
 

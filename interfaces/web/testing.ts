@@ -86,7 +86,7 @@ export const review = (overrides: Partial<Review> = {}): Review => ({
   digest: "first",
   from: 1,
   added: 11,
-  readers: [],
+  clients: [],
   exposed: [],
   moments,
   ...overrides,
