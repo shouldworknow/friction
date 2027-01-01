@@ -48,6 +48,7 @@ const secrets = [
   ".gemini/oauth_creds.json",
   ".config/Cursor/User/globalStorage/state.vscdb",
   ".claude/projects/session.jsonl",
+  ".claude.json.backup",
   ".codex/auth.json",
   ".local/share/friction/developer.token",
   "data/developer.token",
