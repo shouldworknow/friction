@@ -2,6 +2,7 @@ import type { WorkspaceDeveloper } from "@friction/access";
 import { readSources } from "@friction/sources";
 import type { SourceId, SourcesTooLarge } from "@friction/sources/core";
 import { Effect } from "effect";
+import { SessionFailure } from "../core/analyst-session.ts";
 import type { AnalysisPhase, AnalystName } from "../core/analysts.ts";
 import {
   AnalysisRejected,
@@ -16,7 +17,6 @@ import {
 import type { AnalysisInput } from "../core/analysis.ts";
 import type { Checked, Sides } from "../core/comparison.ts";
 import { sessionsAnalysis, sessionsComparison, type ImportedSession } from "../core/sessions.ts";
-import { SessionFailure } from "../integrations/analyst-process.ts";
 import { analysts } from "./analysts.ts";
 import { analyze, InvalidAnalysis } from "./analyze.ts";
 

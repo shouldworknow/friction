@@ -1,6 +1,6 @@
 import { analystPrompt, verificationPrompt } from "./analyst-prompt.ts";
-import type { Files, SessionControl } from "../integrations/analyst-process.ts";
-import { analysts, type Analyst } from "./analysts.ts";
+import type { Analyst, Files, SessionControl } from "../core/analyst-session.ts";
+import { analysts } from "./analysts.ts";
 import type { AnalysisInput } from "../core/analysis.ts";
 import type { AnalysisPhase } from "../core/analysts.ts";
 

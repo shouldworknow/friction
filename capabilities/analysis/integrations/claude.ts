@@ -1,13 +1,6 @@
 import { Schema } from "effect";
-import {
-  privateDirectory,
-  runAnalystProcess,
-  SessionFailure,
-  sessionHome,
-  writeFiles,
-  type Files,
-  type SessionControl,
-} from "./analyst-process.ts";
+import { privateDirectory, runAnalystProcess, sessionHome, writeFiles } from "./analyst-process.ts";
+import { SessionFailure, type Files, type SessionControl } from "../core/analyst-session.ts";
 import { analystProducts } from "../core/analysts.ts";
 import { isolatedSession, sandboxedShell } from "../core/claude-code.ts";
 import { unreadable } from "./unreadable.ts";
