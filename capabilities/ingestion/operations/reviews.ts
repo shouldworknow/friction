@@ -1,15 +1,12 @@
 import { randomUUID } from "node:crypto";
+import type { Developer, WorkspaceDeveloper } from "@friction/access";
 import { readableContent } from "@friction/sources";
 import { previewSource, confirmSource, type SourcePreview } from "@friction/sources/changes";
 import { fillPage, type RedactedRecord, type SourceImport } from "@friction/sources/core";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import { NoSuchAddition, PreviewUnavailable } from "../core/errors.ts";
-import {
-  authorizeWorkspace,
-  type AuthorizeImport,
-  type ImportPermission,
-} from "./authorization.ts";
+import { importerIn } from "./authorization.ts";
 
 type Review = {
   id: string;
@@ -92,22 +89,22 @@ export const openImportReviews = Effect.fn(function* (timeoutMs: number = 10 * 6
   const open = openReviews(timeoutMs);
   yield* Effect.addFinalizer(() => Effect.sync(open.close));
 
-  const find = Effect.fn(function* (authorize: AuthorizeImport, id: string) {
+  const find = Effect.fn(function* (developer: Developer, id: string) {
     const review = open.find(id);
     if (!review) return yield* Effect.fail(new PreviewUnavailable());
-    const permission = yield* authorizeWorkspace(authorize, review.preview.workspace.id);
-    // Authorization can yield. Another request may have ended this review.
+    const importer = yield* importerIn(developer, review.preview.workspace.id);
+    // A permission check can yield. Another request may have ended this review.
     if (open.find(id) !== review) return yield* Effect.fail(new PreviewUnavailable());
-    return { review, permission };
+    return { review, importer };
   });
 
   const start = Effect.fn(function* (
-    permission: ImportPermission,
+    importer: WorkspaceDeveloper,
     selection: WorkspaceSelection,
     source: SourceImport,
     matches: (text: string) => Promise<boolean>,
   ) {
-    const preview = yield* previewSource(permission, selection, source, matches);
+    const preview = yield* previewSource(importer, selection, source, matches);
     const { workspace, clients, outcome, added, sourceId, disclosureRefs } = preview;
     const previewId = open.start(preview, source.records);
     return {
@@ -122,8 +119,8 @@ export const openImportReviews = Effect.fn(function* (timeoutMs: number = 10 * 6
   });
 
   /** A page of the Records that the import would add. */
-  const inspect = Effect.fn(function* (authorize: AuthorizeImport, id: string, offset: number) {
-    const { review } = yield* find(authorize, id);
+  const inspect = Effect.fn(function* (developer: Developer, id: string, offset: number) {
+    const { review } = yield* find(developer, id);
     const page = yield* additionsFrom(review, offset);
     open.extend(review);
     return page;
@@ -131,30 +128,30 @@ export const openImportReviews = Effect.fn(function* (timeoutMs: number = 10 * 6
 
   /** Records of the session in full, whether the Workspace has them already or not. */
   const read = Effect.fn(function* (
-    authorize: AuthorizeImport,
+    developer: Developer,
     id: string,
     positions: readonly number[],
   ) {
-    const { review } = yield* find(authorize, id);
+    const { review } = yield* find(developer, id);
     open.extend(review);
     return recordsAt(review, positions);
   });
 
-  const keepOpen = Effect.fn(function* (authorize: AuthorizeImport, id: string) {
-    const { review } = yield* find(authorize, id);
+  const keepOpen = Effect.fn(function* (developer: Developer, id: string) {
+    const { review } = yield* find(developer, id);
     open.extend(review);
   });
 
-  const confirm = Effect.fn(function* (authorize: AuthorizeImport, id: string) {
-    const { review, permission } = yield* find(authorize, id);
+  const confirm = Effect.fn(function* (developer: Developer, id: string) {
+    const { review, importer } = yield* find(developer, id);
     // End the review before saving, so that it can't be confirmed twice.
     open.end(review.id);
-    const { source, added } = yield* confirmSource(permission, review.preview);
+    const { source, added } = yield* confirmSource(importer, review.preview);
     return { sourceId: source.id, added };
   });
 
-  const cancel = Effect.fn(function* (authorize: AuthorizeImport, id: string) {
-    const { review } = yield* find(authorize, id);
+  const cancel = Effect.fn(function* (developer: Developer, id: string) {
+    const { review } = yield* find(developer, id);
     open.end(review.id);
   });
 

@@ -2,15 +2,20 @@ import type { SqlClient } from "effect/sql";
 import { Brand, Context, Effect, Schema } from "effect";
 import type { AuthorizedWorkspaceId } from "../core/authorized-workspace.ts";
 import { PermissionRefused } from "../core/errors.ts";
+import { type ActionOf, allows, type Caller } from "../core/policy.ts";
 
-const brand = Symbol("authorization");
-type Kind = "read" | "developer" | "installation";
-type Permission<K extends Kind, A extends string> = {
-  readonly [brand]: { readonly kind: K; readonly action: A };
-};
-export type ReadAuthorization<A extends string> = Permission<"read", A>;
-export type DeveloperAuthorization<A extends string> = Permission<"developer", A>;
-export type InstallationAuthorization<A extends string> = Permission<"installation", A>;
+const caller = Symbol("caller");
+type Identity<C extends Caller> = { readonly [caller]: C };
+
+/** The developer whom Access let in, for one request. Any Workspace is theirs to work in. */
+export interface Developer extends Identity<"developer"> {
+  /** The same developer, at work in this Workspace alone. */
+  readonly in: (workspaceId: string) => WorkspaceDeveloper;
+}
+/** The developer at work in one Workspace, for one request. */
+export type WorkspaceDeveloper = Identity<"workspaceDeveloper">;
+/** An agent that reads the Workspace its grant names, for one request. */
+export type Reader = Identity<"reader">;
 
 export const authorized = Brand.nominal<AuthorizedWorkspaceId>();
 
@@ -20,48 +25,41 @@ export const authorized = Brand.nominal<AuthorizedWorkspaceId>();
  */
 export class Advice extends Schema.Error<Advice>("Advice")({ message: Schema.String }) {}
 
-// Read tools supply their action and query. Access selects the Workspace from the grant.
+// Read tools supply their query. Access finds out from the grant who is reading, and where.
 // Both fail with advice for the agent, which is all that a tool can return.
 export class WorkspaceRead extends Context.Service<
   WorkspaceRead,
-  <Action extends string, A>(
-    action: Action,
-    query: (permission: ReadAuthorization<Action>) => Effect.Effect<A, Advice, SqlClient.SqlClient>,
+  <A>(
+    query: (reader: Reader) => Effect.Effect<A, Advice, SqlClient.SqlClient>,
   ) => Effect.Effect<A, Advice>
 >()("@friction/access/WorkspaceRead") {}
 
-type Scope = { kind: Kind; action: string; workspaceId?: string };
+type Entry = { readonly caller: Caller; readonly workspaceId?: string };
 
-// Each request has its own registry. Copies have no entry, overlapping requests
-// cannot borrow entries and closing invalidates even inherited child contexts.
+// Each request has its own registry. A copied identity has no entry, though a copied developer can
+// still start work in a Workspace. Overlapping requests cannot borrow entries and closing
+// invalidates even inherited child contexts.
 const currentRequest = Context.Reference<object>("@friction/access/request", {
   defaultValue: () => ({}),
 });
-const registries = new WeakMap<object, WeakMap<object, Scope>>();
+const registries = new WeakMap<object, WeakMap<object, Entry>>();
 
-export function authorizationRequest() {
+export function identifiedRequest() {
   const request = {};
   registries.set(request, new WeakMap());
-  function issue<K extends Kind, A extends string>(
-    kind: K,
-    action: A,
-    workspaceId?: string,
-  ): Permission<K, A> {
-    const permission = Object.freeze({ [brand]: Object.freeze({ kind, action }) });
-    registries.get(request)?.set(permission, {
-      kind,
-      action,
-      ...(workspaceId === undefined ? {} : { workspaceId }),
-    });
-    return permission;
+  function issue<I extends object>(identity: I, entry: Entry): I {
+    registries.get(request)?.set(Object.freeze(identity), entry);
+    return identity;
   }
+  const inWorkspace = <C extends "workspaceDeveloper" | "reader">(kind: C, workspaceId: string) =>
+    issue<Identity<C>>({ [caller]: kind }, { caller: kind, workspaceId });
+  const developer = issue<Developer>(
+    { [caller]: "developer", in: (workspaceId) => inWorkspace("workspaceDeveloper", workspaceId) },
+    { caller: "developer" },
+  );
   return {
-    read: <A extends string>(workspaceId: string, action: A) => issue("read", action, workspaceId),
-    developer: {
-      installation: <A extends string>(action: A) => issue("installation", action),
-      authorize: <A extends string>(action: A, workspaceId: string) =>
-        issue("developer", action, workspaceId),
-    },
+    developer,
+    readerIn: (workspaceId: string) => inWorkspace("reader", workspaceId),
     provide: Effect.provideService(currentRequest, request),
     close: () => {
       registries.delete(request);
@@ -70,47 +68,45 @@ export function authorizationRequest() {
 }
 
 export function withRequest<A, E, R>(
-  operation: (request: ReturnType<typeof authorizationRequest>) => Effect.Effect<A, E, R>,
+  operation: (request: ReturnType<typeof identifiedRequest>) => Effect.Effect<A, E, R>,
 ) {
   return Effect.acquireUseRelease(
-    Effect.sync(authorizationRequest),
+    Effect.sync(identifiedRequest),
     (request) => request.provide(Effect.suspend(() => operation(request))),
     (request) => Effect.sync(request.close),
   );
 }
 
-function check(permission: object, kind: Kind, action: string) {
-  return Effect.map(currentRequest, (request) => {
-    const grant = registries.get(request)?.get(permission);
-    return grant?.kind === kind && grant.action === action ? grant : undefined;
+/** Finds who is asking in this request, and refuses them anything that the policy doesn't allow. */
+function check<C extends Caller>(identity: Identity<C>, expected: C, action: ActionOf<C>) {
+  return Effect.flatMap(currentRequest, (request) => {
+    const entry = registries.get(request)?.get(identity);
+    return entry?.caller === expected && allows(expected, action)
+      ? Effect.succeed(entry)
+      : Effect.fail(new PermissionRefused());
   });
 }
 
-export function requireInstallation<A extends string>(
-  permission: InstallationAuthorization<NoInfer<A>>,
-  action: A,
+function checkInWorkspace<C extends "workspaceDeveloper" | "reader">(
+  identity: Identity<C>,
+  expected: C,
+  action: ActionOf<C>,
 ) {
-  return Effect.flatMap(check(permission, "installation", action), (grant) =>
-    grant ? Effect.void : Effect.fail(new PermissionRefused()),
+  return Effect.flatMap(check(identity, expected, action), ({ workspaceId }) =>
+    workspaceId ? Effect.succeed(authorized(workspaceId)) : Effect.fail(new PermissionRefused()),
   );
 }
 
-export function requireDeveloper<A extends string>(
-  permission: DeveloperAuthorization<NoInfer<A>>,
-  action: A,
-) {
-  return Effect.flatMap(check(permission, "developer", action), (grant) => {
-    const id = grant?.workspaceId;
-    return id ? Effect.succeed(authorized(id)) : Effect.fail(new PermissionRefused());
-  });
-}
+/** Checks that the developer may do this in the installation. */
+export const requireDeveloper = (developer: Developer, action: ActionOf<"developer">) =>
+  Effect.asVoid(check(developer, "developer", action));
 
-export function requireRead<A extends string>(
-  permission: ReadAuthorization<NoInfer<A>>,
-  action: A,
-) {
-  return Effect.flatMap(check(permission, "read", action), (grant) => {
-    const id = grant?.workspaceId;
-    return id ? Effect.succeed(authorized(id)) : Effect.fail(new PermissionRefused());
-  });
-}
+/** Checks that the developer may do this in the Workspace, and answers with its ID. */
+export const requireWorkspaceDeveloper = (
+  developer: WorkspaceDeveloper,
+  action: ActionOf<"workspaceDeveloper">,
+) => checkInWorkspace(developer, "workspaceDeveloper", action);
+
+/** Checks that an agent's grant allows this, and answers with the ID of its Workspace. */
+export const requireReader = (reader: Reader, action: ActionOf<"reader">) =>
+  checkInWorkspace(reader, "reader", action);

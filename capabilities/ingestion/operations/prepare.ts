@@ -1,8 +1,8 @@
+import type { WorkspaceDeveloper } from "@friction/access";
 import type { SourceType } from "@friction/sources/core";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import type { TranscriptSelection } from "../integrations/transcript-file.ts";
-import type { ImportPermission } from "./authorization.ts";
 import { claude } from "./claude/index.ts";
 import { codex } from "./codex/index.ts";
 import type { Detect } from "./redaction/index.ts";
@@ -14,7 +14,7 @@ export const formats: Record<SourceType, SessionFormat> = { codex, claude };
 /** Reads and masks a session, and starts a review of what an import would add. */
 export function preparing(detect: Detect, startReview: StartReview) {
   return Effect.fn(function* (
-    permission: ImportPermission,
+    importer: WorkspaceDeveloper,
     selection: WorkspaceSelection,
     type: SourceType,
     transcript: TranscriptSelection,
@@ -23,7 +23,7 @@ export function preparing(detect: Detect, startReview: StartReview) {
       prepareImport(formats[type], transcript, detect),
     ).pipe(Effect.flatMap(Effect.fromResult));
     using disclosure = projected.disclosure;
-    const review = yield* startReview(permission, selection, projected.source, disclosure.matches);
+    const review = yield* startReview(importer, selection, projected.source, disclosure.matches);
     return { review, projected };
   });
 }

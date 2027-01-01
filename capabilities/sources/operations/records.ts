@@ -1,9 +1,9 @@
 import {
-  type DeveloperAuthorization,
+  type WorkspaceDeveloper,
   readingWorkspace,
-  requireDeveloper,
-  requireRead,
-  type ReadAuthorization,
+  requireWorkspaceDeveloper,
+  requireReader,
+  type Reader,
 } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { Effect, Match, Schema } from "effect";
@@ -28,11 +28,8 @@ import { browsedHeaders, citedHeaders, load } from "../persistence/records.ts";
 /** How many Records fit on a page of the compact view, which may end sooner if they are long. */
 export const longestCompactPage = 100;
 
-export const readRecords = Effect.fn(function* (
-  permission: ReadAuthorization<"sources.read">,
-  request: Browsing | Citing,
-) {
-  const workspaceId = yield* requireRead(permission, "sources.read");
+export const readRecords = Effect.fn(function* (reader: Reader, request: Browsing | Citing) {
+  const workspaceId = yield* requireReader(reader, "sources.read");
   return yield* readingWorkspace(
     workspaceId,
     Effect.flatMap(select(workspaceId, request), (selection) =>
@@ -46,11 +43,11 @@ export const readRecords = Effect.fn(function* (
  * one that ends before it starts would look like a search without matches.
  */
 export const findRecords = Effect.fn(function* (
-  permission: DeveloperAuthorization<"sources.read">,
+  developer: WorkspaceDeveloper,
   criteria: Omit<Criteria, "turns" | "positions">,
   offset: number,
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "sources.read");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "sources.read");
   const request = { type: "browse", criteria, context: "none", view: "overview", offset } as const;
 
   return yield* readingWorkspace(

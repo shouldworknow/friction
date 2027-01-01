@@ -105,10 +105,9 @@ export const sourceHandlers = sourceTools.toLayer({
   list_sources: (filter) =>
     Effect.flatMap(WorkspaceRead, (read) =>
       read(
-        "sources.list",
-        Effect.fn(function* (permission) {
+        Effect.fn(function* (reader) {
           const listing = yield* Effect.fromResult(parseListFilter(filter));
-          return yield* discoverSources(permission, listing).pipe(
+          return yield* discoverSources(reader, listing).pipe(
             advise("list_sources", "Could not list Sources."),
           );
         }),
@@ -117,10 +116,9 @@ export const sourceHandlers = sourceTools.toLayer({
   read_records: (filter) =>
     Effect.flatMap(WorkspaceRead, (read) =>
       read(
-        "sources.read",
-        Effect.fn(function* (permission) {
+        Effect.fn(function* (reader) {
           const request = yield* Effect.fromResult(parseReadFilter(filter));
-          return yield* readRecords(permission, request).pipe(
+          return yield* readRecords(reader, request).pipe(
             advise("read_records", "Could not read Records."),
           );
         }),

@@ -1,9 +1,14 @@
 import { Effect } from "effect";
 import { assert, expect, test } from "vite-plus/test";
-import { requireDeveloper, requireInstallation, requireRead } from "../index.ts";
+import {
+  type Developer,
+  requireWorkspaceDeveloper,
+  requireDeveloper,
+  requireReader,
+} from "../index.ts";
 import { DeveloperNotAuthenticated, PermissionRefused } from "../core/errors.ts";
-import { createAccess, type Developer } from "../operations/access.ts";
-import { authorizeRead, developer, withTestPermissions } from "../testing.ts";
+import { createAccess } from "../operations/access.ts";
+import { developer, duringTestRequest, readerIn } from "../testing.ts";
 
 const access = createAccess({
   verifyDeveloper: (value) => value === "local",
@@ -29,31 +34,30 @@ async function outliveRequest<A, E>(work: (developer: Developer) => Effect.Effec
 }
 
 const requireRemoval = (actor: Developer) =>
-  requireDeveloper(actor.authorize("sources.remove", "harbor"), "sources.remove");
-const requireCreation = (actor: Developer) =>
-  requireInstallation(actor.installation("workspaces.create"), "workspaces.create");
+  requireWorkspaceDeveloper(actor.in("harbor"), "sources.remove");
+const requireCreation = (actor: Developer) => requireDeveloper(actor, "workspaces.create");
 
-test("a developer permission names its Workspace", async () => {
+test("a developer at work in a Workspace may act there", async () => {
   expect(await duringRequest(requireRemoval)).toBe("harbor");
 });
 
-test("an installation permission allows its action", async () => {
+test("a developer may act on the installation", async () => {
   await expect(
     duringRequest((actor) => Effect.as(requireCreation(actor), "allowed")),
   ).resolves.toBe("allowed");
 });
 
 test.for([
-  { kind: "a developer", check: requireRemoval },
-  { kind: "an installation", check: requireCreation },
-])("$kind permission ends with its request, even for work still running", async ({ check }) => {
+  { place: "a Workspace", check: requireRemoval },
+  { place: "the installation", check: requireCreation },
+])("permission in $place ends with its request, even for work still running", async ({ check }) => {
   await expect(outliveRequest(check)).rejects.toBeInstanceOf(PermissionRefused);
 });
 
-test("a developer can't issue permissions after the request ends", async () => {
-  const issuedLate = outliveRequest((actor) => Effect.suspend(() => requireRemoval(actor)));
+test("a developer can't start work in a Workspace after the request ends", async () => {
+  const late = outliveRequest((actor) => Effect.suspend(() => requireRemoval(actor)));
 
-  await expect(issuedLate).rejects.toBeInstanceOf(PermissionRefused);
+  await expect(late).rejects.toBeInstanceOf(PermissionRefused);
 });
 
 test("a permission works only in its own request", async () => {
@@ -78,38 +82,52 @@ test("an operation without an answer isn't a refused credential", async () => {
   await expect(answered).resolves.toBeUndefined();
 });
 
-const reading = authorizeRead("harbor", "sources.read");
-const developing = developer.authorize("sources.read", "harbor");
+const agent = readerIn("harbor");
+const workspaceDeveloper = developer.in("harbor");
+
+test("an agent may read the Workspace that its grant names", async () => {
+  const check = duringTestRequest(requireReader(agent, "sources.read"));
+
+  expect(await Effect.runPromise(check)).toBe("harbor");
+});
 
 test.for([
-  { problem: "a copy of a permission", check: requireDeveloper({ ...developing }, "sources.read") },
+  {
+    problem: "a copy of an identity",
+    check: requireWorkspaceDeveloper({ ...workspaceDeveloper }, "sources.read"),
+  },
   {
     problem: "an object with a Workspace ID",
-    // @ts-expect-error An object with a Workspace ID is not a permission.
-    check: requireRead({ workspaceId: "harbor" }, "sources.read"),
+    // @ts-expect-error An object with a Workspace ID identifies nobody.
+    check: requireReader({ workspaceId: "harbor" }, "sources.read"),
   },
   {
-    problem: "a permission for another action",
-    // @ts-expect-error The action must match.
-    check: requireDeveloper(developing, "sources.remove"),
+    problem: "an action that no grant allows",
+    // @ts-expect-error A grant allows only reading.
+    check: requireReader(agent, "sources.remove"),
   },
   {
-    problem: "a read permission where the developer's is needed",
-    // @ts-expect-error A grant cannot issue developer permissions.
-    check: requireDeveloper(reading, "sources.read"),
+    problem: "an agent where the developer is needed",
+    // @ts-expect-error A grant doesn't make an agent the developer.
+    check: requireWorkspaceDeveloper(agent, "sources.read"),
   },
   {
-    problem: "a developer permission where a read permission is needed",
-    // @ts-expect-error The caller kind must match.
-    check: requireRead(developing, "sources.read"),
+    problem: "the developer where an agent is needed",
+    // @ts-expect-error The kind of caller must match.
+    check: requireReader(workspaceDeveloper, "sources.read"),
   },
   {
-    problem: "a Workspace permission where an installation permission is needed",
-    // @ts-expect-error An installation action requires an installation permission.
-    check: requireInstallation(developing, "sources.read"),
+    problem: "a developer at work in one Workspace where the installation is concerned",
+    // @ts-expect-error One Workspace doesn't stand for the installation.
+    check: requireDeveloper(workspaceDeveloper, "workspaces.create"),
+  },
+  {
+    problem: "a developer who works in no Workspace where one is needed",
+    // @ts-expect-error The Workspace must be named first.
+    check: requireWorkspaceDeveloper(developer, "sources.read"),
   },
 ])("$problem is refused", async ({ check }) => {
-  await expect(Effect.runPromise(withTestPermissions(check))).rejects.toBeInstanceOf(
+  await expect(Effect.runPromise(duringTestRequest(check))).rejects.toBeInstanceOf(
     PermissionRefused,
   );
 });

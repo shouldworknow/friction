@@ -28,13 +28,11 @@ const refusal = {
 
 async function openWorkspace() {
   const { id, importSession } = await database.createWorkspace();
-  const read = () => developer.authorize("sources.read", id);
+  const read = () => developer.in(id);
   return {
     importSession,
-    summaries: (ids?: readonly SourceId[]) =>
-      database.run(sourceSummaries(developer.authorize("sources.list", id), ids)),
-    missing: (ids: readonly SourceId[]) =>
-      database.run(missingSources(developer.authorize("sources.list", id), ids)),
+    summaries: (ids?: readonly SourceId[]) => database.run(sourceSummaries(developer.in(id), ids)),
+    missing: (ids: readonly SourceId[]) => database.run(missingSources(developer.in(id), ids)),
     timeline: (source: SourceId) => database.run(sourceTimeline(read(), source)),
     records: (source: SourceId, ...positions: number[]) =>
       database.run(readRecordsAt(read(), source, positions)),

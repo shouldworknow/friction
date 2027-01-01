@@ -6,7 +6,7 @@ export type { AnalystName, Moment, SourceType };
 
 /**
  * What Friction's pages ask of the server. The application injects it with each request, because
- * permissions live in the server's memory and a copy bundled with the pages couldn't grant any.
+ * identities live in the server's memory and a copy bundled with the pages couldn't check any.
  * Records are masked, and so are titles as far as a session's first request gives a credential away.
  * What changes something, or reads a session, can answer with a `Problem` and does so after any
  * failure. What reads saved Records or Findings does so only when this explains why they can't be

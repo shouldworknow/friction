@@ -1,4 +1,8 @@
-import { type DeveloperAuthorization, readingWorkspace, requireDeveloper } from "@friction/access";
+import {
+  type WorkspaceDeveloper,
+  readingWorkspace,
+  requireWorkspaceDeveloper,
+} from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { logUnexpected } from "@friction/diagnostics";
 import { missingSources, removeSource } from "@friction/sources";
@@ -7,7 +11,6 @@ import { Effect, Schema } from "effect";
 import { type CitingFindings, type Investigation, InvestigationId } from "../core/investigation.ts";
 import { findingsCiting } from "../persistence/investigations.ts";
 import { deleteInvestigation, listInvestigations } from "./investigations.ts";
-import { oneWorkspace } from "./one-workspace.ts";
 
 const isTitled = Schema.is(Schema.Struct({ title: Schema.String }));
 // A Finding in a form that this version doesn't know must not keep anyone from removing a Source.
@@ -30,18 +33,12 @@ const citing = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, source: 
  * any more, and whether one is under way, whose Findings could come to cite the Source too.
  */
 export const reviewSourceRemoval = Effect.fn(function* (
-  permissions: {
-    readonly list: DeveloperAuthorization<"investigations.list">;
-    readonly read: DeveloperAuthorization<"investigations.read">;
-  },
+  developer: WorkspaceDeveloper,
   source: SourceId,
 ) {
-  const workspaceId = yield* oneWorkspace(
-    yield* requireDeveloper(permissions.list, "investigations.list"),
-    yield* requireDeveloper(permissions.read, "investigations.read"),
-  );
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "investigations.read");
   // Read before the Findings, so that an Investigation that ends in between isn't missed.
-  const all = yield* listInvestigations(permissions.list);
+  const all = yield* listInvestigations(developer);
   const isUnderWay = all.some(({ progress }) => progress === "underWay");
   return { investigations: yield* citing(workspaceId, source), isUnderWay };
 });
@@ -55,26 +52,20 @@ type Expected = Parameters<typeof removeSource>[2];
  * the Source.
  */
 export const removeSourceAndInvestigations = Effect.fn(function* (
-  permissions: {
-    readonly remove: DeveloperAuthorization<"sources.remove">;
-    readonly delete: DeveloperAuthorization<"investigations.delete">;
-    readonly read: DeveloperAuthorization<"investigations.read">;
-  },
+  developer: WorkspaceDeveloper,
   source: SourceId,
   {
     investigations,
     ...expected
   }: Expected & { readonly investigations: readonly InvestigationId[] },
 ) {
-  const workspaceId = yield* oneWorkspace(
-    yield* requireDeveloper(permissions.remove, "sources.remove"),
-    yield* requireDeveloper(permissions.delete, "investigations.delete"),
-    yield* requireDeveloper(permissions.read, "investigations.read"),
-  );
-  if (!(yield* removeSource(permissions.remove, source, expected))) return undefined;
+  // A refusal must come before the Source is gone, not once the Investigations are due.
+  yield* requireWorkspaceDeveloper(developer, "investigations.delete");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "investigations.read");
+  if (!(yield* removeSource(developer, source, expected))) return undefined;
   // The Source is gone, so one that can't be deleted must not hide what became of the others.
   const deletions = yield* Effect.forEach(investigations, (id) =>
-    deleteInvestigation(permissions.delete, id).pipe(
+    deleteInvestigation(developer, id).pipe(
       logUnexpected("investigations.delete", () => false),
       Effect.orElseSucceed(() => false),
     ),
@@ -88,11 +79,11 @@ export const removeSourceAndInvestigations = Effect.fn(function* (
 
 /** The Sources an Investigation examined that have been removed since. */
 export const listRemovedSources = Effect.fn(function* (
-  permission: DeveloperAuthorization<"sources.list">,
+  developer: WorkspaceDeveloper,
   { sources }: Pick<Investigation, "sources">,
 ) {
   return yield* missingSources(
-    permission,
+    developer,
     sources.map(({ id }) => id),
   );
 });

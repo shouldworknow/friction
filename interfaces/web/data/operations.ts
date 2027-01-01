@@ -1,4 +1,4 @@
-import type { AsDeveloper, DeveloperPermissions } from "@friction/access";
+import type { AsDeveloper, Developer } from "@friction/access";
 import type { PermissionRefused } from "@friction/access/core";
 import { logUnexpected } from "@friction/diagnostics";
 import { resolveWorkspace } from "@friction/workspaces";
@@ -9,7 +9,7 @@ import { explain, type Explained, isExplained, unexpected } from "./problems.ts"
 
 type Unexpected = PermissionRefused | SqlError.SqlError | Schema.SchemaError;
 type Operation<A> = (
-  developer: DeveloperPermissions,
+  developer: Developer,
 ) => Effect.Effect<A, Explained | Unexpected, SqlClient.SqlClient>;
 
 /** Run operations as the developer. The log tells by its name which one failed. */
@@ -58,7 +58,7 @@ function worded<A, R>(name: string, effect: Effect.Effect<A, Explained | Unexpec
 export const named = (name: string) => ({ type: "name", name }) as const;
 
 /** A Workspace that a page's address names, or nothing when there's none. */
-export const findWorkspace = (developer: DeveloperPermissions, name: string) =>
-  resolveWorkspace(developer.installation("workspaces.resolve"), named(name)).pipe(
+export const findWorkspace = (developer: Developer, name: string) =>
+  resolveWorkspace(developer, named(name)).pipe(
     Effect.catchTag(["WorkspaceUnknown", "InvalidWorkspaceName"], () => Effect.succeed(undefined)),
   );

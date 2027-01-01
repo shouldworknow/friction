@@ -93,9 +93,12 @@ function sessionGuard(acceptRequest: Options["acceptRequest"]) {
 export function mcpRoutes(options: Options) {
   const { registrations, name, instructions, denied, acceptRequest, authorizedRead } = options;
   const access = McpServer.middleware<{ provides: WorkspaceRead }>()((effect, { headers }) =>
-    Effect.provideService(effect, WorkspaceRead, (action, query) =>
-      authorizedRead(headers["authorization"], action, query).pipe(
-        logUnexpected(action, (error) => error instanceof AccessDenied || error instanceof Advice),
+    Effect.provideService(effect, WorkspaceRead, (query) =>
+      authorizedRead(headers["authorization"], query).pipe(
+        logUnexpected(
+          "mcp.read",
+          (error) => error instanceof AccessDenied || error instanceof Advice,
+        ),
         Effect.mapError((error) => {
           if (error instanceof Advice) return error;
           if (error instanceof AccessDenied) return new Advice({ message: denied });

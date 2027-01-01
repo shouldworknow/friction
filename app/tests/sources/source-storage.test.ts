@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inspect } from "node:util";
 import { PermissionRefused } from "@friction/access/core";
-import { developer, inWorkspace, withoutPermission } from "@friction/access/testing";
+import { inWorkspace, readerIn, withoutPermission } from "@friction/access/testing";
 import { removeSource } from "@friction/sources";
 import type { RedactedRecord } from "@friction/sources/core";
 import { listSources, readSource } from "@friction/sources/testing";
@@ -391,15 +391,14 @@ test("a Source stays if its project was linked to another Workspace since the re
   expect(await workspace.listSources()).toEqual([source]);
 });
 
-test("permission to read Sources doesn't allow removing them", async () => {
+test("an agent that reads Sources can't remove them", async () => {
   const workspace = await database.createWorkspace();
   const { source } = await workspace.importSession(conversation);
-  const reading = developer.authorize("sources.read", workspace.id);
 
   await expect(
     database.run(
-      // @ts-expect-error Reading a Source does not authorize removal.
-      removeSource(reading, source.id, {
+      // @ts-expect-error A grant allows only reading.
+      removeSource(readerIn(workspace.id), source.id, {
         selection: { type: "name", name: workspace.name },
         recordCount: 2,
       }),

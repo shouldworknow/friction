@@ -1,8 +1,8 @@
 import {
   inWorkspace,
   readingWorkspace,
-  requireDeveloper,
-  type DeveloperAuthorization,
+  requireWorkspaceDeveloper,
+  type WorkspaceDeveloper,
 } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { isDeepStrictEqual } from "node:util";
@@ -18,7 +18,6 @@ import type { MatchesCredential } from "./disclosure.ts";
 // Keep the redacted snapshot and grant IDs out of the preview's JSON representation.
 const confirmation = Symbol("confirmation");
 
-type ImportPermission = DeveloperAuthorization<"ingestion.importSession">;
 const lockDestination = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   selection: WorkspaceSelection,
@@ -30,23 +29,23 @@ const lockDestination = Effect.fn(function* (
 
 /** Which of these sessions the Workspace holds already, and how many Records of each. */
 export const importedSessions = Effect.fn(function* (
-  permission: ImportPermission,
+  developer: WorkspaceDeveloper,
   sessions: readonly string[],
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "ingestion.importSession");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "ingestion.importSession");
   if (!sessions.length) return [];
   return yield* readingWorkspace(workspaceId, findSources(workspaceId, sessions));
 });
 
 export const previewSource = Effect.fn(function* (
-  permission: ImportPermission,
+  developer: WorkspaceDeveloper,
   selection: WorkspaceSelection,
   input: SourceImport,
   matches: MatchesCredential,
 ) {
   if (typeof matches !== "function") return yield* Effect.fail(new UncheckedDisclosure());
   const session = yield* decodeSession(input);
-  const workspaceId = yield* requireDeveloper(permission, "ingestion.importSession");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "ingestion.importSession");
   return yield* inWorkspace(
     workspaceId,
     Effect.gen(function* () {
@@ -69,11 +68,11 @@ export const previewSource = Effect.fn(function* (
 export type SourcePreview = Effect.Success<ReturnType<typeof previewSource>>;
 
 export const confirmSource = Effect.fn(function* (
-  permission: ImportPermission,
+  developer: WorkspaceDeveloper,
   preview: SourcePreview,
 ) {
   const { session, selection, destination, change } = preview[confirmation];
-  const workspaceId = yield* requireDeveloper(permission, "ingestion.importSession");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "ingestion.importSession");
   return yield* inWorkspace(
     workspaceId,
     Effect.gen(function* () {

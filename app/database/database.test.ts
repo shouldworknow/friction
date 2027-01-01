@@ -125,7 +125,7 @@ test("Investigations saved before Comparisons stay readable", async () => {
     whyItMatters: "It costs a call.",
     whatMightHelp: null,
   };
-  const permission = await runAsOwner(
+  const workspaceId = await runAsOwner(
     data.path,
     Effect.gen(function* () {
       const harbor = yield* createWorkspace("harbor");
@@ -136,12 +136,12 @@ test("Investigations saved before Comparisons stay readable", async () => {
         values (${id}, 1, ${source}, 3)`;
       yield* sql`insert into investigation_findings (investigation_id, position, finding)
         values (${id}, 1, ${JSON.stringify(finding)}::json)`;
-      return developer.authorize("investigations.read", harbor.id);
+      return harbor.id;
     }),
     migrate(history, 5),
   );
 
-  const saved = await run(data.path, readInvestigation(permission, id));
+  const saved = await run(data.path, readInvestigation(developer.in(workspaceId), id));
 
   expect(saved).toMatchObject({
     kind: "question",
@@ -195,9 +195,7 @@ test("Records saved before their facts had columns are listed as before", async 
     migrate(history, 8),
   );
 
-  const permission = developer.authorize("sources.list", workspaceId);
-
-  expect(await run(data.path, sourceSummaries(permission))).toEqual([
+  expect(await run(data.path, sourceSummaries(developer.in(workspaceId)))).toEqual([
     {
       id: sourceId,
       title: request.text,

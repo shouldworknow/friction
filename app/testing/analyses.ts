@@ -74,13 +74,13 @@ export function investigated(workspace: string, { question, sources, findings }:
   return Effect.acquireUseRelease(
     start,
     ({ dir }) =>
-      investigate(
-        {
-          investigate: developer.authorize("investigations.start", workspace),
-          read: developer.authorize("sources.read", workspace),
-        },
-        { sources, question, analyst: "codex", agentHome: dir.path, hidden: [] },
-      ).pipe(Effect.map(({ investigation }) => investigation)),
+      investigate(developer.in(workspace), {
+        sources,
+        question,
+        analyst: "codex",
+        agentHome: dir.path,
+        hidden: [],
+      }).pipe(Effect.map(({ investigation }) => investigation)),
     ({ dir, path }) =>
       Effect.sync(() => {
         vi.stubEnv("PATH", path);

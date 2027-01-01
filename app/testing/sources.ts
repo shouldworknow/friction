@@ -9,7 +9,7 @@ import {
   recordAccess,
   revokeAccess,
   withoutPermission,
-  withTestPermissions,
+  duringTestRequest,
 } from "@friction/access/testing";
 import { removeSource } from "@friction/sources";
 import type { RedactedRecord, SourceId, SourceImport } from "@friction/sources/core";
@@ -67,10 +67,10 @@ export const importSession = Effect.fn(function* (
   workspace: { id: string; name: string },
   input: SourceImport,
 ) {
-  const permission = developer.authorize("ingestion.importSession", workspace.id);
+  const importer = developer.in(workspace.id);
   const selection = { type: "name", name: workspace.name } as const;
-  const preview = yield* previewSource(permission, selection, input, nothingExposed);
-  return yield* confirmSource(permission, preview);
+  const preview = yield* previewSource(importer, selection, input, nothingExposed);
+  return yield* confirmSource(importer, preview);
 });
 
 export async function openDatabase() {
@@ -81,12 +81,12 @@ export async function openDatabase() {
   const opened = setup.move();
 
   const run = <A, E>(operation: Effect.Effect<A, E, SqlClient.SqlClient>) =>
-    runtime.runPromise(withTestPermissions(operation));
+    runtime.runPromise(duringTestRequest(operation));
 
   async function createWorkspace() {
     const { id, name } = await run(workspaces.createWorkspace(randomUUID()));
     const workspaceId = withoutPermission(id);
-    const authorizeImport = () => developer.authorize("ingestion.importSession", id);
+    const workspaceDeveloper = developer.in(id);
 
     return {
       id,
@@ -98,15 +98,15 @@ export async function openDatabase() {
           selection = { type: "name", name },
           matches = nothingExposed,
         }: { selection?: WorkspaceSelection; matches?: Parameters<typeof previewSource>[3] } = {},
-      ) => run(previewSource(authorizeImport(), selection, input, matches)),
+      ) => run(previewSource(workspaceDeveloper, selection, input, matches)),
       confirm: (preview: Parameters<typeof confirmSource>[1]) =>
-        run(confirmSource(authorizeImport(), preview)),
+        run(confirmSource(workspaceDeveloper, preview)),
       remove: (
         source: { id: SourceId; recordCount: number },
         selection: WorkspaceSelection = { type: "name", name },
       ) =>
         run(
-          removeSource(developer.authorize("sources.remove", id), source.id, {
+          removeSource(workspaceDeveloper, source.id, {
             selection,
             recordCount: source.recordCount,
           }),

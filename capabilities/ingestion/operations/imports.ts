@@ -1,9 +1,9 @@
-import type { InstallationAuthorization } from "@friction/access";
+import type { Developer } from "@friction/access";
 import type { SourceType } from "@friction/sources/core";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import type { TranscriptSelection } from "../integrations/transcript-file.ts";
-import { authorizeSelection, type AuthorizeImport } from "./authorization.ts";
+import { importerForSelection } from "./authorization.ts";
 import { importsFromEverywhere } from "./everywhere.ts";
 import { credentialScanner } from "./redaction/index.ts";
 import { formats, preparing } from "./prepare.ts";
@@ -17,14 +17,13 @@ export const openSessionImports = Effect.fn(function* () {
   const prepare = preparing(scanner.detect, start);
 
   const preview = Effect.fn(function* (
-    resolution: InstallationAuthorization<"workspaces.resolve">,
-    authorize: AuthorizeImport,
+    developer: Developer,
     selection: WorkspaceSelection,
     type: SourceType,
     transcript: TranscriptSelection,
   ) {
-    const { permission } = yield* authorizeSelection(resolution, authorize, selection);
-    const { review, projected } = yield* prepare(permission, selection, type, transcript);
+    const { importer } = yield* importerForSelection(developer, selection);
+    const { review, projected } = yield* prepare(importer, selection, type, transcript);
     const { servers, completedTurns, omittedTurns, pendingTurns, source } = projected;
     return {
       ...review,
@@ -38,13 +37,12 @@ export const openSessionImports = Effect.fn(function* () {
   });
 
   const sessions = Effect.fn(function* (
-    resolution: InstallationAuthorization<"workspaces.resolve">,
-    authorize: AuthorizeImport,
+    developer: Developer,
     selection: WorkspaceSelection,
     type: SourceType,
     place: { agentHome: string; directory: string },
   ) {
-    const { workspace } = yield* authorizeSelection(resolution, authorize, selection);
+    const { workspace } = yield* importerForSelection(developer, selection);
     const found = yield* Effect.promise(() =>
       latestSessions(formats[type], place.agentHome, place.directory, scanner.detect),
     ).pipe(Effect.flatMap(Effect.fromResult));

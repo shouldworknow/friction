@@ -1,4 +1,4 @@
-import type { Developer } from "@friction/access";
+import type { Developer, WorkspaceDeveloper } from "@friction/access";
 import type { PermissionRefused } from "@friction/access/core";
 import { resolveWorkspace } from "@friction/workspaces";
 import { ByteSize, Effect, Schema, Struct } from "effect";
@@ -42,18 +42,20 @@ type InWorkspace<Names extends PropertyKey> = Readonly<
   Record<Names, { request: { Type: { selection: typeof WorkspaceSelection.Type } } }>
 >;
 
-/** Answers requests that each select a Workspace. A wrong selection is reported before the rest. */
+/**
+ * Answers requests that each select a Workspace, for the developer at work there. A wrong selection
+ * is reported before the rest.
+ */
 export function workspaceRoute<A extends Actions<keyof A> & InWorkspace<keyof A>, Failure>(
   contract: Contract<A, Failure>,
   handlers: (
-    developer: Developer,
+    developer: WorkspaceDeveloper,
     workspace: Effect.Success<ReturnType<typeof resolveWorkspace>>,
   ) => Handlers<A, NoInfer<Failure>>,
 ) {
   return answering(contract, (developer, { selection }) =>
-    Effect.map(
-      resolveWorkspace(developer.installation("workspaces.resolve"), selection),
-      (workspace) => handlers(developer, workspace),
+    Effect.map(resolveWorkspace(developer, selection), (workspace) =>
+      handlers(developer.in(workspace.id), workspace),
     ),
   );
 }

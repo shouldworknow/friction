@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 import { PermissionRefused } from "@friction/access/core";
-import { developer, inWorkspace, withoutPermission } from "@friction/access/testing";
+import { developer, inWorkspace, readerIn, withoutPermission } from "@friction/access/testing";
 import type { AnalystName } from "@friction/analysis/core";
 import { answered, completed, installClaude, installCodex } from "@friction/analysis/testing";
 import {
@@ -52,14 +52,12 @@ async function leftByAStoppedServer() {
 test("an Investigation that a stopped server left is interrupted, and can be deleted", async () => {
   const { workspace, id } = await leftByAStoppedServer();
 
-  const listed = await database.run(
-    listInvestigations(developer.authorize("investigations.list", workspace.id)),
-  );
+  const listed = await database.run(listInvestigations(developer.in(workspace.id)));
   expect(listed).toMatchObject([
     { id, question: null, progress: "interrupted", startedAt: "2026-02-01T10:00:00.000Z" },
   ]);
 
-  const removal = developer.authorize("investigations.delete", workspace.id);
+  const removal = developer.in(workspace.id);
   expect(await database.run(deleteInvestigation(removal, id))).toBe(true);
   expect(await database.run(deleteInvestigation(removal, id))).toBe(false);
 });
@@ -89,16 +87,10 @@ test("a Comparison that finished without a result is still read as one", async (
 
   const change = "The error names the free day.";
   const none = { improvements: 0, regressions: 0, unchanged: false, unclear: false };
-  expect(
-    await database.run(
-      listInvestigations(developer.authorize("investigations.list", workspace.id)),
-    ),
-  ).toMatchObject([{ id, kind: "comparison", progress: "finished", change, ...none }]);
-  expect(
-    await database.run(
-      readInvestigation(developer.authorize("investigations.read", workspace.id), id),
-    ),
-  ).toMatchObject({
+  expect(await database.run(listInvestigations(developer.in(workspace.id)))).toMatchObject([
+    { id, kind: "comparison", progress: "finished", change, ...none },
+  ]);
+  expect(await database.run(readInvestigation(developer.in(workspace.id), id))).toMatchObject({
     id,
     progress: "finished",
     kind: "comparison",
@@ -119,7 +111,7 @@ test("a Comparison whose result has another form can't be read", async () => {
         values (${id}, 1, '{"title": "Agents guess"}')`,
     ),
   );
-  const reading = readInvestigation(developer.authorize("investigations.read", workspace.id), id);
+  const reading = readInvestigation(developer.in(workspace.id), id);
 
   await expect(database.run(reading)).rejects.toMatchObject({ _tag: "UnreadableInvestigation" });
 });
@@ -141,14 +133,7 @@ test("a Finding counts as citing a Source even if this version can't read it", a
         values (${id}, ${index + 1}, ${JSON.stringify(finding)}::json)`;
   });
   await database.run(inWorkspace(withoutPermission(workspace.id), kept));
-  const review = (workspaceId: string) =>
-    reviewSourceRemoval(
-      {
-        list: developer.authorize("investigations.list", workspaceId),
-        read: developer.authorize("investigations.read", workspaceId),
-      },
-      source,
-    );
+  const review = (workspaceId: string) => reviewSourceRemoval(developer.in(workspaceId), source);
 
   expect((await database.run(review(workspace.id))).investigations).toEqual([
     {
@@ -184,13 +169,13 @@ async function analyzedBy(analyst: AnalystName, question?: string) {
   const workspace = await database.createWorkspace();
   await workspace.importSession(session(request, answer));
   await database.run(
-    investigate(
-      {
-        investigate: developer.authorize("investigations.start", workspace.id),
-        read: developer.authorize("sources.read", workspace.id),
-      },
-      { sources: undefined, question, analyst, agentHome: undefined, hidden: [] },
-    ),
+    investigate(developer.in(workspace.id), {
+      sources: undefined,
+      question,
+      analyst,
+      agentHome: undefined,
+      hidden: [],
+    }),
   );
   const saved = Effect.flatMap(
     SqlClient.SqlClient,
@@ -240,23 +225,16 @@ test("a Comparison keeps another prompt version than a question", async () => {
   installCodex(dir.path);
 
   await database.run(
-    startComparison(
-      {
-        investigate: developer.authorize("investigations.start", workspace.id),
-        read: developer.authorize("sources.read", workspace.id),
-        list: developer.authorize("sources.list", workspace.id),
-      },
-      {
-        finding: { investigation: id, number: 1 },
-        after: [later.source.id],
-        change: "The error names the free day.",
-        analyst: "codex",
-        agentHome: undefined,
-        hidden: [],
-      },
-    ),
+    startComparison(developer.in(workspace.id), {
+      finding: { investigation: id, number: 1 },
+      after: [later.source.id],
+      change: "The error names the free day.",
+      analyst: "codex",
+      agentHome: undefined,
+      hidden: [],
+    }),
   );
-  const list = listInvestigations(developer.authorize("investigations.list", workspace.id));
+  const list = listInvestigations(developer.in(workspace.id));
   await vi.waitFor(
     async () =>
       expect(await database.run(list)).not.toContainEqual(
@@ -275,34 +253,35 @@ test("a Comparison keeps another prompt version than a question", async () => {
   );
 });
 
-test("permission to read an Investigation doesn't allow deleting it", async () => {
+test("an agent that reads the Workspace can't delete an Investigation", async () => {
   const { workspace, id } = await leftByAStoppedServer();
-  const reading = developer.authorize("investigations.read", workspace.id);
 
   await expect(
     database.run(
-      // @ts-expect-error Reading an Investigation does not authorize deleting it.
-      deleteInvestigation(reading, id),
+      // @ts-expect-error A grant allows only reading Sources.
+      deleteInvestigation(readerIn(workspace.id), id),
     ),
   ).rejects.toBeInstanceOf(PermissionRefused);
 
-  expect(await database.run(readInvestigation(reading, id))).toMatchObject({ id });
+  expect(await database.run(readInvestigation(developer.in(workspace.id), id))).toMatchObject({
+    id,
+  });
 });
 
-test("an Investigation can't keep what another Workspace's Records say", async () => {
+test("an Investigation can't examine another Workspace's Sources", async () => {
   const workspace = await database.createWorkspace();
   const other = await database.createWorkspace();
-  await other.importSession(session(request, answer));
+  const { source } = await other.importSession(session(request, answer));
 
-  const investigating = investigate(
-    {
-      investigate: developer.authorize("investigations.start", workspace.id),
-      read: developer.authorize("sources.read", other.id),
-    },
-    { sources: undefined, question: undefined, analyst: "codex", agentHome: undefined, hidden: [] },
-  );
+  const investigating = investigate(developer.in(workspace.id), {
+    sources: [source.id],
+    question: undefined,
+    analyst: "codex",
+    agentHome: undefined,
+    hidden: [],
+  });
 
-  await expect(database.run(investigating)).rejects.toBeInstanceOf(PermissionRefused);
+  await expect(database.run(investigating)).rejects.toMatchObject({ _tag: "SourcesUnavailable" });
 });
 
 test("a server that is stopping starts no Investigation", async () => {
@@ -311,41 +290,37 @@ test("a server that is stopping starts no Investigation", async () => {
   const { context, stop } = hostInvestigations();
   await database.run(stop);
 
-  const investigating = investigate(
-    {
-      investigate: developer.authorize("investigations.start", workspace.id),
-      read: developer.authorize("sources.read", workspace.id),
-    },
-    { sources: undefined, question: undefined, analyst: "codex", agentHome: undefined, hidden: [] },
-  );
+  const investigating = investigate(developer.in(workspace.id), {
+    sources: undefined,
+    question: undefined,
+    analyst: "codex",
+    agentHome: undefined,
+    hidden: [],
+  });
 
   const exit = await database.run(Effect.exit(Effect.provide(investigating, context)));
   expect(Exit.hasInterrupts(exit)).toBe(true);
-  expect(
-    await database.run(
-      listInvestigations(developer.authorize("investigations.list", workspace.id)),
-    ),
-  ).toEqual([]);
+  expect(await database.run(listInvestigations(developer.in(workspace.id)))).toEqual([]);
 });
 
 test("whoever waits for an Investigation hears that someone stopped it", async () => {
   const workspace = await database.createWorkspace();
   await workspace.importSession(session(request, answer));
   using analyst = installEndlessAnalyst();
-  const list = listInvestigations(developer.authorize("investigations.list", workspace.id));
-  const investigating = investigate(
-    {
-      investigate: developer.authorize("investigations.start", workspace.id),
-      read: developer.authorize("sources.read", workspace.id),
-    },
-    { sources: undefined, question: undefined, analyst: "codex", agentHome: undefined, hidden: [] },
-  );
+  const list = listInvestigations(developer.in(workspace.id));
+  const investigating = investigate(developer.in(workspace.id), {
+    sources: undefined,
+    question: undefined,
+    analyst: "codex",
+    agentHome: undefined,
+    hidden: [],
+  });
 
   const waiting = database.run(Effect.flip(investigating));
   await vi.waitFor(() => expect(existsSync(analyst.started)).toBe(true), 5000);
   const [underWay] = await database.run(list);
   assert(underWay);
-  const stopping = developer.authorize("investigations.stop", workspace.id);
+  const stopping = developer.in(workspace.id);
   await database.run(stopInvestigation(stopping, underWay.id));
 
   expect(await waiting).toHaveProperty("_tag", "InvestigationCancelled");
@@ -388,22 +363,16 @@ test("an Investigation that is stopped while its Findings are being saved has fi
     events: JSON.stringify(completed),
     result: JSON.stringify({ findings: [] }),
   });
-  const list = listInvestigations(developer.authorize("investigations.list", workspace.id));
+  const list = listInvestigations(developer.in(workspace.id));
 
   const waiting = database.run(
-    investigate(
-      {
-        investigate: developer.authorize("investigations.start", workspace.id),
-        read: developer.authorize("sources.read", workspace.id),
-      },
-      {
-        sources: undefined,
-        question: undefined,
-        analyst: "codex",
-        agentHome: undefined,
-        hidden: [],
-      },
-    ),
+    investigate(developer.in(workspace.id), {
+      sources: undefined,
+      question: undefined,
+      analyst: "codex",
+      agentHome: undefined,
+      hidden: [],
+    }),
   );
   const { id } = await vi.waitFor(async () => {
     const [underWay] = await database.run(list);
@@ -413,7 +382,7 @@ test("an Investigation that is stopped while its Findings are being saved has fi
   const row = await heldBack(workspace.id, id);
   writeFileSync(mayAnswer, "");
   await vi.waitFor(async () => expect(await database.run(waitingForALock)).toHaveLength(1), 5000);
-  const stopping = developer.authorize("investigations.stop", workspace.id);
+  const stopping = developer.in(workspace.id);
   const stopped = database.run(stopInvestigation(stopping, id));
   await pause(100);
   await row.release();
@@ -441,19 +410,13 @@ test.each([
     );
     vi.stubEnv("PATH", dir.path);
     const { context, stop } = hostInvestigations();
-    const investigating = investigate(
-      {
-        investigate: developer.authorize("investigations.start", workspace.id),
-        read: developer.authorize("sources.read", workspace.id),
-      },
-      {
-        sources: undefined,
-        question: undefined,
-        analyst: "codex",
-        agentHome: undefined,
-        hidden: [],
-      },
-    );
+    const investigating = investigate(developer.in(workspace.id), {
+      sources: undefined,
+      question: undefined,
+      analyst: "codex",
+      agentHome: undefined,
+      hidden: [],
+    });
 
     const ended = database.run(Effect.exit(Effect.provide(investigating, context)));
     await vi.waitFor(() => expect(existsSync(ending)).toBe(true), { interval: 5, timeout: 5000 });
@@ -461,10 +424,8 @@ test.each([
     await database.run(stop);
 
     expect(Exit.hasInterrupts(await ended)).toBe(true);
-    expect(
-      await database.run(
-        listInvestigations(developer.authorize("investigations.list", workspace.id)),
-      ),
-    ).toMatchObject([{ progress: "interrupted" }]);
+    expect(await database.run(listInvestigations(developer.in(workspace.id)))).toMatchObject([
+      { progress: "interrupted" },
+    ]);
   },
 );

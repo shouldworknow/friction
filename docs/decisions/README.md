@@ -33,3 +33,4 @@ Decisions 1 to 12 and 17 were made before the repository existed, and their date
 20. [Render the web application with React](0020-react-renderer.md)
 21. [Keep Findings when their Sources are removed](0021-saved-investigations.md)
 22. [Check a Change against later Sources](0022-comparing-sources.md)
+23. [Check permissions where the work happens](0023-permissions-in-operations.md)

@@ -1,4 +1,4 @@
-import { requireDeveloper, type DeveloperAuthorization } from "./authorization.ts";
+import { requireWorkspaceDeveloper, type WorkspaceDeveloper } from "./authorization.ts";
 import { inWorkspace, readingWorkspace } from "./isolation.ts";
 import { Effect } from "effect";
 import type { AuthorizedWorkspaceId } from "../core/authorized-workspace.ts";
@@ -40,12 +40,10 @@ function savedGrants(
   return readingWorkspace(workspaceId, inspected(credentials, workspaceId, client));
 }
 
-export function developerOperations(credentials: GrantCredentials) {
-  const createGrant = Effect.fn(function* (
-    permission: DeveloperAuthorization<"access.grant">,
-    client: string,
-  ) {
-    const workspaceId = yield* requireDeveloper(permission, "access.grant");
+/** What a developer can do with the grants of a Workspace. */
+export function grantOperations(credentials: GrantCredentials) {
+  const createGrant = Effect.fn(function* (developer: WorkspaceDeveloper, client: string) {
+    const workspaceId = yield* requireWorkspaceDeveloper(developer, "access.grant");
     return yield* inWorkspace(
       workspaceId,
       Effect.gen(function* () {
@@ -57,30 +55,21 @@ export function developerOperations(credentials: GrantCredentials) {
     );
   });
 
-  const revoke = Effect.fn(function* (
-    permission: DeveloperAuthorization<"access.revoke">,
-    client: string,
-  ) {
-    const workspaceId = yield* requireDeveloper(permission, "access.revoke");
+  const revoke = Effect.fn(function* (developer: WorkspaceDeveloper, client: string) {
+    const workspaceId = yield* requireWorkspaceDeveloper(developer, "access.revoke");
     const removed = yield* inWorkspace(workspaceId, revokeAccess(workspaceId, client));
     if (removed) yield* credentials.remove(removed.id);
     return !!removed;
   });
 
-  const bearer = Effect.fn(function* (
-    permission: DeveloperAuthorization<"access.bearer">,
-    client: string,
-  ) {
-    const workspaceId = yield* requireDeveloper(permission, "access.bearer");
+  const bearer = Effect.fn(function* (developer: WorkspaceDeveloper, client: string) {
+    const workspaceId = yield* requireWorkspaceDeveloper(developer, "access.bearer");
     const [saved] = yield* savedGrants(credentials, workspaceId, client);
     return saved?.credential.state === "ready" ? saved.credential.bearer : undefined;
   });
 
-  const list = Effect.fn(function* (
-    permission: DeveloperAuthorization<"access.list">,
-    client?: string,
-  ) {
-    const workspaceId = yield* requireDeveloper(permission, "access.list");
+  const list = Effect.fn(function* (developer: WorkspaceDeveloper, client?: string) {
+    const workspaceId = yield* requireWorkspaceDeveloper(developer, "access.list");
     const saved = yield* savedGrants(credentials, workspaceId, client);
     return saved.map(({ grant, credential }) => ({
       client: grant.client,
