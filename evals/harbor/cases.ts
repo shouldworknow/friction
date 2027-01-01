@@ -8,13 +8,14 @@ import {
   remainingQuestions,
   type Question,
 } from "./questions.ts";
-import { importRuns, savedRecords, type Group } from "./sessions.ts";
+import { savedRecords, type SavedInvestigation } from "@friction/harbor/saved-runs";
+import { importRuns } from "./sessions.ts";
 import { savedWork } from "./saved-work.ts";
 
 /** What the product is given to compare, and what is known about the answer. */
 type Change = {
-  before: Group;
-  after: Group;
+  before: SavedInvestigation;
+  after: SavedInvestigation;
   change: string;
   finding: (sessions: readonly ImportedSession[]) => SessionFinding;
   expected: { effect: Difference["effect"]; shown: readonly string[] };
@@ -40,8 +41,8 @@ const cases = {
   remaining: {
     questions: remainingQuestions,
     compares: {
-      before: "original",
-      after: "remaining",
+      before: "baseline",
+      after: "changed",
       change:
         "Harbor now shows remaining estimates alongside original estimates and explains what they mean, so that agents account for partly finished work and give managers a more reliable workload.",
       finding: (sessions) => ({
@@ -143,8 +144,8 @@ const named = (prefix: string, sessions: readonly ImportedSession[]) =>
 export async function prepare(name: CaseName) {
   const { questions, compares }: Case = cases[name];
   if (!compares) {
-    const runs = named("", await importRuns("original"));
-    return { name, goal, questions, runs, saved: [savedWork("", savedRecords("original"))] };
+    const runs = named("", await importRuns("baseline"));
+    return { name, goal, questions, runs, saved: [savedWork("", savedRecords("baseline"))] };
   }
   const { before, after, change, finding, expected } = compares;
   const sessions = await importRuns(before, after);

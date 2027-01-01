@@ -57,6 +57,4 @@ Run `vp run friction help` for the other commands, including how to use Friction
 
 ## Try Harbor
 
-After setup, run `vp run analyze` offline to explore five saved Runs of the [Harbor example](examples/harbor/README.md). Run `vp run compare` to see what changed when Harbor exposed remaining estimates. Each command prints a file URL. Open it and expand Evidence under a Claim to inspect its sources.
-
-To collect fresh Records and generate Findings, follow the [live Investigation instructions](examples/harbor/README.md#run-a-live-investigation). This uses paid model calls.
+The [Harbor example](examples/harbor/README.md) is a small project management system that agents plan a cycle with. `vp run investigate --saved baseline` turns five saved Runs into sessions and prints how to import and analyze them, as you would your own. To collect new ones, [run Harbor live](examples/harbor/README.md#perform-new-runs). This uses paid model calls.

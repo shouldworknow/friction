@@ -3,17 +3,12 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./analysis": "./analysis/harbor.ts",
-    "./live-comparison": "./analysis/live-comparison.ts",
-    "./record-links": "./analysis/record-links.ts",
-    "./records": "./execution/records.ts",
-    "./sample.json": "./analysis/sample.json",
+    "./saved-runs": "./execution/saved-runs.ts",
     "./scenario": "./scenarios/cycle-planning.ts",
     "./transcripts": "./execution/transcripts.ts"
   },
   "devDependencies": {
     "@effect/ai-anthropic": "catalog:",
-    "@friction/analysis": "workspace:*",
     "@friction/execution": "workspace:*",
     "@modelcontextprotocol/sdk": "catalog:",
     "effect": "catalog:",

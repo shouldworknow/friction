@@ -11,8 +11,6 @@ export type AnalysisRequest<Analysis> = {
 };
 
 type Instructions = {
-  /** What the Records are grouped into. */
-  readonly unit: Unit;
   /** How to study the Records. */
   readonly approach: string;
   /** What to answer, and in what form. */
@@ -22,14 +20,9 @@ type Instructions = {
     /** Whether it may add anything. */
     readonly additions: string;
     /** What it checks besides the Claims. */
-    readonly parts?: string;
+    readonly parts: string;
   };
 };
-
-type Unit = { readonly one: string; readonly every: string };
-
-export const runs: Unit = { one: "Run", every: "Runs" };
-export const sessions: Unit = { one: "session", every: "sessions" };
 
 const strict = { onExcessProperty: "error" } as const;
 
@@ -52,8 +45,8 @@ export function analysisRequest<Analysis>(
 
 // Wording that several kinds of request share.
 
-export const examining = (unit: Unit) =>
-  `Examine each Experience, then look for patterns, exceptions and surprises. Compare what helped or hindered the actors with what they achieved. Distinguish what the Records show, what the actors reported afterward and what you infer. Consider counterexamples and limits. For each ${unit.one}, compare what the actor told the person it worked for with what the Records show, including details the actor never read. Report each difference for the ${unit.every} it applies to.`;
+export const examining =
+  "Examine each Experience, then look for patterns, exceptions and surprises. Compare what helped or hindered the actors with what they achieved. Distinguish what the Records show, what the actors reported afterward and what you infer. Consider counterexamples and limits. For each session, compare what the actor told the person it worked for with what the Records show, including details the actor never read. Report each difference for the sessions it applies to.";
 
 export const onlyJson = "Return only JSON matching the supplied schema.";
 export const ranking =

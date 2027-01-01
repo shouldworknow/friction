@@ -13,7 +13,7 @@ Use these package boundaries when adding to Friction’s [modular monolith](arch
 
 Keep repository tooling in `tools/` and infrastructure as code in `infrastructure/`. Neither the application nor its capabilities depend on `examples/` or `evals/`.
 
-- **`examples/`** is organized by System. Each example keeps its implementation, Scenarios, saved Records and sample results together.
+- **`examples/`** is organized by System. Each example keeps its implementation, Scenarios, saved Records together.
 - **`evals/`** is organized by what we assess. It holds criteria, reference judgments and regression cases. Keep these out of the inputs to the agents being evaluated.
 
 Start with one package per capability, and let one capability own each domain concept. Split a package only when dependencies, runtime constraints or build performance justify it.

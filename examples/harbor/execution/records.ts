@@ -1,5 +1,4 @@
-import { hash } from "node:crypto";
-import { readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
 import type { Recorder, Interface, RunInterrupted } from "@friction/execution";
@@ -46,6 +45,7 @@ export function recordRun(dir: string, records: Record<string, Schema.Json>, run
     },
     start(before: HarborState) {
       records[`${prefix}STATUS`] = "running";
+      records[`${prefix}STARTED_AT`] = new Date().toISOString();
       save("BEFORE", before);
     },
     discovered({ instructions, tools }: Interface) {
@@ -62,54 +62,4 @@ export function recordRun(dir: string, records: Record<string, Schema.Json>, run
       save("AFTER", after);
     },
   };
-}
-
-// A finished first Run can still be part of an interrupted five-Run Investigation.
-export function complete(dir: string, count: 1 | 5) {
-  const records = readFileSync(join(dir, "records.json"));
-  const summary = { count, sha256: hash("sha256", records) };
-  writeFileSync(join(dir, "harbor.json"), JSON.stringify(summary));
-}
-
-const readSummary = Schema.decodeUnknownSync(
-  Schema.fromJsonString(
-    Schema.Struct({
-      count: Schema.Literals([1, 5]),
-      sha256: Schema.String,
-    }),
-  ),
-);
-const readRecords = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.JsonObject));
-
-export function loadCompleted(dir: string) {
-  try {
-    const { count, sha256 } = readSummary(readFileSync(join(dir, "harbor.json"), "utf8"));
-    const data = readFileSync(join(dir, "records.json"));
-    if (hash("sha256", data) !== sha256) throw new Error("Records changed");
-
-    const records = readRecords(data.toString());
-    const statuses = Object.keys(records).filter((id) => /^R\d+\.STATUS$/.test(id));
-    const finished = Array.from({ length: count }, (_, i) => records[`R${i + 1}.STATUS`]);
-    if (statuses.length === count && finished.every((status) => status === "finished")) {
-      return { count, records, sha256 };
-    }
-  } catch {
-    // Parsing errors can contain private Records.
-  }
-  throw new Error(
-    "Choose a completed Harbor Investigation with its original records.json and harbor.json.",
-  );
-}
-
-export function loadComparisonSources(baselineDir: string, afterDir: string) {
-  const baseline = loadCompleted(baselineDir);
-  const after = loadCompleted(afterDir);
-
-  const baselineFile = statSync(join(baselineDir, "records.json"));
-  const afterFile = statSync(join(afterDir, "records.json"));
-  if (baselineFile.dev === afterFile.dev && baselineFile.ino === afterFile.ino) {
-    throw new Error("Choose two different Harbor Investigations.");
-  }
-
-  return { baseline, after, identicalRecords: baseline.sha256 === after.sha256 };
 }

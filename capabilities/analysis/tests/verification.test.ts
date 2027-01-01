@@ -2,7 +2,8 @@ import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze, findingsRequest } from "../index.ts";
+import { analyze } from "../index.ts";
+import { sessionFindingsRequest } from "../core/session-findings.ts";
 import { analysisCiting, completed, installCodex } from "../testing.ts";
 
 afterEach(() => vi.unstubAllEnvs());
@@ -11,7 +12,7 @@ const input = {
   brief: "Study note taking.",
   goal: "Can people verify a save?",
   recordGuide: "reply is the full response.",
-  ...findingsRequest({ request: "Save a note", reply: "Note saved" }),
+  ...sessionFindingsRequest({ request: "Save a note", reply: "Note saved" }),
 };
 const draft = analysisCiting("reply", "Every save was confirmed.");
 const verified = analysisCiting("reply", "The one save was confirmed.");

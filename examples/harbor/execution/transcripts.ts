@@ -41,7 +41,8 @@ const completed = (item: Item, times: Times = {}): Event => ({
   ...times,
   item,
 });
-const requested = (value: string) => completed({ type: "UserMessage", content: text(value) });
+const requested = (value: string, times?: Times) =>
+  completed({ type: "UserMessage", content: text(value) }, times);
 const said = (value: string) =>
   completed({ type: "AgentMessage", phase: "commentary", content: text(value) });
 const answered = (answer: string): Event => ({ type: "task_complete", last_agent_message: answer });
@@ -132,6 +133,12 @@ const readRequests = Schema.decodeUnknownSync(
   Schema.Struct({ TASK: Schema.String, FOLLOWUP: Schema.String }),
 );
 
+/** When the Run started, which the archived ones don't say. */
+function startOf(run: string, records: Schema.JsonObject): Times {
+  const startedAt = records[`${run}STARTED_AT`];
+  return typeof startedAt === "string" ? { completed_at_ms: Date.parse(startedAt) } : {};
+}
+
 /**
  * One finished Run as the transcript of a Codex session, which Friction can import. It holds what
  * the Actor was asked, did and answered. What Harbor saved stays out, as it would with a developer's
@@ -145,7 +152,11 @@ export function runTranscript(records: Schema.JsonObject, number: number) {
     REF: records[`${run}REF`],
   });
   const events = [
-    ...inTurn("plan", [requested(task), ...workOf(run, records), answered(plan)]),
+    ...inTurn("plan", [
+      requested(task, startOf(run, records)),
+      ...workOf(run, records),
+      answered(plan),
+    ]),
     ...inTurn("reflection", [requested(followup), answered(reflection)]),
   ];
   const header = { type: "session_meta", payload: { id: sessionId(events, run) } };

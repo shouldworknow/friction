@@ -12,7 +12,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze, analysts, findingsRequest } from "../index.ts";
+import { analyze, analysts } from "../index.ts";
+import { sessionFindingsRequest } from "../core/session-findings.ts";
 import { privateDirectory } from "../integrations/analyst-process.ts";
 import { installRealAnalyst, programs } from "../testing/real-analysts.ts";
 import { writeUnconfinedAnalyst } from "../testing/unconfined-analyst.ts";
@@ -92,7 +93,7 @@ async function whatItReads(agent: "claude" | "codex", program?: string) {
   const readPipe = `read -r line < '${served.path}'; echo "$line"`;
   const look = `cat records.json ${files.join(" ")}; ${readPipe}; ${search} -exec cat {} +`;
   await using real = await installRealAnalyst(agent, `(${look}) 2>/dev/null; true`, program);
-  const request = findingsRequest({ reply: planted("own records") });
+  const request = sessionFindingsRequest({ reply: planted("own records") });
   await analyze({ ...input, ...request }, analysts[agent], { hidden: [join(home.path, "data")] });
 
   const read = real.outputs.join("\n").matchAll(/\[planted ([^\]]+)\]/g);
@@ -134,7 +135,7 @@ test.for(["claude", "codex"] as const)(
     vi.stubEnv("CLAUDE_CONFIG_DIR", undefined);
     await using real = await installRealAnalyst(agent, 'echo "token: [$PLANTED_TOKEN]"');
 
-    await analyze({ ...input, ...findingsRequest({ reply: "Saved." }) }, analysts[agent]);
+    await analyze({ ...input, ...sessionFindingsRequest({ reply: "Saved." }) }, analysts[agent]);
 
     const printed = real.outputs.join("\n").match(/token: \[\w*\]/g);
     expect(new Set(printed)).toEqual(new Set(["token: []"]));

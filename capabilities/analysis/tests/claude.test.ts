@@ -3,8 +3,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Schema } from "effect";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze, analysts, findingsRequest } from "../index.ts";
-import { answered, installClaude } from "../testing.ts";
+import { analyze, analysts } from "../index.ts";
+import { sessionFindingsRequest } from "../core/session-findings.ts";
+import { analysisCiting, answered, installClaude } from "../testing.ts";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -12,11 +13,9 @@ const input = {
   brief: "Study note taking.",
   goal: "Can people verify a save?",
   recordGuide: "reply is the full response.",
-  ...findingsRequest({ request: "Save a note", reply: "Note saved" }),
+  ...sessionFindingsRequest({ request: "Save a note", reply: "Note saved" }),
 };
-const analysis = {
-  findings: [{ title: "Scope", claims: [{ statement: "It saved.", evidence: ["reply"] }] }],
-};
+const analysis = analysisCiting("reply", "It saved.");
 type Control = Parameters<typeof analyze>[2];
 
 async function invokeClaude(control?: Control) {
@@ -194,9 +193,7 @@ test("a process that exits without reading its prompt reports its exit code", as
   expect(() => claude.invocation()).toThrow("ENOENT");
 });
 
-const unknown = {
-  findings: [{ title: "Scope", claims: [{ statement: "Unverifiable.", evidence: ["unknown"] }] }],
-};
+const unknown = analysisCiting("unknown", "Unverifiable.");
 
 test.each([
   [

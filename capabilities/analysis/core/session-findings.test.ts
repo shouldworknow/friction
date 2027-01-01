@@ -24,7 +24,10 @@ test.each([
   { problem: "no reason it matters", changes: { whyItMatters: " " } },
   { problem: "blank advice", changes: { whatMightHelp: "" } },
   { problem: "no summary", changes: { summary: undefined } },
+  { problem: "a blank title", changes: { title: " " } },
+  { problem: "a blank Claim", changes: { whatHappened: [{ ...claim, statement: "" }] } },
   { problem: "a Claim without Evidence", changes: { whatHappened: [{ ...claim, evidence: [] }] } },
+  { problem: "a blank reference", changes: { whatHappened: [{ ...claim, evidence: ["  "] }] } },
   { problem: "a part that nobody asked for", changes: { severity: "high" } },
 ])("a Finding with $problem is rejected", ({ changes }) => {
   expect(() => request.validate(answer(changes))).toThrow(/findings/);
@@ -36,4 +39,11 @@ test.each(["whatHappened", "exceptions"])("an unknown Record in %s is rejected",
   expect(() => request.validate(answer({ [part]: [unknown] }))).toThrow(
     "Unknown Evidence reference: src_one.R9",
   );
+});
+
+// Two refs in one, and names that every object has.
+test.each(["src_one.R1-src_one.R2", "toString", "__proto__"])("%s isn't a Record", (id) => {
+  const unknown = { ...claim, evidence: [id] };
+
+  expect(() => request.validate(answer({ whatHappened: [unknown] }))).toThrow(id);
 });

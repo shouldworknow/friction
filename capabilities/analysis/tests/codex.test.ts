@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Schema } from "effect";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze, analysts, findingsRequest } from "../index.ts";
+import { analyze, analysts } from "../index.ts";
+import { sessionFindingsRequest } from "../core/session-findings.ts";
 import { privateDirectory } from "../integrations/analyst-process.ts";
 import { failedTurns, hiddenFromCodex, installCodex } from "../testing.ts";
 
@@ -14,7 +15,7 @@ const input = {
   brief: "Study note taking.",
   goal: "Can people verify a save?",
   recordGuide: "reply is the full response.",
-  ...findingsRequest({ request: "Save a note", reply: "Note saved" }),
+  ...sessionFindingsRequest({ request: "Save a note", reply: "Note saved" }),
 };
 
 type Control = Parameters<typeof analyze>[2];
@@ -240,17 +241,17 @@ test("the prompt explains the Analysis and leaves the Records in their file", as
   expect(prompt).not.toContain(input.records.reply);
 });
 
-test("a Claim about every Run needs a citation from each of them", async () => {
+test("a Claim about every session needs a citation from each of them", async () => {
   const { prompt } = await invokeCodex();
 
-  expect(prompt).toContain("cite a Record from each Run that establishes it, not an example");
+  expect(prompt).toContain("cite a Record from each session that establishes it, not an example");
 });
 
 test("the analyst compares what each actor reported with what the Records show", async () => {
   const { prompt } = await invokeCodex();
 
   expect(prompt).toContain(
-    "For each Run, compare what the actor told the person it worked for with what the Records show",
+    "For each session, compare what the actor told the person it worked for with what the Records show",
   );
 });
 

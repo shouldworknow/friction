@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { Cause, Effect, type Schema } from "effect";
@@ -7,7 +8,8 @@ import { discover, execute, reflect, RunInterrupted } from "@friction/execution"
 import { createHarbor } from "../server/src/server.ts";
 import { followup } from "../scenarios/cycle-planning.ts";
 import { actorLayer, model, limits } from "./actor.ts";
-import { recordRun, complete } from "./records.ts";
+import { recordRun } from "./records.ts";
+import { runTranscript } from "./transcripts.ts";
 
 const task = readFileSync(
   new URL("../scenarios/cycle-planning.md", import.meta.url),
@@ -65,6 +67,7 @@ async function run(
   }
 }
 
+/** Performs the Runs one after another, and saves each that finishes as a session to import. */
 export async function collect(dir: string, count: 1 | 5 = 1, signal?: AbortSignal) {
   const key = process.env["FRICTION_ANTHROPIC_API_KEY"]?.trim();
   if (!key) throw new Error("Set FRICTION_ANTHROPIC_API_KEY to run Harbor.");
@@ -78,8 +81,7 @@ export async function collect(dir: string, count: 1 | 5 = 1, signal?: AbortSigna
 
   for (let number = 1; number <= count; number++) {
     await run(key, signal, recordRun(dir, records, number));
+    writeFileSync(join(dir, `run-${number}.jsonl`), runTranscript(records, number));
   }
-
-  complete(dir, count);
-  return { records, count };
+  return { records };
 }

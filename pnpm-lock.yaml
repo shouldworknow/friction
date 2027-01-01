@@ -670,9 +670,6 @@ importers:
       '@effect/ai-anthropic':
         specifier: 'catalog:'
         version: 4.2.2(effect@4.2.2)
-      '@friction/analysis':
-        specifier: workspace:*
-        version: link:../../capabilities/analysis
       '@friction/execution':
         specifier: workspace:*
         version: link:../../capabilities/execution

@@ -14,8 +14,8 @@ test("unimported files in every source area count toward all four coverage thres
     "app/runtime/local/missed.ts": sign,
     "capabilities/analysis/missed.ts": sign,
     "capabilities/analysis/core/missed.ts": sign,
-    "evals/analysis/missed.ts": sign,
-    "examples/harbor/analysis/missed.ts": sign,
+    "evals/harbor/missed.ts": sign,
+    "examples/harbor/execution/missed.ts": sign,
     "examples/harbor/server/src/missed.ts": sign,
     "tools/missed.ts": sign,
   });

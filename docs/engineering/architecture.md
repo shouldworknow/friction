@@ -6,9 +6,9 @@ How Friction is built today, and the design agreed for what comes next. The [glo
 
 One local Node.js process serves the web application, the CLI's API and an MCP server. It starts and stops its own PostgreSQL. A developer imports Codex and Claude Code sessions as Sources, and coding agents read their Records over MCP with the developer's permission. PostgreSQL keeps Workspaces apart with [row-level security](../decisions/0014-workspace-isolation.md).
 
-Agent execution works only in the [Harbor example](../../examples/harbor/README.md). It saves its Records to files, separately from the application's database.
+Agent execution works only in the [Harbor example](../../examples/harbor/README.md). It saves each Run as a session that Friction can import.
 
-The analyst runs in [Codex CLI or Claude Code](../decisions/0018-coding-agent-analysts.md). It analyzes Harbor's Runs. With the CLI's `analyze` it also analyzes the Sources of a Workspace, or the ones a developer names. The server runs it with the developer's own sign-in, and asks it to stop when the CLI stops waiting. Friction checks that every Claim cites Records the analyst was given.
+The analyst runs in [Codex CLI or Claude Code](../decisions/0018-coding-agent-analysts.md). With the CLI's `analyze` it analyzes the Sources of a Workspace, or the ones a developer names. The server runs it with the developer's own sign-in, and asks it to stop when the CLI stops waiting. Friction checks that every Claim cites Records the analyst was given.
 
 [Investigations](../../capabilities/investigations/operations/investigate.ts) saves each Analysis of a Workspace's Sources with the question, the Sources it examined and how it ended. Findings [outlive the Sources they cite](../decisions/0021-saved-investigations.md). A [Comparison](../decisions/0022-comparing-sources.md) is an Investigation that checks what a Change did to a Finding.
 

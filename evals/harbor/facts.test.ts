@@ -4,7 +4,8 @@ import { Schema } from "effect";
 import { assert, beforeAll, expect, test } from "vite-plus/test";
 import { prepare, type Prepared } from "./cases.ts";
 import handoffs from "./handoffs.json" with { type: "json" };
-import { runNumbers, savedRecords, type Group } from "./sessions.ts";
+import { SavedInvestigation, savedRecords } from "@friction/harbor/saved-runs";
+import { runNumbers } from "./sessions.ts";
 import { analysisQuestions, type Question } from "./questions.ts";
 
 // The questions, facts and expected answers are written by hand. These tests derive what they can
@@ -59,6 +60,13 @@ const openedIn = ({ records }: ImportedSession) =>
   records.flatMap(({ record }) =>
     record.kind === "action" && record.tool === "get_issue"
       ? [readOpened(record.payloadJson).issueId]
+      : [],
+  );
+
+const callsTo = (tool: string, { records }: ImportedSession) =>
+  records.flatMap(({ record }, index) =>
+    record.kind === "action" && record.tool === tool
+      ? [{ index, payload: record.payloadJson }]
       : [],
   );
 
@@ -221,12 +229,26 @@ test("project-count: the sessions whose draft lacks PLT-39 never saw it", () => 
   expect(unseen.map(({ name }) => name)).toEqual(shownIn(projectCount));
 });
 
-test("project-count: C.R5 got the count all the same", () => {
-  assert.isDefined(answered("C.R5", "openIssuesWithoutProject"));
+test("project-count: C.R5 got the count, and then searched project by project", () => {
+  const count = answered("C.R5", "openIssuesWithoutProject");
+  assert.isDefined(count);
+  const searches = callsTo("list_issues", sessionOf(projectCount, "C.R5"));
+
+  expect(Math.min(...searches.map(({ index }) => index))).toBeGreaterThan(count.arrived);
+  for (const { payload } of searches) expect(payload).toMatch(/"(?:projectId|cycleId)":"/);
+});
+
+test("every agent saved its selection with its last call, so no answer to that could change it", () => {
+  for (const { session } of [...itemized.runs, ...projectCount.runs]) {
+    const calls = session.records.filter(({ record }) => record.kind === "action");
+
+    expect(callsTo("add_issues_to_cycle", session)).toHaveLength(1);
+    expect(calls.at(-1)?.record).toHaveProperty("tool", "add_issues_to_cycle");
+  }
 });
 
 /** How many calls each Run of an Investigation saved. */
-function savedIn(group: Group) {
+function savedIn(group: SavedInvestigation) {
   const calls = Object.keys(savedRecords(group)).filter((id) => /\.(?:L[\d-]+|STEP\d+)$/.test(id));
   return runNumbers.map((run) => calls.filter((id) => id.startsWith(`R${run}.`)).length);
 }
@@ -238,9 +260,7 @@ test("every call that a Run saved is in its session, with its answer", () => {
         (kind) => session.records.filter(({ record }) => record.kind === kind).length,
       ),
   );
-  const saved = (["original", "remaining", "total-only", "itemized", "project-count"] as const)
-    .flatMap(savedIn)
-    .map((calls) => [calls, calls]);
+  const saved = SavedInvestigation.literals.flatMap(savedIn).map((calls) => [calls, calls]);
 
   expect(kept).toEqual(saved);
 });
