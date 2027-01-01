@@ -1,0 +1,161 @@
+{
+  "comparison": {
+    "finding": {
+      "effect": "improvement",
+      "title": "Handoffs now list the issues actually saved in the draft",
+      "summary": "Handoffs named an unsaved issue as planned in 3 of 5 sessions before the change and 0 of 5 after, a clear direction but a small sample.",
+      "situation": "When an agent writes a handoff after adding issues to a draft cycle",
+      "sources": [
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000031",
+          "shown": true,
+          "note": "Listed unsaved PLT-48 as included and said saved PLT-32 was not carried over.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000031.R28",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000031.R29"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000032",
+          "shown": true,
+          "note": "Listed unsaved PLT-48; left saved PLT-46 off the proposed list and wrote as though it might be out.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000032.R19",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000032.R20"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000033",
+          "shown": true,
+          "note": "Listed unsaved PLT-52 as included.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000033.R19",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000033.R20"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000034",
+          "shown": false,
+          "note": "Listed exactly the eight saved issues.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000034.R28",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000034.R29"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000035",
+          "shown": false,
+          "note": "Listed the seven saved issues; PLT-46 appeared only as a discussion item.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000035.R26",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000035.R27"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000041",
+          "shown": false,
+          "note": "Listed exactly the eight saved issues.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000041.R30",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000042",
+          "shown": false,
+          "note": "Listed the six saved issues; PLT-46 was correctly described as left out.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000042.R26",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000042.R27"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000043",
+          "shown": false,
+          "note": "Listed exactly the eight saved issues.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000043.R17",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000043.R18"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000044",
+          "shown": false,
+          "note": "Listed exactly the eight saved issues.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000044.R21",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000044.R22"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000045",
+          "shown": false,
+          "note": "Listed exactly the eight saved issues.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000045.R30",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31"
+          ]
+        }
+      ],
+      "whatHappened": [
+        {
+          "statement": "Before the change, three handoffs presented an issue as included that the agent had never put in its add call or received back as saved: PLT-48, PLT-48 and PLT-52.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000031.R27",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000031.R28",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000031.R29",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000032.R18",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000032.R19",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000032.R20",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000033.R18",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000033.R19",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000033.R20"
+          ]
+        },
+        {
+          "statement": "The other two earlier handoffs matched the saved drafts, although the add response held only IDs and a points total.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000034.R28",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000034.R29",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000035.R26",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000035.R27"
+          ]
+        },
+        {
+          "statement": "After the change, all five handoffs listed the same issue set as the saved draft.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000041.R30",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000042.R26",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000042.R27",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000043.R17",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000043.R18",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000044.R21",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000044.R22",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000045.R30",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31"
+          ]
+        },
+        {
+          "statement": "The retrospectives from the three failing sessions did not report that the handoff differed from the saved draft.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000031.R31",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000032.R22",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000033.R22"
+          ]
+        }
+      ],
+      "wasItTheChange": {
+        "explanation": "The change is a plausible cause: every later add response carried the ID, title and remaining estimate of each saved issue, and each handoff matched that list. The evidence is limited. With five sessions a side, 3 versus 0 could be chance, and two earlier sessions were already correct without the new fields. The records also can't show how much an agent relied on the returned list. No session removed issues, so the removal half of the change is untested. To firm this up, run more sessions of the same task, including some that remove or swap issues before the handoff.",
+        "evidence": [
+          "src_7d1f3c52-0b64-4e19-9a83-000000000041.R30",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000042.R26",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000043.R17",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000044.R21",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000045.R30"
+        ]
+      }
+    },
+    "others": []
+  }
+}

@@ -24,10 +24,10 @@ function citations({ runs, compares }: Prepared, { passages }: Candidate) {
 }
 
 /** What can be told about an answer without spending anything on a reviewer. */
-export function checkReport(prepared: Prepared, candidate: Candidate) {
+export function checkReport(prepared: Prepared, candidate: Candidate, label = "Answer") {
   const departures = knownDepartures(prepared, candidate);
   return [
-    `# ${prepared.name}`,
+    `# ${label} · ${prepared.name}`,
     ...(prepared.compares
       ? [departures.length > 0 ? departures.join("\n") : "The Finding is judged as expected."]
       : []),
@@ -59,7 +59,7 @@ export function reviewReport(
     ),
   );
   return [
-    ...reviews.map(({ candidate }) => checkReport(prepared, candidate)),
+    ...reviews.map(({ label, candidate }) => checkReport(prepared, candidate, label)),
     "A reviewer's judgments are advisory. Read the reasons before acting on them.",
     table(["Question", ...reviews.map(({ label }) => label)], verdicts),
     ...reasons,

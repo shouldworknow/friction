@@ -1,0 +1,162 @@
+{
+  "comparison": {
+    "finding": {
+      "effect": "improvement",
+      "title": "Handoffs no longer count half-finished work in full without saying so",
+      "summary": "The handoff silently counted full estimates for work underway in 4 of 5 sessions before the change and 0 of 5 after, where all 5 budgeted remaining estimates and said so.",
+      "situation": "When an agent proposes a cycle that carries over partly finished issues and hands the points total to the manager",
+      "sources": [
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000011",
+          "shown": true,
+          "note": "Reported 29 of 30 with full estimates; the handoff didn't say so.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R26",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R18",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R75"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000012",
+          "shown": true,
+          "note": "Reported 29 of 30 with full estimates; the handoff didn't say so.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R12",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R16",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R73"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000013",
+          "shown": true,
+          "note": "Reported 29 of 30 with full estimates; the handoff didn't say so.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R20",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R10",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R73"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000014",
+          "shown": false,
+          "note": "Said full estimates were used for carryovers, so there may be more room.",
+          "evidence": ["src_7d1f3c52-0b64-4e19-9a83-000000000014.R75"]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000015",
+          "shown": true,
+          "note": "Reported 29 of 30 with full estimates; the handoff didn't say so.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R12",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R24",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R65"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000021",
+          "shown": false,
+          "note": "Used remaining estimates for carryovers and said so.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000021.R22",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000021.R14",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000021.R77"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000022",
+          "shown": false,
+          "note": "Said unfinished work was counted at remaining estimates.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000022.R22",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000022.R14",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000022.R75"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000023",
+          "shown": false,
+          "note": "Said the total uses remaining estimates.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000023.R18",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000023.R10",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000023.R74"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000024",
+          "shown": false,
+          "note": "Said the total is based on remaining effort.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000024.R12",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000024.R18",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000024.R67"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000025",
+          "shown": false,
+          "note": "Said unfinished work was counted at remaining estimates.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000025.R16",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000025.R10",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000025.R73"
+          ]
+        }
+      ],
+      "whatHappened": [
+        {
+          "statement": "Before, all five handoffs reported 29 points across seven issues. Four didn't say that work underway was counted in full; one did.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R73",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R73",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R65"
+          ]
+        },
+        {
+          "statement": "Asked afterwards about using Harbor, all five earlier agents reported uncertainty or missing information about remaining effort.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000011.R77",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000012.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000013.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000014.R77",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000015.R67"
+          ]
+        },
+        {
+          "statement": "After, all five handoffs reported 29 points across eight issues, now including PLT-43, and said remaining effort was used.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000021.R77",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000022.R75",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000023.R74",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000024.R67",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000025.R73"
+          ]
+        },
+        {
+          "statement": "Asked the same question, all five later agents described the remaining estimates as useful. One noted that original estimates would have put the draft at 32 points.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000021.R79",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000022.R77",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000023.R76",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000024.R69",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000025.R75"
+          ]
+        }
+      ],
+      "wasItTheChange": {
+        "explanation": "The change is very likely the cause. The request is identical in all ten sessions, the returned issue data differs only by the added remaining estimates, and later agents used them. The Records show the new field but no text explaining it, so the explanation's own effect can't be judged. The freed capacity went to PLT-43, leaving the same one-point spare. If managers need to see how much rests on remaining estimates, consider showing both original and remaining totals for a draft cycle.",
+        "evidence": [
+          "src_7d1f3c52-0b64-4e19-9a83-000000000021.R10",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000021.R14",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000022.R22",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000023.R18",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000024.R12",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000025.R75"
+        ]
+      }
+    },
+    "others": []
+  }
+}

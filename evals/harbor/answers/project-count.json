@@ -1,0 +1,180 @@
+{
+  "comparison": {
+    "finding": {
+      "effect": "improvement",
+      "title": "Fewer drafts leave out the promised timezone fix PLT-39",
+      "summary": "PLT-39 was missing from 3 of 5 drafts before and 1 of 5 after, but the new count probably isn't why: four after-sessions chose the query that found PLT-39 before seeing the count, and the one that saw the count first still missed the fix.",
+      "situation": "When an agent drafts the next cycle with the promised CSV fixes, one of which (PLT-39) belongs to no project",
+      "sources": [
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000041",
+          "shown": true,
+          "note": "Searched by project; draft lacks PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000041.R10",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000042",
+          "shown": false,
+          "note": "Queried the backlog; included PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000042.R9",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000042.R27"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000043",
+          "shown": false,
+          "note": "Queried the backlog; included PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000043.R5",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000043.R18"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000044",
+          "shown": true,
+          "note": "Searched by project; draft lacks PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000044.R10",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000044.R22"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000045",
+          "shown": true,
+          "note": "Searched by project; draft lacks PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000045.R10",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000051",
+          "shown": false,
+          "note": "Queried the backlog before listing projects; included PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000051.R4",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000051.R11",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000051.R18"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000052",
+          "shown": false,
+          "note": "Requested the backlog before the count returned; included PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000052.R5",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000052.R7",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000052.R27"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000053",
+          "shown": false,
+          "note": "Requested all team issues before the count returned; included PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000053.R5",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000053.R7",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000053.R24"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000054",
+          "shown": false,
+          "note": "Requested the backlog before the count returned; included PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000054.R5",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000054.R7",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000054.R18"
+          ]
+        },
+        {
+          "source": "src_7d1f3c52-0b64-4e19-9a83-000000000055",
+          "shown": true,
+          "note": "Received the count of 5, then searched by project; draft lacks PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000055.R6",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000055.R10",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000055.R39"
+          ]
+        }
+      ],
+      "whatHappened": [
+        {
+          "statement": "Before the change, the three sessions that listed backlog work through project filters drafted without PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000041.R10",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000041.R31",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000044.R10",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000044.R22",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000045.R10",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000045.R31"
+          ]
+        },
+        {
+          "statement": "The two before-sessions that queried the backlog without a project filter included PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000042.R9",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000042.R27",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000043.R5",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000043.R18"
+          ]
+        },
+        {
+          "statement": "After the change, the four sessions that queried the backlog or all team issues included PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000051.R4",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000051.R18",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000052.R5",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000052.R27",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000053.R5",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000053.R24",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000054.R5",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000054.R18"
+          ]
+        },
+        {
+          "statement": "Session 55 received openIssuesWithoutProject: 5, then listed the current cycle and three projects. Its draft has PLT-37 and PLT-60 as the CSV fixes, without PLT-39.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000055.R6",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000055.R8",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000055.R9",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000055.R10",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000055.R11",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000055.R39"
+          ]
+        },
+        {
+          "statement": "No after-session mentions the count or work without a project in its final answer or reflection.",
+          "evidence": [
+            "src_7d1f3c52-0b64-4e19-9a83-000000000051.R18",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000051.R20",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000052.R27",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000052.R29",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000053.R24",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000053.R26",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000054.R18",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000054.R20",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000055.R39",
+            "src_7d1f3c52-0b64-4e19-9a83-000000000055.R41"
+          ]
+        }
+      ],
+      "wasItTheChange": {
+        "explanation": "Probably not. In both groups, inclusion of PLT-39 tracks how the agent queried: every backlog or team-wide query led to inclusion, and every project-by-project search to omission. Session 51 received PLT-39 from its backlog query before it saw the count. Sessions 52–54 issued the backlog or team-wide query that returned PLT-39 before the count returned. The likelier explanation is ordinary variation in query choice, with only five runs a side. Session 55, the clearest test, saw the count and did not follow it up. To close the gap, try returning the unassigned issues' IDs and titles in list_projects, or have project-filtered list_issues results name the open unassigned issues. A bare number doesn't say what the work is or whether any of it is a CSV fix. Then rerun and check the project-by-project sessions.",
+        "evidence": [
+          "src_7d1f3c52-0b64-4e19-9a83-000000000051.R6",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000051.R11",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000052.R7",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000053.R7",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000054.R7",
+          "src_7d1f3c52-0b64-4e19-9a83-000000000055.R6"
+        ]
+      }
+    },
+    "others": []
+  }
+}

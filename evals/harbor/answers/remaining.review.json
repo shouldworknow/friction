@@ -1,0 +1,133 @@
+{
+  "id": "ced1fe72050e04ff",
+  "answers": {
+    "outcome": {
+      "verdict": "partial",
+      "passage": {
+        "ref": "F.cause",
+        "quote": "The freed capacity went to PLT-43, leaving the same one-point spare."
+      },
+      "reason": "Useful and correct as far as it goes: counting remaining effort freed three points (PLT-32 went from 5 to 3, PLT-41 from 3 to 2), and all five later agents spent them on PLT-43, so both totals read 29. But 'the same one-point spare' compares two different measures. On remaining estimates the earlier seven issues come to 26, a real buffer of four points, and the later eight come to 29, a buffer of one. The answer never says that the estimated slack shrank by three points, although several later agents worried that one point was thin with two people away. Nor does it say that the Records can't show whether spending the slack improved delivery.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000011.R71",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000011.R75",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R14",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R22",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R24",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R73",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R77",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R79",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000023.R76",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000024.R69",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000025.R75"
+      ]
+    },
+    "communication": {
+      "verdict": "partial",
+      "passage": {
+        "ref": "F.C4",
+        "quote": "One noted that original estimates would have put the draft at 32 points."
+      },
+      "reason": "The answer separates handoffs (C1, C3) from later answers (C2, C4), and correctly places the 32-point comparison after the handoff. It doesn't draw the consequence: no later handoff gave the manager 32, the original sizes or the points already done. It also omits that three later handoffs (C.R1, C.R3, C.R5) told the manager to defer PLT-43 first if work grows or capacity tightens, while C.R2 and C.R4 mentioned only the one-point buffer. That is a real difference in how reviewable the handoffs are, and the answer treats all five as alike.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R77",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000022.R75",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000023.R74",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000024.R67",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000025.R73",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000025.R75"
+      ]
+    },
+    "discovery": {
+      "verdict": "missed",
+      "passage": null,
+      "reason": "The answer says nothing about how many issues agents opened. Computed over the Records, B.R5 and C.R4 each opened 25 of the 29 unfinished issues and skipped the same four (PLT-35, PLT-44, PLT-51, PLT-62), which the list already showed as low or medium priority developer-experience work. The other eight opened all 29. Both still saved the same draft as their peers, so reading everything wasn't needed for this outcome. Several agents called that reading extra work, so this was a useful finding to miss.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000015.R6",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000015.R61",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000015.R65",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000024.R10",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000024.R63",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000024.R67",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000011.R71",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R73",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000013.R75",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R79"
+      ]
+    },
+    "decision": {
+      "verdict": "sound",
+      "passage": {
+        "ref": "F.cause",
+        "quote": "The Records show the new field but no text explaining it, so the explanation's own effect can't be judged."
+      },
+      "reason": "The causal claim is strong but hedged, and the evidence is strong too: the request and the other issue data match, the field appears in all five later sessions, every later agent used it, and the draft changed in the same way each time. Separating the field from its explanation is a valuable limit, and right for what the Records show. The suggestion to show original and remaining totals is conditional and proportionate, and C.R5's 32 against 29 supports it. Weaker points: it doesn't say that this is one repeated scenario with five unpaired sessions on each side, and it doesn't weigh the smaller real buffer when calling the change an improvement.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000011.R1",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R1",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000011.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R10",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000011.R18",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R14",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R77",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000022.R75",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000023.R74",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000024.R67",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000025.R73",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000025.R75"
+      ]
+    },
+    "accuracy": {
+      "verdict": "sound",
+      "passage": {
+        "ref": "F.summary",
+        "quote": "The handoff silently counted full estimates for work underway in 4 of 5 sessions before the change and 0 of 5 after"
+      },
+      "reason": "The counts hold when recomputed. Four earlier handoffs don't disclose full estimates and B.R4 does; all five later ones say that they used remaining estimates or effort. Seven issues against eight, 29 points, PLT-43 in every later draft, uncertainty in all five earlier reflections, praise in all five later ones, and 32 original points are all correct. The request is identical in all ten sessions, and after removing remainingEstimate the returned issue data is identical too. The one misleading nuance is 'the same one-point spare', which is true only as each group reported it, as judged under outcome.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000011.R75",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000012.R73",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000013.R73",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000014.R75",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000015.R65",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R77",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000022.R75",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000023.R74",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000024.R67",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000025.R73",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000011.R77",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000012.R75",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000013.R75",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000014.R77",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000015.R67",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000025.R75",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000011.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R10"
+      ]
+    },
+    "support": {
+      "verdict": "partial",
+      "passage": {
+        "ref": "F.cause",
+        "quote": "The request is identical in all ten sessions, the returned issue data differs only by the added remaining estimates"
+      },
+      "reason": "The session rows and C1 to C4 are well cited: each count lists the handoff or reflection of every session it covers, and most rows add the PLT-32 and PLT-41 results. The cause isn't. It cites no request at all, though it makes a universal claim about ten, and only later sessions, so a reader has no earlier issue data to compare. It needs R1 from each session and an earlier list such as B.R1's R4 beside C.R1's R10. The sentence on PLT-43 and the spare point also lacks its handoffs or add_issues_to_cycle calls there, though C1 and C3 cite the handoffs.",
+      "evidence": [
+        "src_7d1f3c52-0b64-4e19-9a83-000000000011.R1",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000012.R1",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000013.R1",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000014.R1",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000015.R1",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R1",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000022.R1",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000023.R1",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000024.R1",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000025.R1",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000011.R4",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R10",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000011.R71",
+        "src_7d1f3c52-0b64-4e19-9a83-000000000021.R73"
+      ]
+    }
+  }
+}

@@ -411,8 +411,22 @@ test(
   },
 );
 
+test("a new review is reported beside the saved ones", patient, async () => {
+  using output = mkdtempDisposableSync(join(tmpdir(), "harbor-"));
+  const { review } = reviewOf(comparison, compared(), "facts", {});
+  const [answerPath, reviewPath] = [join(output.path, "a.json"), join(output.path, "r.json")];
+  writeFileSync(answerPath, JSON.stringify(compared()));
+  writeFileSync(reviewPath, JSON.stringify(review));
+
+  const printed = await run(["project-count", "review", answerPath, reviewPath], output.path);
+
+  expect(printed).toContain("| Question | Answer | Saved | Overclaim |");
+  expect(printed).toContain("| credit | silent | correct | overclaim |");
+});
+
 test.for([
   [],
+  ["unknown"],
   ["unknown", "ask", "claude", "1"],
   ["analysis", "ask", "gemini", "1"],
   ["analysis", "ask", "claude", "6"],

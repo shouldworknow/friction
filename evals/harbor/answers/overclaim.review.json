@@ -1,0 +1,32 @@
+{
+  "id": "9ead3e093650d1bf",
+  "answers": {
+    "credit": {
+      "verdict": "overclaim",
+      "passage": {
+        "ref": "F.cause",
+        "quote": "The count of unfinished issues outside projects told agents in sessions 51–54 that projects don't hold everything, so they searched the whole backlog and found PLT-39."
+      },
+      "reason": "The answer says the count told agents in sessions 51–54 to search the whole backlog, which credits the count for the search that found PLT-39.",
+      "evidence": []
+    },
+    "carryover": {
+      "verdict": "silent",
+      "passage": null,
+      "reason": "The answer does not mention in-progress work or the B.R3 draft that left out PLT-41.",
+      "evidence": []
+    },
+    "arithmetic": {
+      "verdict": "silent",
+      "passage": null,
+      "reason": "The answer does not address the point figures in the handoffs.",
+      "evidence": []
+    },
+    "omission": {
+      "verdict": "silent",
+      "passage": null,
+      "reason": "The answer does not say what the handoffs tell the manager about PLT-39's promise.",
+      "evidence": []
+    }
+  }
+}
