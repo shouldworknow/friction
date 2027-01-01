@@ -1,7 +1,6 @@
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
-import { SessionFindings, SessionsComparison } from "@friction/analysis/core";
-import { Effect, Schema } from "effect";
-import { UnreadableInvestigation } from "../core/errors.ts";
+import { Effect } from "effect";
+import { findingsIn, resultIn } from "../core/discovered.ts";
 import {
   type Comparison,
   type InvestigationId,
@@ -44,16 +43,6 @@ export const loadSummaries = Effect.fn(function* (
   });
 });
 
-// The cause would quote the Findings.
-const readable = <A, E, R>(decoded: Effect.Effect<A, E, R>) =>
-  Effect.mapError(decoded, () => new UnreadableInvestigation());
-
-/** A Comparison saves the Finding's difference first, and what else differs after it. */
-const resultIn = ([finding, ...others]: readonly unknown[]) =>
-  finding === undefined
-    ? Effect.succeed(null)
-    : readable(Schema.decodeUnknownEffect(SessionsComparison)({ finding, others }));
-
 /** An Investigation in full, or nothing when the Workspace doesn't have it. */
 export const load = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
@@ -76,7 +65,7 @@ export const load = Effect.fn(function* (
       ...about,
       question: row.question,
       sources: sources.map(({ id: source, records }) => ({ id: source, records })),
-      findings: yield* readable(Schema.decodeUnknownEffect(SessionFindings)(found)),
+      findings: yield* Effect.fromResult(findingsIn(found)),
     } satisfies QuestionInvestigation;
   }
   const { change, investigation, number, baselineRemoved } = comparison;
@@ -87,6 +76,6 @@ export const load = Effect.fn(function* (
     finding: investigation === null || number === null ? null : { investigation, number },
     sources,
     baselineRemoved,
-    result: yield* resultIn(found),
+    result: yield* Effect.fromResult(resultIn(found)),
   } satisfies Comparison;
 });

@@ -6,10 +6,10 @@ import type { AnalysisPhase } from "@friction/analysis/core";
 import { logUnexpected } from "@friction/diagnostics";
 import { Cause, Deferred, Effect, Exit, Option, Result } from "effect";
 import { SqlError } from "effect/sql";
+import type { Discovered } from "../core/discovered.ts";
 import {
   type AnalystError,
   type Answer,
-  type Discovered,
   type Ending,
   endingOf,
   type NeverStarted,
