@@ -1,6 +1,5 @@
 import { analystPrompt, verificationPrompt } from "./analyst-prompt.ts";
 import type { Analyst, Files, SessionControl } from "../core/analyst-session.ts";
-import { analysts } from "./analysts.ts";
 import type { AnalysisInput } from "../core/analysis.ts";
 import type { AnalysisPhase } from "../core/analysts.ts";
 
@@ -23,7 +22,7 @@ type AnalysisControl = Omit<SessionControl, "onStart"> & {
 /** Drafts an Analysis, then has a second session check each Claim against the Records. */
 export async function analyze<Analysis>(
   input: AnalysisInput<Analysis>,
-  analyst: Analyst = analysts.codex,
+  analyst: Analyst,
   { onPhase, ...control }: AnalysisControl = {},
 ) {
   const { records, request } = input;

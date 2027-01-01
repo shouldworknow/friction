@@ -2,7 +2,8 @@ import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze } from "../index.ts";
+import { analysts } from "../operations/analysts.ts";
+import { analyze } from "../operations/analyze.ts";
 import { sessionFindingsRequest } from "../core/session-findings.ts";
 import { analysisCiting, completed, installCodex } from "../testing.ts";
 
@@ -23,7 +24,7 @@ async function verify(reply = verified) {
     result: JSON.stringify(draft),
     verified: JSON.stringify(reply),
   });
-  const result = await analyze(input);
+  const result = await analyze(input, analysts.codex);
   return { ...result, drafting: codex.invocation(), verification: codex.verification() };
 }
 
@@ -70,7 +71,7 @@ test("the check can repair a draft that cites a Record that doesn't exist", asyn
     verified: JSON.stringify(verified),
   });
 
-  expect(await analyze(input)).toHaveProperty("analysis", verified);
+  expect(await analyze(input, analysts.codex)).toHaveProperty("analysis", verified);
   expect(codex.verification()).toHaveProperty("draft", invented);
 });
 

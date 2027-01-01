@@ -12,7 +12,8 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze, analysts } from "../index.ts";
+import { analysts } from "../operations/analysts.ts";
+import { analyze } from "../operations/analyze.ts";
 import { sessionFindingsRequest } from "../core/session-findings.ts";
 import { privateDirectory } from "../integrations/analyst-process.ts";
 import { installRealAnalyst, programs } from "../testing/real-analysts.ts";
