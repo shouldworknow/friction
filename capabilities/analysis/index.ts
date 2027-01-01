@@ -1,5 +1,6 @@
 export { analyze } from "./operations/analyze.ts";
 export { analysts } from "./operations/analysts.ts";
+export { runCodingAgent } from "./operations/coding-agent.ts";
 export { analysisMethod } from "./operations/method.ts";
 export {
   analyzeSessions,
