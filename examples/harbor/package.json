@@ -7,7 +7,9 @@
     "./live-comparison": "./analysis/live-comparison.ts",
     "./record-links": "./analysis/record-links.ts",
     "./records": "./execution/records.ts",
-    "./sample.json": "./analysis/sample.json"
+    "./sample.json": "./analysis/sample.json",
+    "./scenario": "./scenarios/cycle-planning.ts",
+    "./transcripts": "./execution/transcripts.ts"
   },
   "devDependencies": {
     "@effect/ai-anthropic": "catalog:",
