@@ -1,6 +1,6 @@
 # End-to-end prototype
 
-This is the plan for the first end-to-end prototype. Today only the [Harbor](../../examples/harbor/README.md) command-line version runs.
+This is the plan for the first end-to-end prototype. Today [Harbor](../../examples/harbor/README.md) performs the Runs from the command line, and Friction analyzes and compares them as imported sessions.
 
 ## Objective
 

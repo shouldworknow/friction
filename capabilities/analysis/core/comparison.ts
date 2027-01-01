@@ -1,7 +1,7 @@
 import { recordRefStart, SourceId } from "@friction/sources/core";
 import * as Schema from "effect/Schema";
 import { checkCitations, Claims, nonBlankText } from "./analysis.ts";
-import { analysisRequest, describeParts, length, onlyJson, sessions } from "./request.ts";
+import { analysisRequest, describeParts, length, onlyJson } from "./request.ts";
 import type { SessionFinding } from "./session-findings.ts";
 
 const Evidence = Schema.Array(nonBlankText);
@@ -132,7 +132,6 @@ function checkEffect(difference: Difference, sides: Sides) {
 }
 
 const comparing = {
-  unit: sessions,
   approach: `change.json holds the change in the developer's own words, the Finding it was meant to address, and the sessions from before and after the change by ID. The description says what the developer intended, not what happened. Expect a change to miss its mark or to make something else worse as readily as it helps.
 
 The sessions pursue different goals, so a problem that is missing from one may never have had a chance to appear there. Work in this order:

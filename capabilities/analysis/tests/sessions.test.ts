@@ -16,7 +16,7 @@ import { Effect, Fiber } from "effect";
 import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { sessionMinutes } from "../core/analysts.ts";
 import { sessionFindingsRequest } from "../core/session-findings.ts";
-import { analyze, analysts, analyzeSessions, findingsRequest } from "../index.ts";
+import { analyze, analysts, analyzeSessions } from "../index.ts";
 import { completed, installCodex } from "../testing.ts";
 import { analystPrompt, verificationPrompt } from "../operations/analyst-prompt.ts";
 
@@ -29,31 +29,22 @@ const input = {
   brief: "Study note taking.",
   goal: "Can people verify a save?",
   recordGuide: "reply is the full response.",
-  ...findingsRequest({ request: "Save a note", reply: "Note saved" }),
+  ...sessionFindingsRequest({ request: "Save a note", reply: "Note saved" }),
 };
 
-const sessions = { ...input, ...sessionFindingsRequest(input.records) };
-
-test("the analyst compares Runs unless the Records came another way", () => {
-  expect(analystPrompt(input)).toContain("For each Run, compare what the actor told");
-  expect(analystPrompt(sessions)).toContain("For each session, compare what the actor told");
-  expect(analystPrompt(sessions)).toContain("for the sessions it applies to");
-  expect(verificationPrompt(sessions)).toContain("about every session or no session");
-  expect(`${analystPrompt(sessions)}${verificationPrompt(sessions)}`).not.toMatch(/\bRuns?\b/);
+test("the analyst is told that the Records come from sessions, not Runs", () => {
+  expect(analystPrompt(input)).toContain("For each session, compare what the actor told");
+  expect(`${analystPrompt(input)}${verificationPrompt(input)}`).not.toMatch(/\bRuns?\b/);
 });
 
-test("only sessions are asked to keep what happened apart from why it matters", () => {
-  expect(analystPrompt(sessions)).toContain("Keep what the Records show apart");
-  expect(analystPrompt(sessions)).not.toContain("Explain significance within the Claims");
-  expect(verificationPrompt(sessions)).toContain("check the other parts of each Finding");
+test("the analyst keeps what happened apart from why it matters, and so does the check", () => {
+  expect(analystPrompt(input)).toContain("Keep what the Records show apart");
+  expect(verificationPrompt(input)).toContain("check the other parts of each Finding");
   // Without these, the check would drop advice to keep something and hide exceptions in Claims.
-  expect(verificationPrompt(sessions)).toContain("neither a change nor something to keep");
-  expect(verificationPrompt(sessions)).toContain("even if the draft missed it");
-  // The ban on new Claims would forbid that exception.
-  expect(verificationPrompt(sessions)).not.toContain("Do not add Findings or Claims.");
-  expect(verificationPrompt(input)).toContain("Do not add Findings or Claims.");
-  expect(analystPrompt(input)).toContain("Explain significance within the Claims");
-  expect(verificationPrompt(input)).not.toContain("the other parts of each Finding");
+  expect(verificationPrompt(input)).toContain("neither a change nor something to keep");
+  expect(verificationPrompt(input)).toContain("even if the draft missed it");
+  // A ban on new Claims would forbid that exception.
+  expect(verificationPrompt(input)).not.toContain("Do not add Findings or Claims.");
 });
 
 test("a session signs in from the home it is given", async () => {
@@ -280,14 +271,17 @@ test("whoever interrupts an Analysis waits until its analyst is gone, and its fi
   expect(readdirSync(temporary.path)).toEqual([]);
 });
 
+const href = (path: string) => pathToFileURL(join(import.meta.dirname, path)).href;
+
 /** Arguments for a Node process that analyzes, and prints why it failed. */
 function analysisScript(before = "") {
-  const analysis = pathToFileURL(join(import.meta.dirname, "../index.ts")).href;
+  const [analysis, findings] = [href("../index.ts"), href("../core/session-findings.ts")];
   const script = `
     import { closeSync, openSync } from "node:fs";
-    import { analyze, findingsRequest } from "${analysis}";
+    import { analyze } from "${analysis}";
+    import { sessionFindingsRequest } from "${findings}";
     ${before}
-    const records = findingsRequest({ reply: "" });
+    const records = sessionFindingsRequest({ reply: "" });
     await analyze({ brief: "", goal: "", recordGuide: "", ...records }).catch((error) =>
       console.log(error.message),
     );`;

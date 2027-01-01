@@ -8,7 +8,6 @@ import {
   noQuota,
   onlyJson,
   ranking,
-  sessions,
 } from "./request.ts";
 
 /** Something found in imported sessions, with what the Records show apart from what Friction makes of it. */
@@ -29,8 +28,7 @@ export type SessionFinding = typeof SessionFinding.Type;
 const SessionsAnalysis = Schema.Struct({ findings: SessionFindings });
 
 const explaining = {
-  unit: sessions,
-  approach: examining(sessions),
+  approach: examining,
   answer: `Keep what the Records show apart from what you make of it. For each Finding:
 ${describeParts<SessionFinding>({
   title: "what happened, in a short line that a developer understands without reading further.",

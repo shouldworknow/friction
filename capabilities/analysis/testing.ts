@@ -121,8 +121,15 @@ export function hiddenFromCodex(args: readonly string[]) {
 }
 
 export function analysisCiting(id: string, statement: string) {
-  const claim = { statement, evidence: [id] };
-  return { findings: [{ title: "Scope", claims: [claim] }] };
+  const finding = {
+    title: "Scope",
+    summary: "One session saved a note.",
+    whatHappened: [{ statement, evidence: [id] }],
+    exceptions: [],
+    whyItMatters: "Someone relies on it.",
+    whatMightHelp: null,
+  };
+  return { findings: [finding] };
 }
 
 export const failedTurns = [

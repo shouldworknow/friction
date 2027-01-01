@@ -1,9 +1,5 @@
 import { mkdirSync, mkdtempSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
-import { analysts, analyze } from "@friction/analysis";
-import { saveReport } from "../analysis/report/report.ts";
-import { liveInvestigation } from "../analysis/live.ts";
+import { basename, join, relative, resolve } from "node:path";
 import { collect } from "./run.ts";
 
 async function collectRuns(dir: string, count: 1 | 5) {
@@ -20,35 +16,42 @@ async function collectRuns(dir: string, count: 1 | 5) {
 }
 
 function parse([mode, ...options]: string[]) {
-  const five = options.includes("--five");
-  const claude = options.includes("--claude");
-  const unknownOrRepeated = options.length > Number(five) + Number(claude);
-  if (mode !== "--live" || unknownOrRepeated) {
-    throw new Error("Usage: vp run investigate --live [--five] [--claude]");
-  }
-  return { count: five ? 5 : 1, analyst: claude ? "claude" : "codex" } as const;
+  const [five, ...others] = options;
+  if (mode !== "--live" || others.length > 0 || (five !== undefined && five !== "--five"))
+    throw new Error("Usage: vp run investigate --live [--five]");
+  return five ? 5 : 1;
 }
 
+const quoted = (path: string) => JSON.stringify(relative(process.cwd(), path));
+
+/** The commands that bring the sessions into a Workspace of their own. */
+function importing(dir: string, transcripts: readonly string[]) {
+  const workspace = basename(dir);
+  return [
+    `vp run friction workspace create ${workspace}`,
+    ...transcripts.map(
+      (path) => `vp run friction import codex ${quoted(path)} --workspace ${workspace}`,
+    ),
+  ];
+}
+
+/** Runs the Scenario against Harbor, and says how to import the sessions. */
 export async function investigate(args: string[], output: string) {
-  const { count, analyst } = parse(args);
+  const count = parse(args);
 
   mkdirSync(output, { recursive: true });
-  const dir = mkdtempSync(join(output, "investigation-"));
-  console.log("Investigation", dir);
+  const dir = mkdtempSync(join(output, "harbor-"));
+  // Each finished Run is there to import, even if a later one fails.
+  console.log("Saving Runs to", dir);
 
-  const input = liveInvestigation(await collectRuns(dir, count));
-  console.log(
-    `Analyzing Records. To retry Analysis only, run vp run analyze --${analyst} --investigation`,
-    JSON.stringify(relative(process.cwd(), dir)),
-  );
-  const result = await analyze(input, analysts[analyst]);
-  return saveReport(dir, input, result);
+  const { transcripts } = await collectRuns(dir, count);
+  return importing(dir, transcripts);
 }
 
 if (import.meta.main) {
   try {
-    const report = await investigate(process.argv.slice(2), resolve("examples/harbor/output"));
-    console.log(pathToFileURL(report).href);
+    const commands = await investigate(process.argv.slice(2), resolve("examples/harbor/output"));
+    console.log(["Import the sessions into Friction:", ...commands].join("\n"));
   } catch (error) {
     console.error(error instanceof Error ? error.message : "Investigation failed");
     process.exitCode = 1;

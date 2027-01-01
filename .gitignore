@@ -42,7 +42,6 @@ debug-storybook.log
 
 # Local Investigation trials
 /evals/investigation/output/
-/evals/candidates/output/
 /evals/change/output/
 /evals/harbor/output/
 
