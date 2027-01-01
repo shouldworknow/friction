@@ -19,7 +19,8 @@ const Imported = Schema.Array(
   Schema.Struct({ records: Schema.Array(Schema.Struct({ record: RedactedRecord })) }),
 );
 
-async function importTranscripts(transcripts: readonly string[]) {
+/** What Friction saves when a developer imports these transcripts. */
+export async function importTranscripts(transcripts: readonly string[]) {
   const application = fork(new URL("../../app/testing/imported-sessions.ts", import.meta.url), {
     execArgv: [],
   });

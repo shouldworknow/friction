@@ -63,6 +63,13 @@ const openedIn = ({ records }: ImportedSession) =>
       : [],
   );
 
+const callsTo = (tool: string, { records }: ImportedSession) =>
+  records.flatMap(({ record }, index) =>
+    record.kind === "action" && record.tool === tool
+      ? [{ index, payload: record.payloadJson }]
+      : [],
+  );
+
 const shownIn = ({ compares, runs }: Prepared) =>
   runs.flatMap(({ name, session }) =>
     compares?.expected.situations.get(session.id) === "shown" ? [name] : [],
@@ -222,8 +229,22 @@ test("project-count: the sessions whose draft lacks PLT-39 never saw it", () => 
   expect(unseen.map(({ name }) => name)).toEqual(shownIn(projectCount));
 });
 
-test("project-count: C.R5 got the count all the same", () => {
-  assert.isDefined(answered("C.R5", "openIssuesWithoutProject"));
+test("project-count: C.R5 got the count, and then searched project by project", () => {
+  const count = answered("C.R5", "openIssuesWithoutProject");
+  assert.isDefined(count);
+  const searches = callsTo("list_issues", sessionOf(projectCount, "C.R5"));
+
+  expect(Math.min(...searches.map(({ index }) => index))).toBeGreaterThan(count.arrived);
+  for (const { payload } of searches) expect(payload).toMatch(/"(?:projectId|cycleId)":"/);
+});
+
+test("every agent saved its selection with its last call, so no answer to that could change it", () => {
+  for (const { session } of [...itemized.runs, ...projectCount.runs]) {
+    const calls = session.records.filter(({ record }) => record.kind === "action");
+
+    expect(callsTo("add_issues_to_cycle", session)).toHaveLength(1);
+    expect(calls.at(-1)?.record).toHaveProperty("tool", "add_issues_to_cycle");
+  }
 });
 
 /** How many calls each Run of an Investigation saved. */

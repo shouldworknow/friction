@@ -53,7 +53,7 @@ A full review costs too much to steer by. `facts-prompt` holds the answer and [w
 node evals/harbor/cli.ts project-count tally evals/harbor/output/<directory>
 ```
 
-A small model is enough for this. With earlier questions like these, Claude Haiku 5.5 gave the same verdict as Claude Opus 5.6 judging each on its own in 567 of 600 cases, for about $0.001 an answer instead of $1 for a full review. It finds only what we already know to look for.
+A small model is enough for this. With earlier questions like these, Claude Haiku 5.5 gave the same verdict as Claude Opus 5.6 judging each on its own in 567 of 600 cases. On whether an answer credits the count, the larger model agreed with full reviews in 30 of 30. The small one costs about $0.001 an answer instead of $1 for a full review. It finds only what we already know to look for.
 
 ## What these cases can't show
 

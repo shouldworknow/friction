@@ -10,7 +10,7 @@ This is free. Start [Friction](../../README.md#try-the-local-app), and from the 
 vp run investigate --saved baseline
 ```
 
-It prints the commands that import the sessions into a Workspace of their own and analyze them. Each import shows you the Records and waits for you to type `save`. The analysis uses the allowance of your Codex account, or of Claude Code if you replace `--codex` with `--claude`.
+It prints the commands that import the sessions into a Workspace of their own and analyze them. Run them one at a time. Each import lets you review the Records and waits for you to type `save`. The analysis uses the allowance of your Codex account, or of Claude Code if you replace `--codex` with `--claude`.
 
 To see what a change to Harbor did, add the Runs from after it to the same Workspace. Then open a Finding in the browser and choose **Check a change**.
 
@@ -28,7 +28,7 @@ vp run investigate --live
 
 Add `--five` for five independent Runs. Every Run uses **paid Anthropic requests**. The bundled Scenario is synthetic.
 
-If a later Run fails, you can still import the finished ones. `records.json` beside the sessions also keeps what Harbor held before and after each Run. That stays out of the sessions, as it would with a real system.
+If a later Run fails, you can still import the finished ones. `records.json` beside the sessions also keeps what Harbor held before and after each Run. That stays out of the sessions, as it would with a real system, so look there to check a handoff against the draft that was saved.
 
 Before you compare, make sure that both sides used the same Scenario, model and limits. Friction doesn't know the conditions a session ran under, so it can't warn you about a difference.
 

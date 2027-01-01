@@ -48,7 +48,7 @@ function writeSaved(dir: string, name: SavedInvestigation) {
     writeFileSync(join(dir, `run-${number}.jsonl`), runTranscript(records, number));
 }
 
-const quoted = (value: string) => JSON.stringify(value);
+const quoted = (value: string) => `'${value.replaceAll("'", String.raw`'\''`)}'`;
 
 /** The commands that bring the sessions into Friction, by default into a Workspace of their own. */
 function nextSteps(dir: string, existing: string | undefined) {
@@ -60,13 +60,16 @@ function nextSteps(dir: string, existing: string | undefined) {
     const path = quoted(relative(process.cwd(), join(dir, file)));
     return `vp run friction import codex ${path} --workspace ${workspace}`;
   });
+  // An import takes the next line it gets for the answer, so pasting them all would cancel each.
+  const guide = "Run these one at a time. Each import waits for you to type save.";
   return existing === undefined
     ? [
+        guide,
         `vp run friction workspace create ${workspace}`,
         ...imports,
         `vp run friction analyze --codex --workspace ${workspace}`,
       ]
-    : imports;
+    : [guide, ...imports];
 }
 
 /**

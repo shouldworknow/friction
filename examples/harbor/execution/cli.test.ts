@@ -17,6 +17,8 @@ afterEach(() => {
 
 const readHeld = Schema.decodeUnknownSync(Schema.JsonObject);
 
+const guide = "Run these one at a time. Each import waits for you to type save.";
+
 /** The commands that the developer is told to run next. */
 const printed = () =>
   vi
@@ -46,7 +48,7 @@ test("starts each of five Runs with fresh Harbor state and no prior conversation
 
   const { dir, transcripts } = savedIn(output.path);
   expect(transcripts).toEqual([1, 2, 3, 4, 5].map((number) => `run-${number}.jsonl`));
-  expect(printed()).toHaveLength(7);
+  expect(printed()).toHaveLength(8);
   const records = saved(dir);
   expect(requests).toHaveLength(15);
   for (let n = 1; n <= 5; n++) {
@@ -66,9 +68,10 @@ test("a Run is saved as a session to import into a Workspace of its own", async 
 
   const { name, dir } = savedIn(output.path);
   expect(printed()).toEqual([
-    `vp run friction workspace create "${name}"`,
-    `vp run friction import codex "${relative(process.cwd(), dir)}/run-1.jsonl" --workspace "${name}"`,
-    `vp run friction analyze --codex --workspace "${name}"`,
+    guide,
+    `vp run friction workspace create '${name}'`,
+    `vp run friction import codex '${relative(process.cwd(), dir)}/run-1.jsonl' --workspace '${name}'`,
+    `vp run friction analyze --codex --workspace '${name}'`,
   ]);
   const transcript = readFileSync(join(dir, "run-1.jsonl"), "utf8");
   expect(transcript).toContain("I'll start a draft.");
@@ -87,7 +90,7 @@ test("a Run that is interrupted leaves the finished ones to import", async () =>
   );
 
   expect(savedIn(output.path).transcripts).toEqual(["run-1.jsonl"]);
-  expect(printed().filter((line) => line.includes(" import "))).toHaveLength(1);
+  expect(printed().filter((line) => line.startsWith("vp run friction import "))).toHaveLength(1);
 });
 
 test("nothing is there to import when the first Run fails", async () => {
@@ -103,18 +106,17 @@ test("saved Runs become sessions for free, and can join those in a Workspace", a
   using output = mkdtempDisposableSync(join(tmpdir(), "saved-"));
   const requests = actor();
 
-  await investigate(["--saved", "project-count", "--workspace", "My Harbor"], output.path);
+  await investigate(["--saved", "project-count", "--workspace", "Ann's $HOME"], output.path);
 
   const { dir, transcripts } = savedIn(output.path);
   expect(requests).toHaveLength(0);
   expect(transcripts).toHaveLength(5);
   expect(readFileSync(join(dir, "run-2.jsonl"), "utf8")).toContain("openIssuesWithoutProject");
-  expect(printed()).toEqual(
-    transcripts.map(
-      (file) =>
-        `vp run friction import codex "${relative(process.cwd(), join(dir, file))}" --workspace "My Harbor"`,
-    ),
+  const imports = transcripts.map(
+    (file) =>
+      `vp run friction import codex '${relative(process.cwd(), join(dir, file))}' --workspace 'Ann'\\''s $HOME'`,
   );
+  expect(printed()).toEqual([guide, ...imports]);
 });
 
 test.each([

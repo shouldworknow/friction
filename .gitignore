@@ -37,7 +37,7 @@ debug-storybook.log
 # Test coverage
 /coverage/
 
-# Local analysis reports
+# Runs of Harbor
 /examples/harbor/output/
 
 # Local Investigation trials
