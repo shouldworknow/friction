@@ -136,7 +136,7 @@ test("an address that names no Investigation of the Workspace finds nothing", as
   expect(await data.investigation(workspace.name, id)).toMatchObject({ id });
 });
 
-test("what this version can't read says so, and not that something went wrong", async () => {
+test("what this version can't read says to update Friction, and not that something went wrong", async () => {
   const { data } = server;
   const { workspace, planning } = await openWorkspace();
   const { id } = await server.investigated(workspace.id, { findings: [] });
@@ -150,10 +150,13 @@ test("what this version can't read says so, and not that something went wrong", 
   });
   await server.run(inWorkspace(withoutPermission(workspace.id), spoil));
 
-  const record = { problem: "This version of Friction can’t read one of the saved records." };
+  const record = {
+    problem: "This version of Friction can’t read one of the saved records. Update Friction.",
+  };
   expect(await data.source(workspace.name, planning)).toEqual(record);
   expect(await data.records(workspace.name, planning, [5])).toEqual(record);
   expect(await data.investigation(workspace.name, id)).toEqual({
-    problem: "This version of Friction can’t read what was saved of this investigation.",
+    problem:
+      "This version of Friction can’t read all that was saved of this investigation and its comparisons. Update Friction.",
   });
 });

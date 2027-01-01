@@ -98,8 +98,8 @@ describe("the time limit", () => {
     expect(trial.elapsedMs).toBeGreaterThanOrEqual(200);
   });
 
-  // A coding agent can be a launcher, and what it launched goes on using the account.
-  test("nothing that an investigator started works past the limit", async () => {
+  // What a launcher started would go on using the account.
+  test("a coding agent behind a launcher stops at the limit too", async () => {
     using dir = mkdtempDisposableSync(join(tmpdir(), "investigator-child-"));
     const work = join(dir.path, "work");
     using investigator = installFake(
