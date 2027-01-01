@@ -14,8 +14,8 @@ const prepared = (name: string) => cases.filter((each) => each.name === name);
 
 // A review is tied to everything its reviewer read: the instructions, the questions, the sessions as
 // Friction imports them, and the answer. When one changes, ask for a fresh review of the answers
-// named here. Don't edit the ID.
-test.each(names)("no saved review of %s is out of date", (name) => {
+// named here, or for fresh answers if they cite Records that are gone. Don't edit the ID.
+test.each(names)("no saved answer to %s is out of date", (name) => {
   const outdated = prepared(name).flatMap((each) => savedReviews(each).outdated);
 
   expect(outdated).toEqual([]);

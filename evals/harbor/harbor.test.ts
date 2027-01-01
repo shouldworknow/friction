@@ -427,14 +427,29 @@ test("a new review is reported beside the saved ones", patient, async () => {
   expect(printed).toContain("| credit | silent | correct | correct | overclaim |");
 });
 
-test("saved reviews of an older packet are named, and don't get in the way", () => {
-  const { reviews, outdated } = savedReviews({ ...comparison, goal: "Another goal" });
+test.for([
+  ["the packet", () => ({ ...comparison, goal: "Another goal" })],
+  [
+    "the sessions",
+    () => ({
+      ...comparison,
+      runs: comparison.runs.map(({ name, session: { id, records } }) => ({
+        name,
+        session: { id, records: records.slice(0, 3) },
+      })),
+    }),
+  ],
+] as const)(
+  "saved answers from before %s changed are named, and don't get in the way",
+  ([, changed]) => {
+    const { reviews, outdated } = savedReviews(changed());
 
-  expect(reviews).toEqual([]);
-  expect(reviewReport(comparison, reviews, outdated)).toContain(
-    "Overclaim, on facts: this review is about an older packet.",
-  );
-});
+    expect(reviews).toEqual([]);
+    expect(reviewReport(comparison, reviews, outdated)).toContain(
+      "Overclaim, on facts: this answer or its review is out of date.",
+    );
+  },
+);
 
 test.for([
   [],

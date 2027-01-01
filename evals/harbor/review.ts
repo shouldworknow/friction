@@ -115,9 +115,6 @@ function scopeOf(prepared: Prepared, candidate: Candidate, id: string) {
   return scopes.find((scope) => packet(prepared, candidate, scope).id === id);
 }
 
-export const isAbout = (prepared: Prepared, candidate: Candidate, review: unknown) =>
-  scopeOf(prepared, candidate, readReply(review).id) !== undefined;
-
 /** Checks a review against the answer it is about, and adds what the script can tell. */
 export function readReview(prepared: Prepared, candidate: Candidate, value: unknown) {
   const { id, answers } = readReply(value);
