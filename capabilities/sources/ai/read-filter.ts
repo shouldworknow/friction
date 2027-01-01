@@ -78,15 +78,22 @@ const refuse = (message: string) => Result.fail(new Advice({ message }));
 const contentOffsetAdvice = "Use contentOffset with a single ref in full view.";
 
 function parseBrowsing(filter: Omit<ReadFilter, "refs" | "contentOffset">) {
-  const { context = "none", view = "overview", offset = 0, ...criteria } = filter;
+  const { context: surroundings = "none", view = "overview", offset = 0, ...criteria } = filter;
   if ([criteria.turns, criteria.positions].some((bounds) => bounds && bounds.from > bounds.to))
     return refuse("The start of each turn or position range must be at or before its end.");
 
-  return Result.succeed({ type: "browse" as const, criteria, context, view, offset });
+  return Result.succeed({ type: "browse" as const, criteria, surroundings, view, offset });
 }
 
 function parseCiting(filter: ReadFilter & { refs: readonly string[] }) {
-  const { refs, contentOffset, context = "none", view = "full", offset = 0, ...criteria } = filter;
+  const {
+    refs,
+    contentOffset,
+    context: surroundings = "none",
+    view = "full",
+    offset = 0,
+    ...criteria
+  } = filter;
   if (Object.keys(criteria).length)
     return refuse("Use refs separately from sourceIds and search filters.");
   if (contentOffset !== undefined && (refs.length !== 1 || view !== "full"))
@@ -96,7 +103,7 @@ function parseCiting(filter: ReadFilter & { refs: readonly string[] }) {
     type: "cite" as const,
     citations,
     contentOffset: contentOffset ?? 0,
-    context,
+    surroundings,
     view,
     offset,
   }));

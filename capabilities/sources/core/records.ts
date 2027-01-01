@@ -1,6 +1,6 @@
 import * as Result from "effect/Result";
 import { SourcesUnavailable, UnreadableRecord } from "./errors.ts";
-import type { Context, Criteria, Range } from "./read-request.ts";
+import type { Criteria, Range, Surroundings } from "./read-request.ts";
 import {
   type CallStatus,
   type Citation,
@@ -114,23 +114,23 @@ export type Selection = KnownNames & {
   readonly matchCount: number;
 };
 
-function groupKey(item: Located, context: Context) {
-  if (context === "turn") return `${item.sourceId}.T${item.turn}`;
-  if (context === "interaction" && item.kind === "feedback" && item.counterpartRef)
+function groupKey(item: Located, surroundings: Surroundings) {
+  if (surroundings === "turn") return `${item.sourceId}.T${item.turn}`;
+  if (surroundings === "interaction" && item.kind === "feedback" && item.counterpartRef)
     return item.counterpartRef;
   return item.ref;
 }
 
-export function withContext(
+export function withSurroundings(
   items: readonly Located[],
   matching: readonly Located[],
-  context: Context,
+  surroundings: Surroundings,
 ): Selection {
   const matched = new Set(matching);
-  const groups = new Set(matching.map((item) => groupKey(item, context)));
+  const groups = new Set(matching.map((item) => groupKey(item, surroundings)));
 
   const selected = items
-    .filter((item) => groups.has(groupKey(item, context)))
+    .filter((item) => groups.has(groupKey(item, surroundings)))
     .map((item) => ({ type: "found" as const, item, matched: matched.has(item) }));
   return { selected, matchCount: matching.length };
 }
@@ -138,16 +138,16 @@ export function withContext(
 export function inCitedOrder(
   items: readonly Located[],
   citations: readonly Citation[],
-  context: Context,
+  surroundings: Surroundings,
 ): Selection {
   const cited = new Set(citations.map(({ id, position }) => recordRef(id, position)));
   const available = new Map(items.map((item) => [item.ref, item]));
-  const groups = Map.groupBy(items, (item) => groupKey(item, context));
+  const groups = Map.groupBy(items, (item) => groupKey(item, surroundings));
 
   const keys = new Set<string>();
   for (const ref of cited) {
     const item = available.get(ref);
-    keys.add(item ? groupKey(item, context) : ref);
+    keys.add(item ? groupKey(item, surroundings) : ref);
   }
 
   const selected = [...keys].flatMap((key): Selection["selected"] => {
