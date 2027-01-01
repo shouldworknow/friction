@@ -1,8 +1,8 @@
 import {
+  requireWorkspaceDeveloper,
   requireDeveloper,
-  requireInstallation,
-  type DeveloperAuthorization,
-  type InstallationAuthorization,
+  type WorkspaceDeveloper,
+  type Developer,
 } from "@friction/access";
 import { Effect, Match } from "effect";
 import { SqlClient } from "effect/sql";
@@ -25,10 +25,8 @@ export type WorkspaceSelection =
   | { type: "project"; projectKey: string }
   | { type: "name"; name: string };
 
-export const listWorkspaces = Effect.fn(function* (
-  permission: InstallationAuthorization<"workspaces.list">,
-) {
-  yield* requireInstallation(permission, "workspaces.list");
+export const listWorkspaces = Effect.fn(function* (developer: Developer) {
+  yield* requireDeveloper(developer, "workspaces.list");
   return yield* orderedWorkspaces();
 });
 
@@ -47,23 +45,20 @@ export function workspaceName(input: string) {
   return Effect.succeed(name);
 }
 
-export const createWorkspace = Effect.fn(function* (
-  permission: InstallationAuthorization<"workspaces.create">,
-  input: string,
-) {
-  yield* requireInstallation(permission, "workspaces.create");
+export const createWorkspace = Effect.fn(function* (developer: Developer, input: string) {
+  yield* requireDeveloper(developer, "workspaces.create");
   const name = yield* workspaceName(input);
   const [workspace] = yield* insertWorkspace(name);
   if (!workspace) return yield* Effect.fail(new WorkspaceNameTaken({ name }));
   return workspace;
 });
 
-// Resolve the target before asking for authority over a particular Workspace.
+// Resolve the target before working in a particular Workspace.
 export const resolveWorkspace = Effect.fn(function* (
-  permission: InstallationAuthorization<"workspaces.resolve">,
+  developer: Developer,
   selection: WorkspaceSelection,
 ) {
-  yield* requireInstallation(permission, "workspaces.resolve");
+  yield* requireDeveloper(developer, "workspaces.resolve");
   return yield* lookup(selection);
 });
 
@@ -89,11 +84,11 @@ export const lookup = (selection: WorkspaceSelection) =>
   );
 
 export const initializeWorkspace = Effect.fn(function* (
-  permission: InstallationAuthorization<"workspaces.initialize">,
+  developer: Developer,
   projectKey: string,
   defaultName: string,
 ) {
-  yield* requireInstallation(permission, "workspaces.initialize");
+  yield* requireDeveloper(developer, "workspaces.initialize");
   const client = yield* SqlClient.SqlClient;
   return yield* client.withTransaction(
     Effect.gen(function* () {
@@ -119,10 +114,10 @@ export const initializeWorkspace = Effect.fn(function* (
 });
 
 export const linkWorkspace = Effect.fn(function* (
-  permission: DeveloperAuthorization<"workspaces.link">,
+  developer: WorkspaceDeveloper,
   projectKey: string,
 ) {
-  const id = yield* requireDeveloper(permission, "workspaces.link");
+  const id = yield* requireWorkspaceDeveloper(developer, "workspaces.link");
   const [workspace] = yield* findWorkspace("id", id);
   if (!workspace) throw new Error("Missing the authorized Workspace.");
   yield* associate(projectKey, workspace.id);

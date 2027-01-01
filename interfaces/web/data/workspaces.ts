@@ -5,12 +5,8 @@ import type { Runners } from "./operations.ts";
 export function workspaceData({ read, answer }: Runners) {
   return {
     workspaces: () =>
-      read("workspaces", (developer) =>
-        Effect.map(listWorkspaces(developer.installation("workspaces.list")), (all) => [...all]),
-      ),
+      read("workspaces", (developer) => Effect.map(listWorkspaces(developer), (all) => [...all])),
     createWorkspace: (name: string) =>
-      answer("createWorkspace", (developer) =>
-        createWorkspace(developer.installation("workspaces.create"), name),
-      ),
+      answer("createWorkspace", (developer) => createWorkspace(developer, name)),
   };
 }

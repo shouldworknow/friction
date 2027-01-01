@@ -14,7 +14,7 @@ The analyst runs in [Codex CLI or Claude Code](../decisions/0018-coding-agent-an
 
 In the web application, built with [TanStack](../decisions/0008-web-application.md) and [React](../decisions/0020-react-renderer.md), a developer imports sessions, follows what happened in each, starts an Investigation and reads its Findings beside the Records they cite. Its pages arrange the components of the [design system](../../foundations/design-system/README.md). `friction open` [lets a browser in](../decisions/0019-browser-access.md) with a link that works once.
 
-The pages call the server for data. Keep operations out of [their code](../../interfaces/web/src/), because permissions live in the server's memory: the pages [ask for what they need](../../interfaces/web/contract.ts), and the server hands it to each request.
+The pages call the server for data. Keep operations out of [their code](../../interfaces/web/src/), because identities live in the server's memory, out of reach of code bundled with the pages: the pages [ask for what they need](../../interfaces/web/contract.ts), and the server hands it to each request.
 
 ## Design rules
 

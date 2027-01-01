@@ -4,7 +4,7 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { Effect, Exit, Layer, Scope, Schema } from "effect";
 import { assembleCli } from "../assembly/cli.ts";
 import { start } from "../assembly/server.ts";
-import { Advice, requireRead, WorkspaceRead } from "@friction/access";
+import { Advice, requireReader, WorkspaceRead } from "@friction/access";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 
 // Exercise the complete grant check without exposing a diagnostic tool in production.
@@ -25,9 +25,9 @@ const registrations = McpServer.toolkit(probe).pipe(
     probe.toLayer({
       probe: ({ fail }) =>
         Effect.flatMap(WorkspaceRead, (read) =>
-          read("test.read", (permission) =>
+          read((reader) =>
             Effect.gen(function* () {
-              const id = yield* Effect.orDie(requireRead(permission, "test.read"));
+              const id = yield* Effect.orDie(requireReader(reader, "sources.read"));
               if (fail) return yield* new Advice({ message: "Read failed" });
               return { id };
             }),

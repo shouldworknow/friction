@@ -10,6 +10,7 @@ import { Effect, Exit, Scope } from "effect";
 import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { type Agent, keepSession, type Session } from "../../testing/agent-sessions.ts";
 import { openDatabase } from "../../testing/sources.ts";
+import { endingAtLookup } from "../../testing/workspaces.ts";
 
 const scope = Scope.makeUnsafe();
 let database: Awaited<ReturnType<typeof openDatabase>>;
@@ -29,23 +30,26 @@ beforeAll(async () => {
 /** An empty Workspace, on a computer where neither agent has run yet. */
 async function openComputer() {
   const { everywhere, reviews } = imports;
-  const { id, name } = await database.createWorkspace();
+  const { name } = await database.createWorkspace();
   const root = mkdtempDisposableSync(join(tmpdir(), "friction-homes-"));
   const homes = { claude: join(root.path, "claude"), codex: join(root.path, "codex") };
-  const resolution = developer.installation("workspaces.resolve");
-  const authorize = () => developer.authorize("ingestion.importSession", id);
   const selection = { type: "name", name } as const;
 
   return {
     keep: (agent: Agent, session: Omit<Session, "directory"> & { directory?: string }) =>
       keepSession(homes[agent], agent, { directory: "/work/harbor", ...session }),
-    list: (search = "") =>
-      database.run(everywhere.list(resolution, authorize, selection, homes, search)),
-    review: (session = "", authorized = authorize) =>
-      database.run(everywhere.review(resolution, authorized, selection, session)),
+    list: (search = "") => database.run(everywhere.list(developer, selection, homes, search)),
+    review: (session = "") => database.run(everywhere.review(developer, selection, session)),
+    /** Reviews for a request that ends once the Workspace is found. */
+    reviewEnding: (session: string) =>
+      database.run(
+        endingAtLookup(name, (importer, selected) =>
+          everywhere.review(importer, selected, session),
+        ),
+      ),
     read: (review: string, ...positions: number[]) =>
-      database.run(reviews.read(authorize, review, positions)),
-    confirm: (review: string) => database.run(reviews.confirm(authorize, review)),
+      database.run(reviews.read(developer, review, positions)),
+    confirm: (review: string) => database.run(reviews.confirm(developer, review)),
     [Symbol.dispose]: () => root[Symbol.dispose](),
   };
 }
@@ -115,13 +119,9 @@ test("reading a session's Records gives its review ten more minutes", async () =
   expect(await computer.confirm(review)).toMatchObject({ added: 2 });
 });
 
-test("permission for another Workspace is checked before the session is looked up", async () => {
+test("permission is checked before the session is looked up", async () => {
   using computer = await openComputer();
-  const other = await database.createWorkspace();
-
-  await expect(
-    computer.review("unlisted", () => developer.authorize("ingestion.importSession", other.id)),
-  ).rejects.toBeInstanceOf(PermissionRefused);
+  await expect(computer.reviewEnding("unlisted")).rejects.toBeInstanceOf(PermissionRefused);
 });
 
 const givenAwayLater = ["Log in with auto_mask", "Try password=auto_mask"];

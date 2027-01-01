@@ -19,7 +19,7 @@ export function sourceData({ read, readOrExplain }: Runners) {
         Effect.gen(function* () {
           const found = yield* findWorkspace(developer, workspace);
           if (!found) return undefined;
-          return yield* sourceSummaries(developer.authorize("sources.list", found.id));
+          return yield* sourceSummaries(developer.in(found.id));
         }),
       ),
     source: (workspace: string, source: string) =>
@@ -27,7 +27,7 @@ export function sourceData({ read, readOrExplain }: Runners) {
         Effect.gen(function* () {
           const found = yield* findWorkspace(developer, workspace);
           if (!found || !isSourceId(source)) return undefined;
-          return yield* sourceTimeline(developer.authorize("sources.read", found.id), source);
+          return yield* sourceTimeline(developer.in(found.id), source);
         }),
       ),
     records: (workspace: string, source: string, positions: number[]) =>
@@ -35,8 +35,7 @@ export function sourceData({ read, readOrExplain }: Runners) {
         Effect.gen(function* () {
           const found = yield* findWorkspace(developer, workspace);
           if (!found || !isSourceId(source)) return [];
-          const permission = developer.authorize("sources.read", found.id);
-          return yield* readRecordsAt(permission, source, opened(positions));
+          return yield* readRecordsAt(developer.in(found.id), source, opened(positions));
         }),
       ),
   };

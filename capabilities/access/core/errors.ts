@@ -11,7 +11,10 @@ export class DeveloperNotAuthenticated extends Schema.TaggedError<DeveloperNotAu
   {},
 ) {}
 
-/** An operation got a permission that this request didn't issue for it. Only a bug causes this. */
+/**
+ * The caller may not do this, or has no identity in this request. The policy allows everything that
+ * an interface offers today, so only a bug causes this.
+ */
 export class PermissionRefused extends Schema.TaggedError<PermissionRefused>()(
   "PermissionRefused",
   {},

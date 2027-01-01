@@ -16,20 +16,20 @@ const denialFor = (caller: string, tool: ToolName, filter = {}) =>
   Effect.runPromise(
     tools.handle(tool, filter).pipe(
       Effect.flatMap(Stream.runDrain),
-      Effect.provideService(WorkspaceRead, (action) =>
-        Effect.fail(new Advice({ message: `${caller} denied ${action}` })),
+      Effect.provideService(WorkspaceRead, () =>
+        Effect.fail(new Advice({ message: `${caller} denied` })),
       ),
       Effect.flip,
     ),
   );
 
-test.for([
-  { tool: "list_sources", action: "sources.list" },
-  { tool: "read_records", action: "sources.read" },
-] as const)("each call to $tool asks its own caller for $action", async ({ tool, action }) => {
-  expect(await denialFor("first", tool)).toMatchObject({ message: `first denied ${action}` });
-  expect(await denialFor("second", tool)).toMatchObject({ message: `second denied ${action}` });
-});
+test.for(["list_sources", "read_records"] as const)(
+  "each call to %s asks for its own caller",
+  async (tool) => {
+    expect(await denialFor("first", tool)).toMatchObject({ message: "first denied" });
+    expect(await denialFor("second", tool)).toMatchObject({ message: "second denied" });
+  },
+);
 
 test.for([
   { tool: "list_sources", filter: { from: "yesterday" } },
@@ -39,6 +39,6 @@ test.for([
   async ({ tool, filter }) => {
     const { message } = await denialFor("stranger", tool, filter);
 
-    expect(message).toMatch(/^stranger denied/);
+    expect(message).toBe("stranger denied");
   },
 );

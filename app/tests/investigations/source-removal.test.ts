@@ -3,7 +3,6 @@ import { mkdtempDisposableSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inspect } from "node:util";
-import { PermissionRefused } from "@friction/access/core";
 import { developer } from "@friction/access/testing";
 import {
   listInvestigations,
@@ -50,19 +49,9 @@ afterEach(() => {
 
 type Workspace = { readonly id: string; readonly name: string };
 
-const reviewing = ({ id }: Workspace) => ({
-  list: developer.authorize("investigations.list", id),
-  read: developer.authorize("investigations.read", id),
-});
-const removing = ({ id }: Workspace) => ({
-  remove: developer.authorize("sources.remove", id),
-  delete: developer.authorize("investigations.delete", id),
-  read: developer.authorize("investigations.read", id),
-});
-
 /** Removes a Source of two Records, with the Investigations that someone chose. */
 const removal = (workspace: Workspace, id: SourceId, ...investigations: InvestigationId[]) =>
-  removeSourceAndInvestigations(removing(workspace), id, {
+  removeSourceAndInvestigations(developer.in(workspace.id), id, {
     selection: { type: "name", name: workspace.name },
     recordCount: 2,
     investigations,
@@ -93,10 +82,8 @@ async function openWorkspace() {
     other: other.source.id,
     investigated: (...findings: object[]) => database.run(investigated(workspace.id, { findings })),
     sources: async () => (await workspace.listSources()).map(({ id }) => id),
-    investigations: async () => {
-      const permission = developer.authorize("investigations.list", workspace.id);
-      return (await database.run(listInvestigations(permission))).map(({ id }) => id);
-    },
+    investigations: async () =>
+      (await database.run(listInvestigations(developer.in(workspace.id)))).map(({ id }) => id),
   };
 }
 
@@ -104,25 +91,18 @@ async function openWorkspace() {
 async function underWay({ id: workspace }: Workspace) {
   const analyst = installEndlessAnalyst();
   const id = await database.run(
-    startInvestigation(
-      {
-        investigate: developer.authorize("investigations.start", workspace),
-        read: developer.authorize("sources.read", workspace),
-      },
-      {
-        sources: undefined,
-        question: undefined,
-        analyst: "codex",
-        agentHome: undefined,
-        hidden: [],
-      },
-    ),
+    startInvestigation(developer.in(workspace), {
+      sources: undefined,
+      question: undefined,
+      analyst: "codex",
+      agentHome: undefined,
+      hidden: [],
+    }),
   );
   return {
     id,
     [Symbol.asyncDispose]: async () => {
-      const permission = developer.authorize("investigations.stop", workspace);
-      await database.run(stopInvestigation(permission, id));
+      await database.run(stopInvestigation(developer.in(workspace), id));
       analyst[Symbol.dispose]();
     },
   };
@@ -137,7 +117,9 @@ test("a review of a removal names the Findings that cite the Source", async () =
   );
   await workspace.investigated(citing(workspace.other));
 
-  const review = await database.run(reviewSourceRemoval(reviewing(workspace), workspace.source));
+  const review = await database.run(
+    reviewSourceRemoval(developer.in(workspace.id), workspace.source),
+  );
 
   expect(review).toEqual({
     investigations: [
@@ -147,22 +129,13 @@ test("a review of a removal names the Findings that cite the Source", async () =
   });
 });
 
-test("a review of a removal can't mix Workspaces", async () => {
-  const workspace = await openWorkspace();
-  const elsewhere = await openWorkspace();
-
-  const mixed = { ...reviewing(workspace), list: reviewing(elsewhere).list };
-
-  await expect(database.run(reviewSourceRemoval(mixed, workspace.source))).rejects.toBeInstanceOf(
-    PermissionRefused,
-  );
-});
-
 test("a review of a removal says when an Investigation could still come to cite the Source", async () => {
   const workspace = await openWorkspace();
   await using _ = await underWay(workspace);
 
-  expect(await database.run(reviewSourceRemoval(reviewing(workspace), workspace.source))).toEqual({
+  expect(
+    await database.run(reviewSourceRemoval(developer.in(workspace.id), workspace.source)),
+  ).toEqual({
     investigations: [],
     isUnderWay: true,
   });
@@ -248,30 +221,19 @@ test("a removal can't delete what another Workspace holds", async () => {
   const elsewhere = await openWorkspace();
   const { id } = await elsewhere.investigated(citing(elsewhere.source));
 
-  const mixed = removeSourceAndInvestigations(
-    { ...removing(workspace), delete: removing(elsewhere).delete },
-    workspace.source,
-    {
-      selection: { type: "name", name: workspace.name },
-      recordCount: 2,
-      investigations: [id],
-    },
-  );
+  const removed = await database.run(removal(workspace, workspace.source, id));
 
-  await expect(database.run(mixed)).rejects.toBeInstanceOf(PermissionRefused);
-  expect(await workspace.sources()).toContain(workspace.source);
+  expect(removed).toMatchObject({ deleted: 0 });
   expect(await elsewhere.investigations()).toEqual([id]);
 });
 
 test("an Investigation's removed Sources are those that the Workspace no longer has", async () => {
   const workspace = await openWorkspace();
   const investigation = await workspace.investigated();
-  const permission = developer.authorize("sources.list", workspace.id);
+  const removed = listRemovedSources(developer.in(workspace.id), investigation);
 
-  expect(await database.run(listRemovedSources(permission, investigation))).toEqual([]);
+  expect(await database.run(removed)).toEqual([]);
   await workspace.remove({ id: workspace.source, recordCount: 2 });
 
-  expect(await database.run(listRemovedSources(permission, investigation))).toEqual([
-    workspace.source,
-  ]);
+  expect(await database.run(removed)).toEqual([workspace.source]);
 });

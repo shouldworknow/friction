@@ -128,10 +128,10 @@ test("a preview fails without quoting saved text if the check fails", async () =
 
 test("a preview can't skip the check", async () => {
   const workspace = await database.createWorkspace();
-  const permission = developer.authorize("ingestion.importSession", workspace.id);
+  const importer = developer.in(workspace.id);
 
   // @ts-expect-error A preview must always supply the session credential check.
-  const unchecked = previewSource(permission, { type: "name", name: workspace.name }, conversation);
+  const unchecked = previewSource(importer, { type: "name", name: workspace.name }, conversation);
 
   await expect(database.run(unchecked)).rejects.toMatchObject({ _tag: "UncheckedDisclosure" });
 });

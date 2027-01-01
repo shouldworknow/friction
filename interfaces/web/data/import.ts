@@ -1,4 +1,3 @@
-import type { DeveloperPermissions } from "@friction/access";
 import { agentHome } from "@friction/agent-home";
 import type { openSessionImports } from "@friction/ingestion";
 import { Effect } from "effect";
@@ -7,9 +6,6 @@ import { reviewEnded, SessionDiffers } from "./problems.ts";
 import { opened } from "./sources.ts";
 
 export type Imports = Effect.Success<ReturnType<typeof openSessionImports>>;
-
-const authorizeImport = (developer: DeveloperPermissions) => (id: string) =>
-  developer.authorize("ingestion.importSession", id);
 
 export const importData = (runners: Runners, imports: Imports) => ({
   ...sessionData(runners, imports),
@@ -25,17 +21,13 @@ function sessionData({ answer }: Runners, { everywhere }: Imports) {
             claude: agentHome("claude"),
             codex: agentHome("codex"),
           });
-          const resolution = developer.installation("workspaces.resolve");
-          const authorize = authorizeImport(developer);
-          return yield* everywhere.list(resolution, authorize, named(workspace), homes, search);
+          return yield* everywhere.list(developer, named(workspace), homes, search);
         }),
       ),
     review: (workspace: string, session: string) =>
       answer("review", (developer) =>
         Effect.gen(function* () {
-          const resolution = developer.installation("workspaces.resolve");
-          const authorize = authorizeImport(developer);
-          const review = yield* everywhere.review(resolution, authorize, named(workspace), session);
+          const review = yield* everywhere.review(developer, named(workspace), session);
           if (review.outcome === "conflict") return yield* Effect.fail(new SessionDiffers());
           return {
             id: review.previewId,
@@ -60,14 +52,14 @@ function reviewData({ read, answer }: Runners, { reviews }: Imports) {
     reviewedRecords: (previewId: string, positions: number[]) =>
       answer("reviewedRecords", (developer) =>
         reviews
-          .read(authorizeImport(developer), previewId, opened(positions))
+          .read(developer, previewId, opened(positions))
           .pipe(
             Effect.catchTag("PreviewUnavailable", () => Effect.succeed({ problem: reviewEnded })),
           ),
       ),
     keepReview: (previewId: string) =>
       read("keepReview", (developer) =>
-        reviews.keepOpen(authorizeImport(developer), previewId).pipe(
+        reviews.keepOpen(developer, previewId).pipe(
           Effect.as(true),
           Effect.catchTag("PreviewUnavailable", () => Effect.succeed(false)),
         ),
@@ -75,13 +67,13 @@ function reviewData({ read, answer }: Runners, { reviews }: Imports) {
     confirm: (previewId: string) =>
       answer("confirm", (developer) =>
         reviews
-          .confirm(authorizeImport(developer), previewId)
+          .confirm(developer, previewId)
           .pipe(Effect.map(({ sourceId, added }) => ({ source: sourceId, added }))),
       ),
     cancel: (previewId: string) =>
       read("cancel", (developer) =>
         reviews
-          .cancel(authorizeImport(developer), previewId)
+          .cancel(developer, previewId)
           .pipe(Effect.catchTag("PreviewUnavailable", () => Effect.void)),
       ),
   };

@@ -10,28 +10,23 @@ import { InvestigationMissing, investigationsContract } from "./contract.ts";
 
 export const investigationsRoute = workspaceRoute(
   investigationsContract,
-  (developer, { id: workspaceId, name: workspace }) => {
+  (developer, { name: workspace }) => {
     const missing = new InvestigationMissing({ workspace });
 
     return {
       list: () =>
-        Effect.map(
-          listInvestigations(developer.authorize("investigations.list", workspaceId)),
-          (investigations) => ({ workspace, investigations }),
-        ),
+        Effect.map(listInvestigations(developer), (investigations) => ({
+          workspace,
+          investigations,
+        })),
       show: Effect.fn(function* ({ id }) {
-        const permission = developer.authorize("investigations.read", workspaceId);
-        const investigation = yield* readInvestigation(permission, id);
+        const investigation = yield* readInvestigation(developer, id);
         if (!investigation) return yield* Effect.fail(missing);
-        const removed = yield* listRemovedSources(
-          developer.authorize("sources.list", workspaceId),
-          investigation,
-        );
+        const removed = yield* listRemovedSources(developer, investigation);
         return { workspace, investigation, removed };
       }),
       delete: Effect.fn(function* ({ id }) {
-        const permission = developer.authorize("investigations.delete", workspaceId);
-        if (!(yield* deleteInvestigation(permission, id))) return yield* Effect.fail(missing);
+        if (!(yield* deleteInvestigation(developer, id))) return yield* Effect.fail(missing);
         return { deleted: id };
       }),
     };

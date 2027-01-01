@@ -1,4 +1,8 @@
-import { type DeveloperAuthorization, readingWorkspace, requireDeveloper } from "@friction/access";
+import {
+  type WorkspaceDeveloper,
+  readingWorkspace,
+  requireWorkspaceDeveloper,
+} from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { compareSessions, sessionsToAnalyze } from "@friction/analysis";
 import { NothingToAnalyze, type SessionFinding } from "@friction/analysis/core";
@@ -8,9 +12,7 @@ import { Effect } from "effect";
 import { BaselineRemoved, FindingMissing, SourcesTooEarly } from "../core/errors.ts";
 import type { FindingRef } from "../core/investigation.ts";
 import { startedNoLaterThan } from "../core/started.ts";
-import { authorizedWorkspace, type Permissions } from "./investigate.ts";
 import { load } from "./load.ts";
-import { oneWorkspace } from "./one-workspace.ts";
 import { nextId, type Prepared, start } from "./run.ts";
 import { listRemovedSources } from "./source-removal.ts";
 import { noteUnderWay } from "./under-way.ts";
@@ -37,7 +39,7 @@ const checkedFinding = Effect.fn(function* (
 
 /** Whether any of these Sources started too early to show what a Change did to the Finding. */
 const someTooEarly = Effect.fn(function* (
-  permission: DeveloperAuthorization<"sources.list">,
+  developer: WorkspaceDeveloper,
   { whatHappened }: SessionFinding,
   { baseline, later }: { baseline: readonly SourceId[]; later: readonly SourceId[] },
 ) {
@@ -45,22 +47,19 @@ const someTooEarly = Effect.fn(function* (
     whatHappened.flatMap(({ evidence }) => evidence.map((ref) => parseRecordRef(ref)?.id)),
   );
   const showing = yield* sourceSummaries(
-    permission,
+    developer,
     baseline.filter((id) => cited.has(id)),
   );
-  return (yield* sourceSummaries(permission, later)).some(startedNoLaterThan(showing));
+  return (yield* sourceSummaries(developer, later)).some(startedNoLaterThan(showing));
 });
 
 const prepare = Effect.fn(function* (
-  permissions: Permissions & { readonly list: DeveloperAuthorization<"sources.list"> },
+  developer: WorkspaceDeveloper,
   { finding: ref, after: chosen, change, ...request }: Request,
 ) {
-  const workspaceId = yield* oneWorkspace(
-    yield* authorizedWorkspace(permissions),
-    yield* requireDeveloper(permissions.list, "sources.list"),
-  );
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "investigations.start");
   const { examined, finding } = yield* checkedFinding(workspaceId, ref);
-  const removed = yield* listRemovedSources(permissions.list, { sources: examined });
+  const removed = yield* listRemovedSources(developer, { sources: examined });
   // A session that went on can hold Records from after the Change. The Baseline ends where the
   // Investigation did.
   const baseline = new Map(
@@ -70,13 +69,9 @@ const prepare = Effect.fn(function* (
 
   const later = chosen.filter((id) => !baseline.has(id));
   if (later.length === 0) return yield* Effect.fail(new NothingToAnalyze());
-  if (yield* someTooEarly(permissions.list, finding, { baseline: [...baseline.keys()], later }))
+  if (yield* someTooEarly(developer, finding, { baseline: [...baseline.keys()], later }))
     return yield* Effect.fail(new SourcesTooEarly());
-  const sessions = yield* sessionsToAnalyze(
-    permissions.read,
-    [...baseline.keys(), ...later],
-    baseline,
-  );
+  const sessions = yield* sessionsToAnalyze(developer, [...baseline.keys(), ...later], baseline);
   const before = sessions.filter(({ id }) => baseline.has(id));
   const after = sessions.filter(({ id }) => !baseline.has(id));
   const examines = (side: typeof before, afterChange: boolean) =>

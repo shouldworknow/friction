@@ -1,8 +1,8 @@
 import {
   inWorkspace,
   readingWorkspace,
-  requireDeveloper,
-  type DeveloperAuthorization,
+  requireWorkspaceDeveloper,
+  type WorkspaceDeveloper,
 } from "@friction/access";
 import { Effect } from "effect";
 import { InvestigationUnderWay } from "../core/errors.ts";
@@ -12,19 +12,17 @@ import { load, loadSummaries } from "./load.ts";
 import { cancel, noteUnderWay } from "./under-way.ts";
 
 /** Every Investigation of the Workspace, the one that started last first. */
-export const listInvestigations = Effect.fn(function* (
-  permission: DeveloperAuthorization<"investigations.list">,
-) {
-  const workspaceId = yield* requireDeveloper(permission, "investigations.list");
+export const listInvestigations = Effect.fn(function* (developer: WorkspaceDeveloper) {
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "investigations.list");
   return yield* readingWorkspace(workspaceId, loadSummaries(workspaceId, yield* noteUnderWay));
 });
 
 /** An Investigation with its Findings, or nothing when the Workspace doesn't have it. */
 export const readInvestigation = Effect.fn(function* (
-  permission: DeveloperAuthorization<"investigations.read">,
+  developer: WorkspaceDeveloper,
   id: InvestigationId,
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "investigations.read");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "investigations.read");
   return yield* readingWorkspace(workspaceId, load(workspaceId, yield* noteUnderWay, id));
 });
 
@@ -33,10 +31,10 @@ export const readInvestigation = Effect.fn(function* (
  * Findings, the one that started first first.
  */
 export const readInvestigationAndChecks = Effect.fn(function* (
-  permission: DeveloperAuthorization<"investigations.read">,
+  developer: WorkspaceDeveloper,
   id: InvestigationId,
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "investigations.read");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "investigations.read");
   const isUnderWay = yield* noteUnderWay;
   return yield* readingWorkspace(
     workspaceId,
@@ -53,18 +51,18 @@ export const readInvestigationAndChecks = Effect.fn(function* (
 
 /** Stops an Investigation that's under way, and keeps it as cancelled. */
 export const stopInvestigation = Effect.fn(function* (
-  permission: DeveloperAuthorization<"investigations.stop">,
+  developer: WorkspaceDeveloper,
   id: InvestigationId,
 ) {
-  yield* cancel(yield* requireDeveloper(permission, "investigations.stop"), id);
+  yield* cancel(yield* requireWorkspaceDeveloper(developer, "investigations.stop"), id);
 });
 
 /** Deletes an Investigation with its Findings. Answers whether the Workspace had it. */
 export const deleteInvestigation = Effect.fn(function* (
-  permission: DeveloperAuthorization<"investigations.delete">,
+  developer: WorkspaceDeveloper,
   id: InvestigationId,
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "investigations.delete");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "investigations.delete");
   const isUnderWay = yield* noteUnderWay;
   return yield* inWorkspace(
     workspaceId,

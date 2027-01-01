@@ -68,6 +68,7 @@ export const start = Effect.fn("Friction.start")(function* (
     cliRoutes({
       acceptRequest: localRequest,
       authenticate: access.authenticateDeveloper,
+      grants: access.grants,
       imports,
       letBrowserIn: () => ({ name: browsers.name, ticket: browsers.issueTicket() }),
       hidden: files,

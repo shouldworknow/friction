@@ -2,14 +2,16 @@ import { hash } from "node:crypto";
 import { mkdirSync, mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Developer } from "@friction/access";
 import { PermissionRefused } from "@friction/access/core";
-import { authorizeRead, developer } from "@friction/access/testing";
+import { asDeveloper, developer, readerIn } from "@friction/access/testing";
 import { openSessionImports } from "@friction/ingestion";
 import { NoSuchAddition, PreviewUnavailable } from "@friction/ingestion/core";
 import { prepareScanner } from "@friction/ingestion/testing";
 import { Effect, Exit, Schema, Scope } from "effect";
 import { beforeAll, expect, test, vi } from "vite-plus/test";
 import { openDatabase } from "../../testing/sources.ts";
+import { endingAtLookup } from "../../testing/workspaces.ts";
 
 const sessionId = "0ea2a176-c725-43fc-9d79-eab51264b182";
 
@@ -61,9 +63,10 @@ function tail(text = "Retry private-reference") {
   return `${JSON.stringify(said)}\n${JSON.stringify(finished)}\n`;
 }
 
+/** The developer as an earlier request knew them. */
+const departedDeveloper = () => Effect.runPromise(asDeveloper(Effect.succeed));
+
 const requirePreviewId = Schema.decodeUnknownSync(Schema.NonEmptyString);
-const authorizeImport = (workspaceId: string) =>
-  developer.authorize("ingestion.importSession", workspaceId);
 
 async function openImports() {
   await using setup = new AsyncDisposableStack();
@@ -74,32 +77,23 @@ async function openImports() {
   const imports = await database.run(Scope.provide(openSessionImports(), scope));
   const opened = setup.move();
 
-  type Authorize = Parameters<typeof imports.preview>[1];
-  type Transcript = Parameters<typeof imports.preview>[4];
+  type Transcript = Parameters<typeof imports.preview>[3];
   const path = join(data.path, "selected.jsonl");
 
-  const reviewing = (previewId: string, authorize: Authorize = authorizeImport) => ({
-    inspect: (offset = 0) => database.run(imports.reviews.inspect(authorize, previewId, offset)),
-    read: () => database.run(imports.reviews.read(authorize, previewId, [1])),
-    keepOpen: () => database.run(imports.reviews.keepOpen(authorize, previewId)),
-    cancel: () => database.run(imports.reviews.cancel(authorize, previewId)),
-    confirm: () => database.run(imports.reviews.confirm(authorize, previewId)),
+  const reviewing = (previewId: string, importer: Developer = developer) => ({
+    inspect: (offset = 0) => database.run(imports.reviews.inspect(importer, previewId, offset)),
+    read: () => database.run(imports.reviews.read(importer, previewId, [1])),
+    keepOpen: () => database.run(imports.reviews.keepOpen(importer, previewId)),
+    cancel: () => database.run(imports.reviews.cancel(importer, previewId)),
+    confirm: () => database.run(imports.reviews.confirm(importer, previewId)),
   });
 
   async function createWorkspace() {
     const workspace = await database.createWorkspace();
     const { name } = workspace;
 
-    const preview = (transcript: Transcript, authorize: Authorize = authorizeImport) =>
-      database.run(
-        imports.preview(
-          developer.installation("workspaces.resolve"),
-          authorize,
-          { type: "name", name },
-          "codex",
-          transcript,
-        ),
-      );
+    const preview = (transcript: Transcript, importer: Developer = developer) =>
+      database.run(imports.preview(importer, { type: "name", name }, "codex", transcript));
 
     function previewFile(contents: string) {
       writeFileSync(path, contents);
@@ -111,18 +105,27 @@ async function openImports() {
       return { previewId, ...reviewing(previewId) };
     }
 
-    const sessions = (authorize: Authorize) =>
-      database.run(
-        imports.sessions(
-          developer.installation("workspaces.resolve"),
-          authorize,
-          { type: "name", name },
-          "codex",
-          { agentHome: data.path, directory: data.path },
-        ),
-      );
+    const place = { agentHome: data.path, directory: data.path };
+    const sessions = (importer: Developer) =>
+      database.run(imports.sessions(importer, { type: "name", name }, "codex", place));
 
-    return { ...workspace, preview, review, sessions };
+    /** Requests that end once the Workspace is found, before anything says they may import. */
+    const ending = {
+      preview: (transcript: Transcript) =>
+        database.run(
+          endingAtLookup(name, (importer, selection) =>
+            imports.preview(importer, selection, "codex", transcript),
+          ),
+        ),
+      sessions: () =>
+        database.run(
+          endingAtLookup(name, (importer, selection) =>
+            imports.sessions(importer, selection, "codex", place),
+          ),
+        ),
+    };
+
+    return { ...workspace, preview, review, sessions, ending };
   }
 
   return { reviewing, createWorkspace, [Symbol.asyncDispose]: () => opened.disposeAsync() };
@@ -139,21 +142,16 @@ beforeAll(async () => {
 
 const session = completedTurn();
 
-test.for([
-  { name: "a Workspace read", permission: authorizeRead("workspace", "sources.read") },
-  {
-    name: "another developer action",
-    permission: developer.authorize("sources.remove", "workspace"),
-  },
-])("authorization for $name can't open an import or list sessions", async ({ permission }) => {
+test("an agent that reads a Workspace can't open an import there or list sessions", async () => {
   const workspace = await imports.createWorkspace();
+  const reader = readerIn(workspace.id);
 
-  // @ts-expect-error Both the type and the runtime check must reject unrelated permissions.
-  await expect(workspace.sessions(() => permission)).rejects.toBeInstanceOf(PermissionRefused);
+  // @ts-expect-error Both the type and the runtime check must refuse an agent.
+  await expect(workspace.sessions(reader)).rejects.toBeInstanceOf(PermissionRefused);
 
   await expect(
-    // @ts-expect-error Both the type and the runtime check must reject unrelated permissions.
-    workspace.preview({ type: "file", path: "missing" }, () => permission),
+    // @ts-expect-error Both the type and the runtime check must refuse an agent.
+    workspace.preview({ type: "file", path: "missing" }, reader),
   ).rejects.toBeInstanceOf(PermissionRefused);
 });
 
@@ -226,29 +224,27 @@ test.for([-1, 0.5, Number.NaN])("a preview can't be inspected from %s", async (o
   await expect(inspect(offset)).rejects.toBeInstanceOf(NoSuchAddition);
 });
 
-test("permission for another Workspace is checked before the transcript is opened", async () => {
-  const workspace = await imports.createWorkspace();
-  const other = await imports.createWorkspace();
+test("permission to import is checked before a transcript is opened or sessions are listed", async () => {
+  const { ending } = await imports.createWorkspace();
 
-  await expect(
-    workspace.preview({ type: "file", path: "missing" }, () => authorizeImport(other.id)),
-  ).rejects.toBeInstanceOf(PermissionRefused);
+  await expect(ending.preview({ type: "file", path: "missing" })).rejects.toBeInstanceOf(
+    PermissionRefused,
+  );
+  await expect(ending.sessions()).rejects.toBeInstanceOf(PermissionRefused);
 });
 
 test.for(["inspect", "read", "keepOpen", "cancel", "confirm"] as const)(
-  "permission for another Workspace can't %s the preview",
+  "a developer whose request ended can't %s the preview",
   async (method) => {
     const workspace = await imports.createWorkspace();
-    const other = await imports.createWorkspace();
     const { previewId, confirm } = await workspace.review(session);
 
     await expect(
-      imports.reviewing(previewId, () => authorizeImport(other.id))[method](),
+      imports.reviewing(previewId, await departedDeveloper())[method](),
     ).rejects.toBeInstanceOf(PermissionRefused);
 
     expect(await workspace.listSources()).toEqual([]);
     expect(await confirm()).toMatchObject({ added: 4 });
-    expect(await other.listSources()).toEqual([]);
   },
 );
 
@@ -256,9 +252,12 @@ test("a review that ends while permission to save it is checked isn't saved", as
   const workspace = await imports.createWorkspace();
   const { previewId, cancel } = await workspace.review(session);
   let cancelled: Promise<void> | undefined;
-  const { confirm } = imports.reviewing(previewId, (workspaceId) => {
-    cancelled = cancel();
-    return authorizeImport(workspaceId);
+  const { confirm } = imports.reviewing(previewId, {
+    ...developer,
+    in: (workspaceId) => {
+      cancelled = cancel();
+      return developer.in(workspaceId);
+    },
   });
 
   await expect(confirm()).rejects.toBeInstanceOf(PreviewUnavailable);

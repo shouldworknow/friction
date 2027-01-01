@@ -1,10 +1,10 @@
 import {
   inWorkspace,
   readingWorkspace,
-  requireDeveloper,
-  type DeveloperAuthorization,
-  requireRead,
-  type ReadAuthorization,
+  requireWorkspaceDeveloper,
+  type WorkspaceDeveloper,
+  requireReader,
+  type Reader,
 } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { lockSelection } from "@friction/workspaces/locks";
@@ -27,11 +27,8 @@ import { countRecords, deleteSource } from "../persistence/history.ts";
 import { endAbsence } from "./absence.ts";
 import { moments, readableContent, titleFrom } from "./moments.ts";
 
-export const discoverSources = Effect.fn(function* (
-  permission: ReadAuthorization<"sources.list">,
-  listing: Listing,
-) {
-  const workspaceId = yield* requireRead(permission, "sources.list");
+export const discoverSources = Effect.fn(function* (reader: Reader, listing: Listing) {
+  const workspaceId = yield* requireReader(reader, "sources.list");
   return yield* readingWorkspace(
     workspaceId,
     Effect.gen(function* () {
@@ -52,11 +49,8 @@ const knownServers = Effect.fn(function* (
   return servers.includes(server) ? {} : { knownServers: servers };
 });
 
-export const sourceCatalog = Effect.fn(function* (
-  permission: DeveloperAuthorization<"sources.list">,
-  id?: SourceId,
-) {
-  const workspaceId = yield* requireDeveloper(permission, "sources.list");
+export const sourceCatalog = Effect.fn(function* (developer: WorkspaceDeveloper, id?: SourceId) {
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "sources.list");
   const sources = yield* readingWorkspace(workspaceId, loadCatalog(workspaceId, id));
   return sources.map(measured);
 });
@@ -79,10 +73,10 @@ function summary(overview: Overview) {
  * Workspace, unless some are named.
  */
 export const sourceSummaries = Effect.fn(function* (
-  permission: DeveloperAuthorization<"sources.list">,
+  developer: WorkspaceDeveloper,
   ids?: readonly SourceId[],
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "sources.list");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "sources.list");
   if (ids?.length === 0) return [];
   const overviews = yield* readingWorkspace(workspaceId, loadOverviews(workspaceId, ids));
   return overviews.map(summary);
@@ -90,10 +84,10 @@ export const sourceSummaries = Effect.fn(function* (
 
 /** Which of these Sources the Workspace doesn't have, or has no more, in the order given. */
 export const missingSources = Effect.fn(function* (
-  permission: DeveloperAuthorization<"sources.list">,
+  developer: WorkspaceDeveloper,
   ids: readonly SourceId[],
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "sources.list");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "sources.list");
   if (ids.length === 0) return [];
   const found = yield* readingWorkspace(workspaceId, existing(workspaceId, ids));
   const present = new Set(found.map(({ id }) => id));
@@ -101,11 +95,8 @@ export const missingSources = Effect.fn(function* (
 });
 
 /** A Source and what happened in its session, or nothing when the Workspace doesn't have it. */
-export const sourceTimeline = Effect.fn(function* (
-  permission: DeveloperAuthorization<"sources.read">,
-  id: SourceId,
-) {
-  const workspaceId = yield* requireDeveloper(permission, "sources.read");
+export const sourceTimeline = Effect.fn(function* (developer: WorkspaceDeveloper, id: SourceId) {
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "sources.read");
   return yield* readingWorkspace(
     workspaceId,
     Effect.gen(function* () {
@@ -121,11 +112,11 @@ export const sourceTimeline = Effect.fn(function* (
 
 /** The Records at these positions in full, in order. Leaves out any that the Source doesn't have. */
 export const readRecordsAt = Effect.fn(function* (
-  permission: DeveloperAuthorization<"sources.read">,
+  developer: WorkspaceDeveloper,
   id: SourceId,
   positions: readonly number[],
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "sources.read");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "sources.read");
   if (positions.length === 0) return [];
   const saved = yield* readingWorkspace(workspaceId, savedRecords(workspaceId, id, positions));
   return saved.map(({ position, record }) => readableContent(position, record));
@@ -134,12 +125,12 @@ export const readRecordsAt = Effect.fn(function* (
 // Positions are immutable. Bound a read by the last position seen when the
 // developer opened the Source so a concurrent append cannot extend the review.
 export const readSourcePage = Effect.fn(function* (
-  permission: DeveloperAuthorization<"sources.read">,
+  developer: WorkspaceDeveloper,
   id: SourceId,
   position: number,
   through: number,
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "sources.read");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "sources.read");
   const range = { from: position, to: through, limit: 10 };
   return yield* readingWorkspace(workspaceId, savedRecords(workspaceId, id, range));
 });
@@ -150,11 +141,11 @@ export const readSourcePage = Effect.fn(function* (
  * Records, so a caller never loads what it can't use.
  */
 export const readSources = Effect.fn(function* (
-  permission: DeveloperAuthorization<"sources.read">,
+  developer: WorkspaceDeveloper,
   ids: readonly SourceId[] | undefined,
   { maxCharacters, ends = new Map() }: { maxCharacters: number; ends?: Ends | undefined },
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "sources.read");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "sources.read");
   const wanted = ids && [...new Set(ids)];
   if (wanted?.length === 0) return [];
   return yield* readingWorkspace(
@@ -186,11 +177,11 @@ export const readSources = Effect.fn(function* (
  * Findings that cite it, so for a person who removes one, use `removeSourceAndInvestigations`.
  */
 export const removeSource = Effect.fn(function* (
-  permission: DeveloperAuthorization<"sources.remove">,
+  developer: WorkspaceDeveloper,
   id: SourceId,
   expected: { selection: WorkspaceSelection; recordCount: number },
 ) {
-  const workspaceId = yield* requireDeveloper(permission, "sources.remove");
+  const workspaceId = yield* requireWorkspaceDeveloper(developer, "sources.remove");
   return yield* inWorkspace(
     workspaceId,
     Effect.gen(function* () {

@@ -2,7 +2,7 @@ import { copyFileSync, mkdtempDisposableSync, rmSync, writeFileSync } from "node
 import { randomBytes } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { requireRead, type Developer, type ReadAuthorization } from "@friction/access";
+import { type Reader, requireReader, type WorkspaceDeveloper } from "@friction/access";
 import { AccessDenied, CredentialNotRemoved, CredentialNotStored } from "@friction/access/core";
 import { createAccess } from "@friction/access/testing";
 import { Effect } from "effect";
@@ -12,7 +12,6 @@ import { serverCredentials } from "../../runtime/local/credentials.ts";
 import { openDatabase } from "../../testing/sources.ts";
 
 type Credentials = Parameters<typeof createAccess>[0];
-type Reading = ReadAuthorization<"sources.read">;
 
 async function openAccess() {
   await using setup = new AsyncDisposableStack();
@@ -41,33 +40,26 @@ async function openWorkspace(replaced: Partial<Credentials> = {}) {
   const { id } = await database.createWorkspace();
   const access = createAccess({ ...credentials, ...replaced });
   const asDeveloper = <A, E>(
-    operation: (developer: Developer) => Effect.Effect<A, E, SqlClient.SqlClient>,
-  ) => access.authenticateDeveloper(undefined, operation);
+    operation: (developer: WorkspaceDeveloper) => Effect.Effect<A, E, SqlClient.SqlClient>,
+  ) => access.authenticateDeveloper(undefined, (developer) => operation(developer.in(id)));
 
   const grant = (client: string) =>
-    asDeveloper((developer) => developer.grant(developer.authorize("access.grant", id), client));
+    asDeveloper((developer) => access.grants.grant(developer, client));
   const revoke = (client: string) =>
-    asDeveloper((developer) => developer.revoke(developer.authorize("access.revoke", id), client));
+    asDeveloper((developer) => access.grants.revoke(developer, client));
 
   return {
     id,
     grant: (client: string) => database.run(grant(client)),
     revoke: (client: string) => database.run(revoke(client)),
     replaceGrant: (client: string) => Effect.andThen(revoke(client), grant(client)),
-    list: () =>
-      database.run(
-        asDeveloper((developer) => developer.list(developer.authorize("access.list", id))),
-      ),
+    list: () => database.run(asDeveloper((developer) => access.grants.list(developer))),
     credential: (client: string) =>
-      database.run(
-        asDeveloper((developer) =>
-          developer.bearer(developer.authorize("access.bearer", id), client),
-        ),
-      ),
+      database.run(asDeveloper((developer) => access.grants.bearer(developer, client))),
     read: <A, E>(
       credential: string | undefined,
-      operation: (permission: Reading) => Effect.Effect<A, E, SqlClient.SqlClient>,
-    ) => database.run(access.read(credential, "sources.read", operation)),
+      operation: (reader: Reader) => Effect.Effect<A, E, SqlClient.SqlClient>,
+    ) => database.run(access.read(credential, operation)),
   };
 }
 
@@ -78,7 +70,7 @@ async function openGrantedWorkspace(client = "codex") {
 }
 
 const isoDate = /^\d{4}-.*Z$/;
-const workspaceId = (permission: Reading) => requireRead(permission, "sources.read");
+const workspaceId = (reader: Reader) => requireReader(reader, "sources.read");
 
 function grantIdIn(credential = "") {
   const [, id = ""] = /^Bearer ([^.]+)\./.exec(credential) ?? [];

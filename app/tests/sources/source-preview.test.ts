@@ -124,7 +124,7 @@ test("removal invalidates previews however the Workspace ID is written", async (
   const workspace = await database.createWorkspace();
   const preview = await workspace.preview(conversation);
   const { source } = await workspace.confirm(preview);
-  const capitals = developer.authorize("sources.remove", workspace.id.toUpperCase());
+  const capitals = developer.in(workspace.id.toUpperCase());
 
   await database.run(
     removeSource(capitals, source.id, {

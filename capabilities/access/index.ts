@@ -1,12 +1,12 @@
-export type { Access, AsDeveloper, Developer, DeveloperPermissions } from "./operations/access.ts";
+export type { Access, AsDeveloper } from "./operations/access.ts";
 export { inWorkspace, readingWorkspace } from "./operations/isolation.ts";
 export {
   Advice,
   WorkspaceRead,
+  requireWorkspaceDeveloper,
   requireDeveloper,
-  requireInstallation,
-  requireRead,
-  type ReadAuthorization,
-  type DeveloperAuthorization,
-  type InstallationAuthorization,
+  requireReader,
+  type Developer,
+  type Reader,
+  type WorkspaceDeveloper,
 } from "./operations/authorization.ts";

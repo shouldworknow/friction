@@ -1,4 +1,4 @@
-import type { DeveloperAuthorization, DeveloperPermissions } from "@friction/access";
+import type { WorkspaceDeveloper } from "@friction/access";
 import { customHome, type HomeUnresolved } from "@friction/agent-home";
 import type { TooMuchToAnalyze } from "@friction/analysis/core";
 import {
@@ -37,7 +37,7 @@ function savedData({ read, readOrExplain, answer }: Runners) {
         Effect.gen(function* () {
           const found = yield* findWorkspace(developer, workspace);
           if (!found) return undefined;
-          return yield* listInvestigations(developer.authorize("investigations.list", found.id));
+          return yield* listInvestigations(developer.in(found.id));
         }),
       ),
     investigation: (workspace: string, id: string) =>
@@ -45,11 +45,11 @@ function savedData({ read, readOrExplain, answer }: Runners) {
         Effect.gen(function* () {
           const found = yield* findWorkspace(developer, workspace);
           if (!found || !isInvestigationId(id)) return undefined;
-          const permission = developer.authorize("investigations.read", found.id);
-          const saved = yield* readInvestigationAndChecks(permission, id);
+          const workspaceDeveloper = developer.in(found.id);
+          const saved = yield* readInvestigationAndChecks(workspaceDeveloper, id);
           if (!saved) return undefined;
           const present = yield* sourceSummaries(
-            developer.authorize("sources.list", found.id),
+            workspaceDeveloper,
             saved.investigation.sources.map((source) => source.id),
           );
           return numbered(saved.investigation, present, saved.checks);
@@ -60,7 +60,7 @@ function savedData({ read, readOrExplain, answer }: Runners) {
         Effect.gen(function* () {
           const found = yield* findWorkspace(developer, workspace);
           if (!found || !isInvestigationId(id)) return undefined;
-          yield* deleteInvestigation(developer.authorize("investigations.delete", found.id), id);
+          yield* deleteInvestigation(developer.in(found.id), id);
           return undefined;
         }),
       ),
@@ -94,18 +94,13 @@ const attempted = Effect.fn(function* ({ investigation, finding, change, after, 
 /** Names the largest Source, which only the server can tell. */
 const tooManyRecords = Effect.fn(function* (
   { characters, limit, sources, largest: [first] }: TooMuchToAnalyze,
-  permission: DeveloperAuthorization<"sources.list">,
+  developer: WorkspaceDeveloper,
 ) {
-  const [source] = yield* sourceSummaries(permission, first ? [first.id] : []);
+  const [source] = yield* sourceSummaries(developer, first ? [first.id] : []);
   const largest = { title: source?.title ?? null, characters: first?.characters ?? 0 };
   return yield* Effect.fail(new TooManyRecords({ characters, limit, sources, largest }));
 });
 
-const permissionsIn = (developer: DeveloperPermissions, workspaceId: string) => ({
-  read: developer.authorize("sources.read", workspaceId),
-  list: developer.authorize("sources.list", workspaceId),
-  investigate: developer.authorize("investigations.start", workspaceId),
-});
 type Starting = ReturnType<typeof startComparison> | ReturnType<typeof startInvestigation>;
 type Unusable = ChangeUnusable | HomeUnresolved | QuestionUnusable | TooManyToCompare;
 
@@ -115,17 +110,16 @@ function analysisData({ answer }: Runners, hidden: readonly string[]) {
     name: string,
     workspace: string,
     start: (
-      permissions: ReturnType<typeof permissionsIn>,
+      workspaceDeveloper: WorkspaceDeveloper,
     ) => Effect.Effect<InvestigationId, Unusable | Effect.Error<Starting>, SqlClient.SqlClient>,
   ) =>
     answer(name, (developer) =>
       Effect.gen(function* () {
-        const resolution = developer.installation("workspaces.resolve");
-        const found = yield* resolveWorkspace(resolution, named(workspace));
-        const permissions = permissionsIn(developer, found.id);
-        const id = yield* start(permissions).pipe(
+        const found = yield* resolveWorkspace(developer, named(workspace));
+        const workspaceDeveloper = developer.in(found.id);
+        const id = yield* start(workspaceDeveloper).pipe(
           Effect.catchTag("TooMuchToAnalyze", (refusal) =>
-            tooManyRecords(refusal, permissions.list),
+            tooManyRecords(refusal, workspaceDeveloper),
           ),
         );
         return { id };
@@ -133,15 +127,15 @@ function analysisData({ answer }: Runners, hidden: readonly string[]) {
     );
   return {
     startInvestigation: (workspace: string, asked: Asked) =>
-      starting("startInvestigation", workspace, (permissions) =>
+      starting("startInvestigation", workspace, (workspaceDeveloper) =>
         Effect.flatMap(requested(asked), (request) =>
-          startInvestigation(permissions, { ...request, hidden }),
+          startInvestigation(workspaceDeveloper, { ...request, hidden }),
         ),
       ),
     startComparison: (workspace: string, tried: Tried) =>
-      starting("startComparison", workspace, (permissions) =>
+      starting("startComparison", workspace, (workspaceDeveloper) =>
         Effect.flatMap(attempted(tried), (request) =>
-          startComparison(permissions, { ...request, hidden }).pipe(
+          startComparison(workspaceDeveloper, { ...request, hidden }).pipe(
             Effect.catchTag("TooMuchToAnalyze", ({ characters, limit }) =>
               Effect.fail(new TooManyToCompare({ characters, limit })),
             ),
@@ -153,7 +147,7 @@ function analysisData({ answer }: Runners, hidden: readonly string[]) {
         Effect.gen(function* () {
           const found = yield* findWorkspace(developer, workspace);
           if (!found || !isInvestigationId(id)) return undefined;
-          yield* stopInvestigation(developer.authorize("investigations.stop", found.id), id);
+          yield* stopInvestigation(developer.in(found.id), id);
           return undefined;
         }),
       ),

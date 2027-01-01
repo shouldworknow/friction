@@ -1,4 +1,4 @@
-import type { DeveloperAuthorization } from "@friction/access";
+import type { WorkspaceDeveloper } from "@friction/access";
 import { readSources } from "@friction/sources";
 import type { SourceId, SourcesTooLarge } from "@friction/sources/core";
 import { Effect } from "effect";
@@ -20,7 +20,6 @@ import { SessionFailure } from "../integrations/analyst-process.ts";
 import { analysts } from "./analysts.ts";
 import { analyze, InvalidAnalysis } from "./analyze.ts";
 
-type Permission = DeveloperAuthorization<"sources.read">;
 type Chosen = readonly SourceId[] | undefined;
 
 // About twice the largest set of Records the analyst has been checked with. Each of its two
@@ -44,11 +43,11 @@ function tooMuch({ sources }: SourcesTooLarge) {
  * counts up to its position in `ends`, or in full without one.
  */
 export const sessionsToAnalyze = Effect.fn(function* (
-  permission: Permission,
+  developer: WorkspaceDeveloper,
   sources: Chosen,
   ends?: ReadonlyMap<SourceId, number>,
 ) {
-  const sessions = yield* readSources(permission, sources, {
+  const sessions = yield* readSources(developer, sources, {
     maxCharacters: mostCharacters,
     ends,
   }).pipe(Effect.catchTag("SourcesTooLarge", (refusal) => Effect.fail(tooMuch(refusal))));
@@ -62,8 +61,11 @@ function extent(sessions: readonly ImportedSession[]) {
 }
 
 /** What an Analysis of these Sources would send to its analyst. Nothing is sent yet. */
-export const planSessionsAnalysis = Effect.fn(function* (permission: Permission, sources: Chosen) {
-  return extent(yield* sessionsToAnalyze(permission, sources));
+export const planSessionsAnalysis = Effect.fn(function* (
+  developer: WorkspaceDeveloper,
+  sources: Chosen,
+) {
+  return extent(yield* sessionsToAnalyze(developer, sources));
 });
 
 function analystError(analyst: AnalystName, reason: SessionFailure["reason"]) {

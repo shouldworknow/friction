@@ -80,8 +80,7 @@ test("a timeline can't leave out a Record that can't be read", async () => {
   const { workspace, source } = await run(data.path, saving);
   await runAsOwner(data.path, corrupt);
 
-  const permission = developer.authorize("sources.read", workspace.id);
-  const showing = run(data.path, sourceTimeline(permission, source.id));
+  const showing = run(data.path, sourceTimeline(developer.in(workspace.id), source.id));
 
   await expect(showing).rejects.toMatchObject({ _tag: "UnreadableRecord" });
 }, 30_000);

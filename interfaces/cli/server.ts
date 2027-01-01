@@ -15,6 +15,7 @@ import { workspacesRoute } from "./workspaces/server.ts";
 interface Options {
   acceptRequest: (request: HttpServerRequest.HttpServerRequest) => boolean;
   authenticate: Access["authenticateDeveloper"];
+  grants: Access["grants"];
   imports: Imports;
   /** Issues what one browser needs to be let in. */
   letBrowserIn: LetBrowserIn;
@@ -30,7 +31,7 @@ export function cliRoutes(options: Options) {
     developerRoute(options, analysesRoute(options.hidden)),
     developerRoute(options, investigationsRoute),
     developerRoute(options, importRoute(options.imports)),
-    developerRoute(options, accessRoute),
+    developerRoute(options, accessRoute(options.grants)),
     developerRoute(options, openRoute(options.letBrowserIn)),
   );
 }
