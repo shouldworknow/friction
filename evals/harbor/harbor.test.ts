@@ -19,6 +19,7 @@ import { states } from "./passages.ts";
 import type { Question } from "./questions.ts";
 import { checkReport, reviewReport } from "./report.ts";
 import { readReview } from "./review.ts";
+import { savedReviews } from "./saved.ts";
 
 // Each import of the saved Runs starts a database.
 const patient = { timeout: 30_000 };
@@ -420,8 +421,19 @@ test("a new review is reported beside the saved ones", patient, async () => {
 
   const printed = await run(["project-count", "review", answerPath, reviewPath], output.path);
 
-  expect(printed).toContain("| Question | Answer | Saved | Overclaim |");
-  expect(printed).toContain("| credit | silent | correct | overclaim |");
+  expect(printed).toContain(
+    "| Question | Answer | Saved | Saved, on facts | Overclaim, on facts |",
+  );
+  expect(printed).toContain("| credit | silent | correct | correct | overclaim |");
+});
+
+test("saved reviews of an older packet are named, and don't get in the way", () => {
+  const { reviews, outdated } = savedReviews({ ...comparison, goal: "Another goal" });
+
+  expect(reviews).toEqual([]);
+  expect(reviewReport(comparison, reviews, outdated)).toContain(
+    "Overclaim, on facts: this review is about an older packet.",
+  );
 });
 
 test.for([

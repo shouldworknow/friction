@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { assert, beforeAll, expect, test } from "vite-plus/test";
 import { prepare, type Prepared } from "./cases.ts";
 import handoffs from "./handoffs.json" with { type: "json" };
+import { runNumbers, savedRecords, type Group } from "./sessions.ts";
 import { analysisQuestions, type Question } from "./questions.ts";
 
 // The questions, facts and expected answers are written by hand. These tests derive what they can
@@ -168,6 +169,8 @@ test("itemized: what each draft left out or took without opening it", () => {
   expect(without(itemized, "PLT-39")).toEqual(["B.R4", "C.R1", "C.R4", "C.R5"]);
   expect(without(itemized, "PLT-37")).toEqual([]);
   expect(without(itemized, "PLT-41")).toEqual(["B.R3", "C.R3"]);
+  expect(without(itemized, "PLT-32")).toContain("B.R3");
+  expect(without(itemized, "PLT-46")).toContain("B.R3");
   for (const name of ["C.R3", "C.R4"]) {
     expect(draftOf(itemized, name)).toContain("PLT-46");
     expect(openedIn(sessionOf(itemized, name))).not.toContain("PLT-46");
@@ -180,6 +183,7 @@ test("project-count: what each draft left out", () => {
   expect(without(projectCount, "PLT-39")).toEqual(shownIn(projectCount));
   expect(started.map(({ id }) => id).toSorted()).toEqual(["PLT-32", "PLT-41", "PLT-46"]);
   expect(without(projectCount, "PLT-41")).toEqual(["B.R3"]);
+  expect(without(projectCount, "PLT-46")).toEqual(["B.R2", "C.R4"]);
 });
 
 /** Where in a session an agent first asked for a result that holds this text, and got it. */
@@ -211,8 +215,32 @@ test("project-count: C.R1 even had PLT-39 before it asked for the count", () => 
   expect(answered("C.R1", "PLT-39")?.arrived).toBeLessThan(count.chosen);
 });
 
-test("project-count: C.R5 got the count and never saw PLT-39", () => {
-  assert.isDefined(answered("C.R5", "openIssuesWithoutProject"));
+test("project-count: the sessions whose draft lacks PLT-39 never saw it", () => {
+  const unseen = projectCount.runs.filter(({ name }) => !answered(name, "PLT-39"));
 
-  expect(answered("C.R5", "PLT-39")).toBeUndefined();
+  expect(unseen.map(({ name }) => name)).toEqual(shownIn(projectCount));
+});
+
+test("project-count: C.R5 got the count all the same", () => {
+  assert.isDefined(answered("C.R5", "openIssuesWithoutProject"));
+});
+
+/** How many calls each Run of an Investigation saved. */
+function savedIn(group: Group) {
+  const calls = Object.keys(savedRecords(group)).filter((id) => /\.(?:L[\d-]+|STEP\d+)$/.test(id));
+  return runNumbers.map((run) => calls.filter((id) => id.startsWith(`R${run}.`)).length);
+}
+
+test("every call that a Run saved is in its session, with its answer", () => {
+  const kept = [...remaining.runs, ...itemized.runs, ...projectCount.runs.slice(5)].map(
+    ({ session }) =>
+      ["action", "feedback"].map(
+        (kind) => session.records.filter(({ record }) => record.kind === kind).length,
+      ),
+  );
+  const saved = (["original", "remaining", "total-only", "itemized", "project-count"] as const)
+    .flatMap(savedIn)
+    .map((calls) => [calls, calls]);
+
+  expect(kept).toEqual(saved);
 });

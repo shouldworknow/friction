@@ -50,19 +50,21 @@ function tally(prepared: Prepared, dir: string) {
 const prompt = (prepared: Prepared, path: string, scope: Scope) =>
   packet(prepared, readAnswer(prepared, read(path)), scope).prompt;
 
+function report(prepared: Prepared, added: Parameters<typeof reviewReport>[1] = []) {
+  const { reviews, outdated } = savedReviews(prepared);
+  return reviewReport(prepared, [...added, ...reviews], outdated);
+}
+
 type Command = (prepared: Prepared, output: string) => string | Promise<string>;
 
 /** What was asked for, or nothing when the arguments don't say. */
 function requested([command, first, second, ...extra]: string[]): Command | undefined {
-  if (command === undefined) return (prepared) => reviewReport(prepared, savedReviews(prepared));
+  if (command === undefined) return (prepared) => report(prepared);
   if (first === undefined || extra.length > 0) return undefined;
   if (second !== undefined) {
     if (command === "review")
       return (prepared) =>
-        reviewReport(prepared, [
-          { label: "Answer", ...reviewed(prepared, first, second) },
-          ...savedReviews(prepared),
-        ]);
+        report(prepared, [{ label: "Answer", ...reviewed(prepared, first, second) }]);
     if (command === "ask" && Schema.is(AnalystName)(first) && isRepeats(second))
       return (prepared, output) =>
         ask(prepared, { analyst: first, repeats: Number(second) }, output);

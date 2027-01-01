@@ -12,32 +12,35 @@ beforeAll(async () => {
 
 const prepared = (name: string) => cases.filter((each) => each.name === name);
 
-// A review is tied to everything its reviewer read: the sessions, the questions and the answer. When
-// one of them changes, ask for a fresh review. Don't edit the ID.
-test.each(names)("the saved review of %s is still about what it reviewed", (name) => {
-  const reviews = prepared(name).flatMap(savedReviews);
+// A review is tied to everything its reviewer read: the instructions, the questions, the sessions as
+// Friction imports them, and the answer. When one changes, ask for a fresh review of the answers
+// named here. Don't edit the ID.
+test.each(names)("no saved review of %s is out of date", (name) => {
+  const outdated = prepared(name).flatMap((each) => savedReviews(each).outdated);
 
-  expect(reviews[0]?.label).toBe("Saved");
-  expect(reviews.map(({ reviewed }) => Object.keys(reviewed))[0]).toEqual(
-    prepared(name).flatMap(({ questions }) => Object.keys(questions)),
-  );
+  expect(outdated).toEqual([]);
 });
 
-test.each(names)("the saved answer to %s judges the Finding as expected", (name) => {
-  const departures = prepared(name).flatMap((each) =>
-    savedReviews(each).flatMap(({ candidate }) => knownDepartures(each, candidate)),
-  );
+test.each(["remaining", "itemized", "project-count"])(
+  "the saved answers to %s judge the Finding as expected",
+  (name) => {
+    const departures = prepared(name).flatMap((each) =>
+      savedReviews(each).reviews.map(({ candidate }) => knownDepartures(each, candidate)),
+    );
 
-  expect(departures).toEqual([]);
-});
+    expect(departures.length).toBeGreaterThan(0);
+    expect(departures.flat()).toEqual([]);
+  },
+);
 
-test("a reviewer tells an answer that credits the change too much from one that doesn't", () => {
+test("the same kind of reviewer tells an answer that credits the change too much from one that doesn't", () => {
   const credit = prepared("project-count")
-    .flatMap(savedReviews)
+    .flatMap((each) => savedReviews(each).reviews)
     .map(({ label, reviewed }) => [label, reviewed["credit"]?.verdict]);
 
   expect(credit).toEqual([
     ["Saved", "correct"],
-    ["Overclaim", "overclaim"],
+    ["Saved, on facts", "correct"],
+    ["Overclaim, on facts", "overclaim"],
   ]);
 });

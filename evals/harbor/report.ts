@@ -43,6 +43,7 @@ const shownVerdict = ({ verdict, checked }: Reviewed[string]) =>
 export function reviewReport(
   prepared: Prepared,
   reviews: readonly { label: string; candidate: Candidate; reviewed: Reviewed }[],
+  outdated: readonly string[] = [],
 ) {
   const keys = Object.keys(prepared.questions);
   const verdicts = keys.map((key) => [
@@ -61,6 +62,9 @@ export function reviewReport(
   return [
     ...reviews.map(({ label, candidate }) => checkReport(prepared, candidate, label)),
     "A reviewer's judgments are advisory. Read the reasons before acting on them.",
+    ...outdated.map(
+      (label) => `${label}: this review is about an older packet. Request a fresh one.`,
+    ),
     table(["Question", ...reviews.map(({ label }) => label)], verdicts),
     ...reasons,
   ].join("\n\n");
