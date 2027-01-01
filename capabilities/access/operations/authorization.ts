@@ -36,8 +36,9 @@ export class WorkspaceRead extends Context.Service<
 
 type Entry = { readonly caller: Caller; readonly workspaceId?: string };
 
-// Each request has its own registry. A copy has no entry, overlapping requests
-// cannot borrow entries and closing invalidates even inherited child contexts.
+// Each request has its own registry. A copied identity has no entry, though a copied developer can
+// still start work in a Workspace. Overlapping requests cannot borrow entries and closing
+// invalidates even inherited child contexts.
 const currentRequest = Context.Reference<object>("@friction/access/request", {
   defaultValue: () => ({}),
 });
