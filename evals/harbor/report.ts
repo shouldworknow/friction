@@ -63,7 +63,7 @@ export function reviewReport(
     ...reviews.map(({ label, candidate }) => checkReport(prepared, candidate, label)),
     "A reviewer's judgments are advisory. Read the reasons before acting on them.",
     ...outdated.map(
-      (label) => `${label}: this review is about an older packet. Request a fresh one.`,
+      (label) => `${label}: this answer or its review is out of date. Request a fresh one.`,
     ),
     table(["Question", ...reviews.map(({ label }) => label)], verdicts),
     ...reasons,
