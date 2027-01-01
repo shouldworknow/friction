@@ -4,7 +4,8 @@ import { Schema } from "effect";
 import { assert, beforeAll, expect, test } from "vite-plus/test";
 import { prepare, type Prepared } from "./cases.ts";
 import handoffs from "./handoffs.json" with { type: "json" };
-import { runNumbers, savedRecords, type Group } from "./sessions.ts";
+import { SavedInvestigation, savedRecords } from "@friction/harbor/saved-runs";
+import { runNumbers } from "./sessions.ts";
 import { analysisQuestions, type Question } from "./questions.ts";
 
 // The questions, facts and expected answers are written by hand. These tests derive what they can
@@ -226,7 +227,7 @@ test("project-count: C.R5 got the count all the same", () => {
 });
 
 /** How many calls each Run of an Investigation saved. */
-function savedIn(group: Group) {
+function savedIn(group: SavedInvestigation) {
   const calls = Object.keys(savedRecords(group)).filter((id) => /\.(?:L[\d-]+|STEP\d+)$/.test(id));
   return runNumbers.map((run) => calls.filter((id) => id.startsWith(`R${run}.`)).length);
 }
@@ -238,9 +239,7 @@ test("every call that a Run saved is in its session, with its answer", () => {
         (kind) => session.records.filter(({ record }) => record.kind === kind).length,
       ),
   );
-  const saved = (["original", "remaining", "total-only", "itemized", "project-count"] as const)
-    .flatMap(savedIn)
-    .map((calls) => [calls, calls]);
+  const saved = SavedInvestigation.literals.flatMap(savedIn).map((calls) => [calls, calls]);
 
   expect(kept).toEqual(saved);
 });

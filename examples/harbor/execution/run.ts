@@ -79,12 +79,9 @@ export async function collect(dir: string, count: 1 | 5 = 1, signal?: AbortSigna
     LIMITS: limits,
   };
 
-  const transcripts: string[] = [];
   for (let number = 1; number <= count; number++) {
     await run(key, signal, recordRun(dir, records, number));
-    const transcript = join(dir, `run-${number}.jsonl`);
-    writeFileSync(transcript, runTranscript(records, number));
-    transcripts.push(transcript);
+    writeFileSync(join(dir, `run-${number}.jsonl`), runTranscript(records, number));
   }
-  return { records, transcripts };
+  return { records };
 }

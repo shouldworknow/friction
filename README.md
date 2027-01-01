@@ -57,4 +57,4 @@ Run `vp run friction help` for the other commands, including how to use Friction
 
 ## Try Harbor
 
-The [Harbor example](examples/harbor/README.md) is a small project management system that agents plan a cycle with. `vp run investigate --live` performs a Run, which uses paid model calls, and prints how to import it as a session. Analyze and compare those sessions as you would your own.
+The [Harbor example](examples/harbor/README.md) is a small project management system that agents plan a cycle with. `vp run investigate --saved baseline` turns five saved Runs into sessions and prints how to import and analyze them, as you would your own. To collect new ones, [run Harbor live](examples/harbor/README.md#perform-new-runs). This uses paid model calls.

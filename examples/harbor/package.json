@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./saved-runs": "./execution/saved-runs.ts",
     "./scenario": "./scenarios/cycle-planning.ts",
     "./transcripts": "./execution/transcripts.ts"
   },

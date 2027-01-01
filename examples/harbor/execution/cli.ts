@@ -1,6 +1,13 @@
-import { mkdirSync, mkdtempSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
+import { parseArgs } from "node:util";
+import { Schema } from "effect";
 import { collect } from "./run.ts";
+import { SavedInvestigation, savedRecords } from "./saved-runs.ts";
+import { runTranscript } from "./transcripts.ts";
+
+const usage = `Usage: vp run investigate --live [--five] [--workspace <name>]
+       vp run investigate --saved <${SavedInvestigation.literals.join("|")}> [--workspace <name>]`;
 
 async function collectRuns(dir: string, count: 1 | 5) {
   const controller = new AbortController();
@@ -15,43 +22,75 @@ async function collectRuns(dir: string, count: 1 | 5) {
   }
 }
 
-function parse([mode, ...options]: string[]) {
-  const [five, ...others] = options;
-  if (mode !== "--live" || others.length > 0 || (five !== undefined && five !== "--five"))
-    throw new Error("Usage: vp run investigate --live [--five]");
-  return five ? 5 : 1;
+function parse(args: string[]) {
+  try {
+    const { values } = parseArgs({
+      args,
+      options: {
+        live: { type: "boolean", default: false },
+        five: { type: "boolean", default: false },
+        saved: { type: "string" },
+        workspace: { type: "string" },
+      },
+    });
+    const { live, five, saved, workspace } = values;
+    if (live && saved === undefined) return { count: five ? 5 : 1, workspace } as const;
+    if (!live && !five && Schema.is(SavedInvestigation)(saved)) return { saved, workspace };
+  } catch {
+    // Node's own message doesn't say what the options are.
+  }
+  throw new Error(usage);
 }
 
-const quoted = (path: string) => JSON.stringify(relative(process.cwd(), path));
-
-/** The commands that bring the sessions into a Workspace of their own. */
-function importing(dir: string, transcripts: readonly string[]) {
-  const workspace = basename(dir);
-  return [
-    `vp run friction workspace create ${workspace}`,
-    ...transcripts.map(
-      (path) => `vp run friction import codex ${quoted(path)} --workspace ${workspace}`,
-    ),
-  ];
+function writeSaved(dir: string, name: SavedInvestigation) {
+  const records = savedRecords(name);
+  for (const number of [1, 2, 3, 4, 5])
+    writeFileSync(join(dir, `run-${number}.jsonl`), runTranscript(records, number));
 }
 
-/** Runs the Scenario against Harbor, and says how to import the sessions. */
+const quoted = (value: string) => JSON.stringify(value);
+
+/** The commands that bring the sessions into Friction, by default into a Workspace of their own. */
+function nextSteps(dir: string, existing: string | undefined) {
+  const transcripts = readdirSync(dir).filter((file) => file.endsWith(".jsonl"));
+  if (transcripts.length === 0) return [];
+
+  const workspace = quoted(existing ?? basename(dir));
+  const imports = transcripts.toSorted().map((file) => {
+    const path = quoted(relative(process.cwd(), join(dir, file)));
+    return `vp run friction import codex ${path} --workspace ${workspace}`;
+  });
+  return existing === undefined
+    ? [
+        `vp run friction workspace create ${workspace}`,
+        ...imports,
+        `vp run friction analyze --codex --workspace ${workspace}`,
+      ]
+    : imports;
+}
+
+/**
+ * Runs the Scenario against Harbor, or takes Runs that were saved before, and says how to import the
+ * sessions.
+ */
 export async function investigate(args: string[], output: string) {
-  const count = parse(args);
+  const options = parse(args);
 
   mkdirSync(output, { recursive: true });
   const dir = mkdtempSync(join(output, "harbor-"));
-  // Each finished Run is there to import, even if a later one fails.
-  console.log("Saving Runs to", dir);
-
-  const { transcripts } = await collectRuns(dir, count);
-  return importing(dir, transcripts);
+  console.log("Saving sessions to", dir);
+  try {
+    if (options.saved) writeSaved(dir, options.saved);
+    else await collectRuns(dir, options.count);
+  } finally {
+    // Each finished Run is there to import, even if a later one fails.
+    for (const step of nextSteps(dir, options.workspace)) console.log(step);
+  }
 }
 
 if (import.meta.main) {
   try {
-    const commands = await investigate(process.argv.slice(2), resolve("examples/harbor/output"));
-    console.log(["Import the sessions into Friction:", ...commands].join("\n"));
+    await investigate(process.argv.slice(2), resolve("examples/harbor/output"));
   } catch (error) {
     console.error(error instanceof Error ? error.message : "Investigation failed");
     process.exitCode = 1;

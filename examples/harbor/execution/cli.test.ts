@@ -1,6 +1,6 @@
 import { mkdtempDisposableSync, readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { Schema } from "effect";
 import { afterEach, assert, beforeEach, expect, test, vi } from "vite-plus/test";
 import { investigate } from "./cli.ts";
@@ -16,6 +16,13 @@ afterEach(() => {
 });
 
 const readHeld = Schema.decodeUnknownSync(Schema.JsonObject);
+
+/** The commands that the developer is told to run next. */
+const printed = () =>
+  vi
+    .mocked(console.log)
+    .mock.calls.slice(1)
+    .map(([line]) => String(line));
 
 function savedIn(output: string) {
   const [name] = readdirSync(output);
@@ -35,11 +42,11 @@ test("starts each of five Runs with fresh Harbor state and no prior conversation
     ]).flat(),
   );
 
-  const commands = await investigate(["--live", "--five"], output.path);
+  await investigate(["--live", "--five"], output.path);
 
   const { dir, transcripts } = savedIn(output.path);
   expect(transcripts).toEqual([1, 2, 3, 4, 5].map((number) => `run-${number}.jsonl`));
-  expect(commands).toHaveLength(6);
+  expect(printed()).toHaveLength(7);
   const records = saved(dir);
   expect(requests).toHaveLength(15);
   for (let n = 1; n <= 5; n++) {
@@ -55,11 +62,14 @@ test("a Run is saved as a session to import into a Workspace of its own", async 
   using output = mkdtempDisposableSync(join(tmpdir(), "one-"));
   actor(calls(text("I'll start a draft."), create), stop("Here's the draft."), stop("Fine"));
 
-  const commands = await investigate(["--live"], output.path);
+  await investigate(["--live"], output.path);
 
   const { name, dir } = savedIn(output.path);
-  expect(commands[0]).toBe(`vp run friction workspace create ${name}`);
-  expect(commands[1]).toMatch(/^vp run friction import codex ".*run-1\.jsonl" --workspace harbor-/);
+  expect(printed()).toEqual([
+    `vp run friction workspace create "${name}"`,
+    `vp run friction import codex "${relative(process.cwd(), dir)}/run-1.jsonl" --workspace "${name}"`,
+    `vp run friction analyze --codex --workspace "${name}"`,
+  ]);
   const transcript = readFileSync(join(dir, "run-1.jsonl"), "utf8");
   expect(transcript).toContain("I'll start a draft.");
   expect(transcript).toContain("create_cycle");
@@ -77,16 +87,48 @@ test("a Run that is interrupted leaves the finished ones to import", async () =>
   );
 
   expect(savedIn(output.path).transcripts).toEqual(["run-1.jsonl"]);
+  expect(printed().filter((line) => line.includes(" import "))).toHaveLength(1);
 });
 
-test.each([[], ["--five"], ["--live", "--ten"], ["--live", "--five", "--five"]])(
-  "requires explicit live usage for %j",
-  async (...args: string[]) => {
-    using output = mkdtempDisposableSync(join(tmpdir(), "usage-"));
-    const requests = actor();
+test("nothing is there to import when the first Run fails", async () => {
+  using output = mkdtempDisposableSync(join(tmpdir(), "failed-"));
+  actor({ content: [text("Partial")], stop_reason: "max_tokens" });
 
-    await expect(investigate(args, output.path)).rejects.toThrow("Usage");
+  await expect(investigate(["--live"], output.path)).rejects.toThrow("Incomplete actor turn");
 
-    expect(requests).toHaveLength(0);
-  },
-);
+  expect(printed()).toEqual([]);
+});
+
+test("saved Runs become sessions for free, and can join those in a Workspace", async () => {
+  using output = mkdtempDisposableSync(join(tmpdir(), "saved-"));
+  const requests = actor();
+
+  await investigate(["--saved", "project-count", "--workspace", "My Harbor"], output.path);
+
+  const { dir, transcripts } = savedIn(output.path);
+  expect(requests).toHaveLength(0);
+  expect(transcripts).toHaveLength(5);
+  expect(readFileSync(join(dir, "run-2.jsonl"), "utf8")).toContain("openIssuesWithoutProject");
+  expect(printed()).toEqual(
+    transcripts.map(
+      (file) =>
+        `vp run friction import codex "${relative(process.cwd(), join(dir, file))}" --workspace "My Harbor"`,
+    ),
+  );
+});
+
+test.each([
+  [],
+  ["--five"],
+  ["--live", "--ten"],
+  ["--live", "--saved", "baseline"],
+  ["--saved", "unknown"],
+  ["--saved", "baseline", "--five"],
+])("asks for paid Runs or saved ones explicitly, unlike %j", async (...args: string[]) => {
+  using output = mkdtempDisposableSync(join(tmpdir(), "usage-"));
+  const requests = actor();
+
+  await expect(investigate(args, output.path)).rejects.toThrow("Usage");
+
+  expect(requests).toHaveLength(0);
+});
