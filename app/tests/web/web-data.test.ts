@@ -238,7 +238,7 @@ test("a session that can't be read any more says why", async () => {
 
   const problem = problemOf(await data.review(name, String(session?.id)));
 
-  expect(problem).toContain("Can't read line 4");
+  expect(problem).toContain("Friction can’t read line 4 of this Codex session.");
   expect(problem).not.toContain("private words");
 });
 

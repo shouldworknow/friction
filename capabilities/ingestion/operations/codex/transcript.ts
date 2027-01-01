@@ -2,18 +2,17 @@ import { codexSessionId } from "../../integrations/codex-selection.ts";
 import { atLine, parseEntry, unreadable, type Entry } from "../session/unreadable.ts";
 import { openEnvelope, parseEvent } from "./events.ts";
 import { advance, inEventOrder, startTurn, type Turn } from "./turn.ts";
-import { unreadableCodex } from "./unreadable.ts";
 
 export function readTranscript(jsonl: string) {
   const [header = "", ...lines] = jsonl.trimEnd().split("\n");
-  const session = atLine("Codex", 1, () => readHeader(header));
+  const session = atLine("codex", 1, () => readHeader(header));
 
   const turns = new Map<string, Turn>();
   for (const [index, text] of lines.entries()) {
     const line = index + 2;
-    atLine("Codex", line, () => {
+    atLine("codex", line, () => {
       const entry = parseEntry(text);
-      if (entry.type === "session_meta") throw unreadableCodex("secondHeader");
+      if (entry.type === "session_meta") throw unreadable("secondHeader");
       if (entry.type === "event_msg") readEvent(turns, session, line, entry);
     });
   }
@@ -27,7 +26,7 @@ export function readTranscript(jsonl: string) {
 
 function readHeader(header: string) {
   const session = codexSessionId(header);
-  if (!session) throw unreadableCodex("noHeader");
+  if (!session) throw unreadable("noHeader");
   return session;
 }
 

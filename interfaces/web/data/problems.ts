@@ -31,6 +31,7 @@ import {
   WorkspaceUnknown,
 } from "@friction/workspaces/core";
 import { Match, Schema } from "effect";
+import { explainRefusal, sessionGone } from "./refusals.ts";
 
 /** One analysis can't take in all that the chosen Sources hold. */
 export class TooManyRecords extends Schema.TaggedError<TooManyRecords>()("TooManyRecords", {
@@ -125,9 +126,8 @@ export const explain = Match.typeTags<Explained, string>()({
   RecordTooLarge: () => "A record in this session is too large to save.",
   SessionDiffers: () =>
     "This session no longer matches what was imported from it, so nothing can be added.",
-  SessionRefused: ({ message }) => message,
-  SessionUnlisted: () =>
-    "Friction can’t find this session any more. Look for it in the list again.",
+  SessionRefused: ({ reason }) => explainRefusal(reason),
+  SessionUnlisted: () => sessionGone,
   SourcesTooEarly: () =>
     "Some of these sources didn’t start after the ones that show the finding, so they can’t show what the change did. Reload the page to choose from the others.",
   SourcesUnavailable: () =>

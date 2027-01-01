@@ -26,8 +26,7 @@ export type SessionFormat = {
 export async function projectSource(format: SessionFormat, jsonl: string, detect: Detect) {
   const { session, turns } = format.read(jsonl);
   const { settled, pending } = splitAfterLastComplete(turns);
-  if (!settled.length)
-    throw new SessionRefused({ message: "No completed conversation turns to import." });
+  if (!settled.length) throw new SessionRefused({ reason: { _tag: "NoCompletedTurn" } });
 
   const { records, disclosure } = await mask(captureRecords(settled), detect);
   const [first, ...rest] = records;
@@ -104,9 +103,7 @@ async function prepare(format: SessionFormat, selection: TranscriptSelection, de
 function refusal(error: unknown) {
   if (error instanceof SessionRefused) return error;
   if (!(error instanceof ScannerError)) return undefined;
-  return new SessionRefused({
-    message: "Credential inspection failed. Check the Kingfisher installation and retry.",
-  });
+  return new SessionRefused({ reason: { _tag: "ScannerFailed" } });
 }
 
 /** Reads sessions, or tells why they can't be read. Any other failure is a defect. */
