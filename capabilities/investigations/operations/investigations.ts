@@ -6,8 +6,12 @@ import {
 } from "@friction/access";
 import { Effect } from "effect";
 import { InvestigationUnderWay } from "../core/errors.ts";
-import type { InvestigationId } from "../core/investigation.ts";
-import { comparisonsFrom, removeInvestigation } from "../persistence/investigations.ts";
+import { type InvestigationId, progressOf } from "../core/investigation.ts";
+import {
+  comparisonsFrom,
+  findInvestigation,
+  removeInvestigation,
+} from "../persistence/investigations.ts";
 import { load, loadSummaries } from "./load.ts";
 import { cancel, noteUnderWay } from "./under-way.ts";
 
@@ -67,8 +71,9 @@ export const deleteInvestigation = Effect.fn(function* (
   return yield* inWorkspace(
     workspaceId,
     Effect.gen(function* () {
-      const [found] = yield* loadSummaries(workspaceId, isUnderWay, id);
-      if (found?.progress === "underWay") return yield* Effect.fail(new InvestigationUnderWay());
+      const found = yield* findInvestigation(workspaceId, id);
+      if (found && progressOf(found.outcome, isUnderWay(id)) === "underWay")
+        return yield* Effect.fail(new InvestigationUnderWay());
       return (yield* removeInvestigation(workspaceId, id)).length === 1;
     }),
   );

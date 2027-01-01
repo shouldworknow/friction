@@ -12,11 +12,11 @@ import {
 import {
   checked,
   examinedSources,
-  investigations,
+  findInvestigation,
   type Saved,
   savedFindings,
+  savedInvestigations,
 } from "../persistence/investigations.ts";
-import { query } from "../persistence/query.ts";
 import { checkingSince } from "./under-way.ts";
 
 type IsUnderWay = (id: InvestigationId) => boolean;
@@ -33,10 +33,8 @@ const aboutOf = ({ id, analyst, outcome, startedAt, records }: Saved, isUnderWay
 export const loadSummaries = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
   isUnderWay: IsUnderWay,
-  id?: InvestigationId,
 ) {
-  const all = investigations(workspaceId);
-  const rows = yield* query(id === undefined ? all : all.where("id", "=", id));
+  const rows = yield* savedInvestigations(workspaceId);
   return rows.map((row): InvestigationSummary => {
     const { sources, question, findings, change, improvements, regressions } = row;
     const about = { ...aboutOf(row, isUnderWay), sources };
@@ -62,7 +60,7 @@ export const load = Effect.fn(function* (
   isUnderWay: IsUnderWay,
   id: InvestigationId,
 ) {
-  const [row] = yield* query(investigations(workspaceId).where("id", "=", id));
+  const row = yield* findInvestigation(workspaceId, id);
   if (!row) return undefined;
   const about = {
     ...aboutOf(row, isUnderWay),

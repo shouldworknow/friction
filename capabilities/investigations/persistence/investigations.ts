@@ -92,13 +92,11 @@ const examined = (total: RawBuilder<unknown>) =>
 const found = (which: RawBuilder<boolean>) =>
   sql<number>`(select count(*)::int from investigation_findings where investigation_id = investigations.id and ${which})`;
 
-/** The Investigations of a Workspace, the one that started last first. */
-export function investigations(workspaceId: AuthorizedWorkspaceId) {
+/** An Investigation with what a list shows of it. SQL counts, so that a list loads no Findings. */
+function investigations(workspaceId: AuthorizedWorkspaceId) {
   return db
     .selectFrom("investigations")
     .where("workspace_id", "=", workspaceId)
-    .orderBy("started_at", "desc")
-    .orderBy("id")
     .select([
       "id",
       "question",
@@ -121,6 +119,20 @@ export function investigations(workspaceId: AuthorizedWorkspaceId) {
 }
 
 export type Saved = InferResult<ReturnType<typeof investigations>>[number];
+
+/** The Investigations of a Workspace, the one that started last first. */
+export function savedInvestigations(workspaceId: AuthorizedWorkspaceId) {
+  return query(investigations(workspaceId).orderBy("started_at", "desc").orderBy("id"));
+}
+
+/** An Investigation, or nothing when the Workspace doesn't have it. */
+export const findInvestigation = Effect.fn(function* (
+  workspaceId: AuthorizedWorkspaceId,
+  id: InvestigationId,
+) {
+  const [investigation] = yield* query(investigations(workspaceId).where("id", "=", id));
+  return investigation;
+});
 
 /** What a Comparison checks, or nothing for another Investigation. */
 export function checked(id: InvestigationId) {
