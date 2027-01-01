@@ -1,6 +1,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { chromium } from "playwright";
 import { afterAll, beforeAll, expect, test } from "vite-plus/test";
 
 import * as Friction from "../src/index.ts";
@@ -41,14 +42,16 @@ test("every guide says when to use its component", () => {
   expect(silent).toEqual([]);
 });
 
+// Shows a guide's example on a page that has the components.
+const showing = `
+  import { examples } from "/export/examples.tsx";
+  window.show = (name) => ReactDOM.createRoot(document.querySelector("#root"))
+    .render(<Friction.Announcer>{examples[name]}</Friction.Announcer>);
+`;
+
 test("every guide's example renders", async () => {
   const names = paths(/^project\/components\/\w+\/README\.md$/u).map((path) => path.split("/")[2]);
-  const module = `
-    import { examples } from "/export/examples.tsx";
-    window.show = (name) => ReactDOM.createRoot(document.querySelector("#root"))
-      .render(<Friction.Announcer>{examples[name]}</Friction.Announcer>);
-  `;
-  const code = await onThePage("An example", module, Object.keys(Friction));
+  const code = await onThePage("An example", showing, Object.keys(Friction));
   const page = (name = "") =>
     `<!doctype html><head></head><div id="root"></div><script>${code};show("${name}");</script>`;
   const shown = await heights(
@@ -58,6 +61,25 @@ test("every guide's example renders", async () => {
   );
   expect(shown.size).toBe(names.length);
 }, 60_000);
+
+test.for(["Menu", "FilterBar"])(
+  "the %s example opens one menu",
+  { timeout: 60_000 },
+  async (name) => {
+    const code = await onThePage("An example", showing, Object.keys(Friction));
+    await using browser = await chromium.launch();
+    const page = await browser.newPage();
+    await page.setContent('<div id="root"></div>');
+    for (const script of ["lib/react.production.js", "lib/react-dom.production.js", "bundle.js"])
+      await page.addScriptTag({ content: text(`project/components/${script}`) });
+    await page.addScriptTag({ content: `${code};show("${name}")` });
+
+    await page.locator("[aria-haspopup=menu]").click();
+    await page.getByRole("menuitem").first().waitFor();
+
+    expect(await page.getByRole("menu").count()).toBe(1);
+  },
+);
 
 test("every guide has a preview as tall as what it shows", () => {
   for (const path of paths(/^project\/components\/\w+\/README\.md$/u)) {
