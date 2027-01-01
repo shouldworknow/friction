@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { investigationQuery, investigationsQuery } from "../investigations/data.ts";
 import { sourcesQuery } from "../sources/data.ts";
+import { readable } from "../readable.ts";
 import { Check } from "../investigations/check.tsx";
 
 export const Route = createFileRoute(
@@ -17,7 +18,8 @@ export const Route = createFileRoute(
       queryClient.query(sourcesQuery(workspace)),
       queryClient.query(investigationsQuery(workspace)),
     ]);
-    return earlier ? { from: earlier } : {};
+    const start = readable(earlier);
+    return start ? { from: start } : {};
   },
   head: () => ({ meta: [{ title: "Check a change | Friction" }] }),
   component: () => {

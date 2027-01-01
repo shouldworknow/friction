@@ -4,7 +4,8 @@ import type { ReactNode } from "react";
 import type { Moment, SourceTimeline } from "../../contract.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
-import { Missing } from "../situations.tsx";
+import { readable } from "../readable.ts";
+import { NotShown } from "../situations.tsx";
 import { recordsQuery, sourceQuery } from "./data.ts";
 import { History } from "./history.tsx";
 import { OnlyFailed } from "./only-failed.tsx";
@@ -20,8 +21,9 @@ interface SourceProps {
 
 /** What happened in a session, with one Record open beside it. */
 export function Source({ workspace, id, reading }: SourceProps) {
-  const { data: source } = useSuspenseQuery(sourceQuery(workspace, id));
-  if (!source) return <Missing />;
+  const { data } = useSuspenseQuery(sourceQuery(workspace, id));
+  const source = readable(data);
+  if (!source) return <NotShown answer={data} />;
   return <Found workspace={workspace} id={id} reading={reading} source={source} />;
 }
 

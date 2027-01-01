@@ -3,6 +3,7 @@ import { createServerFn } from "@tanstack/react-start";
 import * as Schema from "effect/Schema";
 import type { Problem, RecordContent } from "../../contract.ts";
 import { from } from "../page-context.ts";
+import { problemIn } from "../readable.ts";
 
 const { Int, String, Struct, toStandardSchemaV1 } = Schema;
 
@@ -41,6 +42,7 @@ export const recordsQuery = (workspace: string, source: string, wanted: number[]
     queryKey: ["records", workspace, source, ...wanted],
     queryFn: async (): Promise<RecordContent[] | Problem> =>
       loadRecords({ data: { workspace, source, positions: wanted } }),
-    // A saved Record never changes.
-    staleTime: Number.POSITIVE_INFINITY,
+    // A saved Record never changes. One that couldn't be read is worth another try.
+    staleTime: ({ state: { data } }) =>
+      problemIn(data) === undefined ? Number.POSITIVE_INFINITY : 1000,
   });

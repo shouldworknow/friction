@@ -1,5 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Investigation } from "../../contract.ts";
+import { readable } from "../readable.ts";
 import { recordsQuery, sourceQuery } from "../sources/data.ts";
 import { recordsOf } from "../sources/opened.tsx";
 import { momentOf } from "./evidence.ts";
@@ -14,7 +15,7 @@ export async function loadEvidence(
 ) {
   if (!open) return;
   const id = sourceAt(investigation, open.source);
-  const source = await queryClient.query(sourceQuery(workspace, id));
+  const source = readable(await queryClient.query(sourceQuery(workspace, id)));
   const moment = source && momentOf(source, open);
   if (moment) await queryClient.query(recordsQuery(workspace, id, recordsOf(moment)));
 }

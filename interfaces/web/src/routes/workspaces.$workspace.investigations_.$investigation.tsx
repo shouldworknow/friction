@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { createFileRoute, notFound } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import type { Investigation as Details } from "../../contract.ts";
 import { investigationQuery } from "../investigations/data.ts";
 import { citingInTab } from "../investigations/comparing.ts";
@@ -7,6 +7,7 @@ import { openedEvidence, type Opening, openingFrom } from "../investigations/evi
 import { Investigation } from "../investigations/investigation.tsx";
 import { loadEvidence } from "../investigations/load-evidence.ts";
 import { nameOf } from "../investigations/words.ts";
+import { found } from "../readable.ts";
 
 /** Has ready what a comparison shows first: the Finding that it checks, and the open evidence. */
 async function loadComparison(
@@ -31,13 +32,10 @@ export const Route = createFileRoute("/workspaces/$workspace/investigations_/$in
   }),
   loaderDeps: ({ search }) => search,
   loader: async ({ context: { queryClient }, params: { workspace, investigation }, deps }) => {
-    const found = await queryClient.query(investigationQuery(workspace, investigation));
-    if (!found) {
-      notFound({ throw: true });
-      return undefined;
-    }
-    await loadComparison(queryClient, workspace, found, deps).catch(() => undefined);
-    return { name: nameOf(found) };
+    const shown = found(await queryClient.query(investigationQuery(workspace, investigation)));
+    if (!shown) return undefined;
+    await loadComparison(queryClient, workspace, shown, deps).catch(() => undefined);
+    return { name: nameOf(shown) };
   },
   head: ({ loaderData }) => ({
     meta: [{ title: `${loaderData?.name ?? "Investigation"} | Friction` }],

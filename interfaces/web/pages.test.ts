@@ -1181,6 +1181,33 @@ test("a person can try again after a page fails", async () => {
   await expect.poll(() => page.getByText("Content of 4").count()).toBe(1);
 }, 30_000);
 
+const unreadable = { problem: "This version of Friction can’t read it." };
+
+test.for([
+  ["an investigation", `${investigations}/looked`],
+  ["a finding", `${investigations}/looked/findings/1`],
+  ["the form to check a finding", `${investigations}/looked/findings/1/check`],
+  ["a source", `${sources}/fixed`],
+] as const)("%s that can't be read says why", { timeout: 30_000 }, async ([, path]) => {
+  await using opened = await open(
+    { investigation: async () => unreadable, source: async () => unreadable },
+    { path },
+  );
+
+  expect(await opened.page.getByRole("main").innerText()).toContain(unreadable.problem);
+});
+
+test("evidence that can't be read says why, beside its finding", async () => {
+  await using opened = await open(
+    { source: async () => unreadable },
+    { path: `${investigations}/looked/findings/1` },
+  );
+
+  const name = opened.page.getByRole("heading", { level: 1 });
+  expect(await name.innerText()).toBe("Agents guess the names of fields");
+  expect(await evidence(opened.page).innerText()).toContain(unreadable.problem);
+}, 30_000);
+
 test("a page runs only the scripts it came with", async () => {
   await using opened = await open();
   const { page } = opened;

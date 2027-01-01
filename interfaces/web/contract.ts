@@ -8,21 +8,29 @@ export type { AnalystName, Moment, SourceType };
  * What Friction's pages ask of the server. The application injects it with each request, because
  * permissions live in the server's memory and a copy bundled with the pages couldn't grant any.
  * Records are masked, and so are titles as far as a session's first request gives a credential away.
- * What can answer with a `Problem` does so after any failure. The others reject, with a message
- * that's safe to show.
+ * What changes something, or reads a session, can answer with a `Problem` and does so after any
+ * failure. What reads saved Records or Findings does so only when this explains why they can't be
+ * read. Every other failure rejects, with a message that's safe to show.
  */
 export interface WebData {
   workspaces: () => Promise<Workspace[]>;
   createWorkspace: (name: string) => Promise<Workspace | Problem>;
 
   sources: (workspace: string) => Promise<SourceSummary[] | undefined>;
-  source: (workspace: string, source: string) => Promise<SourceTimeline | undefined>;
+  source: (workspace: string, source: string) => Promise<SourceTimeline | Problem | undefined>;
   /** Records in full, in order, for the ones a person opened. Reads 20 at once at most. */
-  records: (workspace: string, source: string, positions: number[]) => Promise<RecordContent[]>;
+  records: (
+    workspace: string,
+    source: string,
+    positions: number[],
+  ) => Promise<RecordContent[] | Problem>;
 
   /** The latest first. */
   investigations: (workspace: string) => Promise<InvestigationSummary[] | undefined>;
-  investigation: (workspace: string, investigation: string) => Promise<Investigation | undefined>;
+  investigation: (
+    workspace: string,
+    investigation: string,
+  ) => Promise<Investigation | Problem | undefined>;
   /** Has the analyst look in these Sources, and answers once it started. */
   startInvestigation: (workspace: string, asked: Asked) => Promise<{ id: string } | Problem>;
   /** Has the analyst check what a change did to a Finding. Answers like `startInvestigation`. */

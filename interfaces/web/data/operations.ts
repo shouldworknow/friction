@@ -16,6 +16,8 @@ type Operation<A> = (
 export interface Runners {
   /** Rejects with a message that's safe to show. */
   read: <A>(name: string, operation: Operation<A>) => Promise<A>;
+  /** Like `read`, but answers with what the person can be told about a failure, if anything. */
+  readOrExplain: <A>(name: string, operation: Operation<A>) => Promise<A | Problem>;
   /** Answers with what the person can do about a failure. */
   answer: <A>(name: string, operation: Operation<A>) => Promise<A | Problem>;
 }
@@ -27,6 +29,12 @@ export const openRunners = Effect.fn(function* (asDeveloper: AsDeveloper) {
       worded(name, asDeveloper(operation)).pipe(
         Effect.mapError((problem) => new Error(problem)),
         Effect.runPromiseWith(services),
+      ),
+    readOrExplain: (name, operation) =>
+      runners.read(name, (developer) =>
+        operation(developer).pipe(
+          Effect.catchIf(isExplained, (error) => Effect.succeed({ problem: explain(error) })),
+        ),
       ),
     answer: (name, operation) =>
       worded(name, asDeveloper(operation)).pipe(

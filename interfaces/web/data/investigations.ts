@@ -30,7 +30,7 @@ export const investigationData = (runners: Runners, hidden: readonly string[]) =
   ...analysisData(runners, hidden),
 });
 
-function savedData({ read, answer }: Runners) {
+function savedData({ read, readOrExplain, answer }: Runners) {
   return {
     investigations: (workspace: string) =>
       read("investigations", (developer) =>
@@ -41,7 +41,7 @@ function savedData({ read, answer }: Runners) {
         }),
       ),
     investigation: (workspace: string, id: string) =>
-      read("investigation", (developer) =>
+      readOrExplain("investigation", (developer) =>
         Effect.gen(function* () {
           const found = yield* findWorkspace(developer, workspace);
           if (!found || !isInvestigationId(id)) return undefined;

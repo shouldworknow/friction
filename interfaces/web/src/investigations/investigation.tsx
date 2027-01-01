@@ -13,7 +13,8 @@ import type { ReactNode } from "react";
 import type { Investigation as Details, QuestionInvestigation } from "../../contract.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
-import { Missing } from "../situations.tsx";
+import { readable } from "../readable.ts";
+import { NotShown } from "../situations.tsx";
 import { agents, count } from "../sources/words.ts";
 import { investigationQuery } from "./data.ts";
 import { Compared, SourcesCompared } from "./comparison.tsx";
@@ -35,28 +36,29 @@ interface InvestigationProps {
 /** What an analyst found, and in which Sources it looked. */
 export function Investigation({ workspace, id, opening }: InvestigationProps) {
   const { data, isError } = useSuspenseQuery(investigationQuery(workspace, id));
-  const trail = useTrail(workspace, data);
-  if (!data) return <Missing />;
+  const investigation = readable(data);
+  const trail = useTrail(workspace, investigation);
+  if (!investigation) return <NotShown answer={data} />;
   return (
     <Page
       workspace={workspace}
       within="investigations"
       above={trail}
-      name={nameOf(data)}
+      name={nameOf(investigation)}
       actions={
-        data.progress === "underWay" ? (
+        investigation.progress === "underWay" ? (
           <StopButton workspace={workspace} investigation={id} />
         ) : (
-          <InvestigationMenu workspace={workspace} investigation={data} />
+          <InvestigationMenu workspace={workspace} investigation={investigation} />
         )
       }
     >
-      <TellsEnd investigation={data} />
+      <TellsEnd investigation={investigation} />
       <Body
         workspace={workspace}
-        investigation={data}
+        investigation={investigation}
         opening={opening}
-        isUnanswered={isError && data.progress === "underWay"}
+        isUnanswered={isError && investigation.progress === "underWay"}
       />
     </Page>
   );
@@ -114,10 +116,10 @@ const ResultAndSources = ({ name, isUnanswered, result, sources }: ResultAndSour
 );
 
 /** Leads back to the Finding that a comparison checks, while there is one. */
-function useTrail(workspace: string, investigation: Details | null) {
+function useTrail(workspace: string, investigation: Details | null | undefined) {
   const { investigation: id, number } = findingChecked(investigation);
   const { data } = useQuery({ ...investigationQuery(workspace, id), enabled: id !== "" });
-  const finding = findingAt(data, number);
+  const finding = findingAt(readable(data), number);
   const all = { label: "Investigations", href: paths.investigations(workspace) };
   return finding
     ? [all, { label: finding.title, href: paths.finding(workspace, id, number) }]
@@ -125,7 +127,7 @@ function useTrail(workspace: string, investigation: Details | null) {
 }
 
 const none = { investigation: "", number: 0 };
-const findingChecked = (investigation: Details | null) =>
+const findingChecked = (investigation: Details | null | undefined) =>
   investigation?.kind === "comparison" ? (investigation.finding ?? none) : none;
 
 interface PartProps {
