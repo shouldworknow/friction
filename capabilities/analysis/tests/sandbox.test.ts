@@ -46,6 +46,7 @@ const secrets = [
   ".pulumi/credentials.json",
   ".mozilla/firefox/default/logins.json",
   ".gemini/oauth_creds.json",
+  ".config/Cursor/User/globalStorage/state.vscdb",
   ".claude/projects/session.jsonl",
   ".codex/auth.json",
   ".local/share/friction/developer.token",
@@ -66,6 +67,12 @@ function serve(path: string, line: string) {
   return { path, [Symbol.dispose]: () => closeSync(pipe) };
 }
 
+const input = {
+  brief: "Study note taking.",
+  goal: "Can people verify a save?",
+  recordGuide: "reply is the full response.",
+};
+
 /** What an agent's shell can read of the planted files, and of the Records of two analyses. */
 async function whatItReads(agent: "claude" | "codex", program?: string) {
   using home = mkdtempDisposableSync(join(tmpdir(), "analyst-home-"));
@@ -84,13 +91,8 @@ async function whatItReads(agent: "claude" | "codex", program?: string) {
   const readPipe = `read -r line < '${served.path}'; echo "$line"`;
   const look = `cat records.json ${files.join(" ")}; ${readPipe}; ${search} -exec cat {} +`;
   await using real = await installRealAnalyst(agent, `(${look}) 2>/dev/null; true`, program);
-  const input = {
-    brief: "Study note taking.",
-    goal: "Can people verify a save?",
-    recordGuide: "reply is the full response.",
-    ...findingsRequest({ reply: planted("own records") }),
-  };
-  await analyze(input, analysts[agent], { hidden: [join(home.path, "data")] });
+  const request = findingsRequest({ reply: planted("own records") });
+  await analyze({ ...input, ...request }, analysts[agent], { hidden: [join(home.path, "data")] });
 
   const read = real.outputs.join("\n").matchAll(/\[planted ([^\]]+)\]/g);
   return [...new Set(Array.from(read, ([, name]) => name))];
@@ -117,7 +119,28 @@ test.for([
   },
 );
 
-// Without this, the test above could pass because it looked in the wrong places.
+// An agent can load startup files before its sandbox starts, and hand on what they export.
+test.for(["claude", "codex"] as const)(
+  "commands in the real %s don't get what shell startup files export",
+  { timeout: 60_000 },
+  async (agent, { skip }) => {
+    skip(!programs[agent], `${agent} or what its sandbox needs isn't installed`);
+    using home = mkdtempDisposableSync(join(tmpdir(), "analyst-home-"));
+    for (const name of [".profile", ".bashrc", ".zshenv", ".zshrc"])
+      writeFileSync(join(home.path, name), "export PLANTED_TOKEN=exported\n");
+    vi.stubEnv("HOME", home.path);
+    vi.stubEnv("CODEX_HOME", undefined);
+    vi.stubEnv("CLAUDE_CONFIG_DIR", undefined);
+    await using real = await installRealAnalyst(agent, 'echo "token: [$PLANTED_TOKEN]"');
+
+    await analyze({ ...input, ...findingsRequest({ reply: "Saved." }) }, analysts[agent]);
+
+    const printed = real.outputs.join("\n").match(/token: \[\w*\]/g);
+    expect(new Set(printed)).toEqual(new Set(["token: []"]));
+  },
+);
+
+// Without this, the test of hidden files could pass because it looked in the wrong places.
 test.for(["claude", "codex"] as const)(
   "without a sandbox, %s would read every planted file",
   async (agent) => {

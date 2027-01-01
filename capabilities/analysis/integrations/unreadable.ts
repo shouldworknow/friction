@@ -124,8 +124,10 @@ const shellFiles = [
   ".zprofile",
   ".zshrc",
   ".zlogin",
+  ".config/zsh",
   ".config/fish",
   ".config/nushell",
+  "Library/Application Support/nushell",
   ".config/environment.d",
   ".env",
   ".envrc",
@@ -149,6 +151,7 @@ const otherAgents = [
   ".gemini",
   ".cursor",
   ".config/cursor",
+  ".config/Cursor",
   ".copilot",
   ".config/github-copilot",
   ".config/opencode",
@@ -157,11 +160,14 @@ const otherAgents = [
   ".continue",
   ".aider.conf.yml",
   "Library/Application Support/Cursor",
+  ".config/Claude",
+  "Library/Application Support/Claude",
 ];
 
 // Where browsers keep cookies and saved passwords.
 const browsers = [
   ".mozilla",
+  ".config/mozilla",
   ".thunderbird",
   ".config/google-chrome",
   ".config/chromium",
@@ -181,6 +187,9 @@ const browsers = [
   "Library/Application Support/Microsoft Edge",
   "Library/Application Support/Firefox",
   "Library/Application Support/Arc",
+  "Library/Application Support/Vivaldi",
+  "Library/Application Support/com.operasoftware.Opera",
+  "Library/Thunderbird",
 ];
 
 // Where an installed Friction keeps its data. The caller may be a development instance, or an

@@ -26,6 +26,9 @@ const args = [
   "--ephemeral",
   "--ignore-user-config",
   "--skip-git-repo-check",
+  // Codex would run the shell's startup files outside the sandbox and hand on what they export.
+  "--disable",
+  "shell_snapshot",
   "--output-schema",
   schemaFile,
   "--output-last-message",
