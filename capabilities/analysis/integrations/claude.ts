@@ -2,7 +2,7 @@ import { Schema } from "effect";
 import { privateDirectory, runAnalystProcess, sessionHome, writeFiles } from "./analyst-process.ts";
 import { SessionFailure, type Files, type SessionControl } from "../core/analyst-session.ts";
 import { analystProducts } from "../core/analysts.ts";
-import { isolatedSession, sandboxedShell } from "../core/claude-code.ts";
+import { isolatedSession, sandboxedShell } from "./claude-code.ts";
 import { unreadable } from "./unreadable.ts";
 
 const claude = { command: "claude", name: "Claude Code", product: analystProducts.claude };

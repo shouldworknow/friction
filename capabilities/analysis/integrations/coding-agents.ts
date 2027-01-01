@@ -1,4 +1,6 @@
-import { runProgram } from "../integrations/program.ts";
+import { runProgram } from "./program.ts";
+
+export { isolatedSession, sandboxedShell } from "./claude-code.ts";
 
 type Options = Parameters<typeof runProgram>[2] & { readonly limitMs: number };
 

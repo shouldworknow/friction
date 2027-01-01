@@ -1,7 +1,7 @@
 import { mkdtempDisposableSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runCodingAgent } from "@friction/analysis";
+import { runCodingAgent } from "@friction/analysis/coding-agents";
 import { usesMcp, type Inspection } from "../conditions.ts";
 import type { InspectedTrial, SavedTrial } from "../results.ts";
 import type { Workspace } from "../workspace.ts";
