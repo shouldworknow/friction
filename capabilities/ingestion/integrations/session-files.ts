@@ -116,7 +116,7 @@ export async function* sessionsStartedIn(
   list: () => Promise<string[]>,
   start: StartDirectory,
 ) {
-  const advice = "Provide a session ID or a transcript path.";
+  const advice = "Provide a transcript path.";
   for (const file of await latestFiles(agent, list, advice)) {
     const started = await startDirectory(file.path, start);
     if (started !== undefined && isWithin(directory, started)) yield file;

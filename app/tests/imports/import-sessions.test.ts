@@ -146,6 +146,22 @@ test("an agent home that doesn't exist has no sessions", async () => {
   await expect(choose()).rejects.toContain("No Codex sessions that started in");
 });
 
+test.for([
+  { agent: "claude", name: "Claude Code", folder: "projects" },
+  { agent: "codex", name: "Codex", folder: "sessions" },
+] as const)(
+  "a folder of $name sessions that can't be searched leaves only a transcript path",
+  async ({ agent, name, folder }) => {
+    const { home, choose, answering } = await openProject(agent);
+    writeFileSync(join(home, folder), "a file instead of a directory");
+    const refusal = `Cannot search ${name} sessions. Provide a transcript path.`;
+
+    await expect(choose()).rejects.toBe(refusal);
+    const byId = answering(() => "", "import", agent, randomUUID());
+    await expect(byId).rejects.toBe(refusal);
+  },
+);
+
 test("a session with nothing to import yet is counted, not offered", async () => {
   const { keep, choose } = await openProject("codex");
   keep({ day: 20, requests: ["Plan the cycle"] });
