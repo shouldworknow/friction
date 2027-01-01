@@ -109,7 +109,7 @@ test("a session is reviewed in full before anything is saved", async () => {
     source: null,
     from: 1,
     added: 2,
-    readers: ["codex"],
+    clients: ["codex"],
     exposed: [],
     moments: [
       {

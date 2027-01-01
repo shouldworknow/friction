@@ -259,8 +259,8 @@ export interface Review {
   /** Records from this position on would be added. `moments` holds the whole session. */
   from: number;
   added: number;
-  /** Coding agents that can read what is saved. */
-  readers: string[];
+  /** Clients that can read what is saved, by the names a developer gave them. */
+  clients: string[];
   /** Saved Records that may show a credential Friction now recognizes. */
   exposed: string[];
   moments: Moment[];
