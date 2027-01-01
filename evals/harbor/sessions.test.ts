@@ -11,6 +11,7 @@ test("Friction imports a Run as Harbor saves it today", { timeout: 30_000 }, asy
     {
       TASK: "Plan the cycle.",
       FOLLOWUP: "What was it like?",
+      "R1.STARTED_AT": "2027-01-01T09:00:00.000Z",
       "R1.TURN1": {
         parts: [
           { type: "text", text: "Let me look." },
@@ -30,7 +31,8 @@ test("Friction imports a Run as Harbor saves it today", { timeout: 30_000 }, asy
   const [session] = await importTranscripts([transcript]);
 
   expect(session?.records.map(({ record }) => record)).toMatchObject([
-    { kind: "request", text: "Plan the cycle." },
+    // Friction tells by this whether a session is from before a Change or after it.
+    { kind: "request", text: "Plan the cycle.", timestamp: "2027-01-01T09:00:00.000Z" },
     { kind: "agent", text: "Let me look." },
     { kind: "action", tool: "get_issue" },
     { kind: "action", tool: "get_issue" },

@@ -64,6 +64,7 @@ test("a Run is saved as a session to import into a Workspace of its own", async 
   using output = mkdtempDisposableSync(join(tmpdir(), "one-"));
   actor(calls(text("I'll start a draft."), create), stop("Here's the draft."), stop("Fine"));
 
+  const before = Date.now();
   await investigate(["--live"], output.path);
 
   const { name, dir } = savedIn(output.path);
@@ -73,6 +74,10 @@ test("a Run is saved as a session to import into a Workspace of its own", async 
     `vp run friction import codex '${relative(process.cwd(), dir)}/run-1.jsonl' --workspace '${name}'`,
     `vp run friction analyze --codex --workspace '${name}'`,
   ]);
+  const session = readFileSync(join(dir, "run-1.jsonl"), "utf8");
+  const time = Number(/(?<="completed_at_ms":)\d+/.exec(session));
+  expect(time).toBeGreaterThanOrEqual(before);
+  expect(time).toBeLessThanOrEqual(Date.now());
   const transcript = readFileSync(join(dir, "run-1.jsonl"), "utf8");
   expect(transcript).toContain("I'll start a draft.");
   expect(transcript).toContain("create_cycle");

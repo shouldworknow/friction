@@ -45,6 +45,7 @@ export function recordRun(dir: string, records: Record<string, Schema.Json>, run
     },
     start(before: HarborState) {
       records[`${prefix}STATUS`] = "running";
+      records[`${prefix}STARTED_AT`] = new Date().toISOString();
       save("BEFORE", before);
     },
     discovered({ instructions, tools }: Interface) {

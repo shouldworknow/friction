@@ -44,4 +44,4 @@ Before you compare, make sure that both sides used the same Scenario, model and 
 | [`itemized`](records/itemized.json)           | Also the ID, title and remaining estimate of every saved issue when a draft changes | Claude Haiku 4.5 in our runner |
 | [`project-count`](records/project-count.json) | Also how many unfinished issues belong to no project                                | Claude Haiku 4.5 in our runner |
 
-The last three predate our logging of requests to the model, so we can't verify that they were identical. We replaced the provider's Action IDs and removed token usage.
+The last three predate our logging of requests to the model, so we can't verify that they were identical. We replaced the provider's Action IDs and removed token usage. These Runs don't say when they happened either, so Friction can't tell which came first. Choose the sessions yourself when you check a change with them.
