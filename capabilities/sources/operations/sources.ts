@@ -1,5 +1,4 @@
 import {
-  inWorkspace,
   readingWorkspace,
   requireWorkspaceDeveloper,
   type WorkspaceDeveloper,
@@ -7,11 +6,9 @@ import {
   type Reader,
 } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
-import { lockSelection } from "@friction/workspaces/locks";
-import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import type { Listing } from "../core/list-request.ts";
-import { SourcesTooLarge, SourcesUnavailable, StaleRemoval } from "../core/errors.ts";
+import { SourcesTooLarge, SourcesUnavailable } from "../core/errors.ts";
 import type { SourceId } from "../core/source.ts";
 import {
   discover,
@@ -23,8 +20,6 @@ import {
   volumes,
 } from "../persistence/catalog.ts";
 import { savedRecords, timelineRecords } from "../persistence/records.ts";
-import { countRecords, deleteSource } from "../persistence/history.ts";
-import { endAbsence } from "./absence.ts";
 import { moments, readableContent, titleFrom } from "./moments.ts";
 
 export const discoverSources = Effect.fn(function* (reader: Reader, listing: Listing) {
@@ -168,33 +163,6 @@ export const readSources = Effect.fn(function* (
           (records) => ({ id, records }),
         ),
       );
-    }),
-  );
-});
-
-/**
- * Removes a Source as someone reviewed it, unless it has grown since. Investigations may hold
- * Findings that cite it, so for a person who removes one, use `removeSourceAndInvestigations`.
- */
-export const removeSource = Effect.fn(function* (
-  developer: WorkspaceDeveloper,
-  id: SourceId,
-  expected: { selection: WorkspaceSelection; recordCount: number },
-) {
-  const workspaceId = yield* requireWorkspaceDeveloper(developer, "sources.remove");
-  return yield* inWorkspace(
-    workspaceId,
-    Effect.gen(function* () {
-      if (!(yield* lockSelection(workspaceId, expected.selection)))
-        return yield* Effect.fail(new StaleRemoval());
-      // A reimport gets a new ID. Only an append can change this Source in place.
-      const recordCount = yield* countRecords(workspaceId, id);
-      if (recordCount !== undefined && recordCount !== expected.recordCount)
-        return yield* Effect.fail(new StaleRemoval());
-      const removed = yield* deleteSource(workspaceId, id);
-      if (!removed) return false;
-      endAbsence(removed.workspaceId, removed);
-      return true;
     }),
   );
 });

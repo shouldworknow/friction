@@ -15,6 +15,7 @@ const sourcePackage = {
     ".": "./index.ts",
     "./ai": "./ai/index.ts",
     "./changes": "./operations/changes.ts",
+    "./removal": "./operations/removal.ts",
     "./schema": "./persistence/schema.ts",
   }),
   "capabilities/sources/index.ts": 'export { read } from "./operations/read.ts";\n',
@@ -22,6 +23,7 @@ const sourcePackage = {
   "capabilities/sources/operations/read.ts":
     'import { sign } from "../persistence/query.ts";\nexport const read = () => sign(1);\n',
   "capabilities/sources/operations/changes.ts": sign,
+  "capabilities/sources/operations/removal.ts": "export const removeSource = () => true;\n",
   "capabilities/sources/persistence/query.ts": sign,
   "capabilities/sources/persistence/schema.ts": "export type Table = string;\n",
 };
@@ -68,6 +70,49 @@ export type { Table } from "@friction/sources/schema";`,
   expectBoundaryErrors(result.output, "read.ts", [1]);
   expectBoundaryErrors(result.output, "write.test.ts", [1]);
   expectBoundaryErrors(result.output, "tools.ts", [1]);
+});
+
+test("Investigations and Sources' own test helper can remove a Source", () => {
+  const result = runInWorkspace(["check"], {
+    ...sourcePackage,
+    ...capability("investigations", ["sources"]),
+    "capabilities/investigations/operations/source-removal.ts":
+      'import { removeSource } from "@friction/sources/removal";\nexport const remove = () => removeSource();\n',
+    "capabilities/sources/testing.ts": 'export { removeSource } from "./operations/removal.ts";\n',
+  });
+
+  assert.strictEqual(result.status, 0, result.output);
+});
+
+test("nothing else can remove a Source without saying which Findings still cite it", () => {
+  const result = runInWorkspace(["lint", "--format", "unix"], {
+    ...sourcePackage,
+    "interfaces/cli/package.json": fixtureManifest("cli", {}, ["sources"]),
+    "interfaces/cli/remove.ts": `import { removeSource } from "@friction/sources/removal";
+export const remove = () => removeSource();
+export const load = () => import("@friction/sources/removal");`,
+    "app/package.json": fixtureManifest("app", {}, ["sources"]),
+    "app/tests/remove.test.ts": 'export { removeSource } from "@friction/sources/removal";',
+    ...capability("investigations", ["sources"]),
+    "capabilities/investigations/operations/other.ts": `import { removeSource } from "@friction/sources/removal";
+export const remove = () => removeSource();`,
+    "capabilities/investigations/operations/source-removal.ts":
+      'export { removeSource } from "@friction/sources/removal";',
+    "capabilities/sources/index.ts": 'export { removeSource } from "./operations/removal.ts";',
+    "capabilities/sources/ai/tool.ts": `import { removeSource } from "../operations/removal.ts";
+export const remove = () => removeSource();`,
+    "capabilities/sources/operations/leak.ts": 'export * from "./removal.ts";',
+  });
+
+  assert.strictEqual(result.status, 1, result.output);
+  expectBoundaryErrors(result.output, "cli/remove.ts", [1, 3]);
+  expect(result.output).toMatch(/cli\/remove\.ts:1:.*Use its removeSourceAndInvestigations/);
+  expectBoundaryErrors(result.output, "remove.test.ts", [1]);
+  expectBoundaryErrors(result.output, "other.ts", [1]);
+  expectBoundaryErrors(result.output, "source-removal.ts", [1]);
+  expectBoundaryErrors(result.output, "sources/index.ts", [1]);
+  expectBoundaryErrors(result.output, "tool.ts", [1]);
+  expectBoundaryErrors(result.output, "leak.ts", [1]);
 });
 
 test("an interface cannot choose how Access verifies credentials", () => {
@@ -393,7 +438,7 @@ test("renaming Access and Workspaces preserves the lock collaborators", () => {
     "capabilities/workspaces/operations/locks.ts": `import { sign } from "@friction/identity/locks";
 export const lock = () => sign(1);`,
     ...capability("sources", ["projects"]),
-    "capabilities/sources/operations/sources.ts": `import { lock } from "@friction/projects/locks";
+    "capabilities/sources/operations/removal.ts": `import { lock } from "@friction/projects/locks";
 export const write = () => lock();`,
     "interfaces/cli/package.json": fixtureManifest("cli", {}, ["identity", "projects"]),
     "interfaces/cli/start.ts": `import { sign } from "@friction/identity/locks";
@@ -403,5 +448,5 @@ export const start = () => sign(lock());`,
 
   assert.strictEqual(result.status, 1, result.output);
   expectBoundaryErrors(result.output, "start.ts", [1, 2]);
-  expect(result.output).not.toMatch(/operations\/(locks|sources)\.ts:/);
+  expect(result.output).not.toMatch(/operations\/(locks|removal)\.ts:/);
 });

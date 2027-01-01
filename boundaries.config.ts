@@ -86,7 +86,7 @@ export const restrictedExports = {
     owner: "workspaces",
     subpath: "locks",
     target: "operations/locks.ts",
-    consumers: "capabilities/sources/{operations/{changes,sources},testing}.ts",
+    consumers: "capabilities/sources/{operations/{changes,removal},testing}.ts",
     message: "Only Source writers can lock Workspaces.",
   },
   changes: {
@@ -95,6 +95,14 @@ export const restrictedExports = {
     target: "operations/changes.ts",
     consumers: "capabilities/{ingestion,sources}/**",
     message: "Only Ingestion can submit reviewed changes. Use its import workflow.",
+  },
+  removal: {
+    owner: "sources",
+    subpath: "removal",
+    target: "operations/removal.ts",
+    consumers: "capabilities/investigations/operations/source-removal.ts",
+    message:
+      "Only Investigations can remove a Source. Use its removeSourceAndInvestigations, which says which Findings still cite it.",
   },
   assembly: {
     owner: "access",
@@ -139,6 +147,7 @@ function restrictConsumers(entry: RestrictedExport): DependenciesPolicy {
 }
 
 const changes = implementation(restrictedExports.changes);
+const removal = implementation(restrictedExports.removal);
 const locks = [restrictedExports.accessLocks, restrictedExports.workspaceLocks].map(implementation);
 
 const policies: DependenciesPolicy[] = [
@@ -179,6 +188,17 @@ const policies: DependenciesPolicy[] = [
     dependency: { nodeKind: "export" },
     disallow: { to: changes },
     message: "Consume reviewed changes without re-exporting them.",
+  },
+  {
+    from: outsideImplementation,
+    disallow: { to: removal },
+    message: "Keep removing a Source behind the restricted /removal export.",
+  },
+  {
+    from: capabilitySource,
+    dependency: { nodeKind: "export" },
+    disallow: { to: removal },
+    message: "Consume removeSource without re-exporting it.",
   },
   {
     from: operations,

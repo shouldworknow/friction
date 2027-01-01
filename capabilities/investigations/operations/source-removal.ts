@@ -5,8 +5,9 @@ import {
 } from "@friction/access";
 import type { AuthorizedWorkspaceId } from "@friction/access/core";
 import { logUnexpected } from "@friction/diagnostics";
-import { missingSources, removeSource } from "@friction/sources";
+import { missingSources } from "@friction/sources";
 import type { SourceId } from "@friction/sources/core";
+import { removeSource } from "@friction/sources/removal";
 import { Effect, Schema } from "effect";
 import { type CitingFindings, type Investigation, InvestigationId } from "../core/investigation.ts";
 import { findingsCiting } from "../persistence/investigations.ts";
