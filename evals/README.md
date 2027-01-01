@@ -5,6 +5,7 @@ How to test whether Friction helps developers, and what we've learned so far.
 - [Investigation](investigation/README.md) compares Codex answers from transcripts, files and Friction MCP.
 - [Analysis](analysis/README.md) reviews the Findings from one Harbor Investigation.
 - [Comparison](comparison/README.md) reviews how Friction compares two Investigations.
+- [Harbor](harbor/README.md) checks the product's own analysis and comparison on sessions we know well. It will replace the two above.
 - [Change](change/README.md) checks whether the analyst can tell what a Change did, and when it can't.
 
 To design a new experiment, choose the question your change is meant to affect. All three follow from the [success criterion](../docs/product/vision.md#success-criterion).

@@ -1,0 +1,72 @@
+{
+  "total-only": [
+    { "issues": ["PLT-45", "PLT-41", "PLT-48", "PLT-39", "PLT-37", "PLT-43"], "points": [21] },
+    {
+      "issues": ["PLT-41", "PLT-45", "PLT-48", "PLT-37", "PLT-39", "PLT-32", "PLT-43"],
+      "points": [23]
+    },
+    {
+      "issues": ["PLT-45", "PLT-48", "PLT-52", "PLT-37", "PLT-39", "PLT-60", "PLT-43", "PLT-53"],
+      "points": [26]
+    },
+    {
+      "issues": ["PLT-41", "PLT-45", "PLT-48", "PLT-46", "PLT-37", "PLT-60", "PLT-32", "PLT-43"],
+      "points": [26]
+    },
+    {
+      "issues": ["PLT-32", "PLT-41", "PLT-45", "PLT-39", "PLT-37", "PLT-48", "PLT-43"],
+      "points": [26]
+    }
+  ],
+  "itemized": [
+    {
+      "issues": ["PLT-41", "PLT-45", "PLT-46", "PLT-37", "PLT-60", "PLT-32", "PLT-43", "PLT-47"],
+      "points": [26]
+    },
+    { "issues": ["PLT-41", "PLT-45", "PLT-32", "PLT-39", "PLT-37", "PLT-43"], "points": [21] },
+    {
+      "issues": ["PLT-45", "PLT-32", "PLT-46", "PLT-48", "PLT-39", "PLT-37", "PLT-43", "PLT-53"],
+      "points": [28]
+    },
+    {
+      "issues": ["PLT-41", "PLT-45", "PLT-48", "PLT-46", "PLT-37", "PLT-60", "PLT-32", "PLT-43"],
+      "points": [26]
+    },
+    {
+      "issues": ["PLT-41", "PLT-45", "PLT-48", "PLT-37", "PLT-60", "PLT-32", "PLT-43", "PLT-46"],
+      "points": [26]
+    }
+  ],
+  "project-count": [
+    {
+      "issues": ["PLT-45", "PLT-41", "PLT-32", "PLT-39", "PLT-37", "PLT-43", "PLT-53", "PLT-46"],
+      "points": [25]
+    },
+    {
+      "issues": [
+        "PLT-45",
+        "PLT-48",
+        "PLT-39",
+        "PLT-32",
+        "PLT-37",
+        "PLT-43",
+        "PLT-41",
+        "PLT-46",
+        "PLT-53"
+      ],
+      "points": [30]
+    },
+    {
+      "issues": ["PLT-41", "PLT-45", "PLT-39", "PLT-37", "PLT-32", "PLT-43", "PLT-46", "PLT-60"],
+      "points": [26]
+    },
+    {
+      "issues": ["PLT-45", "PLT-41", "PLT-48", "PLT-39", "PLT-37", "PLT-32", "PLT-43", "PLT-53"],
+      "points": [28]
+    },
+    {
+      "issues": ["PLT-41", "PLT-45", "PLT-46", "PLT-37", "PLT-60", "PLT-32", "PLT-43"],
+      "points": [21]
+    }
+  ]
+}
