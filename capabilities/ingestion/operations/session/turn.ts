@@ -1,7 +1,8 @@
 import * as Schema from "effect/Schema";
 import type { CapturedRecord } from "./content.ts";
 
-export type Moment = { line: number; timestamp?: string };
+/** The line of the transcript that says something happened, and when it did if that was kept. */
+export type LineAndTime = { line: number; timestamp?: string };
 
 export type Action = Extract<CapturedRecord, { kind: "action" }>;
 export type Feedback = Omit<Extract<CapturedRecord, { kind: "feedback" }>, "actionPosition"> & {
@@ -19,7 +20,7 @@ export type SessionTurn = {
 
 const string = Schema.decodeUnknownSync(Schema.String);
 
-export function moment(line: number, timestamp: string | undefined): Moment {
+export function lineAndTime(line: number, timestamp: string | undefined): LineAndTime {
   return timestamp === undefined ? { line } : { line, timestamp };
 }
 

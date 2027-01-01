@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import { nonTextOmitted } from "../../core/content.ts";
 import { actionContent, feedbackContent } from "../session/content.ts";
-import { moment, writtenTime, type Moment } from "../session/turn.ts";
+import { lineAndTime, writtenTime, type LineAndTime } from "../session/turn.ts";
 
 const string = Schema.decodeUnknownSync(Schema.String);
 const integer = Schema.decodeUnknownSync(Schema.Int);
@@ -50,26 +50,26 @@ export function openEnvelope(payload: unknown) {
 }
 
 export type TurnEvent =
-  | { type: "requested"; at: Moment; text: string }
-  | { type: "replied"; at: Moment; text: string; phase: "intermediate" | "final" | "unstated" }
-  | { type: "callStarted"; at: Moment; id: string }
+  | { type: "requested"; at: LineAndTime; text: string }
+  | { type: "replied"; at: LineAndTime; text: string; phase: "intermediate" | "final" | "unstated" }
+  | { type: "callStarted"; at: LineAndTime; id: string }
   | {
       type: "callCompleted";
-      at: Moment;
+      at: LineAndTime;
       id: string | undefined;
       startedAt: string | undefined;
       action: ReturnType<typeof actionContent>;
       feedback: ReturnType<typeof feedbackContent>;
     }
   | { type: "compacted" }
-  | { type: "finished"; at: Moment; answer: unknown }
+  | { type: "finished"; at: LineAndTime; answer: unknown }
   | { type: "aborted" }
   | { type: "unrecorded" };
 
 export function parseEvent(event: Fields, line: number, writtenAt: unknown): TurnEvent {
   if (event["type"] === "turn_aborted") return { type: "aborted" };
 
-  const at = moment(line, isoTime(event["completed_at_ms"]) ?? writtenTime(writtenAt));
+  const at = lineAndTime(line, isoTime(event["completed_at_ms"]) ?? writtenTime(writtenAt));
   switch (event["type"]) {
     case "item_started":
       return parseStartedItem(event, line, writtenAt);
@@ -86,11 +86,11 @@ function parseStartedItem(event: Fields, line: number, writtenAt: unknown): Turn
   const item = object(event["item"]);
   if (item["type"] !== "McpToolCall") return { type: "unrecorded" };
 
-  const at = moment(line, isoTime(event["started_at_ms"]) ?? writtenTime(writtenAt));
+  const at = lineAndTime(line, isoTime(event["started_at_ms"]) ?? writtenTime(writtenAt));
   return { type: "callStarted", at, id: name(item["id"]) };
 }
 
-function parseCompletedItem(event: Fields, at: Moment): TurnEvent {
+function parseCompletedItem(event: Fields, at: LineAndTime): TurnEvent {
   const item = object(event["item"]);
   switch (name(item["type"])) {
     case "UserMessage":
@@ -111,7 +111,7 @@ function parseCompletedItem(event: Fields, at: Moment): TurnEvent {
   }
 }
 
-function parseCall(item: Fields, startedAt: string | undefined, at: Moment): TurnEvent {
+function parseCall(item: Fields, startedAt: string | undefined, at: LineAndTime): TurnEvent {
   const { id, status, result, error, ...call } = mcpToolCall(item);
   return {
     type: "callCompleted",

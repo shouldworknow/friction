@@ -1,10 +1,10 @@
 import { Match } from "effect";
 import { messageContent } from "../session/content.ts";
 import {
-  moment,
+  lineAndTime,
   type Action,
   type Feedback,
-  type Moment,
+  type LineAndTime,
   type SessionTurn,
   type TurnRecord,
 } from "../session/turn.ts";
@@ -12,7 +12,7 @@ import { unreadable } from "../session/unreadable.ts";
 import type { TurnEvent } from "./events.ts";
 
 export type Turn = SessionTurn & {
-  openCalls: Map<string, Moment>;
+  openCalls: Map<string, LineAndTime>;
   compacted: boolean;
   unstatedReply?: { record: TurnRecord; text: string };
 };
@@ -65,7 +65,7 @@ function recordCall(turn: Turn, call: EventOf<"callCompleted">) {
   const start = call.id === undefined ? undefined : turn.openCalls.get(call.id);
   if (call.id !== undefined) turn.openCalls.delete(call.id);
 
-  const calledAt = moment(start?.line ?? call.at.line, call.startedAt ?? start?.timestamp);
+  const calledAt = lineAndTime(start?.line ?? call.at.line, call.startedAt ?? start?.timestamp);
   const action: Action = { ...calledAt, turn: turn.number, kind: "action", ...call.action };
   const feedback: Feedback = {
     ...call.at,
@@ -91,7 +91,7 @@ function finishTurn(turn: Turn, { at, answer }: EventOf<"finished">) {
 }
 
 // Codex repeats the final answer when a turn ends. Record it only if it's new.
-function recordAnswer(turn: Turn, at: Moment, answer: unknown) {
+function recordAnswer(turn: Turn, at: LineAndTime, answer: unknown) {
   const last = turn.records.at(-1);
   if (last?.kind === "agent" && last.phase === "final") return;
 

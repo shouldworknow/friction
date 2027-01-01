@@ -1,7 +1,7 @@
 import * as Schema from "effect/Schema";
 import { nonTextOmitted } from "../../core/content.ts";
 import { actionContent, feedbackContent } from "../session/content.ts";
-import { moment, writtenTime, type Moment } from "../session/turn.ts";
+import { lineAndTime, writtenTime, type LineAndTime } from "../session/turn.ts";
 import type { Entry } from "../session/unreadable.ts";
 
 const Block = Schema.StructWithRest(Schema.Struct({ type: Schema.String }), [
@@ -40,27 +40,38 @@ const isQueuedPrompt = Schema.is(
 
 export type SessionEvent =
   /** `prompt` identifies what the turn answers. It's absent for a message sent during a turn. */
-  | { type: "requested"; at: Moment; prompt?: string | undefined; text: string; queued: boolean }
+  | {
+      type: "requested";
+      at: LineAndTime;
+      prompt?: string | undefined;
+      text: string;
+      queued: boolean;
+    }
   /** Claude Code wrote something as the user that isn't a request, such as a command's output. */
   | { type: "prompted"; prompt: string | undefined }
-  | { type: "replied"; at: Moment; response: string; text: string; final: boolean }
+  | { type: "replied"; at: LineAndTime; response: string; text: string; final: boolean }
   | {
       type: "called";
-      at: Moment;
+      at: LineAndTime;
       response: string;
       id: string;
       action: ReturnType<typeof actionContent>;
     }
   /** The agent used a tool that isn't recorded. */
-  | { type: "worked"; at: Moment; response: string }
-  | { type: "returned"; at: Moment; id: string; feedback: () => ReturnType<typeof feedbackContent> }
+  | { type: "worked"; at: LineAndTime; response: string }
+  | {
+      type: "returned";
+      at: LineAndTime;
+      id: string;
+      feedback: () => ReturnType<typeof feedbackContent>;
+    }
   | { type: "interrupted" };
 
 export function parseEvents(entry: Entry, line: number): SessionEvent[] {
   // Subagents work in a conversation of their own.
   if (entry["isSidechain"] === true) return [];
 
-  const at = moment(line, writtenTime(entry["timestamp"]));
+  const at = lineAndTime(line, writtenTime(entry["timestamp"]));
   switch (entry.type) {
     case "user":
       return parseUser(entry, at);
@@ -80,7 +91,7 @@ function repliedWithoutModel({ isApiErrorMessage, message }: Entry) {
 
 const isSynthetic = Schema.is(Schema.Struct({ model: Schema.Literal("<synthetic>") }));
 
-function parseUser(entry: Entry, at: Moment): SessionEvent[] {
+function parseUser(entry: Entry, at: LineAndTime): SessionEvent[] {
   if (entry["isMeta"] === true || entry["isCompactSummary"] === true) return [];
 
   const { promptId: prompt, origin, message } = userEntry(entry);
@@ -102,7 +113,7 @@ const writtenByClaudeCode =
 
 const isToolResult = (block: Block) => block.type === "tool_result";
 
-function parseResult(block: Block, at: Moment): SessionEvent {
+function parseResult(block: Block, at: LineAndTime): SessionEvent {
   // Only results of recorded calls have to be readable.
   return {
     type: "returned",
@@ -122,14 +133,14 @@ function resultContent({ content = [], is_error: isError }: Block) {
   });
 }
 
-function parseResponse(message: unknown, at: Moment): SessionEvent[] {
+function parseResponse(message: unknown, at: LineAndTime): SessionEvent[] {
   const { id, stop_reason: stop, content } = response(message);
   return content.flatMap((block) => parseBlock(block, { at, response: id }, stop === "end_turn"));
 }
 
 function parseBlock(
   block: Block,
-  origin: { at: Moment; response: string },
+  origin: { at: LineAndTime; response: string },
   final: boolean,
 ): SessionEvent[] {
   if (block.type === "text") {
@@ -148,7 +159,7 @@ function parseBlock(
   return [{ type: "called", ...origin, id: string(block["id"]), action }];
 }
 
-function parseAttachment(attachment: unknown, at: Moment): SessionEvent[] {
+function parseAttachment(attachment: unknown, at: LineAndTime): SessionEvent[] {
   if (!isQueuedPrompt(attachment)) return [];
   if (attachment.origin && attachment.origin.kind !== "human") return [];
   return [{ type: "requested", at, text: messageText(attachment.prompt), queued: true }];
