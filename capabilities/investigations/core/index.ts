@@ -18,5 +18,6 @@ export {
   plainQuestion,
   Question,
   QuestionInvestigation,
+  summaryOf,
 } from "./investigation.ts";
 export { startedNoLaterThan } from "./started.ts";

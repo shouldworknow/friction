@@ -3,6 +3,7 @@ import {
   InvestigationId,
   type Investigation,
   type InvestigationSummary,
+  summaryOf,
 } from "@friction/investigations/core";
 import { Effect, Match, Schema } from "effect";
 import { cliCommand, shellQuote, type CliSettings } from "../commands.ts";
@@ -116,23 +117,6 @@ function list({ workspace, investigations }: typeof Listed.Type) {
   return sections([text`Workspace ${workspace}`, ...investigations.map(describe)]);
 }
 
-function summarized(investigation: Investigation): InvestigationSummary {
-  const sources = investigation.sources.length;
-  if (investigation.kind === "question")
-    return { ...investigation, sources, findings: investigation.findings.length };
-  const { result } = investigation;
-  const effects = result ? [result.finding, ...result.others].map(({ effect }) => effect) : [];
-  const counts = (wanted: string) => effects.filter((effect) => effect === wanted).length;
-  return {
-    ...investigation,
-    sources,
-    improvements: counts("improvement"),
-    regressions: counts("regression"),
-    unchanged: counts("unchanged") > 0,
-    unclear: counts("unclear") > 0,
-  };
-}
-
 const remove = Effect.fn(function* (
   settings: CliSettings,
   selection: WorkspaceSelection,
@@ -180,5 +164,5 @@ export const investigationsCommand = Effect.fn(function* (
       ask ?? (interactiveTerminal() ? terminal : undefined),
     );
   const shown = yield* request(settings, { action, selection, id });
-  return sections([describe(summarized(shown.investigation)), displayFindings(settings, shown)]);
+  return sections([describe(summaryOf(shown.investigation)), displayFindings(settings, shown)]);
 });
