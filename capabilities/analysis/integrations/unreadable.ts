@@ -1,7 +1,8 @@
 import { existsSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { devNull, homedir } from "node:os";
 import { join, resolve, sep } from "node:path";
-import type { SessionControl } from "./analyst-process.ts";
+import type { SessionControl } from "../core/analyst-session.ts";
+import type { AnalystName } from "../core/analysts.ts";
 
 // The repository holds reviewer expectations and saved reviews, which a model under test must not read.
 const repository = join(import.meta.dirname, "../../..");
@@ -212,7 +213,7 @@ const named = (paths: readonly (string | undefined)[]) =>
  * and what the caller hides. The rest of the machine stays readable, because the session needs its
  * own tools.
  */
-export function unreadable({ signIn, hidden = [] }: SessionControl, agent: "codex" | "claude") {
+export function unreadable({ signIn, hidden = [] }: SessionControl, agent: AnalystName) {
   const { CODEX_HOME, CLAUDE_CONFIG_DIR } = process.env;
   const home = homedir();
   const codexHomes = [

@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { readCodexTranscript } from "./codex-selection.ts";
-import { SessionRefused } from "../core/errors.ts";
+import { type RefusalReason, SessionRefused } from "../core/errors.ts";
 
 const sessionId = "019ae9bb-c725-73fc-9d79-eab51264b182";
 const rolloutId = "019ae9bb-c725-73fc-9d79-eab51264b183";
@@ -37,19 +37,25 @@ function openCodexHome(files: Record<string, string | Buffer> = {}) {
   };
 }
 
+type Selecting = Exclude<
+  RefusalReason["_tag"],
+  "NoCompletedTurn" | "ScannerFailed" | "UnreadableLine"
+>;
+const refusedAs = (_tag: Selecting) => new SessionRefused({ reason: { _tag, agent: "codex" } });
+
 test("a transcript selected by path is read without changing its line endings", async () => {
   using home = openCodexHome({ "export.jsonl": transcript });
 
   expect(await home.readFile("export.jsonl")).toBe(transcript);
 });
 
-const unreadablePath = "Provide an absolute path to a readable, regular Codex transcript file.";
-
 test("a relative path is refused", async () => {
   using home = openCodexHome({ "export.jsonl": transcript });
   const path = relative(process.cwd(), home.pathTo("export.jsonl"));
 
-  await expect(readCodexTranscript({ type: "file", path })).rejects.toThrow(unreadablePath);
+  await expect(readCodexTranscript({ type: "file", path })).rejects.toThrow(
+    refusedAs("UnreadableFile"),
+  );
 });
 
 test.for(["", "missing.jsonl", "linked.jsonl"])(
@@ -58,21 +64,21 @@ test.for(["", "missing.jsonl", "linked.jsonl"])(
     using home = openCodexHome({ "export.jsonl": transcript });
     symlinkSync(home.pathTo("export.jsonl"), home.pathTo("linked.jsonl"));
 
-    await expect(home.readFile(name)).rejects.toThrow(unreadablePath);
+    await expect(home.readFile(name)).rejects.toThrow(refusedAs("UnreadableFile"));
   },
 );
 
 test("a transcript that isn't UTF-8 is refused", async () => {
   using home = openCodexHome({ "export.jsonl": Buffer.from([0xc3]) });
 
-  await expect(home.readFile("export.jsonl")).rejects.toThrow("Expected a UTF-8 Codex transcript.");
+  await expect(home.readFile("export.jsonl")).rejects.toThrow(refusedAs("NotUtf8"));
 });
 
 test("a transcript too long to hold as text is reported as too large", async () => {
   using home = openCodexHome({ "export.jsonl": transcript });
   truncateSync(home.pathTo("export.jsonl"), constants.MAX_STRING_LENGTH + 1);
 
-  await expect(home.readFile("export.jsonl")).rejects.toThrow("too large to import");
+  await expect(home.readFile("export.jsonl")).rejects.toThrow(refusedAs("TooLarge"));
 });
 
 test.for([sessionId, sessionId.toUpperCase()])("a session is found by its ID, %s", async (id) => {
@@ -100,7 +106,7 @@ test("a reverted session is found by its conversation ID", async () => {
 test("a reverted session isn't found by its rollout ID", async () => {
   using home = openCodexHome({ [reverted]: transcript });
 
-  await expect(home.readSession(rolloutId)).rejects.toThrow("No matching Codex session found.");
+  await expect(home.readSession(rolloutId)).rejects.toThrow(refusedAs("NotFound"));
 });
 
 test.for([
@@ -110,11 +116,7 @@ test.for([
 ])("a second file $other makes the session ambiguous", async ({ name }) => {
   using home = openCodexHome({ [rollout]: transcript, [name]: transcript });
 
-  await expect(home.readSession()).rejects.toThrow(
-    new SessionRefused({
-      message: "Multiple matching Codex sessions found. Provide a transcript path.",
-    }),
-  );
+  await expect(home.readSession()).rejects.toThrow(refusedAs("Ambiguous"));
 });
 
 test("a path selects one of several files for the same session", async () => {
@@ -124,42 +126,37 @@ test("a path selects one of several files for the same session", async () => {
 });
 
 const compressed = { [`${rollout}.zst`]: Buffer.from([0x28, 0xb5, 0x2f, 0xfd]) };
-const uncompressFirst = "Provide an uncompressed JSONL transcript.";
 
 test("a compressed transcript selected by path is refused", async () => {
   using home = openCodexHome(compressed);
 
-  await expect(home.readFile(`${rollout}.zst`)).rejects.toThrow(uncompressFirst);
+  await expect(home.readFile(`${rollout}.zst`)).rejects.toThrow(refusedAs("Compressed"));
 });
 
 test("a compressed transcript selected by session ID is refused", async () => {
   using home = openCodexHome(compressed);
 
-  await expect(home.readSession()).rejects.toThrow(uncompressFirst);
+  await expect(home.readSession()).rejects.toThrow(refusedAs("Compressed"));
 });
 
 test("part of a session ID is refused", async () => {
   using home = openCodexHome({ [rollout]: transcript });
 
   await expect(home.readSession(sessionId.slice(-12))).rejects.toThrow(
-    "Provide the full Codex session UUID.",
+    refusedAs("InvalidSessionId"),
   );
 });
 
 test("a missing session is reported without naming the directory", async () => {
   using home = openCodexHome();
 
-  await expect(home.readSession()).rejects.toThrow(
-    new SessionRefused({ message: "No matching Codex session found. Provide a transcript path." }),
-  );
+  await expect(home.readSession()).rejects.toThrow(refusedAs("NotFound"));
 });
 
 test("a sessions directory that can't be searched is reported without naming it", async () => {
   using home = openCodexHome({ sessions: "a file instead of a directory" });
 
-  await expect(home.readSession()).rejects.toThrow(
-    new SessionRefused({ message: "Cannot search Codex sessions. Provide a transcript path." }),
-  );
+  await expect(home.readSession()).rejects.toThrow(refusedAs("Unsearchable"));
 });
 
 test.for([
@@ -169,7 +166,5 @@ test.for([
 ])("a file with a header $header is refused without quoting it", async ({ contents }) => {
   using home = openCodexHome({ [rollout]: contents });
 
-  await expect(home.readSession()).rejects.toThrow(
-    /^Codex transcript metadata does not match the selected session\.$/,
-  );
+  await expect(home.readSession()).rejects.toThrow(refusedAs("OtherSession"));
 });

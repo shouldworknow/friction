@@ -16,9 +16,11 @@ import { Effect, Fiber } from "effect";
 import { afterEach, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { sessionMinutes } from "../core/analysts.ts";
 import { sessionFindingsRequest } from "../core/session-findings.ts";
-import { analyze, analysts, analyzeSessions } from "../index.ts";
+import { analyzeSessions } from "../index.ts";
 import { completed, installCodex } from "../testing.ts";
 import { analystPrompt, verificationPrompt } from "../operations/analyst-prompt.ts";
+import { analysts } from "../operations/analysts.ts";
+import { analyze } from "../operations/analyze.ts";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -74,7 +76,7 @@ test("without a home, a session signs in as the process that runs it", async () 
   const codex = installCodex(dir.path);
   vi.stubEnv("CODEX_HOME", "/home/of/the/server");
 
-  await analyze(input);
+  await analyze(input, analysts.codex);
 
   expect(codex.invocation()).toHaveProperty("home", "/home/of/the/server");
 });
@@ -185,7 +187,7 @@ test("a session that reaches its time limit is stopped, and says that it ran out
   const codex = installLaunchedCodex(dir.path, `trap ': > "${stopped}"; exit 0' TERM\n${endless}`);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
-  const analysis = analyze(input);
+  const analysis = analyze(input, analysts.codex);
   await codex.started();
   vi.advanceTimersByTime(sessionMinutes * 60_000);
 
@@ -209,7 +211,7 @@ test("an analyst that ignores the request to stop is killed soon after", async (
   vi.stubEnv("PATH", `${dir.path}:/usr/bin:/bin`);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
-  const analysis = analyze(input);
+  const analysis = analyze(input, analysts.codex);
   await vi.waitFor(() => expect(existsSync(started)).toBe(true), 5000);
   vi.advanceTimersByTime(sessionMinutes * 60_000 + 5_000);
 
@@ -275,15 +277,15 @@ const href = (path: string) => pathToFileURL(join(import.meta.dirname, path)).hr
 
 /** Arguments for a Node process that analyzes, and prints why it failed. */
 function analysisScript(before = "") {
-  const [analysis, findings] = [href("../index.ts"), href("../core/session-findings.ts")];
   const script = `
     import { closeSync, openSync } from "node:fs";
-    import { analyze } from "${analysis}";
-    import { sessionFindingsRequest } from "${findings}";
+    import { analysts } from "${href("../operations/analysts.ts")}";
+    import { analyze } from "${href("../operations/analyze.ts")}";
+    import { sessionFindingsRequest } from "${href("../core/session-findings.ts")}";
     ${before}
     const records = sessionFindingsRequest({ reply: "" });
-    await analyze({ brief: "", goal: "", recordGuide: "", ...records }).catch((error) =>
-      console.log(error.message),
+    await analyze({ brief: "", goal: "", recordGuide: "", ...records }, analysts.codex).catch(
+      (error) => console.log(error.message),
     );`;
   return ["--input-type=module-typescript", "-e", script];
 }
@@ -315,7 +317,9 @@ test("an answer that is still being passed on when the analyst ends isn't lost",
   );
   vi.stubEnv("PATH", `${dir.path}:/usr/bin:/bin`);
 
-  await expect(analyze(input)).resolves.toMatchObject({ analysis: { findings: [] } });
+  await expect(analyze(input, analysts.codex)).resolves.toMatchObject({
+    analysis: { findings: [] },
+  });
 });
 
 // Nothing can run when a process is killed, so something else has to notice that it's gone.
@@ -345,7 +349,7 @@ test("a session that something else ends doesn't say that it ran out of time", a
   const started = join(dir.path, "started");
   installEndlessCodex(dir.path, started);
 
-  const analysis = analyze(input);
+  const analysis = analyze(input, analysts.codex);
   await vi.waitFor(() => expect(existsSync(`${started}.pid`)).toBe(true), 5000);
   process.kill(Number(readFileSync(`${started}.pid`, "utf8")), "SIGKILL");
 
@@ -360,7 +364,7 @@ test("an analyst that isn't installed leaves no time limit running", async () =>
   vi.stubEnv("PATH", dir.path);
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
-  await expect(analyze(input)).rejects.toMatchObject({ reason: "missing" });
+  await expect(analyze(input, analysts.codex)).rejects.toMatchObject({ reason: "missing" });
 
   expect(vi.getTimerCount()).toBe(0);
 });

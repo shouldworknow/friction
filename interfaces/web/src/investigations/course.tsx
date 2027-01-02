@@ -14,7 +14,8 @@ import { useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useRef } from "react";
 import type { Difference, Investigation as Details } from "../../contract.ts";
 import { paths } from "../paths.ts";
-import { agents, count } from "../sources/words.ts";
+import { agents } from "../../agents.ts";
+import { count } from "../sources/words.ts";
 import { roughly } from "./words.ts";
 
 /** What sets an Investigation that looks for Findings apart from one that checks a change. */

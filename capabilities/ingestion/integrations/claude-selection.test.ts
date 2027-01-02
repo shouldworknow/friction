@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { expect, test } from "vite-plus/test";
 import { readClaudeTranscript } from "./claude-selection.ts";
-import { SessionRefused } from "../core/errors.ts";
+import { type RefusalReason, SessionRefused } from "../core/errors.ts";
 
 const sessionId = "019ae9bb-c725-73fc-9d79-eab51264b182";
 const transcript = `{"type":"mode"}\n${JSON.stringify({ type: "user", sessionId })}\n`;
@@ -23,6 +23,12 @@ function openClaudeHome(files: Record<string, string> = {}) {
     [Symbol.dispose]: () => directory.remove(),
   };
 }
+
+type Selecting = Exclude<
+  RefusalReason["_tag"],
+  "NoCompletedTurn" | "ScannerFailed" | "UnreadableLine"
+>;
+const refusedAs = (_tag: Selecting) => new SessionRefused({ reason: { _tag, agent: "claude" } });
 
 test.for([sessionId, sessionId.toUpperCase()])("a session is found by its ID, %s", async (id) => {
   using home = openClaudeHome({ [saved]: transcript });
@@ -51,27 +57,17 @@ test("a copy in another project makes the session ambiguous", async () => {
     [saved.replace("harbor", "orbit")]: transcript,
   });
 
-  await expect(home.read()).rejects.toThrow(
-    new SessionRefused({
-      message: "Multiple matching Claude Code sessions found. Provide a transcript path.",
-    }),
-  );
+  await expect(home.read()).rejects.toThrow(refusedAs("Ambiguous"));
 });
 
 test("a missing session is reported without naming the directory", async () => {
   using home = openClaudeHome();
 
-  await expect(home.read()).rejects.toThrow(
-    new SessionRefused({
-      message: "No matching Claude Code session found. Provide a transcript path.",
-    }),
-  );
+  await expect(home.read()).rejects.toThrow(refusedAs("NotFound"));
 });
 
 test("a file that holds another session is refused without quoting it", async () => {
   using home = openClaudeHome({ [saved]: transcript.replace(sessionId, crypto.randomUUID()) });
 
-  await expect(home.read()).rejects.toThrow(
-    /^Claude Code transcript metadata does not match the selected session\.$/,
-  );
+  await expect(home.read()).rejects.toThrow(refusedAs("OtherSession"));
 });

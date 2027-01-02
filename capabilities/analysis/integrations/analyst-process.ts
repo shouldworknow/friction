@@ -2,39 +2,12 @@ import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { SessionFailure, type Files, type SessionControl } from "../core/analyst-session.ts";
 import { sessionMinutes } from "../core/analysts.ts";
-import type { SessionEnding } from "../core/errors.ts";
 import { runProgram, type Ended } from "./program.ts";
 
-type Analyst = { command: string; name: string; product: string };
-
-/**
- * A session that ended without an answer. The message says how, and never quotes the session.
- * `missing` means the coding agent isn't installed. `outdated` means it is too old to keep away
- * from other files. `timedOut` means it reached the time a session gets. `stopped` means something
- * else ended it first: the Analysis was no longer wanted, or the process was killed from outside,
- * as the system does when memory runs out. Any other reason says how it ended by itself.
- */
-export class SessionFailure extends Error {
-  readonly reason: "missing" | "outdated" | "timedOut" | "stopped" | SessionEnding;
-  constructor(message: string, reason: SessionFailure["reason"]) {
-    super(message);
-    this.reason = reason;
-  }
-}
-
-/**
- * Whose sign-in a session uses, what it must not read, and what stops it early. Without `signIn`,
- * the session uses the agent home of this process. With it, a missing `home` means the agent's
- * default one. `hidden` adds to the files that no session may read. `onStart` hears once the coding
- * agent has started with the prompt.
- */
-export type SessionControl = {
-  readonly signIn?: { readonly home: string | undefined };
-  readonly hidden?: readonly string[];
-  readonly signal?: AbortSignal;
-  readonly onStart?: (() => void) | undefined;
-};
+/** How to start a coding agent, and what to call it in messages. */
+type AnalystProgram = { command: string; name: string; product: string };
 
 /** The agent home a session runs with, given the one this process has. */
 export function sessionHome({ signIn }: SessionControl, own: string | undefined) {
@@ -45,7 +18,11 @@ export function sessionHome({ signIn }: SessionControl, own: string | undefined)
  * Stops a session that takes too long or is no longer wanted. `failure` says which came first.
  * It stays empty when something else ends the program, so a kill from outside is told apart.
  */
-function limitSession({ name }: Analyst, stopProgram: () => void, signal: AbortSignal | undefined) {
+function limitSession(
+  { name }: AnalystProgram,
+  stopProgram: () => void,
+  signal: AbortSignal | undefined,
+) {
   let failure: SessionFailure | undefined;
 
   const stop = (reason: SessionFailure) => {
@@ -73,7 +50,7 @@ function limitSession({ name }: Analyst, stopProgram: () => void, signal: AbortS
 }
 
 // The message never quotes stderr, which can include Record contents.
-function answerOf({ name, product }: Analyst, ended: Ended) {
+function answerOf({ name, product }: AnalystProgram, ended: Ended) {
   const failedWith = (exit: string | number) =>
     new SessionFailure(`${name} analysis failed (exit ${exit})`, { exit });
   if (ended.error) {
@@ -114,9 +91,6 @@ export function privateDirectory(prefix: string) {
   };
 }
 
-/** The JSON files a session may read, by name. */
-export type Files = Readonly<Record<string, unknown>>;
-
 export function writeFiles(directory: string, files: Files) {
   for (const [name, contents] of Object.entries(files))
     writeFileSync(join(directory, name), JSON.stringify(contents, null, 2));
@@ -132,7 +106,7 @@ type Invocation = {
 };
 
 export async function runAnalystProcess(
-  analyst: Analyst,
+  analyst: AnalystProgram,
   { args, cwd, env, prompt, signal, onStart }: Invocation,
 ) {
   // A read-only session can still write temporary files, which a parallel Analysis must not find.

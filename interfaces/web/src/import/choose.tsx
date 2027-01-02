@@ -5,7 +5,8 @@ import { type ReactNode, useDeferredValue, useEffect, useState } from "react";
 import type { SessionSummary } from "../../contract.ts";
 import { Again } from "../again.tsx";
 import { paths } from "../paths.ts";
-import { agents, sourceName } from "../sources/words.ts";
+import { agents } from "../../agents.ts";
+import { sourceName } from "../sources/words.ts";
 import { sessionsQuery } from "./data.ts";
 
 interface Found {

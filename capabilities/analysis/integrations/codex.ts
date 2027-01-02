@@ -1,16 +1,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Schema } from "effect";
+import { SessionFailure, type Files, type SessionControl } from "../core/analyst-session.ts";
 import { analystProducts, oldestCodex } from "../core/analysts.ts";
-import {
-  privateDirectory,
-  runAnalystProcess,
-  SessionFailure,
-  sessionHome,
-  writeFiles,
-  type Files,
-  type SessionControl,
-} from "./analyst-process.ts";
+import { privateDirectory, runAnalystProcess, sessionHome, writeFiles } from "./analyst-process.ts";
 import { unreadable } from "./unreadable.ts";
 
 const schemaFile = "analysis.schema.json";

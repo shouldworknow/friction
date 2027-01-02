@@ -7,7 +7,8 @@ import type { SourceSummary } from "../../contract.ts";
 import { Page } from "../page.tsx";
 import { paths } from "../paths.ts";
 import { sourcesQuery } from "./data.ts";
-import { agents, figure, sourceName } from "./words.ts";
+import { agents } from "../../agents.ts";
+import { figure, sourceName } from "./words.ts";
 
 /** The Sources of a Workspace, latest first, with a dialog over them when one is open. */
 export function Sources({ workspace, children }: { workspace: string; children: ReactNode }) {

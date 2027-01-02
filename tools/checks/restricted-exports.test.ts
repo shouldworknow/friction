@@ -153,6 +153,34 @@ export * from "@friction/workspaces/locks";`,
   expectBoundaryErrors(result.output, "workspaces/operations/locks.ts", [1]);
 });
 
+test("only evaluations can run a coding agent themselves", () => {
+  const consume = `import { sign } from "@friction/analysis/coding-agents";
+export const run = () => sign(1);`;
+  const result = runInWorkspace(["lint", "--format", "unix"], {
+    "capabilities/analysis/package.json": fixtureManifest("analysis", {
+      ".": "./index.ts",
+      "./coding-agents": "./integrations/coding-agents.ts",
+    }),
+    "capabilities/analysis/integrations/coding-agents.ts": sign,
+    "capabilities/analysis/index.ts": 'export { sign } from "./integrations/coding-agents.ts";',
+    "evals/package.json": fixtureManifest("evals", {}, ["analysis"]),
+    "evals/investigation/investigate.ts": consume,
+    "interfaces/cli/package.json": fixtureManifest("cli", {}, ["analysis"]),
+    "interfaces/cli/start.ts": consume,
+    ...capability("other", ["analysis"]),
+    "capabilities/other/operations/run.ts": consume,
+    "examples/notes/package.json": fixtureManifest("notes", {}, ["analysis"]),
+    "examples/notes/explore.ts": consume,
+  });
+
+  assert.strictEqual(result.status, 1, result.output);
+  expectBoundaryErrors(result.output, "analysis/index.ts", [1]);
+  for (const file of ["start", "run", "explore"]) {
+    expectBoundaryErrors(result.output, `${file}.ts`, [1]);
+  }
+  expect(result.output).not.toMatch(/investigate\.ts:/);
+});
+
 test("Access can publish its contract but keeps credential assembly private", () => {
   const result = runInWorkspace(["lint", "--format", "unix"], {
     "capabilities/access/package.json": fixtureManifest("access", {

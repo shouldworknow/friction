@@ -1,16 +1,17 @@
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
 import * as Match from "effect/Match";
-import * as Option from "effect/Option";
-import * as Schema from "effect/Schema";
+import { codexSessionId, codexStart } from "../core/codex/transcript.ts";
 import { SessionRefused } from "../core/errors.ts";
-import { directoryIn, sessionFiles, sessionsStartedIn } from "./session-files.ts";
+import { sessionFiles, sessionsStartedIn } from "./session-files.ts";
 import {
   findTranscript,
   isUUID,
   readTranscriptFile,
   type TranscriptSelection,
 } from "./transcript-file.ts";
+
+const agent = "codex";
 
 function matchesSession(filename: string, sessionId: string) {
   // A revert keeps the conversation ID and adds a distinct rollout ID.
@@ -33,62 +34,26 @@ async function uncompressedRollouts(home: string) {
     .map((entry) => join(entry.parentPath, entry.name));
 }
 
-const decodeHeader = Schema.decodeUnknownOption(
-  Schema.fromJsonString(
-    Schema.Struct({
-      type: Schema.Literal("session_meta"),
-      payload: Schema.Record(Schema.String, Schema.Unknown),
-    }),
-  ),
-);
-
-// Each field is checked where it's read, because a session without a usable ID still started in
-// a directory, and one without a directory can still be imported.
-function headerFields(header: string) {
-  return Option.getOrUndefined(decodeHeader(header))?.payload ?? {};
-}
-
-/** The session that the header on the first line names. */
-export function codexSessionId(jsonl: string) {
-  const [header = ""] = jsonl.split("\n", 1);
-  const { id } = headerFields(header);
-  return isUUID(id) ? id.toLowerCase() : undefined;
-}
-
-const startDirectory = {
-  lines: 1,
-  read: (header: string) => {
-    const { cwd } = headerFields(header);
-    return typeof cwd === "string" ? cwd : undefined;
-  },
-};
-
 export function codexSessionsIn(home: string, directory: string) {
-  return sessionsStartedIn("Codex", directory, () => uncompressedRollouts(home), startDirectory);
+  return sessionsStartedIn(agent, directory, () => uncompressedRollouts(home), codexStart);
 }
 
 /** The files of every session, whichever directory it started in. */
 export function codexSessions(home: string) {
-  return sessionFiles("Codex", () => uncompressedRollouts(home));
+  return sessionFiles(agent, () => uncompressedRollouts(home));
 }
-
-export const codexDirectory = (jsonl: string) => directoryIn(jsonl, startDirectory);
 
 async function readTranscript(path: string) {
   if (path.toLowerCase().endsWith(".jsonl.zst"))
-    throw new SessionRefused({
-      message: "Compressed Codex session. Provide an uncompressed JSONL transcript.",
-    });
-  return readTranscriptFile("Codex", path);
+    throw new SessionRefused({ reason: { _tag: "Compressed", agent } });
+  return readTranscriptFile(agent, path);
 }
 
 async function readSession(sessionId: string, codexHome: string) {
-  const path = await findTranscript("Codex", sessionId, (id) => listRollouts(codexHome, id));
+  const path = await findTranscript(agent, sessionId, (id) => listRollouts(codexHome, id));
   const transcript = await readTranscript(path);
   if (codexSessionId(transcript) !== sessionId.toLowerCase())
-    throw new SessionRefused({
-      message: "Codex transcript metadata does not match the selected session.",
-    });
+    throw new SessionRefused({ reason: { _tag: "OtherSession", agent } });
   return transcript;
 }
 

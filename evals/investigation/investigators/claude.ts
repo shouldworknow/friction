@@ -1,4 +1,4 @@
-import { isolatedSession, sandboxedShell } from "@friction/analysis";
+import { isolatedSession, sandboxedShell } from "@friction/analysis/coding-agents";
 import { join } from "node:path";
 import { Schema } from "effect";
 import { usesMcp, type Inspection } from "../conditions.ts";

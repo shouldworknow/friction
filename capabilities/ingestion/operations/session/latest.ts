@@ -1,5 +1,6 @@
 import type { Detect } from "../redaction/index.ts";
-import { orRefused, type SessionFormat } from "./index.ts";
+import type { SessionFormat } from "./formats.ts";
+import { orRefused } from "./index.ts";
 import { maskedRequests, summarize } from "./summary.ts";
 
 const offered = 10;

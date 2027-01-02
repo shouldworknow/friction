@@ -4,6 +4,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./coding-agents": "./integrations/coding-agents.ts",
     "./core": "./core/index.ts",
     "./testing": "./testing.ts"
   },

@@ -1,4 +1,3 @@
-import { Match } from "effect";
 import { messageContent } from "../session/content.ts";
 import type { Action, Feedback, SessionTurn } from "../session/turn.ts";
 import type { SessionEvent } from "./events.ts";
@@ -28,21 +27,29 @@ export function startConversation(): Conversation {
  * rewound stay, because their Actions did happen.
  */
 export function advance(conversation: Conversation, event: SessionEvent) {
-  Match.value(event).pipe(
-    Match.discriminatorsExhaustive("type")({
-      requested: (request) => recordRequest(conversation, request),
-      prompted: ({ prompt }) => followPrompt(conversation, prompt),
-      replied: (reply) => recordReply(conversation, reply),
-      called: (call) => recordCall(conversation, call),
-      worked: (work) => {
-        respondingTurn(conversation, work);
-      },
-      returned: (result) => recordFeedback(conversation, result),
-      interrupted: () => {
-        if (conversation.current?.state === "active") conversation.current.state = "interrupted";
-      },
-    }),
-  );
+  switch (event.type) {
+    case "requested":
+      recordRequest(conversation, event);
+      break;
+    case "prompted":
+      followPrompt(conversation, event.prompt);
+      break;
+    case "replied":
+      recordReply(conversation, event);
+      break;
+    case "called":
+      recordCall(conversation, event);
+      break;
+    case "worked":
+      respondingTurn(conversation, event);
+      break;
+    case "returned":
+      recordFeedback(conversation, event);
+      break;
+    case "interrupted":
+      if (conversation.current?.state === "active") conversation.current.state = "interrupted";
+      break;
+  }
 }
 
 export function finishedTurns({ turns }: Conversation): SessionTurn[] {
