@@ -37,7 +37,11 @@ async function serve() {
     return sessions;
   }).pipe(Effect.scoped);
 
-  process.send?.(await database.run(importing));
+  const sessions = await database.run(importing);
+  // A long message is sent in parts, and disconnecting before the last one loses it all.
+  await new Promise<void>((resolve, reject) =>
+    process.send?.(sessions, undefined, undefined, (error) => (error ? reject(error) : resolve())),
+  );
 }
 
 if (import.meta.main) {
