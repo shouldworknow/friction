@@ -1,7 +1,7 @@
 import { truncatedPayload } from "@friction/sources/core";
 import * as Schema from "effect/Schema";
-import { Predicate } from "effect";
 import { cleanText, nonTextOmitted, redacted, unsavedMarker } from "../../core/content.ts";
+import { isJsonObject } from "../../core/json.ts";
 import { unreadable } from "./unreadable.ts";
 
 const string = Schema.decodeUnknownSync(Schema.String);
@@ -40,14 +40,12 @@ export function limitedPayload(payloadJson: string, originalBytes: number) {
   };
 }
 
-declare const JSON: typeof globalThis.JSON & { isRawJSON(value: unknown): boolean };
-
 // Exclude private transport metadata and attachments before collecting evidence.
 // Keep numbers lossless, and leave credential decisions to the session plan.
 function capture(value: unknown): unknown {
   if (typeof value === "string") return cleanText(value);
   if (Array.isArray(value)) return value.map(capture);
-  if (!Predicate.isObject(value) || JSON.isRawJSON(value)) return value;
+  if (!isJsonObject(value)) return value;
   const members = Object.entries(value);
   // An attachment can be large, so one with a name of its own is never inspected. Redaction leaves
   // out a value that another member names, once it has looked for credentials to mask elsewhere.
@@ -57,7 +55,7 @@ function capture(value: unknown): unknown {
 }
 
 function resultBlock(value: unknown) {
-  if (!Predicate.isObject(value)) return nonTextOmitted;
+  if (!isJsonObject(value)) return nonTextOmitted;
   const type = value["type"];
   if (typeof type !== "string") return nonTextOmitted;
   if (/^(text|resource|resource_link)$/i.test(type)) return value;

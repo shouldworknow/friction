@@ -1,4 +1,3 @@
-import { Match } from "effect";
 import { messageContent } from "../session/content.ts";
 import {
   lineAndTime,
@@ -30,23 +29,32 @@ export function advance(turn: Turn, event: TurnEvent) {
   }
   if (turn.state === "complete") throw unreadable("turnEnded");
 
-  Match.value(event).pipe(
-    Match.discriminatorsExhaustive("type")({
-      requested: ({ at, text }) => {
-        turn.records.push({ ...at, turn: turn.number, kind: "request", ...messageContent(text) });
-      },
-      replied: (reply) => recordReply(turn, reply),
-      callStarted: ({ id, at }) => {
-        turn.openCalls.set(id, at);
-      },
-      callCompleted: (call) => recordCall(turn, call),
-      compacted: () => {
-        turn.compacted = true;
-      },
-      finished: (finish) => finishTurn(turn, finish),
-      unrecorded: () => undefined,
-    }),
-  );
+  switch (event.type) {
+    case "requested":
+      recordRequest(turn, event);
+      break;
+    case "replied":
+      recordReply(turn, event);
+      break;
+    case "callStarted":
+      turn.openCalls.set(event.id, event.at);
+      break;
+    case "callCompleted":
+      recordCall(turn, event);
+      break;
+    case "compacted":
+      turn.compacted = true;
+      break;
+    case "finished":
+      finishTurn(turn, event);
+      break;
+    case "unrecorded":
+      break;
+  }
+}
+
+function recordRequest(turn: Turn, { at, text }: EventOf<"requested">) {
+  turn.records.push({ ...at, turn: turn.number, kind: "request", ...messageContent(text) });
 }
 
 function recordReply(turn: Turn, { at, text, phase }: EventOf<"replied">) {

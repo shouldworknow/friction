@@ -1,6 +1,7 @@
 // Node supports lossless JSON parsing beyond the project's ES2024 library declarations.
 declare const JSON: typeof globalThis.JSON & {
   rawJSON(source: string): { readonly rawJSON: string };
+  isRawJSON(value: unknown): boolean;
 };
 
 export function parseLosslessJson(text: string): unknown {
@@ -9,6 +10,12 @@ export function parseLosslessJson(text: string): unknown {
     const unsafe = Number.isInteger(value) && !Number.isSafeInteger(value);
     return unsafe || String(value) !== context.source ? JSON.rawJSON(context.source) : value;
   });
+}
+
+/** Whether a value is an object rather than a list, null or a number that kept its source. */
+export function isJsonObject(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null) return false;
+  return !Array.isArray(value) && !JSON.isRawJSON(value);
 }
 
 // Scan each candidate once. Ignore delimiters inside JSON strings.
