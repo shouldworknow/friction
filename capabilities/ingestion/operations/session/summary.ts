@@ -1,8 +1,8 @@
 import type { SourceType } from "@friction/sources/core";
 import { SessionRefused } from "../../core/errors.ts";
 import type { Detect } from "../redaction/index.ts";
-import { captureRecords, mask, splitAfterLastComplete, type SessionFormat } from "./index.ts";
-import type { TurnRecord } from "./turn.ts";
+import { mask, type SessionFormat } from "./index.ts";
+import { captureRecords, splitAfterLastComplete, type TurnRecord } from "./turn.ts";
 
 type Request = Extract<TurnRecord, { kind: "request" }>;
 

@@ -27,3 +27,35 @@ export function lineAndTime(line: number, timestamp: string | undefined): LineAn
 export function writtenTime(timestamp: unknown) {
   return timestamp == null ? undefined : new Date(string(timestamp)).toISOString();
 }
+
+// An unfinished turn can still complete, unless a later one already has.
+export function splitAfterLastComplete(turns: SessionTurn[]) {
+  const end = turns.findLastIndex((turn) => turn.state === "complete") + 1;
+  return { settled: turns.slice(0, end), pending: turns.slice(end) };
+}
+
+export function captureRecords(turns: SessionTurn[]) {
+  const records: CapturedRecord[] = [];
+  for (const turn of turns) {
+    if (turn.state === "complete") appendTurn(records, turn);
+    else
+      records.push({ kind: "omission", turn: turn.number, line: turn.line, reason: "interrupted" });
+  }
+  return records;
+}
+
+function appendTurn(records: CapturedRecord[], turn: SessionTurn) {
+  const positions = new Map<Action, number>();
+  for (const record of turn.records) {
+    if (record.kind === "action") positions.set(record, records.length + 1);
+    if (record.kind !== "feedback") {
+      records.push(record);
+      continue;
+    }
+
+    const { action, ...feedback } = record;
+    const actionPosition = positions.get(action);
+    if (!actionPosition) throw new Error("Missing Action for Feedback.");
+    records.push({ ...feedback, actionPosition });
+  }
+}
