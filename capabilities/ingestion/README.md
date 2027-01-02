@@ -12,7 +12,7 @@ The web app has no directory of its own, so [`everywhere`](operations/everywhere
 
 The importer reads completed turns. It keeps user requests, visible agent messages and MCP Actions with their Feedback. It excludes private reasoning and separate shell and file operations. Visible messages may still describe those operations. An interrupted turn between completed turns leaves an omission Record. An unfinished tail waits for a later import. Turn numbers refer to the original session.
 
-To support another coding agent, add a [`SessionFormat`](operations/session/index.ts). It finds and reads the agent’s files. Masking, omissions and review are shared.
+To support another coding agent, read its transcripts in `core/`, find its files in `integrations/` and describe both in a [`SessionFormat`](operations/session/formats.ts). Masking, omissions and review are shared.
 
 ## Codex
 
