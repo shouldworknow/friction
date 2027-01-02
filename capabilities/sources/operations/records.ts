@@ -20,7 +20,7 @@ import {
   type Located,
   matches,
   type Selection,
-  withContext,
+  withSurroundings,
 } from "../core/records.ts";
 import { type RedactedRecord, recordRef, SourceId } from "../core/source.ts";
 import { browsedHeaders, citedHeaders, load } from "../persistence/records.ts";
@@ -39,8 +39,8 @@ export const readRecords = Effect.fn(function* (reader: Reader, request: Browsin
 });
 
 /**
- * A developer's search of a Workspace, as an overview without context. It takes no ranges, because
- * one that ends before it starts would look like a search without matches.
+ * A developer's search of a Workspace, as an overview of the matches alone. It takes no ranges,
+ * because one that ends before it starts would look like a search without matches.
  */
 export const findRecords = Effect.fn(function* (
   developer: WorkspaceDeveloper,
@@ -48,7 +48,13 @@ export const findRecords = Effect.fn(function* (
   offset: number,
 ) {
   const workspaceId = yield* requireWorkspaceDeveloper(developer, "sources.read");
-  const request = { type: "browse", criteria, context: "none", view: "overview", offset } as const;
+  const request = {
+    type: "browse",
+    criteria,
+    surroundings: "none",
+    view: "overview",
+    offset,
+  } as const;
 
   return yield* readingWorkspace(
     workspaceId,
@@ -91,7 +97,7 @@ const select = (workspaceId: AuthorizedWorkspaceId, request: Browsing | Citing) 
 
 const browse = Effect.fn(function* (
   workspaceId: AuthorizedWorkspaceId,
-  { criteria, context }: Browsing,
+  { criteria, surroundings }: Browsing,
 ) {
   const { search } = criteria;
   // Text that could not be a Source ID names no Source.
@@ -105,15 +111,18 @@ const browse = Effect.fn(function* (
   const matching = search
     ? yield* searchContent(workspaceId, candidates, sizesOf(headers), search)
     : candidates;
-  return { ...withContext(available, matching, context), ...knownNames(available, criteria) };
+  return {
+    ...withSurroundings(available, matching, surroundings),
+    ...knownNames(available, criteria),
+  };
 });
 
 const openCitations = Effect.fn(function* (workspaceId: AuthorizedWorkspaceId, request: Citing) {
-  const { citations, context, contentOffset } = request;
-  const headers = yield* citedHeaders(workspaceId, citations, context);
+  const { citations, surroundings, contentOffset } = request;
+  const headers = yield* citedHeaders(workspaceId, citations, surroundings);
   const available = yield* Effect.fromResult(indexRecords(headers));
 
-  const selection = inCitedOrder(available, citations, context);
+  const selection = inCitedOrder(available, citations, surroundings);
   if (contentOffset) yield* checkContentOffset(workspaceId, selection, contentOffset);
   return selection;
 });

@@ -24,10 +24,10 @@ export type Criteria = typeof Criteria.Type;
 export type Range = typeof range.Type;
 
 /** What comes along with each match: nothing, the other half of its call or the rest of its turn. */
-export type Context = "none" | "interaction" | "turn";
+export type Surroundings = "none" | "interaction" | "turn";
 export type View = "overview" | "compact" | "full";
 type Shown = {
-  readonly context: Context;
+  readonly surroundings: Surroundings;
   readonly view: View;
   readonly offset: number;
 };

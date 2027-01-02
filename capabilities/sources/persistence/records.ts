@@ -10,7 +10,7 @@ import {
   TimelineRecord,
 } from "../core/source.ts";
 import { UnreadableRecord } from "../core/errors.ts";
-import type { Context } from "../core/read-request.ts";
+import type { Surroundings } from "../core/read-request.ts";
 import type { Located } from "../core/records.ts";
 
 function workspaceRecords(workspaceId: AuthorizedWorkspaceId) {
@@ -20,7 +20,7 @@ function workspaceRecords(workspaceId: AuthorizedWorkspaceId) {
     .where("workspace_id", "=", workspaceId);
 }
 
-// A citation needs its counterpart even without context, for status and
+// A citation needs its counterpart even without surroundings, for status and
 // counterpartRef. Feedback points back directly. For an Action, walk forward
 // in Source order only until its linked Feedback, skipping concurrent calls.
 function citedPositions(workspaceId: AuthorizedWorkspaceId, citations: readonly Citation[]) {
@@ -55,10 +55,10 @@ export function browsedHeaders(
 export function citedHeaders(
   workspaceId: AuthorizedWorkspaceId,
   citations: readonly Citation[],
-  context: Context,
+  surroundings: Surroundings,
 ) {
   const records = workspaceRecords(workspaceId);
-  if (context === "turn") {
+  if (surroundings === "turn") {
     const sourceIds = citations.map(({ id }) => id);
     return headers(records.where("source_id", "in", sourceIds));
   }
