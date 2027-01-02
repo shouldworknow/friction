@@ -11,7 +11,6 @@ import {
   withoutPermission,
   duringTestRequest,
 } from "@friction/access/testing";
-import { removeSource } from "@friction/sources";
 import type { RedactedRecord, SourceId, SourceImport } from "@friction/sources/core";
 import {
   confirmSource,
@@ -19,6 +18,7 @@ import {
   previewSource,
   readRecord,
   readSource,
+  removeSource,
 } from "@friction/sources/testing";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect, Layer, ManagedRuntime } from "effect";

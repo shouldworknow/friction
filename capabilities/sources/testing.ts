@@ -6,6 +6,7 @@ import { summaries } from "./persistence/catalog.ts";
 import { savedRecords } from "./persistence/records.ts";
 
 export { previewSource, confirmSource } from "./operations/changes.ts";
+export { removeSource } from "./operations/removal.ts";
 
 export function listSources(workspaceId: string) {
   const id = withoutPermission(workspaceId);

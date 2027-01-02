@@ -39,6 +39,7 @@ test("a capability keeps private files out of its public exports", () => {
     "./tests/fixture.ts",
     "./ai/index.ts",
     "./operations/changes.ts",
+    "./operations/removal.ts",
   ]) {
     expect(() => checkPackageExports({ exports: { ".": target } }, file)).toThrow(/Invalid export/);
   }
@@ -50,11 +51,12 @@ test("restricted capability exports cannot be published under another name", () 
     ".": "./index.ts",
     "./schema": "./persistence/schema.ts",
     "./changes": "./operations/changes.ts",
+    "./removal": "./operations/removal.ts",
     "./ai": "./ai/index.ts",
   };
   expect(() => checkPackageExports({ exports }, file)).not.toThrow();
-  for (const target of [exports["./schema"], exports["./changes"], exports["./ai"]]) {
-    const alias = { ...exports, "./alias": target };
+  for (const name of ["./schema", "./changes", "./removal", "./ai"] as const) {
+    const alias = { ...exports, "./alias": exports[name] };
     expect(() => checkPackageExports({ exports: alias }, file)).toThrow(/Invalid export/);
   }
 });

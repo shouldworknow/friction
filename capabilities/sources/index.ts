@@ -4,7 +4,6 @@ export {
   readSourcePage,
   readRecordsAt,
   readSources,
-  removeSource,
   sourceSummaries,
   sourceTimeline,
 } from "./operations/sources.ts";

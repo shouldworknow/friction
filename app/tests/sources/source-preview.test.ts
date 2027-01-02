@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { developer } from "@friction/access/testing";
-import { removeSource } from "@friction/sources";
+import { removeSource } from "@friction/sources/testing";
 import { Effect } from "effect";
 import { SqlClient } from "effect/sql";
 import { beforeAll, expect, test } from "vite-plus/test";
