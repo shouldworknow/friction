@@ -2,6 +2,7 @@ import { constants, open, stat } from "node:fs/promises";
 import { sep } from "node:path";
 import type { SourceType } from "@friction/sources/core";
 import { SessionRefused } from "../core/errors.ts";
+import type { StartDirectory } from "../core/session/directory.ts";
 
 export type SessionFile = { path: string; changedAt: Date };
 
@@ -35,12 +36,6 @@ async function* headLines(path: string) {
   yield unfinished.join("");
 }
 
-/** Where a format says its session started, within the first `lines` of the file. */
-type StartDirectory = {
-  lines: number;
-  read: (line: string) => string | undefined;
-};
-
 async function startDirectory(path: string, { lines, read }: StartDirectory) {
   try {
     let seen = 0;
@@ -66,15 +61,6 @@ async function changed(path: string): Promise<SessionFile[]> {
 function isWithin(directory: string, started: string) {
   const below = directory.endsWith(sep) ? directory : `${directory}${sep}`;
   return started === directory || started.startsWith(below);
-}
-
-/** Where the session in a transcript started. */
-export function directoryIn(jsonl: string, { lines, read }: StartDirectory) {
-  for (const line of jsonl.split("\n", lines)) {
-    const directory = read(line);
-    if (directory !== undefined) return directory;
-  }
-  return undefined;
 }
 
 /** The paths that `list` finds, or none if the agent hasn't kept any sessions yet. */

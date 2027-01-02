@@ -1,11 +1,11 @@
+import { claudeStart, readTranscript } from "../../core/claude/transcript.ts";
+import { directoryIn } from "../../core/session/directory.ts";
 import {
-  claudeDirectory,
   claudeSessions,
   claudeSessionsIn,
   readClaudeTranscript,
 } from "../../integrations/claude-selection.ts";
 import type { SessionFormat } from "../session/index.ts";
-import { readTranscript } from "./transcript.ts";
 
 export const claude: SessionFormat = {
   type: "claude",
@@ -13,6 +13,6 @@ export const claude: SessionFormat = {
   select: readClaudeTranscript,
   sessions: claudeSessions,
   sessionsIn: claudeSessionsIn,
-  startedIn: claudeDirectory,
+  startedIn: (jsonl) => directoryIn(jsonl, claudeStart),
   read: readTranscript,
 };
