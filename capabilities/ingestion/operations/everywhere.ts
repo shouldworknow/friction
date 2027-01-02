@@ -6,9 +6,10 @@ import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import { SessionUnlisted } from "../core/errors.ts";
 import { importerForSelection } from "./authorization.ts";
-import { formats, type PrepareImport } from "./prepare.ts";
+import type { PrepareImport } from "./prepare.ts";
 import type { CredentialScanner } from "./redaction/index.ts";
 import { sessionsEverywhere, type AgentHomes } from "./session/everywhere.ts";
+import { formats } from "./session/formats.ts";
 
 /** Imports for someone who isn't in the directory where the agent ran, such as in a browser. */
 export function importsFromEverywhere(scanner: CredentialScanner, prepare: PrepareImport) {

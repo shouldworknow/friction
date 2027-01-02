@@ -32,7 +32,7 @@ export const claudeStart: StartDirectory = {
   read: (line) => Option.getOrUndefined(decodeDirectory(line))?.cwd,
 };
 
-export function readTranscript(jsonl: string) {
+export function parseClaudeTranscript(jsonl: string) {
   const session = claudeSessionId(jsonl);
   if (!session) throw new SessionRefused({ reason: { _tag: "NoSession", agent } });
 

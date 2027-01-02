@@ -3,13 +3,10 @@ import type { SourceType } from "@friction/sources/core";
 import type { WorkspaceSelection } from "@friction/workspaces";
 import { Effect } from "effect";
 import type { TranscriptSelection } from "../integrations/transcript-file.ts";
-import { claude } from "./claude/index.ts";
-import { codex } from "./codex/index.ts";
 import type { Detect } from "./redaction/index.ts";
 import type { StartReview } from "./reviews.ts";
-import { prepareImport, type SessionFormat } from "./session/index.ts";
-
-export const formats: Record<SourceType, SessionFormat> = { codex, claude };
+import { formats } from "./session/formats.ts";
+import { prepareImport } from "./session/index.ts";
 
 /** Reads and masks a session, and starts a review of what an import would add. */
 export function preparing(detect: Detect, startReview: StartReview) {

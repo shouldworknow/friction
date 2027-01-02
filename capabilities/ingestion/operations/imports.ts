@@ -6,8 +6,9 @@ import type { TranscriptSelection } from "../integrations/transcript-file.ts";
 import { importerForSelection } from "./authorization.ts";
 import { importsFromEverywhere } from "./everywhere.ts";
 import { credentialScanner } from "./redaction/index.ts";
-import { formats, preparing } from "./prepare.ts";
+import { preparing } from "./prepare.ts";
 import { openImportReviews } from "./reviews.ts";
+import { formats } from "./session/formats.ts";
 import { latestSessions } from "./session/latest.ts";
 
 export const openSessionImports = Effect.fn(function* () {

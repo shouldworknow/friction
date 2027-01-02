@@ -5,9 +5,9 @@ import { Result } from "effect";
 import { expect, test } from "vite-plus/test";
 import { SessionRefused } from "../../core/errors.ts";
 import { ScannerError } from "../../integrations/kingfisher.ts";
-import { formats } from "../prepare.ts";
 import { credentialScanner } from "../redaction/index.ts";
 import { sessionsEverywhere } from "./everywhere.ts";
+import { formats } from "./formats.ts";
 
 test("a scanner that can't start is reported, even without sessions", async () => {
   using home = mkdtempDisposableSync(join(tmpdir(), "friction-home-"));

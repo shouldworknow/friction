@@ -36,7 +36,7 @@ export const codexStart: StartDirectory = {
   },
 };
 
-export function readTranscript(jsonl: string) {
+export function parseCodexTranscript(jsonl: string) {
   const [header = "", ...lines] = jsonl.trimEnd().split("\n");
   const session = atLine("codex", 1, () => readHeader(header));
 

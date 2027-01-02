@@ -1,5 +1,5 @@
-import { claude } from "../operations/claude/index.ts";
 import type { Detect } from "../operations/redaction/index.ts";
+import { formats } from "../operations/session/formats.ts";
 import { projectSource } from "../operations/session/index.ts";
 
 export const sessionId = "5c1d9a52-8f0e-4b7a-9a3c-2f6f1f0f7b11";
@@ -46,7 +46,7 @@ export const result = (prompt: string, id: string, content: unknown, fields: obj
 const findNothing: Detect = async () => [];
 
 export function readSession(...entries: object[]) {
-  return projectSource(claude, transcript(...entries), findNothing);
+  return projectSource(formats.claude, transcript(...entries), findNothing);
 }
 
 export async function readRecords(...entries: object[]) {

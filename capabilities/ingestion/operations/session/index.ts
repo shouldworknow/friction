@@ -1,31 +1,13 @@
-import type { SourceImport, SourceType } from "@friction/sources/core";
+import type { SourceImport } from "@friction/sources/core";
 import * as Result from "effect/Result";
 import { SessionRefused } from "../../core/errors.ts";
+import type { CapturedRecord } from "../../core/session/content.ts";
+import { captureRecords, splitAfterLastComplete } from "../../core/session/turn.ts";
 import { ScannerError } from "../../integrations/kingfisher.ts";
-import type { SessionFile } from "../../integrations/session-files.ts";
 import type { TranscriptSelection } from "../../integrations/transcript-file.ts";
 import { redactionVersion, type Detect } from "../redaction/index.ts";
-import type { CapturedRecord } from "../../core/session/content.ts";
+import type { SessionFormat } from "./formats.ts";
 import { maskRecords } from "./redaction.ts";
-import {
-  captureRecords,
-  splitAfterLastComplete,
-  type SessionTurn,
-} from "../../core/session/turn.ts";
-
-/** How one coding agent stores its sessions. */
-export type SessionFormat = {
-  type: SourceType;
-  importerVersion: string;
-  select: (selection: TranscriptSelection) => Promise<string>;
-  /** The files of every session, latest first. */
-  sessions: (agentHome: string) => Promise<SessionFile[]>;
-  /** The files of the sessions that started in a directory or below it, latest first. */
-  sessionsIn: (agentHome: string, directory: string) => AsyncIterable<SessionFile>;
-  /** The directory that a session started in. */
-  startedIn: (jsonl: string) => string | undefined;
-  read: (jsonl: string) => { session: string; turns: SessionTurn[] };
-};
 
 export async function projectSource(format: SessionFormat, jsonl: string, detect: Detect) {
   const { session, turns } = format.read(jsonl);
