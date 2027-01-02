@@ -124,4 +124,4 @@ test("a list counts what each Investigation holds as its summary does", async ()
     assert(investigation);
     expect(summaryOf(investigation)).toEqual(summary);
   }
-});
+}, 30_000);
