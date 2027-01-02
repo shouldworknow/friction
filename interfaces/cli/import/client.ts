@@ -1,10 +1,10 @@
-import type { SessionRefused } from "@friction/ingestion/core";
 import type { SourceType } from "@friction/sources/core";
 import { resolve } from "node:path";
 import { Effect, Match, Schema } from "effect";
 import { agentHome } from "@friction/agent-home";
 import { chooseAgent, unresolvedHome } from "../agent-home.ts";
 import { developerClient } from "../developer-client.ts";
+import { explainRefusal } from "./refusals.ts";
 import { importContract, type Page, type Sessions, type Summary } from "./contract.ts";
 import { cliCommand, shellQuote, uncertainChange, type CliSettings } from "../commands.ts";
 import { fields, inline, lines, type Output, sections, text } from "../output.ts";
@@ -23,7 +23,7 @@ export const explainImport = (settings: CliSettings): ((failure: Failure) => str
     NoSuchAddition: () => "No additions at that position.",
     PreviewUnavailable: () => "This preview is unavailable or expired. Preview the import again.",
     RecordTooLarge: () => "A Record is too large to read back safely.",
-    SessionRefused: ({ message }: SessionRefused) => text`${message}`,
+    SessionRefused: ({ reason }) => explainRefusal(reason),
     StalePreview: () =>
       "The Workspace, its access or the Source changed. Preview the import again.",
     UncheckedDisclosure: () => "Cannot check saved Records for prior disclosure.",

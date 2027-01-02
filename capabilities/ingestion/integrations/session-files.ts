@@ -1,5 +1,6 @@
 import { constants, open, stat } from "node:fs/promises";
 import { sep } from "node:path";
+import type { SourceType } from "@friction/sources/core";
 import { SessionRefused } from "../core/errors.ts";
 
 export type SessionFile = { path: string; changedAt: Date };
@@ -76,25 +77,26 @@ export function directoryIn(jsonl: string, { lines, read }: StartDirectory) {
   return undefined;
 }
 
+/** The paths that `list` finds, or none if the agent hasn't kept any sessions yet. */
+export async function search(agent: SourceType, list: () => Promise<string[]>) {
+  try {
+    return await list();
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
+    throw new SessionRefused({ reason: { _tag: "Unsearchable", agent } });
+  }
+}
+
 /**
  * The files that an agent's sessions are in, latest first. `list` returns the files that may hold
  * one. Only the files changed most recently count, so a very old session can be missed.
  */
-async function latestFiles(agent: string, list: () => Promise<string[]>, advice: string) {
-  const paths = await list().catch((error: unknown) => {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
-    throw new SessionRefused({
-      message: `Cannot search ${agent} sessions. ${advice}`,
-    });
-  });
+export async function sessionFiles(agent: SourceType, list: () => Promise<string[]>) {
+  const paths = await search(agent, list);
   const files = (await Promise.all(paths.map(changed))).flat();
   files.sort((first, second) => second.changedAt.getTime() - first.changedAt.getTime());
   return files.slice(0, filesExamined);
 }
-
-/** The files that every session of an agent is in, whichever directory it started in. */
-export const sessionFiles = (agent: string, list: () => Promise<string[]>) =>
-  latestFiles(agent, list, "Check that Friction can open the folder that keeps them.");
 
 /** Whether a file that was listed can still be read. */
 export async function isReadable(path: string) {
@@ -111,13 +113,12 @@ export async function isReadable(path: string) {
  * when the caller has enough.
  */
 export async function* sessionsStartedIn(
-  agent: string,
+  agent: SourceType,
   directory: string,
   list: () => Promise<string[]>,
   start: StartDirectory,
 ) {
-  const advice = "Provide a session ID or a transcript path.";
-  for (const file of await latestFiles(agent, list, advice)) {
+  for (const file of await sessionFiles(agent, list)) {
     const started = await startDirectory(file.path, start);
     if (started !== undefined && isWithin(directory, started)) yield file;
   }

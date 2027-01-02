@@ -8,8 +8,8 @@ import {
   type SessionTurn,
   type TurnRecord,
 } from "../session/turn.ts";
+import { unreadable } from "../session/unreadable.ts";
 import type { TurnEvent } from "./events.ts";
-import { unreadableCodex } from "./unreadable.ts";
 
 export type Turn = SessionTurn & {
   openCalls: Map<string, Moment>;
@@ -28,7 +28,7 @@ export function advance(turn: Turn, event: TurnEvent) {
     turn.state = "interrupted";
     return;
   }
-  if (turn.state === "complete") throw unreadableCodex("turnEnded");
+  if (turn.state === "complete") throw unreadable("turnEnded");
 
   Match.value(event).pipe(
     Match.discriminatorsExhaustive("type")({
@@ -86,7 +86,7 @@ function finishTurn(turn: Turn, { at, answer }: EventOf<"finished">) {
 
   turn.state = "complete";
   const isEmpty = turn.records.length === 0;
-  if (isEmpty && !turn.compacted) throw unreadableCodex("emptyTurn");
+  if (isEmpty && !turn.compacted) throw unreadable("emptyTurn");
   if (!isEmpty && answer != null) recordAnswer(turn, at, answer);
 }
 

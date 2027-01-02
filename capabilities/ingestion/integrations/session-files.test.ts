@@ -18,7 +18,7 @@ test.for([
 
   const start = { lines: 1, read: (line: string) => line };
   const from = new Set<string | undefined>();
-  for await (const { path } of sessionsStartedIn("Codex", directory, async () => files, start))
+  for await (const { path } of sessionsStartedIn("codex", directory, async () => files, start))
     from.add(started[files.indexOf(path)]);
 
   expect(from).toEqual(new Set(found));

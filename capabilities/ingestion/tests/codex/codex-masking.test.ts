@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { SessionRefused } from "../../core/errors.ts";
 import { ScannerError } from "../../integrations/kingfisher.ts";
 import { readDuringTurn, readRecords, readSession } from "../../testing/codex-records.ts";
 import {
@@ -179,9 +180,7 @@ test("a scanner failure stops the import without quoting the error", async () =>
     throw new ScannerError("private-error");
   });
 
-  await expect(reading).rejects.toThrow(
-    /^Credential inspection failed\. Check the Kingfisher installation and retry\.$/,
-  );
+  await expect(reading).rejects.toThrow(new SessionRefused({ reason: { _tag: "ScannerFailed" } }));
 });
 
 test("a bug during masking isn't blamed on the scanner", async () => {

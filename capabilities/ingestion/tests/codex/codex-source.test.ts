@@ -1,4 +1,5 @@
 import { expect, test } from "vite-plus/test";
+import { SessionRefused } from "../../core/errors.ts";
 import { readRecords, readSession } from "../../testing/codex-records.ts";
 import {
   abort,
@@ -208,6 +209,10 @@ test("compaction after an interrupted turn doesn't settle that turn", async () =
 
 test("a session without a completed turn can't be imported", async () => {
   await expect(readSession(transcript(request("a", "One")))).rejects.toThrow(
-    "No completed conversation turns to import.",
+    new SessionRefused({
+      reason: {
+        _tag: "NoCompletedTurn",
+      },
+    }),
   );
 });

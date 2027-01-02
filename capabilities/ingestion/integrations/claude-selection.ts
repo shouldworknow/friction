@@ -12,7 +12,7 @@ import {
   type TranscriptSelection,
 } from "./transcript-file.ts";
 
-const agent = "Claude Code";
+const agent = "claude";
 
 // Claude Code keeps a directory per project. Subagents have their own files deeper inside it.
 async function listSessions(home: string, id: string) {
@@ -84,8 +84,6 @@ export async function readClaudeTranscript(selection: TranscriptSelection) {
   const path = await findTranscript(agent, sessionId, (id) => listSessions(agentHome, id));
   const transcript = await readTranscriptFile(agent, path);
   if (claudeSessionId(transcript) !== sessionId.toLowerCase())
-    throw new SessionRefused({
-      message: "Claude Code transcript metadata does not match the selected session.",
-    });
+    throw new SessionRefused({ reason: { _tag: "OtherSession", agent } });
   return transcript;
 }

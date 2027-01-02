@@ -2,7 +2,8 @@ import { Table, Text } from "@friction/design-system";
 import type { ReactNode } from "react";
 import type { SourceSummary } from "../../contract.ts";
 import { paths } from "../paths.ts";
-import { agents, figure, sourceName } from "../sources/words.ts";
+import { agents } from "../../agents.ts";
+import { figure, sourceName } from "../sources/words.ts";
 import { sourceLabel } from "./words.ts";
 
 interface SourceRowProps {
