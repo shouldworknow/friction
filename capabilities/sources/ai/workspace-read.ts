@@ -8,8 +8,9 @@ import type { SqlClient } from "effect/sql";
  */
 export class Advice extends Schema.Error<Advice>("Advice")({ message: Schema.String }) {}
 
-// Read tools supply their query. Whoever serves them has Access find out from the grant who is
-// reading, and where. Both fail with advice for the agent, which is all that a tool can return.
+// A read tool supplies its query, and the server that offers the tool has Access check the grant to
+// find out who is reading, and where. A refused grant and a failed query both become advice for the
+// agent, which is all that a tool can return.
 export class WorkspaceRead extends Context.Service<
   WorkspaceRead,
   <A>(
