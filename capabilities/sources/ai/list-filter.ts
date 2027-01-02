@@ -1,7 +1,7 @@
-import { Advice } from "@friction/access";
 import { Result, Schema } from "effect";
 import type { Listing } from "../core/list-request.ts";
 import { parseTimestamp } from "../core/timestamp.ts";
+import { Advice } from "./workspace-read.ts";
 
 const text = Schema.Trimmed.check(Schema.isNonEmpty());
 

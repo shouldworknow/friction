@@ -1,6 +1,7 @@
-import { Advice, WorkspaceRead, type Access } from "@friction/access";
+import type { Access } from "@friction/access";
 import { AccessDenied } from "@friction/access/core";
 import { logUnexpected } from "@friction/diagnostics";
+import { Advice, WorkspaceRead } from "@friction/sources/ai";
 import { ByteSize, Effect, Layer } from "effect";
 import { McpProtocol, McpServer } from "effect/ai";
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";

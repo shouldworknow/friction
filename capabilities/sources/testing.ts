@@ -5,6 +5,7 @@ import { query } from "./persistence/query.ts";
 import { summaries } from "./persistence/catalog.ts";
 import { savedRecords } from "./persistence/records.ts";
 
+export { Advice, WorkspaceRead } from "./ai/workspace-read.ts";
 export { previewSource, confirmSource } from "./operations/changes.ts";
 
 export function listSources(workspaceId: string) {

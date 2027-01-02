@@ -4,7 +4,8 @@ import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/
 import { Effect, Exit, Layer, Scope, Schema } from "effect";
 import { assembleCli } from "../assembly/cli.ts";
 import { start } from "../assembly/server.ts";
-import { Advice, requireReader, WorkspaceRead } from "@friction/access";
+import { requireReader } from "@friction/access";
+import { Advice, WorkspaceRead } from "@friction/sources/testing";
 import { McpServer, Tool, Toolkit } from "effect/ai";
 
 // Exercise the complete grant check without exposing a diagnostic tool in production.
