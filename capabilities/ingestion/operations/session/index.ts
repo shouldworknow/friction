@@ -5,9 +5,13 @@ import { ScannerError } from "../../integrations/kingfisher.ts";
 import type { SessionFile } from "../../integrations/session-files.ts";
 import type { TranscriptSelection } from "../../integrations/transcript-file.ts";
 import { redactionVersion, type Detect } from "../redaction/index.ts";
-import type { CapturedRecord } from "./content.ts";
+import type { CapturedRecord } from "../../core/session/content.ts";
 import { maskRecords } from "./redaction.ts";
-import { captureRecords, splitAfterLastComplete, type SessionTurn } from "./turn.ts";
+import {
+  captureRecords,
+  splitAfterLastComplete,
+  type SessionTurn,
+} from "../../core/session/turn.ts";
 
 /** How one coding agent stores its sessions. */
 export type SessionFormat = {

@@ -1,7 +1,7 @@
 import { codexSessionId } from "../../integrations/codex-selection.ts";
-import { atLine, parseEntry, unreadable, type Entry } from "../session/unreadable.ts";
-import { openEnvelope, parseEvent } from "./events.ts";
-import { advance, inEventOrder, startTurn, type Turn } from "./turn.ts";
+import { atLine, parseEntry, unreadable, type Entry } from "../../core/session/unreadable.ts";
+import { openEnvelope, parseEvent } from "../../core/codex/events.ts";
+import { advance, inEventOrder, startTurn, type Turn } from "../../core/codex/turn.ts";
 
 export function readTranscript(jsonl: string) {
   const [header = "", ...lines] = jsonl.trimEnd().split("\n");

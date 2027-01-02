@@ -1,8 +1,8 @@
 import { claudeSessionId } from "../../integrations/claude-selection.ts";
 import { SessionRefused } from "../../core/errors.ts";
-import { atLine, parseEntry, unreadable } from "../session/unreadable.ts";
-import { parseEvents } from "./events.ts";
-import { advance, finishedTurns, startConversation } from "./turn.ts";
+import { atLine, parseEntry, unreadable } from "../../core/session/unreadable.ts";
+import { parseEvents } from "../../core/claude/events.ts";
+import { advance, finishedTurns, startConversation } from "../../core/claude/turn.ts";
 
 const agent = "claude";
 

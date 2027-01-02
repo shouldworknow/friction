@@ -1,7 +1,7 @@
 import { truncatedPayload } from "@friction/sources/core";
 import * as Schema from "effect/Schema";
-import { cleanText, nonTextOmitted, redacted, unsavedMarker } from "../../core/content.ts";
-import { isJsonObject } from "../../core/json.ts";
+import { cleanText, nonTextOmitted, redacted, unsavedMarker } from "../content.ts";
+import { isJsonObject } from "../json.ts";
 import { unreadable } from "./unreadable.ts";
 
 const string = Schema.decodeUnknownSync(Schema.String);

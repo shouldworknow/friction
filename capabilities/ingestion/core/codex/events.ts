@@ -1,5 +1,5 @@
 import * as Schema from "effect/Schema";
-import { nonTextOmitted } from "../../core/content.ts";
+import { nonTextOmitted } from "../content.ts";
 import { actionContent, feedbackContent } from "../session/content.ts";
 import { lineAndTime, writtenTime, type LineAndTime } from "../session/turn.ts";
 
