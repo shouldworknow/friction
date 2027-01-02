@@ -7,7 +7,10 @@ import type { SourceId } from "../core/source.ts";
 import { countRecords, deleteSource } from "../persistence/history.ts";
 import { endAbsence } from "./absence.ts";
 
-/** Removes a Source as someone reviewed it, unless it has grown since. */
+/**
+ * Removes a Source as someone reviewed it, unless it has grown since. Findings may cite it, and lint
+ * can't see a wrapper, so don't offer this through another operation of Sources.
+ */
 export const removeSource = Effect.fn(function* (
   developer: WorkspaceDeveloper,
   id: SourceId,
