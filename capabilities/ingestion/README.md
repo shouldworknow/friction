@@ -52,3 +52,9 @@ Masking is best effort. Review the additions and the Workspace's active grants b
 Inspection returns only masked additions. An active preview expires after ten minutes of inactivity, or once ten others were used more recently, in a terminal or a browser. Confirmation consumes it and asks [Sources](../../docs/engineering/codebase.md#workspace-data-and-access) to recheck the destination and saved history. Changes to the transcript after preview require another import.
 
 Run `vp test run capabilities/ingestion app/tests/imports/codex-import.test.ts app/tests/imports/claude-import.test.ts` to exercise masking and persistence. Use the [redaction benchmark](testing/redaction-benchmark/README.md) to inspect detection and Evidence preservation separately.
+
+## Where code belongs
+
+- **`core/`** holds what follows from a transcript’s text alone. What Friction knows of each agent’s format is in [`core/codex`](core/codex) and [`core/claude`](core/claude), and the turns and Records that both become are in [`core/session`](core/session). [`core/redaction`](core/redaction) decides what a piece of text or a field’s name gives away, and how to mask it.
+- **`operations/`** reads, masks and reviews sessions. [`operations/redaction`](operations/redaction) applies the masking rules to a whole session: it finds the texts in each field and embedded document, scans them and looks for copies of every credential. These steps depend on each other, on the scanner and on a JSON parser that `core/` can’t import, so even the pure ones stay here.
+- **`integrations/`** knows where each agent keeps its files and how it names them. It finds and reads them, and runs the scanner.
