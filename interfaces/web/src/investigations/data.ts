@@ -1,3 +1,4 @@
+import { AnalystName } from "@friction/analysis/core";
 import { queryOptions } from "@tanstack/react-query";
 import { createServerFn } from "@tanstack/react-start";
 import * as Schema from "effect/Schema";
@@ -21,7 +22,7 @@ const loadInvestigation = createServerFn()
 const asked = {
   question: Schema.NullOr(String),
   sources: Schema.mutable(Schema.Array(String)),
-  analyst: Schema.Literals(["claude", "codex"]),
+  analyst: AnalystName,
 };
 export const startInvestigation = createServerFn({ method: "POST" })
   .validator(toStandardSchemaV1(Struct({ workspace: String, ...asked })))
