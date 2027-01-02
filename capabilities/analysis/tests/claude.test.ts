@@ -3,7 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Schema } from "effect";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze, analysts } from "../index.ts";
+import { analysts } from "../operations/analysts.ts";
+import { analyze } from "../operations/analyze.ts";
 import { sessionFindingsRequest } from "../core/session-findings.ts";
 import { analysisCiting, answered, installClaude } from "../testing.ts";
 

@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { Schema } from "effect";
 import { afterEach, expect, test, vi } from "vite-plus/test";
-import { analyze, analysts } from "../index.ts";
+import { analysts } from "../operations/analysts.ts";
+import { analyze } from "../operations/analyze.ts";
 import { sessionFindingsRequest } from "../core/session-findings.ts";
 import { privateDirectory } from "../integrations/analyst-process.ts";
 import { failedTurns, hiddenFromCodex, installCodex } from "../testing.ts";
@@ -195,7 +196,7 @@ test.for(["codex-cli 0.132.0", "codex-cli 0.133.0-alpha.2", "not a version", "No
     using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
     const codex = installCodex(dir.path, { version });
 
-    await expect(analyze(input)).rejects.toThrow(
+    await expect(analyze(input, analysts.codex)).rejects.toThrow(
       /^Codex analysis needs Codex CLI 0\.133\.0 or newer$/,
     );
     expect(codex.invocations()).toEqual([]);
@@ -206,7 +207,7 @@ test("the oldest Codex CLI that hides files analyzes", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
   const codex = installCodex(dir.path, { version: "codex-cli 0.133.0" });
 
-  await analyze(input);
+  await analyze(input, analysts.codex);
 
   expect(codex.invocations()).toHaveLength(2);
 });
@@ -259,7 +260,9 @@ test("explains how to resolve a missing executable", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
   vi.stubEnv("PATH", dir.path);
 
-  await expect(analyze(input)).rejects.toThrow(/^Install Codex CLI to generate an analysis\.$/);
+  await expect(analyze(input, analysts.codex)).rejects.toThrow(
+    /^Install Codex CLI to generate an analysis\.$/,
+  );
 });
 
 test.each(failedTurns)(
@@ -268,14 +271,14 @@ test.each(failedTurns)(
     using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
     const codex = installCodex(dir.path, reply);
 
-    await expect(analyze(input)).rejects.toThrow(message);
+    await expect(analyze(input, analysts.codex)).rejects.toThrow(message);
     expect(codex.workspaceExists()).toBe(false);
   },
 );
 
-test("Codex analyzes unless another analyst is chosen", async () => {
+test("an Analysis by Codex names it as its origin", async () => {
   using dir = mkdtempDisposableSync(join(tmpdir(), "analyst-test-"));
   installCodex(dir.path);
 
-  expect(await analyze(input)).toHaveProperty("origin", "Codex CLI");
+  expect(await analyze(input, analysts.codex)).toHaveProperty("origin", "Codex CLI");
 });

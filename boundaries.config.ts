@@ -103,6 +103,13 @@ export const restrictedExports = {
     consumers: "app/assembly/**",
     message: "Only application assembly can choose credential verification.",
   },
+  codingAgents: {
+    owner: "analysis",
+    subpath: "coding-agents",
+    target: "integrations/coding-agents.ts",
+    consumers: "evals/**",
+    message: "Only evaluations can run a coding agent themselves. Use an operation of Analysis.",
+  },
   schema: {
     owner: "*",
     subpath: "schema",
