@@ -1,7 +1,6 @@
 import { Effect, Stream } from "effect";
 import { beforeAll, expect, test } from "vite-plus/test";
-import { Advice, WorkspaceRead } from "@friction/access";
-import { sourceHandlers, sourceTools } from "./index.ts";
+import { Advice, sourceHandlers, sourceTools, WorkspaceRead } from "./index.ts";
 
 type ToolName = keyof typeof sourceTools.tools;
 

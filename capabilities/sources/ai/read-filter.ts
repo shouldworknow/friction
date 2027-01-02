@@ -1,9 +1,9 @@
-import { Advice } from "@friction/access";
 import { Result, Schema } from "effect";
 import { type Browsing, type Citing, Criteria } from "../core/read-request.ts";
 import { longestCompactContent } from "../core/record-content.ts";
 import { type Citation, parseRecordRef } from "../core/source.ts";
 import { longestCompactPage } from "../operations/records.ts";
+import { Advice } from "./workspace-read.ts";
 
 const nonNegative = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
 const text = Schema.Trimmed.check(Schema.isNonEmpty());

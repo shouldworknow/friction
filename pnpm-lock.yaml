@@ -797,6 +797,9 @@ importers:
       '@friction/diagnostics':
         specifier: workspace:*
         version: link:../../foundations/diagnostics
+      '@friction/sources':
+        specifier: workspace:*
+        version: link:../../capabilities/sources
       effect:
         specifier: 'catalog:'
         version: 4.2.2

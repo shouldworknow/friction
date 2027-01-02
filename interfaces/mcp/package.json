@@ -8,6 +8,7 @@
   "dependencies": {
     "@friction/access": "workspace:*",
     "@friction/diagnostics": "workspace:*",
+    "@friction/sources": "workspace:*",
     "effect": "catalog:"
   }
 }

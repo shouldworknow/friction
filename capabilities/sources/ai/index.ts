@@ -1,4 +1,3 @@
-import { Advice, WorkspaceRead } from "@friction/access";
 import { logUnexpected } from "@friction/diagnostics";
 import { Effect, Match, Schema } from "effect";
 import { Tool, Toolkit } from "effect/ai";
@@ -8,6 +7,9 @@ import { readRecords } from "../operations/records.ts";
 import { discoverSources } from "../operations/sources.ts";
 import { ListFilter, parseListFilter } from "./list-filter.ts";
 import { parseReadFilter, ReadFilter } from "./read-filter.ts";
+import { Advice, WorkspaceRead } from "./workspace-read.ts";
+
+export { Advice, WorkspaceRead } from "./workspace-read.ts";
 
 const text = Schema.Trimmed.check(Schema.isNonEmpty());
 const page = { total: Schema.Int, nextOffset: Schema.NullOr(Schema.Int) };
