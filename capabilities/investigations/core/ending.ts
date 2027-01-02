@@ -7,9 +7,9 @@ import type {
   AnalystUnavailable,
   Difference,
   SessionFinding,
-  SessionsComparison,
 } from "@friction/analysis/core";
 import * as Result from "effect/Result";
+import { type Discovered, savedAs } from "./discovered.ts";
 import type { InvestigationCancelled } from "./errors.ts";
 import type { Outcome } from "./investigation.ts";
 
@@ -21,11 +21,6 @@ export type AnalystError =
   | AnalystFailed
   | AnalystStopped
   | AnalystTimedOut;
-
-/** What the analyst answered, to a question or for a Comparison. */
-export type Discovered =
-  | { readonly findings: readonly SessionFinding[] }
-  | { readonly result: SessionsComparison };
 
 /**
  * What came of asking the analyst. Someone can cancel the Investigation. It's called off when
@@ -57,12 +52,6 @@ const withoutAnswer = {
   Fault: "failed",
   InvestigationCancelled: "cancelled",
 } as const satisfies Record<Unanswered["_tag"], Outcome>;
-
-/** A Comparison saves the Finding's difference first, and what else differs after it. */
-const savedAs = (discovered: Discovered) =>
-  "findings" in discovered
-    ? discovered.findings
-    : [discovered.result.finding, ...discovered.result.others];
 
 /** Decides how an Investigation ends. `wasSent` says whether its analyst was given any Records. */
 export function endingOf(

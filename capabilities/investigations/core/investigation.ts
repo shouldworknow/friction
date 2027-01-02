@@ -1,4 +1,9 @@
-import { AnalystName, SessionFindings, SessionsComparison } from "@friction/analysis/core";
+import {
+  AnalystName,
+  type Difference,
+  SessionFindings,
+  SessionsComparison,
+} from "@friction/analysis/core";
 import { SourceId } from "@friction/sources/core";
 import * as Schema from "effect/Schema";
 
@@ -110,6 +115,30 @@ export type Comparison = typeof Comparison.Type;
 /** What someone wants to know is either a question or what a Change did. */
 export const Investigation = Schema.Union([QuestionInvestigation, Comparison]);
 export type Investigation = typeof Investigation.Type;
+
+/** What a list would show of an Investigation. There, SQL counts the same from what was saved. */
+export function summaryOf(investigation: Investigation): InvestigationSummary {
+  const { id, analyst, progress, startedAt, records } = investigation;
+  const sources = investigation.sources.length;
+  const summary = { id, analyst, progress, startedAt, records, sources };
+  if (investigation.kind === "question") {
+    const { kind, question, findings } = investigation;
+    return { kind, ...summary, question, findings: findings.length };
+  }
+  const { kind, change, result } = investigation;
+  const differences = result ? [result.finding, ...result.others] : [];
+  const counted = (effect: Difference["effect"]) =>
+    differences.filter((difference) => difference.effect === effect).length;
+  return {
+    kind,
+    ...summary,
+    change,
+    improvements: counted("improvement"),
+    regressions: counted("regression"),
+    unchanged: counted("unchanged") > 0,
+    unclear: counted("unclear") > 0,
+  };
+}
 
 /** What an Investigation says about one of its Sources. */
 export const CitingFindings = Schema.Struct({
