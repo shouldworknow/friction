@@ -1,6 +1,6 @@
 import type { LineProblem, RefusalReason } from "@friction/ingestion/core";
 import { Match } from "effect";
-import { agents } from "../src/sources/words.ts";
+import { agents } from "../agents.ts";
 
 export const sessionGone =
   "Friction can’t find this session any more. Look for it in the list again.";

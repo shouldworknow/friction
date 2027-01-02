@@ -7,6 +7,7 @@ const designSystem = join(root, "foundations/design-system");
 /** Files and directories of ours that the pages are made from. */
 export const madeFrom = [
   join(import.meta.dirname, "src"),
+  join(import.meta.dirname, "agents.ts"),
   join(import.meta.dirname, "nonce.ts"),
   join(import.meta.dirname, "vite.config.ts"),
   join(designSystem, "src"),

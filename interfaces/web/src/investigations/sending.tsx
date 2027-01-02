@@ -5,7 +5,7 @@ import { useRouter } from "@tanstack/react-router";
 import { useId } from "react";
 import type { AnalystName, Problem } from "../../contract.ts";
 import { paths } from "../paths.ts";
-import { agents } from "../sources/words.ts";
+import { agents } from "../../agents.ts";
 import { investigationQuery, investigationsQuery } from "./data.ts";
 
 const providers: Record<AnalystName, string> = { claude: "Anthropic", codex: "OpenAI" };

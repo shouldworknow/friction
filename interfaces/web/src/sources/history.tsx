@@ -1,7 +1,8 @@
 import { Badge, Inline, Status, Text, Time, Timeline } from "@friction/design-system";
 import { memo, type ReactNode, useMemo } from "react";
 import type { Moment, SourceType } from "../../contract.ts";
-import { agents, isFailed, since } from "./words.ts";
+import { agents } from "../../agents.ts";
+import { isFailed, since } from "./words.ts";
 
 interface HistoryProps {
   /** Names the list for screen readers. */
