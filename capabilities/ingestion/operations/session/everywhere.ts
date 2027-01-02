@@ -3,7 +3,8 @@ import { titleFrom } from "@friction/sources";
 import type { SourceType } from "@friction/sources/core";
 import { isReadable, type SessionFile } from "../../integrations/session-files.ts";
 import type { CredentialScanner, Detect } from "../redaction/index.ts";
-import { orRefused, type SessionFormat } from "./index.ts";
+import type { SessionFormat } from "./formats.ts";
+import { orRefused } from "./index.ts";
 import { maskedRequests, summarize } from "./summary.ts";
 
 const offered = 50;

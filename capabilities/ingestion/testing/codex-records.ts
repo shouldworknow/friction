@@ -1,12 +1,12 @@
-import { codex } from "../operations/codex/index.ts";
 import type { Detect } from "../operations/redaction/index.ts";
+import { formats } from "../operations/session/formats.ts";
 import { projectSource } from "../operations/session/index.ts";
 import { finish, request, transcript } from "./codex-session.ts";
 
 const findNothing: Detect = async () => [];
 
 export function readSession(jsonl: string, detect = findNothing) {
-  return projectSource(codex, jsonl, detect);
+  return projectSource(formats.codex, jsonl, detect);
 }
 
 export async function readRecords(...events: unknown[]) {

@@ -1,13 +1,13 @@
 import { expect, test } from "vite-plus/test";
 import { SessionRefused } from "../../core/errors.ts";
-import { claude } from "../../operations/claude/index.ts";
+import { formats } from "../../operations/session/formats.ts";
 import { projectSource } from "../../operations/session/index.ts";
 import { answer, block, request, result, transcript } from "../../testing/claude-session.ts";
 
 const said = request("a", "private-request");
 const otherSession = "5c1d9a52-8f0e-4b7a-9a3c-2f6f1f0f7b12";
 
-const read = (jsonl: string) => projectSource(claude, jsonl, async () => []);
+const read = (jsonl: string) => projectSource(formats.claude, jsonl, async () => []);
 
 test.for([
   {

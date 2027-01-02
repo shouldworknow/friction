@@ -1,27 +1,13 @@
-import type { SourceImport, SourceType } from "@friction/sources/core";
+import type { SourceImport } from "@friction/sources/core";
 import * as Result from "effect/Result";
 import { SessionRefused } from "../../core/errors.ts";
+import type { CapturedRecord } from "../../core/session/content.ts";
+import { captureRecords, splitAfterLastComplete } from "../../core/session/turn.ts";
 import { ScannerError } from "../../integrations/kingfisher.ts";
-import type { SessionFile } from "../../integrations/session-files.ts";
 import type { TranscriptSelection } from "../../integrations/transcript-file.ts";
 import { redactionVersion, type Detect } from "../redaction/index.ts";
-import type { CapturedRecord } from "./content.ts";
+import type { SessionFormat } from "./formats.ts";
 import { maskRecords } from "./redaction.ts";
-import type { Action, SessionTurn } from "./turn.ts";
-
-/** How one coding agent stores its sessions. */
-export type SessionFormat = {
-  type: SourceType;
-  importerVersion: string;
-  select: (selection: TranscriptSelection) => Promise<string>;
-  /** The files of every session, latest first. */
-  sessions: (agentHome: string) => Promise<SessionFile[]>;
-  /** The files of the sessions that started in a directory or below it, latest first. */
-  sessionsIn: (agentHome: string, directory: string) => AsyncIterable<SessionFile>;
-  /** The directory that a session started in. */
-  startedIn: (jsonl: string) => string | undefined;
-  read: (jsonl: string) => { session: string; turns: SessionTurn[] };
-};
 
 export async function projectSource(format: SessionFormat, jsonl: string, detect: Detect) {
   const { session, turns } = format.read(jsonl);
@@ -46,38 +32,6 @@ export async function projectSource(format: SessionFormat, jsonl: string, detect
     omittedTurns: omitted.map((turn) => turn.number),
     pendingTurns: pending.map((turn) => turn.number),
   };
-}
-
-// An unfinished turn can still complete, unless a later one already has.
-export function splitAfterLastComplete(turns: SessionTurn[]) {
-  const end = turns.findLastIndex((turn) => turn.state === "complete") + 1;
-  return { settled: turns.slice(0, end), pending: turns.slice(end) };
-}
-
-export function captureRecords(turns: SessionTurn[]) {
-  const records: CapturedRecord[] = [];
-  for (const turn of turns) {
-    if (turn.state === "complete") appendTurn(records, turn);
-    else
-      records.push({ kind: "omission", turn: turn.number, line: turn.line, reason: "interrupted" });
-  }
-  return records;
-}
-
-function appendTurn(records: CapturedRecord[], turn: SessionTurn) {
-  const positions = new Map<Action, number>();
-  for (const record of turn.records) {
-    if (record.kind === "action") positions.set(record, records.length + 1);
-    if (record.kind !== "feedback") {
-      records.push(record);
-      continue;
-    }
-
-    const { action, ...feedback } = record;
-    const actionPosition = positions.get(action);
-    if (!actionPosition) throw new Error("Missing Action for Feedback.");
-    records.push({ ...feedback, actionPosition });
-  }
 }
 
 export async function mask(records: CapturedRecord[], detect: Detect) {

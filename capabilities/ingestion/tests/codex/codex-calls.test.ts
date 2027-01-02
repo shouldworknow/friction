@@ -97,6 +97,21 @@ test("Feedback can hold both a result and an error", async () => {
   });
 });
 
+test("a call that Codex gave no ID is placed where it completed", async () => {
+  const { id: _, ...unidentified } = call("find", found);
+
+  const records = await readDuringTurn(
+    message("a", "Searching", "commentary"),
+    item("a", unidentified),
+  );
+
+  expect(records).toMatchObject([
+    { kind: "agent", line: 3 },
+    { kind: "action", line: 4 },
+    { kind: "feedback", line: 4, actionPosition: 3 },
+  ]);
+});
+
 const started = (milliseconds?: number) =>
   event("a", "item_started", {
     item: { type: "McpToolCall", id: "find" },

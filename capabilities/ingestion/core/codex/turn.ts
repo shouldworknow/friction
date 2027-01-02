@@ -1,10 +1,9 @@
-import { Match } from "effect";
 import { messageContent } from "../session/content.ts";
 import {
-  moment,
+  lineAndTime,
   type Action,
   type Feedback,
-  type Moment,
+  type LineAndTime,
   type SessionTurn,
   type TurnRecord,
 } from "../session/turn.ts";
@@ -12,7 +11,7 @@ import { unreadable } from "../session/unreadable.ts";
 import type { TurnEvent } from "./events.ts";
 
 export type Turn = SessionTurn & {
-  openCalls: Map<string, Moment>;
+  openCalls: Map<string, LineAndTime>;
   compacted: boolean;
   unstatedReply?: { record: TurnRecord; text: string };
 };
@@ -30,23 +29,32 @@ export function advance(turn: Turn, event: TurnEvent) {
   }
   if (turn.state === "complete") throw unreadable("turnEnded");
 
-  Match.value(event).pipe(
-    Match.discriminatorsExhaustive("type")({
-      requested: ({ at, text }) => {
-        turn.records.push({ ...at, turn: turn.number, kind: "request", ...messageContent(text) });
-      },
-      replied: (reply) => recordReply(turn, reply),
-      callStarted: ({ id, at }) => {
-        turn.openCalls.set(id, at);
-      },
-      callCompleted: (call) => recordCall(turn, call),
-      compacted: () => {
-        turn.compacted = true;
-      },
-      finished: (finish) => finishTurn(turn, finish),
-      unrecorded: () => undefined,
-    }),
-  );
+  switch (event.type) {
+    case "requested":
+      recordRequest(turn, event);
+      break;
+    case "replied":
+      recordReply(turn, event);
+      break;
+    case "callStarted":
+      turn.openCalls.set(event.id, event.at);
+      break;
+    case "callCompleted":
+      recordCall(turn, event);
+      break;
+    case "compacted":
+      turn.compacted = true;
+      break;
+    case "finished":
+      finishTurn(turn, event);
+      break;
+    case "unrecorded":
+      break;
+  }
+}
+
+function recordRequest(turn: Turn, { at, text }: EventOf<"requested">) {
+  turn.records.push({ ...at, turn: turn.number, kind: "request", ...messageContent(text) });
 }
 
 function recordReply(turn: Turn, { at, text, phase }: EventOf<"replied">) {
@@ -65,7 +73,7 @@ function recordCall(turn: Turn, call: EventOf<"callCompleted">) {
   const start = call.id === undefined ? undefined : turn.openCalls.get(call.id);
   if (call.id !== undefined) turn.openCalls.delete(call.id);
 
-  const calledAt = moment(start?.line ?? call.at.line, call.startedAt ?? start?.timestamp);
+  const calledAt = lineAndTime(start?.line ?? call.at.line, call.startedAt ?? start?.timestamp);
   const action: Action = { ...calledAt, turn: turn.number, kind: "action", ...call.action };
   const feedback: Feedback = {
     ...call.at,
@@ -91,7 +99,7 @@ function finishTurn(turn: Turn, { at, answer }: EventOf<"finished">) {
 }
 
 // Codex repeats the final answer when a turn ends. Record it only if it's new.
-function recordAnswer(turn: Turn, at: Moment, answer: unknown) {
+function recordAnswer(turn: Turn, at: LineAndTime, answer: unknown) {
   const last = turn.records.at(-1);
   if (last?.kind === "agent" && last.phase === "final") return;
 

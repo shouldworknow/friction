@@ -1,7 +1,7 @@
 import type { SourceType } from "@friction/sources/core";
 import * as Schema from "effect/Schema";
-import { type LineProblem, SessionRefused } from "../../core/errors.ts";
-import { parseLosslessJson } from "../../core/json.ts";
+import { type LineProblem, SessionRefused } from "../errors.ts";
+import { parseLosslessJson } from "../json.ts";
 
 class UnreadableLine extends Error {
   readonly problem: LineProblem;

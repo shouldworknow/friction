@@ -2,7 +2,7 @@ import { failedPayload, type RedactedRecord } from "@friction/sources/core";
 import { Match, Struct } from "effect";
 import { redactSession, type Detect } from "../redaction/index.ts";
 import type { FieldInput } from "../redaction/record-fields.ts";
-import { limitedPayload, message, type CapturedRecord } from "./content.ts";
+import { limitedPayload, message, type CapturedRecord } from "../../core/session/content.ts";
 
 type Redaction = NonNullable<RedactedRecord["redactions"]>[number];
 type TextField<Captured> = Captured extends unknown
